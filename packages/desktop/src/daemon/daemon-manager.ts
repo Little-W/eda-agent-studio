@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { app, ipcMain, powerMonitor } from "electron";
 import log from "electron-log/main";
@@ -271,11 +272,26 @@ function normalizeVersion(version: string | null): string | null {
   return trimmed.replace(/^v/i, "");
 }
 
+function resolveBundledServerVersion(): string | null {
+  try {
+    const serverPkgPath = createRequire(__filename).resolve("@getpaseo/server/package.json");
+    const pkg = JSON.parse(readFileSync(serverPkgPath, "utf-8")) as { version?: unknown };
+    if (typeof pkg.version === "string" && pkg.version.trim().length > 0) {
+      return pkg.version.trim();
+    }
+  } catch {
+    // Fall back to desktop app version if server package metadata is unavailable.
+  }
+  return null;
+}
+
 function shouldRestartForVersion(current: DesktopDaemonStatus): boolean {
   if (!current.desktopManaged) return false;
-  const appVersion = normalizeVersion(resolveDesktopAppVersion());
+  const expectedVersion = normalizeVersion(
+    resolveBundledServerVersion() ?? resolveDesktopAppVersion(),
+  );
   const daemonVersion = normalizeVersion(current.version);
-  return Boolean(appVersion && daemonVersion && appVersion !== daemonVersion);
+  return Boolean(expectedVersion && daemonVersion && expectedVersion !== daemonVersion);
 }
 
 function assertBuiltInDaemonManagementEnabled(settings: DesktopSettings): void {
