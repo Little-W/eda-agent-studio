@@ -1,7 +1,6 @@
 import { mkdir, readFile, readdir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
 import {
   defineAgentTool,
   type AgentToolContext,
@@ -101,7 +100,7 @@ function inside(base: string, file: string) {
   return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 }
 
-async function workspacePath(paseo: PaseoApi, id: string) {
+async function workspacePath(paseo: NonNullable<PluginServerContext["paseo"]>, id: string) {
   const workspace = await paseo.workspaces.ref(id).refresh();
   if (!workspace?.workspaceDirectory || workspace.archivingAt)
     throw new Error("Choose an active workspace");
@@ -741,19 +740,22 @@ export default function contribute(server: PluginServerContext) {
     return runs.map((entry) => record(entry));
   });
 
-  server.handle(edaVerdiLaunch, async ({ workspaceId, fsdbPath, dbDir, setupScript, dryRun }, { paseo }) => {
-    const cwd = await workspacePath(paseo, workspaceId);
-    const fsdbAbs = await scopedPath(cwd, fsdbPath, false);
-    const dbDirAbs = dbDir ? await scopedPath(cwd, dbDir, false) : null;
-    return record(
-      await launchVerdi({
-        fsdbAbsolutePath: fsdbAbs,
-        dbDirAbsolutePath: dbDirAbs,
-        setupScript: setupScript ?? null,
-        dryRun,
-      }),
-    );
-  });
+  server.handle(
+    edaVerdiLaunch,
+    async ({ workspaceId, fsdbPath, dbDir, setupScript, dryRun }, { paseo }) => {
+      const cwd = await workspacePath(paseo, workspaceId);
+      const fsdbAbs = await scopedPath(cwd, fsdbPath, false);
+      const dbDirAbs = dbDir ? await scopedPath(cwd, dbDir, false) : null;
+      return record(
+        await launchVerdi({
+          fsdbAbsolutePath: fsdbAbs,
+          dbDirAbsolutePath: dbDirAbs,
+          setupScript: setupScript ?? null,
+          dryRun,
+        }),
+      );
+    },
+  );
 
   server.handle(edaWitnessVerify, async ({ workspaceId, ...input }, { paseo }) => {
     const cwd = await workspacePath(paseo, workspaceId);
