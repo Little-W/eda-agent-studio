@@ -1277,12 +1277,16 @@ export function mapTodoWriteToTodo(
   return {
     type: "todo",
     items: todos.flatMap((entry, index) => {
-      const rawStatus = typeof entry.status === "string" ? entry.status.trim().toLowerCase() : "pending";
+      const rawStatus =
+        typeof entry.status === "string" ? entry.status.trim().toLowerCase() : "pending";
       if (rawStatus === "cancelled" || rawStatus === "canceled") return [];
       const text = (entry.content ?? entry.step ?? "").trim();
       if (!text) return [];
       const status = normalizeCodexTaskStatus(rawStatus);
-      const id = typeof entry.id === "string" && entry.id.trim().length > 0 ? entry.id.trim() : String(index);
+      const id =
+        typeof entry.id === "string" && entry.id.trim().length > 0
+          ? entry.id.trim()
+          : String(index);
       return [{ id, text, status, completed: status === "completed" }];
     }),
   };
@@ -1304,12 +1308,12 @@ function isTodoWriteToolName(name: string | undefined): boolean {
 function extractTodoWriteItemsFromMcpToolCall(
   itemRecord: Record<string, unknown>,
 ): Extract<AgentTimelineItem, { type: "todo" }> | null {
-  const toolName =
-    typeof itemRecord.tool === "string"
-      ? itemRecord.tool
-      : typeof itemRecord.name === "string"
-        ? itemRecord.name
-        : undefined;
+  let toolName: string | undefined;
+  if (typeof itemRecord.tool === "string") {
+    toolName = itemRecord.tool;
+  } else if (typeof itemRecord.name === "string") {
+    toolName = itemRecord.name;
+  }
   if (!isTodoWriteToolName(toolName)) return null;
 
   const argsRecord = toObjectRecord(itemRecord.arguments);
@@ -8614,9 +8618,11 @@ export class CodexAppServerAgentClient implements AgentClient {
     if (!this.goalsEnabledPromise) {
       this.goalsEnabledPromise = (async () => {
         const envOverride = (
-          this.runtimeSettings.env?.EDA_AGENT_CORE_ENABLE_GOALS ??
+          this.runtimeSettings?.env?.EDA_AGENT_CORE_ENABLE_GOALS ??
           process.env.EDA_AGENT_CORE_ENABLE_GOALS
-        )?.trim().toLowerCase();
+        )
+          ?.trim()
+          .toLowerCase();
         if (envOverride === "0" || envOverride === "false") {
           return false;
         }
@@ -8625,7 +8631,7 @@ export class CodexAppServerAgentClient implements AgentClient {
         }
         try {
           const launchPrefix = await resolveCodexLaunchPrefix(this.runtimeSettings);
-          const launchBinary = (launchPrefix[0] ?? "").toLowerCase();
+          const launchBinary = launchPrefix.command.toLowerCase();
           if (launchBinary.includes("eda-agent-core") || launchBinary.includes("agent_core")) {
             return true;
           }
