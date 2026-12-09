@@ -831,8 +831,9 @@ async function assemblePaseoDaemon({
 
   // CORS - allow same-origin + configured origins
   const fixedAllowedOrigins = [
-    // Packaged desktop renderers use the custom paseo:// protocol scheme.
+    // Packaged Paseo and EDA Agent Studio renderers use custom protocol schemes.
     "paseo://app",
+    "eda-studio://app",
     // For TCP, add localhost variants
     ...(listenTarget.type === "tcp"
       ? [

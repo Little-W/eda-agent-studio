@@ -132,6 +132,7 @@ export interface InstalledPlugin extends EvaluatedPlugin {
   /** Subscribes to one of the plugin's server subscriptions; released with the lifetime. */
   subscribe: import("@getpaseo/plugin/client/host").PluginSubscribe;
   serverId: string;
+  embeddedBuiltin?: true;
   requirements?: PluginRequirements;
   clientBundle: string;
   queryClient: QueryClient;

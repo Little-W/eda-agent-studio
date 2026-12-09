@@ -981,6 +981,27 @@ describe("paseo daemon bootstrap", () => {
     }
   });
 
+  test.each(["paseo://app", "eda-studio://app"])(
+    "accepts packaged desktop renderer origin %s on WebSocket and HTTP",
+    async (origin) => {
+      const daemonHandle = await createTestPaseoDaemon();
+      const { port } = daemonHandle;
+      const host = `127.0.0.1:${port}`;
+      const wsUrl = `ws://127.0.0.1:${port}/ws`;
+
+      try {
+        await expect(probeWebSocketConnection(wsUrl, { host, origin })).resolves.toEqual({
+          status: "connected",
+        });
+        const corsResponse = await httpGetWithHost(port, host, "/api/health", { Origin: origin });
+        expect(corsResponse.status).toBe(200);
+        expect(corsResponse.headers.get("access-control-allow-origin")).toBe(origin);
+      } finally {
+        await daemonHandle.close();
+      }
+    },
+  );
+
   test("rejects cross-origin .localhost subdomain and sibling 127.x.y.z origins on /ws and HTTP CORS", async () => {
     const daemonHandle = await createTestPaseoDaemon();
     const { port } = daemonHandle;

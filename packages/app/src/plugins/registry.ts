@@ -11,13 +11,17 @@ import { createPluginClientRuntime } from "./client-runtime";
 import { createPluginSubscribe } from "./subscriptions";
 import { runPluginClientBundle } from "./evaluate";
 import { pluginExecutionApprovals } from "./execution-approval";
+import type { EmbeddedBuiltinPlugin } from "./builtin-plugin-types";
 import type { InstalledPlugin } from "./types";
 
 type CatalogPlugin = Awaited<ReturnType<DaemonClient["getPluginCatalog"]>>[number];
+export type PreparedCatalogPlugin = CatalogPlugin;
 export type PluginCatalogStatus = "loading" | "ready" | "error";
+type PluginInstallSource = "catalog" | "embedded";
 
 export class PluginRegistry {
   private readonly byHost = new Map<string, InstalledPlugin[]>();
+  private readonly embeddedByHost = new Map<string, InstalledPlugin[]>();
   private readonly listeners = new Set<() => void>();
   private snapshot: InstalledPlugin[] = [];
   private readonly disposed = new WeakSet<InstalledPlugin>();
@@ -25,6 +29,7 @@ export class PluginRegistry {
   private readonly catalogStatuses = new Map<string, PluginCatalogStatus>();
   /** The client each host's installations were bound to; their Paseo API and RPCs call it. */
   private readonly clientByHost = new Map<string, DaemonClient>();
+  private readonly embeddedClientByHost = new Map<string, DaemonClient>();
 
   constructor(
     private readonly dependencies: {
@@ -49,10 +54,11 @@ export class PluginRegistry {
     }
   }
 
-  private isAllowed(serverId: string, pluginId: string): boolean {
-    return this.dependencies.isExecutionApproved === null
-      ? true
-      : this.dependencies.isExecutionApproved(serverId, pluginId);
+  private isAllowed(serverId: string, plugin: Pick<PreparedCatalogPlugin, "id">): boolean {
+    return (
+      this.dependencies.isExecutionApproved === null ||
+      this.dependencies.isExecutionApproved(serverId, plugin.id)
+    );
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -63,7 +69,10 @@ export class PluginRegistry {
   getSnapshot = (): InstalledPlugin[] => this.snapshot;
 
   getEvaluationError(serverId: string, pluginId: string): string | undefined {
-    return this.evaluationErrors.get(`${serverId}/${pluginId}`);
+    return (
+      this.evaluationErrors.get(this.errorKey(serverId, "catalog", pluginId)) ??
+      this.evaluationErrors.get(this.errorKey(serverId, "embedded", pluginId))
+    );
   }
 
   getCatalogStatus(serverId: string): PluginCatalogStatus {
@@ -78,24 +87,128 @@ export class PluginRegistry {
 
   installCatalog(
     serverId: string,
-    catalog: CatalogPlugin[],
+    catalog: PreparedCatalogPlugin[],
     options: {
       replacePluginId?: string;
       client: DaemonClient;
       audio: Pick<AudioEngine, "play">;
     },
   ): boolean {
-    const previous = this.byHost.get(serverId) ?? [];
+    return this.installEntries(serverId, catalog, options, "catalog");
+  }
+
+  /** Loads app-packaged client code independently from the host's installable plugin catalog. */
+  installEmbeddedPlugins(
+    serverId: string,
+    plugins: readonly EmbeddedBuiltinPlugin[],
+    options: { client: DaemonClient; audio: Pick<AudioEngine, "play"> },
+  ): boolean {
+    return this.installEntries(serverId, plugins, options, "embedded");
+  }
+
+  private installEntries(
+    serverId: string,
+    entries: readonly PreparedCatalogPlugin[],
+    options: { replacePluginId?: string; client: DaemonClient; audio: Pick<AudioEngine, "play"> },
+    source: PluginInstallSource,
+  ): boolean {
+    const store = source === "embedded" ? this.embeddedByHost : this.byHost;
+    const clients = source === "embedded" ? this.embeddedClientByHost : this.clientByHost;
+    const previousTarget = store.get(serverId) ?? [];
+    if (
+      entries.length === 0 &&
+      previousTarget.length === 0 &&
+      !this.hasSourceErrors(serverId, source)
+    ) {
+      return false;
+    }
     const previousErrors = this.hostEvaluationErrors(serverId);
-    // Installations call the client they were created with, so a new client replaces them all.
-    const sameClient = this.clientByHost.get(serverId) === options.client;
-    this.clientByHost.set(serverId, options.client);
-    const previousTimelineBundles = previous
-      .filter((plugin) => plugin.timelineTransformers.length > 0)
-      .map((plugin) => `${plugin.id}\0${plugin.clientBundle}`);
-    const preserved = catalog.flatMap((entry) => {
-      if (!sameClient) return [];
-      if (!this.isAllowed(serverId, entry.id)) return [];
+    const sameClient = clients.get(serverId) === options.client;
+    const previousTimelineBundles = this.hostTimelineBundles(serverId);
+    if (!sameClient) {
+      const previous = store.get(serverId) ?? [];
+      store.delete(serverId);
+      this.clearSourceErrors(serverId, source);
+      for (const plugin of previous) this.dispose(plugin);
+    }
+    clients.set(serverId, options.client);
+    const targetPrevious = store.get(serverId) ?? [];
+    const preserved = this.preserveEntries({
+      serverId,
+      entries,
+      previous: targetPrevious,
+      options,
+      sameClient,
+      source,
+    });
+    const removed = targetPrevious.filter((plugin) => !preserved.includes(plugin));
+    if (removed.length > 0) {
+      store.set(serverId, preserved);
+      for (const plugin of removed) this.dispose(plugin);
+    }
+    const installed = entries.flatMap((entry) =>
+      this.installPlugin({
+        serverId,
+        entry,
+        preserved,
+        client: options.client,
+        audio: options.audio,
+        source,
+      }),
+    );
+    const configuredIds = new Set(entries.map((entry) => entry.id));
+    this.clearSourceErrors(serverId, source, configuredIds);
+    store.set(serverId, installed);
+    const unchanged =
+      sameClient &&
+      installed.length === targetPrevious.length &&
+      installed.every((plugin, index) => plugin === targetPrevious[index]) &&
+      this.hostEvaluationErrors(serverId) === previousErrors;
+    if (!unchanged) this.publish();
+    const installedTimelineBundles = this.hostTimelineBundles(serverId);
+    return (
+      previousTimelineBundles.length !== installedTimelineBundles.length ||
+      previousTimelineBundles.some((bundle, index) => bundle !== installedTimelineBundles[index])
+    );
+  }
+
+  private hasSourceErrors(serverId: string, source: PluginInstallSource): boolean {
+    const prefix = `${serverId}/${source}/`;
+    return [...this.evaluationErrors.keys()].some((key) => key.startsWith(prefix));
+  }
+
+  private clearSourceErrors(
+    serverId: string,
+    source: PluginInstallSource,
+    retainedIds?: ReadonlySet<string>,
+  ): void {
+    const prefix = `${serverId}/${source}/`;
+    for (const key of this.evaluationErrors.keys()) {
+      const pluginId = key.slice(prefix.length);
+      if (key.startsWith(prefix) && (!retainedIds || !retainedIds.has(pluginId))) {
+        this.evaluationErrors.delete(key);
+      }
+    }
+  }
+
+  private preserveEntries({
+    serverId,
+    entries,
+    previous,
+    options,
+    sameClient,
+    source,
+  }: {
+    serverId: string;
+    entries: readonly PreparedCatalogPlugin[];
+    previous: InstalledPlugin[];
+    options: { replacePluginId?: string };
+    sameClient: boolean;
+    source: PluginInstallSource;
+  }): InstalledPlugin[] {
+    if (!sameClient) return [];
+    return entries.flatMap((entry) => {
+      if (source === "catalog" && !this.isAllowed(serverId, entry)) return [];
       const existing = previous.find(
         (plugin) =>
           plugin.id !== options.replacePluginId &&
@@ -106,53 +219,27 @@ export class PluginRegistry {
       );
       return existing ? [existing] : [];
     });
-    const removed = previous.filter((plugin) => !preserved.includes(plugin));
-    if (removed.length > 0) {
-      this.byHost.set(serverId, preserved);
-      this.publish();
-      for (const plugin of removed) this.dispose(plugin);
-    }
-    const installed = catalog.flatMap((entry) =>
-      this.installPlugin({
-        serverId,
-        entry,
-        preserved,
-        client: options.client,
-        audio: options.audio,
-      }),
-    );
-    const configuredIds = new Set(catalog.map((entry) => entry.id));
-    for (const key of this.evaluationErrors.keys()) {
-      if (key.startsWith(`${serverId}/`) && !configuredIds.has(key.slice(serverId.length + 1))) {
-        this.evaluationErrors.delete(key);
-      }
-    }
-    this.byHost.set(serverId, installed);
-    // An unchanged catalog keeps the snapshot, so timeline projections cached against the
-    // installed transformers stay valid across a reconnect.
-    const unchanged =
-      installed.length === previous.length &&
-      installed.every((plugin, index) => plugin === previous[index]) &&
-      this.hostEvaluationErrors(serverId) === previousErrors;
-    if (!unchanged) this.publish();
-    const installedTimelineBundles = installed
+  }
+
+  private errorKey(serverId: string, source: PluginInstallSource, pluginId: string): string {
+    return `${serverId}/${source}/${pluginId}`;
+  }
+
+  private hostTimelineBundles(serverId: string): string[] {
+    return [...(this.embeddedByHost.get(serverId) ?? []), ...(this.byHost.get(serverId) ?? [])]
       .filter((plugin) => plugin.timelineTransformers.length > 0)
       .map((plugin) => `${plugin.id}\0${plugin.clientBundle}`);
-    return (
-      previousTimelineBundles.length !== installedTimelineBundles.length ||
-      previousTimelineBundles.some((bundle, index) => bundle !== installedTimelineBundles[index])
-    );
   }
 
   /** Disposes any active installations for `serverId` that are no longer approved (e.g. blocked offline). */
   pruneDisallowed(serverId: string): void {
     const previous = this.byHost.get(serverId);
     if (!previous || previous.length === 0) return;
-    const kept = previous.filter((plugin) => this.isAllowed(serverId, plugin.id));
-    const removed = previous.filter((plugin) => !this.isAllowed(serverId, plugin.id));
+    const kept = previous.filter((plugin) => this.isAllowed(serverId, plugin));
+    const removed = previous.filter((plugin) => !this.isAllowed(serverId, plugin));
     if (removed.length === 0) return;
     for (const plugin of removed) {
-      this.evaluationErrors.delete(`${serverId}/${plugin.id}`);
+      this.evaluationErrors.delete(this.errorKey(serverId, "catalog", plugin.id));
     }
     this.byHost.set(serverId, kept);
     this.publish();
@@ -161,20 +248,25 @@ export class PluginRegistry {
 
   removeHost(serverId: string): void {
     const hadCatalog = this.catalogStatuses.delete(serverId);
-    const installed = this.byHost.get(serverId);
-    if (!installed) {
-      if (hadCatalog) {
-        for (const listener of this.listeners) listener();
-      }
-      return;
-    }
-    for (const plugin of installed) this.dispose(plugin);
+    const installed = [
+      ...(this.byHost.get(serverId) ?? []),
+      ...(this.embeddedByHost.get(serverId) ?? []),
+    ];
+    const hadClient = this.clientByHost.delete(serverId);
+    const hadEmbeddedClient = this.embeddedClientByHost.delete(serverId);
+    let hadErrors = false;
     for (const key of this.evaluationErrors.keys()) {
-      if (key.startsWith(`${serverId}/`)) this.evaluationErrors.delete(key);
+      if (key.startsWith(`${serverId}/`)) {
+        this.evaluationErrors.delete(key);
+        hadErrors = true;
+      }
     }
     this.byHost.delete(serverId);
-    this.clientByHost.delete(serverId);
-    this.publish();
+    this.embeddedByHost.delete(serverId);
+    for (const plugin of installed) this.dispose(plugin);
+    if (installed.length > 0 || hadCatalog || hadClient || hadEmbeddedClient || hadErrors) {
+      this.publish();
+    }
   }
 
   // Keep the closures for one installation out of the scope that holds the previous catalog.
@@ -184,19 +276,21 @@ export class PluginRegistry {
     preserved,
     client,
     audio,
+    source,
   }: {
     serverId: string;
-    entry: CatalogPlugin;
+    entry: PreparedCatalogPlugin;
     preserved: InstalledPlugin[];
     client: DaemonClient;
     audio: Pick<AudioEngine, "play">;
+    source: PluginInstallSource;
   }): InstalledPlugin[] {
-    const key = `${serverId}/${entry.id}`;
+    const key = this.errorKey(serverId, source, entry.id);
     let installation: InstalledPlugin | undefined;
     try {
       if (!entry.clientBundle) return [];
       assertPluginCompatibility({ ...entry, version: this.dependencies.version, runtime: "app" });
-      if (!this.isAllowed(serverId, entry.id)) {
+      if (source === "catalog" && !this.isAllowed(serverId, entry)) {
         this.evaluationErrors.delete(key);
         return [];
       }
@@ -220,6 +314,7 @@ export class PluginRegistry {
           lifetime: lifetime.signal,
         }),
         id: entry.id,
+        ...(source === "embedded" ? { embeddedBuiltin: true as const } : {}),
         serverId,
         clientBundle: entry.clientBundle,
         requirements: entry.requirements,
@@ -305,7 +400,7 @@ export class PluginRegistry {
   }
 
   private publish(): void {
-    this.snapshot = [...this.byHost.values()]
+    this.snapshot = [...this.embeddedByHost.values(), ...this.byHost.values()]
       .flat()
       // A new presentation snapshot invalidates label selectors without replacing the installation lifetime.
       // eslint-disable-next-line no-map-spread

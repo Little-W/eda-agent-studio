@@ -799,6 +799,58 @@ it("never evaluates unapproved client bundles before explicit user approval", as
   expect(h.approvals.getQueueState().current).toBeNull();
 });
 
+it("loads app-packaged built-ins independently and keeps approval prompts for external plugins", async () => {
+  const h = approvalHarness();
+  const embedded = probeEntry("bundled-tool");
+  const remoteBundle = embedded.clientBundle.replace("cleanup", "remote-cleanup");
+  h.client.catalog = [
+    { ...embedded, clientBundle: remoteBundle },
+    probeEntry("server-only-builtin"),
+    probeEntry("external-tool"),
+  ];
+  h.sync({
+    embeddedBuiltinPlugins: [embedded],
+    builtinPluginIds: new Set(["bundled-tool", "server-only-builtin"]),
+  });
+
+  await expect.poll(() => h.approvals.getQueueState().current?.pluginId).toBe("external-tool");
+  expect(h.registry.getSnapshot().map((plugin) => plugin.id)).toEqual(["bundled-tool"]);
+  expect(h.registry.getSnapshot()[0]?.embeddedBuiltin).toBe(true);
+  expect(h.registry.getSnapshot()[0]?.clientBundle).toBe(embedded.clientBundle);
+  expect(h.approvals.getDecision("host", "bundled-tool")).toBeNull();
+  expect(h.approvals.getQueueState().current?.pluginId).toBe("external-tool");
+  expect(h.executed).toEqual(["host/bundled-tool"]);
+
+  h.approvals.answer(h.approvals.getQueueState().current!.id, "approved");
+  expect(h.executed).toEqual(["host/bundled-tool", "host/external-tool"]);
+  expect(h.registry.getSnapshot().map((plugin) => plugin.id)).toEqual([
+    "bundled-tool",
+    "external-tool",
+  ]);
+  expect(h.approvals.getQueueState().current).toBeNull();
+
+  h.client.catalog = [];
+  const fetchesBeforeRemoval = h.client.fetches;
+  h.client.snapshot();
+  await expect.poll(() => h.client.fetches).toBe(fetchesBeforeRemoval + 1);
+  await expect.poll(() => h.registry.getCatalogStatus("host")).toBe("ready");
+  expect(h.registry.getSnapshot().map((plugin) => plugin.id)).toEqual(["bundled-tool"]);
+});
+
+it("keeps app-packaged built-ins available when the host catalog request fails", async () => {
+  const h = approvalHarness();
+  const embedded = probeEntry("bundled-tool");
+  h.client.getPluginCatalog = async () => {
+    throw new Error("Catalog request failed");
+  };
+  h.sync({ embeddedBuiltinPlugins: [embedded], builtinPluginIds: new Set(["bundled-tool"]) });
+
+  await expect.poll(() => h.registry.getCatalogStatus("host")).toBe("error");
+  expect(h.executed).toEqual(["host/bundled-tool"]);
+  expect(h.registry.getSnapshot().map((plugin) => plugin.id)).toEqual(["bundled-tool"]);
+  expect(h.approvals.getQueueState().current).toBeNull();
+});
+
 it("disposes running client plugins immediately when approval is revoked or host trust resets", async () => {
   const h = approvalHarness({ host: { alpha: "approved" } });
   h.client.catalog = [probeEntry("alpha")];

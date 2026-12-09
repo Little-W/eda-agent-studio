@@ -149,11 +149,12 @@ describe("desktop packaging", () => {
     expect(runtimeTrace).toContain('"packages/server/dist/server/skills/**"');
   });
 
-  it("registers DFT Agent Studio links with the operating system", () => {
+  it("registers EDA Agent Studio links with the operating system", () => {
     const config = readFileSync(join(packageRoot, "electron-builder.yml"), "utf8");
 
-    expect(config).toContain("name: DFT Agent Studio link");
-    expect(config).toContain("- paseo");
+    expect(config).toContain("name: EDA Agent Studio link");
+    expect(config).toContain("- eda-studio");
+    expect(config).toContain("- dft-studio");
   });
 
   // electron-builder packs production dependencies declared in package.json into
@@ -207,7 +208,7 @@ describe("desktop packaging", () => {
       const result = spawnSync(bundle.shimPath, ["--version"], { encoding: "utf8" });
 
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("Bundled Paseo Helper (Plugin) executable not found");
+      expect(result.stderr).toContain("Bundled Helper (Plugin) executable not found");
       expect(result.stdout).not.toContain("main-executable");
       expect(result.stdout).not.toContain("generic-helper-executable");
     } finally {
@@ -385,24 +386,24 @@ describe("desktop packaging", () => {
 
     const root = mkdtempSync(join(tmpdir(), "paseo-darwin-smoke-test-"));
     try {
-      const appPath = join(root, "Paseo.app");
+      const appPath = join(root, "EDA Agent Studio.app");
       const pluginHelperExe = join(
         appPath,
         "Contents",
         "Frameworks",
-        "Paseo Helper (Plugin).app",
+        "EDA Agent Studio Helper (Plugin).app",
         "Contents",
         "MacOS",
-        "Paseo Helper (Plugin)",
+        "EDA Agent Studio Helper (Plugin)",
       );
       const genericHelperExe = join(
         appPath,
         "Contents",
         "Frameworks",
-        "Paseo Helper.app",
+        "EDA Agent Studio Helper.app",
         "Contents",
         "MacOS",
-        "Paseo Helper",
+        "EDA Agent Studio Helper",
       );
       const bundledAddon = join(
         appPath,
@@ -428,19 +429,19 @@ describe("desktop packaging", () => {
       const entitlementsByPath = new Map<string, string>([
         [appPath, readFileSync(join(packageRoot, "build", "entitlements.mac.plist"), "utf8")],
         [
-          join(appPath, "Contents", "Frameworks", "Paseo Helper.app"),
+          join(appPath, "Contents", "Frameworks", "EDA Agent Studio Helper.app"),
           readFileSync(join(packageRoot, "build", "entitlements.mac.inherit.plist"), "utf8"),
         ],
         [
-          join(appPath, "Contents", "Frameworks", "Paseo Helper (GPU).app"),
+          join(appPath, "Contents", "Frameworks", "EDA Agent Studio Helper (GPU).app"),
           readFileSync(join(packageRoot, "build", "entitlements.mac.inherit.plist"), "utf8"),
         ],
         [
-          join(appPath, "Contents", "Frameworks", "Paseo Helper (Renderer).app"),
+          join(appPath, "Contents", "Frameworks", "EDA Agent Studio Helper (Renderer).app"),
           readFileSync(join(packageRoot, "build", "entitlements.mac.inherit.plist"), "utf8"),
         ],
         [
-          join(appPath, "Contents", "Frameworks", "Paseo Helper (Plugin).app"),
+          join(appPath, "Contents", "Frameworks", "EDA Agent Studio Helper (Plugin).app"),
           readFileSync(join(packageRoot, "build", "entitlements.mac.plugin.plist"), "utf8"),
         ],
       ]);
@@ -551,10 +552,15 @@ describe("desktop packaging", () => {
           arch: "arm64",
           log: () => {},
           spawnSync: createFakeSpawn({
-            missingRuntimeFlagFor: join(appPath, "Contents", "Frameworks", "Paseo Helper.app"),
+            missingRuntimeFlagFor: join(
+              appPath,
+              "Contents",
+              "Frameworks",
+              "EDA Agent Studio Helper.app",
+            ),
           }),
         }),
-      ).toThrow(/Expected Hardened Runtime flag on Paseo Helper\.app/);
+      ).toThrow(/Expected Hardened Runtime flag on EDA Agent Studio Helper\.app/);
 
       const badEntitlements = new Map(entitlementsByPath);
       badEntitlements.set(
@@ -568,7 +574,7 @@ describe("desktop packaging", () => {
           log: () => {},
           spawnSync: createFakeSpawn({ entitlementsOverride: badEntitlements }),
         }),
-      ).toThrow(/Unexpected macOS entitlements on Paseo\.app/);
+      ).toThrow(/Unexpected macOS entitlements on EDA Agent Studio\.app/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

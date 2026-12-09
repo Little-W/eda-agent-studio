@@ -1229,8 +1229,8 @@ async function stopCliDaemon({ appPath, env }) {
 }
 
 async function expectPageDownKeepsWorkspaceAligned(page) {
-  const composer = page.getByRole("textbox", { name: "Message agent..." });
-  const newTab = page.getByRole("button", { name: "New tab", exact: true });
+  const composer = page.locator("[data-composer-input]");
+  const newTab = page.getByTestId("workspace-pane-main").getByTestId("workspace-new-tab-button");
   await composer.fill("Keep the workspace in place");
   await composer.press("ArrowLeft");
   const before = await newTab.boundingBox();
@@ -1268,16 +1268,38 @@ async function openSmokeWorkspace({ appPath, env, page, daemonHome }) {
     ],
     label: "Create packaged smoke workspace",
   });
-  // The fresh daemon had no projects at launch, so first-run setup is open over the sidebar.
+  const daemon = await runCliShimJsonCommand({
+    appPath,
+    env,
+    args: ["daemon", "status"],
+    label: "Read packaged smoke daemon identity",
+  });
+  if (typeof daemon?.serverId !== "string" || daemon.serverId.length === 0) {
+    throw new Error(`Daemon status returned no server id: ${JSON.stringify(daemon)}`);
+  }
+  // Dismiss first-run setup before navigating to the host routes.
   await page.evaluate(() =>
     localStorage.setItem("@paseo:onboarding", JSON.stringify({ completedAt: "1970-01-01" })),
   );
-  await page.reload();
-  await page.getByRole("button", { name: "Sandbox smoke workspace", exact: true }).click();
-  await page.waitForURL((url) => url.pathname.endsWith(`/workspace/${workspace.workspaceId}`));
+  const workspaceRoute = `/h/${encodeURIComponent(daemon.serverId)}/workspace/${encodeURIComponent(workspace.workspaceId)}`;
+  await page.goto(new URL(workspaceRoute, page.url()).toString());
+  await page.waitForURL((url) => url.pathname.endsWith(workspaceRoute));
+  await page
+    .getByTestId(`sidebar-workspace-row-${daemon.serverId}:${workspace.workspaceId}`)
+    .waitFor({ state: "visible" });
+  await page.getByTestId("plugin-sidebar-eda-toolbox-toolbox").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Agent", exact: true }).click();
   await expectPageDownKeepsWorkspaceAligned(page);
   console.log(`Packaged desktop smoke: renderer opened workspace ${workspace.workspaceId}`);
+  const providersRoute = `/settings/hosts/${encodeURIComponent(daemon.serverId)}/providers`;
+  await page.goto(new URL(providersRoute, page.url()).toString());
+  await page.getByTestId("provider-list-add-row").waitFor({ state: "visible" });
+  assert.equal(
+    await page.getByTestId("plugin-execution-approval").count(),
+    0,
+    "Bundled plugins must not show an external plugin approval prompt",
+  );
+  console.log(`Packaged desktop smoke: Providers connected for host ${daemon.serverId}`);
 }
 
 async function assertSandboxState({ browser, page, expectedSandbox, stdout, stderr }) {

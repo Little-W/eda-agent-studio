@@ -3,10 +3,16 @@ import type { AudioEngine } from "@/audio";
 import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
 import { fetchProvidersSnapshot } from "@/data/providers-snapshot";
 import type { PluginExecutionApprovals } from "./execution-approval/store";
-import type { PluginRegistry } from "./registry";
+import {
+  builtinClientPlugins as packagedBuiltinPlugins,
+  builtinPluginIds as packagedBuiltinPluginIds,
+} from "./builtin-client-bundles.generated";
+import type { EmbeddedBuiltinPlugin } from "./builtin-plugin-types";
+import type { PluginRegistry, PreparedCatalogPlugin } from "./registry";
 import { pluginSettingsKey, pluginSettingsPrefix } from "./settings/query";
 
 type CatalogPlugin = Awaited<ReturnType<DaemonClient["getPluginCatalog"]>>[number];
+const packagedBuiltinPluginIdSet = new Set(packagedBuiltinPluginIds);
 
 interface CatalogSyncInput {
   serverId: string;
@@ -17,9 +23,11 @@ interface CatalogSyncInput {
   supported: boolean | null;
   supportsProviderSnapshots?: boolean;
   pluginManagementSupported?: boolean;
+  embeddedBuiltinPlugins?: readonly EmbeddedBuiltinPlugin[];
+  builtinPluginIds?: ReadonlySet<string>;
   registry: Pick<
     PluginRegistry,
-    "installCatalog" | "getSnapshot" | "removeHost" | "setCatalogStatus"
+    "installCatalog" | "installEmbeddedPlugins" | "getSnapshot" | "removeHost" | "setCatalogStatus"
   > &
     Partial<Pick<PluginRegistry, "isCompatible" | "pruneDisallowed">>;
   approvals?: Pick<
@@ -38,6 +46,8 @@ export function syncPluginCatalog({
   supported,
   supportsProviderSnapshots = false,
   pluginManagementSupported = false,
+  embeddedBuiltinPlugins = packagedBuiltinPlugins,
+  builtinPluginIds = packagedBuiltinPluginIdSet,
   registry,
   approvals,
   onCatalogChanged,
@@ -53,6 +63,7 @@ export function syncPluginCatalog({
     registry.setCatalogStatus(serverId, "ready");
     return () => {};
   }
+  registry.installEmbeddedPlugins(serverId, embeddedBuiltinPlugins, { client, audio });
   // A dropped socket reconnects on the same client, so installations keep rendering offline.
   // Keep enforcing local block decisions immediately while disconnected.
   if (!connected) {
@@ -89,15 +100,18 @@ export function syncPluginCatalog({
     if (cancelled || !latestCatalog || applying) return;
     applying = true;
     try {
+      const catalog: PreparedCatalogPlugin[] = latestCatalog.filter(
+        (entry) => !builtinPluginIds.has(entry.id),
+      );
       if (approvals) {
-        const promptableIds = latestCatalog
+        const promptableIds = catalog
           .filter(
             (entry) => Boolean(entry.clientBundle) && (registry.isCompatible?.(entry) ?? true),
           )
           .map((entry) => entry.id);
         approvals.reconcileHostPlugins(serverId, promptableIds);
       }
-      registry.installCatalog(serverId, latestCatalog, { ...installationOptions, replacePluginId });
+      registry.installCatalog(serverId, catalog, { ...installationOptions, replacePluginId });
     } finally {
       applying = false;
     }
@@ -116,7 +130,9 @@ export function syncPluginCatalog({
           approvals.pruneHostPlugins &&
           pluginManagementSupported
         ) {
-          const catalogIds = new Set(catalog.map((entry) => entry.id));
+          const catalogIds = new Set(
+            catalog.filter((entry) => !builtinPluginIds.has(entry.id)).map((entry) => entry.id),
+          );
           const missingDecided = approvals
             .getDecidedPluginIds(serverId)
             .some((id) => !catalogIds.has(id));
