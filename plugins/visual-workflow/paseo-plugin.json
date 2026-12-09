@@ -1,0 +1,6 @@
+{
+  "id": "visual-workflow",
+  "name": "Visual Workflow and Agent Teams",
+  "description": "Edit workflows, run agent roles, and share a team task board in Paseo.",
+  "requirements": { "paseo": ">=0.20.1" }
+}

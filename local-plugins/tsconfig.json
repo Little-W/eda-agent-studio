@@ -1,0 +1,10 @@
+{
+  "extends": "../plugins/tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["eda-toolbox/**/*.ts", "eda-toolbox/**/*.tsx", "eda-toolbox/**/*.js"]
+}

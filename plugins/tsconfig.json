@@ -1,0 +1,25 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node", "vitest/globals"],
+    "incremental": false,
+    "noEmit": true,
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "eda-toolbox/**/*.ts",
+    "eda-toolbox/**/*.tsx",
+    "eda-toolbox/server/*.js",
+    "visual-workflow/**/*.ts",
+    "visual-workflow/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "**/*.test.ts", "**/*.test.mjs"]
+}

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+DIST_MODE="${1:-}"
+
+echo "=== [1/4] Building customized Agent Core (agent_core) ==="
+(
+  cd "$ROOT_DIR/agent_core"
+  cargo build --release -p codex-app-server --bin agent_core
+)
+
+AGENT_CORE_BIN="$ROOT_DIR/agent_core/target/release/agent_core"
+if [[ ! -x "$AGENT_CORE_BIN" ]]; then
+  echo "ERROR: Expected built binary at $AGENT_CORE_BIN" >&2
+  exit 1
+fi
+
+echo "=== [2/4] Staging agent_core binary into Desktop assets ==="
+mkdir -p "$ROOT_DIR/packages/desktop/assets/agent-core-bin"
+cp "$AGENT_CORE_BIN" "$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
+chmod +x "$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
+
+echo "=== [3/4] Installing & building workspaces (Node 22+) ==="
+(
+  cd "$ROOT_DIR"
+  npm install
+  npm run build
+)
+
+export DFT_AGENT_CORE_BIN="$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
+export DFT_CODEX_BIN="$DFT_AGENT_CORE_BIN"
+
+if [[ "$DIST_MODE" == "--dist" ]]; then
+  echo "=== [4/4] Packaging EDA Agent Studio v1.0 Electron Desktop Installer ==="
+  (
+    cd "$ROOT_DIR/packages/desktop"
+    npm run build
+  )
+  echo "Done! Desktop packages are in packages/desktop/release/"
+else
+  echo "=== [4/4] Starting EDA Agent Studio v1.0 Desktop (dev mode) ==="
+  (
+    cd "$ROOT_DIR/packages/desktop"
+    npm run dev
+  )
+fi

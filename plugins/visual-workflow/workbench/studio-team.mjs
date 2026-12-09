@@ -1,0 +1,543 @@
+import * as React from "react";
+import { PaseoSelect } from "./studio-select.mjs";
+
+const h = React.createElement;
+const views = ["lineage", "workflow"];
+const empty = { team: null, runs: [] };
+
+function useTeamGraph(remote, workspaceId, sessionId) {
+  const [snapshot, setSnapshot] = React.useState(null);
+  React.useEffect(() => {
+    if (!sessionId || !workspaceId) return undefined;
+    const controller = new AbortController();
+    let timeout;
+    let signature;
+    let value;
+    const update = async () => {
+      try {
+        const result = await remote.call(
+          "teamGraph",
+          { workspaceId, sessionId },
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        const next = JSON.stringify(result);
+        if (next !== signature) {
+          signature = next;
+          value = result;
+        }
+        setSnapshot((previous) =>
+          previous?.sessionId === sessionId &&
+          previous.workspaceId === workspaceId &&
+          previous.value === value &&
+          !previous.error
+            ? previous
+            : { sessionId, workspaceId, value },
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setSnapshot({ sessionId, workspaceId, value, error: String(error?.message ?? error) });
+      } finally {
+        if (!controller.signal.aborted) timeout = window.setTimeout(update, 3500);
+      }
+    };
+    void update();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [remote, workspaceId, sessionId]);
+  return snapshot?.sessionId === sessionId && snapshot.workspaceId === workspaceId
+    ? snapshot
+    : null;
+}
+
+const memberTitle = (member) => member.title || member.name;
+const nodeTitle = (node, copy) => node.data.label || copy.nodeKinds[node.kind] || node.id;
+
+function layeredGraph(graphId, name, items, edges) {
+  const depths = new Map();
+  const predecessors = new Map(items.map((item) => [item.id, []]));
+  for (const { source, target } of edges) predecessors.get(target)?.push(source);
+  const visiting = new Set();
+  function depthOf(id) {
+    if (depths.has(id)) return depths.get(id);
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const depth = Math.max(0, ...(predecessors.get(id) ?? []).map((parent) => depthOf(parent) + 1));
+    visiting.delete(id);
+    depths.set(id, depth);
+    return depth;
+  }
+  const columns = new Map();
+  for (const item of items) {
+    const depth = depthOf(item.id);
+    if (!columns.has(depth)) columns.set(depth, []);
+    columns.get(depth).push(item);
+  }
+  return {
+    id: graphId,
+    name,
+    mode: "mode1",
+    nodes: [...columns].flatMap(([depth, column]) =>
+      column.map(({ id, label, kind }, row) => ({
+        id,
+        kind,
+        position: { x: depth * 300, y: (row - (column.length - 1) / 2) * 130 },
+        data: { label },
+      })),
+    ),
+    lines: edges.map(({ source, target }, index) => ({
+      id: `${graphId}-edge-${index}`,
+      source,
+      target,
+      sourceHandle: "flow-out",
+      targetHandle: "flow-in",
+    })),
+  };
+}
+
+function lineageMembers(team, copy) {
+  if (!team) return [];
+  const childKey = (parent, child) => `provider:${parent}:${encodeURIComponent(child)}`;
+  const children = team.providerChildren ?? [];
+  const keys = new Set(children.map(({ parentAgentId, id }) => childKey(parentAgentId, id)));
+  return [
+    ...team.members,
+    ...children.map((child) => {
+      const parent =
+        child.parentSubagentId && childKey(child.parentAgentId, child.parentSubagentId);
+      return {
+        agentId: childKey(child.parentAgentId, child.id),
+        name: copy.teamProviderSubagent,
+        title: child.title,
+        role: `${copy.teamProviderSubagent} · ${child.provider}`,
+        state: "active",
+        status: child.status,
+        parentAgentId: parent && keys.has(parent) ? parent : child.parentAgentId,
+        readOnly: true,
+        providerChild: true,
+      };
+    }),
+  ];
+}
+
+function lineageGraph(leadId, members, title) {
+  if (!members.length) return null;
+  const ids = new Set(members.map(({ agentId }) => agentId));
+  return layeredGraph(
+    `lineage-${leadId}`,
+    title,
+    members.map((member) => ({
+      id: member.agentId,
+      label: memberTitle(member),
+      kind: member.agentId === leadId ? "parent" : "agent",
+    })),
+    members.flatMap(({ agentId, parentAgentId }) =>
+      parentAgentId && ids.has(parentAgentId) ? [{ source: parentAgentId, target: agentId }] : [],
+    ),
+  );
+}
+
+function taskGraph(team, name) {
+  if (!team?.tasks.length) return null;
+  const ids = new Set(team.tasks.map(({ id }) => id));
+  return layeredGraph(
+    `tasks-${team.leadId}`,
+    name,
+    team.tasks.map(({ id, title }) => ({ id, label: title, kind: "agent" })),
+    team.tasks.flatMap(({ id, dependencies }) =>
+      dependencies
+        .filter((dependency) => dependency !== id && ids.has(dependency))
+        .map((source) => ({ source, target: id })),
+    ),
+  );
+}
+
+function ViewTabs({ copy, view, onChange, id }) {
+  function navigate(event, current) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    let next = views[1 - current];
+    if (event.key === "Home") next = views[0];
+    if (event.key === "End") next = views[1];
+    event.preventDefault();
+    onChange(next);
+    document.getElementById(`${id}-${next}`)?.focus();
+  }
+  return h(
+    "div",
+    { className: "paseo-team-tabs", role: "tablist", "aria-label": copy.teamViews },
+    views.map((name, index) =>
+      h(
+        "button",
+        {
+          key: name,
+          type: "button",
+          role: "tab",
+          id: `${id}-${name}`,
+          "aria-selected": name === view,
+          "aria-controls": `${id}-panel`,
+          tabIndex: name === view ? 0 : -1,
+          onClick: () => onChange(name),
+          onKeyDown: (event) => navigate(event, index),
+        },
+        name === "lineage" ? copy.teamLineage : copy.teamWorkflow,
+      ),
+    ),
+  );
+}
+
+function ItemChoice({ itemId, selected, select, title, subtitle }) {
+  return h(
+    "button",
+    {
+      type: "button",
+      className: "paseo-team-item",
+      "aria-pressed": itemId === selected,
+      onClick: () => select(itemId),
+    },
+    h("span", null, title),
+    subtitle && h("small", null, subtitle),
+  );
+}
+
+function TaskList({ tasks, members, copy, onSelect, selected }) {
+  return h(
+    "section",
+    null,
+    h("h3", null, copy.teamTasks),
+    !tasks.length && h("p", { className: "paseo-team-muted" }, copy.teamNoTasks),
+    tasks.map((task) => {
+      const owner = members.find((member) => !member.readOnly && member.name === task.owner);
+      const state = copy.teamStates[task.state] ?? task.state;
+      const subtitle = [state, owner && memberTitle(owner)].filter(Boolean).join(" · ");
+      return onSelect
+        ? h(ItemChoice, {
+            key: task.id,
+            itemId: task.id,
+            title: task.title,
+            subtitle,
+            select: onSelect,
+            selected,
+          })
+        : h(
+            "p",
+            { key: task.id, className: "paseo-team-info" },
+            task.title,
+            h("small", null, subtitle),
+          );
+    }),
+  );
+}
+
+function MemberList({ copy, members, selected, select }) {
+  return h(
+    "section",
+    null,
+    h("h3", null, copy.teamMembers),
+    members.map((member) =>
+      h(ItemChoice, {
+        key: member.agentId,
+        itemId: member.agentId,
+        selected,
+        select,
+        title: memberTitle(member),
+        subtitle:
+          member.readOnly && !member.providerChild
+            ? copy.teamOutsideBoard
+            : (member.error ?? member.role),
+      }),
+    ),
+  );
+}
+
+function NodeList({ copy, nodes, selected, select }) {
+  return h(
+    "section",
+    null,
+    h("h3", null, copy.teamNodes),
+    nodes.map((node) =>
+      h(ItemChoice, {
+        key: node.id,
+        itemId: node.id,
+        selected,
+        select,
+        title: nodeTitle(node, copy),
+        subtitle: copy.nodeKinds[node.kind],
+      }),
+    ),
+  );
+}
+
+function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph }) {
+  if (!node) return null;
+  const canOpen =
+    agentId && openAgent && (!member || (member.state === "active" && !member.readOnly));
+  const canOpenSubflow = Boolean(node.data.graph);
+  if (!member && !canOpen && !canOpenSubflow) return null;
+  return h(
+    "section",
+    { className: "paseo-team-selection" },
+    h("h3", null, member ? memberTitle(member) : nodeTitle(node, copy)),
+    member &&
+      h("p", { className: "paseo-team-muted" }, copy.teamStates[member.status] ?? member.status),
+    canOpen &&
+      h(
+        "button",
+        { type: "button", className: "wf-btn", onClick: () => openAgent(agentId) },
+        copy.paseoOpenAgent,
+      ),
+    canOpenSubflow &&
+      h(
+        "button",
+        { type: "button", className: "wf-btn", onClick: () => openSubgraph(node) },
+        copy.teamOpenSubgraph,
+      ),
+  );
+}
+
+function GraphDetails({
+  copy,
+  flow,
+  team,
+  view,
+  taskMode,
+  nodeId,
+  selectNode,
+  agentId,
+  openAgent,
+  openSubgraph,
+}) {
+  const lineage = view === "lineage";
+  const members = lineageMembers(team, copy);
+  const member = lineage ? members.find((entry) => entry.agentId === agentId) : undefined;
+  const node = flow.nodes.find(({ id }) => id === nodeId);
+  const choice = { copy, selected: nodeId, select: selectNode };
+  return h(
+    "aside",
+    { className: "paseo-team-details", "aria-label": copy.teamDetails },
+    lineage && h(MemberList, { ...choice, members }),
+    !lineage && !taskMode && h(NodeList, { ...choice, nodes: flow.nodes }),
+    h(SelectedNode, { copy, node, member, agentId, openAgent, openSubgraph }),
+    team &&
+      (lineage || taskMode) &&
+      h(TaskList, {
+        tasks: team.tasks,
+        members,
+        copy,
+        selected: nodeId,
+        onSelect: taskMode ? selectNode : undefined,
+      }),
+  );
+}
+
+function RunChooser({ copy, run, runs, tasks, taskMode, chooseRun }) {
+  if (!run && !tasks) return null;
+  return h(
+    PaseoSelect,
+    {
+      "aria-label": copy.teamRuns,
+      value: taskMode ? "tasks" : run.id,
+      onChange: (event) => chooseRun(event.target.value),
+    },
+    runs.map((entry) =>
+      h(
+        "option",
+        { value: entry.id, key: entry.id },
+        `${entry.title} · ${copy.status[entry.status] ?? copy.teamStates[entry.status] ?? entry.status}`,
+      ),
+    ),
+    tasks && h("option", { value: "tasks" }, copy.teamTaskFlow),
+  );
+}
+
+function TeamToolbar({ copy, id, view, chooseView, runOptions, closeSubgraph, onTogglePanels }) {
+  return h(
+    "div",
+    { className: "paseo-team-toolbar" },
+    h(ViewTabs, { copy, id, view, onChange: chooseView }),
+    view === "workflow" && h(RunChooser, { copy, ...runOptions }),
+    closeSubgraph &&
+      h(
+        "button",
+        { type: "button", className: "wf-btn", onClick: closeSubgraph },
+        copy.teamBackToFlow,
+      ),
+    h(
+      "button",
+      { type: "button", className: "wf-btn paseo-team-layout", onClick: onTogglePanels },
+      copy.togglePanels,
+    ),
+  );
+}
+
+function TeamPlaceholder({ copy, view, sessionId, snapshot }) {
+  const error = snapshot?.error && !snapshot.value ? snapshot.error : undefined;
+  let message = view === "lineage" ? copy.teamNoMembers : copy.teamNoRun;
+  if (!sessionId) message = copy.teamChooseConversation;
+  else if (!snapshot) message = copy.teamLoading;
+  else if (error) message = error;
+  return h("p", { className: "paseo-team-placeholder", role: error ? "alert" : "status" }, message);
+}
+
+function useTeamFlow({ team, runs, copy, view, runId, subgraphId }) {
+  const lineage = React.useMemo(
+    () => lineageGraph(team?.leadId, lineageMembers(team, copy), copy.teamLineage),
+    [team, copy],
+  );
+  const tasks = React.useMemo(() => taskGraph(team, copy.teamTaskFlow), [team, copy.teamTaskFlow]);
+  const taskMode = Boolean(tasks) && (runId === "tasks" || !runs.length);
+  const run = runs.find((candidate) => candidate.id === runId) ?? runs[0];
+  const subgraph = run?.template.nodes.find((node) => node.id === subgraphId && node.data.graph);
+  const runFlow = React.useMemo(() => {
+    if (!run) return null;
+    if (subgraph)
+      return {
+        ...subgraph.data.graph,
+        id: `${run.id}-${subgraph.id}`,
+        name: nodeTitle(subgraph, copy),
+      };
+    return { ...run.template, id: run.id, name: run.title };
+  }, [run, subgraph, copy]);
+  const workflow = taskMode ? tasks : runFlow;
+  return { flow: view === "lineage" ? lineage : workflow, run, tasks, taskMode, subgraph };
+}
+
+function selectedAgent(view, nodeId, run, taskMode, subgraph) {
+  if (view === "lineage") return nodeId;
+  if (taskMode || subgraph) return undefined;
+  return run?.roleAgents?.[nodeId];
+}
+
+function ConversationDirectory({ copy, conversations, sessionId, chooseConversation }) {
+  return h(
+    "nav",
+    { className: "paseo-team-conversations", "aria-label": copy.teamConversations },
+    h("h2", null, copy.teamConversations),
+    !conversations.length && h("p", { className: "paseo-team-muted" }, copy.teamEmptyConversations),
+    h(
+      "ul",
+      null,
+      conversations.map(({ value, label }) =>
+        h(
+          "li",
+          { key: value },
+          h(
+            "button",
+            {
+              type: "button",
+              className: "paseo-team-item",
+              title: label,
+              "aria-current": value === sessionId ? "true" : undefined,
+              onClick: () => chooseConversation(value),
+            },
+            label,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+export function PaseoTeamPage({ conversations, chooseConversation, ...props }) {
+  return h(
+    "div",
+    { className: "paseo-team-layout-body" },
+    h(ConversationDirectory, {
+      copy: props.copy,
+      conversations,
+      sessionId: props.sessionId,
+      chooseConversation,
+    }),
+    h(TeamPage, { ...props, key: JSON.stringify([props.workspaceId, props.sessionId]) }),
+  );
+}
+
+function TeamPage({
+  copy,
+  graphCopy,
+  Preview,
+  remote,
+  workspaceId,
+  sessionId,
+  openAgent,
+  onTogglePanels,
+}) {
+  const snapshot = useTeamGraph(remote, workspaceId, sessionId);
+  const { team, runs } = snapshot?.value ?? empty;
+  const id = React.useId();
+  const [view, setView] = React.useState("lineage");
+  const [runId, setRunId] = React.useState("");
+  const [selected, setSelected] = React.useState("");
+  const [subgraphId, setSubgraphId] = React.useState("");
+  const { flow, run, tasks, taskMode, subgraph } = useTeamFlow({
+    team,
+    runs,
+    copy,
+    view,
+    runId,
+    subgraphId,
+  });
+  const nodeId = flow?.nodes.some((node) => node.id === selected) ? selected : "";
+  const agentId = selectedAgent(view, nodeId, run, taskMode, subgraph);
+  function chooseView(next) {
+    setView(next);
+    setSelected("");
+  }
+  function chooseSubgraph(next) {
+    setSubgraphId(next);
+    setSelected("");
+  }
+  function chooseRun(next) {
+    setRunId(next);
+    chooseSubgraph("");
+  }
+  const closeSubgraph =
+    view === "workflow" && !taskMode && subgraph ? () => chooseSubgraph("") : undefined;
+  const body = flow
+    ? h(
+        React.Fragment,
+        null,
+        h(
+          "div",
+          { className: "paseo-team-preview", "aria-label": flow.name },
+          h(Preview, { key: flow.id, flow, copy: graphCopy, onNodeSelect: setSelected }),
+        ),
+        h(GraphDetails, {
+          copy,
+          flow,
+          team,
+          view,
+          taskMode,
+          nodeId,
+          selectNode: setSelected,
+          agentId,
+          openAgent,
+          openSubgraph: (node) => chooseSubgraph(node.id),
+        }),
+      )
+    : h(TeamPlaceholder, { copy, view, sessionId, snapshot });
+  return h(
+    "div",
+    { className: "paseo-team-page" },
+    h(TeamToolbar, {
+      copy,
+      id,
+      view,
+      chooseView,
+      closeSubgraph,
+      onTogglePanels,
+      runOptions: { run, runs, tasks, taskMode, chooseRun },
+    }),
+    h(
+      "div",
+      {
+        role: "tabpanel",
+        id: `${id}-panel`,
+        "aria-labelledby": `${id}-${view}`,
+        className: "paseo-team-body",
+      },
+      body,
+    ),
+  );
+}

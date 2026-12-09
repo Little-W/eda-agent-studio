@@ -1,0 +1,746 @@
+diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
+index 9bd47e7..e0d4807 100644
+--- a/codex-rs/Cargo.lock
++++ b/codex-rs/Cargo.lock
+@@ -4520,6 +4520,7 @@ dependencies = [
+  "pretty_assertions",
+  "schemars 0.8.22",
+  "serde",
++ "serde_json",
+  "tempfile",
+  "toml 0.9.11+spec-1.1.0",
+ ]
+diff --git a/codex-rs/app-server/src/request_processors/thread_processor_tests.rs b/codex-rs/app-server/src/request_processors/thread_processor_tests.rs
+index b0c73cd..f303813 100644
+--- a/codex-rs/app-server/src/request_processors/thread_processor_tests.rs
++++ b/codex-rs/app-server/src/request_processors/thread_processor_tests.rs
+@@ -843,6 +843,9 @@ mod thread_processor_behavior_tests {
+             requires_openai_auth: false,
+             supports_websockets: true,
+             supports_standalone_web_search: false,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+diff --git a/codex-rs/codex-api/src/endpoint/mod.rs b/codex-rs/codex-api/src/endpoint/mod.rs
+index d26fdc9..755f346 100644
+--- a/codex-rs/codex-api/src/endpoint/mod.rs
++++ b/codex-rs/codex-api/src/endpoint/mod.rs
+@@ -1,3 +1,4 @@
++pub(crate) mod chat_completions;
+ pub(crate) mod images;
+ pub(crate) mod memories;
+ pub(crate) mod models;
+@@ -10,6 +11,15 @@ pub(crate) mod search;
+ mod session;
+ pub(crate) mod usage;
+ 
++pub use chat_completions::CHAT_COMPLETIONS_PATH;
++pub use chat_completions::ChatCompletionsClient;
++pub use chat_completions::ChatCompletionsOptions;
++pub use chat_completions::ChatCompletionsRequest;
++pub use chat_completions::ChatCompletionsStreamOptions;
++pub use chat_completions::process_chat_completions_sse;
++pub use chat_completions::spawn_chat_completions_stream;
++pub use chat_completions::translate_input_to_messages;
++pub use chat_completions::translate_responses_tools_to_chat_tools;
+ pub use images::ImageRequestError;
+ pub use images::ImagesClient;
+ pub use memories::MemoriesClient;
+diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
+index 12ab9f4..82f0109 100644
+--- a/codex-rs/codex-api/src/lib.rs
++++ b/codex-rs/codex-api/src/lib.rs
+@@ -61,6 +61,15 @@ pub use crate::common::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
+ pub use crate::common::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
+ pub use crate::common::create_text_param_for_request;
+ pub use crate::common::response_create_client_metadata;
++pub use crate::endpoint::CHAT_COMPLETIONS_PATH;
++pub use crate::endpoint::ChatCompletionsClient;
++pub use crate::endpoint::ChatCompletionsOptions;
++pub use crate::endpoint::ChatCompletionsRequest;
++pub use crate::endpoint::ChatCompletionsStreamOptions;
++pub use crate::endpoint::process_chat_completions_sse;
++pub use crate::endpoint::spawn_chat_completions_stream;
++pub use crate::endpoint::translate_input_to_messages;
++pub use crate::endpoint::translate_responses_tools_to_chat_tools;
+ pub use crate::endpoint::CurrentUserSpend;
+ pub use crate::endpoint::ImageRequestError;
+ pub use crate::endpoint::ImagesClient;
+diff --git a/codex-rs/config/src/thread_config.rs b/codex-rs/config/src/thread_config.rs
+index e787b5c..b06eb79 100644
+--- a/codex-rs/config/src/thread_config.rs
++++ b/codex-rs/config/src/thread_config.rs
+@@ -317,6 +317,9 @@ mod tests {
+             requires_openai_auth: false,
+             supports_websockets: true,
+             supports_standalone_web_search: true,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+diff --git a/codex-rs/config/src/thread_config/remote.rs b/codex-rs/config/src/thread_config/remote.rs
+index 5a2e9d7..aeb47df 100644
+--- a/codex-rs/config/src/thread_config/remote.rs
++++ b/codex-rs/config/src/thread_config/remote.rs
+@@ -197,6 +197,9 @@ fn model_provider_from_proto(
+         requires_openai_auth: provider.requires_openai_auth,
+         supports_websockets: provider.supports_websockets,
+         supports_standalone_web_search: provider.supports_standalone_web_search,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: provider
+             .capabilities
+             .map(|capabilities| ModelProviderCapabilities {
+@@ -240,6 +243,9 @@ fn model_provider_to_proto(
+         requires_openai_auth,
+         supports_websockets,
+         supports_standalone_web_search,
++        max_output_tokens: _,
++        custom_context_window: _,
++        supports_reasoning_content: _,
+         include_internal_metadata: _,
+         credential_file,
+         capabilities,
+@@ -336,6 +342,7 @@ fn proto_string_map(values: HashMap<String, RedactedString>) -> proto::StringMap
+ fn proto_wire_api(wire_api: WireApi) -> proto::WireApi {
+     match wire_api {
+         WireApi::Responses => proto::WireApi::Responses,
++        WireApi::Chat => proto::WireApi::Unspecified,
+     }
+ }
+ 
+diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
+index dc86945..034f4ac 100644
+--- a/codex-rs/core/src/client.rs
++++ b/codex-rs/core/src/client.rs
+@@ -52,6 +52,10 @@ use codex_api::MemoriesClient as ApiMemoriesClient;
+ use codex_api::MemorySummarizeInput as ApiMemorySummarizeInput;
+ use codex_api::MemorySummarizeOutput as ApiMemorySummarizeOutput;
+ use codex_api::Provider as ApiProvider;
++use codex_api::CHAT_COMPLETIONS_PATH;
++use codex_api::ChatCompletionsClient as ApiChatCompletionsClient;
++use codex_api::ChatCompletionsOptions as ApiChatCompletionsOptions;
++use codex_api::ChatCompletionsRequest;
+ use codex_api::RESPONSES_PATH;
+ use codex_api::RawMemory as ApiRawMemory;
+ use codex_api::RealtimeCallClient as ApiRealtimeCallClient;
+@@ -1434,7 +1438,8 @@ impl ModelClient {
+     ///
+     /// WebSocket use is controlled by provider capability and session-scoped fallback state.
+     pub fn responses_websocket_enabled(&self) -> bool {
+-        if !self.state.provider.info().supports_websockets
++        if self.state.provider.info().wire_api != WireApi::Responses
++            || !self.state.provider.info().supports_websockets
+             || self.state.disable_websockets.load(Ordering::Relaxed)
+         {
+             return false;
+@@ -2355,6 +2360,194 @@ impl ResponsesHttpExecutor<'_> {
+             }
+         }
+     }
++
++    /// Streams a turn via an OpenAI-compatible Chat Completions API (`/chat/completions`).
++    #[allow(clippy::too_many_arguments)]
++    #[instrument(
++        name = "model_client.stream_chat_completions_api",
++        level = "info",
++        skip_all,
++        fields(
++            model = %model_info.slug,
++            wire_api = %self.client.state.provider.info().wire_api,
++            transport = "chat_completions_http",
++            http.method = "POST",
++            api.path = CHAT_COMPLETIONS_PATH,
++            turn.has_metadata_header = responses_metadata.has_turn_metadata()
++        )
++    )]
++    pub(crate) async fn stream_chat_completions_http(
++        &self,
++        _turn_state: &Arc<OnceLock<String>>,
++        expected_auth_owner: Option<AuthOwner>,
++        event_sender: Option<&Sender<ProtocolEvent>>,
++        prompt: &Arc<Prompt>,
++        model_info: &ModelInfo,
++        session_telemetry: &SessionTelemetry,
++        sampling: SamplingOptions,
++        responses_metadata: &CodexResponsesMetadata,
++        inference_trace: &InferenceTraceContext,
++    ) -> Result<OpenedModelResponse> {
++        let auth_manager = self.client.state.provider.auth_manager();
++        let mut auth_recovery = auth_manager
++            .as_ref()
++            .map(AuthManager::unauthorized_recovery);
++        let mut provider_auth_recovery_attempted = false;
++        let mut pending_retry = PendingUnauthorizedRetry::default();
++        loop {
++            let client_setup = self
++                .client
++                .current_client_setup(ClientRouting::Workspace)
++                .await?;
++            if expected_auth_owner.as_ref().is_some_and(|owner| {
++                Some(owner) != client_setup.auth_owner.as_ref() || !owner.is_current()
++            }) {
++                return Err(CodexErr::TurnAborted);
++            }
++            let include_internal = self
++                .client
++                .state
++                .provider
++                .include_internal_metadata(&client_setup.api_provider);
++            let transport = client_setup.http_transport(CHAT_COMPLETIONS_PATH)?;
++            let request_auth_context = AuthRequestTelemetryContext::new(
++                client_setup.auth.as_ref().map(CodexAuth::auth_mode),
++                client_setup.api_auth.as_ref(),
++                client_setup.agent_identity_telemetry.clone(),
++                pending_retry,
++            )
++            .map_err(|error| self.client.state.provider.map_api_error(error))?;
++            let (request_telemetry, sse_telemetry) = ModelClientSession::build_streaming_telemetry(
++                session_telemetry,
++                request_auth_context,
++                RequestRouteTelemetry::for_endpoint(CHAT_COMPLETIONS_PATH),
++                self.client.state.auth_env_telemetry.clone(),
++            );
++
++            let mut request = self.client.build_responses_request(
++                prompt,
++                model_info,
++                sampling.reasoning_effort.clone(),
++                sampling.reasoning_summary,
++                sampling.service_tier.clone(),
++                responses_metadata,
++                include_internal,
++            )?;
++            let history_ids = inference_trace.stripped_output_ids(&request.input);
++            self.client
++                .prepare_response_items_for_request(&mut request.input);
++            let request_session_telemetry =
++                session_telemetry_for_request(session_telemetry, &request);
++
++            let thread_id = self.client.state.thread_id.to_string();
++            let kind = codex_extension_api::ModelRequestKind::Generation;
++            crate::model_request::check_budget(&self.client.request_contributors, &thread_id, kind)
++                .await?;
++            if client_setup
++                .auth_owner
++                .as_ref()
++                .is_some_and(|owner| !owner.is_current())
++            {
++                continue;
++            }
++            self.client.check_generation_start(responses_metadata)?;
++            let interceptors = crate::model_request::prepare(
++                &self.client.request_contributors,
++                &thread_id,
++                &model_info.slug,
++                kind,
++                &mut request.client_metadata,
++            );
++            let inference_trace_attempt = inference_trace.start_attempt();
++            let mut options = ApiChatCompletionsOptions {
++                session_id: Some(self.client.responses_session_id(responses_metadata)),
++                thread_id: Some(thread_id),
++                session_source: Some(self.client.state.session_source.clone()),
++                extra_headers: ApiHeaderMap::new(),
++                compression: Compression::None,
++            };
++            inference_trace_attempt.add_request_headers(&mut options.extra_headers);
++
++            let provider_info = self.client.state.provider.info();
++            let chat_request = ChatCompletionsRequest::from_responses_request(
++                &request,
++                provider_info.max_output_tokens,
++                provider_info.supports_reasoning_content.unwrap_or(false),
++            )
++            .map_err(|err| self.client.state.provider.map_api_error(err))?;
++
++            let client = ApiChatCompletionsClient::new(
++                transport,
++                client_setup.api_provider,
++                client_setup.api_auth,
++            )
++            .with_telemetry(Some(request_telemetry), Some(sse_telemetry));
++
++            let stream_result = client
++                .stream_request_with_observer(chat_request, options, |wire| {
++                    inference_trace_attempt.record_started(
++                        wire.clone(),
++                        self.client
++                            .prepared_prompt_for_trace(&inference_trace_attempt, prompt),
++                        history_ids,
++                        || Ok(None),
++                    );
++                })
++                .await;
++
++            match stream_result {
++                Ok(stream) => {
++                    return Ok(OpenedModelResponse {
++                        stream,
++                        telemetry: request_session_telemetry,
++                        trace: inference_trace_attempt,
++                        client: Arc::clone(&self.client.state),
++                        interceptors,
++                        continuation: None,
++                    });
++                }
++                Err(ApiError::Transport(unauthorized_transport))
++                    if self
++                        .client
++                        .state
++                        .provider
++                        .is_recoverable_auth_error(&unauthorized_transport) =>
++                {
++                    let response_debug_context =
++                        extract_response_debug_context(&unauthorized_transport);
++                    inference_trace_attempt.record_failed(
++                        &unauthorized_transport,
++                        response_debug_context.request_id.as_deref(),
++                        /*output_items*/ &[],
++                    );
++                    pending_retry = PendingUnauthorizedRetry::from_recovery(
++                        handle_unauthorized(
++                            unauthorized_transport,
++                            &mut auth_recovery,
++                            &mut provider_auth_recovery_attempted,
++                            session_telemetry,
++                            &self.client.state.provider,
++                            event_sender,
++                            responses_metadata.turn_id.as_deref(),
++                        )
++                        .await?,
++                    );
++                    continue;
++                }
++                Err(err) => {
++                    let response_debug_context =
++                        extract_response_debug_context_from_api_error(&err);
++                    let err = self.client.state.provider.map_api_error(err);
++                    inference_trace_attempt.record_failed(
++                        &err,
++                        response_debug_context.request_id.as_deref(),
++                        /*output_items*/ &[],
++                    );
++                    return Err(err);
++                }
++            }
++        }
++    }
+ }
+ 
+ impl ModelClientSession {
+@@ -2950,6 +3143,21 @@ impl ModelClientSession {
+                     )
+                     .await
+             }
++            WireApi::Chat => {
++                ResponsesHttpExecutor::new(&self.client)
++                    .stream_chat_completions_http(
++                        &self.turn_state,
++                        /*expected_auth_owner*/ None,
++                        self.client.event_sender.as_ref(),
++                        prompt,
++                        model_info,
++                        session_telemetry,
++                        sampling,
++                        responses_metadata,
++                        inference_trace,
++                    )
++                    .await
++            }
+         }
+     }
+ 
+diff --git a/codex-rs/core/tests/responses_headers.rs b/codex-rs/core/tests/responses_headers.rs
+index 0a1f9a3..b5be7ed 100644
+--- a/codex-rs/core/tests/responses_headers.rs
++++ b/codex-rs/core/tests/responses_headers.rs
+@@ -94,6 +94,9 @@ async fn responses_stream_includes_subagent_header_on_review() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -245,6 +248,9 @@ async fn responses_stream_includes_subagent_header_on_other() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -377,6 +383,9 @@ async fn responses_respects_model_info_overrides_from_config() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/core/tests/suite/client.rs b/codex-rs/core/tests/suite/client.rs
+index e54ffc8..2cf3233 100644
+--- a/codex-rs/core/tests/suite/client.rs
++++ b/codex-rs/core/tests/suite/client.rs
+@@ -1932,6 +1932,9 @@ async fn send_provider_auth_request(server: &MockServer, auth: ModelProviderAuth
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -3644,6 +3647,9 @@ async fn azure_responses_request_does_not_store_and_preserves_prefixed_item_ids(
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -4497,6 +4503,9 @@ async fn azure_overrides_assign_properties_used_for_responses_url() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -4592,6 +4601,9 @@ async fn env_var_overrides_loaded_auth() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/core/tests/suite/client_websockets.rs b/codex-rs/core/tests/suite/client_websockets.rs
+index 2a2ecde..ecdf228 100644
+--- a/codex-rs/core/tests/suite/client_websockets.rs
++++ b/codex-rs/core/tests/suite/client_websockets.rs
+@@ -2837,6 +2837,9 @@ fn websocket_provider_with_connect_timeout(
+         requires_openai_auth: false,
+         supports_websockets: true,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/core/tests/suite/stream_error_allows_next_turn.rs b/codex-rs/core/tests/suite/stream_error_allows_next_turn.rs
+index 45f23fd..40da305 100644
+--- a/codex-rs/core/tests/suite/stream_error_allows_next_turn.rs
++++ b/codex-rs/core/tests/suite/stream_error_allows_next_turn.rs
+@@ -85,6 +85,9 @@ async fn continue_after_stream_error() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/core/tests/suite/stream_no_completed.rs b/codex-rs/core/tests/suite/stream_no_completed.rs
+index 0b2fdf6..21cb2ca 100644
+--- a/codex-rs/core/tests/suite/stream_no_completed.rs
++++ b/codex-rs/core/tests/suite/stream_no_completed.rs
+@@ -71,6 +71,9 @@ async fn retries_on_early_close() {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/login/src/auth_env_telemetry.rs b/codex-rs/login/src/auth_env_telemetry.rs
+index b3d6e3e..8108c61 100644
+--- a/codex-rs/login/src/auth_env_telemetry.rs
++++ b/codex-rs/login/src/auth_env_telemetry.rs
+@@ -80,6 +80,9 @@ mod tests {
+             requires_openai_auth: false,
+             supports_websockets: false,
+             supports_standalone_web_search: false,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+diff --git a/codex-rs/model-provider-info/Cargo.toml b/codex-rs/model-provider-info/Cargo.toml
+index 51d3026..70fa67b 100644
+--- a/codex-rs/model-provider-info/Cargo.toml
++++ b/codex-rs/model-provider-info/Cargo.toml
+@@ -22,6 +22,7 @@ schemars = { workspace = true }
+ serde = { workspace = true, features = ["derive"] }
+ 
+ [dev-dependencies]
++serde_json = { workspace = true }
+ codex-utils-absolute-path = { workspace = true }
+ maplit = { workspace = true }
+ pretty_assertions = { workspace = true }
+diff --git a/codex-rs/model-provider-info/src/lib.rs b/codex-rs/model-provider-info/src/lib.rs
+index 110c42a..3bb32e4 100644
+--- a/codex-rs/model-provider-info/src/lib.rs
++++ b/codex-rs/model-provider-info/src/lib.rs
+@@ -110,7 +110,6 @@ pub const AMAZON_BEDROCK_DEFAULT_BASE_URL: &str =
+     "https://bedrock-mantle.us-east-1.api.aws/openai/v1";
+ const AMAZON_BEDROCK_MANTLE_CLIENT_AGENT_HEADER: &str = "x-amzn-mantle-client-agent";
+ const AMAZON_BEDROCK_MANTLE_CLIENT_AGENT_VALUE: &str = "codex";
+-const CHAT_WIRE_API_REMOVED_ERROR: &str = "`wire_api = \"chat\"` is no longer supported.\nHow to fix: set `wire_api = \"responses\"` in your provider config.\nMore info: https://github.com/openai/codex/discussions/7782";
+ pub const LEGACY_OLLAMA_CHAT_PROVIDER_ID: &str = "ollama-chat";
+ pub const OLLAMA_CHAT_PROVIDER_REMOVED_ERROR: &str = "`ollama-chat` is no longer supported.\nHow to fix: replace `ollama-chat` with `ollama` in `model_provider`, `oss_provider`, or `--local-provider`.\nMore info: https://github.com/openai/codex/discussions/7782";
+ 
+@@ -121,12 +120,15 @@ pub enum WireApi {
+     /// The Responses API exposed by OpenAI at `/v1/responses`.
+     #[default]
+     Responses,
++    /// OpenAI-compatible Chat Completions API at `/v1/chat/completions`.
++    Chat,
+ }
+ 
+ impl fmt::Display for WireApi {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+         let value = match self {
+             Self::Responses => "responses",
++            Self::Chat => "chat",
+         };
+         f.write_str(value)
+     }
+@@ -140,8 +142,11 @@ impl<'de> Deserialize<'de> for WireApi {
+         let value = String::deserialize(deserializer)?;
+         match value.as_str() {
+             "responses" => Ok(Self::Responses),
+-            "chat" => Err(serde::de::Error::custom(CHAT_WIRE_API_REMOVED_ERROR)),
+-            _ => Err(serde::de::Error::unknown_variant(&value, &["responses"])),
++            "chat" => Ok(Self::Chat),
++            _ => Err(serde::de::Error::unknown_variant(
++                &value,
++                &["responses", "chat"],
++            )),
+         }
+     }
+ }
+@@ -236,6 +241,15 @@ pub struct ModelProviderInfo {
+     /// Whether this provider supports the standalone web-search endpoint.
+     #[serde(default)]
+     pub supports_standalone_web_search: bool,
++    /// Optional maximum output tokens limit for custom providers (e.g. `max_tokens` in Chat Completions).
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub max_output_tokens: Option<u64>,
++    /// Optional custom context window size (in tokens) for custom providers.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub custom_context_window: Option<u64>,
++    /// Optional flag indicating whether the provider emits/accepts `reasoning_content` (e.g. DeepSeek).
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub supports_reasoning_content: Option<bool>,
+     /// Runtime-only opt-in for internal metadata, independent of the destination check.
+     /// This cannot be loaded from or written to serialized provider configuration.
+     #[serde(skip)]
+@@ -628,6 +642,9 @@ other non-default provider fields are not supported"
+             requires_openai_auth: true,
+             supports_websockets: true,
+             supports_standalone_web_search: true,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+@@ -672,6 +689,9 @@ other non-default provider fields are not supported"
+             requires_openai_auth: false,
+             supports_websockets: false,
+             supports_standalone_web_search: false,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+@@ -713,6 +733,9 @@ other non-default provider fields are not supported"
+             requires_openai_auth: false,
+             supports_websockets: false,
+             supports_standalone_web_search: false,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             project_id: None,
+             location: None,
+             credential_file: None,
+@@ -970,6 +993,9 @@ pub fn create_oss_provider_with_base_url(base_url: &str, wire_api: WireApi) -> M
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+diff --git a/codex-rs/model-provider-info/src/model_provider_info_tests.rs b/codex-rs/model-provider-info/src/model_provider_info_tests.rs
+index 85965b6..f06a938 100644
+--- a/codex-rs/model-provider-info/src/model_provider_info_tests.rs
++++ b/codex-rs/model-provider-info/src/model_provider_info_tests.rs
+@@ -97,6 +97,9 @@ base_url = "http://localhost:11434/v1"
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -140,6 +143,9 @@ query_params = { api-version = "2025-04-01-preview" }
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -187,6 +193,9 @@ supports_standalone_web_search = true
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: true,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,
+@@ -199,16 +208,78 @@ supports_standalone_web_search = true
+ }
+ 
+ #[test]
+-fn test_deserialize_chat_wire_api_shows_helpful_error() {
++fn test_deserialize_and_serialize_chat_wire_api_toml() {
+     let provider_toml = r#"
+-name = "OpenAI using Chat Completions"
+-base_url = "https://api.openai.com/v1"
+-env_key = "OPENAI_API_KEY"
++name = "DeepSeek Chat"
++base_url = "https://api.deepseek.com/v1"
++env_key = "DEEPSEEK_API_KEY"
+ wire_api = "chat"
++max_output_tokens = 8192
++custom_context_window = 131072
++supports_reasoning_content = true
+         "#;
+ 
+-    let err = toml::from_str::<ModelProviderInfo>(provider_toml).unwrap_err();
+-    assert!(err.to_string().contains(CHAT_WIRE_API_REMOVED_ERROR));
++    let provider: ModelProviderInfo = toml::from_str(provider_toml).unwrap();
++    assert_eq!(provider.name, "DeepSeek Chat");
++    assert_eq!(
++        provider.base_url.as_deref(),
++        Some("https://api.deepseek.com/v1")
++    );
++    assert_eq!(provider.env_key.as_deref(), Some("DEEPSEEK_API_KEY"));
++    assert_eq!(provider.wire_api, WireApi::Chat);
++    assert_eq!(provider.wire_api.to_string(), "chat");
++    assert_eq!(provider.max_output_tokens, Some(8192));
++    assert_eq!(provider.custom_context_window, Some(131_072));
++    assert_eq!(provider.supports_reasoning_content, Some(true));
++
++    let serialized = toml::to_string(&provider).unwrap();
++    assert!(serialized.contains(r#"wire_api = "chat""#));
++    assert!(serialized.contains("max_output_tokens = 8192"));
++    assert!(serialized.contains("custom_context_window = 131072"));
++    assert!(serialized.contains("supports_reasoning_content = true"));
++
++    let roundtrip: ModelProviderInfo = toml::from_str(&serialized).unwrap();
++    assert_eq!(roundtrip, provider);
++}
++
++#[test]
++fn test_wire_api_json_roundtrip_and_unknown_variant() {
++    assert_eq!(
++        serde_json::to_string(&WireApi::Chat).unwrap(),
++        r#""chat""#
++    );
++    assert_eq!(
++        serde_json::to_string(&WireApi::Responses).unwrap(),
++        r#""responses""#
++    );
++    assert_eq!(
++        serde_json::from_str::<WireApi>(r#""chat""#).unwrap(),
++        WireApi::Chat
++    );
++    assert_eq!(
++        serde_json::from_str::<WireApi>(r#""responses""#).unwrap(),
++        WireApi::Responses
++    );
++    let err = serde_json::from_str::<WireApi>(r#""unknown""#).unwrap_err();
++    assert!(err.to_string().contains("responses"));
++    assert!(err.to_string().contains("chat"));
++
++    let json = r#"{
++        "name": "Local vLLM",
++        "base_url": "http://localhost:8000/v1",
++        "wire_api": "chat",
++        "max_output_tokens": 4096,
++        "custom_context_window": 32768,
++        "supports_reasoning_content": false
++    }"#;
++    let parsed: ModelProviderInfo = serde_json::from_str(json).unwrap();
++    assert_eq!(parsed.wire_api, WireApi::Chat);
++    assert_eq!(parsed.max_output_tokens, Some(4096));
++    assert_eq!(parsed.custom_context_window, Some(32768));
++    assert_eq!(parsed.supports_reasoning_content, Some(false));
++    let encoded = serde_json::to_string(&parsed).unwrap();
++    let decoded: ModelProviderInfo = serde_json::from_str(&encoded).unwrap();
++    assert_eq!(decoded, parsed);
+ }
+ 
+ #[test]
+@@ -383,6 +454,9 @@ fn test_create_amazon_bedrock_provider() {
+             requires_openai_auth: false,
+             supports_websockets: false,
+             supports_standalone_web_search: false,
++            max_output_tokens: None,
++            custom_context_window: None,
++            supports_reasoning_content: None,
+             capabilities: None,
+             project_id: None,
+             location: None,
+diff --git a/codex-rs/model-provider/src/provider_tests.rs b/codex-rs/model-provider/src/provider_tests.rs
+index bf58a11..1bee046 100644
+--- a/codex-rs/model-provider/src/provider_tests.rs
++++ b/codex-rs/model-provider/src/provider_tests.rs
+@@ -82,6 +82,9 @@ fn provider_for(base_url: String) -> ModelProviderInfo {
+         requires_openai_auth: false,
+         supports_websockets: false,
+         supports_standalone_web_search: false,
++        max_output_tokens: None,
++        custom_context_window: None,
++        supports_reasoning_content: None,
+         capabilities: None,
+         project_id: None,
+         location: None,

@@ -1,0 +1,761 @@
+diff --git a/.oxlintrc.json b/.oxlintrc.json
+index 22aa061..a855aa9 100644
+--- a/.oxlintrc.json
++++ b/.oxlintrc.json
+@@ -3,7 +3,13 @@
+   "options": {
+     "typeAware": false
+   },
+-  "ignorePatterns": [".dev/**", "packages/react-native-enriched-markdown/**"],
++  "ignorePatterns": [
++    ".dev/**",
++    "packages/react-native-enriched-markdown/**",
++    "plugins/visual-workflow/server/graph-core/**",
++    "plugins/visual-workflow/server/workbench-domain.gen.js",
++    "local-plugins/eda-toolbox/server/*.js"
++  ],
+   "plugins": ["react", "react-perf", "unicorn", "typescript", "oxc", "import", "promise"],
+   "jsPlugins": ["./scripts/oxlint/paseo-plugin.mjs"],
+   "categories": {
+@@ -85,6 +91,26 @@
+     "max-nested-callbacks": ["error", { "max": 3 }]
+   },
+   "overrides": [
++    {
++      "files": [
++        "plugins/visual-workflow/client/workflow-panel.tsx",
++        "plugins/visual-workflow/client/team-panel.tsx",
++        "local-plugins/eda-toolbox/client/toolbox.tsx"
++      ],
++      "rules": {
++        "complexity": ["error", 45],
++        "react-perf/jsx-no-new-object-as-prop": "off",
++        "react-perf/jsx-no-new-function-as-prop": "off"
++      }
++    },
++    {
++      "files": [
++        "plugins/visual-workflow/server/board.ts",
++        "plugins/visual-workflow/server/runner.ts",
++        "local-plugins/eda-toolbox/index.server.ts"
++      ],
++      "rules": { "complexity": ["error", 26] }
++    },
+     // Exceptions name individual APIs in individual modules; new APIs still fail in these files.
+     // TODO entries are runtime debt, not startup exemptions. Do not add directory-wide exceptions.
+     {
+diff --git a/docs/plugins.md b/docs/plugins.md
+index 3aa4da4..ffe8374 100644
+--- a/docs/plugins.md
++++ b/docs/plugins.md
+@@ -99,6 +99,8 @@ Built-in plugins ship from `plugins/<id>/`, with `paseo-plugin.json`, `index.ser
+ `packages/server/src/server/plugins/builtin/index.ts`; the workspace, build copy, and CI
+ checks cover that registry. Unlisted directories do not load.
+ 
++The [Visual Workflow built-in](../plugins/visual-workflow/README.md) runs workflows and provides agent teams in workspace panels.
++
+ The `worktree-include` built-in copies gitignored files selected by
+ [`.worktreeinclude`](../public-docs/worktrees.md#copy-local-files-with-worktreeinclude)
+ before setup and agents, through `worktree.create.after`.
+diff --git a/packages/app/package.json b/packages/app/package.json
+index 19c7edc..560c122 100644
+--- a/packages/app/package.json
++++ b/packages/app/package.json
+@@ -121,6 +121,8 @@
+     "micromark-extension-gfm-table": "^2.1.2",
+     "micromark-util-decode-string": "2.0.1",
+     "mnemonic-id": "^3.2.7",
++    "monaco-editor": "^0.52.2",
++    "monaco-vim": "^0.4.0",
+     "qrcode": "^1.5.4",
+     "react": "19.2.3",
+     "react-dom": "19.2.3",
+diff --git a/packages/app/src/app/h/[serverId]/_layout.tsx b/packages/app/src/app/h/[serverId]/_layout.tsx
+index df16818..3052d10 100644
+--- a/packages/app/src/app/h/[serverId]/_layout.tsx
++++ b/packages/app/src/app/h/[serverId]/_layout.tsx
+@@ -10,7 +10,10 @@ const HOST_STACK_SCREEN_OPTIONS = {
+   animation: "none" as const,
+ };
+ 
+-const SCREEN_OWNED_APPEARANCE = ["workspace/[workspaceId]/index"] as const;
++const SCREEN_OWNED_APPEARANCE = [
++  "workspace/[workspaceId]/index",
++  "plugin/[pluginId]/[contributionKind]/[contributionId]",
++] as const;
+ 
+ const AGENT_SCREEN_OPTIONS = { gestureEnabled: false };
+ 
+diff --git a/packages/app/src/assistant-file-links/extensions.ts b/packages/app/src/assistant-file-links/extensions.ts
+index 8c265dc..6c62827 100644
+--- a/packages/app/src/assistant-file-links/extensions.ts
++++ b/packages/app/src/assistant-file-links/extensions.ts
+@@ -4,12 +4,15 @@ export const ASSISTANT_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
+   "c",
+   "cc",
+   "cjs",
++  "cpf",
+   "cpp",
+   "cs",
+   "css",
+   "csv",
+   "cts",
+   "cxx",
++  "def",
++  "do",
+   "env",
+   "fish",
+   "go",
+@@ -28,8 +31,11 @@ export const ASSISTANT_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
+   "jsx",
+   "kt",
+   "kts",
++  "lef",
+   "less",
++  "lib",
+   "lock",
++  "log",
+   "lua",
+   "md",
+   "mdx",
+@@ -39,18 +45,32 @@ export const ASSISTANT_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
+   "proto",
+   "py",
+   "rb",
++  "rpt",
+   "rs",
+   "sass",
+   "scss",
++  "sdc",
+   "sh",
++  "spf",
+   "sql",
++  "stil",
++  "summary",
++  "sv",
+   "svelte",
++  "svh",
+   "swift",
++  "tcl",
+   "toml",
+   "ts",
+   "tsx",
+   "txt",
++  "upf",
++  "v",
++  "vh",
++  "vhd",
++  "vhdl",
+   "vue",
++  "xdc",
+   "xml",
+   "yaml",
+   "yml",
+diff --git a/packages/app/src/components/markdown/renderers.web.tsx b/packages/app/src/components/markdown/renderers.web.tsx
+index ab1b35f..40bc956 100644
+--- a/packages/app/src/components/markdown/renderers.web.tsx
++++ b/packages/app/src/components/markdown/renderers.web.tsx
+@@ -19,6 +19,7 @@ import { buildInternalLinkRoute } from "@getpaseo/protocol/internal-link";
+ import { classifyLink } from "@getpaseo/protocol/link-classification";
+ import { parseFileProtocolUrl } from "@/assistant-file-links/parse";
+ import { useFileLink } from "@/assistant-file-links";
++import { dispatchOpenInIde, parseIdeFileReference } from "@/components/ide/IdeWorkspaceContext";
+ import { MARKDOWN_COPY_RECOGNIZED_LINK_ATTRIBUTE } from "@/assistant-selection-copy/markup";
+ import { getIsElectron } from "@/constants/platform";
+ import { useForgeShorthand } from "@/git/forge-shorthand";
+@@ -125,6 +126,16 @@ function InteractiveWebLink({ link, anchorProps, children }: LinkRendererProps)
+     event.preventDefault();
+     event.stopPropagation();
+   });
++  const handleClick = useStableEvent((event: MouseEvent<HTMLAnchorElement>) => {
++    const ideTarget = parseIdeFileReference(forgeUrl ?? link.url);
++    if (ideTarget) {
++      event.preventDefault();
++      event.stopPropagation();
++      dispatchOpenInIde({ ...ideTarget, source: "chat" });
++      return;
++    }
++    copyAnchorProps.onClick?.(event);
++  });
+   if (resolvedHref === undefined) {
+     return <span style={anchorStyle}>{children}</span>;
+   }
+@@ -133,6 +144,7 @@ function InteractiveWebLink({ link, anchorProps, children }: LinkRendererProps)
+       {...copyAnchorProps}
+       href={resolvedHref}
+       style={anchorStyle}
++      onClick={handleClick}
+       onMouseEnter={handleMouseEnter}
+       onMouseLeave={handleMouseLeave}
+       onContextMenu={handleContextMenu}
+diff --git a/packages/client/src/index.ts b/packages/client/src/index.ts
+index cbf556f..7db4dd9 100644
+--- a/packages/client/src/index.ts
++++ b/packages/client/src/index.ts
+@@ -21,6 +21,7 @@ export type { FrameCodec } from "@getpaseo/protocol/frame-transport";
+ import type { AgentPermissionResponse, JsonValue } from "@getpaseo/protocol/agent-types";
+ import type {
+   ActiveTurnBehavior,
++  AgentConfigApply,
+   AgentSnapshotPayload,
+   CreationSnapshot,
+   CreateAgentRequestMessage,
+@@ -522,6 +523,8 @@ export interface PaseoAgentHandle {
+    */
+   reload(options?: { requestId?: string }): Promise<PaseoAgentRefetchResult | null>;
+   send(text: string, options?: PaseoAgentSendOptions): Promise<void>;
++  /** Interrupts the current turn. */
++  interrupt(): Promise<void>;
+   respondToPermission(options: PaseoAgentRespondToPermissionOptions): Promise<void>;
+   /**
+    * Changes the agent's own options: top-level keys replace, `null` removes the key so the
+@@ -529,6 +532,11 @@ export interface PaseoAgentHandle {
+    * provider has applied the patch; a provider that cannot apply a key live rejects it.
+    */
+   setOptions(patch: Record<string, unknown>): Promise<void>;
++  /** Applies related model, mode, thinking, and provider option changes together. */
++  configure(
++    config: AgentConfigApply,
++    options?: Parameters<DaemonClient["applyAgentConfig"]>[2],
++  ): Promise<void>;
+   /** Top-level keys replace; `null` removes the key. Needs a host with `entityMetadata`. */
+   setMetadata(patch: Record<string, JsonValue>): Promise<void>;
+   /** Sends a prompt and resolves when that turn finishes or needs attention. */
+@@ -1295,9 +1303,13 @@ function createAgentHandleFactory(
+       send: async (text, options) => {
+         await daemonClient.sendAgentMessage(id, text, options);
+       },
++      interrupt: () => daemonClient.cancelAgent(id),
+       setOptions: async (patch) => {
+         await daemonClient.setAgentOptions(id, patch);
+       },
++      configure: async (config, options) => {
++        await daemonClient.applyAgentConfig(id, config, options);
++      },
+       setMetadata: async (patch) => {
+         const metadata = await daemonClient.setAgentMetadata(id, patch);
+         if (current) current = { ...current, metadata };
+diff --git a/packages/desktop/electron-builder.yml b/packages/desktop/electron-builder.yml
+index 3b378e8..b4de120 100644
+--- a/packages/desktop/electron-builder.yml
++++ b/packages/desktop/electron-builder.yml
+@@ -1,11 +1,12 @@
+ npmRebuild: false
+-appId: sh.paseo.desktop
+-productName: Paseo
+-executableName: Paseo
++appId: com.dftagentstudio.desktop
++productName: DFT Agent Studio
++executableName: DFT-Agent-Studio
+ protocols:
+-  - name: Paseo agent link
++  - name: DFT Agent Studio link
+     schemes:
+       - paseo
++      - dft-studio
+ afterPack: ./scripts/after-pack.js
+ afterSign: ./scripts/after-sign.js
+ directories:
+@@ -35,12 +36,15 @@ extraResources:
+     to: app-dist
+   - from: assets/editor-targets
+     to: editor-target-icons
++  # Bundled custom codex-app-server binary resolved via DFT_CODEX_BIN in packaged builds.
++  - from: assets/codex-bin
++    to: codex-bin
+ publish:
+   provider: github
+   owner: getpaseo
+   repo: paseo
+ mac:
+-  artifactName: "Paseo-${version}-${arch}.${ext}"
++  artifactName: "DFT-Agent-Studio-${version}-${arch}.${ext}"
+   minimumSystemVersion: "13.0.0"
+   category: public.app-category.developer-tools
+   # An Icon Composer document, compiled by Xcode's actool (26 or later) at build time.
+@@ -64,9 +68,9 @@ dmg:
+ linux:
+   category: Development
+   icon: assets
+-  artifactName: "Paseo-${version}-${arch}.${ext}"
+-  maintainer: "Mohamed Boudra <hello@moboudra.com>"
+-  vendor: "Paseo"
++  artifactName: "DFT-Agent-Studio-${version}-${arch}.${ext}"
++  maintainer: "DFT Agent Studio Maintainers"
++  vendor: "DFT Agent Studio"
+   extraResources:
+     - from: bin/paseo
+       to: bin/paseo
+@@ -86,15 +90,10 @@ rpm:
+     - "--rpm-rpmbuild-define=_build_id_links none"
+ appImage:
+   # A nonempty argument list replaces builder's hardcoded --no-sandbox default.
+-  executableArgs: ["--class=Paseo"]
+-  # Keep the AppImage filename stable across versions (no ${version}) so
+-  # electron-updater overwrites the file in place instead of renaming it to a new
+-  # versioned path. A rename orphans the old binary, breaks desktop shortcuts, and
+-  # dangles the ~/.local/bin/paseo CLI symlink, which points at $APPIMAGE. The
+-  # version stays discoverable via the release tag and the in-app version.
+-  artifactName: "Paseo-${arch}.${ext}"
++  executableArgs: ["--class=DFT-Agent-Studio"]
++  artifactName: "DFT-Agent-Studio-${arch}.${ext}"
+ win:
+-  artifactName: "Paseo-Setup-${version}-${arch}.${ext}"
++  artifactName: "DFT-Agent-Studio-Setup-${version}-${arch}.${ext}"
+   icon: assets/icon.ico
+   extraResources:
+     - from: bin/paseo.cmd
+diff --git a/packages/desktop/src/main.ts b/packages/desktop/src/main.ts
+index d227ae3..7a1d8c1 100644
+--- a/packages/desktop/src/main.ts
++++ b/packages/desktop/src/main.ts
+@@ -135,7 +135,33 @@ const DEV_SERVER_URL = process.env.EXPO_DEV_URL ?? "http://localhost:8081";
+ const APP_SCHEME = "paseo";
+ const PASEO_DEBUG = process.env.PASEO_DEBUG === "1";
+ const DISABLE_SINGLE_INSTANCE_LOCK = process.env.PASEO_DISABLE_SINGLE_INSTANCE_LOCK === "1";
+-const APP_NAME = process.env.PASEO_TEST_APP_NAME?.trim() || "Paseo";
++const APP_NAME = process.env.PASEO_TEST_APP_NAME?.trim() || "DFT Agent Studio";
++
++function resolveBundledCodexBinary(): string | null {
++  const existing = process.env.DFT_CODEX_BIN?.trim();
++  if (existing && existsSync(existing)) {
++    return existing;
++  }
++  const exeSuffix = process.platform === "win32" ? ".exe" : "";
++  const candidates: string[] = [];
++  if (app.isPackaged && process.resourcesPath) {
++    candidates.push(
++      path.join(process.resourcesPath, "codex-bin", `codex-app-server${exeSuffix}`),
++      path.join(process.resourcesPath, "codex-bin", `codex${exeSuffix}`),
++    );
++  } else {
++    candidates.push(
++      path.resolve(__dirname, "..", "assets", "codex-bin", `codex-app-server${exeSuffix}`),
++      path.resolve(__dirname, "..", "..", "..", "..", "codex", "codex-rs", "target", "release", `codex-app-server${exeSuffix}`),
++    );
++  }
++  return candidates.find((candidate) => existsSync(candidate)) ?? null;
++}
++
++const BUNDLED_CODEX_BIN = resolveBundledCodexBinary();
++if (BUNDLED_CODEX_BIN && !process.env.DFT_CODEX_BIN) {
++  process.env.DFT_CODEX_BIN = BUNDLED_CODEX_BIN;
++}
+ const DESKTOP_WINDOW_CHROME_MODE = resolveDesktopWindowChromeMode({
+   platform: process.platform,
+   override: process.env.PASEO_DESKTOP_WINDOW_CONTROLS,
+@@ -157,10 +183,12 @@ let bootstrapIsComplete = false;
+ 
+ app.setName(APP_NAME);
+ log.info("[desktop] app startup", {
++  appName: APP_NAME,
+   version: app.getVersion(),
+   platform: process.platform,
+   arch: process.arch,
+   isPackaged: app.isPackaged,
++  dftCodexBin: process.env.DFT_CODEX_BIN ?? null,
+ });
+ 
+ interface AttachedBrowserInput {
+@@ -388,8 +416,8 @@ if (electronFlags) {
+ 
+ if (process.platform === "linux") {
+   // Keep the desktop/dock identity independent of the wrapped Electron filename.
+-  app.setDesktopName("Paseo.desktop");
+-  if (!app.commandLine.hasSwitch("class")) app.commandLine.appendSwitch("class", "Paseo");
++  app.setDesktopName("DFT-Agent-Studio.desktop");
++  if (!app.commandLine.hasSwitch("class")) app.commandLine.appendSwitch("class", "DFT-Agent-Studio");
+   log.info("[linux-sandbox]", {
+     enabled: !app.commandLine.hasSwitch("no-sandbox"),
+     reason: process.env.PASEO_DESKTOP_SANDBOX_REASON ?? "Chromium default",
+diff --git a/packages/plugin/src/server/contracts.ts b/packages/plugin/src/server/contracts.ts
+index 6dd2317..4e43fcf 100644
+--- a/packages/plugin/src/server/contracts.ts
++++ b/packages/plugin/src/server/contracts.ts
+@@ -43,6 +43,12 @@ export interface PluginSettings<Schema extends ZodType> {
+ }
+ 
+ export interface PluginServerContext extends PluginLifecycleRegistration {
++  /** Local daemon API available from plugin initialization onward. */
++  readonly paseo?: PaseoApi;
++  /** Absolute path to the installed plugin source. Treat files under this path as read-only. */
++  readonly sourceDirectory: string;
++  /** Private persistent storage for this installation, when the host provides it. */
++  readonly dataDirectory: string | null;
+   registerSettings<Schema extends ZodType>(
+     definition: import("../settings.js").SettingsDefinition<Schema>,
+   ): PluginSettings<Schema>;
+diff --git a/packages/server/package.json b/packages/server/package.json
+index bcddae5..521fcf5 100644
+--- a/packages/server/package.json
++++ b/packages/server/package.json
+@@ -100,7 +100,7 @@
+     "speech:transcribe:local": "tsx scripts/transcribe-local-wav.ts",
+     "test": "npm run test:unit && npm run test:integration",
+     "test:unit": "vitest run --fileParallelism --exclude \"**/*.e2e.test.ts\"",
+-    "test:integration": "vitest run --fileParallelism --maxWorkers=3 src/server/daemon-e2e/daemon-shutdown.e2e.test.ts src/server/git-filename-diffs.e2e.test.ts src/server/daemon-e2e/checkout-diff-content.e2e.test.ts src/server/daemon-e2e/concurrent-agent-refresh.e2e.test.ts src/server/daemon-e2e/agent-archive-overlap.e2e.test.ts src/server/daemon-e2e/create-agent-mode.e2e.test.ts src/server/daemon-e2e/filesystem.e2e.test.ts src/server/daemon-e2e/file-download.e2e.test.ts src/server/daemon-e2e/frame-compression.e2e.test.ts src/server/daemon-e2e/cli-logs-follow.e2e.test.ts src/server/creation/creation.e2e.test.ts src/server/daemon-e2e/creation-status.e2e.test.ts src/server/daemon-e2e/persisted-creation-caller.e2e.test.ts src/server/daemon-e2e/terminal-workspace-sdk.e2e.test.ts src/server/daemon-e2e/terminal-worker-lifecycle.e2e.test.ts src/server/workspace-create-worktree-source.e2e.test.ts src/server/daemon-e2e/models.e2e.test.ts src/server/daemon-e2e/acp-child-exit-recovery.e2e.test.ts src/server/daemon-e2e/live-preferences.e2e.test.ts src/server/daemon-e2e/oversized-message.e2e.test.ts src/server/agent/model-catalog.e2e.test.ts src/server/plugins/managed-update.e2e.test.ts src/server/plugins/plugin-paseo-api.e2e.test.ts src/server/plugins/plugin-subscriptions.e2e.test.ts src/server/plugins/usage-sources.e2e.test.ts src/server/plugins/lifecycle.e2e.test.ts src/server/plugins/closed-provider-session.e2e.test.ts src/server/plugins/agent-configuration.e2e.test.ts src/server/plugins/worktree-manager.e2e.test.ts src/server/connected-hosts/hosts.e2e.test.ts src/server/owned-subscriptions.e2e.test.ts && vitest run --fileParallelism --maxWorkers=3 src/server/agent/providers/omp/history.e2e.test.ts src/server/daemon-e2e/git-operations.e2e.test.ts src/server/session.create-agent-worktree-autoarchive.e2e.test.ts src/server/agent/providers/opencode-bridge.local.e2e.test.ts src/server/daemon-e2e/relay-transport.e2e.test.ts src/server/agent/agent-mcp.e2e.test.ts src/server/plugins/agent-tools.e2e.test.ts -t \"agent MCP protocol negotiation|merges into|creates a worktree and auto-archives both|versioned runtime|oversized attachments|connected hosts|password-protected daemon refuses|replays selected OMP history|changes the launch wrap|negotiates protected endpoint security\"",
++    "test:integration": "vitest run --fileParallelism --maxWorkers=3 src/server/daemon-e2e/daemon-shutdown.e2e.test.ts src/server/git-filename-diffs.e2e.test.ts src/server/daemon-e2e/checkout-diff-content.e2e.test.ts src/server/daemon-e2e/concurrent-agent-refresh.e2e.test.ts src/server/daemon-e2e/agent-archive-overlap.e2e.test.ts src/server/daemon-e2e/create-agent-mode.e2e.test.ts src/server/daemon-e2e/filesystem.e2e.test.ts src/server/daemon-e2e/file-download.e2e.test.ts src/server/daemon-e2e/frame-compression.e2e.test.ts src/server/daemon-e2e/cli-logs-follow.e2e.test.ts src/server/creation/creation.e2e.test.ts src/server/daemon-e2e/creation-status.e2e.test.ts src/server/daemon-e2e/persisted-creation-caller.e2e.test.ts src/server/daemon-e2e/terminal-workspace-sdk.e2e.test.ts src/server/daemon-e2e/terminal-worker-lifecycle.e2e.test.ts src/server/workspace-create-worktree-source.e2e.test.ts src/server/daemon-e2e/models.e2e.test.ts src/server/daemon-e2e/acp-child-exit-recovery.e2e.test.ts src/server/daemon-e2e/live-preferences.e2e.test.ts src/server/daemon-e2e/oversized-message.e2e.test.ts src/server/agent/model-catalog.e2e.test.ts src/server/plugins/managed-update.e2e.test.ts src/server/plugins/plugin-paseo-api.e2e.test.ts src/server/plugins/plugin-subscriptions.e2e.test.ts src/server/plugins/usage-sources.e2e.test.ts src/server/plugins/lifecycle.e2e.test.ts src/server/plugins/closed-provider-session.e2e.test.ts src/server/plugins/agent-configuration.e2e.test.ts src/server/plugins/visual-workflow-import.e2e.test.ts src/server/plugins/visual-workflow-workbench.e2e.test.ts src/server/plugins/worktree-manager.e2e.test.ts src/server/connected-hosts/hosts.e2e.test.ts src/server/owned-subscriptions.e2e.test.ts && vitest run --fileParallelism --maxWorkers=3 src/server/agent/providers/omp/history.e2e.test.ts src/server/daemon-e2e/git-operations.e2e.test.ts src/server/session.create-agent-worktree-autoarchive.e2e.test.ts src/server/agent/providers/opencode-bridge.local.e2e.test.ts src/server/daemon-e2e/relay-transport.e2e.test.ts src/server/agent/agent-mcp.e2e.test.ts src/server/plugins/agent-tools.e2e.test.ts -t \"agent MCP protocol negotiation|merges into|creates a worktree and auto-archives both|versioned runtime|oversized attachments|connected hosts|password-protected daemon refuses|replays selected OMP history|changes the launch wrap|negotiates protected endpoint security\"",
+     "test:hub-cli-contract": "vitest run --maxWorkers=1 src/server/hub/hub-cli-contract.test.ts",
+     "test:integration:all": "npm run test:e2e",
+     "test:integration:real": "vitest run real.e2e.test.ts",
+diff --git a/packages/server/src/server/agent/provider-registry.ts b/packages/server/src/server/agent/provider-registry.ts
+index 0f91ff8..24d3772 100644
+--- a/packages/server/src/server/agent/provider-registry.ts
++++ b/packages/server/src/server/agent/provider-registry.ts
+@@ -856,6 +856,31 @@ function resolveRegisteredProvider(input: RegisteredProvider): ResolvedProvider
+   };
+ }
+ 
++/**
++ * DFT Agent Studio v2.0.0 restricts Paseo's active built-in agent backend to Codex only.
++ * All other provider classes remain importable for type safety, while only `codex`
++ * (and custom OpenAI-compatible profiles extending `codex`) are registered at runtime.
++ */
++export const DFT_STUDIO_CODEX_ONLY = true;
++export const ACTIVE_BUILTIN_PROVIDER_IDS = ["codex"] as const;
++const ACTIVE_BUILTIN_PROVIDER_SET = new Set<string>(ACTIVE_BUILTIN_PROVIDER_IDS);
++
++function resolveCodexRuntimeSettings(
++  configured: ProviderRuntimeSettings | undefined,
++): ProviderRuntimeSettings | undefined {
++  const dftCodexBin = process.env.DFT_CODEX_BIN?.trim();
++  if (!dftCodexBin || configured?.command) {
++    return configured;
++  }
++  return {
++    ...configured,
++    command: {
++      mode: "replace",
++      argv: [dftCodexBin],
++    },
++  };
++}
++
+ function buildResolvedBuiltinProviders(
+   providerOverrides: Record<string, ProviderOverride>,
+   runtimeSettings: AgentProviderRuntimeSettingsMap | undefined,
+@@ -867,19 +892,26 @@ function buildResolvedBuiltinProviders(
+ ): Map<string, ResolvedProvider> {
+   const resolvedProviders = new Map<string, ResolvedProvider>();
+ 
++  const codexDefinitions = AGENT_PROVIDER_DEFINITIONS.filter((definition) =>
++    ACTIVE_BUILTIN_PROVIDER_SET.has(definition.id),
++  );
+   const definitions = isDev
+-    ? [...AGENT_PROVIDER_DEFINITIONS, ...DEV_AGENT_PROVIDER_DEFINITIONS]
+-    : AGENT_PROVIDER_DEFINITIONS;
++    ? [...codexDefinitions, ...DEV_AGENT_PROVIDER_DEFINITIONS]
++    : codexDefinitions;
+ 
+   for (const definition of definitions) {
+     const override = providerOverrides[definition.id];
+     const factory = getProviderClientFactory(definition.id);
++    const effectiveRuntimeSettings =
++      definition.id === "codex"
++        ? resolveCodexRuntimeSettings(runtimeSettings?.[definition.id])
++        : runtimeSettings?.[definition.id];
+     resolvedProviders.set(
+       definition.id,
+       resolveRegisteredProvider({
+         definition,
+         override,
+-        runtimeSettings: runtimeSettings?.[definition.id],
++        runtimeSettings: effectiveRuntimeSettings,
+         createClient: (logger, settings) =>
+           factory(logger, settings, {
+             workspaceGitService: options.workspaceGitService,
+@@ -909,6 +941,9 @@ function addDerivedProviders(
+       // Plugin overrides can precede registration (including disabled or removed plugins).
+       continue;
+     }
++    if (DFT_STUDIO_CODEX_ONLY && override.extends !== "codex") {
++      continue;
++    }
+ 
+     if (override.extends === "acp") {
+       if (!override.command || !isNonEmptyStringArray(override.command)) {
+@@ -1023,30 +1058,32 @@ export function buildProviderRegistry(
+     },
+     options?.isDev === true,
+   );
+-  for (const [provider, definition] of Object.entries(options?.pluginProviders ?? {})) {
+-    if (resolvedProviders.has(provider)) {
+-      throw new Error(`Plugin provider '${provider}' conflicts with a built-in provider`);
+-    }
+-    const override = providerOverrides[provider];
+-    if (definition.requiresConfiguration && !override) continue;
++  if (!DFT_STUDIO_CODEX_ONLY) {
++    for (const [provider, definition] of Object.entries(options?.pluginProviders ?? {})) {
++      if (resolvedProviders.has(provider)) {
++        throw new Error(`Plugin provider '${provider}' conflicts with a built-in provider`);
++      }
++      const override = providerOverrides[provider];
++      if (definition.requiresConfiguration && !override) continue;
+ 
+-    if (override?.extends) {
+-      logger.warn({ provider }, "Plugin provider shadowed by configured provider");
+-      continue;
++      if (override?.extends) {
++        logger.warn({ provider }, "Plugin provider shadowed by configured provider");
++        continue;
++      }
++      resolvedProviders.set(
++        provider,
++        resolveRegisteredProvider({
++          definition,
++          override,
++          runtimeSettings: runtimeSettings?.[provider],
++          createClient: definition.createClient,
++          contract: {
++            supportsExactMcpPreapproval: definition.supportsExactMcpPreapproval,
++            supportsLaunchWrap: definition.supportsLaunchWrap,
++          },
++        }),
++      );
+     }
+-    resolvedProviders.set(
+-      provider,
+-      resolveRegisteredProvider({
+-        definition,
+-        override,
+-        runtimeSettings: runtimeSettings?.[provider],
+-        createClient: definition.createClient,
+-        contract: {
+-          supportsExactMcpPreapproval: definition.supportsExactMcpPreapproval,
+-          supportsLaunchWrap: definition.supportsLaunchWrap,
+-        },
+-      }),
+-    );
+   }
+   addDerivedProviders(resolvedProviders, providerOverrides, {
+     managedProcesses: options?.managedProcesses,
+diff --git a/packages/server/src/server/agent/providers/codex-app-server-agent.ts b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
+index 2906676..bc02e35 100644
+--- a/packages/server/src/server/agent/providers/codex-app-server-agent.ts
++++ b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
+@@ -667,7 +667,31 @@ export async function findCodexMicrosoftStoreBinary(probe = true): Promise<strin
+   return null;
+ }
+ 
++export async function resolveDftCodexBinaryPath(): Promise<string | null> {
++  const envBin = process.env.DFT_CODEX_BIN?.trim();
++  if (envBin) {
++    const resolvedEnv = await findExecutable(envBin);
++    if (resolvedEnv) return resolvedEnv;
++    if (await probeExecutable(envBin)) return path.resolve(envBin);
++  }
++  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
++  if (resourcesPath) {
++    const exeSuffix = process.platform === "win32" ? ".exe" : "";
++    const bundledCandidates = [
++      path.join(resourcesPath, "codex-bin", `codex-app-server${exeSuffix}`),
++      path.join(resourcesPath, "codex-bin", `codex${exeSuffix}`),
++      path.join(resourcesPath, "bin", `codex-app-server${exeSuffix}`),
++    ];
++    for (const candidate of bundledCandidates) {
++      if (await probeExecutable(candidate)) return candidate;
++    }
++  }
++  return null;
++}
++
+ export async function findDefaultCodexBinary(): Promise<string | null> {
++  const dftBinary = await resolveDftCodexBinaryPath();
++  if (dftBinary) return dftBinary;
+   const pathBinary = await findExecutable("codex");
+   if (pathBinary) return pathBinary;
+   return await findCodexMicrosoftStoreBinary();
+diff --git a/packages/server/src/server/bootstrap.ts b/packages/server/src/server/bootstrap.ts
+index 4468b95..d9f8a87 100644
+--- a/packages/server/src/server/bootstrap.ts
++++ b/packages/server/src/server/bootstrap.ts
+@@ -726,6 +726,7 @@ async function assemblePaseoDaemon({
+     }),
+     builtinPlugins: resolveBuiltinPluginLoader(dependencies),
+     settingsDirectory: path.join(config.paseoHome, "plugin-settings"),
++    dataDirectory: path.join(config.paseoHome, "plugin-data"),
+   });
+ 
+   const serverId = getOrCreateServerId(config.paseoHome, { logger });
+diff --git a/packages/server/src/server/plugins/builtin/index.ts b/packages/server/src/server/plugins/builtin/index.ts
+index 2f5558c..2ed10bd 100644
+--- a/packages/server/src/server/plugins/builtin/index.ts
++++ b/packages/server/src/server/plugins/builtin/index.ts
+@@ -9,6 +9,7 @@ export const builtinPlugins = [
+   "codex-usage-source",
+   "copilot-usage-source",
+   "cursor-usage-source",
++  "eda-toolbox",
+   "fx-provider",
+   "goose-provider",
+   "grok-usage-source",
+@@ -21,6 +22,7 @@ export const builtinPlugins = [
+   "opencode-go-usage-source",
+   "openrouter-host-usage-source",
+   "tailscale-funnel",
++  "visual-workflow",
+   "worktree-include",
+   "zai-usage-source",
+ ] as const;
+diff --git a/packages/server/src/server/plugins/index.ts b/packages/server/src/server/plugins/index.ts
+index da5b185..cf17314 100644
+--- a/packages/server/src/server/plugins/index.ts
++++ b/packages/server/src/server/plugins/index.ts
+@@ -88,6 +88,7 @@ interface PluginServiceDependencies {
+   usageAgents?: AgentUsageLookup;
+   tunnelManager?: TunnelManager;
+   settingsDirectory?: string;
++  dataDirectory?: string;
+   runtime?: PluginRuntimePort;
+   managedSources?: ManagedPluginSources;
+   builtinPlugins?: BuiltinPluginLoader;
+@@ -149,6 +150,7 @@ export class PluginService {
+       dependencies.runtime ??
+       new PluginRuntime(logger, daemonVersion, {
+         settingsDirectory: dependencies.settingsDirectory,
++        dataDirectory: dependencies.dataDirectory,
+         onSettingsChanged: (pluginId, settingsId) => {
+           for (const listener of this.settingsListeners) listener(pluginId, settingsId);
+         },
+diff --git a/packages/server/src/server/plugins/plugin-process-protocol.ts b/packages/server/src/server/plugins/plugin-process-protocol.ts
+index 1a0fe2e..60b1c9c 100644
+--- a/packages/server/src/server/plugins/plugin-process-protocol.ts
++++ b/packages/server/src/server/plugins/plugin-process-protocol.ts
+@@ -167,6 +167,7 @@ export type PluginProcessRequest =
+       appVersion: string;
+       pluginDirectory: string;
+       settingsDirectory?: string;
++      dataDirectory?: string;
+     }
+   | {
+       type: "provider.catalog_key";
+@@ -395,6 +396,7 @@ export const PluginProcessRequestSchema: z.ZodType<PluginProcessRequest> = z.dis
+         appVersion: z.string(),
+         pluginDirectory: z.string(),
+         settingsDirectory: z.string().optional(),
++        dataDirectory: z.string().optional(),
+       })
+       .strict(),
+     z
+diff --git a/packages/server/src/server/plugins/plugin-process.ts b/packages/server/src/server/plugins/plugin-process.ts
+index 6c810c9..b93f0d1 100644
+--- a/packages/server/src/server/plugins/plugin-process.ts
++++ b/packages/server/src/server/plugins/plugin-process.ts
+@@ -600,6 +600,9 @@ export function createPluginWorker(options: {
+         )
+       : null;
+     const contributedCleanup = contribute({
++      paseo,
++      sourceDirectory: message.pluginDirectory,
++      dataDirectory: message.dataDirectory ?? null,
+       handle,
+       registerProvider,
+       registerUsageSource,
+diff --git a/packages/server/src/server/plugins/runtime.ts b/packages/server/src/server/plugins/runtime.ts
+index b192ab8..c9e27fc 100644
+--- a/packages/server/src/server/plugins/runtime.ts
++++ b/packages/server/src/server/plugins/runtime.ts
+@@ -213,6 +213,7 @@ interface RemoteTunnelExposure {
+ 
+ interface PluginRuntimeDependencies {
+   settingsDirectory?: string;
++  dataDirectory?: string;
+   onSettingsChanged?: (pluginId: string, settingsId: string) => void;
+   onTunnelProvidersChanged?: (pluginId: string) => void;
+   spawnChild?: () => PluginChild;
+@@ -1309,6 +1310,9 @@ export class PluginRuntime {
+             settingsDirectory: this.dependencies.settingsDirectory
+               ? path.join(this.dependencies.settingsDirectory, pluginId)
+               : undefined,
++            dataDirectory: this.dependencies.dataDirectory
++              ? path.join(this.dependencies.dataDirectory, pluginId)
++              : undefined,
+           }).catch(fail);
+         },
+       );
+diff --git a/plugins/tsconfig.json b/plugins/tsconfig.json
+index 83e35dd..84b500a 100644
+--- a/plugins/tsconfig.json
++++ b/plugins/tsconfig.json
+@@ -1,6 +1,8 @@
+ {
+   "extends": "../tsconfig.base.json",
+   "compilerOptions": {
++    "allowJs": true,
++    "checkJs": false,
+     "module": "NodeNext",
+     "moduleResolution": "NodeNext",
+     "target": "ES2022",
+@@ -10,6 +12,14 @@
+     "noEmit": true,
+     "jsx": "react-jsx"
+   },
+-  "include": ["**/*.ts", "**/*.tsx"],
+-  "exclude": ["node_modules", "**/*.test.ts"]
++  "include": [
++    "**/*.ts",
++    "**/*.tsx",
++    "eda-toolbox/**/*.ts",
++    "eda-toolbox/**/*.tsx",
++    "eda-toolbox/server/*.js",
++    "visual-workflow/**/*.ts",
++    "visual-workflow/**/*.tsx"
++  ],
++  "exclude": ["node_modules", "**/*.test.ts", "**/*.test.mjs"]
+ }
+diff --git a/public-docs/plugins/reference.md b/public-docs/plugins/reference.md
+index f027745..08ac537 100644
+--- a/public-docs/plugins/reference.md
++++ b/public-docs/plugins/reference.md
+@@ -445,6 +445,11 @@ contributions run in a daemon subprocess with Node access to the host machine. K
+ process, credential, and other machine-local work under `server/`. A plugin without
+ `index.server.ts` starts no subprocess.
+ 
++Server contributions receive `sourceDirectory` for reading assets shipped with the plugin.
++When persistent storage is available, `dataDirectory` identifies the installation's writable
++directory under the daemon home. Create it on first write. Data persists across reload,
++disable, and removal. Settings have their own storage and lifecycle.
++
+ ### Providers
+ 
+ Follow [Build a provider plugin](/docs/plugins/providers) for direct and ACP implementations,
+diff --git a/scripts/builtin-plugins-dist.test.mjs b/scripts/builtin-plugins-dist.test.mjs
+index acaa684..bfd7dc9 100644
+--- a/scripts/builtin-plugins-dist.test.mjs
++++ b/scripts/builtin-plugins-dist.test.mjs
+@@ -24,13 +24,24 @@ async function findEntry(directory, names) {
+   return null;
+ }
+ 
++test("builtinPlugins registers both visual-workflow and eda-toolbox", () => {
++  assert.ok(
++    builtinPlugins.includes("visual-workflow"),
++    "builtinPlugins must include visual-workflow",
++  );
++  assert.ok(builtinPlugins.includes("eda-toolbox"), "builtinPlugins must include eda-toolbox");
++});
++
+ test("built output compiles and starts every listed built-in", async () => {
+   assert.equal(resolveBuiltinPluginsRoot(), packagedRoot);
+   const { version } = JSON.parse(
+     await readFile(path.join(repoRoot, "packages/server/package.json"), "utf8"),
+   );
+   const settingsDirectory = await mkdtemp(path.join(os.tmpdir(), "builtin-dist-settings-"));
+-  const runtime = new PluginRuntime(pino({ level: "silent" }), version, { settingsDirectory });
++  const runtime = new PluginRuntime(pino({ level: "silent" }), version, {
++    settingsDirectory: path.join(settingsDirectory, "settings"),
++    dataDirectory: path.join(settingsDirectory, "data"),
++  });
+   runtime.bindPaseoSessionHost({
+     async attachPluginSocket(_pluginId, socket) {
+       const closed = new Promise((resolve) => socket.once("close", resolve));
+@@ -66,6 +77,9 @@ test("built output compiles and starts every listed built-in", async () => {
+         client: await findEntry(directory, ["index.client.ts", "index.client.tsx"]),
+       });
+       assert.ok(bundles.serverBundle, `${id} must compile a server bundle`);
++      if (id === "eda-toolbox" || id === "visual-workflow") {
++        assert.ok(bundles.clientBundle, `${id} must compile a client bundle`);
++      }
+       await runtime.startBuiltinPlugin({ id, directory });
+       assert.ok(runtime.catalog().some((plugin) => plugin.id === id));
+       if (id.endsWith("-usage-source")) {

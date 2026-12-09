@@ -1,0 +1,690 @@
+import { mkdir, readFile, readdir, realpath, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { PaseoApi } from "@getpaseo/client";
+import {
+  defineAgentTool,
+  type AgentToolContext,
+  type PluginServerContext,
+} from "@getpaseo/plugin/server";
+import { z } from "zod";
+import {
+  config,
+  edaAnalyzeReport,
+  edaCancel,
+  edaEnvironment,
+  edaGenerate,
+  edaIdeListFiles,
+  edaIdeReadFile,
+  edaIdeWriteFile,
+  edaJob,
+  edaJobs,
+  edaOpenAiConfigDelete,
+  edaOpenAiConfigGet,
+  edaOpenAiConfigSave,
+  edaProjects,
+  edaRead,
+  edaRun,
+  edaScripts,
+  generateInput,
+  jobId as jobIdSchema,
+  jobRun,
+  logInput,
+  object,
+  projectId as projectIdSchema,
+  projectInput,
+  scriptInput,
+  tools,
+} from "./shared/eda";
+import { writeFileAtomic } from "./server/atomic.js";
+import { analyzeFloorplan, emitMacroTcl, optimizeFloorplan } from "./server/floorplan.js";
+import { EdaJobs, synthesisSchema } from "./server/jobs.js";
+import {
+  deleteOpenAiProvider,
+  readOpenAiConfig,
+  saveOpenAiProvider,
+} from "./server/openai-config.js";
+import {
+  EdaProjectStore,
+  ProjectScripts,
+  FLOW_STAGES,
+  METRIC_CATALOG,
+  generateBundle,
+  importProjectDocument,
+  workflowTaskBrief,
+} from "./server/project.js";
+import { analyzeJobReports } from "./server/report-analyzer.js";
+
+const json = (value: unknown) => z.json().parse(JSON.parse(JSON.stringify(value)));
+const record = (value: unknown) => object.parse(json(value));
+
+const IDE_IGNORED_DIRS = new Set([".git", "node_modules", "WORK", ".next", "dist", ".cache"]);
+const IDE_MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+function inside(base: string, file: string) {
+  const path = relative(base, file);
+  return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
+async function workspacePath(paseo: PaseoApi, id: string) {
+  const workspace = await paseo.workspaces.ref(id).refresh();
+  if (!workspace?.workspaceDirectory || workspace.archivingAt)
+    throw new Error("Choose an active workspace");
+  return realpath(workspace.workspaceDirectory);
+}
+
+async function scopedPath(base: string, value: string, mayCreate: boolean) {
+  const target = resolve(base, value);
+  if (!inside(base, target)) throw new Error("Use a path inside the current workspace");
+  let current = target;
+  for (;;) {
+    try {
+      const canonical = await realpath(current);
+      if (canonical !== base && !inside(base, canonical))
+        throw new Error("The path resolves outside the workspace");
+      return target;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT" || !mayCreate) throw error;
+      current = dirname(current);
+    }
+  }
+}
+
+function classifyIdeFile(filePath: string): "rtl" | "script" | "constraint" | "report" | "other" {
+  const ext = extname(filePath).toLowerCase();
+  if ([".sv", ".svh", ".v", ".vh", ".vhd", ".vhdl"].includes(ext)) return "rtl";
+  if ([".tcl", ".do", ".sh", ".py", ".csh"].includes(ext)) return "script";
+  if ([".sdc", ".xdc", ".upf", ".cpf", ".spf", ".stil"].includes(ext)) return "constraint";
+  if ([".rpt", ".log", ".summary"].includes(ext)) return "report";
+  return "other";
+}
+
+function detectIdeLanguage(filePath: string): string {
+  const ext = extname(filePath).toLowerCase();
+  switch (ext) {
+    case ".sv":
+    case ".svh":
+    case ".v":
+    case ".vh":
+      return "systemverilog";
+    case ".tcl":
+    case ".do":
+      return "tcl";
+    case ".sdc":
+    case ".xdc":
+      return "sdc";
+    case ".rpt":
+    case ".log":
+    case ".summary":
+      return "eda-log";
+    case ".json":
+      return "json";
+    case ".yaml":
+    case ".yml":
+      return "yaml";
+    case ".toml":
+      return "toml";
+    case ".py":
+      return "python";
+    case ".sh":
+      return "shell";
+    case ".md":
+      return "markdown";
+    default:
+      return "plaintext";
+  }
+}
+
+async function walkWorkspaceFiles(
+  workspaceRoot: string,
+  currentDir: string,
+  maxFiles: number,
+  out: Array<{
+    path: string;
+    name: string;
+    kind: "rtl" | "script" | "constraint" | "report" | "other";
+    size: number;
+    modifiedAt: string;
+  }>,
+) {
+  if (out.length >= maxFiles) return;
+  const entries = await readdir(currentDir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    if (out.length >= maxFiles) return;
+    if (entry.name.startsWith(".") && entry.name !== ".codex") continue;
+    const full = join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      if (IDE_IGNORED_DIRS.has(entry.name)) continue;
+      await walkWorkspaceFiles(workspaceRoot, full, maxFiles, out);
+    } else if (entry.isFile()) {
+      const info = await stat(full).catch(() => null);
+      if (!info || info.size > IDE_MAX_FILE_BYTES) continue;
+      const rel = relative(workspaceRoot, full).split(sep).join("/");
+      out.push({
+        path: rel,
+        name: basename(full),
+        kind: classifyIdeFile(rel),
+        size: info.size,
+        modifiedAt: info.mtime.toISOString(),
+      });
+    }
+  }
+}
+
+export default function contribute(server: PluginServerContext) {
+  const dataDirectory =
+    server.dataDirectory ??
+    join(
+      resolve(process.env.PASEO_HOME || join(homedir(), ".paseo")),
+      "plugin-data",
+      "eda-toolbox",
+    );
+  const jobsDir = join(dataDirectory, "jobs");
+  const store = new EdaProjectStore(dataDirectory);
+  const options: { jobsDir: string; commands: Record<string, string>; maxConcurrent: number } = {
+    jobsDir,
+    commands: {},
+    maxConcurrent: 2,
+  };
+  const jobs = new EdaJobs(
+    options,
+    (job: {
+      id: string;
+      tool: string;
+      status: string;
+      ownerSessionId?: string;
+      analysis?: { verdict?: string; score?: number } | null;
+    }) => {
+      const analysisSuffix = job.analysis?.verdict
+        ? ` · ${job.analysis.verdict} (${job.analysis.score ?? 0}/100)`
+        : "";
+      void server.notifications
+        .send({
+          key: `eda-job/${job.id}`,
+          title: `EDA job ${job.status}`,
+          body: `${job.tool} · ${job.id}${analysisSuffix}`,
+          open: job.ownerSessionId ? { type: "agent", agentId: job.ownerSessionId } : undefined,
+        })
+        .catch((error) => {
+          console.error("Could not publish the EDA job notification", error);
+        });
+    },
+    (progressEvent: {
+      jobId: string;
+      tool: string;
+      status: string;
+      progress: { percent: number; currentStage: string | null };
+    }) => {
+      if (!progressEvent.progress.currentStage) return;
+      void server.notifications
+        .send({
+          key: `eda-progress/${progressEvent.jobId}`,
+          title: `EDA ${progressEvent.tool}: ${progressEvent.progress.currentStage} (${progressEvent.progress.percent}%)`,
+          body: `Stage ${progressEvent.progress.currentStage} · ${progressEvent.progress.percent}%`,
+        })
+        .catch(() => {});
+    },
+  );
+  const preferences = server.registerSettings(config);
+  async function settings() {
+    const state = await preferences.read();
+    if (state.status !== "ready") throw new Error(state.error);
+    const commands: Record<string, string> = {};
+    for (const name of tools) {
+      const executable = state.values.commands[name];
+      if (executable) {
+        if (!isAbsolute(executable))
+          throw new Error(`Configure ${name} with an absolute executable path`);
+        commands[name] = executable;
+      }
+    }
+    options.commands = commands;
+    options.maxConcurrent = state.values.maxConcurrent;
+    return state.values;
+  }
+
+  async function projectOperation(
+    command: z.output<typeof projectInput>,
+    agent?: AgentToolContext["agent"],
+    workspaceDirectory?: string,
+  ) {
+    if (command.action === "list")
+      return (await store.list()).filter(
+        (row: { workspace: string }) => !agent || row.workspace === agent.cwd,
+      );
+    if (command.action === "create") {
+      if (agent) throw new Error("Create projects in the EDA Toolbox panel");
+      return store.create(
+        {
+          name: command.name,
+          root: command.root,
+          rtlRoot: command.rtlRoot,
+          workspace: workspaceDirectory,
+        },
+        undefined,
+      );
+    }
+    if (command.action === "import") {
+      if (agent || !isAbsolute(command.baseDirectory))
+        throw new Error("Import projects in the panel with an absolute base directory");
+      const rows = importProjectDocument(command.document, command.baseDirectory);
+      return Promise.all(
+        rows.map(
+          async ({
+            project,
+            warnings,
+          }: {
+            project: { name: string; root: string; workspace: string; rtlRoot: string };
+            warnings: string[];
+          }) => {
+            const { name, root, workspace, rtlRoot } = project;
+            return {
+              project: await store.create({ name, root, workspace, rtlRoot }, project),
+              warnings,
+            };
+          },
+        ),
+      );
+    }
+    const project = await store.byId(command.projectId);
+    if (agent && project.workspace !== (await realpath(agent.cwd)))
+      throw new Error("The project is outside this agent's workspace");
+    if (command.action === "read") return project;
+    if (command.action === "clone") {
+      if (agent) throw new Error("Clone projects in the EDA Toolbox panel");
+      return store.create(
+        { name: command.name, root: project.root, rtlRoot: project.rtlRoot },
+        project,
+      );
+    }
+    if (command.action === "delete") {
+      if (agent) throw new Error("Delete projects in the EDA Toolbox panel");
+      return store.transaction(
+        (doc: {
+          projects: { id: string; revision: number }[];
+          bindings: Record<string, string>;
+        }) => {
+          const current = doc.projects.find((row: { id: string }) => row.id === command.projectId);
+          if (!current || current.revision !== command.expectedRevision)
+            throw new Error("Project changed. Open it again before deleting.");
+          doc.projects = doc.projects.filter((row: { id: string }) => row.id !== command.projectId);
+          for (const [id, binding] of Object.entries(doc.bindings))
+            if (binding === project.id) delete doc.bindings[id];
+          return { deleted: true };
+        },
+      );
+    }
+    if (command.action === "archive") return store.save({ ...project, archived: command.archived });
+    if (project.revision !== command.expectedRevision)
+      throw new Error("Project changed. Open it again before saving.");
+    const { changes } = command;
+    if (agent && ["root", "rtlRoot", "workspace"].some((key) => key in changes))
+      throw new Error("Edit project directories in the EDA Toolbox panel");
+    for (const key of ["root", "rtlRoot", "workspace"]) {
+      const value = changes[key];
+      if (
+        value !== undefined &&
+        (typeof value !== "string" || !isAbsolute(value) || !(await stat(value)).isDirectory())
+      ) {
+        throw new Error(`${key} must be an existing absolute directory`);
+      }
+    }
+    return store.save({
+      ...project,
+      ...changes,
+      id: project.id,
+      revision: command.expectedRevision,
+    });
+  }
+
+  async function projectFor(id: string, agent?: AgentToolContext["agent"]) {
+    const project = await store.byId(id);
+    if (project.archived)
+      throw new Error("Restore this project before generating or editing scripts");
+    if (agent && project.workspace !== (await realpath(agent.cwd)))
+      throw new Error("The project is outside this agent's workspace");
+    return project;
+  }
+
+  async function generate(
+    input: z.output<typeof generateInput>,
+    cwd: string,
+    agent?: AgentToolContext["agent"],
+    signal?: AbortSignal,
+  ) {
+    const project = await projectFor(input.projectId, agent);
+    const directory = input.directory
+      ? await scopedPath(cwd, input.directory, true)
+      : await scopedPath(
+          cwd,
+          join("eda-scripts", project.id, input.backendOnly ? "backend" : "flow"),
+          true,
+        );
+    const bundle = await generateBundle(project, {
+      ...input,
+      directory,
+      workingDirectory: cwd,
+      signal,
+    });
+    return {
+      ...bundle,
+      files: bundle.files.map(
+        ({ content: _content, ...file }: { content?: string; [key: string]: unknown }) => file,
+      ),
+    };
+  }
+
+  async function scripts(
+    input: z.output<typeof scriptInput>,
+    cwd: string,
+    agent?: AgentToolContext["agent"],
+  ) {
+    const project = await projectFor(input.projectId, agent);
+    const args = { ...input.args };
+    if (input.action === "export" || input.action === "generated_edit") {
+      if (typeof args.directory !== "string")
+        throw new Error("Supply an output directory inside the workspace");
+      args.directory = await scopedPath(cwd, args.directory, input.action === "export");
+    }
+    if (input.action === "file_read" || input.action === "file_save") {
+      if (typeof args.path !== "string") throw new Error("Supply a registered project script path");
+      args.path = await scopedPath(await realpath(project.root), args.path, false);
+    }
+    return new ProjectScripts(store, project, cwd).script(input.action, args);
+  }
+
+  async function jobFor(id: string, agent?: AgentToolContext["agent"]) {
+    const job = await jobs.job(id);
+    if (agent && job.ownerSessionId !== agent.id)
+      throw new Error("This job belongs to another agent");
+    return job;
+  }
+  async function start(
+    input: z.output<typeof jobRun>,
+    cwd: string,
+    ownerSessionId?: string,
+    signal?: AbortSignal,
+  ) {
+    await settings();
+    const bundleDirectory = input.bundleDirectory
+      ? await scopedPath(cwd, input.bundleDirectory, false)
+      : undefined;
+    return jobs.run({ ...input, bundleDirectory, workingDirectory: cwd, ownerSessionId }, signal);
+  }
+
+  server.handle(edaProjects, async ({ command, workspaceId }, { paseo }) =>
+    json(
+      await projectOperation(
+        command,
+        undefined,
+        workspaceId && command.action === "create"
+          ? await workspacePath(paseo, workspaceId)
+          : undefined,
+      ),
+    ),
+  );
+  server.handle(edaGenerate, async ({ workspaceId, ...input }, { paseo }) =>
+    record(await generate(input, await workspacePath(paseo, workspaceId))),
+  );
+  server.handle(edaScripts, async ({ workspaceId, ...input }, { paseo }) =>
+    json(await scripts(input, await workspacePath(paseo, workspaceId))),
+  );
+  server.handle(edaEnvironment, async () => {
+    await settings();
+    return record(await jobs.environment());
+  });
+  server.handle(edaRun, async ({ workspaceId, ...input }, { paseo }) =>
+    record(await start(input, await workspacePath(paseo, workspaceId))),
+  );
+  server.handle(edaJob, async ({ jobId }) => record(await jobs.job(jobId)));
+  server.handle(edaRead, ({ jobId, file, offset, limit }) => jobs.read(jobId, file, offset, limit));
+  server.handle(edaCancel, async ({ jobId }) => record(await jobs.cancel(jobId)));
+  server.handle(edaAnalyzeReport, async ({ jobId }) => {
+    const job = await jobs.job(jobId);
+    const analysis = await analyzeJobReports(job.directory);
+    return record(analysis);
+  });
+  server.handle(edaJobs, async ({ workspaceId }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const locations = await readdir(join(cwd, "eda-jobs")).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    const results = await Promise.allSettled(
+      locations
+        .filter((entry) => jobIdSchema.safeParse(entry).success)
+        .slice(-256)
+        .map((entry) => jobs.job(entry)),
+    );
+    return results
+      .flatMap((entry) =>
+        entry.status === "fulfilled" && inside(join(cwd, "eda-jobs"), entry.value.directory)
+          ? [record(entry.value)]
+          : [],
+      )
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  });
+
+  // Scoped IDE File RPCs
+  server.handle(edaIdeListFiles, async ({ workspaceId, subdir, maxFiles }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const startDir = subdir ? await scopedPath(cwd, subdir, false) : cwd;
+    const files: Array<{
+      path: string;
+      name: string;
+      kind: "rtl" | "script" | "constraint" | "report" | "other";
+      size: number;
+      modifiedAt: string;
+    }> = [];
+    await walkWorkspaceFiles(cwd, startDir, maxFiles, files);
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    return { workspaceRoot: cwd, files };
+  });
+
+  server.handle(edaIdeReadFile, async ({ workspaceId, path: requestedPath }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const target = await scopedPath(cwd, requestedPath, false);
+    const info = await stat(target);
+    if (!info.isFile()) throw new Error("Target path is not a file");
+    if (info.size > IDE_MAX_FILE_BYTES) throw new Error("File exceeds 4 MB IDE read limit");
+    const content = await readFile(target, "utf8");
+    const rel = relative(cwd, target).split(sep).join("/");
+    return {
+      path: rel,
+      content,
+      size: info.size,
+      language: detectIdeLanguage(rel),
+      lineCount: content ? content.split(/\r?\n/).length : 0,
+    };
+  });
+
+  server.handle(
+    edaIdeWriteFile,
+    async ({ workspaceId, path: requestedPath, content }, { paseo }) => {
+      const cwd = await workspacePath(paseo, workspaceId);
+      const target = await scopedPath(cwd, requestedPath, true);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFileAtomic(target, content, { mode: 0o644 });
+      const rel = relative(cwd, target).split(sep).join("/");
+      return {
+        path: rel,
+        size: Buffer.byteLength(content, "utf8"),
+        savedAt: new Date().toISOString(),
+      };
+    },
+  );
+
+  // OpenAI-compatible Custom API Source RPCs (~/.codex/config.toml)
+  server.handle(edaOpenAiConfigGet, async () => record(await readOpenAiConfig()));
+  server.handle(edaOpenAiConfigSave, async (input) => record(await saveOpenAiProvider(input)));
+  server.handle(edaOpenAiConfigDelete, async ({ id }) => record(await deleteOpenAiProvider(id)));
+
+  function agentTool<Schema extends z.ZodType>(
+    name: string,
+    description: string,
+    schema: Schema,
+    execute: (input: z.output<Schema>, context: AgentToolContext) => Promise<unknown>,
+  ) {
+    return defineAgentTool({
+      name,
+      description,
+      input: schema,
+      async execute(input, context) {
+        try {
+          if (!(await settings()).agentTools) throw new Error("EDA agent tools are disabled");
+          const value = json(await execute(input, context));
+          return { text: JSON.stringify(value), structuredContent: value };
+        } catch (error) {
+          return { isError: true, text: error instanceof Error ? error.message : String(error) };
+        }
+      },
+    });
+  }
+  const agentTools = [
+    agentTool(
+      "eda_environment",
+      "List configured EDA executables and check whether they are available.",
+      z.object({}),
+      () => jobs.environment(),
+    ),
+    agentTool(
+      "eda_run",
+      "Start a configured EDA executable with an argument array in a separate job directory. For generated flows use the exact run request and flow directory.",
+      jobRun,
+      (input, { agent, signal }) => start(input, agent.cwd, agent.id, signal),
+    ),
+    agentTool(
+      "eda_synthesize",
+      "Submit Synopsys Design Compiler synthesis with explicit RTL, libraries and timing constraints.",
+      synthesisSchema,
+      (input, { agent, signal }) =>
+        jobs.synthesize(
+          { ...input, workingDirectory: agent.cwd, ownerSessionId: agent.id },
+          signal,
+        ),
+    ),
+    agentTool(
+      "eda_job",
+      "Read the status, live 7-stage progress, automatic report analysis, and declared output checks of an EDA job submitted by this agent.",
+      z.object({ jobId: jobIdSchema }),
+      ({ jobId }, { agent }) => jobFor(jobId, agent),
+    ),
+    agentTool(
+      "eda_analyze_reports",
+      "Run the Automatic EDA Report Analysis Engine on a job's DRC, Scan Chain, Timing (WNS/TNS), Area, and ATPG (Stuck-At & Transition Fault vs Test Coverage) reports.",
+      z.object({ jobId: jobIdSchema }),
+      async ({ jobId }, { agent }) => {
+        const job = await jobFor(jobId, agent);
+        return analyzeJobReports(job.directory);
+      },
+    ),
+    agentTool(
+      "eda_read",
+      "Read a page of a log or artifact belonging to this agent's job.",
+      logInput,
+      async ({ jobId, file, offset, limit }, { agent }) => {
+        await jobFor(jobId, agent);
+        return jobs.read(jobId, file, offset, limit);
+      },
+    ),
+    agentTool(
+      "eda_cancel",
+      "Request cancellation of this agent's running EDA job.",
+      z.object({ jobId: jobIdSchema }),
+      async ({ jobId }, { agent }) => {
+        await jobFor(jobId, agent);
+        return jobs.cancel(jobId);
+      },
+    ),
+    agentTool(
+      "eda_project_list",
+      "List EDA projects registered to this workspace.",
+      z.object({}),
+      (_, { agent }) => projectOperation({ action: "list" }, agent),
+    ),
+    agentTool(
+      "eda_project_get",
+      "Read a project, metric catalog and project brief.",
+      z.object({ projectId: projectIdSchema }),
+      async ({ projectId }, { agent }) => {
+        const project = await projectOperation({ action: "read", projectId }, agent);
+        return {
+          project,
+          workflowBrief: workflowTaskBrief(project),
+          metricCatalog: METRIC_CATALOG,
+          flowStages: FLOW_STAGES,
+        };
+      },
+    ),
+    agentTool(
+      "eda_project_manage",
+      "Read or change a project in this workspace. Supply its current revision when saving.",
+      z.object({
+        action: z.enum(["list", "read", "save"]),
+        projectId: projectIdSchema.optional(),
+        expectedRevision: z.number().int().nonnegative().optional(),
+        changes: object.optional(),
+      }),
+      (input, { agent }) => projectOperation(projectInput.parse(input), agent),
+    ),
+    agentTool(
+      "eda_project_generate_flow",
+      "Generate DC, DFT, ATPG, timing or Innovus scripts with SHA-256 input records. No EDA process is launched.",
+      generateInput,
+      (input, { agent, signal }) => generate(input, agent.cwd, agent, signal),
+    ),
+    agentTool(
+      "eda_project_script_manage",
+      "Read, edit, synchronize, or export a project's registered scripts.",
+      scriptInput,
+      (input, { agent }) => scripts(input, agent.cwd, agent),
+    ),
+    agentTool(
+      "eda_project_floorplan_assist",
+      "Check geometry or propose bounded macro placements from supplied LEF/DEF geometry. Returns a Tcl preview and does not run Innovus.",
+      z.object({
+        plan: object,
+        operation: z.enum(["check", "optimize"]),
+        ui: z.enum(["legacy", "stylus"]),
+        iterations: z.number().int().min(1).max(2000).default(400),
+      }),
+      async ({ plan, operation, ui, iterations }) => {
+        const candidate =
+          operation === "optimize" ? optimizeFloorplan(plan, iterations, 7, 5, 50).plan : plan;
+        const report = analyzeFloorplan(candidate);
+        return {
+          plan: candidate,
+          report,
+          tclPreview: report.valid ? emitMacroTcl(candidate, ui) : null,
+        };
+      },
+    ),
+    agentTool(
+      "eda_skill",
+      "Read a bundled EDA guide and locate its supporting files.",
+      z.object({
+        name: z.enum(["uvm-environment-template", "innovus-floorplan-assist"]),
+      }),
+      async ({ name }) => {
+        const directory = join(server.sourceDirectory, "skills", name);
+        const templateRoot =
+          name === "uvm-environment-template"
+            ? join(directory, "framework", "uvm_template")
+            : undefined;
+        const guide = await readFile(join(directory, "SKILL.md"), "utf8");
+        return {
+          directory,
+          templateRoot,
+          content: templateRoot ? guide.replaceAll("{{UVM_TEMPLATE_ROOT}}", templateRoot) : guide,
+        };
+      },
+    ),
+  ];
+  server.addHook("agent.open.before", async ({ request }) => {
+    const state = await preferences.read();
+    if (request.purpose !== "interactive" || state.status !== "ready" || !state.values.agentTools)
+      return;
+    return { ...request, tools: [...request.tools, ...agentTools] };
+  });
+  return () => jobs.close();
+}

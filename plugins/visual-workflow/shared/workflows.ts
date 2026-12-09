@@ -1,0 +1,198 @@
+import { defineRpc } from "@getpaseo/plugin";
+import { z } from "zod";
+
+export const kinds = [
+  "parent",
+  "agent",
+  "task",
+  "resource",
+  "step",
+  "database",
+  "start",
+  "end",
+  "pause",
+  "group",
+  "subgraph",
+  "proxy",
+] as const;
+export const handles = ["flow-out", "flow-in", "ctx-out", "ctx-in", "db-out", "db-in"] as const;
+const reservedIds = new Set([...Object.getOwnPropertyNames(Object.prototype), "prototype"]);
+export const id = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,160}$/)
+  .refine((key) => !reservedIds.has(key));
+export const node = z.looseObject({
+  id,
+  kind: z.enum(kinds),
+  position: z.object({ x: z.number().finite(), y: z.number().finite() }),
+  data: z.record(z.string(), z.json()),
+  proxySourceId: id.optional(),
+});
+export const edge = z.looseObject({
+  id,
+  source: id,
+  target: id,
+  sourceHandle: z.enum(handles),
+  targetHandle: z.enum(handles),
+  condition: z
+    .object({ type: z.enum(["pass", "fail", "content"]), label: z.string().max(4096).optional() })
+    .optional(),
+});
+export const graph = z.object({
+  mode: z.enum(["mode1", "mode2"]).default("mode1"),
+  nodes: z.array(node).max(300),
+  lines: z.array(edge).max(1200),
+  meta: z.record(z.string(), z.json()).optional(),
+});
+export const template = graph.extend({
+  id,
+  revision: z.number().int().nonnegative(),
+  name: z.string().trim().min(1).max(240),
+  description: z.string().max(32768).default(""),
+});
+export type Template = z.output<typeof template>;
+export type Graph = z.output<typeof graph>;
+export type Node = z.output<typeof node>;
+export type Edge = z.output<typeof edge>;
+export const step = z.object({
+  status: z.enum(["pending", "dispatching", "running", "complete", "failed", "skipped"]),
+  agentId: z.string().uuid().optional(),
+  dispatched: z.boolean().optional(),
+  messageId: z.string().uuid().optional(),
+  attempt: z.number().int().positive(),
+  output: z.string().optional(),
+  error: z.string().optional(),
+});
+export type Step = z.output<typeof step>;
+export const roleConfig = z.object({
+  provider: z.string().min(1),
+  modeId: z.string().optional(),
+  thinkingOptionId: z.string().optional(),
+  options: z.record(z.string(), z.json()).optional(),
+  systemPrompt: z.string().optional(),
+});
+export type RoleConfig = z.output<typeof roleConfig>;
+export const run = z.object({
+  id,
+  workspaceId: z.string(),
+  title: z.string(),
+  cwd: z.string(),
+  template,
+  provider: z.string().min(1),
+  agentConfigs: z.record(id, roleConfig).optional(),
+  coordinatorConfig: roleConfig.optional(),
+  toolGroups: z.record(id, z.object({ id, tools: z.array(z.string()) })).optional(),
+  prompt: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  status: z.enum([
+    "running",
+    "paused",
+    "permission",
+    "interrupted",
+    "completed",
+    "failed",
+    "cancelled",
+  ]),
+  teamLeadId: z.string().uuid().optional(),
+  sessionId: z.string().uuid().optional(),
+  parentAgentId: z.string().uuid().optional(),
+  flowId: id.optional(),
+  steps: z.record(id, step),
+  groupAgents: z.record(id, z.record(id, step)),
+  links: z.record(id, z.boolean()),
+  feedbackNotes: z.record(id, z.string()).default({}),
+  forced: z.array(id),
+  retried: z.record(id, z.number().int().nonnegative()),
+  error: z.string().optional(),
+});
+export type Run = z.output<typeof run>;
+export const op = z.looseObject({
+  op: z.enum([
+    "create_node",
+    "remove_node",
+    "update_node_data",
+    "connect",
+    "disconnect",
+    "create_group",
+    "set_group_members",
+  ]),
+});
+export const patchInput = z.object({
+  id,
+  action: z.enum(["read", "validate", "apply"]).default("read"),
+  expectedRevision: z.number().int().nonnegative().optional(),
+  ops: z.array(op).max(128).default([]),
+});
+export const patchResult = z.object({
+  template,
+  issues: z.array(z.string()),
+  applied: z.boolean(),
+});
+const workspaceId = z.string().min(1);
+const summary = template.pick({ id: true, name: true, description: true, revision: true });
+export const workflowList = defineRpc({
+  name: "workflow.list",
+  input: z.object({ workspaceId }),
+  output: z.object({
+    templates: z.array(summary),
+    runs: z.array(run.pick({ id: true, title: true, status: true, updatedAt: true })),
+  }),
+});
+export const workflowRead = defineRpc({
+  name: "workflow.read",
+  input: z.object({ id }),
+  output: template,
+});
+export const workflowNew = defineRpc({
+  name: "workflow.new",
+  input: z.object({ name: template.shape.name }),
+  output: template,
+});
+export const workflowImport = defineRpc({
+  name: "workflow.import",
+  input: z.object({ document: z.json() }),
+  output: template,
+});
+export const workflowSave = defineRpc({
+  name: "workflow.save",
+  input: z.object({ template }),
+  output: patchResult,
+});
+export const workflowPatch = defineRpc({
+  name: "workflow.patch",
+  input: patchInput,
+  output: patchResult,
+});
+export const workflowDelete = defineRpc({
+  name: "workflow.delete",
+  input: z.object({ id, revision: z.number().int().nonnegative() }),
+  output: z.object({ removed: z.literal(true) }),
+});
+export const workflowStart = defineRpc({
+  name: "workflow.start",
+  input: z.object({
+    id,
+    workspaceId,
+    provider: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[^/\s]+\/.+$/, "Use provider/model format")
+      .optional(),
+    profileId: z.string().trim().min(1).max(200).optional(),
+    prompt: z.string().trim().min(1).max(32768),
+  }),
+  output: run,
+});
+export const workflowRun = defineRpc({
+  name: "workflow.run",
+  input: z.object({ id, workspaceId }),
+  output: run,
+});
+export const workflowControl = defineRpc({
+  name: "workflow.control",
+  input: z.object({ id, workspaceId, action: z.enum(["pause", "resume", "cancel", "retry"]) }),
+  output: run,
+});

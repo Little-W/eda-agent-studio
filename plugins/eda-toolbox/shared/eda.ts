@@ -1,0 +1,246 @@
+import { defineRpc, defineSettings } from "@getpaseo/plugin";
+import { z } from "zod";
+
+export const tools = [
+  "dc",
+  "vcs",
+  "verilator",
+  "iverilog",
+  "vvp",
+  "vc_static",
+  "vc_formal",
+  "innovus",
+  "pt",
+  "sta",
+] as const;
+export const tool = z.enum(tools);
+export const config = defineSettings({
+  id: "toolbox",
+  scope: "host",
+  version: 1,
+  schema: z.object({
+    agentTools: z.boolean().default(false),
+    commands: z.partialRecord(tool, z.string().trim().max(4096)).default({}),
+    maxConcurrent: z.number().int().min(1).max(16).default(2),
+  }),
+});
+export const object = z.record(z.string(), z.json());
+export const projectId = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
+const workspaceId = z.string().min(1);
+export const projectInput = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("list") }),
+  z.object({ action: z.literal("read"), projectId }),
+  z.object({
+    action: z.literal("create"),
+    name: z.string().trim().min(1).max(200),
+    root: z.string().min(1),
+    rtlRoot: z.string().optional(),
+  }),
+  z.object({
+    action: z.literal("save"),
+    projectId,
+    expectedRevision: z.number().int().nonnegative(),
+    changes: object,
+  }),
+  z.object({ action: z.literal("import"), document: object, baseDirectory: z.string() }),
+  z.object({ action: z.literal("clone"), projectId, name: z.string().trim().min(1).max(200) }),
+  z.object({ action: z.literal("archive"), projectId, archived: z.boolean() }),
+  z.object({
+    action: z.literal("delete"),
+    projectId,
+    expectedRevision: z.number().int().nonnegative(),
+  }),
+]);
+export const generateInput = z.object({
+  projectId,
+  flowStage: z
+    .enum([
+      "full",
+      "read_link",
+      "synthesis",
+      "drc_check",
+      "pre_insertion",
+      "scan_insertion",
+      "mbist_insertion",
+      "mbist_simulation",
+    ])
+    .optional(),
+  backendOnly: z.boolean().optional(),
+  backendMode: z.enum(["from_netlist", "from_existing_floorplan"]).optional(),
+  backendPhase: z.enum(["preflight", "mmmc", "inventory", "floorplan"]).optional(),
+  drcRepairMode: z.enum(["none", "clock_only", "clock_reset_set", "reset_set"]).optional(),
+  directory: z.string().optional(),
+});
+export const scriptInput = z.object({
+  projectId,
+  action: z.enum([
+    "list",
+    "read",
+    "save",
+    "delete",
+    "reorder",
+    "extract",
+    "apply_parameters",
+    "generate",
+    "sync_timing",
+    "wrapper",
+    "export",
+    "file_read",
+    "file_save",
+    "generated_edit",
+  ]),
+  args: object.default({}),
+});
+export const jobId = z.string().uuid();
+export const logInput = z.object({
+  jobId,
+  file: z.string().min(1).max(512).default("stdout.log"),
+  offset: z.number().int().min(0).default(0),
+  limit: z.number().int().min(1).max(65536).default(16384),
+});
+export const jobRun = z.object({
+  tool,
+  args: z.array(z.string().max(16384)).max(256),
+  bundleDirectory: z.string().optional(),
+  timeoutSeconds: z.number().int().min(1).max(86400).default(3600),
+  expectedArtifacts: z.array(z.string()).max(64).default([]),
+});
+
+export const ideListFilesInput = z.object({
+  workspaceId,
+  subdir: z.string().max(512).optional(),
+  maxFiles: z.number().int().min(1).max(2000).default(500),
+});
+export const ideReadFileInput = z.object({
+  workspaceId,
+  path: z.string().min(1).max(1024),
+});
+export const ideWriteFileInput = z.object({
+  workspaceId,
+  path: z.string().min(1).max(1024),
+  content: z.string().max(5 * 1024 * 1024),
+});
+
+export const openaiProviderInput = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+  name: z.string().trim().max(120).optional(),
+  baseUrl: z.string().url(),
+  envKey: z.string().trim().max(128).optional(),
+  apiKey: z.string().max(512).optional(),
+  clearApiKey: z.boolean().optional(),
+  model: z.string().trim().max(200).optional(),
+  wireApi: z.enum(["chat", "responses"]).default("chat"),
+  contextWindow: z.number().int().positive().optional(),
+  maxOutputTokens: z.number().int().positive().optional(),
+  setAsActive: z.boolean().optional(),
+});
+
+export const edaProjects = defineRpc({
+  name: "eda.projects",
+  input: z.object({ command: projectInput, workspaceId: workspaceId.optional() }),
+  output: z.json(),
+});
+export const edaGenerate = defineRpc({
+  name: "eda.generate",
+  input: generateInput.extend({ workspaceId }),
+  output: object,
+});
+export const edaScripts = defineRpc({
+  name: "eda.scripts",
+  input: scriptInput.extend({ workspaceId }),
+  output: z.json(),
+});
+export const edaEnvironment = defineRpc({
+  name: "eda.environment",
+  input: z.object({}),
+  output: object,
+});
+export const edaRun = defineRpc({
+  name: "eda.run",
+  input: jobRun.extend({ workspaceId }),
+  output: object,
+});
+export const edaJob = defineRpc({ name: "eda.job", input: z.object({ jobId }), output: object });
+export const edaJobs = defineRpc({
+  name: "eda.jobs",
+  input: z.object({ workspaceId }),
+  output: z.array(object),
+});
+export const edaRead = defineRpc({
+  name: "eda.read",
+  input: logInput,
+  output: z.object({
+    jobId: z.string(),
+    file: z.string(),
+    offset: z.number(),
+    nextOffset: z.number(),
+    size: z.number(),
+    complete: z.boolean(),
+    text: z.string(),
+  }),
+});
+export const edaCancel = defineRpc({
+  name: "eda.cancel",
+  input: z.object({ jobId }),
+  output: object,
+});
+export const edaAnalyzeReport = defineRpc({
+  name: "eda.analyzeReport",
+  input: z.object({ jobId }),
+  output: object,
+});
+
+// Scoped IDE File RPCs
+export const edaIdeListFiles = defineRpc({
+  name: "eda.ideListFiles",
+  input: ideListFilesInput,
+  output: z.object({
+    workspaceRoot: z.string(),
+    files: z.array(
+      z.object({
+        path: z.string(),
+        name: z.string(),
+        kind: z.enum(["rtl", "script", "constraint", "report", "other"]),
+        size: z.number(),
+        modifiedAt: z.string(),
+      }),
+    ),
+  }),
+});
+export const edaIdeReadFile = defineRpc({
+  name: "eda.ideReadFile",
+  input: ideReadFileInput,
+  output: z.object({
+    path: z.string(),
+    content: z.string(),
+    size: z.number(),
+    language: z.string(),
+    lineCount: z.number(),
+  }),
+});
+export const edaIdeWriteFile = defineRpc({
+  name: "eda.ideWriteFile",
+  input: ideWriteFileInput,
+  output: z.object({
+    path: z.string(),
+    size: z.number(),
+    savedAt: z.string(),
+  }),
+});
+
+// OpenAI-compatible Custom API Source RPCs (~/.codex/config.toml)
+export const edaOpenAiConfigGet = defineRpc({
+  name: "eda.openaiConfigGet",
+  input: z.object({}),
+  output: object,
+});
+export const edaOpenAiConfigSave = defineRpc({
+  name: "eda.openaiConfigSave",
+  input: openaiProviderInput,
+  output: object,
+});
+export const edaOpenAiConfigDelete = defineRpc({
+  name: "eda.openaiConfigDelete",
+  input: z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/) }),
+  output: object,
+});

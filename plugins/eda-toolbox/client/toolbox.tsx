@@ -1,0 +1,892 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  type PluginSurfaceProps,
+  type PluginWorkspacePanelProps,
+  useRpc,
+  useSettings,
+} from "@getpaseo/plugin/client";
+import { copyText, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
+import { useState, type ReactNode } from "react";
+import { Pressable, Switch, Text, View } from "react-native";
+import { useLabels } from "./labels";
+import {
+  config,
+  edaAnalyzeReport,
+  edaCancel,
+  edaEnvironment,
+  edaGenerate,
+  edaJobs,
+  edaOpenAiConfigDelete,
+  edaOpenAiConfigGet,
+  edaOpenAiConfigSave,
+  edaProjects,
+  edaRead,
+  edaRun,
+  edaScripts,
+  object,
+  tools,
+} from "../shared/eda";
+import type { z } from "zod";
+
+type Project = z.output<typeof object>;
+type Tool = (typeof tools)[number];
+
+interface JobProgressStage {
+  id: string;
+  label: string;
+  status: "pending" | "running" | "completed" | "failed";
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+interface JobProgress {
+  percent: number;
+  currentStage: string | null;
+  updatedAt?: string;
+  stages: JobProgressStage[];
+}
+
+interface ReportFinding {
+  id: string;
+  category: string;
+  severity: "error" | "warning" | "info";
+  title: string;
+  detail: string;
+  file: string;
+  absolutePath?: string;
+  lineNumber: number;
+}
+
+interface ReportAnalysis {
+  verdict: "PASS" | "WARN" | "FAIL";
+  score: number;
+  analyzedAt?: string;
+  reportsScanned?: string[];
+  findings?: ReportFinding[];
+  recommendations?: string[];
+  metrics?: {
+    drc?: { violations?: number; warnings?: number };
+    scan?: { chainCount?: number; totalScanCells?: number; balanceRatio?: number | null };
+    timing?: { wns?: number | null; tns?: number | null; violatingPaths?: number };
+    area?: { totalCellArea?: number | null; totalArea?: number | null; cellCount?: number | null };
+    atpg?: {
+      stuckAt?: { faultCoverage?: number | null; testCoverage?: number | null; patterns?: number | null };
+      transition?: { faultCoverage?: number | null; testCoverage?: number | null; patterns?: number | null };
+    };
+  };
+}
+
+interface OpenAiProviderRow {
+  id: string;
+  name: string;
+  baseUrl: string;
+  envKey?: string;
+  hasApiKey?: boolean;
+  maskedApiKey?: string;
+  model?: string;
+  wireApi: "chat" | "responses";
+  contextWindow?: number;
+  maxOutputTokens?: number;
+}
+
+const DFT_IDE_OPEN_EVENT = "dft-studio:open-in-ide";
+
+function openInStudioIde(filePath: string, lineNumber?: number) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent(DFT_IDE_OPEN_EVENT, {
+      detail: {
+        path: filePath,
+        lineNumber: lineNumber && lineNumber > 0 ? lineNumber : 1,
+        source: "eda-report",
+      },
+    }),
+  );
+}
+
+function controls(
+  theme: PluginWorkspacePanelProps["theme"],
+  disabled: boolean,
+  tr: (label: string) => string,
+) {
+  const color = theme.colors.foreground,
+    muted = theme.colors.foregroundMuted;
+  return {
+    text: (text: ReactNode) => (
+      <Text selectable style={{ color }}>
+        {typeof text === "string" ? tr(text) : text}
+      </Text>
+    ),
+    heading: (text: string) => (
+      <Text style={{ color, fontSize: 18, fontWeight: "600" }}>
+        {typeof text === "string" ? tr(text) : text}
+      </Text>
+    ),
+    button: (label: string, onPress: () => void) => (
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={onPress}
+        style={{
+          alignSelf: "flex-start",
+          padding: 10,
+          borderWidth: 1,
+          borderColor: muted,
+          opacity: disabled ? 0.5 : 1,
+        }}
+      >
+        <Text style={{ color }}>{tr(label)}</Text>
+      </Pressable>
+    ),
+    field: (name: string, value: string, onChangeText: (value: string) => void, multi = false) => (
+      <TextInput
+        placeholder={tr(name)}
+        accessibilityLabel={tr(name)}
+        value={value}
+        onChangeText={onChangeText}
+        multiline={multi}
+        autoCapitalize="none"
+        placeholderTextColor={muted}
+        style={{
+          color,
+          borderWidth: 1,
+          borderColor: muted,
+          padding: 10,
+          fontSize: 16,
+          minHeight: multi ? 125 : 44,
+        }}
+      />
+    ),
+  };
+}
+const row = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
+
+function OpenAiCustomApiPanel({ theme }: { theme: PluginSurfaceProps["theme"] }) {
+  const tr = useLabels();
+  const getConfig = useRpc(edaOpenAiConfigGet);
+  const saveConfig = useRpc(edaOpenAiConfigSave);
+  const deleteConfig = useRpc(edaOpenAiConfigDelete);
+
+  const configQuery = useQuery({
+    queryKey: ["eda-openai-config"],
+    queryFn: () => getConfig({}),
+  });
+
+  const [id, setId] = useState("custom_openai");
+  const [name, setName] = useState("Custom OpenAI API");
+  const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1");
+  const [envKey, setEnvKey] = useState("OPENAI_API_KEY");
+  const [apiKey, setApiKey] = useState("");
+  const [model, setModel] = useState("gpt-4.1");
+  const [wireApi, setWireApi] = useState<"chat" | "responses">("chat");
+  const [contextWindow, setContextWindow] = useState("128000");
+  const [maxOutputTokens, setMaxOutputTokens] = useState("16384");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const ui = controls(theme, busy, tr);
+
+  const snapshot = configQuery.data as
+    | {
+        configPath?: string;
+        activeProvider?: string | null;
+        activeModel?: string | null;
+        providers?: OpenAiProviderRow[];
+      }
+    | undefined;
+  const providers = Array.isArray(snapshot?.providers) ? snapshot.providers : [];
+
+  async function save(setAsActive: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await saveConfig({
+        id: id.trim(),
+        name: name.trim() || undefined,
+        baseUrl: baseUrl.trim(),
+        envKey: envKey.trim() || undefined,
+        apiKey: apiKey.trim() || undefined,
+        model: model.trim() || undefined,
+        wireApi,
+        contextWindow: contextWindow.trim() ? Number.parseInt(contextWindow.trim(), 10) : undefined,
+        maxOutputTokens: maxOutputTokens.trim()
+          ? Number.parseInt(maxOutputTokens.trim(), 10)
+          : undefined,
+        setAsActive,
+      });
+      setApiKey("");
+      await configQuery.refetch();
+      setMessage(
+        setAsActive
+          ? `Saved and activated '${id.trim()}' in ~/.codex/config.toml`
+          : `Saved '${id.trim()}' in ~/.codex/config.toml`,
+      );
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(providerId: string) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await deleteConfig({ id: providerId });
+      await configQuery.refetch();
+      setMessage(`Deleted '${providerId}'`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 10 }}>
+      {ui.heading("OpenAI-Compatible Custom API Source (~/.codex/config.toml)")}
+      {ui.text(
+        `Config: ${snapshot?.configPath ?? "~/.codex/config.toml"} · Active: ${snapshot?.activeProvider ?? "default"} · Model: ${snapshot?.activeModel ?? "default"}`,
+      )}
+      {providers.map((p) => (
+        <View
+          key={p.id}
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 8,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `${p.name} (${p.id})${snapshot?.activeProvider === p.id ? " [ACTIVE]" : ""} · ${p.baseUrl} · wire_api=${p.wireApi}${p.model ? ` · model=${p.model}` : ""}${p.maskedApiKey ? ` · key=${p.maskedApiKey}` : ""}`,
+          )}
+          <View style={row}>
+            {ui.button("Load into form", () => {
+              setId(p.id);
+              setName(p.name);
+              setBaseUrl(p.baseUrl);
+              setEnvKey(p.envKey ?? "");
+              setModel(p.model ?? "");
+              setWireApi(p.wireApi);
+              setContextWindow(p.contextWindow ? String(p.contextWindow) : "");
+              setMaxOutputTokens(p.maxOutputTokens ? String(p.maxOutputTokens) : "");
+            })}
+            {ui.button("Delete", () => void remove(p.id))}
+          </View>
+        </View>
+      ))}
+      {ui.field("Provider ID (e.g. deepseek, ollama, custom_openai)", id, setId)}
+      {ui.field("Display name", name, setName)}
+      {ui.field("Base URL (e.g. https://api.openai.com/v1)", baseUrl, setBaseUrl)}
+      {ui.field("Model ID (e.g. gpt-4.1, deepseek-reasoner)", model, setModel)}
+      {ui.field("Env key name (e.g. OPENAI_API_KEY)", envKey, setEnvKey)}
+      {ui.field("API Key (optional, masked on read; blank keeps existing)", apiKey, setApiKey)}
+      <View style={row}>
+        {(["chat", "responses"] as const).map((mode) => (
+          <View key={mode}>
+            {ui.button(
+              wireApi === mode ? `✓ wire_api = "${mode}"` : `wire_api = "${mode}"`,
+              () => setWireApi(mode),
+            )}
+          </View>
+        ))}
+      </View>
+      {ui.field("Context window (tokens)", contextWindow, setContextWindow)}
+      {ui.field("Max output tokens", maxOutputTokens, setMaxOutputTokens)}
+      <View style={row}>
+        {ui.button("Save & Activate Provider", () => void save(true))}
+        {ui.button("Save Provider Only", () => void save(false))}
+      </View>
+      {message ? ui.text(message) : null}
+    </View>
+  );
+}
+
+export function ToolboxSettings({ theme }: PluginSurfaceProps) {
+  const tr = useLabels();
+  const settings = useSettings(config);
+  if (settings.status !== "ready") {
+    const ui = controls(theme, false, tr);
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        {ui.text(settings.status === "loading" ? "Loading…" : settings.error)}
+        {settings.status === "invalid"
+          ? ui.button("Reset settings", () => void settings.reset())
+          : null}
+      </ScrollView>
+    );
+  }
+  return <SettingsForm key={settings.revision} theme={theme} settings={settings} />;
+}
+
+function SettingsForm({
+  theme,
+  settings,
+}: {
+  theme: PluginSurfaceProps["theme"];
+  settings: Extract<ReturnType<typeof useSettings<typeof config.schema>>, { status: "ready" }>;
+}) {
+  const tr = useLabels();
+  const [values, setValues] = useState(settings.values);
+  const [concurrency, setConcurrency] = useState(String(values.maxConcurrent));
+  const ui = controls(theme, settings.saving, tr);
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+      <OpenAiCustomApiPanel theme={theme} />
+      {ui.heading("EDA executables")}
+      {ui.text(
+        "Provide absolute paths for the tools available on this host. An empty field disables that tool.",
+      )}
+      <View style={row}>
+        {ui.text("Enable EDA tools for agents")}
+        <Switch
+          accessibilityLabel="Enable EDA tools for agents"
+          value={values.agentTools}
+          onValueChange={(agentTools) => setValues({ ...values, agentTools })}
+        />
+      </View>
+      {ui.field("Maximum concurrent jobs", concurrency, setConcurrency)}
+      {tools.map((name) => (
+        <View key={name} style={{ gap: 5 }}>
+          {ui.text(name)}
+          {ui.field(`Executable for ${name}`, values.commands[name] ?? "", (value) =>
+            setValues({ ...values, commands: { ...values.commands, [name]: value } }),
+          )}
+        </View>
+      ))}
+      {ui.button(
+        "Save settings",
+        () =>
+          void settings.save({ ...values, maxConcurrent: Number(concurrency) }, settings.revision),
+      )}
+      {settings.saveError ? ui.text(settings.saveError) : null}
+    </ScrollView>
+  );
+}
+
+export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
+  const tr = useLabels();
+  const projects = useRpc(edaProjects),
+    generate = useRpc(edaGenerate),
+    scripts = useRpc(edaScripts);
+  const environment = useRpc(edaEnvironment),
+    run = useRpc(edaRun),
+    jobs = useRpc(edaJobs),
+    read = useRpc(edaRead),
+    cancel = useRpc(edaCancel),
+    analyzeReport = useRpc(edaAnalyzeReport);
+  const projectsQuery = useQuery({
+    queryKey: ["eda-projects"],
+    queryFn: async () => {
+      const value = await projects({ command: { action: "list" } });
+      return Array.isArray(value) ? value.map((entry) => object.parse(entry)) : [];
+    },
+  });
+  const jobsQuery = useQuery({
+    queryKey: ["eda-jobs", workspaceId],
+    queryFn: () => jobs({ workspaceId }),
+    refetchInterval: 2000,
+  });
+  const [tab, setTab] = useState("Projects");
+  const [project, setProject] = useState<Project | null>(null);
+  const [section, setSection] = useState("Project");
+  const [draft, setDraft] = useState("");
+  const [name, setName] = useState("");
+  const [root, setRoot] = useState("");
+  const [importText, setImport] = useState("");
+  const [scriptId, setScriptId] = useState("");
+  const [scriptName, setScriptName] = useState("");
+  const [scriptContent, setScriptContent] = useState("");
+  const [scriptStage, setScriptStage] = useState("constraints");
+  const [generation, setGeneration] = useState<Project | null>(null);
+  const [selectedJob, setSelectedJob] = useState("");
+  const [logFile, setLogFile] = useState("stdout.log");
+  const [log, setLog] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [toolName, setToolName] = useState<Tool>("dc");
+  const [args, setArgs] = useState("[]");
+  const [bundle, setBundle] = useState("");
+  const [artifacts, setArtifacts] = useState("");
+  const [output, setOutput] = useState("");
+  const [manualAnalysis, setManualAnalysis] = useState<ReportAnalysis | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ui = controls(theme, busy, tr);
+  async function act(operation: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await operation();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function button(label: string, action: () => Promise<unknown>) {
+    return ui.button(label, () => void act(action));
+  }
+  const projectId = project ? String(project.id) : "";
+  const activeJobRecord = (jobsQuery.data ?? []).find((j) => String(j.id) === selectedJob) ?? null;
+  const activeProgress = (activeJobRecord?.progress ?? null) as JobProgress | null;
+  const activeAnalysis = (manualAnalysis ?? activeJobRecord?.analysis ?? null) as ReportAnalysis | null;
+  const jobRelativePrefix = selectedJob ? `eda-jobs/${selectedJob}/` : "";
+
+  function open(value: Project, selectedSection = "Project") {
+    setProject(value);
+    setSection(selectedSection);
+    const keys = [
+      "name",
+      "description",
+      "root",
+      "rtlRoot",
+      "workspace",
+      "design",
+      "technology",
+      "targetLibraries",
+      "targets",
+      "workflow",
+    ];
+    const toolbox = object.parse(value.toolbox);
+    let fields: unknown;
+    switch (selectedSection) {
+      case "Project":
+        fields = Object.fromEntries(keys.map((key) => [key, value[key]]));
+        break;
+      case "Toolbox":
+        fields = toolbox;
+        break;
+      case "Physical design":
+        fields = toolbox.backend;
+        break;
+      default:
+        fields = object.parse(toolbox.backend).mmmc;
+    }
+    setDraft(JSON.stringify(fields ?? {}, null, 2));
+  }
+  async function save() {
+    if (!project) return;
+    const value = object.parse(JSON.parse(draft));
+    const toolbox = object.parse(project.toolbox);
+    let change: Project;
+    switch (section) {
+      case "Project":
+        change = value;
+        break;
+      case "Toolbox":
+        change = { toolbox: value };
+        break;
+      case "Physical design":
+        change = { toolbox: { ...toolbox, backend: value } };
+        break;
+      default:
+        change = {
+          toolbox: { ...toolbox, backend: { ...object.parse(toolbox.backend), mmmc: value } },
+        };
+    }
+    open(
+      object.parse(
+        await projects({
+          command: {
+            action: "save",
+            projectId,
+            expectedRevision: Number(project.revision),
+            changes: change,
+          },
+        }),
+      ),
+      section,
+    );
+    await projectsQuery.refetch();
+  }
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <View style={row}>
+        {["Projects", "Scripts", "Generation", "Jobs", "API Config"].map((item) => (
+          <View key={item}>
+            {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
+              setTab(item);
+              setOutput("");
+            })}
+          </View>
+        ))}
+      </View>
+      {error || projectsQuery.error || jobsQuery.error
+        ? ui.text(error || String(projectsQuery.error ?? jobsQuery.error))
+        : null}
+      {tab === "API Config" ? <OpenAiCustomApiPanel theme={theme} /> : null}
+      {tab !== "API Config" && project
+        ? ui.heading(String(project.name))
+        : tab !== "API Config"
+          ? ui.text("Select or create a project to edit its configuration.")
+          : null}
+      {tab === "Projects" ? (
+        <>
+          {(projectsQuery.data ?? []).map((item) => (
+            <View key={String(item.id)}>
+              {ui.button(`${item.name}${item.archived ? " (archived)" : ""}`, () => open(item))}
+            </View>
+          ))}
+          {ui.field("Project name", name, setName)}
+          {ui.field("Absolute source root", root, setRoot)}
+          {button("Create project", async () => {
+            open(
+              object.parse(
+                await projects({ workspaceId, command: { action: "create", name, root } }),
+              ),
+            );
+            await projectsQuery.refetch();
+          })}
+          {ui.field("Project JSON to import", importText, setImport, true)}
+          {button("Import project", async () => {
+            await projects({
+              command: {
+                action: "import",
+                document: object.parse(JSON.parse(importText)),
+                baseDirectory: root,
+              },
+            });
+            await projectsQuery.refetch();
+          })}
+          {project ? (
+            <>
+              <View style={row}>
+                {["Project", "Toolbox", "Physical design", "MMMC"].map((item) => (
+                  <View key={item}>
+                    {ui.button(section === item ? `✓ ${tr(item)}` : tr(item), () =>
+                      open(project, item),
+                    )}
+                  </View>
+                ))}
+              </View>
+              {ui.field(`${section} configuration (JSON)`, draft, setDraft, true)}
+              <View style={row}>
+                {button("Save configuration", save)}
+                {button("Copy project JSON", () => copyText(JSON.stringify(project, null, 2)))}
+                {button(project.archived ? "Restore project" : "Archive project", async () => {
+                  open(
+                    object.parse(
+                      await projects({
+                        command: { action: "archive", projectId, archived: !project.archived },
+                      }),
+                    ),
+                  );
+                  await projectsQuery.refetch();
+                })}
+              </View>
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {tab === "Scripts" && project ? (
+        <>
+          {ui.field("Script ID (empty for new script)", scriptId, setScriptId)}
+          {ui.field("Script name", scriptName, setScriptName)}
+          {ui.field("Script stage", scriptStage, setScriptStage)}
+          {ui.field("Script content", scriptContent, setScriptContent, true)}
+          <View style={row}>
+            {button("List scripts", async () =>
+              setOutput(
+                JSON.stringify(await scripts({ workspaceId, projectId, action: "list" }), null, 2),
+              ),
+            )}
+            {button("Read script", async () => {
+              const result = object.parse(
+                await scripts({ workspaceId, projectId, action: "read", args: { scriptId } }),
+              );
+              const script = object.parse(result.script);
+              setScriptName(String(script.name));
+              setScriptStage(String(script.stage));
+              setScriptContent(String(script.content));
+            })}
+            {button("Save script", async () => {
+              const result = object.parse(
+                await scripts({
+                  workspaceId,
+                  projectId,
+                  action: "save",
+                  args: {
+                    ...(scriptId ? { scriptId } : {}),
+                    name: scriptName,
+                    stage: scriptStage,
+                    kind: scriptStage === "constraints" ? "sdc" : "tcl",
+                    content: scriptContent,
+                  },
+                }),
+              );
+              const script = object.parse(result.script);
+              setScriptId(String(script.id));
+            })}
+            {button("Synchronize timing", async () =>
+              setOutput(
+                JSON.stringify(
+                  await scripts({ workspaceId, projectId, action: "sync_timing" }),
+                  null,
+                  2,
+                ),
+              ),
+            )}
+            {button("Preview script", async () =>
+              setOutput(
+                JSON.stringify(
+                  await scripts({
+                    workspaceId,
+                    projectId,
+                    action: "generate",
+                    args: { stage: scriptStage },
+                  }),
+                  null,
+                  2,
+                ),
+              ),
+            )}
+          </View>
+        </>
+      ) : null}
+      {tab === "Generation" && project ? (
+        <>
+          <View style={row}>
+            {button("Generate DC / DFT flow", async () =>
+              setGeneration(await generate({ workspaceId, projectId })),
+            )}
+            {(["preflight", "mmmc", "inventory", "floorplan"] as const).map((backendPhase) => (
+              <View key={backendPhase}>
+                {button(`Innovus ${backendPhase}`, async () =>
+                  setGeneration(
+                    await generate({ workspaceId, projectId, backendOnly: true, backendPhase }),
+                  ),
+                )}
+              </View>
+            ))}
+            {button("Innovus from existing DEF", async () =>
+              setGeneration(
+                await generate({
+                  workspaceId,
+                  projectId,
+                  backendOnly: true,
+                  backendMode: "from_existing_floorplan",
+                }),
+              ),
+            )}
+          </View>
+          {generation ? (
+            <>
+              {ui.text(String(generation.flowDirectory))}
+              {Array.isArray(generation.runRequests)
+                ? generation.runRequests.map((entry) => {
+                    const request = object.parse(entry);
+                    return (
+                      <View key={JSON.stringify([request.tool, request.args])}>
+                        {ui.button(`Review ${request.tool} command`, () => {
+                          setToolName(request.tool as Tool);
+                          setArgs(JSON.stringify(request.args));
+                          setBundle(String(request.bundleDirectory));
+                          setArtifacts(
+                            Array.isArray(request.expectedArtifacts)
+                              ? request.expectedArtifacts.join(",")
+                              : "",
+                          );
+                          setTab("Jobs");
+                        })}
+                      </View>
+                    );
+                  })
+                : null}
+              {button("Copy generation manifest", () =>
+                copyText(JSON.stringify(generation, null, 2)),
+              )}
+              {ui.text(JSON.stringify(generation.files, null, 2))}
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {tab === "Jobs" ? (
+        <>
+          {button("Check configured executables", async () =>
+            setOutput(JSON.stringify(await environment({}), null, 2)),
+          )}
+          <View style={row}>
+            {tools.map((item) => (
+              <View key={item}>
+                {ui.button(toolName === item ? `✓ ${tr(item)}` : tr(item), () => setToolName(item))}
+              </View>
+            ))}
+          </View>
+          {ui.field("Executable arguments (JSON array)", args, setArgs, true)}
+          {ui.field("Bundle directory (optional)", bundle, setBundle)}
+          {ui.field("Expected artifacts, separated by commas", artifacts, setArtifacts)}
+          {button("Start job", async () => {
+            const raw: unknown = JSON.parse(args);
+            if (!Array.isArray(raw) || raw.some((arg) => typeof arg !== "string"))
+              throw new Error("Arguments must be a JSON array of strings");
+            const job = await run({
+              workspaceId,
+              tool: toolName,
+              args: raw,
+              bundleDirectory: bundle || undefined,
+              expectedArtifacts: artifacts
+                .split(",")
+                .map((file) => file.trim())
+                .filter(Boolean),
+            });
+            setSelectedJob(String(job.id));
+            setManualAnalysis(null);
+            setLog("");
+            setOffset(0);
+            await jobsQuery.refetch();
+          })}
+          {(jobsQuery.data ?? []).map((job) => {
+            const prog = job.progress as JobProgress | undefined;
+            const analysis = job.analysis as ReportAnalysis | undefined;
+            const badge = analysis?.verdict ? ` · ${analysis.verdict} (${analysis.score}/100)` : "";
+            const pct = typeof prog?.percent === "number" ? ` · ${prog.percent}%` : "";
+            return (
+              <View key={String(job.id)}>
+                {ui.button(`${job.tool} · ${job.status}${pct}${badge} · ${job.id}`, () => {
+                  setSelectedJob(String(job.id));
+                  setManualAnalysis(null);
+                  setLog("");
+                  setOffset(0);
+                  setOutput(JSON.stringify(job, null, 2));
+                })}
+              </View>
+            );
+          })}
+          {selectedJob ? (
+            <>
+              {ui.heading(`Job ${selectedJob}`)}
+
+              {/* 7-stage real-time DFT flow progress */}
+              {activeProgress ? (
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: theme.colors.foregroundMuted,
+                    padding: 10,
+                    gap: 6,
+                  }}
+                >
+                  {ui.text(
+                    `DFT Flow Progress: ${activeProgress.percent}% (${activeProgress.currentStage ?? "initializing"})`,
+                  )}
+                  <View style={row}>
+                    {(activeProgress.stages ?? []).map((stage) => {
+                      const icon =
+                        stage.status === "completed"
+                          ? "✓"
+                          : stage.status === "running"
+                            ? "▶"
+                            : stage.status === "failed"
+                              ? "✕"
+                              : "○";
+                      return (
+                        <View
+                          key={stage.id}
+                          style={{
+                            padding: 6,
+                            borderWidth: 1,
+                            borderColor: theme.colors.foregroundMuted,
+                          }}
+                        >
+                          {ui.text(`${icon} ${stage.label}`)}
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Automatic EDA Report Analysis + Click-to-IDE Deep Linking */}
+              {activeAnalysis ? (
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: theme.colors.foregroundMuted,
+                    padding: 10,
+                    gap: 8,
+                  }}
+                >
+                  {ui.heading(
+                    `Automatic Report Analysis · ${activeAnalysis.verdict} (Score ${activeAnalysis.score}/100)`,
+                  )}
+                  {ui.text(
+                    [
+                      `DRC Violations: ${activeAnalysis.metrics?.drc?.violations ?? 0}`,
+                      `Scan Chains: ${activeAnalysis.metrics?.scan?.chainCount ?? 0} (${activeAnalysis.metrics?.scan?.totalScanCells ?? 0} cells)`,
+                      `Timing WNS/TNS: ${activeAnalysis.metrics?.timing?.wns ?? "N/A"} / ${activeAnalysis.metrics?.timing?.tns ?? "N/A"}`,
+                      `Area: ${activeAnalysis.metrics?.area?.totalCellArea ?? activeAnalysis.metrics?.area?.totalArea ?? "N/A"}`,
+                      `SAF Test/Fault Cov: ${activeAnalysis.metrics?.atpg?.stuckAt?.testCoverage ?? "N/A"}% / ${activeAnalysis.metrics?.atpg?.stuckAt?.faultCoverage ?? "N/A"}%`,
+                      `TDF Test/Fault Cov: ${activeAnalysis.metrics?.atpg?.transition?.testCoverage ?? "N/A"}% / ${activeAnalysis.metrics?.atpg?.transition?.faultCoverage ?? "N/A"}%`,
+                    ].join(" | "),
+                  )}
+                  {(activeAnalysis.recommendations ?? []).map((rec, idx) => (
+                    <View key={idx}>{ui.text(`• ${rec}`)}</View>
+                  ))}
+                  {(activeAnalysis.findings ?? []).length > 0 ? (
+                    <View style={{ gap: 6 }}>
+                      {ui.text("Findings (click any finding to jump to exact line in Monaco IDE):")}
+                      {(activeAnalysis.findings ?? []).map((finding) => (
+                        <View key={finding.id}>
+                          {ui.button(
+                            `[${finding.severity.toUpperCase()}] ${finding.title} — ${finding.file}:${finding.lineNumber}`,
+                            () =>
+                              openInStudioIde(
+                                `${jobRelativePrefix}${finding.file}`,
+                                finding.lineNumber,
+                              ),
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {(activeAnalysis.reportsScanned ?? []).length > 0 ? (
+                    <View style={row}>
+                      {(activeAnalysis.reportsScanned ?? []).map((rpt) => (
+                        <View key={rpt}>
+                          {ui.button(`Open ${rpt} in IDE`, () =>
+                            openInStudioIde(`${jobRelativePrefix}${rpt}`, 1),
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {ui.field("Job-relative file", logFile, (value) => {
+                setLogFile(value);
+                setLog("");
+                setOffset(0);
+              })}
+              <View style={row}>
+                {button("Read log page", async () => {
+                  const page = await read({
+                    jobId: selectedJob,
+                    file: logFile,
+                    offset,
+                    limit: 16384,
+                  });
+                  setLog(page.text);
+                  setOffset(page.nextOffset);
+                })}
+                {ui.button("Open file in Monaco IDE", () =>
+                  openInStudioIde(`${jobRelativePrefix}${logFile}`, 1),
+                )}
+                {button("Re-run Report Analysis", async () => {
+                  const res = await analyzeReport({ jobId: selectedJob });
+                  setManualAnalysis(res as unknown as ReportAnalysis);
+                })}
+                {button("Cancel job", async () => {
+                  await cancel({ jobId: selectedJob });
+                  await jobsQuery.refetch();
+                })}
+              </View>
+              {log ? ui.text(log) : null}
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {output ? ui.text(output) : null}
+    </ScrollView>
+  );
+}
