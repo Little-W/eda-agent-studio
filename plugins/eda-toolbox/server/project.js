@@ -2,6 +2,7 @@ import { z } from "zod";
 import { mkdir as mkdir2, readFile as readFile2, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { writeFileAtomic, withFileLock } from "./atomic.js";
+import { tessentSettings } from "../shared/tessent.js";
 // src/eda-project/tcl.ts
 function tclWord(value) {
   return `"${value
@@ -680,6 +681,7 @@ var toolboxSchema = z
       })
       .strict()
       .prefault({}),
+    tessent: tessentSettings.optional(),
     adapters: z
       .object({ pnr: text.default(""), verification: text.default("") })
       .strict()
@@ -4383,7 +4385,10 @@ export class ProjectScripts {
       return { parameters: extractParameters(args.content ?? (await read()).content) };
     if (action === "apply_parameters") {
       const script = await read(),
-        applied = applyParameters(script.content, args.values);
+        applied = applyParameters(
+          typeof args.content === "string" ? args.content : script.content,
+          args.values,
+        );
       const result = await this.store.upsertScript(key, {
         ...script,
         content: applied.content,

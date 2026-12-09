@@ -72,6 +72,14 @@ import {
   workflowTaskBrief,
 } from "./server/project.js";
 import { analyzeJobReports } from "./server/report-analyzer.js";
+import {
+  canOverrideGeneratedFile,
+  generatedFileDescriptor,
+  readGeneratedFile,
+} from "./server/generated-files.js";
+import { createSkillReader, skillNames } from "./server/skills.js";
+import { generateTessent } from "./server/tessent.js";
+import { syncAllFrontendWorkspaces, syncWorkspaceProject } from "./server/workspace-sync.js";
 import { evaluateCheckerWitness } from "./server/checker-witness.js";
 import { evaluateCoverageDrivenGate } from "./server/coverage-driver.js";
 import { analyzeUvmLogFile, generateUvmEnvironment } from "./server/uvm-verifier.js";
@@ -208,6 +216,7 @@ export default function contribute(server: PluginServerContext) {
     );
   const jobsDir = join(dataDirectory, "jobs");
   const store = new EdaProjectStore(dataDirectory);
+  const readSkill = createSkillReader(dataDirectory);
   const options: { jobsDir: string; commands: Record<string, string>; maxConcurrent: number } = {
     jobsDir,
     commands: {},
@@ -279,6 +288,16 @@ export default function contribute(server: PluginServerContext) {
       return (await store.list()).filter(
         (row: { workspace: string }) => !agent || row.workspace === agent.cwd,
       );
+    if (command.action === "sync_workspace") {
+      if (agent) {
+        return syncWorkspaceProject(store, {
+          workspaceId: command.workspaceId,
+          workspaceDirectory: await realpath(agent.cwd),
+          name: command.name || basename(agent.cwd),
+        });
+      }
+      throw new Error("Use eda.projects sync_workspace via RPC");
+    }
     if (command.action === "create") {
       if (agent) throw new Error("Create projects in the EDA Toolbox panel");
       return store.create(
@@ -380,24 +399,30 @@ export default function contribute(server: PluginServerContext) {
     signal?: AbortSignal,
   ) {
     const project = await projectFor(input.projectId, agent);
-    const directory = input.directory
-      ? await scopedPath(cwd, input.directory, true)
-      : await scopedPath(
-          cwd,
-          join("eda-scripts", project.id, input.backendOnly ? "backend" : "flow"),
-          true,
-        );
-    const bundle = await generateBundle(project, {
-      ...input,
-      directory,
-      workingDirectory: cwd,
-      signal,
-    });
+    let flowFolder = "flow";
+    if (input.backendOnly) flowFolder = "backend";
+    if (input.tessent) flowFolder = "tessent";
+    const directory = await scopedPath(
+      cwd,
+      input.directory || join("eda-scripts", project.id, flowFolder),
+      true,
+    );
+    if (
+      input.tessent &&
+      (input.backendOnly ||
+        input.backendMode ||
+        input.backendPhase ||
+        input.flowStage ||
+        input.drcRepairMode)
+    ) {
+      throw new Error("Select either Tessent DFT or a DC or Innovus flow.");
+    }
+    const bundle = input.tessent
+      ? await generateTessent(project, { directory, cwd, settings: input.tessent, signal })
+      : await generateBundle(project, { ...input, directory, workingDirectory: cwd, signal });
     return {
       ...bundle,
-      files: bundle.files.map(
-        ({ content: _content, ...file }: { content?: string; [key: string]: unknown }) => file,
-      ),
+      files: bundle.files.map(generatedFileDescriptor),
     };
   }
 
@@ -408,10 +433,33 @@ export default function contribute(server: PluginServerContext) {
   ) {
     const project = await projectFor(input.projectId, agent);
     const args = { ...input.args };
-    if (input.action === "export" || input.action === "generated_edit") {
+    if (input.action === "export" && args.directory === undefined) {
+      args.directory = join("eda-scripts", project.id, "extensions-export");
+    }
+    if (
+      input.action === "export" ||
+      input.action === "generated_edit" ||
+      input.action === "generated_read"
+    ) {
       if (typeof args.directory !== "string")
         throw new Error("Supply an output directory inside the workspace");
       args.directory = await scopedPath(cwd, args.directory, input.action === "export");
+    }
+    if (input.action === "generated_read" || input.action === "generated_edit") {
+      const selected = z
+        .object({ destination: z.string().min(1), generationId: z.string().min(1).optional() })
+        .parse(args);
+      if (input.action === "generated_read" && !selected.generationId)
+        throw new Error("Select a generated bundle first.");
+      if (selected.generationId) {
+        const file = await readGeneratedFile(project.id, String(args.directory), {
+          destination: selected.destination,
+          generationId: selected.generationId,
+        });
+        if (input.action === "generated_read") return file;
+        if (!canOverrideGeneratedFile(file.role) || args.expectedHash !== file.sha256)
+          throw new Error("The generated file is not editable or has changed.");
+      }
     }
     if (input.action === "file_read" || input.action === "file_save") {
       if (typeof args.path !== "string") throw new Error("Supply a registered project script path");
@@ -439,8 +487,49 @@ export default function contribute(server: PluginServerContext) {
     return jobs.run({ ...input, bundleDirectory, workingDirectory: cwd, ownerSessionId }, signal);
   }
 
-  server.handle(edaProjects, async ({ command, workspaceId }, { paseo }) =>
-    json(
+  server.handle(edaProjects, async ({ command, workspaceId }, { paseo }) => {
+    if (command.action === "sync_workspace") {
+      const ws = await paseo.workspaces.ref(command.workspaceId).refresh();
+      if (!ws?.workspaceDirectory || ws.archivingAt) {
+        throw new Error("Choose an active workspace");
+      }
+      const displayName =
+        command.name ||
+        ws.projectDisplayName ||
+        ws.title ||
+        ws.name ||
+        basename(ws.workspaceDirectory);
+      return json(
+        await syncWorkspaceProject(store, {
+          workspaceId: ws.id,
+          workspaceDirectory: ws.workspaceDirectory,
+          name: displayName,
+        }),
+      );
+    }
+    if (command.action === "list") {
+      try {
+        const listed = await paseo.workspaces.list({ page: { limit: 200 } });
+        await syncAllFrontendWorkspaces(store, listed.entries ?? []);
+      } catch {
+        // Fallback to existing store projects if workspace listing is unavailable.
+      }
+      if (workspaceId) {
+        try {
+          const ws = await paseo.workspaces.ref(workspaceId).refresh();
+          if (ws?.workspaceDirectory && !ws.archivingAt) {
+            await syncWorkspaceProject(store, {
+              workspaceId: ws.id,
+              workspaceDirectory: ws.workspaceDirectory,
+              name: ws.projectDisplayName || ws.title || ws.name || basename(ws.workspaceDirectory),
+            });
+          }
+        } catch {
+          // Non-fatal fallback.
+        }
+      }
+    }
+    return json(
       await projectOperation(
         command,
         undefined,
@@ -448,8 +537,8 @@ export default function contribute(server: PluginServerContext) {
           ? await workspacePath(paseo, workspaceId)
           : undefined,
       ),
-    ),
-  );
+    );
+  });
   server.handle(edaGenerate, async ({ workspaceId, ...input }, { paseo }) =>
     record(await generate(input, await workspacePath(paseo, workspaceId))),
   );
@@ -735,6 +824,12 @@ export default function contribute(server: PluginServerContext) {
     });
   }
   const agentTools = [
+    agentTool(
+      "eda_skill",
+      "Read a bundled EDA skill guide and obtain the installed directory path (uvm-environment-template or innovus-floorplan-assist).",
+      z.object({ name: z.enum(skillNames) }),
+      ({ name }) => readSkill(name),
+    ),
     agentTool(
       "eda_environment",
       "List configured EDA executables and check whether they are available.",

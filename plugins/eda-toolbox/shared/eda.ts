@@ -1,5 +1,6 @@
 import { defineRpc, defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
+import { tessentSettings } from "./tessent.js";
 
 export const tools = [
   "dc",
@@ -13,6 +14,18 @@ export const tools = [
   "pt",
   "sta",
 ] as const;
+export const flowStages = [
+  "full",
+  "read_link",
+  "synthesis",
+  "drc_check",
+  "pre_insertion",
+  "scan_insertion",
+  "mbist_insertion",
+  "mbist_simulation",
+] as const;
+export const backendPhases = ["preflight", "mmmc", "inventory", "floorplan"] as const;
+export const repairModes = ["none", "clock_only", "clock_reset_set", "reset_set"] as const;
 export const tool = z.enum(tools);
 export const config = defineSettings({
   id: "toolbox",
@@ -29,6 +42,11 @@ export const projectId = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 const workspaceId = z.string().min(1);
 export const projectInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
+  z.object({
+    action: z.literal("sync_workspace"),
+    workspaceId: z.string().min(1),
+    name: z.string().trim().max(200).optional(),
+  }),
   z.object({ action: z.literal("read"), projectId }),
   z.object({
     action: z.literal("create"),
@@ -53,22 +71,12 @@ export const projectInput = z.discriminatedUnion("action", [
 ]);
 export const generateInput = z.object({
   projectId,
-  flowStage: z
-    .enum([
-      "full",
-      "read_link",
-      "synthesis",
-      "drc_check",
-      "pre_insertion",
-      "scan_insertion",
-      "mbist_insertion",
-      "mbist_simulation",
-    ])
-    .optional(),
+  tessent: tessentSettings.optional(),
+  flowStage: z.enum(flowStages).optional(),
   backendOnly: z.boolean().optional(),
   backendMode: z.enum(["from_netlist", "from_existing_floorplan"]).optional(),
-  backendPhase: z.enum(["preflight", "mmmc", "inventory", "floorplan"]).optional(),
-  drcRepairMode: z.enum(["none", "clock_only", "clock_reset_set", "reset_set"]).optional(),
+  backendPhase: z.enum(backendPhases).optional(),
+  drcRepairMode: z.enum(repairModes).optional(),
   directory: z.string().optional(),
 });
 export const scriptInput = z.object({
@@ -87,6 +95,7 @@ export const scriptInput = z.object({
     "export",
     "file_read",
     "file_save",
+    "generated_read",
     "generated_edit",
   ]),
   args: object.default({}),

@@ -1,14 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  type PluginScreenProps,
   type PluginSurfaceProps,
   type PluginWorkspacePanelProps,
+  usePaseo,
   useRpc,
   useSettings,
+  useWorkspace,
 } from "@getpaseo/plugin/client";
-import { copyText, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
-import { useState, type ReactNode } from "react";
+import { copyText, Loading, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
+import { ContextPicker } from "./context-picker.js";
+import { Generation } from "./generation.js";
 import { useLabels } from "./labels.js";
+import type { ToolDraft } from "./model.js";
+import { PathProvider } from "./paths.js";
+import { InputPaths } from "./project-inputs.js";
+import { Scripts } from "./scripts.js";
+import { Notice } from "./ui.js";
 import {
   config,
   edaAnalyzeReport,
@@ -854,8 +864,88 @@ function WaveformUvmPanel({
   );
 }
 
-export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
+export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps) {
   const tr = useLabels();
+  const paseo = usePaseo();
+  const directory = useQuery({
+    queryKey: ["eda-toolbox", host.id, "workspaces"],
+    queryFn: async () => {
+      const result = await paseo.workspaces.list({ page: { limit: 200 } });
+      return result.entries.filter(
+        (item) => !item.archivingAt && item.workspaceDirectory && !item.background,
+      );
+    },
+  });
+  const [workspaceId, setWorkspaceId] = useState(params.workspaceId ?? "");
+  const workspaces = directory.data ?? [];
+  const workspace = workspaces.find((item) => item.id === workspaceId) ?? workspaces[0];
+  const options = useMemo(
+    () =>
+      workspaces.map((item) => {
+        const name = item.title || item.name;
+        const label =
+          name && item.projectDisplayName !== name
+            ? `${item.projectDisplayName} · ${name}`
+            : item.projectDisplayName;
+        return {
+          value: item.id,
+          label: label || item.workspaceDirectory,
+          detail: item.workspaceDirectory,
+        };
+      }),
+    [workspaces],
+  );
+  const chooser = useCallback(
+    () =>
+      workspace ? (
+        <ContextPicker
+          colors={theme.colors}
+          compact={layout.compact}
+          label={tr("Workspace")}
+          value={workspace.id}
+          options={options}
+          onChange={setWorkspaceId}
+          testID="eda-workspace-select"
+        />
+      ) : null,
+    [workspace, options, tr, theme.colors, layout.compact],
+  );
+  if (!workspace) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.surface0, padding: 16 }}>
+        {directory.isPending ? (
+          <Loading />
+        ) : (
+          <Notice colors={theme.colors} error={directory.isError}>
+            {directory.error
+              ? String(directory.error)
+              : tr("Open or create a workspace in the conversation frontend to automatically sync its EDA project.")}
+          </Notice>
+        )}
+      </View>
+    );
+  }
+  return (
+    <Toolbox
+      key={host.id + workspace.id}
+      theme={theme}
+      workspaceId={workspace.id}
+      host={host}
+      layout={layout}
+      chooser={chooser}
+    />
+  );
+}
+
+export function Toolbox({
+  theme,
+  workspaceId,
+  host,
+  layout,
+  chooser,
+}: PluginWorkspacePanelProps & { chooser?: () => ReactNode }) {
+  const tr = useLabels();
+  const workspaceDirectory = useWorkspace(workspaceId, (item) => item.directory) ?? "";
   const projects = useRpc(edaProjects),
     generate = useRpc(edaGenerate),
     scripts = useRpc(edaScripts);
@@ -865,10 +955,20 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
     read = useRpc(edaRead),
     cancel = useRpc(edaCancel),
     analyzeReport = useRpc(edaAnalyzeReport);
-  const projectsQuery = useQuery({
-    queryKey: ["eda-projects"],
+  // Automatically unify and sync the active frontend workspace project with the EDA Toolbox project.
+  const syncedProjectQuery = useQuery({
+    queryKey: ["eda-workspace-project", host?.id ?? "local", workspaceId],
     queryFn: async () => {
-      const value = await projects({ command: { action: "list" } });
+      const result = object.parse(
+        await projects({ workspaceId, command: { action: "sync_workspace", workspaceId } }),
+      );
+      return object.parse(result.project);
+    },
+  });
+  const projectsQuery = useQuery({
+    queryKey: ["eda-projects", host?.id ?? "local", workspaceId],
+    queryFn: async () => {
+      const value = await projects({ workspaceId, command: { action: "list" } });
       return Array.isArray(value) ? value.map((entry) => object.parse(entry)) : [];
     },
   });
@@ -923,6 +1023,43 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
     activeJobRecord?.analysis ??
     null) as ReportAnalysis | null;
   const jobRelativePrefix = selectedJob ? `eda-jobs/${selectedJob}/` : "";
+  useEffect(() => {
+    if (syncedProjectQuery.data && (!project || String(project.id) !== String(syncedProjectQuery.data.id))) {
+      open(syncedProjectQuery.data);
+    }
+  }, [syncedProjectQuery.data]);
+  const saveProjectChanges = useCallback(
+    async (changes: Project, expectedRevision: number) => {
+      if (!project) return;
+      const saved = object.parse(
+        await projects({
+          workspaceId,
+          command: {
+            action: "save",
+            projectId: String(project.id),
+            expectedRevision,
+            changes,
+          },
+        }),
+      );
+      open(saved, section);
+      await syncedProjectQuery.refetch();
+      await projectsQuery.refetch();
+    },
+    [project, projects, projectsQuery, section, syncedProjectQuery, workspaceId],
+  );
+  const selectGeneratedTool = useCallback((draftTool: ToolDraft) => {
+    setToolName(draftTool.name);
+    setArgs(draftTool.args);
+    setBundle(draftTool.bundle);
+    setArtifacts(draftTool.artifacts);
+    setTab("Jobs");
+  }, []);
+  const reloadProject = useCallback(async () => {
+    const synced = await syncedProjectQuery.refetch();
+    if (synced.data) open(synced.data, section);
+    await projectsQuery.refetch();
+  }, [projectsQuery, section, syncedProjectQuery]);
 
   function open(value: Project, selectedSection = "Project") {
     setProject(value);
@@ -1010,191 +1147,91 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
       {tab === "Waveform & UVM" ? (
         <WaveformUvmPanel theme={theme} workspaceId={workspaceId} />
       ) : null}
+      {chooser ? chooser() : null}
       {(() => {
         if (tab === "API Config" || tab === "Waveform & UVM") return null;
-        if (project) return ui.heading(String(project.name));
-        return ui.text("Select or create a project to edit its configuration.");
-      })()}
-      {tab === "Projects" ? (
-        <>
-          {(projectsQuery.data ?? []).map((item) => (
-            <View key={String(item.id)}>
-              {ui.button(`${item.name}${item.archived ? " (archived)" : ""}`, () => open(item))}
+        if (project) {
+          return (
+            <View style={{ gap: 4 }}>
+              {ui.heading(`${String(project.name)} (Synced with Workspace)`)}
+              {ui.text(`Root: ${String(project.root ?? workspaceDirectory)}`)}
             </View>
-          ))}
-          {ui.field("Project name", name, setName)}
-          {ui.field("Absolute source root", root, setRoot)}
-          {button("Create project", async () => {
-            open(
-              object.parse(
-                await projects({ workspaceId, command: { action: "create", name, root } }),
-              ),
-            );
-            await projectsQuery.refetch();
-          })}
-          {ui.field("Project JSON to import", importText, setImport, true)}
-          {button("Import project", async () => {
-            await projects({
-              command: {
-                action: "import",
-                document: object.parse(JSON.parse(importText)),
-                baseDirectory: root,
-              },
-            });
-            await projectsQuery.refetch();
-          })}
-          {project ? (
-            <>
-              <View style={row}>
-                {["Project", "Toolbox", "Physical design", "MMMC"].map((item) => (
-                  <View key={item}>
-                    {ui.button(section === item ? `✓ ${tr(item)}` : tr(item), () =>
-                      open(project, item),
-                    )}
-                  </View>
-                ))}
-              </View>
-              {ui.field(`${section} configuration (JSON)`, draft, setDraft, true)}
-              <View style={row}>
-                {button("Save configuration", save)}
-                {button("Copy project JSON", () => copyText(JSON.stringify(project, null, 2)))}
-                {button(project.archived ? "Restore project" : "Archive project", async () => {
-                  open(
-                    object.parse(
-                      await projects({
-                        command: { action: "archive", projectId, archived: !project.archived },
-                      }),
-                    ),
-                  );
-                  await projectsQuery.refetch();
-                })}
-              </View>
-            </>
-          ) : null}
-        </>
-      ) : null}
-      {tab === "Scripts" && project ? (
-        <>
-          {ui.field("Script ID (empty for new script)", scriptId, setScriptId)}
-          {ui.field("Script name", scriptName, setScriptName)}
-          {ui.field("Script stage", scriptStage, setScriptStage)}
-          {ui.field("Script content", scriptContent, setScriptContent, true)}
-          <View style={row}>
-            {button("List scripts", async () =>
-              setOutput(
-                JSON.stringify(await scripts({ workspaceId, projectId, action: "list" }), null, 2),
-              ),
-            )}
-            {button("Read script", async () => {
-              const result = object.parse(
-                await scripts({ workspaceId, projectId, action: "read", args: { scriptId } }),
-              );
-              const script = object.parse(result.script);
-              setScriptName(String(script.name));
-              setScriptStage(String(script.stage));
-              setScriptContent(String(script.content));
+          );
+        }
+        return ui.text("Synchronizing active frontend workspace project...");
+      })()}
+      <PathProvider hostId={host?.id ?? "local"}>
+        {tab === "Projects" && project ? (
+          <View style={{ gap: 12 }}>
+            <View style={row}>
+              {["Project", "Toolbox", "Physical design", "MMMC"].map((item) => (
+                <View key={item}>
+                  {ui.button(section === item ? `✓ ${tr(item)}` : tr(item), () =>
+                    open(project, item),
+                  )}
+                </View>
+              ))}
+            </View>
+            <InputPaths
+              colors={theme.colors}
+              compact={Boolean(layout?.compact)}
+              tr={tr}
+              section={section}
+              raw={draft}
+              root={String(project.root ?? workspaceDirectory)}
+              rtlRoot={String(project.rtlRoot ?? project.root ?? workspaceDirectory)}
+              change={setDraft}
+            />
+            {ui.field(`${section} configuration (JSON)`, draft, setDraft, true)}
+            <View style={row}>
+              {button("Save configuration", save)}
+              {button("Copy project JSON", () => copyText(JSON.stringify(project, null, 2)))}
+            </View>
+            {ui.field("Import DSH Project JSON into current workspace", importText, setImport, true)}
+            {button("Import project", async () => {
+              await projects({
+                workspaceId,
+                command: {
+                  action: "import",
+                  document: object.parse(JSON.parse(importText)),
+                  baseDirectory: String(project.root ?? workspaceDirectory),
+                },
+              });
+              await reloadProject();
             })}
-            {button("Save script", async () => {
-              const result = object.parse(
-                await scripts({
-                  workspaceId,
-                  projectId,
-                  action: "save",
-                  args: {
-                    ...(scriptId ? { scriptId } : {}),
-                    name: scriptName,
-                    stage: scriptStage,
-                    kind: scriptStage === "constraints" ? "sdc" : "tcl",
-                    content: scriptContent,
-                  },
-                }),
-              );
-              const script = object.parse(result.script);
-              setScriptId(String(script.id));
-            })}
-            {button("Synchronize timing", async () =>
-              setOutput(
-                JSON.stringify(
-                  await scripts({ workspaceId, projectId, action: "sync_timing" }),
-                  null,
-                  2,
-                ),
-              ),
-            )}
-            {button("Preview script", async () =>
-              setOutput(
-                JSON.stringify(
-                  await scripts({
-                    workspaceId,
-                    projectId,
-                    action: "generate",
-                    args: { stage: scriptStage },
-                  }),
-                  null,
-                  2,
-                ),
-              ),
-            )}
           </View>
-        </>
-      ) : null}
-      {tab === "Generation" && project ? (
-        <>
-          <View style={row}>
-            {button("Generate DC / DFT flow", async () =>
-              setGeneration(await generate({ workspaceId, projectId })),
-            )}
-            {(["preflight", "mmmc", "inventory", "floorplan"] as const).map((backendPhase) => (
-              <View key={backendPhase}>
-                {button(`Innovus ${backendPhase}`, async () =>
-                  setGeneration(
-                    await generate({ workspaceId, projectId, backendOnly: true, backendPhase }),
-                  ),
-                )}
-              </View>
-            ))}
-            {button("Innovus from existing DEF", async () =>
-              setGeneration(
-                await generate({
-                  workspaceId,
-                  projectId,
-                  backendOnly: true,
-                  backendMode: "from_existing_floorplan",
-                }),
-              ),
-            )}
-          </View>
-          {generation ? (
-            <>
-              {ui.text(String(generation.flowDirectory))}
-              {Array.isArray(generation.runRequests)
-                ? generation.runRequests.map((entry) => {
-                    const request = object.parse(entry);
-                    return (
-                      <View key={JSON.stringify([request.tool, request.args])}>
-                        {ui.button(`Review ${request.tool} command`, () => {
-                          setToolName(request.tool as Tool);
-                          setArgs(JSON.stringify(request.args));
-                          setBundle(String(request.bundleDirectory));
-                          setArtifacts(
-                            Array.isArray(request.expectedArtifacts)
-                              ? request.expectedArtifacts.join(",")
-                              : "",
-                          );
-                          setTab("Jobs");
-                        })}
-                      </View>
-                    );
-                  })
-                : null}
-              {button("Copy generation manifest", () =>
-                copyText(JSON.stringify(generation, null, 2)),
-              )}
-              {ui.text(JSON.stringify(generation.files, null, 2))}
-            </>
-          ) : null}
-        </>
-      ) : null}
+        ) : null}
+        {tab === "Scripts" && project ? (
+          <Scripts
+            colors={theme.colors}
+            compact={Boolean(layout?.compact)}
+            hostId={host?.id ?? "local"}
+            workspaceId={workspaceId}
+            directory={workspaceDirectory || String(project.workspace ?? "")}
+            projectId={projectId}
+            active={tab === "Scripts"}
+            root={String(project.root ?? workspaceDirectory)}
+            tr={tr}
+            busy={busy}
+            act={(op) => void act(op)}
+          />
+        ) : null}
+        {tab === "Generation" && project ? (
+          <Generation
+            colors={theme.colors}
+            compact={Boolean(layout?.compact)}
+            hostId={host?.id ?? "local"}
+            workspaceId={workspaceId}
+            directory={workspaceDirectory || String(project.workspace ?? "")}
+            project={project}
+            tr={tr}
+            busy={busy}
+            act={(op) => void act(op)}
+            review={selectGeneratedTool}
+            reload={reloadProject}
+          />
+        ) : null}
+      </PathProvider>
       {tab === "Jobs" ? (
         <>
           {button("Check configured executables", async () =>
