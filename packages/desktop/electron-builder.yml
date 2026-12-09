@@ -84,6 +84,7 @@ linux:
 deb:
   afterInstall: scripts/linux-sandbox/after-install.tpl
 rpm:
+  packageName: dft-agent-studio
   afterInstall: scripts/linux-sandbox/after-install.tpl
   # Electron apps can bundle the same binaries under different install paths.
   fpm:
