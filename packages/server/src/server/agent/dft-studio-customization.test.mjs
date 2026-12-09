@@ -52,6 +52,12 @@ test("visual-workflow ships built-in DFT 7-stage and UVM/Waveform debug workflow
   assert.ok(graphsSrc.includes("export function defaultUvmWaveformWorkflowTemplate()"));
   assert.ok(graphsSrc.includes("uvm_tb_setup"));
   assert.ok(graphsSrc.includes("ast_waveform_trace"));
+  assert.ok(
+    graphsSrc.includes('DEFAULT_CDV_VCS_WORKFLOW_ID = "tpl-builtin-cdv-vcs-witness-flow"'),
+  );
+  assert.ok(graphsSrc.includes("export function defaultCdvVcsWorkflowTemplate()"));
+  assert.ok(graphsSrc.includes("witness_cross_check"));
+  assert.ok(graphsSrc.includes("coverage_gap_closure"));
 
   const serverSrc = await readFile(
     path.join(repoRoot, "plugins/visual-workflow/index.server.ts"),
@@ -69,6 +75,10 @@ test("visual-workflow ships built-in DFT 7-stage and UVM/Waveform debug workflow
     "eda_waveform_classify_seq",
     "eda_uvm_generate",
     "eda_uvm_analyze_log",
+    "eda_vcs_run",
+    "eda_verdi_launch",
+    "eda_witness_verify",
+    "eda_coverage_evaluate",
   ]) {
     assert.ok(edaServerSrc.includes(`"${toolName}"`), `Expected agent tool ${toolName}`);
   }

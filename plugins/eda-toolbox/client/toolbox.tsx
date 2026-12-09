@@ -23,10 +23,15 @@ import {
   edaRead,
   edaRun,
   edaScripts,
+  edaCoverageEvaluate,
   edaUvmAnalyzeLog,
   edaUvmGenerate,
+  edaVcsRun,
+  edaVcsRuns,
+  edaVerdiLaunch,
   edaWaveformInspect,
   edaWaveformTrace,
+  edaWitnessVerify,
   object,
   tools,
 } from "../shared/eda.js";
@@ -407,6 +412,15 @@ function WaveformUvmPanel({
   const traceWave = useRpc(edaWaveformTrace);
   const genUvm = useRpc(edaUvmGenerate);
   const analyzeLog = useRpc(edaUvmAnalyzeLog);
+  const runVcs = useRpc(edaVcsRun);
+  const fetchVcsRuns = useRpc(edaVcsRuns);
+  const openVerdi = useRpc(edaVerdiLaunch);
+  const verifyWitness = useRpc(edaWitnessVerify);
+  const evalCoverage = useRpc(edaCoverageEvaluate);
+  const vcsRunsQuery = useQuery({
+    queryKey: ["eda-vcs-runs", workspaceId],
+    queryFn: () => fetchVcsRuns({ workspaceId }),
+  });
 
   const [vcdPath, setVcdPath] = useState("sim/wave.vcd");
   const [rtlPaths, setRtlPaths] = useState("rtl/top.sv");
@@ -423,12 +437,26 @@ function WaveformUvmPanel({
   const [uvmRtlList, setUvmRtlList] = useState("");
 
   const [logPath, setLogPath] = useState("sim/uvm.log");
+  const [vcsCase, setVcsCase] = useState("smoke");
+  const [vcsSeed, setVcsSeed] = useState("1");
+  const [vcsSetup, setVcsSetup] = useState("");
+  const [vcsFsdb, setVcsFsdb] = useState(true);
+  const [vcsCov, setVcsCov] = useState(true);
+  const [checkerPattern, setCheckerPattern] = useState("^UVM_INFO .*\\[.*CHECK.*\\]");
+  const [secondaryPattern, setSecondaryPattern] = useState("");
+  const [covReportPath, setCovReportPath] = useState("sim/urgReport/dashboard.txt");
+  const [covTargetFunc, setCovTargetFunc] = useState("90");
+  const [fsdbPath, setFsdbPath] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [waveResult, setWaveResult] = useState<Record<string, unknown> | null>(null);
   const [uvmGenResult, setUvmGenResult] = useState<Record<string, unknown> | null>(null);
   const [uvmLogResult, setUvmLogResult] = useState<Record<string, unknown> | null>(null);
+  const [vcsResult, setVcsResult] = useState<Record<string, unknown> | null>(null);
+  const [witnessResult, setWitnessResult] = useState<Record<string, unknown> | null>(null);
+  const [covResult, setCovResult] = useState<Record<string, unknown> | null>(null);
+  const [verdiStatus, setVerdiStatus] = useState("");
 
   const ui = controls(theme, busy, tr);
 
@@ -631,6 +659,176 @@ function WaveformUvmPanel({
               )}
             </View>
           ))}
+        </View>
+      ) : null}
+
+      {ui.heading("Linux VCS + FSDB Runner & One-Click Verdi")}
+      <View style={row}>
+        {ui.field("VCS case name", vcsCase, setVcsCase)}
+        {ui.field("Random seed", vcsSeed, setVcsSeed)}
+      </View>
+      {ui.field("Linux site setup script (optional)", vcsSetup, setVcsSetup)}
+      {ui.field("Primary Checker Witness regex (anti-false-pass)", checkerPattern, setCheckerPattern)}
+      {ui.field("Secondary Cross-Witness regex (optional)", secondaryPattern, setSecondaryPattern)}
+      <View style={row}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {ui.text("FSDB")}
+          <Switch value={vcsFsdb} onValueChange={setVcsFsdb} />
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {ui.text("Coverage (-cm)")}
+          <Switch value={vcsCov} onValueChange={setVcsCov} />
+        </View>
+      </View>
+      <View style={row}>
+        {ui.button("Run VCS + FSDB + Witness", () =>
+          void runAction(async () => {
+            const res = await runVcs({
+              workspaceId,
+              caseName: vcsCase.trim() || "smoke",
+              seed: Math.max(1, Number.parseInt(vcsSeed, 10) || 1),
+              rtlFilelist: "vcs_com/rtl.f",
+              verifFilelist: "vcs_com/verif.f",
+              enableFsdb: vcsFsdb,
+              enableCoverage: vcsCov,
+              setupScript: vcsSetup.trim() || undefined,
+              checkerPattern: checkerPattern.trim() || undefined,
+              secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+              minObservations: 1,
+              timeoutSeconds: 600,
+            });
+            setVcsResult(res as Record<string, unknown>);
+            if (typeof res.fsdbPath === "string") setFsdbPath(res.fsdbPath);
+            await vcsRunsQuery.refetch();
+          }),
+        )}
+        {ui.button("Verify Checker Witness", () =>
+          void runAction(async () => {
+            const res = await verifyWitness({
+              workspaceId,
+              logPath: logPath.trim(),
+              exitCode: 0,
+              checkerPattern: checkerPattern.trim() || undefined,
+              secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+              minObservations: 1,
+              requireCompletionMarker: true,
+            });
+            setWitnessResult(res as Record<string, unknown>);
+          }),
+        )}
+      </View>
+
+      {ui.field("FSDB path for Verdi (workspace-relative)", fsdbPath, setFsdbPath)}
+      {ui.button("Open in Verdi", () =>
+        void runAction(async () => {
+          const res = await openVerdi({
+            workspaceId,
+            fsdbPath: fsdbPath.trim(),
+            setupScript: vcsSetup.trim() || undefined,
+            dryRun: false,
+          });
+          setVerdiStatus(`Verdi launched (PID ${String(res.pid ?? "N/A")}) for ${fsdbPath.trim()}`);
+        }),
+      )}
+      {verdiStatus ? ui.text(verdiStatus) : null}
+
+      {(vcsRunsQuery.data ?? []).slice(0, 6).map((run) => (
+        <View
+          key={String(run.runId)}
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 8,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `${String(run.caseName)} (seed ${String(run.seed)}) · ${String(run.status)}${
+              run.sourceChangedDuringRun ? " · SOURCE_TAMPERED" : ""
+            }`,
+          )}
+          <View style={row}>
+            {typeof run.simLog === "string"
+              ? ui.button("Open log in IDE", () => openInStudioIde(String(run.simLog), 1))
+              : null}
+            {typeof run.fsdbPath === "string"
+              ? ui.button("Open in Verdi", () =>
+                  void runAction(async () => {
+                    const res = await openVerdi({
+                      workspaceId,
+                      fsdbPath: String(run.fsdbPath),
+                      dbDir: typeof run.dbDir === "string" ? String(run.dbDir) : undefined,
+                      setupScript: vcsSetup.trim() || undefined,
+                      dryRun: false,
+                    });
+                    setVerdiStatus(`Verdi launched (PID ${String(res.pid ?? "N/A")})`);
+                  }),
+                )
+              : null}
+          </View>
+        </View>
+      ))}
+
+      {vcsResult ? ui.text(`Latest VCS Run: ${String(vcsResult.runId ?? "")} · ${String(vcsResult.status ?? "")}`) : null}
+
+      {witnessResult ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `Checker Witness Gate: ${String(witnessResult.verdict ?? "N/A")}${
+              witnessResult.falsePassDetected ? " (FALSE PASS BLOCKED!)" : ""
+            } · Reasons: ${
+              Array.isArray(witnessResult.reasonCodes) && witnessResult.reasonCodes.length > 0
+                ? witnessResult.reasonCodes.join(", ")
+                : "ALL_CHECKS_PASSED"
+            }`,
+          )}
+        </View>
+      ) : null}
+
+      {ui.heading("Coverage-Driven Verification (CDV) Closure Gate")}
+      {ui.field("Coverage report path (URG dashboard.txt or sim log)", covReportPath, setCovReportPath)}
+      {ui.field("Target functional coverage (%)", covTargetFunc, setCovTargetFunc)}
+      {ui.button("Evaluate Coverage Gate (G4->G5)", () =>
+        void runAction(async () => {
+          const targetPct = Number.parseFloat(covTargetFunc) || 90;
+          const res = await evalCoverage({
+            workspaceId,
+            coverageReportPath: covReportPath.trim(),
+            logPath: logPath.trim() || undefined,
+            checkerPattern: checkerPattern.trim() || undefined,
+            secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+            targets: { functional: targetPct },
+            waivers: [],
+          });
+          setCovResult(res as Record<string, unknown>);
+        }),
+      )}
+      {covResult ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `CDV Gate: ${String(covResult.status ?? "N/A")} · G4 Witness Passed: ${String(
+              covResult.g4PrerequisitePassed ?? false,
+            )} · Uncovered Bins: ${String(covResult.uncoveredBinCount ?? 0)}`,
+          )}
+          {Array.isArray(covResult.closureRecommendations)
+            ? (covResult.closureRecommendations as string[]).map((rec, i) => (
+                <View key={i}>{ui.text(`• ${rec}`)}</View>
+              ))
+            : null}
         </View>
       ) : null}
     </View>

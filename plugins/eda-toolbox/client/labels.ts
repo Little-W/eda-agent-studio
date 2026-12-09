@@ -55,6 +55,10 @@ const translations = {
   "Trace Root Cause (AST + VCD)": "AST + 波形根因追踪",
   "Generate UVM Environment": "生成 UVM 验证环境",
   "Analyze UVM / Sim Log": "分析 UVM / 仿真日志",
+  "Run VCS + FSDB + Witness": "运行 VCS + FSDB + 见证门禁",
+  "Open in Verdi": "一键拉起 Verdi",
+  "Verify Checker Witness": "交叉检验 Checker Witness",
+  "Evaluate Coverage Gate (G4->G5)": "评估 Coverage 驱动门禁 (G4->G5)",
 };
 const keys = new Map<string, string>();
 const en: Record<string, string> = {};

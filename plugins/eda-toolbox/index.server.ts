@@ -26,10 +26,16 @@ import {
   edaRead,
   edaRun,
   edaScripts,
+  coverageEvaluateInput,
+  edaCoverageEvaluate,
   edaUvmAnalyzeLog,
   edaUvmGenerate,
+  edaVcsRun,
+  edaVcsRuns,
+  edaVerdiLaunch,
   edaWaveformInspect,
   edaWaveformTrace,
+  edaWitnessVerify,
   generateInput,
   jobId as jobIdSchema,
   jobRun,
@@ -42,8 +48,11 @@ import {
   uvmAnalyzeLogInput,
   uvmGenerateInput,
   waveformClassifyInput,
+  vcsRunInput,
+  verdiLaunchInput,
   waveformInspectInput,
   waveformTraceInput,
+  witnessVerifyInput,
 } from "./shared/eda.js";
 import { writeFileAtomic } from "./server/atomic.js";
 import { analyzeFloorplan, emitMacroTcl, optimizeFloorplan } from "./server/floorplan.js";
@@ -63,7 +72,10 @@ import {
   workflowTaskBrief,
 } from "./server/project.js";
 import { analyzeJobReports } from "./server/report-analyzer.js";
+import { evaluateCheckerWitness } from "./server/checker-witness.js";
+import { evaluateCoverageDrivenGate } from "./server/coverage-driver.js";
 import { analyzeUvmLogFile, generateUvmEnvironment } from "./server/uvm-verifier.js";
+import { launchVerdi, listVcsRuns, runVcsCase } from "./server/vcs-verdi.js";
 import {
   classifySequentialBehavior,
   inspectVcdFile,
@@ -611,6 +623,91 @@ export default function contribute(server: PluginServerContext) {
     );
   });
 
+  // Linux VCS + FSDB + Verdi, Cross-Verified Checker Witness, and Coverage-Driven Verification RPCs
+  server.handle(edaVcsRun, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    return record(
+      await runVcsCase({
+        workspaceDir: cwd,
+        caseName: input.caseName,
+        seed: input.seed,
+        rtlFilelist: input.rtlFilelist,
+        verifFilelist: input.verifFilelist,
+        uvmTestname: input.uvmTestname ?? null,
+        enableFsdb: input.enableFsdb,
+        enableCoverage: input.enableCoverage,
+        setupScript: input.setupScript ?? null,
+        checkerPattern: input.checkerPattern ?? null,
+        secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+        minObservations: input.minObservations,
+        timeoutSeconds: input.timeoutSeconds,
+      }),
+    );
+  });
+
+  server.handle(edaVcsRuns, async ({ workspaceId }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const runs = await listVcsRuns(cwd);
+    return runs.map((entry) => record(entry));
+  });
+
+  server.handle(edaVerdiLaunch, async ({ workspaceId, fsdbPath, dbDir, setupScript, dryRun }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const fsdbAbs = await scopedPath(cwd, fsdbPath, false);
+    const dbDirAbs = dbDir ? await scopedPath(cwd, dbDir, false) : null;
+    return record(
+      await launchVerdi({
+        fsdbAbsolutePath: fsdbAbs,
+        dbDirAbsolutePath: dbDirAbs,
+        setupScript: setupScript ?? null,
+        dryRun,
+      }),
+    );
+  });
+
+  server.handle(edaWitnessVerify, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const resolvedLog = await scopedPath(cwd, input.logPath, false);
+    const logText = await readFile(resolvedLog, "utf8");
+    return record(
+      evaluateCheckerWitness({
+        logText,
+        file: input.logPath,
+        exitCode: input.exitCode,
+        checkerPattern: input.checkerPattern ?? null,
+        secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+        minObservations: input.minObservations,
+        unifiedDiff: input.unifiedDiff ?? null,
+        requireCompletionMarker: input.requireCompletionMarker,
+      }),
+    );
+  });
+
+  server.handle(edaCoverageEvaluate, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const covAbs = await scopedPath(cwd, input.coverageReportPath, false);
+    let witnessResult = null;
+    if (input.logPath) {
+      const logAbs = await scopedPath(cwd, input.logPath, false);
+      const logText = await readFile(logAbs, "utf8");
+      witnessResult = evaluateCheckerWitness({
+        logText,
+        file: input.logPath,
+        checkerPattern: input.checkerPattern ?? null,
+        secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+      });
+    }
+    return record(
+      await evaluateCoverageDrivenGate({
+        coverageReportPath: covAbs,
+        witnessResult,
+        targets: input.targets,
+        waivers: input.waivers,
+        historyPath: join(cwd, "eda-vcs-runs", "coverage-history.json"),
+      }),
+    );
+  });
+
   function agentTool<Schema extends z.ZodType>(
     name: string,
     description: string,
@@ -850,6 +947,92 @@ export default function contribute(server: PluginServerContext) {
         return analyzeUvmLogFile(resolvedLog, {
           file: logPath,
           vcdPath: vcdPath || null,
+        });
+      },
+    ),
+    agentTool(
+      "eda_vcs_run",
+      "Run a Linux VCS + UVM simulation with FSDB waveform dump, VCS coverage collection, pre/post SHA-256 source tamper detection, and Cross-Verified Checker Witness gate.",
+      vcsRunInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        return runVcsCase({
+          workspaceDir: cwd,
+          caseName: input.caseName,
+          seed: input.seed,
+          rtlFilelist: input.rtlFilelist,
+          verifFilelist: input.verifFilelist,
+          uvmTestname: input.uvmTestname ?? null,
+          enableFsdb: input.enableFsdb,
+          enableCoverage: input.enableCoverage,
+          setupScript: input.setupScript ?? null,
+          checkerPattern: input.checkerPattern ?? null,
+          secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+          minObservations: input.minObservations,
+          timeoutSeconds: input.timeoutSeconds,
+        });
+      },
+    ),
+    agentTool(
+      "eda_verdi_launch",
+      "One-click launch Verdi GUI on Linux with a workspace FSDB waveform and optional simv.daidir database.",
+      verdiLaunchInput,
+      async ({ fsdbPath, dbDir, setupScript, dryRun }, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const fsdbAbs = await scopedPath(cwd, fsdbPath, false);
+        const dbDirAbs = dbDir ? await scopedPath(cwd, dbDir, false) : null;
+        return launchVerdi({
+          fsdbAbsolutePath: fsdbAbs,
+          dbDirAbsolutePath: dbDirAbs,
+          setupScript: setupScript ?? null,
+          dryRun,
+        });
+      },
+    ),
+    agentTool(
+      "eda_witness_verify",
+      "Run the Cross-Verified Anti-False-Pass Checker Witness gate on a simulation log and optional unified diff to block empty checkers, incomplete runs, VIP edits, or scoreboard/assertion weakening.",
+      witnessVerifyInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const resolvedLog = await scopedPath(cwd, input.logPath, false);
+        const logText = await readFile(resolvedLog, "utf8");
+        return evaluateCheckerWitness({
+          logText,
+          file: input.logPath,
+          exitCode: input.exitCode,
+          checkerPattern: input.checkerPattern ?? null,
+          secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+          minObservations: input.minObservations,
+          unifiedDiff: input.unifiedDiff ?? null,
+          requireCompletionMarker: input.requireCompletionMarker,
+        });
+      },
+    ),
+    agentTool(
+      "eda_coverage_evaluate",
+      "Run Coverage-Driven Verification (CDV) G4->G5 gate evaluation on VCS URG/simulation coverage reports: blocks if Checker Witness did not PASS, classifies uncovered bin gaps, tracks iteration delta, and generates targeted closure actions.",
+      coverageEvaluateInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const covAbs = await scopedPath(cwd, input.coverageReportPath, false);
+        let witnessResult = null;
+        if (input.logPath) {
+          const logAbs = await scopedPath(cwd, input.logPath, false);
+          const logText = await readFile(logAbs, "utf8");
+          witnessResult = evaluateCheckerWitness({
+            logText,
+            file: input.logPath,
+            checkerPattern: input.checkerPattern ?? null,
+            secondaryWitnessPattern: input.secondaryWitnessPattern ?? null,
+          });
+        }
+        return evaluateCoverageDrivenGate({
+          coverageReportPath: covAbs,
+          witnessResult,
+          targets: input.targets,
+          waivers: input.waivers,
+          historyPath: join(cwd, "eda-vcs-runs", "coverage-history.json"),
         });
       },
     ),

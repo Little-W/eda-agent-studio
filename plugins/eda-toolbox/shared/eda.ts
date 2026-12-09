@@ -313,3 +313,92 @@ export const edaUvmAnalyzeLog = defineRpc({
   input: uvmAnalyzeLogInput.extend({ workspaceId }),
   output: object,
 });
+
+// Linux VCS + FSDB + Verdi, Cross-Verified Checker Witness, and Coverage-Driven Verification RPCs
+export const vcsRunInput = z.object({
+  caseName: z.string().regex(/^[a-zA-Z0-9_.-]{1,120}$/),
+  seed: z.number().int().min(1).max(2_147_483_647).default(1),
+  rtlFilelist: z.string().min(1).max(1024).default("vcs_com/rtl.f"),
+  verifFilelist: z.string().min(1).max(1024).default("vcs_com/verif.f"),
+  uvmTestname: z.string().max(256).optional(),
+  enableFsdb: z.boolean().default(true),
+  enableCoverage: z.boolean().default(true),
+  setupScript: z.string().max(1024).optional(),
+  checkerPattern: z.string().max(512).optional(),
+  secondaryWitnessPattern: z.string().max(512).optional(),
+  minObservations: z.number().int().min(1).max(10000).default(1),
+  timeoutSeconds: z.number().int().min(1).max(86400).default(600),
+});
+
+export const verdiLaunchInput = z.object({
+  fsdbPath: z.string().min(1).max(1024),
+  dbDir: z.string().max(1024).optional(),
+  setupScript: z.string().max(1024).optional(),
+  dryRun: z.boolean().default(false),
+});
+
+export const witnessVerifyInput = z.object({
+  logPath: z.string().min(1).max(1024),
+  exitCode: z.number().int().default(0),
+  checkerPattern: z.string().max(512).optional(),
+  secondaryWitnessPattern: z.string().max(512).optional(),
+  minObservations: z.number().int().min(1).max(10000).default(1),
+  unifiedDiff: z.string().max(500_000).optional(),
+  requireCompletionMarker: z.boolean().default(true),
+});
+
+export const coverageEvaluateInput = z.object({
+  coverageReportPath: z.string().min(1).max(1024),
+  logPath: z.string().max(1024).optional(),
+  checkerPattern: z.string().max(512).optional(),
+  secondaryWitnessPattern: z.string().max(512).optional(),
+  targets: z
+    .object({
+      functional: z.number().min(0).max(100).optional(),
+      line: z.number().min(0).max(100).optional(),
+      toggle: z.number().min(0).max(100).optional(),
+      branch: z.number().min(0).max(100).optional(),
+      assertion: z.number().min(0).max(100).optional(),
+    })
+    .default({}),
+  waivers: z
+    .array(
+      z.object({
+        target: z.string().min(1).max(256),
+        reason: z.string().max(512).optional(),
+        approved: z.boolean().default(true),
+      }),
+    )
+    .max(64)
+    .default([]),
+});
+
+export const edaVcsRun = defineRpc({
+  name: "eda.vcsRun",
+  input: vcsRunInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaVcsRuns = defineRpc({
+  name: "eda.vcsRuns",
+  input: z.object({ workspaceId }),
+  output: z.array(object),
+});
+
+export const edaVerdiLaunch = defineRpc({
+  name: "eda.verdiLaunch",
+  input: verdiLaunchInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaWitnessVerify = defineRpc({
+  name: "eda.witnessVerify",
+  input: witnessVerifyInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaCoverageEvaluate = defineRpc({
+  name: "eda.coverageEvaluate",
+  input: coverageEvaluateInput.extend({ workspaceId }),
+  output: object,
+});

@@ -228,6 +228,96 @@ export function defaultUvmWaveformWorkflowTemplate(): Template {
   };
 }
 
+export const DEFAULT_CDV_VCS_WORKFLOW_ID = "tpl-builtin-cdv-vcs-witness-flow";
+
+export function defaultCdvVcsWorkflowTemplate(): Template {
+  return {
+    id: DEFAULT_CDV_VCS_WORKFLOW_ID,
+    name: "Coverage-Driven UVM & Checker Witness Flow (Default)",
+    description:
+      "Built-in Linux VCS + FSDB + Verdi Coverage-Driven Verification workflow with Cross-Verified Anti-False-Pass Checker Witness gate (G4 -> G5).",
+    revision: 1,
+    mode: "mode1",
+    nodes: [
+      {
+        id: "start",
+        kind: "start",
+        data: { label: stageLabel("start", "mode1") },
+        position: { x: 20, y: 120 },
+      },
+      {
+        id: "uvm_vplan_setup",
+        kind: "agent",
+        data: {
+          label: "1. Spec VPlan & UVM Setup",
+          systemPrompt:
+            "Derive verification plan, covergroups, and independent scoreboard/checker witness tags from spec (never from RTL implementation). Instantiate or adapt UVM TB via eda_uvm_generate and ensure FSDB/VCD dump and coverage switches are wired.",
+          retryLimit: 2,
+        },
+        position: { x: 190, y: 120 },
+      },
+      {
+        id: "vcs_fsdb_sim",
+        kind: "agent",
+        data: {
+          label: "2. Linux VCS + FSDB + Cov Run",
+          systemPrompt:
+            "Execute Linux VCS simulation via eda_vcs_run with FSDB waveform capture, -cm coverage collection, explicit checkerPattern, and pre/post SHA-256 source integrity digests.",
+          retryLimit: 2,
+        },
+        position: { x: 420, y: 120 },
+      },
+      {
+        id: "witness_cross_check",
+        kind: "agent",
+        data: {
+          label: "3. Cross-Verified Checker Witness",
+          systemPrompt:
+            "Run eda_witness_verify with primary & secondary witness patterns and diff anti-weakening scan. Block any FALSE_PASS_BLOCKED run (empty checker observations, missing $finish, source modified during run, VIP edits, or weakened scoreboard/assertions).",
+          retryLimit: 2,
+        },
+        position: { x: 650, y: 120 },
+      },
+      {
+        id: "coverage_gap_closure",
+        kind: "agent",
+        data: {
+          label: "4. Coverage-Driven Gap Closure",
+          systemPrompt:
+            "Only after Checker Witness PASS (G4), run eda_coverage_evaluate on URG/simulation coverage reports. Classify uncovered bins, add targeted UVM sequences/constraints/seeds to close coverage gaps, and iterate until G5 targets are met or scoped waivers are approved.",
+          retryLimit: 3,
+        },
+        position: { x: 880, y: 120 },
+      },
+      {
+        id: "waveform_debug_signoff",
+        kind: "agent",
+        data: {
+          label: "5. Verdi / AST Debug & Signoff",
+          systemPrompt:
+            "For any remaining failure or corner-case anomaly, run eda_waveform_trace (VCD/AST) or offer eda_verdi_launch (FSDB + simv.daidir). Emit final signoff summary with G4 witness sightings, G5 coverage delta, and clickable file:line anchors.",
+          retryLimit: 1,
+        },
+        position: { x: 1110, y: 120 },
+      },
+      {
+        id: "end",
+        kind: "end",
+        data: { label: stageLabel("end", "mode1") },
+        position: { x: 1340, y: 120 },
+      },
+    ],
+    lines: [
+      { id: "start-vplan", source: "start", target: "uvm_vplan_setup", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      { id: "vplan-vcs", source: "uvm_vplan_setup", target: "vcs_fsdb_sim", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      { id: "vcs-witness", source: "vcs_fsdb_sim", target: "witness_cross_check", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      { id: "witness-cov", source: "witness_cross_check", target: "coverage_gap_closure", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      { id: "cov-signoff", source: "coverage_gap_closure", target: "waveform_debug_signoff", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      { id: "signoff-end", source: "waveform_debug_signoff", target: "end", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+    ],
+  };
+}
+
 export function draft(name: string): Template {
   return {
     id: `tpl-${randomUUID()}`,

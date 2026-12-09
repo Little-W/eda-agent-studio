@@ -24,8 +24,10 @@ import {
 import { registerWorkbench } from "./server/workbench.js";
 import { resolveWorkflowAgentConfigs } from "./server/workbench-models.js";
 import {
+  DEFAULT_CDV_VCS_WORKFLOW_ID,
   DEFAULT_DFT_WORKFLOW_ID,
   DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+  defaultCdvVcsWorkflowTemplate,
   defaultDftWorkflowTemplate,
   defaultUvmWaveformWorkflowTemplate,
   draft,
@@ -143,6 +145,7 @@ export default function contribute(server: PluginServerContext) {
     const builtIns: Array<{ id: string; factory: () => Template }> = [
       { id: DEFAULT_DFT_WORKFLOW_ID, factory: defaultDftWorkflowTemplate },
       { id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID, factory: defaultUvmWaveformWorkflowTemplate },
+      { id: DEFAULT_CDV_VCS_WORKFLOW_ID, factory: defaultCdvVcsWorkflowTemplate },
     ];
     for (const entry of builtIns) {
       if (existingIds.has(entry.id)) continue;
