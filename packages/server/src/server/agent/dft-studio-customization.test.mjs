@@ -34,7 +34,7 @@ test("builtinPlugins embeds eda-toolbox and visual-workflow while pruning non-Co
   }
 });
 
-test("visual-workflow ships built-in default DFT 7-stage EDA workflow template", async () => {
+test("visual-workflow ships built-in DFT 7-stage and UVM/Waveform debug workflow templates", async () => {
   const graphsSrc = await readFile(
     path.join(repoRoot, "plugins/visual-workflow/server/graphs.ts"),
     "utf8",
@@ -46,11 +46,32 @@ test("visual-workflow ships built-in default DFT 7-stage EDA workflow template",
   assert.ok(graphsSrc.includes("dft_post_drc_atpg"));
   assert.ok(graphsSrc.includes("dft_report_signoff"));
 
+  assert.ok(
+    graphsSrc.includes('DEFAULT_UVM_WAVEFORM_WORKFLOW_ID = "tpl-builtin-uvm-waveform-debug-flow"'),
+  );
+  assert.ok(graphsSrc.includes("export function defaultUvmWaveformWorkflowTemplate()"));
+  assert.ok(graphsSrc.includes("uvm_tb_setup"));
+  assert.ok(graphsSrc.includes("ast_waveform_trace"));
+
   const serverSrc = await readFile(
     path.join(repoRoot, "plugins/visual-workflow/index.server.ts"),
     "utf8",
   );
-  assert.ok(serverSrc.includes("ensureDefaultDftTemplate"));
+  assert.ok(serverSrc.includes("ensureDefaultEdaTemplates"));
+
+  const edaServerSrc = await readFile(
+    path.join(repoRoot, "plugins/eda-toolbox/index.server.ts"),
+    "utf8",
+  );
+  for (const toolName of [
+    "eda_waveform_inspect",
+    "eda_waveform_trace",
+    "eda_waveform_classify_seq",
+    "eda_uvm_generate",
+    "eda_uvm_analyze_log",
+  ]) {
+    assert.ok(edaServerSrc.includes(`"${toolName}"`), `Expected agent tool ${toolName}`);
+  }
 });
 
 test("packages/server OpenAI Custom API Config module reads/writes ~/.codex/config.toml cleanly", async () => {

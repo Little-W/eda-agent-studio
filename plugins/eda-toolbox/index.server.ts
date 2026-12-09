@@ -26,6 +26,10 @@ import {
   edaRead,
   edaRun,
   edaScripts,
+  edaUvmAnalyzeLog,
+  edaUvmGenerate,
+  edaWaveformInspect,
+  edaWaveformTrace,
   generateInput,
   jobId as jobIdSchema,
   jobRun,
@@ -35,6 +39,11 @@ import {
   projectInput,
   scriptInput,
   tools,
+  uvmAnalyzeLogInput,
+  uvmGenerateInput,
+  waveformClassifyInput,
+  waveformInspectInput,
+  waveformTraceInput,
 } from "./shared/eda.js";
 import { writeFileAtomic } from "./server/atomic.js";
 import { analyzeFloorplan, emitMacroTcl, optimizeFloorplan } from "./server/floorplan.js";
@@ -54,6 +63,12 @@ import {
   workflowTaskBrief,
 } from "./server/project.js";
 import { analyzeJobReports } from "./server/report-analyzer.js";
+import { analyzeUvmLogFile, generateUvmEnvironment } from "./server/uvm-verifier.js";
+import {
+  classifySequentialBehavior,
+  inspectVcdFile,
+  traceWaveformRootCause,
+} from "./server/waveform-analyzer.js";
 
 const json = (value: unknown) => z.json().parse(JSON.parse(JSON.stringify(value)));
 const record = (value: unknown) => object.parse(json(value));
@@ -519,6 +534,83 @@ export default function contribute(server: PluginServerContext) {
   server.handle(edaOpenAiConfigSave, async (input) => record(await saveOpenAiProvider(input)));
   server.handle(edaOpenAiConfigDelete, async ({ id }) => record(await deleteOpenAiProvider(id)));
 
+  // Waveform Analysis (VerilogCoder-style) & UVM Verification RPCs
+  const uvmTemplateRoot = join(
+    server.sourceDirectory,
+    "skills",
+    "uvm-environment-template",
+    "framework",
+    "uvm_template",
+  );
+
+  server.handle(edaWaveformInspect, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const vcdTarget = await scopedPath(cwd, input.vcdPath, false);
+    return record(
+      await inspectVcdFile(vcdTarget, {
+        signals: input.signals,
+        centerTime: input.centerTime ?? null,
+        startTime: input.startTime ?? null,
+        endTime: input.endTime ?? null,
+        windowSize: input.windowSize,
+        clockSignal: input.clockSignal ?? null,
+        format: input.format,
+      }),
+    );
+  });
+
+  server.handle(edaWaveformTrace, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const vcdTarget = await scopedPath(cwd, input.vcdPath, false);
+    const resolvedRtl = await Promise.all(
+      (input.rtlPaths ?? []).map(async (relPath) => ({
+        relativePath: relPath,
+        absolutePath: await scopedPath(cwd, relPath, false),
+      })),
+    );
+    return record(
+      await traceWaveformRootCause({
+        vcdPath: vcdTarget,
+        rtlPaths: resolvedRtl,
+        targetSignals: input.targetSignals,
+        mismatchTime: input.mismatchTime ?? null,
+        logText: input.logText ?? "",
+        traceLevel: input.traceLevel,
+        windowSize: input.windowSize,
+        clockSignal: input.clockSignal ?? null,
+      }),
+    );
+  });
+
+  server.handle(edaUvmGenerate, async ({ workspaceId, ...input }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const destDir = await scopedPath(cwd, input.dest, true);
+    return record(
+      await generateUvmEnvironment({
+        templateRoot: uvmTemplateRoot,
+        destDir,
+        prefix: input.prefix,
+        dutTop: input.dutTop,
+        tbTop: input.tbTop,
+        clock: input.clock,
+        reset: input.reset,
+        clockPeriodNs: input.clockPeriodNs,
+        rtlFiles: input.rtlFiles,
+      }),
+    );
+  });
+
+  server.handle(edaUvmAnalyzeLog, async ({ workspaceId, logPath, vcdPath }, { paseo }) => {
+    const cwd = await workspacePath(paseo, workspaceId);
+    const resolvedLog = await scopedPath(cwd, logPath, false);
+    return record(
+      await analyzeUvmLogFile(resolvedLog, {
+        file: logPath,
+        vcdPath: vcdPath || null,
+      }),
+    );
+  });
+
   function agentTool<Schema extends z.ZodType>(
     name: string,
     description: string,
@@ -677,6 +769,88 @@ export default function contribute(server: PluginServerContext) {
           templateRoot,
           content: templateRoot ? guide.replaceAll("{{UVM_TEMPLATE_ROOT}}", templateRoot) : guide,
         };
+      },
+    ),
+    agentTool(
+      "eda_waveform_inspect",
+      "Parse a VCD waveform file in the workspace to list signal hierarchy, clock candidates, X/Z hazards, DUT/REF mismatches, and an aligned tabular waveform slice.",
+      waveformInspectInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const vcdTarget = await scopedPath(cwd, input.vcdPath, false);
+        return inspectVcdFile(vcdTarget, {
+          signals: input.signals,
+          centerTime: input.centerTime ?? null,
+          startTime: input.startTime ?? null,
+          endTime: input.endTime ?? null,
+          windowSize: input.windowSize,
+          clockSignal: input.clockSignal ?? null,
+          format: input.format,
+        });
+      },
+    ),
+    agentTool(
+      "eda_waveform_trace",
+      "VerilogCoder-style AST + VCD root-cause waveform tracer: backtraces k-hop RTL control/data signals from mismatched outputs, renders a centered tabular waveform, classifies sequential behavior, and returns exact RTL file:line anchors.",
+      waveformTraceInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const vcdTarget = await scopedPath(cwd, input.vcdPath, false);
+        const resolvedRtl = await Promise.all(
+          (input.rtlPaths ?? []).map(async (relPath) => ({
+            relativePath: relPath,
+            absolutePath: await scopedPath(cwd, relPath, false),
+          })),
+        );
+        return traceWaveformRootCause({
+          vcdPath: vcdTarget,
+          rtlPaths: resolvedRtl,
+          targetSignals: input.targetSignals,
+          mismatchTime: input.mismatchTime ?? null,
+          logText: input.logText ?? "",
+          traceLevel: input.traceLevel,
+          windowSize: input.windowSize,
+          clockSignal: input.clockSignal ?? null,
+        });
+      },
+    ),
+    agentTool(
+      "eda_waveform_classify_seq",
+      "Classify whether a signal waveform behaves as a posedge/negedge flip-flop, active-high/low latch, or combinational logic relative to a clock waveform.",
+      waveformClassifyInput,
+      async (input) => classifySequentialBehavior(input),
+    ),
+    agentTool(
+      "eda_uvm_generate",
+      "Instantiate a complete UVM verification environment (tb, interface, agent, driver, monitor, sequencer, env, sequences, tests, filelists, Makefile) from the bundled UVM template.",
+      uvmGenerateInput,
+      async (input, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const destDir = await scopedPath(cwd, input.dest, true);
+        return generateUvmEnvironment({
+          templateRoot: uvmTemplateRoot,
+          destDir,
+          prefix: input.prefix,
+          dutTop: input.dutTop,
+          tbTop: input.tbTop,
+          clock: input.clock,
+          reset: input.reset,
+          clockPeriodNs: input.clockPeriodNs,
+          rtlFiles: input.rtlFiles,
+        });
+      },
+    ),
+    agentTool(
+      "eda_uvm_analyze_log",
+      "Analyze a UVM or RTL simulation log (VCS/Xcelium/Questa/Verilator/iverilog) for UVM_ERROR/UVM_FATAL, SVA assertion failures, output mismatches, coverage, and exact file:line anchors.",
+      uvmAnalyzeLogInput,
+      async ({ logPath, vcdPath }, { agent }) => {
+        const cwd = await realpath(agent.cwd);
+        const resolvedLog = await scopedPath(cwd, logPath, false);
+        return analyzeUvmLogFile(resolvedLog, {
+          file: logPath,
+          vcdPath: vcdPath || null,
+        });
       },
     ),
   ];

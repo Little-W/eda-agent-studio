@@ -120,6 +120,114 @@ export function defaultDftWorkflowTemplate(): Template {
   };
 }
 
+export const DEFAULT_UVM_WAVEFORM_WORKFLOW_ID = "tpl-builtin-uvm-waveform-debug-flow";
+
+export function defaultUvmWaveformWorkflowTemplate(): Template {
+  return {
+    id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+    name: "UVM Verification & Waveform Debug Flow (Default)",
+    description:
+      "Built-in VerilogCoder-inspired verification workflow: UVM TB Setup -> Simulation & UVM Log Triage -> AST + VCD Waveform Root-Cause Trace -> RTL Fix & Coverage Signoff.",
+    revision: 1,
+    mode: "mode1",
+    nodes: [
+      {
+        id: "start",
+        kind: "start",
+        data: { label: stageLabel("start", "mode1") },
+        position: { x: 20, y: 120 },
+      },
+      {
+        id: "uvm_tb_setup",
+        kind: "agent",
+        data: {
+          label: "1. UVM TB & Test Setup",
+          systemPrompt:
+            "Inspect DUT RTL ports and spec, instantiate or adapt the UVM verification environment via eda_uvm_generate / eda_skill(uvm-environment-template), wire tb/<prefix>_if.sv and tb/<prefix>_tb.sv, and configure driver, monitor, scoreboard, and VCD dump.",
+          retryLimit: 2,
+        },
+        position: { x: 200, y: 120 },
+      },
+      {
+        id: "sim_uvm_triage",
+        kind: "agent",
+        data: {
+          label: "2. Simulation & UVM Log Triage",
+          systemPrompt:
+            "Compile and run RTL/UVM simulation via eda_run (vcs/verilator/iverilog+vvp), then analyze the simulation log using eda_uvm_analyze_log to extract UVM_ERROR, UVM_FATAL, SVA assertion failures, coverage, and first failure timestamp.",
+          retryLimit: 2,
+        },
+        position: { x: 440, y: 120 },
+      },
+      {
+        id: "ast_waveform_trace",
+        kind: "agent",
+        data: {
+          label: "3. AST + VCD Waveform Trace",
+          systemPrompt:
+            "When failures or mismatches occur, invoke eda_waveform_inspect and eda_waveform_trace (VerilogCoder-style k-hop RTL control-signal backtrace + centered VCD tabular trace + FF/latch sequential check) to pinpoint root-cause RTL lines and X/Z hazards.",
+          retryLimit: 2,
+        },
+        position: { x: 680, y: 120 },
+      },
+      {
+        id: "rtl_fix_signoff",
+        kind: "agent",
+        data: {
+          label: "4. RTL Fix & Coverage Signoff",
+          systemPrompt:
+            "Apply minimal targeted fixes to the root-cause RTL or UVM testbench, re-run simulation and eda_uvm_analyze_log until UVM_ERROR=0 and UVM_FATAL=0, and summarize final PASS/WARN/FAIL status with clickable file:line references.",
+          retryLimit: 2,
+        },
+        position: { x: 920, y: 120 },
+      },
+      {
+        id: "end",
+        kind: "end",
+        data: { label: stageLabel("end", "mode1") },
+        position: { x: 1160, y: 120 },
+      },
+    ],
+    lines: [
+      {
+        id: "start-uvm",
+        source: "start",
+        target: "uvm_tb_setup",
+        sourceHandle: FLOW_OUT,
+        targetHandle: FLOW_IN,
+      },
+      {
+        id: "uvm-sim",
+        source: "uvm_tb_setup",
+        target: "sim_uvm_triage",
+        sourceHandle: FLOW_OUT,
+        targetHandle: FLOW_IN,
+      },
+      {
+        id: "sim-wave",
+        source: "sim_uvm_triage",
+        target: "ast_waveform_trace",
+        sourceHandle: FLOW_OUT,
+        targetHandle: FLOW_IN,
+      },
+      {
+        id: "wave-fix",
+        source: "ast_waveform_trace",
+        target: "rtl_fix_signoff",
+        sourceHandle: FLOW_OUT,
+        targetHandle: FLOW_IN,
+      },
+      {
+        id: "fix-end",
+        source: "rtl_fix_signoff",
+        target: "end",
+        sourceHandle: FLOW_OUT,
+        targetHandle: FLOW_IN,
+      },
+    ],
+  };
+}
+
 export function draft(name: string): Template {
   return {
     id: `tpl-${randomUUID()}`,

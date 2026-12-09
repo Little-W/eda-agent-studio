@@ -23,7 +23,16 @@ import {
 } from "./shared/workflows.js";
 import { registerWorkbench } from "./server/workbench.js";
 import { resolveWorkflowAgentConfigs } from "./server/workbench-models.js";
-import { DEFAULT_DFT_WORKFLOW_ID, defaultDftWorkflowTemplate, draft, compile, issues, normalize } from "./server/graphs.js";
+import {
+  DEFAULT_DFT_WORKFLOW_ID,
+  DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+  defaultDftWorkflowTemplate,
+  defaultUvmWaveformWorkflowTemplate,
+  draft,
+  compile,
+  issues,
+  normalize,
+} from "./server/graphs.js";
 import { normalizeLegacyNodes } from "./server/graph-core/graph/index.js";
 import { applyGraphOps } from "./server/graph-core/tools/wf-graph-patch/apply.js";
 import { resetMember, Runner, workflowLabel } from "./server/runner.js";
@@ -125,28 +134,33 @@ export default function contribute(server: PluginServerContext) {
     return save(templateSchema.parse(doc), input.action === "validate");
   }
 
-  let seededDefaultDftTemplate = false;
-  async function ensureDefaultDftTemplate() {
-    if (seededDefaultDftTemplate) return;
-    seededDefaultDftTemplate = true;
+  let seededDefaultEdaTemplates = false;
+  async function ensureDefaultEdaTemplates() {
+    if (seededDefaultEdaTemplates) return;
+    seededDefaultEdaTemplates = true;
     const existing = await templates.list();
-    if (existing.length > 0 || existing.some((doc) => doc.id === DEFAULT_DFT_WORKFLOW_ID)) {
-      return;
+    const existingIds = new Set(existing.map((doc) => doc.id));
+    const builtIns: Array<{ id: string; factory: () => Template }> = [
+      { id: DEFAULT_DFT_WORKFLOW_ID, factory: defaultDftWorkflowTemplate },
+      { id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID, factory: defaultUvmWaveformWorkflowTemplate },
+    ];
+    for (const entry of builtIns) {
+      if (existingIds.has(entry.id)) continue;
+      const preset = entry.factory();
+      const graph = normalize(preset);
+      await templates.save(
+        templateSchema.parse({
+          ...preset,
+          ...graph,
+          id: entry.id,
+          revision: 0,
+        }),
+      );
     }
-    const preset = defaultDftWorkflowTemplate();
-    const graph = normalize(preset);
-    await templates.save(
-      templateSchema.parse({
-        ...preset,
-        ...graph,
-        id: DEFAULT_DFT_WORKFLOW_ID,
-        revision: 0,
-      }),
-    );
   }
 
   async function list(workspaceId: string) {
-    await ensureDefaultDftTemplate();
+    await ensureDefaultEdaTemplates();
     const [db, documents] = await Promise.all([store.read(), templates.list()]);
     const summaries = documents.map(({ id, name, description, revision }) => ({
       id,

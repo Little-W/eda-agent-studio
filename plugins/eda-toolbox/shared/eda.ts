@@ -244,3 +244,72 @@ export const edaOpenAiConfigDelete = defineRpc({
   input: z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/) }),
   output: object,
 });
+
+// Waveform Analysis & VerilogCoder-style AST Root-Cause Tracing RPCs
+export const waveformInspectInput = z.object({
+  vcdPath: z.string().min(1).max(1024),
+  signals: z.array(z.string().min(1).max(256)).max(64).optional(),
+  centerTime: z.number().nonnegative().optional(),
+  startTime: z.number().nonnegative().optional(),
+  endTime: z.number().nonnegative().optional(),
+  windowSize: z.number().int().min(2).max(100).default(12),
+  clockSignal: z.string().max(256).optional(),
+  format: z.enum(["hex", "bin"]).default("hex"),
+});
+
+export const waveformTraceInput = z.object({
+  vcdPath: z.string().min(1).max(1024),
+  rtlPaths: z.array(z.string().min(1).max(1024)).max(32).default([]),
+  targetSignals: z.array(z.string().min(1).max(256)).max(32).default([]),
+  mismatchTime: z.number().nonnegative().optional(),
+  logText: z.string().max(200_000).optional(),
+  traceLevel: z.number().int().min(1).max(6).default(2),
+  windowSize: z.number().int().min(2).max(100).default(12),
+  clockSignal: z.string().max(256).optional(),
+});
+
+export const waveformClassifyInput = z.object({
+  signalName: z.string().min(1).max(256),
+  clockWaveform: z.string().min(1).max(4096),
+  signalWaveform: z.string().min(1).max(4096),
+});
+
+export const uvmGenerateInput = z.object({
+  dest: z.string().min(1).max(512).default("uvm_tb"),
+  prefix: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  dutTop: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/),
+  tbTop: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).optional(),
+  clock: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).default("clk"),
+  reset: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).default("rst_n"),
+  clockPeriodNs: z.number().positive().default(10),
+  rtlFiles: z.array(z.string().min(1).max(1024)).max(128).default([]),
+});
+
+export const uvmAnalyzeLogInput = z.object({
+  logPath: z.string().min(1).max(1024),
+  vcdPath: z.string().max(1024).optional(),
+});
+
+export const edaWaveformInspect = defineRpc({
+  name: "eda.waveformInspect",
+  input: waveformInspectInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaWaveformTrace = defineRpc({
+  name: "eda.waveformTrace",
+  input: waveformTraceInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaUvmGenerate = defineRpc({
+  name: "eda.uvmGenerate",
+  input: uvmGenerateInput.extend({ workspaceId }),
+  output: object,
+});
+
+export const edaUvmAnalyzeLog = defineRpc({
+  name: "eda.uvmAnalyzeLog",
+  input: uvmAnalyzeLogInput.extend({ workspaceId }),
+  output: object,
+});

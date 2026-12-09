@@ -49,6 +49,12 @@ const translations = {
   "Job-relative file": "作业内的相对文件路径",
   "Read log page": "读取一页日志",
   "Cancel job": "取消作业",
+  "Waveform & UVM": "波形与 UVM",
+  "API Config": "API 配置",
+  "Inspect VCD": "解析 VCD 波形",
+  "Trace Root Cause (AST + VCD)": "AST + 波形根因追踪",
+  "Generate UVM Environment": "生成 UVM 验证环境",
+  "Analyze UVM / Sim Log": "分析 UVM / 仿真日志",
 };
 const keys = new Map<string, string>();
 const en: Record<string, string> = {};

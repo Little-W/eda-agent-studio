@@ -23,6 +23,10 @@ import {
   edaRead,
   edaRun,
   edaScripts,
+  edaUvmAnalyzeLog,
+  edaUvmGenerate,
+  edaWaveformInspect,
+  edaWaveformTrace,
   object,
   tools,
 } from "../shared/eda.js";
@@ -390,6 +394,249 @@ function SettingsForm({
   );
 }
 
+
+function WaveformUvmPanel({
+  theme,
+  workspaceId,
+}: {
+  theme: PluginSurfaceProps["theme"];
+  workspaceId: string;
+}) {
+  const tr = useLabels();
+  const inspectVcd = useRpc(edaWaveformInspect);
+  const traceWave = useRpc(edaWaveformTrace);
+  const genUvm = useRpc(edaUvmGenerate);
+  const analyzeLog = useRpc(edaUvmAnalyzeLog);
+
+  const [vcdPath, setVcdPath] = useState("sim/wave.vcd");
+  const [rtlPaths, setRtlPaths] = useState("rtl/top.sv");
+  const [targetSignals, setTargetSignals] = useState("");
+  const [mismatchTime, setMismatchTime] = useState("");
+  const [traceLevel, setTraceLevel] = useState("2");
+
+  const [uvmDest, setUvmDest] = useState("uvm_tb");
+  const [uvmPrefix, setUvmPrefix] = useState("dut");
+  const [uvmDutTop, setUvmDutTop] = useState("dut_top");
+  const [uvmClock, setUvmClock] = useState("clk");
+  const [uvmReset, setUvmReset] = useState("rst_n");
+  const [uvmPeriod, setUvmPeriod] = useState("10");
+  const [uvmRtlList, setUvmRtlList] = useState("");
+
+  const [logPath, setLogPath] = useState("sim/uvm.log");
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [waveResult, setWaveResult] = useState<Record<string, unknown> | null>(null);
+  const [uvmGenResult, setUvmGenResult] = useState<Record<string, unknown> | null>(null);
+  const [uvmLogResult, setUvmLogResult] = useState<Record<string, unknown> | null>(null);
+
+  const ui = controls(theme, busy, tr);
+
+  async function runAction(fn: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const anchors = Array.isArray(waveResult?.codeAnchors)
+    ? (waveResult.codeAnchors as Array<{
+        signal: string;
+        level: number;
+        file: string;
+        startLine: number;
+        snippet?: string;
+      }>)
+    : [];
+  const logFindings = Array.isArray(uvmLogResult?.findings)
+    ? (uvmLogResult.findings as Array<{
+        id: string;
+        level?: string;
+        title: string;
+        file: string;
+        lineNumber: number;
+      }>)
+    : [];
+  const tabular = waveResult?.tabular as { tableText?: string } | undefined;
+
+  return (
+    <View style={{ gap: 12 }}>
+      {error ? ui.text(`Error: ${error}`) : null}
+
+      {ui.heading("VCD Waveform & VerilogCoder AST Root-Cause Tracer")}
+      {ui.field("VCD file path (workspace-relative)", vcdPath, setVcdPath)}
+      {ui.field("RTL source path(s), comma-separated", rtlPaths, setRtlPaths)}
+      {ui.field("Target/mismatched signals, comma-separated (optional)", targetSignals, setTargetSignals)}
+      <View style={row}>
+        {ui.field("Mismatch time (optional)", mismatchTime, setMismatchTime)}
+        {ui.field("Trace depth k (1-6)", traceLevel, setTraceLevel)}
+      </View>
+      <View style={row}>
+        {ui.button("Inspect VCD", () =>
+          void runAction(async () => {
+            const sigs = targetSignals
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const res = await inspectVcd({
+              workspaceId,
+              vcdPath: vcdPath.trim(),
+              signals: sigs.length ? sigs : undefined,
+              centerTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
+              windowSize: 12,
+              format: "hex",
+            });
+            setWaveResult(res as Record<string, unknown>);
+          }),
+        )}
+        {ui.button("Trace Root Cause (AST + VCD)", () =>
+          void runAction(async () => {
+            const rtls = rtlPaths
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const sigs = targetSignals
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const res = await traceWave({
+              workspaceId,
+              vcdPath: vcdPath.trim(),
+              rtlPaths: rtls,
+              targetSignals: sigs,
+              mismatchTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
+              traceLevel: Math.max(1, Math.min(6, Number.parseInt(traceLevel, 10) || 2)),
+              windowSize: 12,
+            });
+            setWaveResult(res as Record<string, unknown>);
+          }),
+        )}
+      </View>
+
+      {waveResult ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 8,
+          }}
+        >
+          {ui.text(
+            `Timescale: ${String(waveResult.timescale ?? "1ns")} · End: ${String(waveResult.endTime ?? 0)} · X/Z Hazards: ${String(waveResult.xzHazardCount ?? 0)}`,
+          )}
+          {tabular?.tableText ? ui.text(tabular.tableText) : null}
+          {anchors.length > 0 ? (
+            <View style={{ gap: 6 }}>
+              {ui.text("Traced RTL Anchors (click to jump in Monaco IDE):")}
+              {anchors.map((a, idx) => (
+                <View key={`${a.file}-${a.startLine}-${idx}`}>
+                  {ui.button(
+                    `[L${a.level}] ${a.signal} — ${a.file}:${a.startLine}`,
+                    () => openInStudioIde(a.file, a.startLine),
+                  )}
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {ui.heading("UVM Verification Environment Generator")}
+      {ui.field("Destination directory", uvmDest, setUvmDest)}
+      <View style={row}>
+        {ui.field("Prefix (snake_case)", uvmPrefix, setUvmPrefix)}
+        {ui.field("DUT top module", uvmDutTop, setUvmDutTop)}
+      </View>
+      <View style={row}>
+        {ui.field("Clock signal", uvmClock, setUvmClock)}
+        {ui.field("Reset signal", uvmReset, setUvmReset)}
+        {ui.field("Clock period (ns)", uvmPeriod, setUvmPeriod)}
+      </View>
+      {ui.field("RTL files for vcs_com/rtl.f, comma-separated (optional)", uvmRtlList, setUvmRtlList)}
+      {ui.button("Generate UVM Environment", () =>
+        void runAction(async () => {
+          const rtls = uvmRtlList
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const res = await genUvm({
+            workspaceId,
+            dest: uvmDest.trim(),
+            prefix: uvmPrefix.trim(),
+            dutTop: uvmDutTop.trim(),
+            clock: uvmClock.trim() || "clk",
+            reset: uvmReset.trim() || "rst_n",
+            clockPeriodNs: Number.parseFloat(uvmPeriod) || 10,
+            rtlFiles: rtls,
+          });
+          setUvmGenResult(res as Record<string, unknown>);
+        }),
+      )}
+      {uvmGenResult ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `Generated ${String(uvmGenResult.fileCount ?? 0)} UVM files in ${String(uvmGenResult.destDir ?? uvmDest)}`,
+          )}
+          {ui.button(`Open tb/${uvmPrefix}_tb.sv in IDE`, () =>
+            openInStudioIde(`${uvmDest.trim()}/tb/${uvmPrefix.trim()}_tb.sv`, 1),
+          )}
+        </View>
+      ) : null}
+
+      {ui.heading("UVM & Simulation Log Analyzer")}
+      {ui.field("Simulation / UVM log path (workspace-relative)", logPath, setLogPath)}
+      {ui.button("Analyze UVM / Sim Log", () =>
+        void runAction(async () => {
+          const res = await analyzeLog({
+            workspaceId,
+            logPath: logPath.trim(),
+            vcdPath: vcdPath.trim() || undefined,
+          });
+          setUvmLogResult(res as Record<string, unknown>);
+        }),
+      )}
+      {uvmLogResult ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `Verdict: ${String(uvmLogResult.verdict ?? "N/A")} (Score ${String(uvmLogResult.score ?? 0)}/100)${
+              uvmLogResult.firstFailureTimeNs != null
+                ? ` · First Failure @ ${String(uvmLogResult.firstFailureTimeNs)}ns`
+                : ""
+            }`,
+          )}
+          {logFindings.map((f) => (
+            <View key={f.id}>
+              {ui.button(`${f.title} — ${f.file}:${f.lineNumber}`, () =>
+                openInStudioIde(f.file, f.lineNumber),
+              )}
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
   const tr = useLabels();
   const projects = useRpc(edaProjects),
@@ -530,7 +777,7 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={row}>
-        {["Projects", "Scripts", "Generation", "Jobs", "API Config"].map((item) => (
+        {["Projects", "Scripts", "Generation", "Jobs", "Waveform & UVM", "API Config"].map((item) => (
           <View key={item}>
             {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
               setTab(item);
@@ -543,8 +790,11 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
         ? ui.text(error || String(projectsQuery.error ?? jobsQuery.error))
         : null}
       {tab === "API Config" ? <OpenAiCustomApiPanel theme={theme} /> : null}
+      {tab === "Waveform & UVM" ? (
+        <WaveformUvmPanel theme={theme} workspaceId={workspaceId} />
+      ) : null}
       {(() => {
-        if (tab === "API Config") return null;
+        if (tab === "API Config" || tab === "Waveform & UVM") return null;
         if (project) return ui.heading(String(project.name));
         return ui.text("Select or create a project to edit its configuration.");
       })()}
