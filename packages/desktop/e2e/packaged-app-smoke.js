@@ -17,6 +17,10 @@ function getAppBundleName() {
   return process.env.PASEO_DESKTOP_APP_BUNDLE_NAME || "EDA Agent Studio";
 }
 
+function getAppScheme() {
+  return process.env.PASEO_DESKTOP_APP_SCHEME || "eda-studio";
+}
+
 const SMOKE_TIMEOUT_MS = 60_000;
 const DAEMON_STATUS_CALL_TIMEOUT_MS = 10_000;
 const ARTIFACT_PAGE_TIMEOUT_MS = 5_000;
@@ -874,17 +878,18 @@ async function connectToPackagedApp({
 }
 
 async function waitForPackagedAppPage(browser, deadline) {
+  const appUrlPrefix = `${getAppScheme()}://app/`;
   while (Date.now() < deadline) {
     const page = browser
       .contexts()
       .flatMap((context) => context.pages())
-      .find((candidate) => candidate.url().startsWith("paseo://app/"));
+      .find((candidate) => candidate.url().startsWith(appUrlPrefix));
     if (page) {
       return page;
     }
     await delay(250);
   }
-  throw new Error("Timed out waiting for the packaged paseo://app/ renderer");
+  throw new Error(`Timed out waiting for the packaged ${appUrlPrefix} renderer`);
 }
 
 async function assertPackagedRendererLoaded(page, deadline) {
