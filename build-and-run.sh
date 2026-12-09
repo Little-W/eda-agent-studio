@@ -30,7 +30,7 @@ echo "=== [3/4] Installing dependencies and building workspaces (Node 22+) ==="
   if [[ "$DIST_MODE" == "--dist" ]]; then
     DESKTOP_BUILDER_CONFIG="$(mktemp "${TMPDIR:-/tmp}/eda-desktop-builder.XXXXXX.json")"
     trap 'rm -f "$DESKTOP_BUILDER_CONFIG"' EXIT
-    printf '{"extends":"%s/packages/desktop/electron-builder.yml","deb":{"compression":"gz"},"rpm":{"fpm":["--rpm-compression=gzip"]}}' "$ROOT_DIR" > "$DESKTOP_BUILDER_CONFIG"
+    printf '{"extends":"%s/packages/desktop/electron-builder.yml","deb":{"compression":"gz"},"rpm":{"compression":"gzip"}}' "$ROOT_DIR" > "$DESKTOP_BUILDER_CONFIG"
     npm run build:desktop -- --publish never --linux --x64 --config "$DESKTOP_BUILDER_CONFIG"
   else
     npm run build:server
