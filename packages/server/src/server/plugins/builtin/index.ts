@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const builtinPlugins = [
   "cloudflared-tunnel",
+  "codex-goal",
   "codex-usage-source",
   "eda-toolbox",
   "tailscale-funnel",

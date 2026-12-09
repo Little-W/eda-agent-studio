@@ -123,6 +123,8 @@ pub(crate) struct SessionState {
     pub(crate) current_time_reminder: CurrentTimeReminderState,
     pub(crate) active_connector_selection: HashSet<String>,
     pub(crate) pending_session_start_sources: VecDeque<codex_hooks::SessionStartSource>,
+    /// Structured session todo list persisted across turns and compaction.
+    pub(crate) todo_items: Vec<crate::tools::handlers::todo::TodoItem>,
     next_turn_is_first: bool,
     initial_settings_pending: bool,
 }
@@ -173,6 +175,7 @@ impl SessionState {
             current_time_reminder: CurrentTimeReminderState::default(),
             active_connector_selection: HashSet::new(),
             pending_session_start_sources: VecDeque::new(),
+            todo_items: Vec::new(),
             next_turn_is_first: true,
             initial_settings_pending: true,
         }

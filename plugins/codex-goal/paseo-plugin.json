@@ -1,0 +1,16 @@
+{
+  "id": "codex-goal",
+  "name": "Agent Goal",
+  "description": "See your agent's current task, full objective, and elapsed time in the Goal panel.",
+  "icon": "assets/icon.png",
+  "media": ["assets/market.png", "assets/desktop.png", "assets/mobile.png"],
+  "translations": {
+    "zh-CN": {
+      "name": "Agent Goal",
+      "description": "在 Goal 面板查看 Agent 的当前任务、完整目标和累计用时，支持自主 Goal 规划与持续推进。"
+    }
+  },
+  "requirements": {
+    "paseo": ">=0.17.0"
+  }
+}
