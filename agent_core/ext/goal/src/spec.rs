@@ -43,8 +43,9 @@ pub fn create_create_goal_tool() -> ToolSpec {
     ToolSpec::Function(ResponsesApiTool {
         name: CREATE_GOAL_TOOL_NAME.to_string(),
         description: format!(
-            r#"Create a goal only when explicitly requested by the user or system/developer instructions; do not infer goals from ordinary tasks.
-Set token_budget only when an explicit token budget is requested. Fails if an unfinished goal exists; use {UPDATE_GOAL_TOOL_NAME} only for status."#
+            r#"Create a persistent autonomous goal that keeps executing across turns until completed, paused, or blocked.
+You may proactively create a goal for complex multi-step engineering, EDA, or verification workflows with clear acceptance criteria, as well as when requested by the user.
+Set token_budget only when an explicit token budget is requested. Fails if an unfinished goal exists; use {UPDATE_GOAL_TOOL_NAME} to mark complete, paused, or blocked."#
         ),
         strict: false,
         defer_loading: None,

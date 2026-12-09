@@ -15,6 +15,8 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "codex-goal/**/*.ts",
+    "codex-goal/**/*.tsx",
     "eda-toolbox/**/*.ts",
     "eda-toolbox/**/*.tsx",
     "eda-toolbox/server/*.js",

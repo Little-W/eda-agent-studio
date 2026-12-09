@@ -18,6 +18,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 test("builtinPlugins embeds eda-toolbox and visual-workflow while pruning non-Codex providers", () => {
   assert.ok(builtinPlugins.includes("eda-toolbox"));
   assert.ok(builtinPlugins.includes("visual-workflow"));
+  assert.ok(builtinPlugins.includes("codex-goal"));
   assert.ok(builtinPlugins.includes("codex-usage-source"));
   for (const removed of [
     "antigravity-provider",

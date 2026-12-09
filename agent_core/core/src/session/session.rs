@@ -693,6 +693,17 @@ impl Session {
         self.services.agent_control.identity()
     }
 
+    pub(crate) async fn todo_items(&self) -> Vec<crate::tools::handlers::todo::TodoItem> {
+        self.state.lock().await.todo_items.clone()
+    }
+
+    pub(crate) async fn set_todo_items(
+        &self,
+        items: Vec<crate::tools::handlers::todo::TodoItem>,
+    ) {
+        self.state.lock().await.todo_items = items;
+    }
+
     pub(crate) async fn originator(&self) -> String {
         let state = self.state.lock().await;
         state.session_configuration.originator.clone()

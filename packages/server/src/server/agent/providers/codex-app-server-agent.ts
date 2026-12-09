@@ -1263,6 +1263,67 @@ function normalizeCodexTaskStatus(status: string | null | undefined) {
   return "pending" as const;
 }
 
+export interface TodoWriteEntryLike {
+  id?: string | null;
+  content?: string | null;
+  step?: string | null;
+  status?: string | null;
+  priority?: string | null;
+}
+
+export function mapTodoWriteToTodo(
+  todos: TodoWriteEntryLike[],
+): Extract<AgentTimelineItem, { type: "todo" }> {
+  return {
+    type: "todo",
+    items: todos.flatMap((entry, index) => {
+      const rawStatus = typeof entry.status === "string" ? entry.status.trim().toLowerCase() : "pending";
+      if (rawStatus === "cancelled" || rawStatus === "canceled") return [];
+      const text = (entry.content ?? entry.step ?? "").trim();
+      if (!text) return [];
+      const status = normalizeCodexTaskStatus(rawStatus);
+      const id = typeof entry.id === "string" && entry.id.trim().length > 0 ? entry.id.trim() : String(index);
+      return [{ id, text, status, completed: status === "completed" }];
+    }),
+  };
+}
+
+function isTodoWriteToolName(name: string | undefined): boolean {
+  if (!name) return false;
+  const normalized = name.trim().toLowerCase();
+  return (
+    normalized === "todo_write" ||
+    normalized === "todowrite" ||
+    normalized.endsWith("__todo_write") ||
+    normalized.endsWith("__todowrite") ||
+    normalized.endsWith(".todo_write") ||
+    normalized.endsWith(":todo_write")
+  );
+}
+
+function extractTodoWriteItemsFromMcpToolCall(
+  itemRecord: Record<string, unknown>,
+): Extract<AgentTimelineItem, { type: "todo" }> | null {
+  const toolName =
+    typeof itemRecord.tool === "string"
+      ? itemRecord.tool
+      : typeof itemRecord.name === "string"
+        ? itemRecord.name
+        : undefined;
+  if (!isTodoWriteToolName(toolName)) return null;
+
+  const argsRecord = toObjectRecord(itemRecord.arguments);
+  if (argsRecord && Array.isArray(argsRecord.todos)) {
+    return mapTodoWriteToTodo(argsRecord.todos as TodoWriteEntryLike[]);
+  }
+  const resultRecord = toObjectRecord(itemRecord.result);
+  const structured = resultRecord ? toObjectRecord(resultRecord.structuredContent) : null;
+  if (structured && Array.isArray(structured.todos)) {
+    return mapTodoWriteToTodo(structured.todos as TodoWriteEntryLike[]);
+  }
+  return null;
+}
+
 export function mapCodexPlanToToolCall(params: {
   callId: string;
   text: string;
@@ -2289,6 +2350,10 @@ export async function threadItemToTimeline(
 
   if (normalizedType === "imageView" || normalizedType === "imageGeneration") {
     return await mapCodexThreadImageItem(normalizedType, normalizedItem);
+  }
+  if (normalizedType === "mcpToolCall") {
+    const todoItem = extractTodoWriteItemsFromMcpToolCall(normalizedItem);
+    if (todoItem) return todoItem;
   }
   if (normalizedType && CODEX_TOOL_THREAD_ITEM_TYPES.has(normalizedType)) {
     return mapCodexToolCallFromThreadItem(normalizedItem, { cwd });
@@ -8548,8 +8613,22 @@ export class CodexAppServerAgentClient implements AgentClient {
   private resolveGoalsEnabled(): Promise<boolean> {
     if (!this.goalsEnabledPromise) {
       this.goalsEnabledPromise = (async () => {
+        const envOverride = (
+          this.runtimeSettings.env?.EDA_AGENT_CORE_ENABLE_GOALS ??
+          process.env.EDA_AGENT_CORE_ENABLE_GOALS
+        )?.trim().toLowerCase();
+        if (envOverride === "0" || envOverride === "false") {
+          return false;
+        }
+        if (envOverride === "1" || envOverride === "true") {
+          return true;
+        }
         try {
           const launchPrefix = await resolveCodexLaunchPrefix(this.runtimeSettings);
+          const launchBinary = (launchPrefix[0] ?? "").toLowerCase();
+          if (launchBinary.includes("eda-agent-core") || launchBinary.includes("agent_core")) {
+            return true;
+          }
           const versionOutput = await this.readLaunchVersion(launchPrefix);
           const enabled = codexVersionAtLeast(versionOutput, CODEX_GOALS_MIN_VERSION);
           this.logger.trace(
