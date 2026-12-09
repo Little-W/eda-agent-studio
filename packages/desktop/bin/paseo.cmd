@@ -3,7 +3,8 @@ setlocal
 
 set "SCRIPT_DIR=%~dp0"
 set "RESOURCES_DIR=%SCRIPT_DIR%.."
-set "APP_EXECUTABLE=%RESOURCES_DIR%\..\Paseo.exe"
+if not defined PASEO_DESKTOP_EXECUTABLE_NAME set "PASEO_DESKTOP_EXECUTABLE_NAME=EDA-Agent-Studio"
+set "APP_EXECUTABLE=%RESOURCES_DIR%\..\%PASEO_DESKTOP_EXECUTABLE_NAME%.exe"
 if not exist "%APP_EXECUTABLE%" (
   echo Bundled Paseo executable not found at %APP_EXECUTABLE% 1>&2
   exit /b 1

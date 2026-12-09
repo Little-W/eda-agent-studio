@@ -22,6 +22,7 @@ RESOURCES_DIR=$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)
 
 MACOS_DIR="${RESOURCES_DIR}/../MacOS"
 MACOS_HELPER_EXECUTABLE="${RESOURCES_DIR}/../Frameworks/Paseo Helper (Plugin).app/Contents/MacOS/Paseo Helper (Plugin)"
+EXECUTABLE_NAME=${PASEO_DESKTOP_EXECUTABLE_NAME:-EDA-Agent-Studio}
 
 # macOS CLI invocations must enter Electron through the Plugin Helper: it runs
 # as an LSUIElement agent (avoiding main APPL Dock/UI lifecycle inheritance)
@@ -33,10 +34,10 @@ if [ -d "${MACOS_DIR}" ]; then
     exit 1
   fi
   APP_EXECUTABLE="${MACOS_HELPER_EXECUTABLE}"
-elif [ -x "${RESOURCES_DIR}/../Paseo.bin" ]; then
-  APP_EXECUTABLE="${RESOURCES_DIR}/../Paseo.bin"
-elif [ -x "${RESOURCES_DIR}/../Paseo" ]; then
-  APP_EXECUTABLE="${RESOURCES_DIR}/../Paseo"
+elif [ -x "${RESOURCES_DIR}/../${EXECUTABLE_NAME}.bin" ]; then
+  APP_EXECUTABLE="${RESOURCES_DIR}/../${EXECUTABLE_NAME}.bin"
+elif [ -x "${RESOURCES_DIR}/../${EXECUTABLE_NAME}" ]; then
+  APP_EXECUTABLE="${RESOURCES_DIR}/../${EXECUTABLE_NAME}"
 else
   echo "Bundled Paseo executable not found relative to ${RESOURCES_DIR}" >&2
   exit 1
