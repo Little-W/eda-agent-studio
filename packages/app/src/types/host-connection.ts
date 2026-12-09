@@ -313,6 +313,7 @@ export function upsertHostConnectionInProfiles(input: {
   label?: string;
   connection: HostConnection;
   password?: string;
+  preferConnection?: boolean;
   now?: string;
 }): UpsertHostConnectionResult {
   const serverId = input.serverId.trim();
@@ -372,9 +373,10 @@ export function upsertHostConnectionInProfiles(input: {
   const nextPassword = password || (identityReplaced ? undefined : savedPassword);
   const nextLifecycle = prev.lifecycle;
   const nextLabel = prev.label === prev.serverId ? derivedLabel : prev.label;
-  const nextPreferredConnectionId =
-    prev.preferredConnectionId &&
-    nextConnections.some((connection) => connection.id === prev.preferredConnectionId)
+  const nextPreferredConnectionId = input.preferConnection
+    ? normalizedConnection.id
+    : prev.preferredConnectionId &&
+        nextConnections.some((connection) => connection.id === prev.preferredConnectionId)
       ? prev.preferredConnectionId
       : normalizedConnection.id;
   const nextCreatedAt = matchedProfiles.reduce(

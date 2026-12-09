@@ -1922,11 +1922,11 @@ export class HostRuntimeController {
   }
 }
 
-const REGISTRY_STORAGE_KEY = "@paseo:daemon-registry";
+const REGISTRY_STORAGE_KEY = "@eda-studio:daemon-registry";
 const LOCALHOST_FALLBACK_ENDPOINT = "localhost:6789";
 const DEFAULT_LOCALHOST_BOOTSTRAP_TIMEOUT_MS = 2500;
 const DEFAULT_PASSWORD_SUBMIT_TIMEOUT_MS = 10_000;
-const E2E_STORAGE_KEY = "@paseo:e2e";
+const E2E_STORAGE_KEY = "@eda-studio:e2e";
 const INITIAL_DAEMON_CONNECTION_HINT_GLOBAL_KEY = "__PASEO_INITIAL_DAEMON_CONNECTION__";
 
 export interface InitialDaemonConnectionHint {
@@ -2583,6 +2583,7 @@ export class HostRuntimeStore {
       serverId,
       label: input.hostname ?? undefined,
       connection,
+      preferConnection: true,
     });
   }
 
@@ -2748,6 +2749,7 @@ export class HostRuntimeStore {
     label?: string;
     password?: string;
     connection: HostConnection;
+    preferConnection?: boolean;
     existingClient?: DaemonClient;
   }): Promise<HostProfile> {
     const now = new Date().toISOString();
@@ -2757,6 +2759,7 @@ export class HostRuntimeStore {
       label: input.label,
       connection: input.connection,
       password: input.password,
+      preferConnection: input.preferConnection,
       now,
     });
     if (identityReplaced) {
