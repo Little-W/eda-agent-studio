@@ -669,36 +669,36 @@ export async function findCodexMicrosoftStoreBinary(probe = true): Promise<strin
 
 export async function resolveAgentCoreBinaryPath(): Promise<string | null> {
   const envBin =
-    process.env.DFT_AGENT_CORE_BIN?.trim() || process.env.DFT_CODEX_BIN?.trim();
+    process.env.EDA_AGENT_CORE_BIN?.trim() ||
+    process.env.DFT_AGENT_CORE_BIN?.trim() ||
+    process.env.DFT_CODEX_BIN?.trim();
   if (envBin) {
     const resolvedEnv = await findExecutable(envBin);
     if (resolvedEnv) return resolvedEnv;
     if (await probeExecutable(envBin)) return path.resolve(envBin);
   }
+  const exeSuffix = process.platform === "win32" ? ".exe" : "";
   const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
   if (resourcesPath) {
-    const exeSuffix = process.platform === "win32" ? ".exe" : "";
     const bundledCandidates = [
       path.join(resourcesPath, "agent-core-bin", `agent_core${exeSuffix}`),
       path.join(resourcesPath, "agent-core-bin", `codex-app-server${exeSuffix}`),
-      path.join(resourcesPath, "codex-bin", `codex-app-server${exeSuffix}`),
       path.join(resourcesPath, "bin", `agent_core${exeSuffix}`),
     ];
     for (const candidate of bundledCandidates) {
       if (await probeExecutable(candidate)) return candidate;
     }
   }
+  const pathAgentCore = await findExecutable(`agent_core${exeSuffix}`);
+  if (pathAgentCore) return pathAgentCore;
   return null;
 }
 
 export const resolveDftCodexBinaryPath = resolveAgentCoreBinaryPath;
 
 export async function findDefaultCodexBinary(): Promise<string | null> {
-  const dftBinary = await resolveDftCodexBinaryPath();
-  if (dftBinary) return dftBinary;
-  const pathBinary = await findExecutable("codex");
-  if (pathBinary) return pathBinary;
-  return await findCodexMicrosoftStoreBinary();
+  // Strictly isolated from system codex CLI: only resolve EDA Agent Core binaries.
+  return await resolveAgentCoreBinaryPath();
 }
 
 async function resolveCodexLaunchPrefix(
@@ -708,12 +708,11 @@ async function resolveCodexLaunchPrefix(
   const availability = await checkCodexLaunchAvailable(launch);
   if (!availability.available) {
     if (launch.source === "override") {
-      throw new Error(`Codex command '${launch.command}' not found`);
+      throw new Error(`EDA Agent Core command '${launch.command}' not found`);
     }
     throw await defaultProviderExecutableError(
       launch.command,
-      "Codex binary not found. Install the Codex CLI (https://github.com/openai/codex) and ensure it is available in your shell PATH.",
-      () => findCodexMicrosoftStoreBinary(false),
+      "EDA Agent Core binary (agent_core) not found. Set EDA_AGENT_CORE_BIN or build agent_core in the EDA Agent Studio repository.",
     );
   }
   return {
@@ -747,8 +746,17 @@ async function checkCodexLaunchAvailable(launch: ResolvedProviderLaunch) {
   });
 }
 
+export function resolveAgentCoreHomeDir(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.EDA_AGENT_CORE_HOME?.trim();
+  if (configured) return path.resolve(configured);
+  const studioHome = env.EDA_STUDIO_HOME?.trim()
+    ? path.resolve(env.EDA_STUDIO_HOME.trim())
+    : path.join(os.homedir(), ".eda-agent-studio");
+  return path.join(studioHome, "agent_core");
+}
+
 function resolveCodexHomeDir(env: NodeJS.ProcessEnv): string {
-  return env.CODEX_HOME ?? path.join(os.homedir(), ".codex");
+  return resolveAgentCoreHomeDir(env);
 }
 
 function decodeEscapedChar(next: string): string {
@@ -3736,18 +3744,18 @@ export function buildCodexAppServerEnv(
   runtimeSettings?: ProviderRuntimeSettings,
   launchEnv?: Record<string, string>,
 ) {
-  return createProviderEnv({
+  const env = createProviderEnv({
     runtimeSettings,
     overlays: [launchEnv],
   });
+  // Strictly isolate agent_core from system codex_cli (~/.codex & CODEX_HOME).
+  delete env.CODEX_HOME;
+  env.EDA_AGENT_CORE_HOME = resolveAgentCoreHomeDir(env);
+  return env;
 }
 
 function codexStartupStateDirKey(environment: NodeJS.ProcessEnv): string {
-  const home =
-    process.platform === "win32"
-      ? environment.USERPROFILE || os.homedir()
-      : environment.HOME || os.homedir();
-  return path.resolve(environment.CODEX_HOME || path.join(home, ".codex"));
+  return resolveAgentCoreHomeDir(environment);
 }
 
 function buildCodexAppServerInitializeParams(): {
@@ -8461,7 +8469,7 @@ export class CodexAppServerAgentClient implements AgentClient {
           command: command.command,
           args: [...command.args, "update"],
           env: createProviderEnvSpec({ runtimeSettings: this.runtimeSettings }),
-          successMessage: updatedForNewAgents("Codex"),
+          successMessage: updatedForNewAgents("EDA Agent Core"),
         },
         context,
       );
@@ -8973,11 +8981,11 @@ export class CodexAppServerAgentClient implements AgentClient {
       ];
 
       return {
-        diagnostic: formatProviderDiagnostic("Codex", entries),
+        diagnostic: formatProviderDiagnostic("EDA Agent Core", entries),
       };
     } catch (error) {
       return {
-        diagnostic: formatProviderDiagnosticError("Codex", error),
+        diagnostic: formatProviderDiagnosticError("EDA Agent Core", error),
       };
     }
   }

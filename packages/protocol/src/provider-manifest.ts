@@ -89,7 +89,7 @@ const CODEX_MODES: AgentProviderModeDefinition[] = [
   {
     id: "auto",
     label: "Default Permissions",
-    description: "Edit files and run commands with Codex's default approval flow.",
+    description: "Edit files and run commands with EDA Agent Core's default approval flow.",
     icon: "Shield",
     colorTier: "moderate",
     permissionTier: "moderate",
@@ -235,9 +235,9 @@ export const AGENT_PROVIDER_DEFINITIONS: AgentProviderDefinition[] = [
   },
   {
     id: "codex",
-    label: "Codex",
-    description: "OpenAI's Codex workspace agent with sandbox controls and optional network access",
-    docsUrl: "https://paseo.sh/docs/supported-providers/codex",
+    label: "EDA Agent Core",
+    description: "Independent EDA Agent Core runtime for RTL, DFT, and UVM/CDV verification workflows",
+    docsUrl: "https://github.com/Little-W/eda-agent-studio",
     defaultModeId: "auto-review",
     modes: CODEX_MODES,
     voice: {

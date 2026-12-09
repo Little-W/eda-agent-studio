@@ -120,12 +120,101 @@ function classifyBinGap(binName) {
  * Evaluate Coverage-Driven Verification (CDV) gate & generate targeted closure plan.
  * Enforces G4->G5 rule: coverage can NEVER pass when Checker Witness gate failed or was blocked!
  */
+
+/**
+ * Greedy CDV test/seed ranking & grading: orders runs by marginal new unique bin coverage,
+ * flagging redundant zero-gain seeds so regressions stay lean.
+ */
+export function rankSeedRuns(seedRuns = []) {
+  const remaining = seedRuns.map((run) => ({
+    testName: String(run.testName || "unnamed"),
+    seed: Number(run.seed || 1),
+    runtimeSec: typeof run.runtimeSec === "number" ? run.runtimeSec : null,
+    bins: new Set((run.hitBins || []).map((b) => String(b))),
+  }));
+
+  const covered = new Set();
+  const ranked = [];
+
+  while (remaining.length > 0) {
+    let bestIdx = 0;
+    let bestGain = -1;
+    for (let i = 0; i < remaining.length; i += 1) {
+      let gain = 0;
+      for (const b of remaining[i].bins) {
+        if (!covered.has(b)) gain += 1;
+      }
+      if (gain > bestGain) {
+        bestGain = gain;
+        bestIdx = i;
+      }
+    }
+    const chosen = remaining.splice(bestIdx, 1)[0];
+    for (const b of chosen.bins) covered.add(b);
+    ranked.push({
+      rank: ranked.length + 1,
+      testName: chosen.testName,
+      seed: chosen.seed,
+      totalHitBins: chosen.bins.size,
+      marginalNewBins: bestGain,
+      cumulativeUniqueBins: covered.size,
+      redundant: bestGain === 0,
+      runtimeSec: chosen.runtimeSec,
+    });
+  }
+
+  return {
+    totalUniqueBins: covered.size,
+    redundantSeedCount: ranked.filter((r) => r.redundant).length,
+    rankedRuns: ranked,
+  };
+}
+
+function buildConstraintWeightHint(gap) {
+  switch (gap.category) {
+    case "error_injection_missing":
+      return {
+        target: gap.target,
+        strategy: "directed_negative_test",
+        svSnippet: `// Directed negative sequence for ${gap.target}\n\`uvm_do_with(req, { inject_err == 1'b1; })`,
+      };
+    case "corner_boundary":
+      return {
+        target: gap.target,
+        strategy: "dist_boundary_weight",
+        svSnippet: `// Boost boundary probability for ${gap.target}\nconstraint c_${gap.target.replace(/[^a-zA-Z0-9_]/g, "_")} { val dist { 0 := 30, [1:MAX-1] := 20, MAX := 50 }; }`,
+      };
+    case "constraint_conflict":
+      return {
+        target: gap.target,
+        strategy: "solve_before_cross",
+        svSnippet: `// Break cross-constraint bias for ${gap.target}\nconstraint c_order { solve mode before burst_len; }`,
+      };
+    case "fsm_transition_or_unreachable":
+      return {
+        target: gap.target,
+        strategy: "formal_unr_or_fsm_seq",
+        svSnippet: `// Verify reachability via Formal UNR; if reachable, drive state sequence for ${gap.target}`,
+      };
+    default:
+      return {
+        target: gap.target,
+        strategy: "multi_seed_random",
+        svSnippet: `// Expand constrained-random seed diversity (+ntb_random_seed_automatic) for ${gap.target}`,
+      };
+  }
+}
+
 export async function evaluateCoverageDrivenGate({
   coverageText = "",
   coverageReportPath = null,
+  verificationMode = "cdv",
   witnessResult = null,
   targets = {},
   waivers = [],
+  unrExclusions = [],
+  vplanItems = [],
+  seedRuns = [],
   historyPath = null,
   runId = null,
 }) {
@@ -180,9 +269,24 @@ export async function evaluateCoverageDrivenGate({
     }
   }
 
+  const unrSet = new Set(
+    unrExclusions
+      .filter((u) => u && u.bin)
+      .map((u) => String(u.bin).toLowerCase()),
+  );
+  const formalUnrExcludedBins = [];
+  const riskWaivedBins = [];
+
   for (const bin of parsed.uncoveredBins) {
-    const waived = waivedSet.has(bin.bin.toLowerCase());
-    if (waived) continue;
+    const key = bin.bin.toLowerCase();
+    if (unrSet.has(key)) {
+      formalUnrExcludedBins.push(bin.bin);
+      continue;
+    }
+    if (waivedSet.has(key)) {
+      riskWaivedBins.push(bin.bin);
+      continue;
+    }
     const classified = classifyBinGap(bin.bin);
     gaps.push({
       kind: "bin",
@@ -206,7 +310,7 @@ export async function evaluateCoverageDrivenGate({
   } else if (metricEvaluations.some((m) => m.status === "GAP")) {
     status = "FAIL";
     reasonCodes.push("COVERAGE_BELOW_TARGET");
-  } else if (parsed.uncoveredBins.some((b) => !waivedSet.has(b.bin.toLowerCase()))) {
+  } else if (parsed.uncoveredBins.some((b) => !waivedSet.has(b.bin.toLowerCase()) && !unrSet.has(b.bin.toLowerCase()))) {
     status = "WARN";
     reasonCodes.push("UNCOVERED_BINS_REMAIN");
   }
@@ -253,15 +357,44 @@ export async function evaluateCoverageDrivenGate({
     );
   }
 
+  const actionableBinGaps = gaps.filter((g) => g.kind === "bin");
+  const constraintWeightHints = actionableBinGaps.slice(0, 12).map(buildConstraintWeightHint);
+  const seedRanking = seedRuns.length > 0 ? rankSeedRuns(seedRuns) : null;
+  const uncoveredLowerSet = new Set(actionableBinGaps.map((g) => g.target.toLowerCase()));
+  const vplanTraceability = vplanItems.map((item) => {
+    const cps = item.coverpoints || [];
+    const openCoverpoints = cps.filter((cp) => {
+      const low = cp.toLowerCase();
+      for (const u of uncoveredLowerSet) {
+        if (u === low || u.includes(low) || low.includes(u)) return true;
+      }
+      return false;
+    });
+    return {
+      featureId: item.featureId,
+      description: item.description ?? "",
+      totalCoverpoints: cps.length,
+      openCoverpoints,
+      status: openCoverpoints.length === 0 ? "CLOSED" : "OPEN",
+    };
+  });
+
   return {
     gate: "G5_COVERAGE",
+    verificationMode,
     status,
     g4PrerequisitePassed: g4Passed,
     reasonCodes,
     metrics: parsed.metrics,
     metricEvaluations,
     uncoveredBinCount: parsed.uncoveredBins.length,
+    actionableUncoveredBinCount: actionableBinGaps.length,
+    formalUnrExcludedBins,
+    riskWaivedBins,
     gaps,
+    constraintWeightHints,
+    seedRanking,
+    vplanTraceability,
     iterationDelta,
     closureRecommendations,
     evaluatedAt: new Date().toISOString(),

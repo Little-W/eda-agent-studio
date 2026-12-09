@@ -147,7 +147,7 @@ export async function setDaemonPasswordInConfig(
   if (newPassword !== null) {
     validatePasswordBytes(newPassword);
   }
-  const paseoHome = resolvePaseoHome({ PASEO_HOME: options.home });
+  const paseoHome = resolvePaseoHome({ EDA_STUDIO_HOME: options.home });
   const configPath = persistDaemonPasswordHash(
     paseoHome,
     newPassword === null ? null : hashDaemonPassword(newPassword),
@@ -252,7 +252,7 @@ export async function runSetPasswordCommand(
       );
 
   const home = options.daemonTarget.kind === "instance" ? options.daemonTarget.home : undefined;
-  const paseoHome = resolvePaseoHome({ PASEO_HOME: home });
+  const paseoHome = resolvePaseoHome({ EDA_STUDIO_HOME: home });
   const configPath = path.join(paseoHome, CONFIG_FILENAME);
 
   const liveConnection = await tryConnectLiveClient(options);

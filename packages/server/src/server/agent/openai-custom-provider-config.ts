@@ -45,10 +45,17 @@ const SECTION_HEADER_REGEX = /^\s*\[([^\]]+)\]\s*(?:#.*)?$/;
 const MODEL_PROVIDER_SECTION_REGEX = /^model_providers\.([a-zA-Z0-9_-]+)$/;
 const KEY_VALUE_REGEX = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.+?)\s*$/;
 
-export function resolveCodexConfigPath(codexHome?: string): string {
-  const baseDir = codexHome?.trim() || process.env.CODEX_HOME?.trim() || path.join(os.homedir(), ".codex");
+export function resolveAgentCoreConfigPath(agentCoreHome?: string): string {
+  const studioHome =
+    process.env.EDA_STUDIO_HOME?.trim() || path.join(os.homedir(), ".eda-agent-studio");
+  const baseDir =
+    agentCoreHome?.trim() ||
+    process.env.EDA_AGENT_CORE_HOME?.trim() ||
+    path.join(studioHome, "agent_core");
   return path.join(baseDir, "config.toml");
 }
+
+export const resolveCodexConfigPath = resolveAgentCoreConfigPath;
 
 export function maskApiKey(raw: string | undefined): string | undefined {
   if (!raw) return undefined;

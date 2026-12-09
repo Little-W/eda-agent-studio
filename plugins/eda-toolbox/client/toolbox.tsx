@@ -253,8 +253,8 @@ function OpenAiCustomApiPanel({ theme }: { theme: PluginSurfaceProps["theme"] })
       await configQuery.refetch();
       setMessage(
         setAsActive
-          ? `Saved and activated '${id.trim()}' in ~/.codex/config.toml`
-          : `Saved '${id.trim()}' in ~/.codex/config.toml`,
+          ? `Saved and activated '${id.trim()}' in ~/.eda-agent-studio/agent_core/config.toml`
+          : `Saved '${id.trim()}' in ~/.eda-agent-studio/agent_core/config.toml`,
       );
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -279,9 +279,9 @@ function OpenAiCustomApiPanel({ theme }: { theme: PluginSurfaceProps["theme"] })
 
   return (
     <View style={{ gap: 10 }}>
-      {ui.heading("OpenAI-Compatible Custom API Source (~/.codex/config.toml)")}
+      {ui.heading("EDA Agent Core OpenAI-Compatible API Source (~/.eda-agent-studio/agent_core/config.toml)")}
       {ui.text(
-        `Config: ${snapshot?.configPath ?? "~/.codex/config.toml"} · Active: ${snapshot?.activeProvider ?? "default"} · Model: ${snapshot?.activeModel ?? "default"}`,
+        `Config: ${snapshot?.configPath ?? "~/.eda-agent-studio/agent_core/config.toml"} · Active: ${snapshot?.activeProvider ?? "default"} · Model: ${snapshot?.activeModel ?? "default"}`,
       )}
       {providers.map((p) => (
         <View
@@ -438,6 +438,7 @@ function WaveformUvmPanel({
 
   const [logPath, setLogPath] = useState("sim/uvm.log");
   const [vcsCase, setVcsCase] = useState("smoke");
+  const [verificationMode, setVerificationMode] = useState<"directed" | "constrained_random" | "cdv">("cdv");
   const [vcsSeed, setVcsSeed] = useState("1");
   const [vcsSetup, setVcsSetup] = useState("");
   const [vcsFsdb, setVcsFsdb] = useState(true);
@@ -662,7 +663,24 @@ function WaveformUvmPanel({
         </View>
       ) : null}
 
-      {ui.heading("Linux VCS + FSDB Runner & One-Click Verdi")}
+      {ui.heading("Linux VCS + FSDB Runner, CDV Mode & One-Click Verdi")}
+      <View style={row}>
+        {ui.button(
+          verificationMode === "directed" ? "✓ Directed" : "Directed",
+          () => setVerificationMode("directed"),
+        )}
+        {ui.button(
+          verificationMode === "constrained_random" ? "✓ Constrained-Random" : "Constrained-Random",
+          () => setVerificationMode("constrained_random"),
+        )}
+        {ui.button(
+          verificationMode === "cdv" ? "✓ CDV (Coverage-Driven)" : "CDV (Coverage-Driven)",
+          () => {
+            setVerificationMode("cdv");
+            setVcsCov(true);
+          },
+        )}
+      </View>
       <View style={row}>
         {ui.field("VCS case name", vcsCase, setVcsCase)}
         {ui.field("Random seed", vcsSeed, setVcsSeed)}
@@ -686,6 +704,7 @@ function WaveformUvmPanel({
             const res = await runVcs({
               workspaceId,
               caseName: vcsCase.trim() || "smoke",
+              verificationMode,
               seed: Math.max(1, Number.parseInt(vcsSeed, 10) || 1),
               rtlFilelist: "vcs_com/rtl.f",
               verifFilelist: "vcs_com/verif.f",

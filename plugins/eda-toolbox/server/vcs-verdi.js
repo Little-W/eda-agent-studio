@@ -73,6 +73,7 @@ export async function loadSiteToolEnvironment(setupScript = null) {
 export async function runVcsCase({
   workspaceDir,
   caseName,
+  verificationMode = "cdv",
   seed = 1,
   rtlFilelist = "vcs_com/rtl.f",
   verifFilelist = "vcs_com/verif.f",
@@ -107,6 +108,7 @@ export async function runVcsCase({
   const runDir = join(runsRoot, runId);
   await mkdir(runDir, { recursive: true });
 
+  const effectiveCoverage = verificationMode === "cdv" ? true : enableCoverage;
   const preDigest = await computeSourceDigest(workspaceDir);
   const startedAt = new Date().toISOString();
 
@@ -139,7 +141,7 @@ export async function runVcsCase({
   if (enableFsdb) {
     vcsArgs.push("+define+DUMP_FSDB", `+define+FSDB_FILE=\\"${fsdbPath}\\"`);
   }
-  if (enableCoverage) {
+  if (effectiveCoverage) {
     vcsArgs.push("-cm", "line+cond+fsm+tgl+branch+assert", "-cm_dir", vdbPath);
   }
   vcsArgs.push(...extraVcsArgs);

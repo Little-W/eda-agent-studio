@@ -22,19 +22,19 @@ export function selectDaemonTarget(
       };
     return {
       kind: "instance",
-      home: resolvePaseoHome({ PASEO_HOME: options.home ?? env.PASEO_HOME }),
+      home: resolvePaseoHome({ EDA_STUDIO_HOME: options.home ?? env.EDA_STUDIO_HOME }),
     };
   }
   if (options.home !== undefined)
-    return { kind: "instance", home: resolvePaseoHome({ PASEO_HOME: options.home }) };
+    return { kind: "instance", home: resolvePaseoHome({ EDA_STUDIO_HOME: options.home }) };
   if (options.host !== undefined) return { kind: "endpoint", host: options.host };
-  if (env.PASEO_HOME && env.PASEO_HOST)
+  if (env.EDA_STUDIO_HOME && env.EDA_STUDIO_HOST)
     throw {
       code: "TARGET_AMBIGUOUS",
-      message: "PASEO_HOME and PASEO_HOST are both set. Choose --home or --host explicitly.",
+      message: "EDA_STUDIO_HOME and EDA_STUDIO_HOST are both set. Choose --home or --host explicitly.",
     };
-  if (env.PASEO_HOST) return { kind: "endpoint", host: env.PASEO_HOST };
-  return { kind: "instance", home: resolvePaseoHome({ PASEO_HOME: env.PASEO_HOME }) };
+  if (env.EDA_STUDIO_HOST) return { kind: "endpoint", host: env.EDA_STUDIO_HOST };
+  return { kind: "instance", home: resolvePaseoHome({ EDA_STUDIO_HOME: env.EDA_STUDIO_HOME }) };
 }
 
 export function describeDaemonTarget(target: DaemonTarget): string {

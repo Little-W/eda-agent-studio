@@ -132,10 +132,12 @@ import {
 import { InternalNavigationInbox, parseInternalLinkFromArgv } from "./agent-navigation.js";
 
 const DEV_SERVER_URL = process.env.EXPO_DEV_URL ?? "http://localhost:8081";
-const APP_SCHEME = "paseo";
-const PASEO_DEBUG = process.env.PASEO_DEBUG === "1";
-const DISABLE_SINGLE_INSTANCE_LOCK = process.env.PASEO_DISABLE_SINGLE_INSTANCE_LOCK === "1";
-const APP_NAME = process.env.PASEO_TEST_APP_NAME?.trim() || "DFT Agent Studio";
+const APP_SCHEME = "eda-studio";
+const PASEO_DEBUG = process.env.EDA_STUDIO_DEBUG === "1" || process.env.PASEO_DEBUG === "1";
+const DISABLE_SINGLE_INSTANCE_LOCK =
+  process.env.EDA_STUDIO_DISABLE_SINGLE_INSTANCE_LOCK === "1" ||
+  process.env.PASEO_DISABLE_SINGLE_INSTANCE_LOCK === "1";
+const APP_NAME = process.env.EDA_STUDIO_TEST_APP_NAME?.trim() || "EDA Agent Studio";
 
 function resolveBundledAgentCoreBinary(): string | null {
   const existing =
@@ -376,7 +378,9 @@ function installBrowserWindowOpenHandler(input: {
 // In dev mode, detect git worktrees and isolate each instance so multiple
 // Electron windows can run side-by-side (separate userData = separate lock).
 let devWorktreeName: string | null = null;
-const forcedUserDataDir = process.env.PASEO_ELECTRON_USER_DATA_DIR?.trim();
+const forcedUserDataDir =
+  process.env.EDA_STUDIO_ELECTRON_USER_DATA_DIR?.trim() ||
+  process.env.PASEO_ELECTRON_USER_DATA_DIR?.trim();
 if (forcedUserDataDir) {
   app.setPath("userData", forcedUserDataDir);
   log.info("[dev-user-data] forced userData dir:", forcedUserDataDir);
@@ -400,7 +404,7 @@ if (forcedUserDataDir) {
     );
     const isWorktree = path.resolve(topLevel, ".git") !== commonDir;
     if (isWorktree) {
-      app.setPath("userData", path.join(app.getPath("appData"), `Paseo-${devWorktreeName}`));
+      app.setPath("userData", path.join(app.getPath("appData"), `EDA-Agent-Studio-${devWorktreeName}`));
       log.info("[worktree] isolated userData for worktree:", devWorktreeName);
     } else {
       devWorktreeName = null;

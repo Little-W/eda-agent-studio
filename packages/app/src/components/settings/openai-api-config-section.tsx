@@ -88,8 +88,8 @@ export function OpenAiApiConfigSection({
       setApiKey("");
       setStatusMessage(
         setAsActive
-          ? `Saved and activated provider '${id.trim()}' in ~/.codex/config.toml`
-          : `Saved provider '${id.trim()}' in ~/.codex/config.toml`,
+          ? `Saved and activated provider '${id.trim()}' in ~/.eda-agent-studio/agent_core/config.toml`
+          : `Saved provider '${id.trim()}' in ~/.eda-agent-studio/agent_core/config.toml`,
       );
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : String(error));
@@ -99,10 +99,10 @@ export function OpenAiApiConfigSection({
   return (
     <View style={{ gap: 10, padding: 12 }}>
       <Text style={{ fontSize: 16, fontWeight: "600" }}>
-        Codex OpenAI-Compatible Custom API Source
+        EDA Agent Core OpenAI-Compatible API Source
       </Text>
       <Text style={{ fontSize: 12, opacity: 0.75 }}>
-        Config file: {configPath ?? "~/.codex/config.toml"} · Active provider:{" "}
+        Config file: {configPath ?? "~/.eda-agent-studio/agent_core/config.toml"} · Active provider:{" "}
         {activeProvider ?? "default (openai)"}
         {activeModel ? ` · Model: ${activeModel}` : ""}
       </Text>

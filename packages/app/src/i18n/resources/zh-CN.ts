@@ -420,7 +420,7 @@ export const zhCN: TranslationResources = {
       details: "详情",
     },
     dictation: {
-      insecureContext: "请通过 HTTPS 或 localhost 打开 Paseo，以使用麦克风。",
+      insecureContext: "请通过 HTTPS 或 localhost 打开 EDA Agent Studio，以使用麦克风。",
       unsupported: "此浏览器无法使用听写。",
       noMicrophone: "请连接麦克风，然后重试。",
       permissionDenied: "请允许访问麦克风，然后重试。",
@@ -557,7 +557,7 @@ export const zhCN: TranslationResources = {
       copied: "已复制",
     },
     linkActions: {
-      openInPaseo: "在 Paseo 中打开",
+      openInPaseo: "在 EDA Agent Studio 中打开",
       openInDefaultBrowser: "在默认浏览器中打开",
       openInExternalApp: "在外部应用中打开",
       copyLink: "复制链接",
@@ -1038,7 +1038,7 @@ export const zhCN: TranslationResources = {
           updateDirty: "有本地变更时无法更新，请先 commit 或 stash",
           updateCurrent: "无法更新，因为此分支已与 {{baseRef}} 保持最新",
           mergePrNoGithub: "当前无法 merge PR，因为 GitHub 未连接",
-          archiveNotWorktree: "此处无法归档，因为此 workspace 不是作为 Paseo worktree 创建的",
+          archiveNotWorktree: "此处无法归档，因为此 workspace 不是作为 EDA Agent Studio worktree 创建的",
           mergePrNoForge: "当前无法 merge {{noun}}，因为 {{brand}} 未连接",
           mergePrMissing: "无法 merge PR，因为还没有 pull request",
           mergePrDraft: "无法 merge PR，因为 pull request 仍是 draft",
@@ -1409,7 +1409,7 @@ export const zhCN: TranslationResources = {
       discord: "Discord",
       github: "创建 GitHub Issue",
       whatsNew: "新功能",
-      appName: "Paseo",
+      appName: "EDA Agent Studio",
     },
     sections: {
       sessions: "历史",
@@ -1595,7 +1595,7 @@ export const zhCN: TranslationResources = {
       close: "关闭窗口",
     },
     quitting: {
-      title: "正在退出 Paseo...",
+      title: "正在退出 EDA Agent Studio...",
       detail: "正在停止本地 daemon。",
     },
     daemon: {
@@ -1610,19 +1610,19 @@ export const zhCN: TranslationResources = {
       },
       management: {
         title: "管理内置 daemon",
-        hint: "让 Paseo 启动和停止内置 daemon",
+        hint: "让 EDA Agent Studio 启动和停止内置 daemon",
         pauseTitle: "暂停内置 daemon",
         pauseMessage:
           "这会立即停止内置 daemon。连接到内置 daemon 的运行中 agents 和 terminals 会被停止。",
         pauseAndStop: "暂停并停止",
         registrationFailed:
-          "内置 daemon 已启动，但 Paseo 无法保存 localhost 连接。请关闭后重新开启 daemon 管理，或手动添加 localhost。",
-        pausedStopFailed: "内置 daemon 管理已暂停，但 Paseo 无法停止 daemon。",
+          "内置 daemon 已启动，但 EDA Agent Studio 无法保存 localhost 连接。请关闭后重新开启 daemon 管理，或手动添加 localhost。",
+        pausedStopFailed: "内置 daemon 管理已暂停，但 EDA Agent Studio 无法停止 daemon。",
         updateFailed: "无法更新内置 daemon 管理设置。",
       },
       keepRunning: {
         title: "退出后保持 daemon 运行",
-        hint: "退出 Paseo 后 daemon 会继续运行",
+        hint: "退出 EDA Agent Studio 后 daemon 会继续运行",
       },
       logs: {
         title: "日志文件",
@@ -1704,7 +1704,7 @@ export const zhCN: TranslationResources = {
     },
     rosetta: {
       title: "下载 Apple Silicon 构建",
-      runningIntel: "你正在 Apple Silicon 上通过 Rosetta 运行 Paseo 的 Intel 构建。",
+      runningIntel: "你正在 Apple Silicon 上通过 Rosetta 运行 EDA Agent Studio 的 Intel 构建。",
       highCpu: "这会导致较高 CPU 使用率。下载 Apple Silicon 构建即可修复。",
       download: "下载",
     },
@@ -1744,7 +1744,7 @@ export const zhCN: TranslationResources = {
         microphone: "尚未检查麦克风状态。",
       },
       testNotification: {
-        title: "Paseo 通知测试",
+        title: "EDA Agent Studio 通知测试",
         body: "如果你能看到这条通知，说明桌面通知可用。",
         notDelivered: "通知未送达。请检查 System Settings > Notifications。",
         failed: "发送通知失败。",
@@ -1753,14 +1753,14 @@ export const zhCN: TranslationResources = {
     integrations: {
       cli: {
         statusFailed: "无法检查 CLI 安装状态。",
-        installFailed: "无法安装 Paseo CLI。",
-        uninstallFailed: "无法卸载 Paseo CLI。",
-        keptForeign: "已保留一个不是由 Paseo 安装的 paseo 命令。如需卸载，请手动删除。",
+        installFailed: "无法安装 EDA Agent Studio CLI。",
+        uninstallFailed: "无法卸载 EDA Agent Studio CLI。",
+        keptForeign: "已保留一个不是由 EDA Agent Studio 安装的 paseo 命令。如需卸载，请手动删除。",
       },
     },
   },
   rootError: {
-    title: "Paseo 遇到了问题。",
+    title: "EDA Agent Studio 遇到了问题。",
     body: "请重试以重新加载应用。如果问题持续发生，请在报告时附上下面的详细信息。",
     details: "详情",
   },
@@ -1785,7 +1785,7 @@ export const zhCN: TranslationResources = {
       },
       setupProviders: {
         title: "设置 providers",
-        description: "配置 Claude Code、Codex 等",
+        description: "配置 Claude Code、EDA Agent Core 等",
       },
       pairDevice: {
         title: "配对设备",
@@ -1861,7 +1861,7 @@ export const zhCN: TranslationResources = {
   },
   onboarding: {
     setup: {
-      title: "Paseo",
+      title: "EDA Agent Studio",
       stepCounter: "第 {{current}} 步，共 {{total}} 步",
       skip: "跳过设置",
       continue: "继续",
@@ -1869,13 +1869,13 @@ export const zhCN: TranslationResources = {
       steps: {
         appearance: {
           label: "外观",
-          title: "欢迎使用 Paseo",
+          title: "欢迎使用 EDA Agent Studio",
           description: "先选择一个外观",
         },
         providers: {
           label: "提供方",
           title: "你的提供方",
-          description: "Paseo 使用这台电脑上已安装的代理 CLI",
+          description: "EDA Agent Studio 使用这台电脑上已安装的代理 CLI",
         },
         projects: {
           label: "项目",
@@ -1895,19 +1895,19 @@ export const zhCN: TranslationResources = {
         },
         orchestration: {
           label: "编排",
-          title: "让代理使用 Paseo",
+          title: "让代理使用 EDA Agent Studio",
           description: "让你的代理创建工作区并与其他代理对话",
         },
         phone: {
           label: "移动端",
           title: "随身带上你的代理",
-          description: "功能完整的原生移动应用让你可以在手机上控制任意一台 Paseo 电脑",
+          description: "功能完整的原生移动应用让你可以在手机上控制任意一台 EDA Agent Studio 电脑",
           appStore: "App Store",
           googlePlay: "Google Play",
         },
       },
     },
-    title: "欢迎使用 Paseo",
+    title: "欢迎使用 EDA Agent Studio",
     subtitle: "连接你的电脑即可开始",
     actions: {
       settings: "设置",
@@ -2150,9 +2150,9 @@ export const zhCN: TranslationResources = {
       description: "已保存的密码被此主机拒绝。",
     },
     updateRequired: {
-      title: "更新 Paseo 以连接",
-      incompatibleDescription: "此主机需要更新版本的 Paseo。",
-      unsupportedAuthDescription: "此主机需要当前版本的 Paseo 不支持的登录方式。",
+      title: "更新 EDA Agent Studio 以连接",
+      incompatibleDescription: "此主机需要更新版本的 EDA Agent Studio。",
+      unsupportedAuthDescription: "此主机需要当前版本的 EDA Agent Studio 不支持的登录方式。",
     },
     pairingRequired: {
       title: "需要配对",
@@ -2202,7 +2202,7 @@ export const zhCN: TranslationResources = {
       keyChanged: {
         title: "主机身份已更改",
         description:
-          "此链接使用与“{{label}}”相同的主机 ID，但加密密钥不同。如果你在那台机器上重置了 Paseo，或有人试图冒充你的主机，就会出现这种情况。",
+          "此链接使用与“{{label}}”相同的主机 ID，但加密密钥不同。如果你在那台机器上重置了 EDA Agent Studio，或有人试图冒充你的主机，就会出现这种情况。",
         passwordNote: "替换身份会清除此主机已保存的密码。仅当你亲自重置了此主机时才继续。",
         savedKeyLabel: "已保存的密钥",
         newKeyLabel: "新密钥",
@@ -2270,7 +2270,7 @@ export const zhCN: TranslationResources = {
     },
     remoteSsh: {
       title: "远程 SSH",
-      helper: "连接到远程主机上运行的 Paseo 守护进程。",
+      helper: "连接到远程主机上运行的 EDA Agent Studio 守护进程。",
       fields: {
         target: "SSH 主机",
         password: "守护进程密码",
@@ -2330,7 +2330,7 @@ export const zhCN: TranslationResources = {
       enableTitle: "启用中继？",
       enableDescription: "中继让此设备可以从任何地方连接。配对流量采用端到端加密。",
       relayDocs: "中继如何工作",
-      relayDocsAccessibility: "阅读 Paseo 中继的工作原理",
+      relayDocsAccessibility: "阅读 EDA Agent Studio 中继的工作原理",
       enableRelay: "启用中继",
       enablingRelay: "正在启用...",
       notNow: "暂不",
@@ -2338,9 +2338,9 @@ export const zhCN: TranslationResources = {
         "不使用中继时，请通过 TCP、Tailscale 或其他 VPN 直接连接。不会生成二维码。",
       tailscaleDocs: "设置 Tailscale",
       tailscaleDocsAccessibility: "了解如何通过 Tailscale 连接",
-      updateRequired: "请更新主机，以便从 Paseo Desktop 启用中继。",
+      updateRequired: "请更新主机，以便从 EDA Agent Studio Desktop 启用中继。",
       unavailable: "配对 offer 不可用。",
-      hint: "用手机上的 Paseo 扫描此二维码，或复制下方链接。",
+      hint: "用手机上的 EDA Agent Studio 扫描此二维码，或复制下方链接。",
       securityWarning: "请像保管密码一样保管此配对链接。任何获得此链接的人都可以访问此守护进程。",
       passwordProtected: "需要密码。扫描此二维码的设备将输入此主机的密码。",
       qrUnavailable: "二维码不可用。",
@@ -2375,7 +2375,7 @@ export const zhCN: TranslationResources = {
   serviceUrl: {
     title: "打开服务 URL",
     message: "打开 {{url}}？",
-    inPaseo: "在 Paseo 中",
+    inPaseo: "在 EDA Agent Studio 中",
     externalBrowser: "外部浏览器",
     dontAskAgain: "不再询问",
   },
@@ -2432,7 +2432,7 @@ export const zhCN: TranslationResources = {
         alwaysUseFilename: "始终用于 {{filename}}",
         option: "{{title}} — {{owner}}",
         builtin: {
-          owner: "Paseo",
+          owner: "EDA Agent Studio",
           markdown: "Markdown",
           html: "HTML",
           image: "图片",
@@ -2529,8 +2529,8 @@ export const zhCN: TranslationResources = {
       other: "使用了 {{count}} 个其他工具",
     },
     paseoCalls: {
-      one: "调用了 Paseo {{count}} 次",
-      other: "调用了 Paseo {{count}} 次",
+      one: "调用了 EDA Agent Studio {{count}} 次",
+      other: "调用了 EDA Agent Studio {{count}} 次",
     },
     and: "并",
   },
@@ -2700,7 +2700,7 @@ export const zhCN: TranslationResources = {
       info: "此设备连接的主机。这里的名称、图标、徽章和连接路径仅影响此设备。",
       backToHosts: "返回主机",
       routesTitle: "此设备的连接方式",
-      routesInfo: "此设备连接到该主机的已保存路径。Paseo 会自动选择最快的可用路径。",
+      routesInfo: "此设备连接到该主机的已保存路径。EDA Agent Studio 会自动选择最快的可用路径。",
       addRoute: "添加路径",
       activeRoute: "当前使用",
     },
@@ -2771,7 +2771,7 @@ export const zhCN: TranslationResources = {
       send: "发送",
       sending: "正在发送...",
       sentTitle: "测试通知已发送",
-      sentDescription: "Paseo 已将通知交给操作系统。",
+      sentDescription: "EDA Agent Studio 已将通知交给操作系统。",
       sendFailedTitle: "无法发送测试通知",
     },
     hostSections: {
@@ -2793,14 +2793,14 @@ export const zhCN: TranslationResources = {
     plugins: pluginSettings["zh-CN"],
     metadataGeneration: {
       title: "元数据生成",
-      description: "选择 Paseo 用于工作区标题、分支名称、提交消息和拉取请求草稿的模型和指令",
+      description: "选择 EDA Agent Studio 用于工作区标题、分支名称、提交消息和拉取请求草稿的模型和指令",
       selection: "模型选择",
       automatic: "自动",
       preferred: "手动",
-      automaticHint: "Paseo 会选择一个可用的快速模型",
-      preferredHint: "选择 Paseo 使用的模型",
+      automaticHint: "EDA Agent Studio 会选择一个可用的快速模型",
+      preferredHint: "选择 EDA Agent Studio 使用的模型",
       model: "模型",
-      modelHint: "只使用此模型。如果失败，Paseo 不会尝试其他模型",
+      modelHint: "只使用此模型。如果失败，EDA Agent Studio 不会尝试其他模型",
       instructions: "指令",
       instructionsHint: "应用于此主机上生成的所有元数据",
       instructionsPlaceholder:
@@ -2881,10 +2881,10 @@ export const zhCN: TranslationResources = {
       },
       pluginExecutionBypass: {
         label: "无需询问直接运行插件",
-        description: "任何已连接的主机都可以在 Paseo 内运行插件代码，并访问您的其他主机",
+        description: "任何已连接的主机都可以在 EDA Agent Studio 内运行插件代码，并访问您的其他主机",
         confirmTitle: "无需询问直接运行插件？",
         confirmMessage:
-          "任何已连接的主机都可以在 Paseo 内运行插件代码，并访问您连接的其他主机。仅在信任您连接的每个主机时开启此选项。",
+          "任何已连接的主机都可以在 EDA Agent Studio 内运行插件代码，并访问您连接的其他主机。仅在信任您连接的每个主机时开启此选项。",
         confirmAction: "开启",
       },
       externalAppLinks: {
@@ -2954,7 +2954,7 @@ export const zhCN: TranslationResources = {
       serviceUrls: {
         options: {
           ask: "询问",
-          inApp: "在 Paseo 中",
+          inApp: "在 EDA Agent Studio 中",
           external: "外部浏览器",
         },
       },
@@ -3047,13 +3047,13 @@ export const zhCN: TranslationResources = {
         label: "应用更新",
         readyToInstall: "可安装：{{version}}",
         downloadTitle: "下载桌面版更新",
-        downloadMessage: "这会在此电脑上下载并安装 Paseo 更新",
+        downloadMessage: "这会在此电脑上下载并安装 EDA Agent Studio 更新",
         downloadConfirm: "下载并安装",
         download: "下载",
         downloadTo: "下载 {{version}}",
         downloading: "正在下载...",
         installTitle: "安装桌面版更新",
-        installMessage: "这会更新此电脑上的 Paseo",
+        installMessage: "这会更新此电脑上的 EDA Agent Studio",
         installConfirm: "安装更新",
         update: "更新",
         updateTo: "更新到 {{version}}",
@@ -3228,7 +3228,7 @@ export const zhCN: TranslationResources = {
       commandLine: {
         title: "命令行",
         description: "从终端控制 Agent 并运行脚本",
-        accessibilityLabel: "安装 Paseo CLI",
+        accessibilityLabel: "安装 EDA Agent Studio CLI",
       },
     },
     permissions: {
@@ -3329,12 +3329,12 @@ export const zhCN: TranslationResources = {
         ...en.settings.host.skills,
         sectionTitle: "编排 skills",
         title: "编排 skills",
-        description: "教你的代理如何使用 Paseo 工具",
+        description: "教你的代理如何使用 EDA Agent Studio 工具",
         updateAvailable: "有更新可用",
-        updateTitle: "更新 Paseo skills？",
-        uninstallTitle: "卸载 Paseo skills？",
+        updateTitle: "更新 EDA Agent Studio skills？",
+        uninstallTitle: "卸载 EDA Agent Studio skills？",
         uninstallMessage:
-          "会从 ~/.agents、~/.claude、~/.codex、~/.gemini/config 移除所有 Paseo 编排 skills。",
+          "会从 ~/.agents、~/.claude、~/.eda-agent-studio/agent_core、~/.gemini/config 移除所有 EDA Agent Studio 编排 skills。",
         choose: "选择 skills",
         chooseAll: "全部 skills",
         chooseAllHint: "保持安装所有内置 skills，包括以后新增的。",
@@ -3342,7 +3342,7 @@ export const zhCN: TranslationResources = {
         chooseEmpty: "此版本未内置 skills。",
         removeTitle: "移除取消勾选的 skills？",
         removeMessage:
-          "将从 ~/.agents、~/.claude、~/.codex、~/.gemini/config 中删除 {{skills}}。你在这些 skill 文件夹里添加的内容也会一并删除。",
+          "将从 ~/.agents、~/.claude、~/.eda-agent-studio/agent_core、~/.gemini/config 中删除 {{skills}}。你在这些 skill 文件夹里添加的内容也会一并删除。",
         saveFailed: "无法保存你的 skills 选择。",
         statusFailed: "无法检查编排 skills 状态。",
         updateFailed: "无法更新编排 skills。",
@@ -3383,7 +3383,7 @@ export const zhCN: TranslationResources = {
           },
           browser: {
             title: "浏览器",
-            hint: "控制 Paseo 浏览器标签页，包括已登录状态。仅对受信任的智能体启用。",
+            hint: "控制 EDA Agent Studio 浏览器标签页，包括已登录状态。仅对受信任的智能体启用。",
           },
         },
       },
@@ -3392,7 +3392,7 @@ export const zhCN: TranslationResources = {
         unavailable: "连接到这个 Host 以管理编排",
         enableTools: {
           title: "启用工具",
-          hint: "允许 Paseo 和插件为智能体提供工具。",
+          hint: "允许 EDA Agent Studio 和插件为智能体提供工具。",
           accessibilityLabel: "启用工具",
           updateFailed: "无法更新工具设置。",
         },
@@ -3536,9 +3536,9 @@ export const zhCN: TranslationResources = {
           unavailableTitle: "Host 不可用",
           unavailableMessage: "这个 Host 尚未连接。请等待它上线后再重启。",
           offlineTitle: "Host 离线",
-          offlineMessage: "这个 Host 已离线。Paseo 会自动重连，请等它恢复在线后再重启。",
+          offlineMessage: "这个 Host 已离线。EDA Agent Studio 会自动重连，请等它恢复在线后再重启。",
           requestFailedTitle: "错误",
-          requestFailedMessage: "发送重启请求失败。Paseo 会自动重连，请在 Host 显示在线后重试。",
+          requestFailedMessage: "发送重启请求失败。EDA Agent Studio 会自动重连，请在 Host 显示在线后重试。",
           closeTerminals: "重启并关闭终端",
           closeTerminalsHint: "重启的同时关闭此主机上的所有终端。",
           closeTerminalsConfirmMessage:
@@ -3546,7 +3546,7 @@ export const zhCN: TranslationResources = {
           dialogFailedMessage: "无法打开重启确认对话框。",
         },
         update: {
-          desktopManagedHint: "此 Daemon 由 Paseo Desktop 管理。请在 Host 上更新 Paseo Desktop。",
+          desktopManagedHint: "此 Daemon 由 EDA Agent Studio Desktop 管理。请在 Host 上更新 EDA Agent Studio Desktop。",
           title: "Update daemon",
           hint: "Update the daemon to the latest version and restart it",
           confirm: "Update",
@@ -3750,7 +3750,7 @@ export const zhCN: TranslationResources = {
         newScript: "新建 script",
         editScript: "编辑 {{name}}",
         runAsService: "作为服务运行",
-        serviceHint: "Paseo 会监管该进程，并通过 $PASEO_PORT 分配端口",
+        serviceHint: "EDA Agent Studio 会监管该进程，并通过 $PASEO_PORT 分配端口",
         actions: {
           add: "添加 script",
           edit: "编辑",
@@ -3759,7 +3759,7 @@ export const zhCN: TranslationResources = {
       },
       metadata: {
         title: "元数据生成",
-        info: "注入到 Paseo 用来生成元数据的 AI prompts 中的 Project 专属指令，可用于强制执行团队约定，例如分支命名、提交风格或 PR 格式",
+        info: "注入到 EDA Agent Studio 用来生成元数据的 AI prompts 中的 Project 专属指令，可用于强制执行团队约定，例如分支命名、提交风格或 PR 格式",
         branchName: "分支名称",
         branchNamePlaceholder: "分支以 feat/ 或 fix/ 开头，个人分支使用 mb/",
         commitMessage: "提交消息",

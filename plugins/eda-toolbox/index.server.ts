@@ -202,7 +202,7 @@ export default function contribute(server: PluginServerContext) {
   const dataDirectory =
     server.dataDirectory ??
     join(
-      resolve(process.env.PASEO_HOME || join(homedir(), ".paseo")),
+      resolve(process.env.EDA_STUDIO_HOME || join(homedir(), ".eda-agent-studio")),
       "plugin-data",
       "eda-toolbox",
     );
@@ -541,7 +541,7 @@ export default function contribute(server: PluginServerContext) {
     },
   );
 
-  // OpenAI-compatible Custom API Source RPCs (~/.codex/config.toml)
+  // OpenAI-compatible Custom API Source RPCs (~/.eda-agent-studio/agent_core/config.toml)
   server.handle(edaOpenAiConfigGet, async () => record(await readOpenAiConfig()));
   server.handle(edaOpenAiConfigSave, async (input) => record(await saveOpenAiProvider(input)));
   server.handle(edaOpenAiConfigDelete, async ({ id }) => record(await deleteOpenAiProvider(id)));
@@ -630,6 +630,7 @@ export default function contribute(server: PluginServerContext) {
       await runVcsCase({
         workspaceDir: cwd,
         caseName: input.caseName,
+        verificationMode: input.verificationMode,
         seed: input.seed,
         rtlFilelist: input.rtlFilelist,
         verifFilelist: input.verifFilelist,
@@ -700,9 +701,13 @@ export default function contribute(server: PluginServerContext) {
     return record(
       await evaluateCoverageDrivenGate({
         coverageReportPath: covAbs,
+        verificationMode: input.verificationMode,
         witnessResult,
         targets: input.targets,
         waivers: input.waivers,
+        unrExclusions: input.unrExclusions,
+        vplanItems: input.vplanItems,
+        seedRuns: input.seedRuns,
         historyPath: join(cwd, "eda-vcs-runs", "coverage-history.json"),
       }),
     );
@@ -959,6 +964,7 @@ export default function contribute(server: PluginServerContext) {
         return runVcsCase({
           workspaceDir: cwd,
           caseName: input.caseName,
+          verificationMode: input.verificationMode,
           seed: input.seed,
           rtlFilelist: input.rtlFilelist,
           verifFilelist: input.verifFilelist,
@@ -1029,9 +1035,13 @@ export default function contribute(server: PluginServerContext) {
         }
         return evaluateCoverageDrivenGate({
           coverageReportPath: covAbs,
+          verificationMode: input.verificationMode,
           witnessResult,
           targets: input.targets,
           waivers: input.waivers,
+          unrExclusions: input.unrExclusions,
+          vplanItems: input.vplanItems,
+          seedRuns: input.seedRuns,
           historyPath: join(cwd, "eda-vcs-runs", "coverage-history.json"),
         });
       },

@@ -89,9 +89,11 @@ export function daemonLaunchEnvironment(input: {
     for (const key of DAEMON_SETTING_ENV_KEYS) delete env[key];
   }
   delete env.PASEO_HOST;
+  delete env.PASEO_HOME;
   delete env.PASEO_DESKTOP_MANAGED;
+  delete env.CODEX_HOME;
   stripLinuxDesktopRuntimeEnv(env, { platform: input.platform });
-  env.PASEO_HOME = input.home;
+  env.EDA_STUDIO_HOME = input.home;
   if (input.desktopManaged) env.PASEO_DESKTOP_MANAGED = "1";
   return env;
 }

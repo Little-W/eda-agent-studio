@@ -228,7 +228,7 @@ export const edaIdeWriteFile = defineRpc({
   }),
 });
 
-// OpenAI-compatible Custom API Source RPCs (~/.codex/config.toml)
+// OpenAI-compatible Custom API Source RPCs (~/.eda-agent-studio/agent_core/config.toml)
 export const edaOpenAiConfigGet = defineRpc({
   name: "eda.openaiConfigGet",
   input: z.object({}),
@@ -314,9 +314,14 @@ export const edaUvmAnalyzeLog = defineRpc({
   output: object,
 });
 
+// Verification methodology mode selector (Directed, Constrained-Random, Coverage-Driven Verification)
+export const verificationModeSchema = z.enum(["directed", "constrained_random", "cdv"]);
+export type VerificationMode = z.infer<typeof verificationModeSchema>;
+
 // Linux VCS + FSDB + Verdi, Cross-Verified Checker Witness, and Coverage-Driven Verification RPCs
 export const vcsRunInput = z.object({
   caseName: z.string().regex(/^[a-zA-Z0-9_.-]{1,120}$/),
+  verificationMode: verificationModeSchema.default("cdv"),
   seed: z.number().int().min(1).max(2_147_483_647).default(1),
   rtlFilelist: z.string().min(1).max(1024).default("vcs_com/rtl.f"),
   verifFilelist: z.string().min(1).max(1024).default("vcs_com/verif.f"),
@@ -349,6 +354,7 @@ export const witnessVerifyInput = z.object({
 
 export const coverageEvaluateInput = z.object({
   coverageReportPath: z.string().min(1).max(1024),
+  verificationMode: verificationModeSchema.default("cdv"),
   logPath: z.string().max(1024).optional(),
   checkerPattern: z.string().max(512).optional(),
   secondaryWitnessPattern: z.string().max(512).optional(),
@@ -370,6 +376,37 @@ export const coverageEvaluateInput = z.object({
       }),
     )
     .max(64)
+    .default([]),
+  unrExclusions: z
+    .array(
+      z.object({
+        bin: z.string().min(1).max(256),
+        proofTool: z.string().max(128).optional(),
+        reason: z.string().max(512).optional(),
+      }),
+    )
+    .max(128)
+    .default([]),
+  vplanItems: z
+    .array(
+      z.object({
+        featureId: z.string().min(1).max(128),
+        description: z.string().max(512).optional(),
+        coverpoints: z.array(z.string().min(1).max(256)).max(32).default([]),
+      }),
+    )
+    .max(128)
+    .default([]),
+  seedRuns: z
+    .array(
+      z.object({
+        testName: z.string().min(1).max(128),
+        seed: z.number().int().min(1),
+        hitBins: z.array(z.string().min(1).max(256)).max(2000).default([]),
+        runtimeSec: z.number().nonnegative().optional(),
+      }),
+    )
+    .max(128)
     .default([]),
 });
 

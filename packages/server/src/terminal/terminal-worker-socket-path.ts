@@ -118,7 +118,7 @@ export async function listenOnTerminalWorkerSocket<T>(
 }
 
 function windowsPipePath(input: TerminalWorkerSocketPathInput): string {
-  return `\\\\.\\pipe\\paseo-tw-${socketFileId(input)}`;
+  return `\\\\.\\pipe\\eda-studio-tw-${socketFileId(input)}`;
 }
 
 function socketFileId(input: TerminalWorkerSocketPathInput): string {
@@ -147,7 +147,7 @@ function* eligibleUnixSocketPaths(
       },
     },
     ...[input.tmpDir ?? tmpdir(), "/tmp"].map((root) => {
-      const directory = path.join(root, `paseo-${uid}`);
+      const directory = path.join(root, `eda-agent-studio-${uid}`);
       return {
         directory,
         prepare: () => prepareSharedRootDirectory(directory, uid),

@@ -1,11 +1,11 @@
 npmRebuild: false
-appId: com.dftagentstudio.desktop
-productName: DFT Agent Studio
-executableName: DFT-Agent-Studio
+appId: com.edaagentstudio.desktop
+productName: EDA Agent Studio
+executableName: EDA-Agent-Studio
 protocols:
-  - name: DFT Agent Studio link
+  - name: EDA Agent Studio link
     schemes:
-      - paseo
+      - eda-studio
       - dft-studio
 afterPack: ./scripts/after-pack.js
 afterSign: ./scripts/after-sign.js
@@ -44,7 +44,7 @@ publish:
   owner: Little-W
   repo: eda-agent-studio
 mac:
-  artifactName: "DFT-Agent-Studio-${version}-${arch}.${ext}"
+  artifactName: "EDA-Agent-Studio-${version}-${arch}.${ext}"
   minimumSystemVersion: "13.0.0"
   category: public.app-category.developer-tools
   # An Icon Composer document, compiled by Xcode's actool (26 or later) at build time.
@@ -68,9 +68,9 @@ dmg:
 linux:
   category: Development
   icon: assets
-  artifactName: "DFT-Agent-Studio-${version}-${arch}.${ext}"
-  maintainer: "DFT Agent Studio Maintainers"
-  vendor: "DFT Agent Studio"
+  artifactName: "EDA-Agent-Studio-${version}-${arch}.${ext}"
+  maintainer: "EDA Agent Studio Maintainers"
+  vendor: "EDA Agent Studio"
   extraResources:
     - from: bin/paseo
       to: bin/paseo
@@ -84,17 +84,17 @@ linux:
 deb:
   afterInstall: scripts/linux-sandbox/after-install.tpl
 rpm:
-  packageName: dft-agent-studio
+  packageName: eda-agent-studio
   afterInstall: scripts/linux-sandbox/after-install.tpl
   # Electron apps can bundle the same binaries under different install paths.
   fpm:
     - "--rpm-rpmbuild-define=_build_id_links none"
 appImage:
   # A nonempty argument list replaces builder's hardcoded --no-sandbox default.
-  executableArgs: ["--class=DFT-Agent-Studio"]
-  artifactName: "DFT-Agent-Studio-${arch}.${ext}"
+  executableArgs: ["--class=EDA-Agent-Studio"]
+  artifactName: "EDA-Agent-Studio-${arch}.${ext}"
 win:
-  artifactName: "DFT-Agent-Studio-Setup-${version}-${arch}.${ext}"
+  artifactName: "EDA-Agent-Studio-Setup-${version}-${arch}.${ext}"
   icon: assets/icon.ico
   extraResources:
     - from: bin/paseo.cmd

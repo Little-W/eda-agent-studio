@@ -284,7 +284,7 @@ export function defaultCdvVcsWorkflowTemplate(): Template {
         data: {
           label: "4. Coverage-Driven Gap Closure",
           systemPrompt:
-            "Only after Checker Witness PASS (G4), run eda_coverage_evaluate on URG/simulation coverage reports. Classify uncovered bins, add targeted UVM sequences/constraints/seeds to close coverage gaps, and iterate until G5 targets are met or scoped waivers are approved.",
+            "Only after Checker Witness PASS (G4), run eda_coverage_evaluate in verificationMode='cdv' on URG/simulation coverage reports. Separate formal UNR unreachable bins from actionable holes, rank multi-seed runs by marginal gain, apply constraint weight tuning (dist / solve-before) or directed negative sequences for error bins, and iterate until VPlan coverpoints & G5 targets close.",
           retryLimit: 3,
         },
         position: { x: 880, y: 120 },
