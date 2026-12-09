@@ -24,7 +24,6 @@ import {
   edaAnalyzeReport,
   edaCancel,
   edaEnvironment,
-  edaGenerate,
   edaJobs,
   edaOpenAiConfigDelete,
   edaOpenAiConfigGet,
@@ -32,7 +31,6 @@ import {
   edaProjects,
   edaRead,
   edaRun,
-  edaScripts,
   edaCoverageEvaluate,
   edaUvmAnalyzeLog,
   edaUvmGenerate,
@@ -289,7 +287,9 @@ function OpenAiCustomApiPanel({ theme }: { theme: PluginSurfaceProps["theme"] })
 
   return (
     <View style={{ gap: 10 }}>
-      {ui.heading("EDA Agent Core OpenAI-Compatible API Source (~/.eda-agent-studio/agent_core/config.toml)")}
+      {ui.heading(
+        "EDA Agent Core OpenAI-Compatible API Source (~/.eda-agent-studio/agent_core/config.toml)",
+      )}
       {ui.text(
         `Config: ${snapshot?.configPath ?? "~/.eda-agent-studio/agent_core/config.toml"} · Active: ${snapshot?.activeProvider ?? "default"} · Model: ${snapshot?.activeModel ?? "default"}`,
       )}
@@ -409,7 +409,6 @@ function SettingsForm({
   );
 }
 
-
 function WaveformUvmPanel({
   theme,
   workspaceId,
@@ -448,7 +447,9 @@ function WaveformUvmPanel({
 
   const [logPath, setLogPath] = useState("sim/uvm.log");
   const [vcsCase, setVcsCase] = useState("smoke");
-  const [verificationMode, setVerificationMode] = useState<"directed" | "constrained_random" | "cdv">("cdv");
+  const [verificationMode, setVerificationMode] = useState<
+    "directed" | "constrained_random" | "cdv"
+  >("cdv");
   const [vcsSeed, setVcsSeed] = useState("1");
   const [vcsSetup, setVcsSetup] = useState("");
   const [vcsFsdb, setVcsFsdb] = useState(true);
@@ -510,50 +511,58 @@ function WaveformUvmPanel({
       {ui.heading("VCD Waveform & VerilogCoder AST Root-Cause Tracer")}
       {ui.field("VCD file path (workspace-relative)", vcdPath, setVcdPath)}
       {ui.field("RTL source path(s), comma-separated", rtlPaths, setRtlPaths)}
-      {ui.field("Target/mismatched signals, comma-separated (optional)", targetSignals, setTargetSignals)}
+      {ui.field(
+        "Target/mismatched signals, comma-separated (optional)",
+        targetSignals,
+        setTargetSignals,
+      )}
       <View style={row}>
         {ui.field("Mismatch time (optional)", mismatchTime, setMismatchTime)}
         {ui.field("Trace depth k (1-6)", traceLevel, setTraceLevel)}
       </View>
       <View style={row}>
-        {ui.button("Inspect VCD", () =>
-          void runAction(async () => {
-            const sigs = targetSignals
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
-            const res = await inspectVcd({
-              workspaceId,
-              vcdPath: vcdPath.trim(),
-              signals: sigs.length ? sigs : undefined,
-              centerTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
-              windowSize: 12,
-              format: "hex",
-            });
-            setWaveResult(res as Record<string, unknown>);
-          }),
+        {ui.button(
+          "Inspect VCD",
+          () =>
+            void runAction(async () => {
+              const sigs = targetSignals
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              const res = await inspectVcd({
+                workspaceId,
+                vcdPath: vcdPath.trim(),
+                signals: sigs.length ? sigs : undefined,
+                centerTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
+                windowSize: 12,
+                format: "hex",
+              });
+              setWaveResult(res as Record<string, unknown>);
+            }),
         )}
-        {ui.button("Trace Root Cause (AST + VCD)", () =>
-          void runAction(async () => {
-            const rtls = rtlPaths
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
-            const sigs = targetSignals
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
-            const res = await traceWave({
-              workspaceId,
-              vcdPath: vcdPath.trim(),
-              rtlPaths: rtls,
-              targetSignals: sigs,
-              mismatchTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
-              traceLevel: Math.max(1, Math.min(6, Number.parseInt(traceLevel, 10) || 2)),
-              windowSize: 12,
-            });
-            setWaveResult(res as Record<string, unknown>);
-          }),
+        {ui.button(
+          "Trace Root Cause (AST + VCD)",
+          () =>
+            void runAction(async () => {
+              const rtls = rtlPaths
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              const sigs = targetSignals
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              const res = await traceWave({
+                workspaceId,
+                vcdPath: vcdPath.trim(),
+                rtlPaths: rtls,
+                targetSignals: sigs,
+                mismatchTime: mismatchTime.trim() ? Number(mismatchTime.trim()) : undefined,
+                traceLevel: Math.max(1, Math.min(6, Number.parseInt(traceLevel, 10) || 2)),
+                windowSize: 12,
+              });
+              setWaveResult(res as Record<string, unknown>);
+            }),
         )}
       </View>
 
@@ -573,11 +582,10 @@ function WaveformUvmPanel({
           {anchors.length > 0 ? (
             <View style={{ gap: 6 }}>
               {ui.text("Traced RTL Anchors (click to jump in Monaco IDE):")}
-              {anchors.map((a, idx) => (
-                <View key={`${a.file}-${a.startLine}-${idx}`}>
-                  {ui.button(
-                    `[L${a.level}] ${a.signal} — ${a.file}:${a.startLine}`,
-                    () => openInStudioIde(a.file, a.startLine),
+              {anchors.map((a) => (
+                <View key={`${a.file}-${a.startLine}-${a.signal}`}>
+                  {ui.button(`[L${a.level}] ${a.signal} — ${a.file}:${a.startLine}`, () =>
+                    openInStudioIde(a.file, a.startLine),
                   )}
                 </View>
               ))}
@@ -597,25 +605,31 @@ function WaveformUvmPanel({
         {ui.field("Reset signal", uvmReset, setUvmReset)}
         {ui.field("Clock period (ns)", uvmPeriod, setUvmPeriod)}
       </View>
-      {ui.field("RTL files for vcs_com/rtl.f, comma-separated (optional)", uvmRtlList, setUvmRtlList)}
-      {ui.button("Generate UVM Environment", () =>
-        void runAction(async () => {
-          const rtls = uvmRtlList
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          const res = await genUvm({
-            workspaceId,
-            dest: uvmDest.trim(),
-            prefix: uvmPrefix.trim(),
-            dutTop: uvmDutTop.trim(),
-            clock: uvmClock.trim() || "clk",
-            reset: uvmReset.trim() || "rst_n",
-            clockPeriodNs: Number.parseFloat(uvmPeriod) || 10,
-            rtlFiles: rtls,
-          });
-          setUvmGenResult(res as Record<string, unknown>);
-        }),
+      {ui.field(
+        "RTL files for vcs_com/rtl.f, comma-separated (optional)",
+        uvmRtlList,
+        setUvmRtlList,
+      )}
+      {ui.button(
+        "Generate UVM Environment",
+        () =>
+          void runAction(async () => {
+            const rtls = uvmRtlList
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const res = await genUvm({
+              workspaceId,
+              dest: uvmDest.trim(),
+              prefix: uvmPrefix.trim(),
+              dutTop: uvmDutTop.trim(),
+              clock: uvmClock.trim() || "clk",
+              reset: uvmReset.trim() || "rst_n",
+              clockPeriodNs: Number.parseFloat(uvmPeriod) || 10,
+              rtlFiles: rtls,
+            });
+            setUvmGenResult(res as Record<string, unknown>);
+          }),
       )}
       {uvmGenResult ? (
         <View
@@ -637,15 +651,17 @@ function WaveformUvmPanel({
 
       {ui.heading("UVM & Simulation Log Analyzer")}
       {ui.field("Simulation / UVM log path (workspace-relative)", logPath, setLogPath)}
-      {ui.button("Analyze UVM / Sim Log", () =>
-        void runAction(async () => {
-          const res = await analyzeLog({
-            workspaceId,
-            logPath: logPath.trim(),
-            vcdPath: vcdPath.trim() || undefined,
-          });
-          setUvmLogResult(res as Record<string, unknown>);
-        }),
+      {ui.button(
+        "Analyze UVM / Sim Log",
+        () =>
+          void runAction(async () => {
+            const res = await analyzeLog({
+              workspaceId,
+              logPath: logPath.trim(),
+              vcdPath: vcdPath.trim() || undefined,
+            });
+            setUvmLogResult(res as Record<string, unknown>);
+          }),
       )}
       {uvmLogResult ? (
         <View
@@ -675,9 +691,8 @@ function WaveformUvmPanel({
 
       {ui.heading("Linux VCS + FSDB Runner, CDV Mode & One-Click Verdi")}
       <View style={row}>
-        {ui.button(
-          verificationMode === "directed" ? "✓ Directed" : "Directed",
-          () => setVerificationMode("directed"),
+        {ui.button(verificationMode === "directed" ? "✓ Directed" : "Directed", () =>
+          setVerificationMode("directed"),
         )}
         {ui.button(
           verificationMode === "constrained_random" ? "✓ Constrained-Random" : "Constrained-Random",
@@ -696,7 +711,11 @@ function WaveformUvmPanel({
         {ui.field("Random seed", vcsSeed, setVcsSeed)}
       </View>
       {ui.field("Linux site setup script (optional)", vcsSetup, setVcsSetup)}
-      {ui.field("Primary Checker Witness regex (anti-false-pass)", checkerPattern, setCheckerPattern)}
+      {ui.field(
+        "Primary Checker Witness regex (anti-false-pass)",
+        checkerPattern,
+        setCheckerPattern,
+      )}
       {ui.field("Secondary Cross-Witness regex (optional)", secondaryPattern, setSecondaryPattern)}
       <View style={row}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -709,55 +728,63 @@ function WaveformUvmPanel({
         </View>
       </View>
       <View style={row}>
-        {ui.button("Run VCS + FSDB + Witness", () =>
-          void runAction(async () => {
-            const res = await runVcs({
-              workspaceId,
-              caseName: vcsCase.trim() || "smoke",
-              verificationMode,
-              seed: Math.max(1, Number.parseInt(vcsSeed, 10) || 1),
-              rtlFilelist: "vcs_com/rtl.f",
-              verifFilelist: "vcs_com/verif.f",
-              enableFsdb: vcsFsdb,
-              enableCoverage: vcsCov,
-              setupScript: vcsSetup.trim() || undefined,
-              checkerPattern: checkerPattern.trim() || undefined,
-              secondaryWitnessPattern: secondaryPattern.trim() || undefined,
-              minObservations: 1,
-              timeoutSeconds: 600,
-            });
-            setVcsResult(res as Record<string, unknown>);
-            if (typeof res.fsdbPath === "string") setFsdbPath(res.fsdbPath);
-            await vcsRunsQuery.refetch();
-          }),
+        {ui.button(
+          "Run VCS + FSDB + Witness",
+          () =>
+            void runAction(async () => {
+              const res = await runVcs({
+                workspaceId,
+                caseName: vcsCase.trim() || "smoke",
+                verificationMode,
+                seed: Math.max(1, Number.parseInt(vcsSeed, 10) || 1),
+                rtlFilelist: "vcs_com/rtl.f",
+                verifFilelist: "vcs_com/verif.f",
+                enableFsdb: vcsFsdb,
+                enableCoverage: vcsCov,
+                setupScript: vcsSetup.trim() || undefined,
+                checkerPattern: checkerPattern.trim() || undefined,
+                secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+                minObservations: 1,
+                timeoutSeconds: 600,
+              });
+              setVcsResult(res as Record<string, unknown>);
+              if (typeof res.fsdbPath === "string") setFsdbPath(res.fsdbPath);
+              await vcsRunsQuery.refetch();
+            }),
         )}
-        {ui.button("Verify Checker Witness", () =>
-          void runAction(async () => {
-            const res = await verifyWitness({
-              workspaceId,
-              logPath: logPath.trim(),
-              exitCode: 0,
-              checkerPattern: checkerPattern.trim() || undefined,
-              secondaryWitnessPattern: secondaryPattern.trim() || undefined,
-              minObservations: 1,
-              requireCompletionMarker: true,
-            });
-            setWitnessResult(res as Record<string, unknown>);
-          }),
+        {ui.button(
+          "Verify Checker Witness",
+          () =>
+            void runAction(async () => {
+              const res = await verifyWitness({
+                workspaceId,
+                logPath: logPath.trim(),
+                exitCode: 0,
+                checkerPattern: checkerPattern.trim() || undefined,
+                secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+                minObservations: 1,
+                requireCompletionMarker: true,
+              });
+              setWitnessResult(res as Record<string, unknown>);
+            }),
         )}
       </View>
 
       {ui.field("FSDB path for Verdi (workspace-relative)", fsdbPath, setFsdbPath)}
-      {ui.button("Open in Verdi", () =>
-        void runAction(async () => {
-          const res = await openVerdi({
-            workspaceId,
-            fsdbPath: fsdbPath.trim(),
-            setupScript: vcsSetup.trim() || undefined,
-            dryRun: false,
-          });
-          setVerdiStatus(`Verdi launched (PID ${String(res.pid ?? "N/A")}) for ${fsdbPath.trim()}`);
-        }),
+      {ui.button(
+        "Open in Verdi",
+        () =>
+          void runAction(async () => {
+            const res = await openVerdi({
+              workspaceId,
+              fsdbPath: fsdbPath.trim(),
+              setupScript: vcsSetup.trim() || undefined,
+              dryRun: false,
+            });
+            setVerdiStatus(
+              `Verdi launched (PID ${String(res.pid ?? "N/A")}) for ${fsdbPath.trim()}`,
+            );
+          }),
       )}
       {verdiStatus ? ui.text(verdiStatus) : null}
 
@@ -781,24 +808,30 @@ function WaveformUvmPanel({
               ? ui.button("Open log in IDE", () => openInStudioIde(String(run.simLog), 1))
               : null}
             {typeof run.fsdbPath === "string"
-              ? ui.button("Open in Verdi", () =>
-                  void runAction(async () => {
-                    const res = await openVerdi({
-                      workspaceId,
-                      fsdbPath: String(run.fsdbPath),
-                      dbDir: typeof run.dbDir === "string" ? String(run.dbDir) : undefined,
-                      setupScript: vcsSetup.trim() || undefined,
-                      dryRun: false,
-                    });
-                    setVerdiStatus(`Verdi launched (PID ${String(res.pid ?? "N/A")})`);
-                  }),
+              ? ui.button(
+                  "Open in Verdi",
+                  () =>
+                    void runAction(async () => {
+                      const res = await openVerdi({
+                        workspaceId,
+                        fsdbPath: String(run.fsdbPath),
+                        dbDir: typeof run.dbDir === "string" ? String(run.dbDir) : undefined,
+                        setupScript: vcsSetup.trim() || undefined,
+                        dryRun: false,
+                      });
+                      setVerdiStatus(`Verdi launched (PID ${String(res.pid ?? "N/A")})`);
+                    }),
                 )
               : null}
           </View>
         </View>
       ))}
 
-      {vcsResult ? ui.text(`Latest VCS Run: ${String(vcsResult.runId ?? "")} · ${String(vcsResult.status ?? "")}`) : null}
+      {vcsResult
+        ? ui.text(
+            `Latest VCS Run: ${String(vcsResult.runId ?? "")} · ${String(vcsResult.status ?? "")}`,
+          )
+        : null}
 
       {witnessResult ? (
         <View
@@ -822,22 +855,28 @@ function WaveformUvmPanel({
       ) : null}
 
       {ui.heading("Coverage-Driven Verification (CDV) Closure Gate")}
-      {ui.field("Coverage report path (URG dashboard.txt or sim log)", covReportPath, setCovReportPath)}
+      {ui.field(
+        "Coverage report path (URG dashboard.txt or sim log)",
+        covReportPath,
+        setCovReportPath,
+      )}
       {ui.field("Target functional coverage (%)", covTargetFunc, setCovTargetFunc)}
-      {ui.button("Evaluate Coverage Gate (G4->G5)", () =>
-        void runAction(async () => {
-          const targetPct = Number.parseFloat(covTargetFunc) || 90;
-          const res = await evalCoverage({
-            workspaceId,
-            coverageReportPath: covReportPath.trim(),
-            logPath: logPath.trim() || undefined,
-            checkerPattern: checkerPattern.trim() || undefined,
-            secondaryWitnessPattern: secondaryPattern.trim() || undefined,
-            targets: { functional: targetPct },
-            waivers: [],
-          });
-          setCovResult(res as Record<string, unknown>);
-        }),
+      {ui.button(
+        "Evaluate Coverage Gate (G4->G5)",
+        () =>
+          void runAction(async () => {
+            const targetPct = Number.parseFloat(covTargetFunc) || 90;
+            const res = await evalCoverage({
+              workspaceId,
+              coverageReportPath: covReportPath.trim(),
+              logPath: logPath.trim() || undefined,
+              checkerPattern: checkerPattern.trim() || undefined,
+              secondaryWitnessPattern: secondaryPattern.trim() || undefined,
+              targets: { functional: targetPct },
+              waivers: [],
+            });
+            setCovResult(res as Record<string, unknown>);
+          }),
       )}
       {covResult ? (
         <View
@@ -854,8 +893,8 @@ function WaveformUvmPanel({
             )} · Uncovered Bins: ${String(covResult.uncoveredBinCount ?? 0)}`,
           )}
           {Array.isArray(covResult.closureRecommendations)
-            ? (covResult.closureRecommendations as string[]).map((rec, i) => (
-                <View key={i}>{ui.text(`• ${rec}`)}</View>
+            ? (covResult.closureRecommendations as string[]).map((rec) => (
+                <View key={rec}>{ui.text(`• ${rec}`)}</View>
               ))
             : null}
         </View>
@@ -877,7 +916,7 @@ export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps
     },
   });
   const [workspaceId, setWorkspaceId] = useState(params.workspaceId ?? "");
-  const workspaces = directory.data ?? [];
+  const workspaces = useMemo(() => directory.data ?? [], [directory.data]);
   const workspace = workspaces.find((item) => item.id === workspaceId) ?? workspaces[0];
   const options = useMemo(
     () =>
@@ -919,7 +958,9 @@ export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps
           <Notice colors={theme.colors} error={directory.isError}>
             {directory.error
               ? String(directory.error)
-              : tr("Open or create a workspace in the conversation frontend to automatically sync its EDA project.")}
+              : tr(
+                  "Open or create a workspace in the conversation frontend to automatically sync its EDA project.",
+                )}
           </Notice>
         )}
       </View>
@@ -937,18 +978,143 @@ export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps
   );
 }
 
+type ToolboxControls = ReturnType<typeof controls>;
+
+interface JobDetailsPanelProps {
+  theme: PluginSurfaceProps["theme"];
+  ui: ToolboxControls;
+  button(label: string, action: () => Promise<unknown>): ReactNode;
+  selectedJob: string;
+  progress: JobProgress | null;
+  analysis: ReportAnalysis | null;
+  relativePrefix: string;
+  logFile: string;
+  log: string;
+  onLogFileChange(value: string): void;
+  onRead(): Promise<unknown>;
+  onAnalyze(): Promise<unknown>;
+  onCancel(): Promise<unknown>;
+}
+
+function JobDetailsPanel({
+  theme,
+  ui,
+  button,
+  selectedJob,
+  progress,
+  analysis,
+  relativePrefix,
+  logFile,
+  log,
+  onLogFileChange,
+  onRead,
+  onAnalyze,
+  onCancel,
+}: JobDetailsPanelProps) {
+  return (
+    <>
+      {ui.heading(`Job ${selectedJob}`)}
+      {progress ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          {ui.text(
+            `DFT Flow Progress: ${progress.percent}% (${progress.currentStage ?? "initializing"})`,
+          )}
+          <View style={row}>
+            {(progress.stages ?? []).map((stage) => (
+              <View
+                key={stage.id}
+                style={{
+                  padding: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.foregroundMuted,
+                }}
+              >
+                {ui.text(`${stageIcon(stage.status)} ${stage.label}`)}
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {analysis ? (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: theme.colors.foregroundMuted,
+            padding: 10,
+            gap: 8,
+          }}
+        >
+          {ui.heading(
+            `Automatic Report Analysis · ${analysis.verdict} (Score ${analysis.score}/100)`,
+          )}
+          {ui.text(
+            [
+              `DRC Violations: ${analysis.metrics?.drc?.violations ?? 0}`,
+              `Scan Chains: ${analysis.metrics?.scan?.chainCount ?? 0} (${analysis.metrics?.scan?.totalScanCells ?? 0} cells)`,
+              `Timing WNS/TNS: ${analysis.metrics?.timing?.wns ?? "N/A"} / ${analysis.metrics?.timing?.tns ?? "N/A"}`,
+              `Area: ${analysis.metrics?.area?.totalCellArea ?? analysis.metrics?.area?.totalArea ?? "N/A"}`,
+              `SAF Test/Fault Cov: ${analysis.metrics?.atpg?.stuckAt?.testCoverage ?? "N/A"}% / ${analysis.metrics?.atpg?.stuckAt?.faultCoverage ?? "N/A"}%`,
+              `TDF Test/Fault Cov: ${analysis.metrics?.atpg?.transition?.testCoverage ?? "N/A"}% / ${analysis.metrics?.atpg?.transition?.faultCoverage ?? "N/A"}%`,
+            ].join(" | "),
+          )}
+          {(analysis.recommendations ?? []).map((recommendation) => (
+            <View key={recommendation}>{ui.text(`• ${recommendation}`)}</View>
+          ))}
+          {(analysis.findings ?? []).length > 0 ? (
+            <View style={{ gap: 6 }}>
+              {ui.text("Findings (click any finding to jump to exact line in Monaco IDE):")}
+              {(analysis.findings ?? []).map((finding) => (
+                <View key={finding.id}>
+                  {ui.button(
+                    `[${finding.severity.toUpperCase()}] ${finding.title} — ${finding.file}:${finding.lineNumber}`,
+                    () => openInStudioIde(`${relativePrefix}${finding.file}`, finding.lineNumber),
+                  )}
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {(analysis.reportsScanned ?? []).map((report) => (
+            <View key={report}>
+              {ui.button(`Open ${report} in IDE`, () =>
+                openInStudioIde(`${relativePrefix}${report}`, 1),
+              )}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {ui.field("Job-relative file", logFile, onLogFileChange)}
+      <View style={row}>
+        {button("Read log page", onRead)}
+        {ui.button("Open file in Monaco IDE", () =>
+          openInStudioIde(`${relativePrefix}${logFile}`, 1),
+        )}
+        {button("Re-run Report Analysis", onAnalyze)}
+        {button("Cancel job", onCancel)}
+      </View>
+      {log ? ui.text(log) : null}
+    </>
+  );
+}
+
 export function Toolbox({
   theme,
   workspaceId,
   host,
   layout,
   chooser,
-}: PluginWorkspacePanelProps & { chooser?: () => ReactNode }) {
+}: Pick<PluginWorkspacePanelProps, "theme" | "workspaceId" | "host" | "layout"> & {
+  chooser?: () => ReactNode;
+}) {
   const tr = useLabels();
   const workspaceDirectory = useWorkspace(workspaceId, (item) => item.directory) ?? "";
-  const projects = useRpc(edaProjects),
-    generate = useRpc(edaGenerate),
-    scripts = useRpc(edaScripts);
+  const projects = useRpc(edaProjects);
   const environment = useRpc(edaEnvironment),
     run = useRpc(edaRun),
     jobs = useRpc(edaJobs),
@@ -981,14 +1147,7 @@ export function Toolbox({
   const [project, setProject] = useState<Project | null>(null);
   const [section, setSection] = useState("Project");
   const [draft, setDraft] = useState("");
-  const [name, setName] = useState("");
-  const [root, setRoot] = useState("");
   const [importText, setImport] = useState("");
-  const [scriptId, setScriptId] = useState("");
-  const [scriptName, setScriptName] = useState("");
-  const [scriptContent, setScriptContent] = useState("");
-  const [scriptStage, setScriptStage] = useState("constraints");
-  const [generation, setGeneration] = useState<Project | null>(null);
   const [selectedJob, setSelectedJob] = useState("");
   const [logFile, setLogFile] = useState("stdout.log");
   const [log, setLog] = useState("");
@@ -1024,30 +1183,13 @@ export function Toolbox({
     null) as ReportAnalysis | null;
   const jobRelativePrefix = selectedJob ? `eda-jobs/${selectedJob}/` : "";
   useEffect(() => {
-    if (syncedProjectQuery.data && (!project || String(project.id) !== String(syncedProjectQuery.data.id))) {
+    if (
+      syncedProjectQuery.data &&
+      (!project || String(project.id) !== String(syncedProjectQuery.data.id))
+    ) {
       open(syncedProjectQuery.data);
     }
-  }, [syncedProjectQuery.data]);
-  const saveProjectChanges = useCallback(
-    async (changes: Project, expectedRevision: number) => {
-      if (!project) return;
-      const saved = object.parse(
-        await projects({
-          workspaceId,
-          command: {
-            action: "save",
-            projectId: String(project.id),
-            expectedRevision,
-            changes,
-          },
-        }),
-      );
-      open(saved, section);
-      await syncedProjectQuery.refetch();
-      await projectsQuery.refetch();
-    },
-    [project, projects, projectsQuery, section, syncedProjectQuery, workspaceId],
-  );
+  }, [syncedProjectQuery.data, project]);
   const selectGeneratedTool = useCallback((draftTool: ToolDraft) => {
     setToolName(draftTool.name);
     setArgs(draftTool.args);
@@ -1131,14 +1273,16 @@ export function Toolbox({
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={row}>
-        {["Projects", "Scripts", "Generation", "Jobs", "Waveform & UVM", "API Config"].map((item) => (
-          <View key={item}>
-            {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
-              setTab(item);
-              setOutput("");
-            })}
-          </View>
-        ))}
+        {["Projects", "Scripts", "Generation", "Jobs", "Waveform & UVM", "API Config"].map(
+          (item) => (
+            <View key={item}>
+              {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
+                setTab(item);
+                setOutput("");
+              })}
+            </View>
+          ),
+        )}
       </View>
       {error || projectsQuery.error || jobsQuery.error
         ? ui.text(error || String(projectsQuery.error ?? jobsQuery.error))
@@ -1187,7 +1331,12 @@ export function Toolbox({
               {button("Save configuration", save)}
               {button("Copy project JSON", () => copyText(JSON.stringify(project, null, 2)))}
             </View>
-            {ui.field("Import DSH Project JSON into current workspace", importText, setImport, true)}
+            {ui.field(
+              "Import DSH Project JSON into current workspace",
+              importText,
+              setImport,
+              true,
+            )}
             {button("Import project", async () => {
               await projects({
                 workspaceId,
@@ -1288,129 +1437,40 @@ export function Toolbox({
             );
           })}
           {selectedJob ? (
-            <>
-              {ui.heading(`Job ${selectedJob}`)}
-
-              {/* 7-stage real-time DFT flow progress */}
-              {activeProgress ? (
-                <View
-                  style={{
-                    borderWidth: 1,
-                    borderColor: theme.colors.foregroundMuted,
-                    padding: 10,
-                    gap: 6,
-                  }}
-                >
-                  {ui.text(
-                    `DFT Flow Progress: ${activeProgress.percent}% (${activeProgress.currentStage ?? "initializing"})`,
-                  )}
-                  <View style={row}>
-                    {(activeProgress.stages ?? []).map((stage) => {
-                      const icon = stageIcon(stage.status);
-                      return (
-                        <View
-                          key={stage.id}
-                          style={{
-                            padding: 6,
-                            borderWidth: 1,
-                            borderColor: theme.colors.foregroundMuted,
-                          }}
-                        >
-                          {ui.text(`${icon} ${stage.label}`)}
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
-              {/* Automatic EDA Report Analysis + Click-to-IDE Deep Linking */}
-              {activeAnalysis ? (
-                <View
-                  style={{
-                    borderWidth: 1,
-                    borderColor: theme.colors.foregroundMuted,
-                    padding: 10,
-                    gap: 8,
-                  }}
-                >
-                  {ui.heading(
-                    `Automatic Report Analysis · ${activeAnalysis.verdict} (Score ${activeAnalysis.score}/100)`,
-                  )}
-                  {ui.text(
-                    [
-                      `DRC Violations: ${activeAnalysis.metrics?.drc?.violations ?? 0}`,
-                      `Scan Chains: ${activeAnalysis.metrics?.scan?.chainCount ?? 0} (${activeAnalysis.metrics?.scan?.totalScanCells ?? 0} cells)`,
-                      `Timing WNS/TNS: ${activeAnalysis.metrics?.timing?.wns ?? "N/A"} / ${activeAnalysis.metrics?.timing?.tns ?? "N/A"}`,
-                      `Area: ${activeAnalysis.metrics?.area?.totalCellArea ?? activeAnalysis.metrics?.area?.totalArea ?? "N/A"}`,
-                      `SAF Test/Fault Cov: ${activeAnalysis.metrics?.atpg?.stuckAt?.testCoverage ?? "N/A"}% / ${activeAnalysis.metrics?.atpg?.stuckAt?.faultCoverage ?? "N/A"}%`,
-                      `TDF Test/Fault Cov: ${activeAnalysis.metrics?.atpg?.transition?.testCoverage ?? "N/A"}% / ${activeAnalysis.metrics?.atpg?.transition?.faultCoverage ?? "N/A"}%`,
-                    ].join(" | "),
-                  )}
-                  {(activeAnalysis.recommendations ?? []).map((rec) => (
-                    <View key={rec}>{ui.text(`• ${rec}`)}</View>
-                  ))}
-                  {(activeAnalysis.findings ?? []).length > 0 ? (
-                    <View style={{ gap: 6 }}>
-                      {ui.text("Findings (click any finding to jump to exact line in Monaco IDE):")}
-                      {(activeAnalysis.findings ?? []).map((finding) => (
-                        <View key={finding.id}>
-                          {ui.button(
-                            `[${finding.severity.toUpperCase()}] ${finding.title} — ${finding.file}:${finding.lineNumber}`,
-                            () =>
-                              openInStudioIde(
-                                `${jobRelativePrefix}${finding.file}`,
-                                finding.lineNumber,
-                              ),
-                          )}
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                  {(activeAnalysis.reportsScanned ?? []).length > 0 ? (
-                    <View style={row}>
-                      {(activeAnalysis.reportsScanned ?? []).map((rpt) => (
-                        <View key={rpt}>
-                          {ui.button(`Open ${rpt} in IDE`, () =>
-                            openInStudioIde(`${jobRelativePrefix}${rpt}`, 1),
-                          )}
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {ui.field("Job-relative file", logFile, (value) => {
+            <JobDetailsPanel
+              theme={theme}
+              ui={ui}
+              button={button}
+              selectedJob={selectedJob}
+              progress={activeProgress}
+              analysis={activeAnalysis}
+              relativePrefix={jobRelativePrefix}
+              logFile={logFile}
+              log={log}
+              onLogFileChange={(value) => {
                 setLogFile(value);
                 setLog("");
                 setOffset(0);
-              })}
-              <View style={row}>
-                {button("Read log page", async () => {
-                  const page = await read({
-                    jobId: selectedJob,
-                    file: logFile,
-                    offset,
-                    limit: 16384,
-                  });
-                  setLog(page.text);
-                  setOffset(page.nextOffset);
-                })}
-                {ui.button("Open file in Monaco IDE", () =>
-                  openInStudioIde(`${jobRelativePrefix}${logFile}`, 1),
-                )}
-                {button("Re-run Report Analysis", async () => {
-                  const res = await analyzeReport({ jobId: selectedJob });
-                  setManualAnalysis(res as unknown as ReportAnalysis);
-                })}
-                {button("Cancel job", async () => {
-                  await cancel({ jobId: selectedJob });
-                  await jobsQuery.refetch();
-                })}
-              </View>
-              {log ? ui.text(log) : null}
-            </>
+              }}
+              onRead={async () => {
+                const page = await read({
+                  jobId: selectedJob,
+                  file: logFile,
+                  offset,
+                  limit: 16384,
+                });
+                setLog(page.text);
+                setOffset(page.nextOffset);
+              }}
+              onAnalyze={async () => {
+                const res = await analyzeReport({ jobId: selectedJob });
+                setManualAnalysis(res as unknown as ReportAnalysis);
+              }}
+              onCancel={async () => {
+                await cancel({ jobId: selectedJob });
+                await jobsQuery.refetch();
+              }}
+            />
           ) : null}
         </>
       ) : null}

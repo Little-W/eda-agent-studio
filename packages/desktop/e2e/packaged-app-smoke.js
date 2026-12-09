@@ -9,7 +9,14 @@ const { extractFile } = require("@electron/asar");
 const { WebSocket } = require("ws");
 const assert = require("node:assert/strict");
 
-const EXECUTABLE_NAME = "Paseo";
+function getExecutableName() {
+  return process.env.PASEO_DESKTOP_EXECUTABLE_NAME || "EDA-Agent-Studio";
+}
+
+function getAppBundleName() {
+  return process.env.PASEO_DESKTOP_APP_BUNDLE_NAME || "EDA Agent Studio";
+}
+
 const SMOKE_TIMEOUT_MS = 60_000;
 const DAEMON_STATUS_CALL_TIMEOUT_MS = 10_000;
 const ARTIFACT_PAGE_TIMEOUT_MS = 5_000;
@@ -68,15 +75,16 @@ function assertExecutable(filePath, label) {
 }
 
 function getExecutablePath(appPath) {
+  const executableName = getExecutableName();
   if (process.platform === "darwin") {
-    return path.join(appPath, "Contents", "MacOS", EXECUTABLE_NAME);
+    return path.join(appPath, "Contents", "MacOS", executableName);
   }
 
   if (process.platform === "win32") {
-    return path.join(appPath, `${EXECUTABLE_NAME}.exe`);
+    return path.join(appPath, `${executableName}.exe`);
   }
 
-  return path.join(appPath, EXECUTABLE_NAME);
+  return path.join(appPath, executableName);
 }
 
 function getCliShimPath(appPath) {
@@ -92,11 +100,11 @@ function getCliShimPath(appPath) {
 }
 
 function getMacMainExecutablePath(appPath) {
-  return path.join(appPath, "Contents", "MacOS", EXECUTABLE_NAME);
+  return path.join(appPath, "Contents", "MacOS", getExecutableName());
 }
 
 function getMacHelperBundlePath(appPath, suffix = "") {
-  return path.join(appPath, "Contents", "Frameworks", `${EXECUTABLE_NAME} Helper${suffix}.app`);
+  return path.join(appPath, "Contents", "Frameworks", `${getAppBundleName()} Helper${suffix}.app`);
 }
 
 function getMacHelperExecutablePath(appPath, suffix = "") {
@@ -104,7 +112,7 @@ function getMacHelperExecutablePath(appPath, suffix = "") {
     getMacHelperBundlePath(appPath, suffix),
     "Contents",
     "MacOS",
-    `${EXECUTABLE_NAME} Helper${suffix}`,
+    `${getAppBundleName()} Helper${suffix}`,
   );
 }
 
@@ -382,27 +390,27 @@ function readDarwinSipStatus(runSync) {
 function assertDarwinBundleEntitlements(appPath, { runSync, log }) {
   const expectedBundles = [
     {
-      label: `${EXECUTABLE_NAME}.app`,
+      label: `${getAppBundleName()}.app`,
       bundlePath: appPath,
       expectedKeys: ["com.apple.security.cs.allow-jit", "com.apple.security.device.audio-input"],
     },
     {
-      label: `${EXECUTABLE_NAME} Helper.app`,
+      label: `${getAppBundleName()} Helper.app`,
       bundlePath: getMacHelperBundlePath(appPath, ""),
       expectedKeys: ["com.apple.security.cs.allow-jit"],
     },
     {
-      label: `${EXECUTABLE_NAME} Helper (GPU).app`,
+      label: `${getAppBundleName()} Helper (GPU).app`,
       bundlePath: getMacHelperBundlePath(appPath, " (GPU)"),
       expectedKeys: ["com.apple.security.cs.allow-jit"],
     },
     {
-      label: `${EXECUTABLE_NAME} Helper (Renderer).app`,
+      label: `${getAppBundleName()} Helper (Renderer).app`,
       bundlePath: getMacHelperBundlePath(appPath, " (Renderer)"),
       expectedKeys: ["com.apple.security.cs.allow-jit"],
     },
     {
-      label: `${EXECUTABLE_NAME} Helper (Plugin).app`,
+      label: `${getAppBundleName()} Helper (Plugin).app`,
       bundlePath: getMacHelperBundlePath(appPath, " (Plugin)"),
       expectedKeys: [
         "com.apple.security.cs.allow-jit",
@@ -421,7 +429,7 @@ function assertDarwinBundleEntitlements(appPath, { runSync, log }) {
       expectedKeys,
       `Unexpected macOS entitlements on ${label} (${bundlePath})`,
     );
-    if (label === `${EXECUTABLE_NAME} Helper (Plugin).app`) {
+    if (label === `${getAppBundleName()} Helper (Plugin).app`) {
       const forbiddenTccKey = actualKeys.find((key) => DARWIN_TCC_ENTITLEMENT_PATTERN.test(key));
       if (forbiddenTccKey) {
         throw new Error(`${label} must not carry macOS TCC entitlement ${forbiddenTccKey}`);
@@ -617,7 +625,7 @@ function extractPaseoElectronPids(processList) {
 
   const pids = [];
   for (const line of processList.split(/\r?\n/).slice(1)) {
-    if (!line.includes("Paseo.app/Contents/")) {
+    if (!line.includes(`${getAppBundleName()}.app/Contents/`)) {
       continue;
     }
     const match = line.trim().match(/^(\d+)\s+/);
@@ -1312,9 +1320,9 @@ function assertLinuxDesktopIdentity(appPath) {
     const metadata = JSON.parse(
       extractFile(path.join(appPath, "resources", "app.asar"), "package.json").toString(),
     );
-    if (metadata.desktopName !== `${EXECUTABLE_NAME}.desktop`) {
+    if (metadata.desktopName !== `${getExecutableName()}.desktop`) {
       throw new Error(
-        `Packaged Linux desktop identity ${JSON.stringify(metadata.desktopName)} does not match ${EXECUTABLE_NAME}.desktop`,
+        `Packaged Linux desktop identity ${JSON.stringify(metadata.desktopName)} does not match ${getExecutableName()}.desktop`,
       );
     }
   }
@@ -1451,7 +1459,9 @@ if (require.main === module) {
   const appIndex = process.argv.indexOf("--app");
   const appPath = appIndex >= 0 ? process.argv[appIndex + 1] : null;
   if (!appPath) {
-    process.stderr.write("Usage: node smoke-packaged-desktop-app.js --app <Paseo.app>\n");
+    process.stderr.write(
+      "Usage: node smoke-packaged-desktop-app.js --app <EDA Agent Studio.app>\n",
+    );
     process.exit(2);
   }
 

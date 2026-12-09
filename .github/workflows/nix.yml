@@ -139,8 +139,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          app="result-desktop/Applications/Paseo.app"
-          test -x "$app/Contents/MacOS/Paseo"
+          app="$(find result-desktop/Applications -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          test -x "$app/Contents/MacOS/$executable"
           test -L result-desktop/bin/paseo-desktop
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = "sh.paseo.desktop"
+          test -x result-desktop/bin/paseo-desktop
+          expected_bundle_id="$(sed -n 's/^appId:[[:space:]]*//p' packages/desktop/electron-builder.yml | head -n 1 | tr -d '\"')"
+          actual_bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
+          test "$actual_bundle_id" = "$expected_bundle_id"
           find "$app" -name Info.plist -print0 | xargs -0 -n 1 plutil -lint

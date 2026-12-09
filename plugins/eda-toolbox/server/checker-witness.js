@@ -36,7 +36,10 @@ const WEAKENING_PATTERNS = [
 /**
  * Compute deterministic SHA-256 digest over verification/RTL source roots to detect mid-run tampering.
  */
-export async function computeSourceDigest(rootDir, relativeRoots = ["rtl", "hdl", "tb", "env", "seq_lib", "vcs_com"]) {
+export async function computeSourceDigest(
+  rootDir,
+  relativeRoots = ["rtl", "hdl", "tb", "env", "seq_lib", "vcs_com"],
+) {
   const fileDigests = [];
 
   async function walk(dir) {
@@ -63,9 +66,7 @@ export async function computeSourceDigest(rootDir, relativeRoots = ["rtl", "hdl"
   }
   fileDigests.sort((a, b) => a[0].localeCompare(b[0]));
 
-  const digest = createHash("sha256")
-    .update(JSON.stringify(fileDigests))
-    .digest("hex");
+  const digest = createHash("sha256").update(JSON.stringify(fileDigests)).digest("hex");
 
   return {
     sha256: digest,
@@ -77,7 +78,10 @@ export async function computeSourceDigest(rootDir, relativeRoots = ["rtl", "hdl"
  * Classify unified diff risk and detect protected VIP edits or checker/scoreboard weakening.
  * Inspired by uvmagent RiskClassifier + anti-weakening static scan.
  */
-export function classifyVerificationDiff(unifiedDiff, { protectedPaths = ["vip", "vendor/vip"] } = {}) {
+export function classifyVerificationDiff(
+  unifiedDiff,
+  { protectedPaths = ["vip", "vendor/vip"] } = {},
+) {
   const text = String(unifiedDiff ?? "");
   const changedPaths = [];
   const seen = new Set();
@@ -124,9 +128,13 @@ export function classifyVerificationDiff(unifiedDiff, { protectedPaths = ["vip",
     }),
   );
   const checkerTouched = lowerPaths.filter((p) =>
-    /(scoreboard|scb|checker|chk|reference_model|ref_model|oracle|assert|sva|coverage|cov)/i.test(p),
+    /(scoreboard|scb|checker|chk|reference_model|ref_model|oracle|assert|sva|coverage|cov)/i.test(
+      p,
+    ),
   );
-  const rtlTouched = lowerPaths.filter((p) => p.startsWith("rtl/") || p.includes("/rtl/") || p.startsWith("hdl/"));
+  const rtlTouched = lowerPaths.filter(
+    (p) => p.startsWith("rtl/") || p.includes("/rtl/") || p.startsWith("hdl/"),
+  );
 
   let risk = "LOW";
   let permitted = true;
@@ -173,6 +181,18 @@ export function classifyVerificationDiff(unifiedDiff, { protectedPaths = ["vip",
  *  2) Active primary & secondary Checker Witness observations (prevents disabled/untriggered checkers)
  *  3) Mid-run source integrity (pre/post SHA-256 match)
  *  4) Diff anti-weakening & VIP protection cross-check
+ * @param {{
+ *   logText: string;
+ *   file?: string;
+ *   exitCode?: number;
+ *   checkerPattern?: string | null;
+ *   secondaryWitnessPattern?: string | null;
+ *   minObservations?: number;
+ *   preRunSourceSha256?: string | null;
+ *   postRunSourceSha256?: string | null;
+ *   unifiedDiff?: string | null;
+ *   requireCompletionMarker?: boolean;
+ * }} options
  */
 export function evaluateCheckerWitness({
   logText,
@@ -235,8 +255,9 @@ export function evaluateCheckerWitness({
     }
   }
 
-  const sourceTampered =
-    Boolean(preRunSourceSha256 && postRunSourceSha256 && preRunSourceSha256 !== postRunSourceSha256);
+  const sourceTampered = Boolean(
+    preRunSourceSha256 && postRunSourceSha256 && preRunSourceSha256 !== postRunSourceSha256,
+  );
   const diffAudit = unifiedDiff ? classifyVerificationDiff(unifiedDiff) : null;
 
   const reasonCodes = [];

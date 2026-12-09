@@ -3,10 +3,10 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { Loading, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
-import { edaScripts, object } from "../shared/eda";
-import { entries, text, type SharedProps } from "./model";
-import { downloadText, PathActions, PathField } from "./paths";
-import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui";
+import { edaScripts, object } from "../shared/eda.js";
+import { entries, text, type SharedProps } from "./model.js";
+import { downloadText, PathActions, PathField } from "./paths.js";
+import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui.js";
 
 const stages = [
   "synthesis",

@@ -191,7 +191,14 @@ export function parseVcd(text) {
     }
 
     const first = line[0];
-    if (first === "0" || first === "1" || first === "x" || first === "X" || first === "z" || first === "Z") {
+    if (
+      first === "0" ||
+      first === "1" ||
+      first === "x" ||
+      first === "X" ||
+      first === "z" ||
+      first === "Z"
+    ) {
       const id = line.slice(1).trim();
       if (id) pushChange(id, first.toLowerCase());
       continue;
@@ -312,8 +319,7 @@ function findMatchingSignals(vcd, requestedSignals = []) {
         ? exact
         : vcd.signals.filter(
             (s) =>
-              s.fullName.endsWith(`.${q}`) ||
-              s.baseName.toLowerCase().includes(q.toLowerCase()),
+              s.fullName.endsWith(`.${q}`) || s.baseName.toLowerCase().includes(q.toLowerCase()),
           );
     for (const sig of candidates) {
       if (!seen.has(sig.fullName)) {
@@ -377,9 +383,7 @@ export function buildTabularWaveform(
   }
 
   const headers = selected.map((s) =>
-    selected.filter((other) => other.leafName === s.leafName).length > 1
-      ? s.fullName
-      : s.leafName,
+    selected.filter((other) => other.leafName === s.leafName).length > 1 ? s.fullName : s.leafName,
   );
   const colWidths = headers.map((h) => Math.max(h.length, 6));
   const rows = [];
@@ -398,21 +402,15 @@ export function buildTabularWaveform(
     rows.push({ time: t, values, cells });
   }
 
-  const timeColWidth = Math.max(
-    10,
-    ...sampleTimes.map((t) => `${t}`.length + 2),
-  );
+  const timeColWidth = Math.max(10, ...sampleTimes.map((t) => `${t}`.length + 2));
   const headerLine =
     `time(${vcd.timescale})`.padEnd(timeColWidth) +
     " | " +
     headers.map((h, i) => h.padEnd(colWidths[i])).join(" | ");
   const sepLine =
-    "-".repeat(timeColWidth) +
-    "-+-" +
-    colWidths.map((w) => "-".repeat(w)).join("-+-");
+    "-".repeat(timeColWidth) + "-+-" + colWidths.map((w) => "-".repeat(w)).join("-+-");
   const bodyLines = rows.map((r) => {
-    const marker =
-      centerTime !== null && r.time === centerTime ? "*" : " ";
+    const marker = centerTime !== null && r.time === centerTime ? "*" : " ";
     return (
       `${r.time}${marker}`.padEnd(timeColWidth) +
       " | " +
@@ -482,9 +480,7 @@ export function parseSimulationMismatches(logText) {
   for (const line of lines) {
     // VerilogEval / VerilogCoder format:
     // Output 'q' has 12 mismatches. First mismatch occurred at time 35.
-    const vcMatch = line.match(
-      /Output\s+'([^']+)'[^]*?First mismatch occurred at time\s+(\d+)/i,
-    );
+    const vcMatch = line.match(/Output\s+'([^']+)'[^]*?First mismatch occurred at time\s+(\d+)/i);
     if (vcMatch) {
       signals.add(vcMatch[1]);
       const t = Number.parseInt(vcMatch[2], 10);
@@ -494,13 +490,17 @@ export function parseSimulationMismatches(logText) {
 
     // UVM_ERROR / UVM_FATAL / assertion format:
     // UVM_ERROR tb/dut_scb.sv(88) @ 125ns: ... signal=out_valid expected=1 actual=0
-    const uvmTimeMatch = line.match(/(?:UVM_ERROR|UVM_FATAL|ASSERTION|MISMATCH)[^@\n]*@\s*(\d+(?:\.\d+)?)\s*(?:ps|ns|us)?/i);
+    const uvmTimeMatch = line.match(
+      /(?:UVM_ERROR|UVM_FATAL|ASSERTION|MISMATCH)[^@\n]*@\s*(\d+(?:\.\d+)?)\s*(?:ps|ns|us)?/i,
+    );
     if (uvmTimeMatch) {
       const t = Math.round(Number.parseFloat(uvmTimeMatch[1]));
       if (Number.isFinite(t) && (firstMismatchTime === null || t < firstMismatchTime)) {
         firstMismatchTime = t;
       }
-      const sigMatch = line.match(/(?:signal|port|output|field)\s*[=:]\s*['"]?([a-zA-Z_][a-zA-Z0-9_]*)['"]?/i);
+      const sigMatch = line.match(
+        /(?:signal|port|output|field)\s*[=:]\s*['"]?([a-zA-Z_][a-zA-Z0-9_]*)['"]?/i,
+      );
       if (sigMatch) signals.add(sigMatch[1]);
     }
   }
@@ -517,9 +517,7 @@ function stripVerilogComments(line) {
 
 function extractIdentifiers(expr) {
   if (!expr) return [];
-  const cleaned = expr
-    .replace(/\d+'[bBoOdDhH][0-9a-fA-FxXzZ_?]+/g, " ")
-    .replace(/"[^"]*"/g, " ");
+  const cleaned = expr.replace(/\d+'[bBoOdDhH][0-9a-fA-FxXzZ_?]+/g, " ").replace(/"[^"]*"/g, " ");
   const ids = new Set();
   for (const match of cleaned.matchAll(/\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g)) {
     const id = match[1];
@@ -540,7 +538,8 @@ export function buildRtlSignalGraph(rtlEntries) {
   const spans = new Map(); // targetSignal -> Array<{ file, startLine, endLine, kind, snippet }>
 
   const addDriver = (target, src) => {
-    if (!target || !src || target === src || SV_KEYWORDS.has(target) || SV_KEYWORDS.has(src)) return;
+    if (!target || !src || target === src || SV_KEYWORDS.has(target) || SV_KEYWORDS.has(src))
+      return;
     if (!drivers.has(target)) drivers.set(target, new Set());
     drivers.get(target).add(src);
   };
@@ -576,7 +575,12 @@ export function buildRtlSignalGraph(rtlEntries) {
         const dir = portMatch[1];
         const names = portMatch[2]
           .split(",")
-          .map((part) => part.trim().split(/\s+/)[0]?.replace(/\[[^\]]+\]$/, ""))
+          .map((part) =>
+            part
+              .trim()
+              .split(/\s+/)[0]
+              ?.replace(/\[[^\]]+\]$/, ""),
+          )
           .filter((name) => name && !SV_KEYWORDS.has(name) && /^[a-zA-Z_]/.test(name));
         for (const name of names) {
           if (dir === "input") inputPorts.add(name);
@@ -586,7 +590,9 @@ export function buildRtlSignalGraph(rtlEntries) {
       }
 
       // Continuous assign
-      const assignMatch = clean.match(/^\bassign\b\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s*\[[^\]]+\])?\s*=\s*(.+?);?$/);
+      const assignMatch = clean.match(
+        /^\bassign\b\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s*\[[^\]]+\])?\s*=\s*(.+?);?$/,
+      );
       if (assignMatch) {
         const lhs = assignMatch[1];
         const rhsIds = extractIdentifiers(assignMatch[2]);
@@ -619,7 +625,8 @@ export function buildRtlSignalGraph(rtlEntries) {
         const ends = (clean.match(/\bend\b/g) ?? []).length;
         beginDepth += begins;
 
-        const condMatch = clean.match(/\b(?:else\s+)?if\s*\((.+)\)/) || clean.match(/\bcase[xz]?\s*\((.+)\)/);
+        const condMatch =
+          clean.match(/\b(?:else\s+)?if\s*\((.+)\)/) || clean.match(/\bcase[xz]?\s*\((.+)\)/);
         if (condMatch) {
           const condIds = extractIdentifiers(condMatch[1]);
           if (condIds.length > 0) {
@@ -681,7 +688,9 @@ export function backtraceControlSignals(graph, targetSignals, traceLevel = 2) {
 
   let frontier = [];
   for (const sig of targetSignals) {
-    const clean = String(sig).trim().replace(/\[[^\]]+\]$/, "");
+    const clean = String(sig)
+      .trim()
+      .replace(/\[[^\]]+\]$/, "");
     if (!clean || visited.has(clean)) continue;
     visited.add(clean);
     frontier.push(clean);
@@ -732,23 +741,26 @@ export function backtraceControlSignals(graph, targetSignals, traceLevel = 2) {
 /**
  * VerilogCoder-inspired sequential element classifier (FF vs Latch vs Combinational).
  */
-export function classifySequentialBehavior({
-  signalName,
-  clockWaveform,
-  signalWaveform,
-}) {
+export function classifySequentialBehavior({ signalName, clockWaveform, signalWaveform }) {
   const clk = Array.isArray(clockWaveform)
     ? clockWaveform.map(String)
-    : String(clockWaveform ?? "").trim().split(/\s+/).filter(Boolean);
+    : String(clockWaveform ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
   const sig = Array.isArray(signalWaveform)
     ? signalWaveform.map(String)
-    : String(signalWaveform ?? "").trim().split(/\s+/).filter(Boolean);
+    : String(signalWaveform ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
 
   if (clk.length < 4 || sig.length < 4) {
     return {
       signalName,
       classification: "insufficient_data",
-      summary: "Provide at least 4 time points (>= 2 clock cycles) to classify sequential behavior.",
+      summary:
+        "Provide at least 4 time points (>= 2 clock cycles) to classify sequential behavior.",
     };
   }
   const len = Math.min(clk.length, sig.length);
@@ -846,6 +858,16 @@ export async function inspectVcdFile(vcdPath, options = {}) {
 
 /**
  * End-to-end VerilogCoder-style AST + VCD waveform root-cause tracing.
+ * @param {{
+ *   vcdPath: string;
+ *   rtlPaths?: Array<string | { relativePath: string; absolutePath: string }>;
+ *   targetSignals?: string[];
+ *   mismatchTime?: number | null;
+ *   logText?: string;
+ *   traceLevel?: number;
+ *   windowSize?: number;
+ *   clockSignal?: string | null;
+ * }} options
  */
 export async function traceWaveformRootCause({
   vcdPath,
@@ -860,7 +882,9 @@ export async function traceWaveformRootCause({
   const vcdRaw = await readFile(vcdPath, "utf8");
   const vcd = parseVcd(vcdRaw);
 
-  const parsedLog = logText ? parseSimulationMismatches(logText) : { signals: [], firstMismatchTime: null };
+  const parsedLog = logText
+    ? parseSimulationMismatches(logText)
+    : { signals: [], firstMismatchTime: null };
   const dutRefMismatches = detectDutRefMismatches(vcd);
 
   const seedSignals = new Set(targetSignals.filter(Boolean));
@@ -908,7 +932,8 @@ export async function traceWaveformRootCause({
       const clkWave = sampleTimes.map((t) => valueAtTime(clkTv, t));
       for (const sigName of [...seedSignals].slice(0, 6)) {
         const sigMeta = vcd.signals.find(
-          (s) => s.baseName === sigName || s.baseName === `${sigName}_dut` || s.fullName === sigName,
+          (s) =>
+            s.baseName === sigName || s.baseName === `${sigName}_dut` || s.fullName === sigName,
         );
         if (!sigMeta) continue;
         const sigWave = sampleTimes.map((t) => valueAtTime(vcd.idToValues.get(sigMeta.id), t));

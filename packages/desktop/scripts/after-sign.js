@@ -2,8 +2,6 @@ const path = require("node:path");
 
 const { smokePackagedDesktopApp } = require("../e2e/packaged-app-smoke.js");
 
-const EXECUTABLE_NAME = "Paseo";
-
 exports.default = async function afterSign(context) {
   if (process.env.PASEO_DESKTOP_SMOKE !== "1") {
     return;
@@ -13,7 +11,12 @@ exports.default = async function afterSign(context) {
     return;
   }
 
+  const executableName = context.packager.executableName || context.packager.config.executableName;
+  const appBundleName = context.packager.appInfo.productFilename;
+  process.env.PASEO_DESKTOP_EXECUTABLE_NAME = executableName;
+  process.env.PASEO_DESKTOP_APP_BUNDLE_NAME = appBundleName;
+
   await smokePackagedDesktopApp({
-    appPath: path.join(context.appOutDir, `${EXECUTABLE_NAME}.app`),
+    appPath: path.join(context.appOutDir, `${appBundleName}.app`),
   });
 };

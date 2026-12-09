@@ -69,6 +69,25 @@ export async function loadSiteToolEnvironment(setupScript = null) {
 /**
  * Run a Linux VCS simulation with FSDB dump, coverage collection, pre/post SHA-256 tamper detection,
  * and cross-verified Checker Witness gate.
+ * @param {{
+ *   workspaceDir: string;
+ *   caseName: string;
+ *   verificationMode?: "directed" | "constrained_random" | "cdv";
+ *   seed?: number;
+ *   rtlFilelist?: string;
+ *   verifFilelist?: string;
+ *   uvmTestname?: string | null;
+ *   enableFsdb?: boolean;
+ *   enableCoverage?: boolean;
+ *   setupScript?: string | null;
+ *   checkerPattern?: string | null;
+ *   secondaryWitnessPattern?: string | null;
+ *   minObservations?: number;
+ *   coverageTargets?: Record<string, number>;
+ *   timeoutSeconds?: number;
+ *   extraVcsArgs?: string[];
+ *   extraSimArgs?: string[];
+ * }} options
  */
 export async function runVcsCase({
   workspaceDir,
@@ -162,11 +181,7 @@ export async function runVcsCase({
   }
 
   if (compileExit === 0) {
-    const simArgs = [
-      `+ntb_random_seed=${seed}`,
-      "-l",
-      simLogPath,
-    ];
+    const simArgs = [`+ntb_random_seed=${seed}`, "-l", simLogPath];
     if (uvmTestname) simArgs.push(`+UVM_TESTNAME=${uvmTestname}`);
     if (enableFsdb) simArgs.push(`+fsdbfile+${fsdbPath}`);
     if (enableCoverage) simArgs.push("-cm", "line+cond+fsm+tgl+branch+assert", "-cm_dir", vdbPath);
@@ -209,7 +224,9 @@ export async function runVcsCase({
 
   const witness = evaluateCheckerWitness({
     logText: simLogText,
-    file: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath).split(sep).join("/"),
+    file: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath)
+      .split(sep)
+      .join("/"),
     exitCode: compileExit !== 0 ? compileExit : simExit,
     checkerPattern,
     secondaryWitnessPattern,
@@ -248,8 +265,12 @@ export async function runVcsCase({
     postRunSourceSha256: postDigest.sha256,
     sourceChangedDuringRun: witness.sourceTampered,
     fsdbPath: fsdbFile ? relative(workspaceDir, join(runDir, fsdbFile)).split(sep).join("/") : null,
-    dbDir: daidirExists ? relative(workspaceDir, join(runDir, "simv.daidir")).split(sep).join("/") : null,
-    simLog: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath).split(sep).join("/"),
+    dbDir: daidirExists
+      ? relative(workspaceDir, join(runDir, "simv.daidir")).split(sep).join("/")
+      : null,
+    simLog: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath)
+      .split(sep)
+      .join("/"),
     urgReport: urgReportPath ? relative(workspaceDir, urgReportPath).split(sep).join("/") : null,
     tools,
     witness,
@@ -283,6 +304,12 @@ export async function listVcsRuns(workspaceDir, limit = 30) {
 
 /**
  * One-click Verdi launcher on Linux for an FSDB waveform + optional simv.daidir.
+ * @param {{
+ *   fsdbAbsolutePath: string;
+ *   dbDirAbsolutePath?: string | null;
+ *   setupScript?: string | null;
+ *   dryRun?: boolean;
+ * }} options
  */
 export async function launchVerdi({
   fsdbAbsolutePath,
@@ -326,7 +353,9 @@ export async function launchVerdi({
 
   const { env, tools } = await loadSiteToolEnvironment(setupScript);
   if (!env.DISPLAY) {
-    throw new Error("DISPLAY environment variable is not set; Verdi requires an active X11 graphical session.");
+    throw new Error(
+      "DISPLAY environment variable is not set; Verdi requires an active X11 graphical session.",
+    );
   }
   if (!tools.verdi) {
     throw new Error("verdi executable not found in PATH or setupScript environment.");

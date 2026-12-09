@@ -11,11 +11,11 @@ import {
 } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { config, tools } from "../shared/eda";
-import { useLabels } from "./labels";
-import { toolLabels } from "./model";
-import { PathActions, PathProvider } from "./paths";
-import { Button, Notice, width } from "./ui";
+import { config, tools } from "../shared/eda.js";
+import { useLabels } from "./labels.js";
+import { toolLabels } from "./model.js";
+import { PathActions, PathProvider } from "./paths.js";
+import { Button, Notice, width } from "./ui.js";
 
 const settingsBody = {
   ...width,

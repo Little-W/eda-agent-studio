@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import { object, tools } from "../shared/eda";
-import type { useLabels } from "./labels";
-import type { Colors } from "./ui";
+import { object, tools } from "../shared/eda.js";
+import type { useLabels } from "./labels.js";
+import type { Colors } from "./ui.js";
 
 export type RecordValue = z.output<typeof object>;
 export type Tool = (typeof tools)[number];

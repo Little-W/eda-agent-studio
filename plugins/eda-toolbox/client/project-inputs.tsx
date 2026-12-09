@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
-import { object } from "../shared/eda";
-import { entries, text, type RecordValue, type SharedProps } from "./model";
-import { PathField } from "./paths";
-import { Button, Copy, rail } from "./ui";
+import { object } from "../shared/eda.js";
+import { entries, text, type RecordValue, type SharedProps } from "./model.js";
+import { PathField } from "./paths.js";
+import { Button, Copy, rail } from "./ui.js";
 
 interface KeyPath {
   key: readonly (string | number)[];

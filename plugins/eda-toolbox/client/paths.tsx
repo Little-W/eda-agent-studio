@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { copyText, useToast } from "@getpaseo/plugin/client/ui";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { View } from "react-native";
-import { useLabels } from "./labels";
-import { Button, Field, rail, type Colors } from "./ui";
+import { useLabels } from "./labels.js";
+import { Button, Field, rail, type Colors } from "./ui.js";
 
 interface DesktopPaths {
   invoke(command: "desktop_daemon_status"): Promise<unknown>;

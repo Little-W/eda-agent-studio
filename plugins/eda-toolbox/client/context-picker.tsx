@@ -1,8 +1,8 @@
 import { Modal } from "@getpaseo/plugin/client/ui";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { useLabels } from "./labels";
-import { Button, Copy, Field, Item, rail, type Colors } from "./ui";
+import { useLabels } from "./labels.js";
+import { Button, Copy, Field, Item, rail, type Colors } from "./ui.js";
 
 export interface ContextChoice {
   value: string;

@@ -69,6 +69,17 @@ async function collectFiles(dir, rootDir, out = []) {
 /**
  * Instantiate the bundled UVM verification environment into destDir.
  * Uses bundled instantiate.py when python3 is available, with pure-JS fallback.
+ * @param {{
+ *   templateRoot: string;
+ *   destDir: string;
+ *   prefix: string;
+ *   dutTop: string;
+ *   tbTop?: string;
+ *   clock?: string;
+ *   reset?: string;
+ *   clockPeriodNs?: number;
+ *   rtlFiles?: string[];
+ * }} options
  */
 export async function generateUvmEnvironment({
   templateRoot,
@@ -242,8 +253,7 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
       const sourceLine = uvmMatch[3] ? Number.parseInt(uvmMatch[3], 10) : null;
       const rawTime = Number.parseFloat(uvmMatch[4]);
       const unit = (uvmMatch[5] || "ns").toLowerCase();
-      const timeNs =
-        unit === "ps" ? rawTime / 1000 : unit === "us" ? rawTime * 1000 : rawTime;
+      const timeNs = unit === "ps" ? rawTime / 1000 : unit === "us" ? rawTime * 1000 : rawTime;
       const component = uvmMatch[6].trim();
       const msgId = uvmMatch[7].trim();
       const detail = uvmMatch[8].trim();
@@ -255,7 +265,9 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
 
       if (level === "UVM_ERROR" || level === "UVM_FATAL" || level === "UVM_WARNING") {
         if (level !== "UVM_WARNING") recordFailureTime(timeNs);
-        const sigMatch = detail.match(/(?:signal|port|output|reg|wire)\s*[=:]\s*['"]?([a-zA-Z_][a-zA-Z0-9_]*)['"]?/i);
+        const sigMatch = detail.match(
+          /(?:signal|port|output|reg|wire)\s*[=:]\s*['"]?([a-zA-Z_][a-zA-Z0-9_]*)['"]?/i,
+        );
         if (sigMatch) suggestedSignals.add(sigMatch[1]);
         findingCounter += 1;
         findings.push({
@@ -351,7 +363,8 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
   score -= counts.fatal * 40;
   score -= counts.error * 15;
   score -= counts.assertionsFailed * 15;
-  score -= counts.mismatches > 0 ? Math.min(35, 15 + Math.ceil(Math.log2(counts.mismatches + 1)) * 5) : 0;
+  score -=
+    counts.mismatches > 0 ? Math.min(35, 15 + Math.ceil(Math.log2(counts.mismatches + 1)) * 5) : 0;
   score -= Math.min(15, counts.warning * 3);
   if (coverage.functional !== null && coverage.functional < 85) score -= 10;
   score = Math.max(0, Math.min(100, score));

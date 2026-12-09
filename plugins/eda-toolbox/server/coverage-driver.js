@@ -36,7 +36,10 @@ export function parseCoverageReport(text) {
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (/\bLINE\b.*\bTOGGLE\b.*\bBRANCH\b/i.test(line)) {
-      const cols = line.trim().split(/\s+/).map((c) => c.toUpperCase());
+      const cols = line
+        .trim()
+        .split(/\s+/)
+        .map((c) => c.toUpperCase());
       const next = (lines[i + 1] || "").trim().split(/\s+/);
       if (next.length >= cols.length) {
         const readCol = (name) => {
@@ -59,15 +62,17 @@ export function parseCoverageReport(text) {
     // Explicit URG / coverpoint uncovered bin lines:
     // bin <name> [0/1] (0.00%)  OR  UNCOVERED bin <cp>.<bin> hits=0
     const binMatch =
-      line.match(/\b(?:UNCOVERED\s+)?bin\s+([a-zA-Z0-9_.:/\[\]-]+)\s+(?:\[(\d+)\/(\d+)\]|hits\s*=\s*(\d+))/i) ||
-      line.match(/coverpoint\s+([a-zA-Z0-9_.:-]+)\s+.*?(?:0(?:\.0+)?%|hits\s*=\s*0)/i);
+      line.match(
+        /\b(?:UNCOVERED\s+)?bin\s+([a-zA-Z0-9_.:/\[\]-]+)\s+(?:\[(\d+)\/(\d+)\]|hits\s*=\s*(\d+))/i,
+      ) || line.match(/coverpoint\s+([a-zA-Z0-9_.:-]+)\s+.*?(?:0(?:\.0+)?%|hits\s*=\s*0)/i);
     if (binMatch) {
       const name = binMatch[1];
-      const hits = binMatch[2] !== undefined
-        ? Number.parseInt(binMatch[2], 10)
-        : binMatch[4] !== undefined
-          ? Number.parseInt(binMatch[4], 10)
-          : 0;
+      const hits =
+        binMatch[2] !== undefined
+          ? Number.parseInt(binMatch[2], 10)
+          : binMatch[4] !== undefined
+            ? Number.parseInt(binMatch[4], 10)
+            : 0;
       const goal = binMatch[3] !== undefined ? Number.parseInt(binMatch[3], 10) : 1;
       if (hits < goal) {
         uncoveredBins.push({
@@ -92,7 +97,9 @@ function classifyBinGap(binName) {
       action: `Add directed negative/error-injection UVM sequence targeting '${binName}'.`,
     };
   }
-  if (/(full|empty|max|min|zero|wrap|overflow|underflow|boundary|corner|back2back|b2b)/.test(lower)) {
+  if (
+    /(full|empty|max|min|zero|wrap|overflow|underflow|boundary|corner|back2back|b2b)/.test(lower)
+  ) {
     return {
       category: "corner_boundary",
       action: `Add boundary stress constraint weights (dist/solve-before) to hit '${binName}'.`,
@@ -205,6 +212,21 @@ function buildConstraintWeightHint(gap) {
   }
 }
 
+/**
+ * @param {{
+ *   coverageText?: string;
+ *   coverageReportPath?: string | null;
+ *   verificationMode?: "directed" | "constrained_random" | "cdv";
+ *   witnessResult?: { verdict?: string } | null;
+ *   targets?: Partial<Record<"functional" | "line" | "toggle" | "branch" | "assertion", number>>;
+ *   waivers?: Array<{ target: string; reason?: string; approved?: boolean }>;
+ *   unrExclusions?: Array<{ bin: string; proofTool?: string; reason?: string }>;
+ *   vplanItems?: Array<{ featureId: string; description?: string; coverpoints?: string[] }>;
+ *   seedRuns?: Array<{ testName: string; seed: number; hitBins?: string[]; runtimeSec?: number }>;
+ *   historyPath?: string | null;
+ *   runId?: string | null;
+ * }} options
+ */
 export async function evaluateCoverageDrivenGate({
   coverageText = "",
   coverageReportPath = null,
@@ -270,9 +292,7 @@ export async function evaluateCoverageDrivenGate({
   }
 
   const unrSet = new Set(
-    unrExclusions
-      .filter((u) => u && u.bin)
-      .map((u) => String(u.bin).toLowerCase()),
+    unrExclusions.filter((u) => u && u.bin).map((u) => String(u.bin).toLowerCase()),
   );
   const formalUnrExcludedBins = [];
   const riskWaivedBins = [];
@@ -310,7 +330,11 @@ export async function evaluateCoverageDrivenGate({
   } else if (metricEvaluations.some((m) => m.status === "GAP")) {
     status = "FAIL";
     reasonCodes.push("COVERAGE_BELOW_TARGET");
-  } else if (parsed.uncoveredBins.some((b) => !waivedSet.has(b.bin.toLowerCase()) && !unrSet.has(b.bin.toLowerCase()))) {
+  } else if (
+    parsed.uncoveredBins.some(
+      (b) => !waivedSet.has(b.bin.toLowerCase()) && !unrSet.has(b.bin.toLowerCase()),
+    )
+  ) {
     status = "WARN";
     reasonCodes.push("UNCOVERED_BINS_REMAIN");
   }

@@ -127,6 +127,8 @@ exports.default = async function afterPack(context) {
         `Skipping packaged-app smoke: build arch ${arch} differs from host ${process.arch}.`,
       );
     } else {
+      process.env.PASEO_DESKTOP_EXECUTABLE_NAME = executableName;
+      process.env.PASEO_DESKTOP_APP_BUNDLE_NAME = productFilename;
       await smokeUnpackedAppIfRequested(context.appOutDir);
     }
   }

@@ -227,14 +227,20 @@ buildNpmPackage {
     ''}
 
     ${lib.optionalString stdenv.hostPlatform.isDarwin ''
-      app="$(find packages/desktop/release -maxdepth 3 -type d -name 'DFT Agent Studio.app' -print -quit)"
+      app="$(find packages/desktop/release -maxdepth 3 -type d -name '*.app' -print -quit)"
       if [ -z "$app" ]; then
-        echo "electron-builder did not produce DFT Agent Studio.app" >&2
+        echo "electron-builder did not produce a macOS application bundle" >&2
+        exit 1
+      fi
+      app_name="$(basename "$app")"
+      executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+      if [ ! -x "$app/Contents/MacOS/$executable" ]; then
+        echo "macOS application executable is missing: $executable" >&2
         exit 1
       fi
       mkdir -p "$out/Applications"
-      cp -R "$app" "$out/Applications/DFT Agent Studio.app"
-      ln -s "../Applications/DFT Agent Studio.app/Contents/MacOS/DFT-Agent-Studio" "$out/bin/paseo-desktop"
+      cp -R "$app" "$out/Applications/$app_name"
+      ln -s "../Applications/$app_name/Contents/MacOS/$executable" "$out/bin/paseo-desktop"
     ''}
 
     runHook postInstall
