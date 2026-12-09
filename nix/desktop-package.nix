@@ -170,6 +170,10 @@ buildNpmPackage {
 
       while IFS= read -r path; do
         [ -z "$path" ] && continue
+        if [ -d "$path" ] && [ ! -L "$path" ]; then
+          mkdir -p "$out/share/paseo-desktop/$path"
+          continue
+        fi
         mkdir -p "$out/share/paseo-desktop/$(dirname "$path")"
         cp -a "$path" "$out/share/paseo-desktop/$path"
       done < desktop-files.txt
@@ -223,14 +227,14 @@ buildNpmPackage {
     ''}
 
     ${lib.optionalString stdenv.hostPlatform.isDarwin ''
-      app="$(find packages/desktop/release -maxdepth 3 -type d -name Paseo.app -print -quit)"
+      app="$(find packages/desktop/release -maxdepth 3 -type d -name 'DFT Agent Studio.app' -print -quit)"
       if [ -z "$app" ]; then
-        echo "electron-builder did not produce Paseo.app" >&2
+        echo "electron-builder did not produce DFT Agent Studio.app" >&2
         exit 1
       fi
       mkdir -p "$out/Applications"
-      cp -R "$app" "$out/Applications/Paseo.app"
-      ln -s ../Applications/Paseo.app/Contents/MacOS/Paseo "$out/bin/paseo-desktop"
+      cp -R "$app" "$out/Applications/DFT Agent Studio.app"
+      ln -s "../Applications/DFT Agent Studio.app/Contents/MacOS/DFT-Agent-Studio" "$out/bin/paseo-desktop"
     ''}
 
     runHook postInstall
