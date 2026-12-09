@@ -69,7 +69,7 @@ async function verifyWorkspaceCallerContext() {
       background: true,
     });
     // Creation without a prompt stays idle; this visibility test runs no provider turn.
-    const parent = await parentWorkspace.agents.create({ config: { provider: "claude/haiku" } });
+    const parent = await parentWorkspace.agents.create({ config: { provider: "codex" } });
     const cases = [
       { caller: parent.id, background: undefined, expected: true },
       { caller: parent.id, background: false, expected: false },

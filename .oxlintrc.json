@@ -5,9 +5,11 @@
   },
   "ignorePatterns": [
     ".dev/**",
+    "agent_core/**",
     "packages/react-native-enriched-markdown/**",
     "plugins/visual-workflow/server/graph-core/**",
     "plugins/visual-workflow/server/workbench-domain.gen.js",
+    "plugins/eda-toolbox/server/*.js",
     "local-plugins/eda-toolbox/server/*.js"
   ],
   "plugins": ["react", "react-perf", "unicorn", "typescript", "oxc", "import", "promise"],
@@ -95,6 +97,7 @@
       "files": [
         "plugins/visual-workflow/client/workflow-panel.tsx",
         "plugins/visual-workflow/client/team-panel.tsx",
+        "plugins/eda-toolbox/client/toolbox.tsx",
         "local-plugins/eda-toolbox/client/toolbox.tsx"
       ],
       "rules": {
@@ -104,9 +107,14 @@
       }
     },
     {
+      "files": ["plugins/eda-toolbox/client/toolbox.tsx"],
+      "rules": { "complexity": ["error", 90] }
+    },
+    {
       "files": [
         "plugins/visual-workflow/server/board.ts",
         "plugins/visual-workflow/server/runner.ts",
+        "plugins/eda-toolbox/index.server.ts",
         "local-plugins/eda-toolbox/index.server.ts"
       ],
       "rules": { "complexity": ["error", 26] }

@@ -1,6 +1,6 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { message } from "./client/labels";
-import { Toolbox, ToolboxSettings } from "./client/toolbox";
+import { message } from "./client/labels.js";
+import { Toolbox, ToolboxSettings } from "./client/toolbox.js";
 
 export default function contribute(client: PluginClientContext) {
   const removePanel = client.addWorkspacePanel({

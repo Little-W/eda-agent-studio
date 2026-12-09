@@ -1,5 +1,6 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { spawnProcess, terminateProcess } from "../process.js";
 import { Readable, Writable } from "node:stream";
 import type {
@@ -87,7 +88,7 @@ const WARM_PROBE_IDLE_MS = 5_000;
 function readPluginPackageVersion(): string {
   try {
     const manifest = JSON.parse(
-      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
+      readFileSync(fileURLToPath(new URL("../../../package.json", import.meta.url)), "utf8"),
     ) as { version?: unknown };
     if (typeof manifest.version === "string" && manifest.version.trim().length > 0) {
       return manifest.version.trim();

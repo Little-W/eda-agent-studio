@@ -35,7 +35,7 @@ import {
   projectInput,
   scriptInput,
   tools,
-} from "./shared/eda";
+} from "./shared/eda.js";
 import { writeFileAtomic } from "./server/atomic.js";
 import { analyzeFloorplan, emitMacroTcl, optimizeFloorplan } from "./server/floorplan.js";
 import { EdaJobs, synthesisSchema } from "./server/jobs.js";

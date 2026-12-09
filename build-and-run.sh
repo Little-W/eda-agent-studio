@@ -20,23 +20,23 @@ echo "=== [2/4] Staging agent_core binary into Desktop assets ==="
 mkdir -p "$ROOT_DIR/packages/desktop/assets/agent-core-bin"
 cp "$AGENT_CORE_BIN" "$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
 chmod +x "$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
-
-echo "=== [3/4] Installing & building workspaces (Node 22+) ==="
-(
-  cd "$ROOT_DIR"
-  npm install
-  npm run build
-)
-
 export DFT_AGENT_CORE_BIN="$ROOT_DIR/packages/desktop/assets/agent-core-bin/agent_core"
 export DFT_CODEX_BIN="$DFT_AGENT_CORE_BIN"
 
+echo "=== [3/4] Installing dependencies and building workspaces (Node 22+) ==="
+(
+  cd "$ROOT_DIR"
+  npm ci
+  if [[ "$DIST_MODE" == "--dist" ]]; then
+    npm run build:desktop
+  else
+    npm run build:server
+    npm run build:app-deps
+  fi
+)
+
 if [[ "$DIST_MODE" == "--dist" ]]; then
-  echo "=== [4/4] Packaging EDA Agent Studio v1.0 Electron Desktop Installer ==="
-  (
-    cd "$ROOT_DIR/packages/desktop"
-    npm run build
-  )
+  echo "=== [4/4] Build complete ==="
   echo "Done! Desktop packages are in packages/desktop/release/"
 else
   echo "=== [4/4] Starting EDA Agent Studio v1.0 Desktop (dev mode) ==="

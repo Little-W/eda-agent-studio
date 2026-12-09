@@ -8,7 +8,7 @@ import {
 import { copyText, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
 import { useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
-import { useLabels } from "./labels";
+import { useLabels } from "./labels.js";
 import {
   config,
   edaAnalyzeReport,
@@ -25,7 +25,7 @@ import {
   edaScripts,
   object,
   tools,
-} from "../shared/eda";
+} from "../shared/eda.js";
 import type { z } from "zod";
 
 type Project = z.output<typeof object>;
@@ -70,10 +70,24 @@ interface ReportAnalysis {
     timing?: { wns?: number | null; tns?: number | null; violatingPaths?: number };
     area?: { totalCellArea?: number | null; totalArea?: number | null; cellCount?: number | null };
     atpg?: {
-      stuckAt?: { faultCoverage?: number | null; testCoverage?: number | null; patterns?: number | null };
-      transition?: { faultCoverage?: number | null; testCoverage?: number | null; patterns?: number | null };
+      stuckAt?: {
+        faultCoverage?: number | null;
+        testCoverage?: number | null;
+        patterns?: number | null;
+      };
+      transition?: {
+        faultCoverage?: number | null;
+        testCoverage?: number | null;
+        patterns?: number | null;
+      };
     };
   };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 interface OpenAiProviderRow {
@@ -102,6 +116,19 @@ function openInStudioIde(filePath: string, lineNumber?: number) {
       },
     }),
   );
+}
+
+function stageIcon(status: string) {
+  switch (status) {
+    case "completed":
+      return "✓";
+    case "running":
+      return "▶";
+    case "failed":
+      return "✕";
+    default:
+      return "○";
+  }
 }
 
 function controls(
@@ -284,9 +311,8 @@ function OpenAiCustomApiPanel({ theme }: { theme: PluginSurfaceProps["theme"] })
       <View style={row}>
         {(["chat", "responses"] as const).map((mode) => (
           <View key={mode}>
-            {ui.button(
-              wireApi === mode ? `✓ wire_api = "${mode}"` : `wire_api = "${mode}"`,
-              () => setWireApi(mode),
+            {ui.button(wireApi === mode ? `✓ wire_api = "${mode}"` : `wire_api = "${mode}"`, () =>
+              setWireApi(mode),
             )}
           </View>
         ))}
@@ -429,7 +455,9 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
   const projectId = project ? String(project.id) : "";
   const activeJobRecord = (jobsQuery.data ?? []).find((j) => String(j.id) === selectedJob) ?? null;
   const activeProgress = (activeJobRecord?.progress ?? null) as JobProgress | null;
-  const activeAnalysis = (manualAnalysis ?? activeJobRecord?.analysis ?? null) as ReportAnalysis | null;
+  const activeAnalysis = (manualAnalysis ??
+    activeJobRecord?.analysis ??
+    null) as ReportAnalysis | null;
   const jobRelativePrefix = selectedJob ? `eda-jobs/${selectedJob}/` : "";
 
   function open(value: Project, selectedSection = "Project") {
@@ -515,11 +543,11 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
         ? ui.text(error || String(projectsQuery.error ?? jobsQuery.error))
         : null}
       {tab === "API Config" ? <OpenAiCustomApiPanel theme={theme} /> : null}
-      {tab !== "API Config" && project
-        ? ui.heading(String(project.name))
-        : tab !== "API Config"
-          ? ui.text("Select or create a project to edit its configuration.")
-          : null}
+      {(() => {
+        if (tab === "API Config") return null;
+        if (project) return ui.heading(String(project.name));
+        return ui.text("Select or create a project to edit its configuration.");
+      })()}
       {tab === "Projects" ? (
         <>
           {(projectsQuery.data ?? []).map((item) => (
@@ -736,10 +764,13 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
             await jobsQuery.refetch();
           })}
           {(jobsQuery.data ?? []).map((job) => {
-            const prog = job.progress as JobProgress | undefined;
-            const analysis = job.analysis as ReportAnalysis | undefined;
-            const badge = analysis?.verdict ? ` · ${analysis.verdict} (${analysis.score}/100)` : "";
-            const pct = typeof prog?.percent === "number" ? ` · ${prog.percent}%` : "";
+            const progress = asRecord(job.progress);
+            const analysis = asRecord(job.analysis);
+            const badge =
+              typeof analysis?.verdict === "string"
+                ? ` · ${analysis.verdict} (${typeof analysis.score === "number" ? analysis.score : 0}/100)`
+                : "";
+            const pct = typeof progress?.percent === "number" ? ` · ${progress.percent}%` : "";
             return (
               <View key={String(job.id)}>
                 {ui.button(`${job.tool} · ${job.status}${pct}${badge} · ${job.id}`, () => {
@@ -771,14 +802,7 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
                   )}
                   <View style={row}>
                     {(activeProgress.stages ?? []).map((stage) => {
-                      const icon =
-                        stage.status === "completed"
-                          ? "✓"
-                          : stage.status === "running"
-                            ? "▶"
-                            : stage.status === "failed"
-                              ? "✕"
-                              : "○";
+                      const icon = stageIcon(stage.status);
                       return (
                         <View
                           key={stage.id}
@@ -819,8 +843,8 @@ export function Toolbox({ theme, workspaceId }: PluginWorkspacePanelProps) {
                       `TDF Test/Fault Cov: ${activeAnalysis.metrics?.atpg?.transition?.testCoverage ?? "N/A"}% / ${activeAnalysis.metrics?.atpg?.transition?.faultCoverage ?? "N/A"}%`,
                     ].join(" | "),
                   )}
-                  {(activeAnalysis.recommendations ?? []).map((rec, idx) => (
-                    <View key={idx}>{ui.text(`• ${rec}`)}</View>
+                  {(activeAnalysis.recommendations ?? []).map((rec) => (
+                    <View key={rec}>{ui.text(`• ${rec}`)}</View>
                   ))}
                   {(activeAnalysis.findings ?? []).length > 0 ? (
                     <View style={{ gap: 6 }}>

@@ -26,10 +26,12 @@ eda-agent-studio/
 ## 核心能力（v1.0）
 
 ### 1. Rust 核心引擎 (`agent_core/`)
+
 - **恢复并完善 `WireApi::Chat` (`wire_api = "chat"`)**：保留 `WireApi::Responses` 并恢复 `WireApi::Chat`，新增 `max_output_tokens`、`custom_context_window`、`supports_reasoning_content` 自定义配置字段。
 - **OpenAI 兼容 Chat Completions 流式 SSE 适配器**：在 `agent_core/codex-api/src/endpoint/chat_completions.rs` 实现标准 `/chat/completions` 流式协议适配并接入 `agent_core/core/src/client.rs`，支持文本增量、DeepSeek `reasoning_content` 思考流、按 `index` 重组的分片 `tool_calls`、`finish_reason` 与 `usage` 统计。
 
 ### 2. 桌面端、单后端宿主与精简内置插件 (`packages/` & `plugins/`)
+
 - **单后端裁剪（`agent_core` 专用）**：`provider-registry.ts` 仅启用 `agent_core` 后端；`packages/server/src/server/plugins/builtin/index.ts` 已裁剪掉所有非 Codex 的多余 `*-provider` / `*-usage-source` 插件，仅保留 `eda-toolbox`、`visual-workflow`、`codex-usage-source`、`cloudflared-tunnel`、`tailscale-funnel`、`worktree-include` 6 个内置插件。
 - **OpenAI 格式自定义 API 管理**：支持通过前端配置面板原子读写 `~/.codex/config.toml` 的 `[model_providers.<id>]`（支持 `chat`/`responses` 协议与密钥掩码）。
 - **预置默认 DFT 7 阶段可视化工作流**：`plugins/visual-workflow/` 首次加载时自动注入 `DFT 7-Stage EDA Flow (Default)`（`Read/Link & Synthesis → Pre-DRC & Scan Insertion → Post-DRC & ATPG → Report Analysis & Signoff`），可直接编辑或运行。

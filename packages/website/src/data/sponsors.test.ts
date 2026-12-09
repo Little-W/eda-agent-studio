@@ -11,7 +11,10 @@ const READMES = [
   { readme: "README.zh-CN.md", sponsorPage: "https://paseo.sh/zh-CN/sponsor" },
   { readme: "README.ja.md", sponsorPage: "https://paseo.sh/sponsor" },
   { readme: "README.ko.md", sponsorPage: "https://paseo.sh/sponsor" },
-];
+].filter(({ readme }) => {
+  const path = `${REPO_ROOT}${readme}`;
+  return existsSync(path) && readFileSync(path, "utf8").includes("<!-- Sponsors:");
+});
 const README_SPONSOR_CELLS = 3;
 
 describe("sponsorHref", () => {

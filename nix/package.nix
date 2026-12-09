@@ -122,6 +122,10 @@ buildNpmPackage rec {
 
     while IFS= read -r path; do
       [ -z "$path" ] && continue
+      if [ -d "$path" ] && [ ! -L "$path" ]; then
+        mkdir -p "$out/lib/paseo/$path"
+        continue
+      fi
       mkdir -p "$out/lib/paseo/$(dirname "$path")"
       cp -a "$path" "$out/lib/paseo/$path"
     done < daemon-files.txt
