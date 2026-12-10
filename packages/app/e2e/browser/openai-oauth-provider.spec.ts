@@ -11,6 +11,7 @@ import { expectProviderPageLoaded, gotoProviderPage } from "../support/helpers/s
 
 const email = "provider-oauth@example.test";
 const modelName = "OAuth browser test model";
+const accountId = "123e4567-e89b-42d3-a456-426614174000";
 const accessToken = "local-oauth-e2e-access";
 const approveLabel = "Approve test sign-in";
 const authCode = "local-oauth-e2e-code";
@@ -23,7 +24,7 @@ function mockTokens() {
   const subject = encode({
     email,
     "https://api.openai.com/auth": {
-      chatgpt_account_id: "e2e-chatgpt-account",
+      chatgpt_account_id: accountId,
       chatgpt_plan_type: "team",
     },
   });
@@ -52,11 +53,25 @@ async function formBody(request: IncomingMessage) {
   return new URLSearchParams(Buffer.concat(parts).toString());
 }
 
+const accountRoutes = {
+  "/backend-api/wham/config/bundle": {},
+  "/backend-api/wham/settings/user": { commit_attribution_enabled: false },
+  "/backend-api/wham/accounts/check": {
+    accounts: [
+      {
+        id: accountId,
+        workspace_backend_origin: "https://chatgpt.com",
+        account_routing_override: "NO_CONSTRAINT",
+      },
+    ],
+  },
+};
 async function startOAuthService(root: string) {
   const path = join(root, "agent_core", "models-manager", "models.json");
   const { models } = JSON.parse(await readFile(path, "utf8"));
   const model = { ...models[0], slug: "oauth-e2e-model", display_name: modelName };
   let exchanges = 0;
+  const backendRequests: string[] = [];
   let authorizedModelRequests = 0;
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -83,6 +98,12 @@ async function startOAuthService(root: string) {
         return;
       }
     }
+    if (url.pathname.startsWith("/backend-api/")) backendRequests.push(url.pathname);
+    if (request.method === "GET" && Object.hasOwn(accountRoutes, url.pathname)) {
+      const body = Reflect.get(accountRoutes, url.pathname);
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
+      return;
+    }
     if (request.method === "GET" && url.pathname === "/backend-api/codex/models") {
       if (request.headers.authorization === `Bearer ${accessToken}`) {
         authorizedModelRequests++;
@@ -102,6 +123,7 @@ async function startOAuthService(root: string) {
     origin: `http://127.0.0.1:${address.port}`,
     exchanges: () => exchanges,
     modelRequests: () => authorizedModelRequests,
+    backendRequests,
     close: async () => {
       server.closeAllConnections();
       const closed = once(server, "close");
@@ -165,7 +187,7 @@ test("signs in to the OpenAI OAuth source, refreshes models, and supports cancel
   page,
   context,
   oauth,
-}) => {
+}, testInfo) => {
   test.skip(process.env.E2E_OPENAI_OAUTH !== "1", "Requires a local Agent Core binary.");
   test.setTimeout(120_000);
   await context.route(/^https?:\/\/(auth\.openai\.com|chatgpt\.com|api\.openai\.com)\//, (route) =>
@@ -225,13 +247,21 @@ test("signs in to the OpenAI OAuth source, refreshes models, and supports cancel
     if (!popup.isClosed()) await popup.close();
   });
 
-  await test.step("approve a new attempt and discover models with the signed-in account", async () => {
-    const popup = await launchSignIn(page, oauth.origin);
-    await popup.getByRole("link", { name: approveLabel }).click();
-    await expect(status).toContainText(`Signed in as ${email}`, { timeout: 30_000 });
-    await expect(model).toBeVisible({ timeout: 30_000 });
-    expect(oauth.exchanges()).toBe(1);
-    expect(oauth.modelRequests()).toBeGreaterThan(0);
-    if (!popup.isClosed()) await popup.close();
-  });
+  try {
+    await test.step("approve a new attempt and discover models with the signed-in account", async () => {
+      const popup = await launchSignIn(page, oauth.origin);
+      await popup.getByRole("link", { name: approveLabel }).click();
+      await expect(popup.getByRole("heading", { name: /signed in/i })).toBeVisible();
+      expect(oauth.exchanges()).toBe(1);
+      await expect(status).toContainText(`Signed in as ${email}`, { timeout: 30_000 });
+      await expect(model).toBeVisible({ timeout: 30_000 });
+      expect(oauth.modelRequests()).toBeGreaterThan(0);
+      if (!popup.isClosed()) await popup.close();
+    });
+  } finally {
+    await testInfo.attach("loopback-backend-requests", {
+      body: JSON.stringify(oauth.backendRequests),
+      contentType: "application/json",
+    });
+  }
 });

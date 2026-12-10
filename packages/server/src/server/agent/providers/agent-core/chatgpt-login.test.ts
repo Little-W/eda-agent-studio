@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -302,7 +302,44 @@ test.runIf(process.env.CHATGPT_LOGIN_REAL_CORE === "1")(
   "reads and cancels browser and device authorization using a real Studio Core and local issuer",
   async () => {
     const issuer = createServer((request, response) => {
-      if (request.url === "/api/accounts/deviceauth/usercode") {
+      if (request.url === "/oauth/token") {
+        request.resume();
+        const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+        const claims = encode({
+          email: "provider-oauth@example.test",
+          "https://api.openai.com/auth": {
+            chatgpt_account_id: "123e4567-e89b-42d3-a456-426614174000",
+            chatgpt_plan_type: "team",
+          },
+        });
+        response.setHeader("Content-Type", "application/json");
+        response.end(
+          JSON.stringify({
+            id_token: `${encode({ alg: "none", typ: "JWT" })}.${claims}.c2ln`,
+            access_token: "local-oauth-e2e-access",
+            refresh_token: "local-oauth-e2e-refresh",
+          }),
+        );
+      } else if (request.url?.split("?")[0]?.endsWith("/accounts/check")) {
+        response.setHeader("Content-Type", "application/json");
+        response.end(
+          JSON.stringify({
+            accounts: [
+              {
+                id: "123e4567-e89b-42d3-a456-426614174000",
+                workspace_backend_origin: "https://chatgpt.com",
+                account_routing_override: "NO_CONSTRAINT",
+              },
+            ],
+          }),
+        );
+      } else if (request.url === "/backend-api/wham/config/bundle") {
+        response.setHeader("Content-Type", "application/json");
+        response.end("{}");
+      } else if (request.url === "/backend-api/wham/settings/user") {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ commit_attribution_enabled: false }));
+      } else if (request.url === "/api/accounts/deviceauth/usercode") {
         request.resume();
         response.setHeader("Content-Type", "application/json");
         response.end(
@@ -318,9 +355,33 @@ test.runIf(process.env.CHATGPT_LOGIN_REAL_CORE === "1")(
     if (!address || typeof address === "string") throw new Error("Expected a TCP address.");
     const origin = `http://127.0.0.1:${address.port}`;
     vi.stubEnv("CODEX_APP_SERVER_LOGIN_ISSUER", origin);
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("CODEX_API_KEY", "");
+    vi.stubEnv("CODEX_ACCESS_TOKEN", "");
+    await writeFile(
+      join(coreHome, "config.toml"),
+      `cli_auth_credentials_store = "file"\nopenai_base_url = "${origin}/backend-api/codex"\nchatgpt_base_url = "${origin}/backend-api/"\n`,
+    );
     const service = new ChatGptLoginService();
     try {
       await expect(service.handle(account)).resolves.toEqual({ status: "signed_out" });
+      const success = await service.handle(startBrowser);
+      const authorization = new URL(success.authUrl!);
+      const callback = new URL(authorization.searchParams.get("redirect_uri")!);
+      callback.searchParams.set("state", authorization.searchParams.get("state")!);
+      callback.searchParams.set("code", "local-test-code");
+      const result = await fetch(callback, { redirect: "manual" });
+      expect(result.status).toBeGreaterThanOrEqual(200);
+      expect(result.status).toBeLessThan(400);
+      await expect
+        .poll(async () => service.handle({ action: "status", loginId: success.loginId! }), {
+          timeout: 15_000,
+        })
+        .toMatchObject({ status: "succeeded" });
+      await expect(service.handle(account)).resolves.toMatchObject({
+        status: "signed_in",
+        email: "provider-oauth@example.test",
+      });
       const browserState = await service.handle(startBrowser);
       const url = new URL(browserState.authUrl!);
       expect(`${url.origin}${url.pathname}`).toBe(`${origin}/oauth/authorize`);
@@ -340,7 +401,10 @@ test.runIf(process.env.CHATGPT_LOGIN_REAL_CORE === "1")(
       await expect(
         service.handle({ action: "cancel", loginId: deviceState.loginId! }),
       ).resolves.toMatchObject({ status: "cancelled" });
-      await expect(service.handle(account)).resolves.toEqual({ status: "signed_out" });
+      await expect(service.handle(account)).resolves.toMatchObject({
+        status: "signed_in",
+        email: "provider-oauth@example.test",
+      });
     } finally {
       await service.dispose();
       await new Promise<void>((resolve) => issuer.close(() => resolve()));
