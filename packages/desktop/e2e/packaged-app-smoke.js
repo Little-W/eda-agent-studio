@@ -1292,11 +1292,13 @@ async function openSmokeWorkspace({ appPath, env, page, daemonHome }) {
   await expectPageDownKeepsWorkspaceAligned(page);
   console.log(`Packaged desktop smoke: renderer opened workspace ${workspace.workspaceId}`);
   await page.getByTestId("plugin-sidebar-eda-toolbox-toolbox").click();
+  await page.getByRole("tab", { name: "Workflows", exact: true }).click();
   await page.getByRole("button", { name: "DFT seven-stage flow", exact: true }).click();
   const progress = page.getByRole("progressbar", { name: "Estimated progress" });
   await progress.waitFor({ state: "visible" });
   assert.equal(await progress.getAttribute("aria-valuenow"), "0");
   await page.getByRole("button", { name: "EDA toolbox", exact: true }).click();
+  await page.getByRole("tab", { name: "Workflows", exact: true }).click();
   await page
     .getByRole("button", { name: "Open workflow editor", exact: true })
     .waitFor({ state: "visible" });
