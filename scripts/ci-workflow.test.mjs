@@ -123,7 +123,7 @@ test("gated checks are statically named jobs with real job-level gating", () => 
   const jobs = jobBlocks(workflowSource);
   const trigger = workflowSource.split("jobs:", 1)[0];
 
-  assert.match(trigger, /^\s+merge_group:\s*$/m);
+  assert.match(trigger, /^\s+workflow_dispatch:\s*$/m);
   assert.doesNotMatch(workflowSource, /strategy:\s*\n\s+matrix:/);
   assert.doesNotMatch(workflowSource, /RUN_TESTS|Skip unaffected|No .* changes detected/);
 
@@ -138,13 +138,30 @@ test("gated checks are statically named jobs with real job-level gating", () => 
   }
 });
 
-test("pull-request checks run for every base branch, including stacked PRs", () => {
-  for (const workflowPath of [ciWorkflowPath, nixWorkflowPath, desktopPackagesWorkflowPath]) {
-    const trigger = readFileSync(workflowPath, "utf8").split("jobs:", 1)[0];
-    const pullRequest = trigger.match(/^  pull_request:\n((?:    .*\n)*)/m);
-    assert.ok(pullRequest, `${workflowPath.pathname} runs on pull requests`);
-    assert.doesNotMatch(pullRequest[1], /branches/);
+test("Linux package builds run for pull requests targeting any branch", () => {
+  const trigger = readFileSync(desktopPackagesWorkflowPath, "utf8").split("jobs:", 1)[0];
+  const pullRequest = trigger.match(/^  pull_request:\n((?:    .*\n)*)/m);
+  assert.ok(pullRequest);
+  assert.doesNotMatch(pullRequest[1], /branches/);
+});
+
+test("only Linux desktop packaging runs automatically", () => {
+  const workflows = readdirSync(new URL(".github/workflows", repoRoot)).filter((file) =>
+    file.endsWith(".yml"),
+  );
+  for (const file of workflows) {
+    const content = readFileSync(new URL(`.github/workflows/${file}`, repoRoot), "utf8");
+    const triggers = content.split("concurrency:", 1)[0].split("jobs:", 1)[0];
+    assert.match(triggers, /^  workflow_dispatch:/m, file);
+    if (file !== "desktop-packages.yml") {
+      assert.doesNotMatch(triggers, /^  (push|pull_request|merge_group|schedule|release):/m, file);
+    }
   }
+  const packaging = readFileSync(desktopPackagesWorkflowPath, "utf8");
+  assert.deepEqual([...jobBlocks(packaging).keys()], ["linux"]);
+  assert.match(packaging, /cargo build --release --locked -p agent-core-cli --bin agent_core/);
+  assert.match(packaging, /packages\/desktop\/release\/\*\.AppImage/);
+  assert.match(packaging, /name: eda-agent-studio-linux-x64/);
 });
 
 test("superseded CI and packaging runs cancel everywhere except main", () => {
@@ -414,10 +431,10 @@ test("browser and desktop tests have exclusive, directory-owned suites", () => {
   ]);
 });
 
-test("Docker packaging runs on main while Nix verifies packaging PRs on Linux", () => {
+test("Docker and Nix workflows remain available for manual runs", () => {
   const docker = readFileSync(dockerWorkflowPath, "utf8");
   const dockerTrigger = docker.split("jobs:", 1)[0];
-  assert.match(dockerTrigger, /push:\s*\n\s+branches: \[main\]/);
+  assert.match(dockerTrigger, /^\s+workflow_dispatch:/m);
   assert.doesNotMatch(dockerTrigger, /pull_request/);
   assert.doesNotMatch(docker, /dorny\/paths-filter/);
   assert.match(
@@ -441,28 +458,8 @@ test("Docker packaging runs on main while Nix verifies packaging PRs on Linux", 
 
   const nix = readFileSync(nixWorkflowPath, "utf8");
   const nixTrigger = nix.split("jobs:", 1)[0];
-  assert.match(nixTrigger, /push:\s*\n\s+branches: \[main\]/);
+  assert.doesNotMatch(nixTrigger, /^  (push|pull_request):/m);
   assert.match(nixTrigger, /^\s+workflow_dispatch:/m);
-  assert.match(nixTrigger, /pull_request:\s*\n\s+paths:/);
-  for (const expectedPath of [
-    "nix/**",
-    "package.json",
-    "package-lock.json",
-    "patches/**",
-    "packages/server/**",
-    "packages/cli/**",
-    "packages/desktop/**",
-    "scripts/postinstall-patches.mjs",
-    "scripts/trace-daemon.mjs",
-    "scripts/is-main-module.mjs",
-    ".github/workflows/nix.yml",
-  ]) {
-    assert.match(
-      nixTrigger,
-      new RegExp(`- "${expectedPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),
-      `Nix PR paths include ${expectedPath}`,
-    );
-  }
   assert.match(nixTrigger, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
   assert.doesNotMatch(nix, /dorny\/paths-filter/);
   assert.match(
@@ -472,9 +469,10 @@ test("Docker packaging runs on main while Nix verifies packaging PRs on Linux", 
   );
 });
 
-test("CI and desktop packaging verify release branches isolated from main traffic", () => {
+test("Linux desktop packaging builds main and release branches", () => {
   const ciTrigger = readFileSync(ciWorkflowPath, "utf8").split("jobs:", 1)[0];
-  assert.match(ciTrigger, /push:\s*\n\s+branches: \[main, "release\/\*\*"\]/);
+  assert.match(ciTrigger, /^  workflow_dispatch:/m);
+  assert.doesNotMatch(ciTrigger, /^  (push|pull_request|merge_group):/m);
 
   const source = readFileSync(desktopPackagesWorkflowPath, "utf8");
   const trigger = source.split("jobs:", 1)[0];
@@ -1169,7 +1167,7 @@ test("GitHub Actions are pinned to full commit SHAs", () => {
 
 test("npm release uses pinned actions and OIDC without credentials or cache", () => {
   const workflow = readFileSync(new URL(".github/workflows/npm-release.yml", repoRoot), "utf8");
-  assert.match(workflow, /tags:\s*\n\s*- ["']v\*["']/);
+  assert.match(workflow, /^  workflow_dispatch:/m);
   assert.match(workflow, /contents: read/);
   assert.match(workflow, /id-token: write/);
   assert.match(workflow, /runs-on: ubuntu-latest/);
