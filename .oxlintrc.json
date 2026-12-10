@@ -120,6 +120,19 @@
       }
     },
     {
+      "files": [
+        "plugins/eda-toolbox/client/job-results.tsx",
+        "plugins/eda-toolbox/client/verification.tsx",
+        "plugins/eda-toolbox/client/workflows.tsx"
+      ],
+      "rules": {
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "complexity": ["error", 26]
+      }
+    },
+    {
       "files": ["plugins/eda-toolbox/client/toolbox.tsx"],
       "rules": { "complexity": ["error", 90] }
     },

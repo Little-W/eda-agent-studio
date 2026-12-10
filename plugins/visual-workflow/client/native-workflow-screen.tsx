@@ -55,6 +55,20 @@ export function NativeWorkflowScreen({
     },
     [workspace, openScreen],
   );
+  const openRuns = useCallback(
+    (runId?: string) => {
+      if (workspace)
+        openScreen({
+          screenId: "runs",
+          params: {
+            workspaceId: workspace.id,
+            ...(runId ? { runId } : {}),
+            ...(params.templateId ? { templateId: params.templateId } : {}),
+          },
+        });
+    },
+    [workspace, openScreen, params.templateId],
+  );
   const textStyle = useMemo(() => ({ color: theme.colors.foreground, padding: 16 }), [theme]);
   return (
     <View style={screenStyle}>
@@ -88,6 +102,7 @@ export function NativeWorkflowScreen({
             openAgent={navigation ? openAgent : undefined}
             openTeam={openTeam}
             showWorkspace={navigation?.openWorkspace}
+            openRuns={openRuns}
           />
         </>
       ) : (

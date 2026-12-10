@@ -64,8 +64,6 @@ import type { PluginAction } from "./actions";
 import { InstallPluginSheet } from "./install-sheet";
 import { pluginErrorText } from "./error-text";
 
-const SUBMIT_PLUGIN_URL =
-  "https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml";
 const ThemedMore = withUnistyles(MoreHorizontal);
 const dangerIconMapping = (theme: Theme) => ({ color: theme.colors.statusDanger });
 const ThemedPackagePlus = withUnistyles(PackagePlus);
@@ -176,7 +174,6 @@ export function PluginGalleryMenu({ serverId }: { serverId: string }) {
       toast.error(pluginErrorText(error));
     }
   }, [patchConfig, pluginsOn, t, toast]);
-  const submit = useCallback(() => void openExternalUrl(SUBMIT_PLUGIN_URL), []);
   const label = t("settings.plugins.gallery.menu");
   return (
     <>
@@ -192,9 +189,6 @@ export function PluginGalleryMenu({ serverId }: { serverId: string }) {
             {pluginsOn
               ? t("settings.plugins.gallery.actions.turnOff")
               : t("settings.plugins.gallery.actions.turnOnAll")}
-          </DropdownMenuItem>
-          <DropdownMenuItem leading={linkIcon} onSelect={submit}>
-            {t("settings.plugins.gallery.actions.submit")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

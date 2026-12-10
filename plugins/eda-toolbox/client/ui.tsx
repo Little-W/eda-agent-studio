@@ -173,6 +173,7 @@ function TabButton<Key extends string>({
   return (
     <Pressable
       accessibilityRole="tab"
+      aria-selected={selected}
       accessibilityState={accessibilityState}
       onPress={onPress}
       style={style}
@@ -245,7 +246,7 @@ export function Section({
           <Text accessibilityRole="header" style={heading}>
             {label}
           </Text>
-          {hint && (
+          {Boolean(hint) && (
             <Copy colors={colors} quiet>
               {hint}
             </Copy>
@@ -448,7 +449,7 @@ export function Item({
         <Text numberOfLines={1} style={titleStyle}>
           {title}
         </Text>
-        {detail && (
+        {Boolean(detail) && (
           <Text numberOfLines={1} style={detailStyle}>
             {detail}
           </Text>

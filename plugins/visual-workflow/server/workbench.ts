@@ -8,6 +8,7 @@ import {
   dshWorkbenchCall,
   dshWorkbenchDebug,
   dshWorkbenchInfo,
+  teamAgentSettingsInput,
   teamGraphInput,
   teamGraphResult,
   teamGraphRunLimit,
@@ -204,6 +205,8 @@ export function teamGraphRuns(
         status: viewRun(run, runner).status,
         template: drawingGraph(run.template),
         roleAgents: Object.keys(roleAgents).length ? roleAgents : undefined,
+        coordinatorAgentId: run.teamLeadId,
+        parentAgentId: run.parentAgentId ?? run.sessionId,
       };
     });
 }
@@ -885,15 +888,77 @@ export function registerWorkbench(
     }
 
   const own: Partial<Record<Endpoint, Handler>> = {
+    teamAgentSettings: async (args, paseo) => {
+      const {
+        workspaceId,
+        sessionId,
+        agentId: targetId,
+        update,
+      } = teamAgentSettingsInput.parse(args);
+      const lineage = await runtime.teamGraph(paseo, sessionId, workspaceId);
+      if (
+        lineage?.conversation?.id !== targetId &&
+        !lineage?.team?.members.some(
+          (member) => member.agentId === targetId && member.state === "active",
+        )
+      )
+        throw new WorkbenchError(
+          404,
+          "TEAM_MEMBER_NOT_FOUND",
+          "Choose an active conversation in this team.",
+        );
+      let agent = await session(targetId, paseo);
+      const handle = paseo.agents.ref(targetId);
+      const editable = typeof handle.configure === "function";
+      if (agent.workspaceId !== workspaceId)
+        throw new WorkbenchError(
+          404,
+          "TEAM_MEMBER_NOT_FOUND",
+          "This conversation belongs to another workspace.",
+        );
+      if (update) {
+        if (!editable)
+          throw new WorkbenchError(
+            409,
+            "AGENT_SETTINGS_UNAVAILABLE",
+            "Open the conversation to change its settings on this host.",
+          );
+        if (agent.provider !== update.provider)
+          throw new Error("The conversation's provider changed. Reopen its settings.");
+        await handle.configure(update.config, { expectedProvider: agent.provider });
+        agent = await session(targetId, paseo);
+      }
+      const providers = await workflowProviderCatalog(paseo, agent.cwd, [agent.provider]);
+      const entry = providers.find((candidate) => candidate.provider === agent.provider);
+      return {
+        editable,
+        provider: agent.provider,
+        model: agent.model,
+        mode: agent.currentModeId,
+        thinking: agent.thinkingOptionId ?? null,
+        modes: agent.availableModes,
+        options: agent.options ?? {},
+        controls: agent.controls ?? [],
+        models:
+          entry?.models
+            ?.filter((model) => model.isSelectable !== false)
+            .map((model) => ({
+              id: model.id,
+              label: model.label,
+              thinkingOptions: model.thinkingOptions,
+            })) ?? [],
+      };
+    },
     teamGraph: async (args, paseo) => {
       const { workspaceId, sessionId } = teamGraphInput.parse(args);
       const current = await runtime.teamGraph(paseo, sessionId, workspaceId);
       if (!current) return { team: null, runs: [] };
       const { team } = current;
       const agentIds = new Set([sessionId]);
-      if (team) agentIds.add(team.leadId);
+      for (const member of team?.members ?? []) agentIds.add(member.agentId);
       return teamGraphResult.parse({
         team,
+        conversation: current.conversation,
         runs: teamGraphRuns(
           (await runtime.store.read()).runs,
           workspaceId,

@@ -352,9 +352,29 @@ module = replaceSection(
   '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {\n\t\t\t\t\t\t\t\tclassName: "wf-titlebar__badge",',
   '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { className: "wf-titlebar__spacer" })',
   `react.default.createElement("div", { className: "paseo-layout-picker" },
+     react.default.createElement(PanelToggle, { label: panelsCollapsed ? t.showLibrary : t.hideLibrary,
+       open: !panelsCollapsed, panel: (panelsCollapsed ? lastLibraryPosition.current : state.panels.mode) === 1 ? "paseo-workflow-library-bottom" : "paseo-workflow-library",
+       side: "left", toggle: () => dispatch({type:"PANELS_SET",panels:{mode:panelsCollapsed ? lastLibraryPosition.current : 2}}) }),
      react.default.createElement(PaseoSelect, { "aria-label":t.panelLayout, value:String(state.panels.mode),
        onChange:e=>dispatch({type:"PANELS_SET",panels:{mode:Number(e.target.value)}}) },
        [t.libraryBeside,t.libraryBelow,t.canvasOnly].map((label,i)=>react.default.createElement("option",{key:i,value:String(i)},label)))),\n`,
+);
+module = replaceOnce(
+  module,
+  'const [mobilePane, setMobilePane] = (0, react.useState)("canvas");',
+  `const [mobilePane, setMobilePane] = (0, react.useState)("canvas");
+  const lastLibraryPosition = react.useRef(0);
+  react.useEffect(() => { if (!panelsCollapsed) lastLibraryPosition.current = state.panels.mode; }, [panelsCollapsed, state.panels.mode]);`,
+);
+module = replaceOnce(
+  module,
+  'className: `wf-docrail${open ? "" : " is-collapsed"}`,',
+  'id: "paseo-workflow-library", className: `wf-docrail${open ? "" : " is-collapsed"}`,',
+);
+module = replaceOnce(
+  module,
+  'className: "wf-bottom-area",',
+  'id: "paseo-workflow-library-bottom", className: "wf-bottom-area",',
 );
 module = replaceOnce(
   module,
@@ -366,6 +386,7 @@ module = replaceOnce(
     const target = state.flowTemplates.find(item => item.id === initialTemplateId);
     if (target) {
       openedTemplate.current = initialTemplateId;
+      dispatch({ type: "SET_LIB_TAB", tab: "workflow" });
       flowTemplates.openFlowTemplate(target);
     }
   }, [initialTemplateId, state.flowTemplates, flowTemplates.openFlowTemplate]);`,
@@ -393,22 +414,41 @@ module = replaceOnce(
   `children: state.libTab === "team" ? [react.default.createElement(PaseoTeamPage, {
     copy: t, graphCopy: canvasCopy, Preview: TeamFlowPreview, remote,
     workspaceId: getWorkspaceId(), sessionId, openAgent: props.nativeRemote?.openAgent,
-    conversations: getConversations(), chooseConversation,
-    onTogglePanels,
   })] : [`,
 );
 module = replaceSection(
   module,
   "function TeamFlowPreview({",
   "function TeamSessionList({",
-  `function TeamFlowPreview({ flow, copy, onNodeSelect }) {
+  `function lineageArrowStyle(generation) {
+    if (!generation) return undefined;
+    const hue = [212, 333, 175, 30, 258, 82][generation - 1] ?? (212 + generation * 137.508) % 360;
+    return {
+      "--paseo-lineage-light": "hsl(" + hue + " 58% 37%)",
+      "--paseo-lineage-dark": "hsl(" + hue + " 72% 73%)",
+    };
+  }
+  function lineageGenerations(edges) {
+    return [...new Set(edges.map(edge => edge.lineageGeneration).filter(Boolean))].sort((a, b) => a - b);
+  }
+  function TeamFlowPreview({ flow, copy, lineage, selectedNode, onNodeSelect }) {
     const h = react.default.createElement;
-    const { nodes, edges } = react.useMemo(() => flowToCanvas(flow), [flow]);
+    const { nodes, edges } = react.useMemo(() => {
+      const canvas = flowToCanvas(flow);
+      const generations = new Map(flow.lines
+        .filter(line => line.lineageGeneration)
+        .map(line => [line.id, line.lineageGeneration]));
+      return generations.size
+        ? { ...canvas, edges: canvas.edges.map(edge => ({ ...edge, lineageGeneration: generations.get(edge.id) })) }
+        : canvas;
+    }, [flow]);
     return h("div", { className: "wf-team-flow-canvas", onClickCapture: (event) => {
       const node = event.target.closest?.("[data-wf-node-id]");
       if (node && event.currentTarget.contains(node)) onNodeSelect(node.getAttribute("data-wf-node-id"));
     } }, h(GraphCanvas, {
-      documentKey: flow.id, nodes, edges, copy, mode: flow.mode ?? "mode1",
+      documentKey: flow.id, nodes, edges, copy, selectedNode, mode: flow.mode ?? "mode1",
+      lineageLegend: lineage ? lineageGenerations(edges).map(generation =>
+        ["is-lineage-" + generation, copy.teamGeneration.replace("{n}", generation), generation]) : undefined,
       runStatusByNode: {}, highlightedNodeIds: [], readOnly: true,
       onInit: () => {}, onNodeSelect, onEdgeSelect: () => {}, onPaneClick: () => {},
       onOpenSubgraph: onNodeSelect,
@@ -417,6 +457,51 @@ module = replaceSection(
     }));
   }
   `,
+);
+module = replaceOnce(
+  module,
+  'const channel = lineType.startsWith("is-") ? lineType.slice(3) : "";',
+  `const generation = edge.lineageGeneration;
+  const channel = generation ? "lineage-" + generation : lineType.startsWith("is-") ? lineType.slice(3) : "";`,
+);
+module = replaceOnce(
+  module,
+  "d: displayPath,\n\t\t\t\t\t\t\t\tmarkerEnd",
+  'd: displayPath, "data-lineage-generation": generation, "data-lineage-palette": generation, style: lineageArrowStyle(generation), markerEnd',
+);
+module = replaceOnce(
+  module,
+  'children: label || (channel === "ctx" ? copy.lineTypeContext : channel === "db" ? copy.lineTypeDatabase : copy.lineTypeFlow)',
+  'children: generation ? copy.teamGeneration.replace("{n}", generation) : label || (channel === "ctx" ? copy.lineTypeContext : channel === "db" ? copy.lineTypeDatabase : copy.lineTypeFlow)',
+);
+module = replaceOnce(
+  module,
+  '"content"\n\t\t\t\t\t].map((channel)',
+  '"content"\n\t\t\t\t\t].map(channel => [channel, undefined]).concat(lineageGenerations(edges)\n\t\t\t\t\t\t.map(generation => ["lineage-" + generation, generation])).map(([channel, generation])',
+);
+module = replaceOnce(
+  module,
+  "className: `wf-arrow-head is-${channel}`",
+  'className: `wf-arrow-head is-${channel}`, "data-lineage-palette": generation, style: lineageArrowStyle(generation)',
+);
+module = replaceOnce(
+  module,
+  '"aria-label": String(copy.graphLegend),\n\t\t\t\t\t\tchildren: [',
+  `"aria-label": String(props.lineageLegend ? copy.teamLineageLegend : copy.graphLegend),
+    style: props.lineageLegend?.length === 0 ? { display: "none" } : undefined,
+    children: (props.lineageLegend ?? [`,
+);
+module = replaceOnce(
+  module,
+  '].map(([kind, label]) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {\n\t\t\t\t\t\t\tviewBox: "0 0 36 12",',
+  ']).map(([kind, label, generation]) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {\n\t\t\t\t\t\t\tviewBox: "0 0 36 12", "data-lineage-palette": generation, style: lineageArrowStyle(generation),',
+);
+module = module.replaceAll(
+  /libTab === "team" \? [^\n]*\(TeamSessionList,[^\n]*\) : null,/g,
+  `libTab === "team" ? react.default.createElement(ConversationDirectory, {
+    copy: t, conversations: getConversations(), sessionId: props.selectedConversation,
+    chooseConversation: props.onChooseConversation, query: libSearch,
+  }) : null,`,
 );
 module = module
   .split("\n")
@@ -433,10 +518,40 @@ module = module
       ),
   )
   .join("\n");
+module = replaceOnce(
+  module,
+  'libTab: "workflow",',
+  'libTab: frameStorage.getItem("visual-workflow:team-tab") === "team" ? "team" : "workflow",',
+);
+module = replaceOnce(
+  module,
+  'className: `wf-lib-tab${libTab === def.key ? " is-active" : ""}`,',
+  '"aria-selected": libTab === def.key, className: `wf-lib-tab${libTab === def.key ? " is-active" : ""}`,',
+);
+module = replaceOnce(
+  module,
+  'className: `wf-bottombar__tag${libTab === def.key ? " is-active" : ""}`,',
+  '"aria-selected": libTab === def.key, className: `wf-bottombar__tag${libTab === def.key ? " is-active" : ""}`,',
+);
+module = replaceOnce(
+  module,
+  'onSetTab: (tab) => dispatch({\n\t\t\t\t\ttype: "SET_LIB_TAB",\n\t\t\t\t\ttab\n\t\t\t\t}),',
+  `onSetTab: (tab) => {
+    frameStorage.setItem("visual-workflow:team-tab", tab === "team" ? "team" : "workflow");
+    dispatch({ type: "SET_LIB_TAB", tab });
+  },`,
+);
+module = module.replaceAll(
+  "...libraryProps,",
+  `...libraryProps, selectedConversation: sessionId, onChooseConversation: id => {
+    chooseConversation(id);
+    setMobilePane("canvas");
+  },`,
+);
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
 const entry =
-  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishProgressTarget, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
+  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishProgressTarget, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
 const result = await build({
   stdin: {
     contents: entry + "\n" + module,

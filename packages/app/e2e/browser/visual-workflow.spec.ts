@@ -16,6 +16,122 @@ import { seedWorkspace } from "../support/helpers/seed-client";
 
 const plugin = "visual-workflow";
 
+test("opens a dedicated stage view and tracks concurrent workflow runs", async ({
+  page,
+  e2eWorkerClient,
+}) => {
+  test.setTimeout(90000);
+  const workspace = await seedWorkspace({ repoPrefix: "workflow-runs-", title: "Run workspace" });
+  const other = await seedWorkspace({ repoPrefix: "other-runs-", title: "Other workspace" });
+  const rpc = (name: string, args: Record<string, unknown>) =>
+    e2eWorkerClient.invokePluginRpc(plugin, name, args);
+  async function start(name: string, stage: string, workspaceId: string) {
+    const draft = template.parse(await rpc("workflow.new", { name }));
+    const edited = {
+      ...draft,
+      nodes: [
+        ...draft.nodes.map((node) =>
+          node.kind === "agent"
+            ? { ...node, kind: "step", position: { x: 250, y: 220 }, data: { label: stage } }
+            : node,
+        ),
+        { id: "wait", kind: "pause", position: { x: 250, y: 80 }, data: {} },
+      ],
+      lines: [
+        ...draft.lines.map((line) => (line.target === "role" ? { ...line, target: "wait" } : line)),
+        {
+          id: "wait-role",
+          source: "wait",
+          target: "role",
+          sourceHandle: "flow-out",
+          targetHandle: "flow-in",
+        },
+      ],
+    };
+    const saved = (await rpc("workflow.save", { template: edited })) as { applied: boolean };
+    expect(saved.applied).toBe(true);
+    const result = (await rpc("workflow.start", {
+      id: draft.id,
+      workspaceId,
+      provider: "mock/ten-second-stream",
+      prompt: "Verify the workflow run.",
+    })) as { id: string };
+    await expect
+      .poll(() => rpc("workflow.run", { id: result.id, workspaceId }))
+      .toMatchObject({ status: "paused" });
+  }
+
+  try {
+    await start("Synthesis", "Review synthesis artifacts", workspace.workspaceId);
+    await start("Simulation", "Inspect simulation report", workspace.workspaceId);
+    await start("Unrelated project run", "Other stage", other.workspaceId);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.addInitScript(() => {
+      for (const prefix of ["@paseo:", "@eda-studio:"]) {
+        localStorage.setItem(prefix + "app-settings", JSON.stringify({ theme: "auto" }));
+      }
+    });
+    await gotoAppShell(page);
+    await page.evaluate(() => {
+      for (const storageKey of Object.keys(localStorage)) {
+        const value = localStorage.getItem(storageKey);
+        if (storageKey.startsWith("@paseo:") && value !== null) {
+          localStorage.setItem(storageKey.replace("@paseo:", "@eda-studio:"), value);
+        }
+      }
+    });
+    await page.reload();
+    const row = headerRow(page, plugin, "workflow");
+    const approval = pluginApprovalSheet(page);
+    await expect(row.or(approval).first()).toBeVisible({ timeout: 30000 });
+    if (await approval.isVisible()) await allowPluginExecution(page);
+    await row.click();
+    const projectPicker = page.getByRole("combobox", { name: "Project", exact: true });
+    await projectPicker.click();
+    await page
+      .getByRole("listbox", { name: "Project", exact: true })
+      .getByRole("option", { name: workspace.projectDisplayName, exact: true })
+      .click();
+    await expect(page.getByText("Review synthesis artifacts", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Workflow runs", exact: true }).click();
+
+    const list = page.getByTestId("workflow-run-list");
+    const details = page.getByTestId("workflow-run-details");
+    const synthesis = list.getByRole("button", { name: /^Synthesis/ });
+    const simulation = list.getByRole("button", { name: /^Simulation/ });
+    await expect(list.getByText("Active runs (2)")).toBeVisible();
+    await expect(list.getByText("Unrelated project run")).toHaveCount(0);
+    await synthesis.click();
+    await expect(synthesis).toHaveAttribute("aria-pressed", "true");
+    await expect(details.getByText("Review synthesis artifacts")).toBeVisible();
+    await expect(details.getByText("Inspect simulation report")).toHaveCount(0);
+    await details.getByRole("button", { name: "Resume workflow", exact: true }).click();
+    await expect(details.getByText("Estimated progress 100%")).toBeVisible({ timeout: 10000 });
+    await expect(list.getByText("Active runs (1)")).toBeVisible();
+    await expect(list.getByText("Earlier runs (1)")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("workflow-runs-desktop.png") });
+
+    await page.setViewportSize({ width: 420, height: 850 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await simulation.click();
+    await expect(details.getByText("Inspect simulation report")).toBeVisible();
+    await expect(details.getByText("Review synthesis artifacts")).toHaveCount(0);
+    await details.getByRole("button", { name: "Cancel workflow", exact: true }).click();
+    await expect(
+      details.getByRole("button", { name: "Confirm workflow cancellation" }),
+    ).toBeVisible();
+    await details.getByRole("button", { name: "Keep workflow", exact: true }).click();
+    await expect(
+      details.getByRole("button", { name: "Resume workflow", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("workflow-runs-narrow.png") });
+  } finally {
+    await other.cleanup();
+    await workspace.cleanup();
+  }
+});
+
 async function expectInlinePicker(field: Locator, label: string, title: string) {
   const caption = field.getByText(label, { exact: true });
   const button = field.getByRole("combobox", { name: label, exact: true });

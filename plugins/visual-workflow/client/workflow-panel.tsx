@@ -176,12 +176,19 @@ export function WorkflowPanel({
   layout,
   tab,
   params,
+  openScreen,
 }: PluginWorkspacePanelProps<WorkflowTarget>) {
   const workspaceLayout = useWorkspaceLayout(workspaceId);
+  const openRuns = useCallback(
+    (runId?: string) =>
+      openScreen({ screenId: "runs", params: { workspaceId, ...(runId ? { runId } : {}) } }),
+    [openScreen, workspaceId],
+  );
   return (
     <WorkflowContent
       key={JSON.stringify([workspaceId, params.runId, params.templateId, params.sessionId])}
       target={params}
+      openRuns={openRuns}
       theme={theme}
       hostId={host.id}
       workspaceId={workspaceId}
@@ -200,6 +207,7 @@ type WorkflowContentProps = Pick<PluginWorkspacePanelProps, "theme" | "workspace
   setModified?: (value: boolean) => void;
   openAgent?: (agentId: string) => void;
   openTeam?: (agentId: string) => void;
+  openRuns?: (runId?: string) => void;
 };
 
 function ModelPicker({
@@ -281,6 +289,7 @@ export function WorkflowContent({
   openTeam,
   target,
   showWorkspace,
+  openRuns,
 }: WorkflowContentProps) {
   const tr = useLabels();
   const load = useRpc(workflowRead),
@@ -414,6 +423,7 @@ export function WorkflowContent({
         theme={theme}
         compact={layout.compact}
         showWorkspace={showWorkspace}
+        openRuns={openRuns}
         runId={runId || undefined}
         templateId={doc?.id ?? target?.templateId}
         sessionId={target?.sessionId}

@@ -1,5 +1,6 @@
 import { realpath, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { defaultEdaProject } from "./project.js";
 
 /**
  * Convert an arbitrary frontend workspace/project display name into a valid Verilog identifier
@@ -40,85 +41,42 @@ async function canonicalOrResolved(dir) {
   }
 }
 
-/**
- * Unify a frontend Workspace/Project with a single EDA Toolbox project record.
- * - Matches an existing EDA project by canonical workspace/root directory.
- * - If none exists yet, automatically creates one bound 1-to-1 to the frontend project.
- */
 export async function syncWorkspaceProject(store, { workspaceId, workspaceDirectory, name }) {
   if (!workspaceDirectory || typeof workspaceDirectory !== "string") {
     throw new Error("Workspace directory is required to synchronize the EDA project.");
   }
-  const canonicalDir = await canonicalOrResolved(workspaceDirectory);
-  const displayName = (typeof name === "string" && name.trim()) || basename(canonicalDir) || "eda_project";
-
-  const existingProjects = await store.list();
-  let matched = null;
-  for (const item of existingProjects) {
-    if (item.archived) continue;
-    const itemWs = item.workspace ? await canonicalOrResolved(item.workspace) : "";
-    const itemRoot = item.root ? await canonicalOrResolved(item.root) : "";
-    if (itemWs === canonicalDir || itemRoot === canonicalDir) {
-      matched = item;
-      break;
+  const canonicalDir = await realpath(workspaceDirectory);
+  if (!(await stat(canonicalDir)).isDirectory())
+    throw new Error("Workspace path must be a directory");
+  const displayName = name?.trim() || basename(canonicalDir) || "eda_project";
+  const origin = { synced: true, workspaceId: workspaceId ?? null };
+  return store.transaction(async (doc) => {
+    let rootMatch;
+    for (const project of doc.projects) {
+      if ((await canonicalOrResolved(project.workspace)) === canonicalDir) {
+        return { ...origin, project, created: false };
+      }
+      if (!rootMatch && (await canonicalOrResolved(project.root)) === canonicalDir) {
+        rootMatch = project;
+      }
     }
-  }
-
-  if (matched) {
-    // Keep workspace binding aligned if it matched by root directory.
-    if (matched.workspace !== canonicalDir) {
-      const updated = await store.save({
-        ...matched,
-        workspace: canonicalDir,
-      });
-      return { project: updated, created: false, synced: true, workspaceId: workspaceId ?? null };
+    if (rootMatch) {
+      if (!rootMatch.archived) {
+        rootMatch.workspace = canonicalDir;
+        rootMatch.revision += 1;
+        rootMatch.updatedAt = new Date().toISOString();
+      }
+      return { ...origin, project: rootMatch, created: false };
     }
-    return { project: matched, created: false, synced: true, workspaceId: workspaceId ?? null };
-  }
-
-  const rtlRoot = await detectDefaultRtlRoot(canonicalDir);
-  const created = await store.create(
-    {
-      name: displayName,
-      root: canonicalDir,
-      rtlRoot,
-      workspace: canonicalDir,
-    },
-    {
-      design: {
-        top: deriveDefaultTopModule(displayName),
-      },
-      description: workspaceId
-        ? `Synced with frontend workspace (${workspaceId})`
-        : "Synced with frontend workspace",
-    },
-  );
-  return { project: created, created: true, synced: true, workspaceId: workspaceId ?? null };
-}
-
-/**
- * Sync all active frontend workspaces into the EDA project store so any project added
- * in the conversation frontend immediately appears in the EDA Toolbox.
- */
-export async function syncAllFrontendWorkspaces(store, workspaces = []) {
-  const results = [];
-  for (const ws of workspaces) {
-    if (!ws || ws.archivingAt || ws.background || !ws.workspaceDirectory) continue;
-    const label =
-      ws.projectDisplayName ||
-      ws.title ||
-      ws.name ||
-      basename(ws.workspaceDirectory);
-    try {
-      const synced = await syncWorkspaceProject(store, {
-        workspaceId: ws.id,
-        workspaceDirectory: ws.workspaceDirectory,
-        name: label,
-      });
-      results.push(synced.project);
-    } catch {
-      // Skip inaccessible or stale workspace directories cleanly.
-    }
-  }
-  return results;
+    const project = defaultEdaProject(canonicalDir);
+    project.name = displayName;
+    project.rtlRoot = await detectDefaultRtlRoot(canonicalDir);
+    project.description = workspaceId
+      ? `Synced with frontend workspace (${workspaceId})`
+      : "Synced with frontend workspace";
+    project.design.top = deriveDefaultTopModule(displayName);
+    project.revision = 1;
+    doc.projects.push(project);
+    return { ...origin, project, created: true };
+  });
 }

@@ -205,6 +205,7 @@ function StudioFrame({
   canPickFiles,
   openAgent,
   showWorkspace,
+  openScreen,
   refreshConversations,
   conversations,
   selectConversation,
@@ -221,6 +222,7 @@ function StudioFrame({
   canPickFiles: boolean;
   openAgent?: (id: string) => void;
   showWorkspace?: (target: { workspaceId: string }) => void;
+  openScreen: PluginScreenProps["openScreen"];
   refreshConversations(): void;
   conversations: ConversationOption[];
   selectConversation(id: string): void;
@@ -378,6 +380,19 @@ function StudioFrame({
     ],
   );
 
+  const previewTemplateId = scope?.templateId ?? templateId;
+  const openRuns = useCallback(
+    (runId?: string) =>
+      openScreen({
+        screenId: "runs",
+        params: {
+          workspaceId,
+          ...(runId ? { runId } : {}),
+          ...(previewTemplateId ? { templateId: previewTemplateId } : {}),
+        },
+      }),
+    [openScreen, workspaceId, previewTemplateId],
+  );
   return (
     <View style={screen}>
       {workspaceId && (
@@ -387,6 +402,7 @@ function StudioFrame({
           theme={theme}
           compact={compact}
           showWorkspace={showWorkspace}
+          openRuns={openRuns}
           templateId={scope?.templateId ?? (!scope?.flowId ? templateId : undefined)}
           flowId={scope?.flowId}
           sessionId={scope?.sessionId || sessionId || undefined}
@@ -413,6 +429,7 @@ export function BrowserWorkflowScreen({
   layout,
   navigation,
   params,
+  openScreen,
   panel,
   setModified,
 }: PluginScreenProps & {
@@ -562,6 +579,7 @@ export function BrowserWorkflowScreen({
           sessionId={selectedSession}
           openAgent={navigation ? openAgent : undefined}
           showWorkspace={panel ? undefined : navigation?.openWorkspace}
+          openScreen={openScreen}
           refreshConversations={refresh}
           conversations={visibleConversations}
           selectConversation={selectTeamConversation}

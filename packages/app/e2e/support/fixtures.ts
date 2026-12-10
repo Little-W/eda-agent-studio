@@ -174,6 +174,7 @@ const test = daemonTest.extend<{
           }
 
           localStorage.setItem("@paseo:e2e", "1");
+          localStorage.setItem("@eda-studio:e2e", "1");
           localStorage.setItem("@paseo:e2e-seed-nonce", nonce);
 
           const rawExtraHosts = localStorage.getItem(extraHostsKey);
@@ -181,6 +182,10 @@ const test = daemonTest.extend<{
 
           // Hard-reset anything that could point to a developer's real daemon.
           localStorage.setItem("@paseo:daemon-registry", JSON.stringify([daemon, ...extraHosts]));
+          localStorage.setItem(
+            "@eda-studio:daemon-registry",
+            JSON.stringify([daemon, ...extraHosts]),
+          );
           localStorage.removeItem("@paseo:settings");
           localStorage.setItem("@paseo:create-agent-preferences", JSON.stringify(preferences));
           // New installs collapse finished turns; specs assert on the rows inside them, so they

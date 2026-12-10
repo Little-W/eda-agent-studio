@@ -1,4 +1,5 @@
 import * as React from "react";
+import { AgentSettings } from "./studio-agent-settings.mjs";
 import { PaseoSelect } from "./studio-select.mjs";
 
 const h = React.createElement;
@@ -55,7 +56,7 @@ function useTeamGraph(remote, workspaceId, sessionId) {
 const memberTitle = (member) => member.title || member.name;
 const nodeTitle = (node, copy) => node.data.label || copy.nodeKinds[node.kind] || node.id;
 
-function layeredGraph(graphId, name, items, edges) {
+function layeredGraph(graphId, name, items, edges, lineage = false) {
   const depths = new Map();
   const predecessors = new Map(items.map((item) => [item.id, []]));
   for (const { source, target } of edges) predecessors.get(target)?.push(source);
@@ -93,6 +94,7 @@ function layeredGraph(graphId, name, items, edges) {
       target,
       sourceHandle: "flow-out",
       targetHandle: "flow-in",
+      ...(lineage && { lineageGeneration: depths.get(source) + 1 }),
     })),
   };
 }
@@ -122,6 +124,29 @@ function lineageMembers(team, copy) {
   ];
 }
 
+function withWorkflowEntries(team, conversation, runs, copy) {
+  const members = lineageMembers(team, copy);
+  if (conversation && !members.some((member) => member.agentId === conversation.id)) {
+    members.push({ agentId: conversation.id, title: conversation.title, state: "active" });
+  }
+  const known = new Set(members.map((member) => member.agentId));
+  for (const run of runs) {
+    const agentId = run.coordinatorAgentId;
+    if (!agentId || known.has(agentId) || !known.has(run.parentAgentId)) continue;
+    known.add(agentId);
+    members.push({
+      agentId,
+      parentAgentId: run.parentAgentId,
+      title: `${copy.teamWorkflowEntry} · ${run.title}`,
+      role: copy.teamWorkflowEntry,
+      state: "active",
+      status: run.status,
+      runId: run.id,
+    });
+  }
+  return members;
+}
+
 function lineageGraph(leadId, members, title) {
   if (!members.length) return null;
   const ids = new Set(members.map(({ agentId }) => agentId));
@@ -131,11 +156,12 @@ function lineageGraph(leadId, members, title) {
     members.map((member) => ({
       id: member.agentId,
       label: memberTitle(member),
-      kind: member.agentId === leadId ? "parent" : "agent",
+      kind: member.runId || member.agentId === leadId ? "parent" : "agent",
     })),
     members.flatMap(({ agentId, parentAgentId }) =>
       parentAgentId && ids.has(parentAgentId) ? [{ source: parentAgentId, target: agentId }] : [],
     ),
+    true,
   );
 }
 
@@ -269,10 +295,10 @@ function NodeList({ copy, nodes, selected, select }) {
   );
 }
 
-function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph }) {
+function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph, settings }) {
   if (!node) return null;
   const canOpen =
-    agentId && openAgent && (!member || (member.state === "active" && !member.readOnly));
+    agentId && openAgent && (!member || (member.state === "active" && !member.providerChild));
   const canOpenSubflow = Boolean(node.data.graph);
   if (!member && !canOpen && !canOpenSubflow) return null;
   return h(
@@ -287,6 +313,7 @@ function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph }) 
         { type: "button", className: "wf-btn", onClick: () => openAgent(agentId) },
         copy.paseoOpenAgent,
       ),
+    settings && h(AgentSettings, { key: agentId, copy, ...settings }),
     canOpenSubflow &&
       h(
         "button",
@@ -307,18 +334,30 @@ function GraphDetails({
   agentId,
   openAgent,
   openSubgraph,
+  id,
+  hidden,
+  settings,
+  members,
 }) {
   const lineage = view === "lineage";
-  const members = lineageMembers(team, copy);
   const member = lineage ? members.find((entry) => entry.agentId === agentId) : undefined;
-  const node = flow.nodes.find(({ id }) => id === nodeId);
+  const node = flow.nodes.find((candidate) => candidate.id === nodeId);
   const choice = { copy, selected: nodeId, select: selectNode };
   return h(
     "aside",
-    { className: "paseo-team-details", "aria-label": copy.teamDetails },
+    { id, hidden, className: "paseo-team-details", "aria-label": copy.teamDetails },
     lineage && h(MemberList, { ...choice, members }),
     !lineage && !taskMode && h(NodeList, { ...choice, nodes: flow.nodes }),
-    h(SelectedNode, { copy, node, member, agentId, openAgent, openSubgraph }),
+    h(SelectedNode, {
+      copy,
+      node,
+      member,
+      agentId,
+      openAgent,
+      openSubgraph,
+      settings:
+        member?.state === "active" && !member.providerChild ? { ...settings, agentId } : undefined,
+    }),
     team &&
       (lineage || taskMode) &&
       h(TaskList, {
@@ -351,7 +390,47 @@ function RunChooser({ copy, run, runs, tasks, taskMode, chooseRun }) {
   );
 }
 
-function TeamToolbar({ copy, id, view, chooseView, runOptions, closeSubgraph, onTogglePanels }) {
+export function PanelToggle({ label, open, panel, side, toggle }) {
+  return h(
+    "button",
+    {
+      type: "button",
+      className: "wf-btn wf-iconbtn paseo-panel-toggle",
+      title: label,
+      "aria-label": label,
+      "aria-expanded": open,
+      "aria-controls": panel,
+      onClick: toggle,
+    },
+    h(
+      "svg",
+      {
+        width: 16,
+        height: 16,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round",
+        "aria-hidden": true,
+      },
+      h("rect", { x: 3, y: 4, width: 18, height: 16, rx: 2 }),
+      h("path", { d: side === "left" ? "M9 4v16" : "M15 4v16" }),
+      h("path", { d: (side === "left") === open ? "m13 10-2 2 2 2" : "m11 10 2 2-2 2" }),
+    ),
+  );
+}
+
+function TeamToolbar({
+  copy,
+  id,
+  view,
+  chooseView,
+  runOptions,
+  closeSubgraph,
+  detailsOpen,
+  toggleDetails,
+}) {
   return h(
     "div",
     { className: "paseo-team-toolbar" },
@@ -363,11 +442,14 @@ function TeamToolbar({ copy, id, view, chooseView, runOptions, closeSubgraph, on
         { type: "button", className: "wf-btn", onClick: closeSubgraph },
         copy.teamBackToFlow,
       ),
-    h(
-      "button",
-      { type: "button", className: "wf-btn paseo-team-layout", onClick: onTogglePanels },
-      copy.togglePanels,
-    ),
+    toggleDetails &&
+      h(PanelToggle, {
+        label: detailsOpen ? copy.hideDetails : copy.showDetails,
+        open: detailsOpen,
+        panel: id + "-details",
+        side: "right",
+        toggle: toggleDetails,
+      }),
   );
 }
 
@@ -380,10 +462,14 @@ function TeamPlaceholder({ copy, view, sessionId, snapshot }) {
   return h("p", { className: "paseo-team-placeholder", role: error ? "alert" : "status" }, message);
 }
 
-function useTeamFlow({ team, runs, copy, view, runId, subgraphId }) {
+function useTeamFlow({ team, conversation, runs, copy, view, runId, subgraphId }) {
+  const members = React.useMemo(
+    () => withWorkflowEntries(team, conversation, runs, copy),
+    [team, conversation, runs, copy],
+  );
   const lineage = React.useMemo(
-    () => lineageGraph(team?.leadId, lineageMembers(team, copy), copy.teamLineage),
-    [team, copy],
+    () => lineageGraph(team?.leadId ?? conversation?.id, members, copy.teamLineage),
+    [team?.leadId, conversation?.id, members, copy.teamLineage],
   );
   const tasks = React.useMemo(() => taskGraph(team, copy.teamTaskFlow), [team, copy.teamTaskFlow]);
   const taskMode = Boolean(tasks) && (runId === "tasks" || !runs.length);
@@ -400,7 +486,7 @@ function useTeamFlow({ team, runs, copy, view, runId, subgraphId }) {
     return { ...run.template, id: run.id, name: run.title };
   }, [run, subgraph, copy]);
   const workflow = taskMode ? tasks : runFlow;
-  return { flow: view === "lineage" ? lineage : workflow, run, tasks, taskMode, subgraph };
+  return { flow: view === "lineage" ? lineage : workflow, run, tasks, taskMode, subgraph, members };
 }
 
 function selectedAgent(view, nodeId, run, taskMode, subgraph) {
@@ -409,16 +495,25 @@ function selectedAgent(view, nodeId, run, taskMode, subgraph) {
   return run?.roleAgents?.[nodeId];
 }
 
-function ConversationDirectory({ copy, conversations, sessionId, chooseConversation }) {
+export function ConversationDirectory({
+  copy,
+  conversations,
+  sessionId,
+  chooseConversation,
+  query,
+}) {
+  const matching = conversations.filter(({ label }) =>
+    label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
   return h(
     "nav",
     { className: "paseo-team-conversations", "aria-label": copy.teamConversations },
     h("h2", null, copy.teamConversations),
-    !conversations.length && h("p", { className: "paseo-team-muted" }, copy.teamEmptyConversations),
+    !matching.length && h("p", { className: "paseo-team-muted" }, copy.teamEmptyConversations),
     h(
       "ul",
       null,
-      conversations.map(({ value, label }) =>
+      matching.map(({ value, label }) =>
         h(
           "li",
           { key: value },
@@ -439,21 +534,7 @@ function ConversationDirectory({ copy, conversations, sessionId, chooseConversat
   );
 }
 
-export function PaseoTeamPage({ conversations, chooseConversation, ...props }) {
-  return h(
-    "div",
-    { className: "paseo-team-layout-body" },
-    h(ConversationDirectory, {
-      copy: props.copy,
-      conversations,
-      sessionId: props.sessionId,
-      chooseConversation,
-    }),
-    h(TeamPage, { ...props, key: JSON.stringify([props.workspaceId, props.sessionId]) }),
-  );
-}
-
-function TeamPage({
+export function PaseoTeamPage({
   copy,
   graphCopy,
   Preview,
@@ -461,17 +542,18 @@ function TeamPage({
   workspaceId,
   sessionId,
   openAgent,
-  onTogglePanels,
 }) {
   const snapshot = useTeamGraph(remote, workspaceId, sessionId);
-  const { team, runs } = snapshot?.value ?? empty;
+  const { team, runs, conversation } = snapshot?.value ?? empty;
   const id = React.useId();
+  const [detailsOpen, setDetailsOpen] = React.useState(true);
   const [view, setView] = React.useState("lineage");
   const [runId, setRunId] = React.useState("");
   const [selected, setSelected] = React.useState("");
   const [subgraphId, setSubgraphId] = React.useState("");
-  const { flow, run, tasks, taskMode, subgraph } = useTeamFlow({
+  const { flow, run, tasks, taskMode, subgraph, members } = useTeamFlow({
     team,
+    conversation,
     runs,
     copy,
     view,
@@ -480,6 +562,16 @@ function TeamPage({
   });
   const nodeId = flow?.nodes.some((node) => node.id === selected) ? selected : "";
   const agentId = selectedAgent(view, nodeId, run, taskMode, subgraph);
+  function chooseNode(next) {
+    const workflow = view === "lineage" && members.find((member) => member.agentId === next)?.runId;
+    if (workflow) {
+      chooseRun(workflow);
+      chooseView("workflow");
+      return;
+    }
+    setSelected(next);
+    setDetailsOpen(true);
+  }
   function chooseView(next) {
     setView(next);
     setSelected("");
@@ -500,17 +592,28 @@ function TeamPage({
         null,
         h(
           "div",
-          { className: "paseo-team-preview", "aria-label": flow.name },
-          h(Preview, { key: flow.id, flow, copy: graphCopy, onNodeSelect: setSelected }),
+          { className: "paseo-team-preview", "aria-label": flow.name, "data-team-view": view },
+          h(Preview, {
+            key: flow.id,
+            flow,
+            copy: graphCopy,
+            lineage: view === "lineage",
+            selectedNode: nodeId,
+            onNodeSelect: chooseNode,
+          }),
         ),
         h(GraphDetails, {
+          id: id + "-details",
+          hidden: !detailsOpen,
+          settings: { remote, workspaceId, sessionId },
+          members,
           copy,
           flow,
           team,
           view,
           taskMode,
           nodeId,
-          selectNode: setSelected,
+          selectNode: chooseNode,
           agentId,
           openAgent,
           openSubgraph: (node) => chooseSubgraph(node.id),
@@ -526,7 +629,8 @@ function TeamPage({
       view,
       chooseView,
       closeSubgraph,
-      onTogglePanels,
+      detailsOpen,
+      toggleDetails: flow ? () => setDetailsOpen((open) => !open) : undefined,
       runOptions: { run, runs, tasks, taskMode, chooseRun },
     }),
     h(

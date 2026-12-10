@@ -13,7 +13,6 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ExternalLink } from "@/components/ui/external-link";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useFetchQuery } from "@/data/query";
 import { daemonPairingOfferQueryKey } from "@/data/daemon-pairing";
@@ -24,9 +23,6 @@ import type { Theme } from "@/styles/theme";
 import { FormTextInput } from "@/components/ui/form-field";
 import type { EditingTextInputHandle } from "@/components/ui/text-input";
 
-const RELAY_DOCS_URL = "https://paseo.sh/docs/security";
-export const CONNECTIVITY_DOCS_URL = "https://paseo.sh/docs/connectivity";
-const TAILSCALE_DOCS_URL = `${CONNECTIVITY_DOCS_URL}#tailscale`;
 const FLEX_ONE_STYLE = { flex: 1 } as const;
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
 const ThemedShieldCheck = withUnistyles(ShieldCheck);
@@ -219,11 +215,6 @@ function RelayConsent(props: PairDeviceBodyProps) {
         <RelayHeroBadge />
         <Text style={styles.consentTitle}>{t("pairing.device.enableTitle")}</Text>
         <Text style={styles.consentDescription}>{t("pairing.device.enableDescription")}</Text>
-        <ExternalLink
-          href={RELAY_DOCS_URL}
-          label={t("pairing.device.relayDocs")}
-          accessibilityLabel={t("pairing.device.relayDocsAccessibility")}
-        />
       </View>
       {props.enableError ? (
         <Alert size="sm" variant="error" description={props.enableError.message} />
@@ -250,11 +241,6 @@ function RelayConsent(props: PairDeviceBodyProps) {
         <ThemedNetwork size={14} style={styles.directIcon} />
         <View style={styles.directContent}>
           <Text style={styles.directHint}>{t("pairing.device.directConnectionHint")}</Text>
-          <ExternalLink
-            href={TAILSCALE_DOCS_URL}
-            label={t("pairing.device.tailscaleDocs")}
-            accessibilityLabel={t("pairing.device.tailscaleDocsAccessibility")}
-          />
         </View>
       </View>
     </View>

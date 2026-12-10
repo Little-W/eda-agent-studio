@@ -1424,9 +1424,6 @@ export const en = {
       sectionHelp: "Help",
       diagnostics: "Run diagnostics",
       shortcuts: "Keyboard shortcuts",
-      reportIssue: "Report an issue",
-      discord: "Discord",
-      github: "Create GitHub issue",
       whatsNew: "What's new",
       appName: "EDA Agent Studio",
     },
@@ -1811,8 +1808,7 @@ export const en = {
   },
   startup: {
     errorTitle: "Something went wrong",
-    errorDescription:
-      "The local server failed to start. If this keeps happening, please report the issue on GitHub and include the logs below.",
+    errorDescription: "The local server failed to start. Review the logs below and retry.",
     logs: {
       loading: "Loading daemon logs...",
       unavailable: "No daemon logs available.",
@@ -1827,12 +1823,11 @@ export const en = {
       },
       importSession: {
         title: "Import session",
-        description:
-          "Open a Claude Code, EDA Agent Core or other session you started in a terminal",
+        description: "Open an agent session started in a terminal",
       },
       setupProviders: {
         title: "Setup providers",
-        description: "Configure Claude Code, EDA Agent Core, and more",
+        description: "Configure providers and models",
       },
       pairDevice: {
         title: "Pair device",
@@ -2041,7 +2036,10 @@ export const en = {
     waysToConnect: "Ways to connect",
     docs: "Docs",
     docsAccessibility: "Open connectivity documentation",
-    relay: { title: "Relay", hint: "No setup, end-to-end encrypted, scan a QR code" },
+    relay: {
+      title: "Relay",
+      hint: "No setup, end-to-end encrypted, scan a QR code",
+    },
     tailscale: {
       hint: "Direct over your tailnet, enter an address",
       unavailable: "Tailscale is not running on this host",

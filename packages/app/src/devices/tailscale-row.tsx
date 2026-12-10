@@ -22,7 +22,6 @@ import { copyToClipboard } from "@/utils/copy-to-clipboard";
 import { describeTailscale } from "./tailscale-hint";
 import { resolveTailscaleControlState } from "./tailscale-state";
 
-const UPDATES_DOCS_URL = "https://paseo.sh/docs/updates";
 const TAILSCALE_DOWNLOAD_URL = "https://tailscale.com/download";
 // A product name, the same in every language.
 const LABEL = "Tailscale";
@@ -38,20 +37,10 @@ export function TailscaleRow({ serverId }: { serverId: string }) {
   const client = useHostRuntimeClient(serverId);
   const connection = useHostRuntimeSnapshot(serverId)?.connectionStatus;
   const serverInfo = useSessionStore((state) => state.sessions[serverId]?.serverInfo);
-  const updateLink = useMemo(
-    () => ({ href: UPDATES_DOCS_URL, label: t("devices.tailscale.updateDocs") }),
-    [t],
-  );
   // COMPAT(tailscale): added in v0.16.0, remove after 2027-05-25 once daemon floor >= v0.16.0.
   if (serverInfo && serverInfo.features?.tailscale !== true) {
     return (
-      <SettingsSwitch
-        label={LABEL}
-        hint={t("devices.tailscale.update")}
-        link={updateLink}
-        value={false}
-        disabled
-      />
+      <SettingsSwitch label={LABEL} hint={t("devices.tailscale.update")} value={false} disabled />
     );
   }
   if (client && connection === "online" && serverInfo) {

@@ -1,13 +1,16 @@
 import type {
   PluginClientContext,
   PluginSidebarItemProps,
+  PluginTimelineItemProps,
   PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
 import { HtmlFrame, SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo } from "react";
-import { workflowTarget, type WorkflowTarget } from "./shared/progress.js";
+import { workflowCoordinatorItem, workflowTarget, type WorkflowTarget } from "./shared/progress.js";
 import { message } from "./client/labels.js";
 import { registerTeamPanel } from "./client/team-registration.js";
+import { WorkflowRunsScreen } from "./client/workflow-runs-screen.js";
+import { WorkflowProgress } from "./client/workflow-progress.js";
 import { WorkflowPanel } from "./client/workflow-panel.js";
 import { BrowserWorkflowScreen, WorkflowScreen } from "./client/workflow-screen.js";
 import { WorkflowSettings } from "./client/workflow-settings.js";
@@ -56,9 +59,33 @@ function WorkspaceWorkflow(props: PluginWorkspacePanelProps<WorkflowTarget>) {
   );
 }
 
+function CoordinatorTimeline({
+  item,
+  host,
+  theme,
+  layout,
+}: PluginTimelineItemProps<{
+  runId: string;
+  workspaceId: string;
+}>) {
+  return (
+    <WorkflowProgress
+      runId={item.data.runId}
+      workspaceId={item.data.workspaceId}
+      hostId={host.id}
+      theme={theme}
+      compact={layout.compact}
+    />
+  );
+}
+
 export default function contribute(client: PluginClientContext) {
   const title = message("Workflows");
   const removeTeam = registerTeamPanel(client);
+  const removeCoordinatorTimeline = client.addTimelineRenderer({
+    ...workflowCoordinatorItem,
+    Component: CoordinatorTimeline,
+  });
   const removePanel = client.addWorkspacePanel({
     id: "workflow",
     title,
@@ -68,6 +95,11 @@ export default function contribute(client: PluginClientContext) {
     Component: WorkspaceWorkflow,
   });
   const removeScreen = client.addScreen({ id: "workflow", title, Component: WorkflowScreen });
+  const removeRuns = client.addScreen({
+    id: "runs",
+    title: message("Workflow runs"),
+    Component: WorkflowRunsScreen,
+  });
   const removeSettings = client.addSettingsScreen({
     id: "workflow",
     title: message("Workflow settings"),
@@ -83,7 +115,9 @@ export default function contribute(client: PluginClientContext) {
     removeSidebarItem();
     removeSettings();
     removeScreen();
+    removeRuns();
     removePanel();
     removeTeam();
+    removeCoordinatorTimeline();
   };
 }

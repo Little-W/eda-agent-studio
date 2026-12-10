@@ -30,7 +30,6 @@ import {
 import { formatConnectedDuration, summarizePermissions } from "./scope-summary";
 import { DaemonPasswordSheet } from "./daemon-password-sheet";
 
-const UPDATES_DOCS_URL = "https://paseo.sh/docs/updates";
 const RELATIVE_TIME_REFRESH_MS = 60_000;
 
 type StatusDotTone = "online" | "warning" | "error" | "offline";
@@ -440,11 +439,6 @@ function ConnectedClientsCardBody({
   nowMs: number;
 }) {
   const { t } = useTranslation();
-  const updateLink = useMemo(
-    () => ({ href: UPDATES_DOCS_URL, label: t("devices.tailscale.updateDocs") }),
-    [t],
-  );
-
   if (!isOnline) {
     return (
       <SettingsRow
@@ -458,7 +452,6 @@ function ConnectedClientsCardBody({
       <SettingsRow
         label={t("devices.connected.updateTitle")}
         hint={t("devices.connected.updateHint")}
-        link={updateLink}
       />
     );
   }

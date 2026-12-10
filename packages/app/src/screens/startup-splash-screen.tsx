@@ -12,11 +12,8 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from "react-native-svg";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
-import { openExternalUrl } from "@/utils/open-external-url";
-import BookOpen from "lucide-react-native/icons/book-open";
 import Copy from "lucide-react-native/icons/copy";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { createEdaAgentIconSvg, EdaAgentIcon } from "@/components/icons/eda-agent-icon";
 import { Button } from "@/components/ui/button";
@@ -33,22 +30,9 @@ interface StartupSplashScreenProps {
   };
 }
 
-const GITHUB_ISSUE_URL = "https://github.com/getpaseo/paseo/issues/new";
-const DOCS_URL = "https://paseo.sh/docs";
-
-// On native this screen sits under the launch splash and takes over when it fades, so its logo
-// matches the launch logo: 135dp wide, which the glyph reaches at this SVG size.
 const LOGO_SIZE = isNative ? 182 : 96;
 const SHIMMER_PEAK_WIDTH = 120;
 const SHIMMER_DURATION_MS = 1800;
-
-function openGithubIssue(): void {
-  void openExternalUrl(GITHUB_ISSUE_URL);
-}
-
-function openDocs(): void {
-  void openExternalUrl(DOCS_URL);
-}
 
 const WEB_SPLASH_SHIMMER_KEYFRAME_ID = "eda-agent-splash-shimmer-keyframes";
 const WEB_SPLASH_SHIMMER_ANIMATION_NAME = "eda-agent-splash-shimmer";
@@ -126,18 +110,14 @@ function StartupBrandAnimation() {
   }));
 
   return (
-    <View style={styles.brandLockup}>
-      <View style={styles.logoMotion}>
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.logoGlow, { backgroundColor: `${theme.colors.accent}24` }, glowStyle]}
-        />
-        <Animated.View style={markStyle}>
-          <LogoShimmer />
-        </Animated.View>
-      </View>
-      <Text style={styles.brandTitle}>EDA Agent Studio</Text>
-      <Text style={styles.brandCaption}>RTL · DFT · UVM</Text>
+    <View style={styles.logoMotion}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.logoGlow, { backgroundColor: `${theme.colors.accent}24` }, glowStyle]}
+      />
+      <Animated.View style={markStyle}>
+        <LogoShimmer />
+      </Animated.View>
     </View>
   );
 }
@@ -151,7 +131,9 @@ function WebLogoShimmer({ color }: { color: string }) {
     () => ({
       width: LOGO_SIZE,
       height: LOGO_SIZE,
-      WebkitMaskImage: `url("data:image/svg+xml,${encodeURIComponent(createEdaAgentIconSvg("#000000"))}")`,
+      WebkitMaskImage: `url("data:image/svg+xml,${encodeURIComponent(
+        createEdaAgentIconSvg("#000000"),
+      )}")`,
       WebkitMaskSize: "contain",
       WebkitMaskRepeat: "no-repeat",
       WebkitMaskPosition: "center",
@@ -330,13 +312,10 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  brandLockup: {
-    alignItems: "center",
-    gap: theme.spacing[2],
-  },
   logoMotion: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
+    width: LOGO_SIZE * 1.62,
+    height: LOGO_SIZE * 1.62,
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -345,17 +324,6 @@ const styles = StyleSheet.create((theme) => ({
     width: LOGO_SIZE * 1.45,
     height: LOGO_SIZE * 1.45,
     borderRadius: LOGO_SIZE,
-  },
-  brandTitle: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.semibold,
-    letterSpacing: 0.2,
-  },
-  brandCaption: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    letterSpacing: 2.4,
   },
   shimmerMask: {
     width: LOGO_SIZE,
@@ -453,14 +421,6 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
     () => <Copy size={16} color={theme.colors.foreground} />,
     [theme.colors.foreground],
   );
-  const warningIcon = useMemo(
-    () => <TriangleAlert size={16} color={theme.colors.foreground} />,
-    [theme.colors.foreground],
-  );
-  const bookIcon = useMemo(
-    () => <BookOpen size={16} color={theme.colors.foreground} />,
-    [theme.colors.foreground],
-  );
   const retryIcon = useMemo(
     () => <RotateCw size={16} color={theme.colors.palette.white} />,
     [theme.colors.palette.white],
@@ -510,12 +470,6 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
           <View style={styles.actionRow}>
             <Button variant="secondary" leftIcon={copyIcon} onPress={handleCopyLogs}>
               Copy logs
-            </Button>
-            <Button variant="outline" leftIcon={warningIcon} onPress={openGithubIssue}>
-              Open GitHub issue
-            </Button>
-            <Button variant="outline" leftIcon={bookIcon} onPress={openDocs}>
-              Docs
             </Button>
             <Button variant="default" leftIcon={retryIcon} onPress={bootstrapState.retry}>
               Retry

@@ -451,12 +451,17 @@ export function registerTeam(server: PluginServerContext, dataDirectory: string)
     async graph(paseo: PaseoApi, agentId: string, workspaceId: string) {
       const result = await readTeam(paseo, agentId, workspaceId);
       if (!result) return null;
+      const conversation = {
+        id: result.candidate.id,
+        title: result.candidate.title || "Conversation",
+      };
       const current = await visibleTeam(result);
-      if (!current) return { team: null };
+      if (!current) return { team: null, conversation };
       const { team, candidate, serverId } = result;
       const agents = new Map(team?.agents ?? [[candidate.id, candidate]]);
       for (const agent of team?.related ?? []) agents.set(agent.id, agent);
       return {
+        conversation,
         team: teamGraphView.parse({
           ...current,
           members: current.members.map((member) => {

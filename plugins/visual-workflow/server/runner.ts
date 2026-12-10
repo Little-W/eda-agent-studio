@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { workflowCoordinatorItem } from "../shared/progress.js";
 import { nodePorts } from "../shared/port-model.js";
 import type { Edge, Node, Run, Step } from "../shared/workflows.js";
 import { compile, condition, label, type Plan } from "./graphs.js";
@@ -375,7 +376,7 @@ export class Runner {
         throw new Error("The workflow conversation is unavailable in this workspace");
       }
     }
-    await paseo.workspaces.ref(run.workspaceId).agents.create({
+    const coordinator = await paseo.workspaces.ref(run.workspaceId).agents.create({
       agentId: id,
       idempotencyKey: id,
       title: `${run.title} · ${parentNode ? label(parentNode) : "Coordinator"}`,
@@ -383,6 +384,18 @@ export class Runner {
       config: coordinatorConfig,
       labels: { [workflowLabel]: run.id },
     });
+    if (parentNode) return;
+    try {
+      await coordinator.timeline.append({
+        type: "plugin",
+        id: run.id,
+        kind: workflowCoordinatorItem.kind,
+        version: workflowCoordinatorItem.version,
+        data: { runId: run.id, workspaceId: run.workspaceId },
+      });
+    } catch (error) {
+      console.warn("Could not display the workflow summary on the coordinator timeline", error);
+    }
   }
 
   private async observe(handle: PaseoAgentHandle, runId: string) {

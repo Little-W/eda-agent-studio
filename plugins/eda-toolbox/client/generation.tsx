@@ -12,11 +12,11 @@ import {
   object,
   repairModes,
   tools,
-} from "../shared/eda.js";
-import { tessentSettings, type TessentSettings } from "../shared/tessent.js";
-import type { generateInput } from "../shared/eda.js";
+} from "../shared/eda";
+import { tessentSettings, type TessentSettings } from "../shared/tessent";
+import type { generateInput } from "../shared/eda";
 import type { z } from "zod";
-import { ContextPicker } from "./context-picker.js";
+import { ContextPicker } from "./context-picker";
 import {
   entries,
   text,
@@ -24,9 +24,9 @@ import {
   type RecordValue,
   type SharedProps,
   type ToolDraft,
-} from "./model.js";
-import { downloadText, PathActions, PathField } from "./paths.js";
-import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui.js";
+} from "./model";
+import { downloadText, PathActions, PathField } from "./paths";
+import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui";
 
 const flowChoices = ["dc", "tessent", "from_netlist", "from_existing_floorplan"] as const;
 const flowLabels = ["DC / DFT", "Tessent DFT", "Innovus from netlist", "Innovus from existing DEF"];
@@ -566,7 +566,7 @@ function Bundle(props: GenerationProps & { bundle: RecordValue; back(): void }) 
                   />
                 )}
               </View>
-              {saved && <Notice colors={colors}>{saved}</Notice>}
+              {Boolean(saved) && <Notice colors={colors}>{saved}</Notice>}
             </>
           )}
         </Card>

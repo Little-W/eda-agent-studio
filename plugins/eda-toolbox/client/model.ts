@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import { object, tools } from "../shared/eda.js";
-import type { useLabels } from "./labels.js";
-import type { Colors } from "./ui.js";
+import { object, tools } from "../shared/eda";
+import type { useLabels } from "./labels";
+import type { Colors } from "./ui";
 
 export type RecordValue = z.output<typeof object>;
 export type Tool = (typeof tools)[number];
@@ -12,6 +12,7 @@ export interface SharedProps {
   compact: boolean;
   hostId: string;
   workspaceId: string;
+  workflowRunId?: string;
   directory: string;
   tr: Labels;
   busy: boolean;
@@ -48,4 +49,8 @@ export function entries(value: unknown) {
     const result = object.safeParse(entry);
     return result.success ? [result.data] : [];
   });
+}
+
+export function record(value: unknown): RecordValue {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as RecordValue) : {};
 }

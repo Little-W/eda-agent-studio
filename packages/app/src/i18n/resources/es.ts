@@ -425,7 +425,7 @@ export const es: TranslationResources = {
       details: "Detalles",
     },
     dictation: {
-      insecureContext: "Abre Paseo por HTTPS o en localhost para usar el micrófono.",
+      insecureContext: "Abre EDA Agent Studio por HTTPS o en localhost para usar el micrófono.",
       unsupported: "El dictado no está disponible en este navegador.",
       noMicrophone: "Conecta un micrófono e inténtalo de nuevo.",
       permissionDenied: "Permite el acceso al micrófono e inténtalo de nuevo.",
@@ -563,7 +563,7 @@ export const es: TranslationResources = {
       copied: "Copiado",
     },
     linkActions: {
-      openInPaseo: "Abrir en Paseo",
+      openInPaseo: "Abrir en EDA Agent Studio",
       openInDefaultBrowser: "Abrir en el navegador predeterminado",
       openInExternalApp: "Abrir en una aplicación externa",
       copyLink: "Copiar enlace",
@@ -1071,7 +1071,7 @@ export const es: TranslationResources = {
           mergePrNoGithub:
             "FusionarPRno está disponible en este momento porqueGitHubno está conectado",
           archiveNotWorktree:
-            "El archivo no está disponible aquí porque este espacio de trabajo no se creó como un árbol de trabajoPaseo",
+            "El archivo no está disponible aquí porque este espacio de trabajo no se creó como un árbol de trabajoEDA Agent Studio",
           mergePrNoForge:
             "Fusionar {{noun}} no está disponible en este momento porque {{brand}} no está conectado",
           mergePrMissing:
@@ -1450,11 +1450,8 @@ export const es: TranslationResources = {
       sectionHelp: "Ayuda",
       diagnostics: "Ejecutar diagnóstico",
       shortcuts: "Atajos de teclado",
-      reportIssue: "Informar de un problema",
-      discord: "Discord",
-      github: "Crear incidencia en GitHub",
       whatsNew: "Novedades",
-      appName: "Paseo",
+      appName: "EDA Agent Studio",
     },
     sections: {
       sessions: "Historial",
@@ -1643,7 +1640,7 @@ export const es: TranslationResources = {
       close: "Cerrar ventana",
     },
     quitting: {
-      title: "Saliendo dePaseo...",
+      title: "Saliendo deEDA Agent Studio...",
       detail: "Deteniendo el demonio local.",
     },
     daemon: {
@@ -1658,20 +1655,20 @@ export const es: TranslationResources = {
       },
       management: {
         title: "Administrar demonio incorporado",
-        hint: "Deje quePaseoinicie y detenga el demonio incorporado",
+        hint: "Deje queEDA Agent Studioinicie y detenga el demonio incorporado",
         pauseTitle: "Pausar el demonio incorporado",
         pauseMessage:
           "Esto detendrá el demonio incorporado inmediatamente. Se detendrán los agentes en ejecución y los terminales conectados al demonio integrado.",
         pauseAndStop: "Pausa y para",
         registrationFailed:
-          "Built-in daemon started, but Paseo could not save the localhost connection. Toggle daemon management off and on again, or add localhost manually.",
+          "Built-in daemon started, but EDA Agent Studio could not save the localhost connection. Toggle daemon management off and on again, or add localhost manually.",
         pausedStopFailed:
-          "La gestión del demonio integrado se pausó, peroPaseono pudo detener el demonio.",
+          "La gestión del demonio integrado se pausó, peroEDA Agent Studiono pudo detener el demonio.",
         updateFailed: "No se puede actualizar la gestión de demonios integrada.",
       },
       keepRunning: {
         title: "Mantener el demonio en ejecución después de salir",
-        hint: "Daemonsigue ejecutándose cuando sales dePaseo",
+        hint: "Daemonsigue ejecutándose cuando sales deEDA Agent Studio",
       },
       logs: {
         title: "Archivo de registro",
@@ -1760,7 +1757,8 @@ export const es: TranslationResources = {
     },
     rosetta: {
       title: "Descargue la compilaciónApple Silicon",
-      runningIntel: "Estás ejecutando la compilaciónInteldePaseoenRosettaenApple Silicon.",
+      runningIntel:
+        "Estás ejecutando la compilaciónInteldeEDA Agent StudioenRosettaenApple Silicon.",
       highCpu:
         "Esto provoca un uso elevado de la CPU. Descargue la compilaciónApple Siliconpara solucionarlo.",
       download: "Descargar",
@@ -1807,7 +1805,7 @@ export const es: TranslationResources = {
         microphone: "El estado del micrófono aún no se ha comprobado.",
       },
       testNotification: {
-        title: "Prueba de notificaciónPaseo",
+        title: "Prueba de notificaciónEDA Agent Studio",
         body: "Si puede ver esto, las notificaciones de escritorio funcionan.",
         notDelivered:
           "La notificación no fue entregada. Verifique Configuración del sistema> Notificaciones.",
@@ -1817,22 +1815,22 @@ export const es: TranslationResources = {
     integrations: {
       cli: {
         statusFailed: "No se puede verificar el estado de instalación deCLI.",
-        installFailed: "No se puede instalar elPaseoCLI.",
-        uninstallFailed: "No se pudo desinstalar la CLI de Paseo.",
+        installFailed: "No se puede instalar elEDA Agent StudioCLI.",
+        uninstallFailed: "No se pudo desinstalar la CLI de EDA Agent Studio.",
         keptForeign:
-          "Se conservó un comando paseo que Paseo no instaló. Elimínalo tú mismo para desinstalarlo.",
+          "Se conservó un comando paseo que EDA Agent Studio no instaló. Elimínalo tú mismo para desinstalarlo.",
       },
     },
   },
   rootError: {
-    title: "Paseo tuvo un problema.",
+    title: "EDA Agent Studio tuvo un problema.",
     body: "Vuelve a intentarlo para recargar la app. Si sigue ocurriendo, incluye los detalles de abajo al reportarlo.",
     details: "Detalles",
   },
   startup: {
     errorTitle: "algo salió mal",
     errorDescription:
-      "El servidor local no pudo iniciarse. Si esto continúa sucediendo, informe el problema enGitHube incluya los registros a continuación.",
+      "No se pudo iniciar el servidor local. Revisa los registros siguientes y vuelve a intentarlo.",
     logs: {
       loading: "Cargando registros de demonio...",
       unavailable: "No hay registros de demonios disponibles.",
@@ -1928,7 +1926,7 @@ export const es: TranslationResources = {
   },
   onboarding: {
     setup: {
-      title: "Paseo",
+      title: "EDA Agent Studio",
       stepCounter: "Paso {{current}} de {{total}}",
       skip: "Omitir configuración",
       continue: "Continuar",
@@ -1936,13 +1934,13 @@ export const es: TranslationResources = {
       steps: {
         appearance: {
           label: "Apariencia",
-          title: "Te damos la bienvenida a Paseo",
+          title: "Te damos la bienvenida a EDA Agent Studio",
           description: "Empecemos por elegir una apariencia",
         },
         providers: {
           label: "Proveedores",
           title: "Tus proveedores",
-          description: "Paseo usa las CLI de agentes que ya están en este ordenador",
+          description: "EDA Agent Studio usa las CLI de agentes que ya están en este ordenador",
         },
         projects: {
           label: "Proyectos",
@@ -1962,20 +1960,20 @@ export const es: TranslationResources = {
         },
         orchestration: {
           label: "Orquestación",
-          title: "Deja que los agentes usen Paseo",
+          title: "Deja que los agentes usen EDA Agent Studio",
           description: "Deja que tus agentes creen espacios de trabajo y hablen con otros agentes",
         },
         phone: {
           label: "Móvil",
           title: "Lleva tus agentes contigo",
           description:
-            "La app móvil nativa completa te permite controlar cualquier ordenador con Paseo desde tu teléfono",
+            "La app móvil nativa completa te permite controlar cualquier ordenador con EDA Agent Studio desde tu teléfono",
           appStore: "App Store",
           googlePlay: "Google Play",
         },
       },
     },
-    title: "Bienvenido aPaseo",
+    title: "Bienvenido aEDA Agent Studio",
     subtitle: "Conecte su computadora para comenzar",
     actions: {
       settings: "Ajustes",
@@ -2227,10 +2225,10 @@ export const es: TranslationResources = {
       description: "Este host rechazó la contraseña guardada.",
     },
     updateRequired: {
-      title: "Actualiza Paseo para conectar",
-      incompatibleDescription: "Este host requiere una versión más reciente de Paseo.",
+      title: "Actualiza EDA Agent Studio para conectar",
+      incompatibleDescription: "Este host requiere una versión más reciente de EDA Agent Studio.",
       unsupportedAuthDescription:
-        "Este host requiere un método de inicio de sesión que esta versión de Paseo no admite.",
+        "Este host requiere un método de inicio de sesión que esta versión de EDA Agent Studio no admite.",
     },
     pairingRequired: {
       title: "Emparejamiento requerido",
@@ -2281,7 +2279,7 @@ export const es: TranslationResources = {
       keyChanged: {
         title: "La identidad del host cambió",
         description:
-          "Este enlace usa el mismo ID de host que «{{label}}», pero una clave de cifrado distinta. Esto ocurre si restableciste Paseo en esa máquina, o si alguien intenta suplantar tu host.",
+          "Este enlace usa el mismo ID de host que «{{label}}», pero una clave de cifrado distinta. Esto ocurre si restableciste EDA Agent Studio en esa máquina, o si alguien intenta suplantar tu host.",
         passwordNote:
           "Reemplazar la identidad borra la contraseña guardada para este host. Continúa solo si restableciste este host tú mismo.",
         savedKeyLabel: "Clave guardada",
@@ -2352,7 +2350,7 @@ export const es: TranslationResources = {
     },
     remoteSsh: {
       title: "SSH remoto",
-      helper: "Conéctate a un daemon de Paseo en el host remoto.",
+      helper: "Conéctate a un daemon de EDA Agent Studio en el host remoto.",
       fields: {
         target: "Host SSH",
         password: "Contraseña del daemon",
@@ -2415,7 +2413,7 @@ export const es: TranslationResources = {
       enableDescription:
         "El relé permite conectar este dispositivo desde cualquier lugar. El tráfico de emparejamiento está cifrado de extremo a extremo.",
       relayDocs: "Cómo funciona el relé",
-      relayDocsAccessibility: "Leer cómo funciona el relé de Paseo",
+      relayDocsAccessibility: "Leer cómo funciona el relé de EDA Agent Studio",
       enableRelay: "Habilitar relé",
       enablingRelay: "Habilitando...",
       notNow: "Ahora no",
@@ -2423,9 +2421,9 @@ export const es: TranslationResources = {
         "Sin relé, conéctese directamente por TCP, Tailscale u otra VPN. No se crea ningún código QR.",
       tailscaleDocs: "Configurar Tailscale",
       tailscaleDocsAccessibility: "Leer cómo conectarse con Tailscale",
-      updateRequired: "Actualice el host para habilitar el relé desde Paseo Desktop.",
+      updateRequired: "Actualice el host para habilitar el relé desde EDA Agent Studio Desktop.",
       unavailable: "Oferta de maridaje no disponible.",
-      hint: "Escanee este códigoQRconPaseoen su teléfono o copie el enlace a continuación.",
+      hint: "Escanee este códigoQRconEDA Agent Studioen su teléfono o copie el enlace a continuación.",
       securityWarning:
         "Trata este enlace de emparejamiento como una contraseña. Cualquiera que lo tenga puede acceder a este daemon.",
       passwordProtected:
@@ -2462,7 +2460,7 @@ export const es: TranslationResources = {
   serviceUrl: {
     title: "Servicio abiertoURL",
     message: "¿Abrir{{url}}?",
-    inPaseo: "EnPaseo",
+    inPaseo: "En EDA Agent Studio",
     externalBrowser: "Navegador externo",
     dontAskAgain: "no vuelvas a preguntar",
   },
@@ -2519,7 +2517,7 @@ export const es: TranslationResources = {
         alwaysUseFilename: "Usar siempre para {{filename}}",
         option: "{{title}} — {{owner}}",
         builtin: {
-          owner: "Paseo",
+          owner: "EDA Agent Studio",
           markdown: "Markdown",
           html: "HTML",
           image: "Imagen",
@@ -2616,8 +2614,8 @@ export const es: TranslationResources = {
       other: "usó {{count}} herramientas adicionales",
     },
     paseoCalls: {
-      one: "llamó a Paseo {{count}} vez",
-      other: "llamó a Paseo {{count}} veces",
+      one: "llamó a EDA Agent Studio {{count}} vez",
+      other: "llamó a EDA Agent Studio {{count}} veces",
     },
     and: "y",
   },
@@ -2788,7 +2786,7 @@ export const es: TranslationResources = {
       backToHosts: "Volver a hosts",
       routesTitle: "Cómo se conecta este dispositivo",
       routesInfo:
-        "Rutas guardadas que usa este dispositivo para llegar a este host. Paseo elige la más rápida disponible.",
+        "Rutas guardadas que usa este dispositivo para llegar a este host. EDA Agent Studio elige la más rápida disponible.",
       addRoute: "Añadir ruta",
       activeRoute: "Activa",
     },
@@ -2861,7 +2859,7 @@ export const es: TranslationResources = {
       send: "Enviar",
       sending: "Enviando...",
       sentTitle: "Notificación de prueba enviada",
-      sentDescription: "Paseo entregó la notificación al sistema operativo.",
+      sentDescription: "EDA Agent Studio entregó la notificación al sistema operativo.",
       sendFailedTitle: "No se pudo enviar la notificación de prueba",
     },
     hostSections: {
@@ -2884,14 +2882,14 @@ export const es: TranslationResources = {
     metadataGeneration: {
       title: "Generación de metadatos",
       description:
-        "Elige el modelo y las instrucciones que Paseo usa para títulos de espacios de trabajo, nombres de ramas, mensajes de commit y borradores de pull requests",
+        "Elige el modelo y las instrucciones que EDA Agent Studio usa para títulos de espacios de trabajo, nombres de ramas, mensajes de commit y borradores de pull requests",
       selection: "Selección de modelo",
       automatic: "Automática",
       preferred: "Manual",
-      automaticHint: "Paseo elige un modelo rápido disponible",
-      preferredHint: "Elige el modelo que usa Paseo",
+      automaticHint: "EDA Agent Studio elige un modelo rápido disponible",
+      preferredHint: "Elige el modelo que usa EDA Agent Studio",
       model: "Modelo",
-      modelHint: "Solo se usa este modelo. Si falla, Paseo no prueba otro modelo",
+      modelHint: "Solo se usa este modelo. Si falla, EDA Agent Studio no prueba otro modelo",
       instructions: "Instrucciones",
       instructionsHint: "Se aplican a todos los metadatos generados en este host",
       instructionsPlaceholder:
@@ -2973,10 +2971,10 @@ export const es: TranslationResources = {
       pluginExecutionBypass: {
         label: "Ejecutar plugins sin preguntar",
         description:
-          "Cualquier host conectado puede ejecutar código de plugins en Paseo y acceder a tus otros hosts",
+          "Cualquier host conectado puede ejecutar código de plugins en EDA Agent Studio y acceder a tus otros hosts",
         confirmTitle: "¿Ejecutar plugins sin preguntar?",
         confirmMessage:
-          "Cualquier host conectado puede ejecutar código de plugins en Paseo y acceder a tus otros hosts conectados. Actívalo solo si confías en cada host al que te conectas.",
+          "Cualquier host conectado puede ejecutar código de plugins en EDA Agent Studio y acceder a tus otros hosts conectados. Actívalo solo si confías en cada host al que te conectas.",
         confirmAction: "Activar",
       },
       externalAppLinks: {
@@ -3055,7 +3053,7 @@ export const es: TranslationResources = {
       serviceUrls: {
         options: {
           ask: "Preguntar",
-          inApp: "EnPaseo",
+          inApp: "En EDA Agent Studio",
           external: "Navegador externo",
         },
       },
@@ -3149,13 +3147,14 @@ export const es: TranslationResources = {
         label: "Actualizaciones de aplicaciones",
         readyToInstall: "Listo para instalar:{{version}}",
         downloadTitle: "Descargar actualización de escritorio",
-        downloadMessage: "Esto descarga e instala la actualización de Paseo en esta computadora.",
+        downloadMessage:
+          "Esto descarga e instala la actualización de EDA Agent Studio en esta computadora.",
         downloadConfirm: "Descargar e instalar",
         download: "Descargar",
         downloadTo: "Descargar {{version}}",
         downloading: "Descargando...",
         installTitle: "Instalar actualización de escritorio",
-        installMessage: "Esto actualizaPaseoen esta computadora.",
+        installMessage: "Esto actualizaEDA Agent Studioen esta computadora.",
         installConfirm: "Instalar actualización",
         update: "Actualizar",
         updateTo: "Actualización a{{version}}",
@@ -3336,7 +3335,7 @@ export const es: TranslationResources = {
       commandLine: {
         title: "línea de comando",
         description: "Agentes de control y script desde tu terminal",
-        accessibilityLabel: "Instalar la CLI de Paseo",
+        accessibilityLabel: "Instalar la CLI de EDA Agent Studio",
       },
     },
     permissions: {
@@ -3437,12 +3436,12 @@ export const es: TranslationResources = {
         ...en.settings.host.skills,
         sectionTitle: "Habilidades de orquestación",
         title: "Habilidades de orquestación",
-        description: "Enseña a tus agentes a usar las herramientas de Paseo",
+        description: "Enseña a tus agentes a usar las herramientas de EDA Agent Studio",
         updateAvailable: "Actualización disponible",
-        updateTitle: "¿Actualizar las habilidades dePaseo?",
-        uninstallTitle: "¿Desinstalar las habilidadesPaseo?",
+        updateTitle: "¿Actualizar las habilidades deEDA Agent Studio?",
+        uninstallTitle: "¿Desinstalar las habilidadesEDA Agent Studio?",
         uninstallMessage:
-          "Elimina todas las habilidades de orquestación Paseo de ~/.agents, ~/.claude, ~/.eda-agent-studio/agent_core y ~/.gemini/config.",
+          "Elimina todas las habilidades de orquestación EDA Agent Studio de ~/.agents, ~/.claude, ~/.eda-agent-studio/agent_core y ~/.gemini/config.",
         choose: "Elegir habilidades",
         chooseAll: "Todas las habilidades",
         chooseAllHint:
@@ -3492,7 +3491,7 @@ export const es: TranslationResources = {
           },
           browser: {
             title: "Navegador",
-            hint: "Controla las pestañas del navegador de Paseo, incluido el estado con sesión iniciada. Actívalo solo para agentes de confianza.",
+            hint: "Controla las pestañas del navegador de EDA Agent Studio, incluido el estado con sesión iniciada. Actívalo solo para agentes de confianza.",
           },
         },
       },
@@ -3501,7 +3500,7 @@ export const es: TranslationResources = {
         unavailable: "Conéctese a este host para administrar la orquestación",
         enableTools: {
           title: "Habilitar herramientas",
-          hint: "Permite que Paseo y los plugins proporcionen herramientas a los agentes.",
+          hint: "Permite que EDA Agent Studio y los plugins proporcionen herramientas a los agentes.",
           accessibilityLabel: "Habilitar herramientas",
           updateFailed: "No se pudieron actualizar las herramientas.",
         },
@@ -3651,10 +3650,10 @@ export const es: TranslationResources = {
             "Este host no está conectado. Espere a que se conecte antes de reiniciar.",
           offlineTitle: "Hostfuera de línea",
           offlineMessage:
-            "Este anfitrión está desconectado.Paseose vuelve a conectar automáticamente; espere hasta que vuelva a estar en línea antes de reiniciar.",
+            "Este anfitrión está desconectado.EDA Agent Studiose vuelve a conectar automáticamente; espere hasta que vuelva a estar en línea antes de reiniciar.",
           requestFailedTitle: "Error",
           requestFailedMessage:
-            "No se pudo enviar la solicitud de reinicio.Paseose vuelve a conectar automáticamente; inténtelo nuevamente una vez que el host se muestre en línea.",
+            "No se pudo enviar la solicitud de reinicio.EDA Agent Studiose vuelve a conectar automáticamente; inténtelo nuevamente una vez que el host se muestre en línea.",
           closeTerminals: "Reiniciar y cerrar terminales",
           closeTerminalsHint:
             "Reinicia y además cierra todas las terminales abiertas en este host.",
@@ -3665,7 +3664,7 @@ export const es: TranslationResources = {
         },
         update: {
           desktopManagedHint:
-            "Este daemon está administrado por Paseo Desktop. Actualiza Paseo Desktop en el host.",
+            "Este daemon está administrado por EDA Agent Studio Desktop. Actualiza EDA Agent Studio Desktop en el host.",
           title: "Update daemon",
           hint: "Update the daemon to the latest version and restart it",
           confirm: "Update",
@@ -3937,7 +3936,7 @@ export const es: TranslationResources = {
         newScript: "Nuevo guión",
         editScript: "Editar{{name}}",
         runAsService: "Ejecutar como servicio",
-        serviceHint: "Paseosupervisa el proceso y asigna un puerto vía $PASEO_PORT",
+        serviceHint: "EDA Agent Studiosupervisa el proceso y asigna un puerto vía $PASEO_PORT",
         actions: {
           add: "Agregar guión",
           edit: "Editar",
@@ -3946,7 +3945,7 @@ export const es: TranslationResources = {
       },
       metadata: {
         title: "Generación de metadatos",
-        info: "Instrucciones específicas del proyecto inyectadas en los mensajes de IA quePaseoutiliza para generar metadatos; úselas para hacer cumplir las convenciones de su equipo, como la denominación de ramas, el estilo de confirmación o el formatoPR.",
+        info: "Instrucciones específicas del proyecto inyectadas en los mensajes de IA queEDA Agent Studioutiliza para generar metadatos; úselas para hacer cumplir las convenciones de su equipo, como la denominación de ramas, el estilo de confirmación o el formatoPR.",
         branchName: "Nombres de sucursales",
         branchNamePlaceholder: "Prefijo ramas con feat/ o fix/, mb/ para ramas personales",
         commitMessage: "Confirmar mensajes",

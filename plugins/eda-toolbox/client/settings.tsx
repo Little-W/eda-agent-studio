@@ -11,11 +11,12 @@ import {
 } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { config, tools } from "../shared/eda.js";
-import { useLabels } from "./labels.js";
-import { toolLabels } from "./model.js";
-import { PathActions, PathProvider } from "./paths.js";
-import { Button, Notice, width } from "./ui.js";
+import { config, tools } from "../shared/eda";
+import { useLabels } from "./labels";
+import { ApiProviders } from "./api-providers";
+import { toolLabels } from "./model";
+import { PathActions, PathProvider } from "./paths";
+import { Button, Notice, width } from "./ui";
 
 const settingsBody = {
   ...width,
@@ -70,6 +71,7 @@ export function ToolboxSettings({ theme, layout, host }: PluginSurfaceProps) {
     <PathProvider hostId={host.id}>
       <ScrollView style={surface} contentContainerStyle={settingsBody}>
         {body}
+        <ApiProviders hostId={host.id} />
       </ScrollView>
     </PathProvider>
   );

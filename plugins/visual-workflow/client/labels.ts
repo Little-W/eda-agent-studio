@@ -2,6 +2,12 @@ import { defineTranslations, useTranslation } from "@getpaseo/plugin/client";
 import { useCallback } from "react";
 
 const translations = {
+  "Workflow runs": "工作流运行",
+  "Workflow stages": "工作流阶段",
+  "No runs in this workspace": "此工作区暂无运行记录",
+  "Active runs": "进行中的运行",
+  "Earlier runs": "历史运行",
+  "Open workflow": "打开工作流",
   Workflows: "工作流",
   "Close settings": "关闭设置",
   "Current workflow": "当前工作流",
@@ -55,6 +61,8 @@ const translations = {
   "Resume workflow": "继续工作流",
   "Retry node": "重试节点",
   "Cancel workflow": "取消工作流",
+  "Confirm workflow cancellation": "确认取消工作流",
+  "Keep workflow": "保留工作流",
   "Open workflow team": "打开工作流团队",
   "Edit template": "编辑模板",
   "Open agent conversation": "打开智能体对话",

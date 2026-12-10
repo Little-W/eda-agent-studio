@@ -2,6 +2,12 @@ import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 import { id, run, step } from "./workflows.js";
 
+export const workflowCoordinatorItem = {
+  kind: "workflow-coordinator",
+  version: 1,
+  schema: z.object({ runId: id, workspaceId: z.string().min(1) }),
+} as const;
+
 export const workflowTarget = z.object({
   templateId: id.optional(),
   runId: id.optional(),

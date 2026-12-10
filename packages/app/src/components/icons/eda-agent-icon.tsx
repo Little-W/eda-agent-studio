@@ -1,4 +1,4 @@
-import Svg, { Path, Rect } from "react-native-svg";
+import Svg, { G, Path, Rect } from "react-native-svg";
 import type { SvgPathIconProps } from "./svg-path-icon";
 
 const VIEW_BOX = "0 0 700 700";
@@ -27,7 +27,7 @@ export function createEdaAgentIconSvg(color = "currentColor", accentColor = colo
       `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${accent}"/>`,
   ).join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="${VIEW_BOX}" fill="${fill}"><path d="${PINS_PATH}" fill="none" stroke="${fill}" stroke-width="60" stroke-linecap="round"/><path fill-rule="evenodd" d="${CORE_PATH}"/>${eyes}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="${VIEW_BOX}" fill="${fill}"><rect x="30" y="30" width="640" height="640" rx="145" fill="none" stroke="${fill}" stroke-width="25"/><g transform="translate(85 85) scale(.757)"><path d="${PINS_PATH}" fill="none" stroke="${fill}" stroke-width="60" stroke-linecap="round"/><path fill-rule="evenodd" d="${CORE_PATH}"/>${eyes}</g></svg>`;
 }
 
 export function EdaAgentIcon({
@@ -37,19 +37,31 @@ export function EdaAgentIcon({
 }: EdaAgentIconProps) {
   return (
     <Svg width={size} height={size} viewBox={VIEW_BOX} fill={color}>
-      <Path d={PINS_PATH} fill="none" stroke={color} strokeWidth={60} strokeLinecap="round" />
-      <Path fillRule="evenodd" d={CORE_PATH} />
-      {EYES.map(({ x, y, width, height, radius }) => (
-        <Rect
-          key={`${x}-${y}`}
-          x={x}
-          y={y}
-          width={width}
-          height={height}
-          rx={radius}
-          fill={accentColor}
-        />
-      ))}
+      <Rect
+        x={30}
+        y={30}
+        width={640}
+        height={640}
+        rx={145}
+        fill="none"
+        stroke={color}
+        strokeWidth={25}
+      />
+      <G transform="translate(85 85) scale(.757)">
+        <Path d={PINS_PATH} fill="none" stroke={color} strokeWidth={60} strokeLinecap="round" />
+        <Path fillRule="evenodd" d={CORE_PATH} />
+        {EYES.map(({ x, y, width, height, radius }) => (
+          <Rect
+            key={`${x}-${y}`}
+            x={x}
+            y={y}
+            width={width}
+            height={height}
+            rx={radius}
+            fill={accentColor}
+          />
+        ))}
+      </G>
     </Svg>
   );
 }

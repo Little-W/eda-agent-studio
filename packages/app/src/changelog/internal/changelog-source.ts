@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { parseChangelog, type ChangelogRelease } from "./parse-changelog";
 
-const CHANGELOG_URL = "https://raw.githubusercontent.com/getpaseo/paseo/main/CHANGELOG.md";
+const CHANGELOG_URL = process.env.EXPO_PUBLIC_STUDIO_CHANGELOG_URL?.trim();
+export const isChangelogAvailable = Boolean(CHANGELOG_URL);
 
 export type ChangelogState =
   | { status: "loading" }
@@ -19,7 +20,7 @@ export interface Changelog {
 }
 
 /**
- * Reads the changelog from the repository the app was built from.
+ * Reads release notes from the configured Studio changelog URL.
  *
  * The daemon is not involved: the changelog describes the app, a phone reaching
  * a relay already has internet, and going through a host would make the notes
@@ -34,7 +35,7 @@ export function useChangelog(enabled: boolean): Changelog {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !CHANGELOG_URL) return;
 
     const controller = new AbortController();
     setState(readCache());

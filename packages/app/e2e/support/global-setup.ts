@@ -166,6 +166,7 @@ export default async function globalSetup() {
   }
   const repoRoot = path.resolve(__dirname, "../../../..");
   await loadHarnessEnvironment(repoRoot);
+  process.env.EXPO_PUBLIC_STUDIO_CHANGELOG_URL = "https://studio.invalid/changelog.md";
 
   const metroPort = await getAvailableE2EPort();
   const metroOutput = createLineBuffer();

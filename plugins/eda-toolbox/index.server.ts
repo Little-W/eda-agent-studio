@@ -78,7 +78,7 @@ import {
 } from "./server/generated-files.js";
 import { createSkillReader, skillNames } from "./server/skills.js";
 import { generateTessent } from "./server/tessent.js";
-import { syncAllFrontendWorkspaces, syncWorkspaceProject } from "./server/workspace-sync.js";
+import { syncWorkspaceProject } from "./server/workspace-sync.js";
 import { evaluateCheckerWitness } from "./server/checker-witness.js";
 import { evaluateCoverageDrivenGate } from "./server/coverage-driver.js";
 import { analyzeUvmLogFile, generateUvmEnvironment } from "./server/uvm-verifier.js";
@@ -98,6 +98,10 @@ const IDE_MAX_FILE_BYTES = 4 * 1024 * 1024;
 function inside(base: string, file: string) {
   const path = relative(base, file);
   return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
+function assertAgentWorkspace(requested: string, current: string | null | undefined) {
+  if (requested !== current) throw new Error("Synchronize the current agent's workspace");
 }
 
 async function workspacePath(paseo: NonNullable<PluginServerContext["paseo"]>, id: string) {
@@ -289,6 +293,7 @@ export default function contribute(server: PluginServerContext) {
       );
     if (command.action === "sync_workspace") {
       if (agent) {
+        assertAgentWorkspace(command.workspaceId, agent.workspaceId);
         return syncWorkspaceProject(store, {
           workspaceId: command.workspaceId,
           workspaceDirectory: await realpath(agent.cwd),
@@ -519,28 +524,6 @@ export default function contribute(server: PluginServerContext) {
           name: displayName,
         }),
       );
-    }
-    if (command.action === "list") {
-      try {
-        const listed = await paseo.workspaces.list({ page: { limit: 200 } });
-        await syncAllFrontendWorkspaces(store, listed.entries ?? []);
-      } catch {
-        // Fallback to existing store projects if workspace listing is unavailable.
-      }
-      if (workspaceId) {
-        try {
-          const ws = await paseo.workspaces.ref(workspaceId).refresh();
-          if (ws?.workspaceDirectory && !ws.archivingAt) {
-            await syncWorkspaceProject(store, {
-              workspaceId: ws.id,
-              workspaceDirectory: ws.workspaceDirectory,
-              name: ws.projectDisplayName || ws.title || ws.name || basename(ws.workspaceDirectory),
-            });
-          }
-        } catch {
-          // Non-fatal fallback.
-        }
-      }
     }
     return json(
       await projectOperation(

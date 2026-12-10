@@ -8,6 +8,7 @@ export const workbenchChannel = "paseo-dsh-workbench";
 export const workbenchPreferences = [
   "visual-workflow:instance-options",
   "visual-workflow:panel-mode",
+  "visual-workflow:team-tab",
   "visual-workflow:left-width",
   "visual-workflow:right-width",
   "visual-workflow:bottom-height",
@@ -39,21 +40,46 @@ export type DshFailure = z.output<typeof dshFailure>;
 export const dshResult = z.discriminatedUnion("ok", [success, dshFailure]);
 export type DshResult = z.output<typeof dshResult>;
 export const dshRequest = z.object({
-  endpoint: z.enum([...dshEndpoints, "studio.subagentLimits", "teamGraph", "workflowTools"]),
+  endpoint: z.enum([
+    ...dshEndpoints,
+    "studio.subagentLimits",
+    "teamGraph",
+    "teamAgentSettings",
+    "workflowTools",
+  ]),
   args: z.record(z.string(), z.json()),
 });
 export const teamGraphInput = z.object({
   workspaceId: z.string().min(1),
   sessionId: z.string().uuid(),
 });
+export const teamAgentSettingsInput = teamGraphInput.extend({
+  agentId: z.uuid(),
+  update: z
+    .object({
+      provider: z.string().min(1),
+      config: z
+        .object({
+          modelId: z.string().nullable().optional(),
+          modeId: z.string().optional(),
+          thinkingOptionId: z.string().nullable().optional(),
+          options: z.record(z.string(), z.union([z.string(), z.boolean(), z.null()])).optional(),
+        })
+        .strict(),
+    })
+    .optional(),
+});
 export const teamGraphRunLimit = 20;
 export const teamGraphResult = z.object({
   team: teamGraphView.nullable(),
+  conversation: z.object({ id: z.uuid(), title: z.string() }).optional(),
   runs: z
     .array(
       run.pick({ id: true, title: true, status: true }).extend({
         template: graph,
         roleAgents: z.record(z.string(), z.string().uuid()).optional(),
+        coordinatorAgentId: z.uuid().optional(),
+        parentAgentId: z.uuid().optional(),
       }),
     )
     .max(teamGraphRunLimit),

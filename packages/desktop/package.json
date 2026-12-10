@@ -2,8 +2,8 @@
   "name": "@getpaseo/desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "Paseo desktop app (Electron wrapper)",
-  "homepage": "https://paseo.sh",
+  "description": "EDA Agent Studio desktop app",
+  "homepage": "https://github.com/Little-W/eda-agent-studio",
   "license": "Apache-2.0",
   "author": {
     "name": "Mohamed Boudra",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/getpaseo/paseo.git"
+    "url": "https://github.com/Little-W/eda-agent-studio.git"
   },
   "main": "dist/main.js",
   "scripts": {

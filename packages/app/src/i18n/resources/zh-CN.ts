@@ -1406,9 +1406,6 @@ export const zhCN: TranslationResources = {
       sectionHelp: "帮助",
       diagnostics: "运行诊断",
       shortcuts: "键盘快捷键",
-      reportIssue: "报告问题",
-      discord: "Discord",
-      github: "创建 GitHub Issue",
       whatsNew: "新功能",
       appName: "EDA Agent Studio",
     },
@@ -1767,7 +1764,7 @@ export const zhCN: TranslationResources = {
   },
   startup: {
     errorTitle: "出现问题",
-    errorDescription: "本地服务器启动失败。如果持续发生，请在 GitHub 报告问题并附上下方日志。",
+    errorDescription: "本地服务器启动失败。请检查下方日志并重试。",
     logs: {
       loading: "正在加载 daemon 日志...",
       unavailable: "没有可用的 daemon 日志。",
@@ -1786,7 +1783,7 @@ export const zhCN: TranslationResources = {
       },
       setupProviders: {
         title: "设置 providers",
-        description: "配置 Claude Code、EDA Agent Core 等",
+        description: "配置服务提供方与模型",
       },
       pairDevice: {
         title: "配对设备",

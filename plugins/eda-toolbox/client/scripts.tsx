@@ -3,10 +3,10 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { Loading, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
-import { edaScripts, object } from "../shared/eda.js";
-import { entries, text, type SharedProps } from "./model.js";
-import { downloadText, PathActions, PathField } from "./paths.js";
-import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui.js";
+import { edaScripts, object } from "../shared/eda";
+import { entries, text, type SharedProps } from "./model";
+import { downloadText, PathActions, PathField } from "./paths";
+import { Button, Card, Code, Copy, Field, Item, Notice, Section, rail } from "./ui";
 
 const stages = [
   "synthesis",
@@ -378,7 +378,7 @@ export function Scripts(props: ScriptsProps) {
                     }),
                   script.kind === "sh" || !script.content,
                 )}
-                {script.id && <RemoveButton {...props} remove={removeScript} />}
+                {Boolean(script.id) && <RemoveButton {...props} remove={removeScript} />}
               </View>
               {params !== undefined && (
                 <>
@@ -407,7 +407,7 @@ export function Scripts(props: ScriptsProps) {
                   )}
                 </>
               )}
-              {saved && <Notice colors={colors}>{saved}</Notice>}
+              {Boolean(saved) && <Notice colors={colors}>{saved}</Notice>}
             </Card>
           </Section>
         </View>
@@ -538,8 +538,8 @@ function Utilities({
             setContent(text(result.content));
           })}
         </View>
-        {notice && <Notice colors={colors}>{notice}</Notice>}
-        {content && <Code colors={colors}>{content}</Code>}
+        {Boolean(notice) && <Notice colors={colors}>{notice}</Notice>}
+        {Boolean(content) && <Code colors={colors}>{content}</Code>}
         <PathField
           colors={colors}
           compact={compact}
@@ -562,7 +562,7 @@ function Utilities({
           })}
           <PathActions colors={colors} compact={compact} value={exported} />
         </View>
-        {exported && (
+        {Boolean(exported) && (
           <Copy colors={colors} quiet>
             {exported}
           </Copy>

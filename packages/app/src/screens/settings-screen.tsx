@@ -70,7 +70,6 @@ import { FilesSection } from "@/screens/settings/files-section";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CommunityLinks } from "@/components/community-links";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DesktopPermissionsSection } from "@/desktop/components/desktop-permissions-section";
@@ -84,7 +83,7 @@ import { useDesktopSettings, type DesktopUpdateMode } from "@/desktop/settings/d
 import { useDesktopAppUpdater } from "@/desktop/updates/use-desktop-app-updater";
 import { formatVersionWithPrefix } from "@/desktop/updates/desktop-updates";
 import { resolveAppVersion } from "@/utils/app-version";
-import { openChangelog } from "@/changelog";
+import { isChangelogAvailable, openChangelog } from "@/changelog";
 import { useAppDiagnosticStore } from "@/diagnostics/store";
 import { settingsStyles } from "@/styles/settings";
 import { loadThinkingCue } from "@/voice/thinking-cue";
@@ -181,7 +180,11 @@ const SIDEBAR_SECTION_ITEMS: SidebarSectionItem[] = [
     icon: PanelLeft,
     Content: SidebarNavSection,
   },
-  { id: "chat", labelKey: "settings.sections.chatAndPanes", icon: MessageSquare },
+  {
+    id: "chat",
+    labelKey: "settings.sections.chatAndPanes",
+    icon: MessageSquare,
+  },
   {
     id: "shortcuts",
     labelKey: "settings.sections.shortcuts",
@@ -214,13 +217,25 @@ interface HostSectionItem {
 
 const HOST_SECTION_ITEMS: HostSectionItem[] = [
   { id: "providers", labelKey: "settings.hostSections.providers", icon: Boxes },
-  { id: "agent-profiles", labelKey: "settings.hostSections.agentProfiles", icon: Layers },
+  {
+    id: "agent-profiles",
+    labelKey: "settings.hostSections.agentProfiles",
+    icon: Layers,
+  },
   { id: "tools", labelKey: "settings.hostSections.tools", icon: Sparkles },
   { id: "projects", labelKey: "settings.projects", icon: FolderOpen },
-  { id: "workspaces", labelKey: "settings.hostSections.workspaces", icon: FolderGit2 },
+  {
+    id: "workspaces",
+    labelKey: "settings.hostSections.workspaces",
+    icon: FolderGit2,
+  },
   { id: "voice", labelKey: "settings.hostSections.voice", icon: Mic },
   { id: "usage", labelKey: "settings.hostSections.usage", icon: Gauge },
-  { id: "terminals", labelKey: "settings.hostSections.terminals", icon: SquareTerminal },
+  {
+    id: "terminals",
+    labelKey: "settings.hostSections.terminals",
+    icon: SquareTerminal,
+  },
   { id: "plugins", labelKey: "settings.hostSections.plugins", icon: Blocks },
   { id: "devices", labelKey: "devices.title", icon: Smartphone },
   { id: "daemon", labelKey: "settings.hostSections.daemon", icon: Server },
@@ -580,14 +595,11 @@ function AboutSection({ appVersionText, isDesktopApp, diagnostics }: AboutSectio
             </View>
             <Text style={styles.aboutValue}>{appVersionText}</Text>
           </View>
-          <WhatsNewRow />
+          {isChangelogAvailable ? <WhatsNewRow /> : null}
           {isDesktopApp ? <DesktopAppUpdateRow /> : null}
         </View>
       </SettingsSection>
       <DiagnosticsSection {...diagnostics} />
-      <View style={styles.aboutCommunity}>
-        <CommunityLinks />
-      </View>
     </>
   );
 }
@@ -739,8 +751,14 @@ function DesktopAppUpdateRow() {
   );
   const releaseChannelOptions = useMemo(
     () => [
-      { value: "stable" as const, label: t("settings.about.releaseChannel.stable") },
-      { value: "beta" as const, label: t("settings.about.releaseChannel.beta") },
+      {
+        value: "stable" as const,
+        label: t("settings.about.releaseChannel.stable"),
+      },
+      {
+        value: "beta" as const,
+        label: t("settings.about.releaseChannel.beta"),
+      },
     ],
     [t],
   );
@@ -753,9 +771,18 @@ function DesktopAppUpdateRow() {
   );
   const updateModeOptions = useMemo(
     () => [
-      { value: "automatic" as const, label: t("settings.about.autoUpdate.options.automatic") },
-      { value: "notify" as const, label: t("settings.about.autoUpdate.options.notify") },
-      { value: "off" as const, label: t("settings.about.autoUpdate.options.off") },
+      {
+        value: "automatic" as const,
+        label: t("settings.about.autoUpdate.options.automatic"),
+      },
+      {
+        value: "notify" as const,
+        label: t("settings.about.autoUpdate.options.notify"),
+      },
+      {
+        value: "off" as const,
+        label: t("settings.about.autoUpdate.options.off"),
+      },
     ],
     [t],
   );
@@ -1581,14 +1608,24 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
   }, [guardNavigation]);
 
   // A plugin's page draws its own header; the compact back header names the plugin.
-  const pluginPage = useMemo((): { serverId: string; subject: PluginPageSubject } | null => {
+  const pluginPage = useMemo((): {
+    serverId: string;
+    subject: PluginPageSubject;
+  } | null => {
     if (view.kind === "plugin")
       return {
         serverId: view.serverId,
-        subject: { kind: "installed", pluginId: view.pluginId, screenId: view.screenId },
+        subject: {
+          kind: "installed",
+          pluginId: view.pluginId,
+          screenId: view.screenId,
+        },
       };
     if (view.kind === "pluginListing")
-      return { serverId: view.serverId, subject: { kind: "listing", listingId: view.listingId } };
+      return {
+        serverId: view.serverId,
+        subject: { kind: "listing", listingId: view.listingId },
+      };
     return null;
   }, [view]);
   const detailTitle = ((): string | undefined => {
@@ -1820,9 +1857,6 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.palette.red[300],
     fontSize: theme.fontSize.sm,
     marginTop: theme.spacing[1],
-  },
-  aboutCommunity: {
-    marginTop: theme.spacing[4],
   },
   aboutUpdateActions: {
     flexDirection: "row",

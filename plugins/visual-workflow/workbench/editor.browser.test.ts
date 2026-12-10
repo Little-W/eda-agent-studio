@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { expect, onTestFinished, test } from "vitest";
+import { createPaseoApi } from "../../../packages/client/src/index.js";
 import { DaemonClient } from "../../../packages/server/src/server/test-utils/daemon-client.js";
 import { createTestAgentClients } from "../../../packages/server/src/server/test-utils/fake-agent-client.js";
 import { createTestPaseoDaemon } from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
@@ -22,7 +23,7 @@ import { workflowProgress } from "../shared/progress.js";
 
 const executablePath = process.env.PASEO_WORKFLOW_BROWSER;
 test.skipIf(!executablePath)(
-  "edits named ports and a conditional edge, reopens the canvas and executes its saved configuration",
+  "edits and runs a saved workflow and displays selectable, generation-colored lineage",
   async () => {
     const directory = await mkdtemp(join(tmpdir(), "workflow-editor-"));
     onTestFinished(() => rm(directory, { recursive: true, force: true }));
@@ -283,7 +284,6 @@ test.skipIf(!executablePath)(
     });
     await frame.locator(".wf-mobile-nav button").nth(1).click();
     await page.screenshot({ animations: "disabled", path: join(screenshots, "narrow-canvas.png") });
-    expect(errors).toEqual([]);
     const provider = Object.hasOwn(createTestAgentClients(), "agent_core") ? "agent_core" : "codex";
     await client.refreshProvidersSnapshot({ cwd, providers: [provider] });
     const started = workflowStart.output.parse(
@@ -306,6 +306,99 @@ test.skipIf(!executablePath)(
     expect(
       await rpc(workflowProgress.name, { workspaceId: workspace.id, runId: started.id }),
     ).toMatchObject({ completed: 2, total: 2, percent: 100 });
+
+    const agents = createPaseoApi(client).workspaces.ref(workspace.id).agents;
+    const config = { provider: provider + "/gpt-5.4-mini" };
+    const lead = await agents.create({ title: "Design lead", config });
+    const reviewer = await agents.create({ title: "Timing reviewer", parent: lead.id, config });
+    await agents.create({ title: "Logic reviewer", parent: lead.id, config });
+    const checker = await agents.create({ title: "Timing checker", parent: reviewer.id, config });
+    await page.setViewportSize({ width: 1440, height: 820 });
+    await page.evaluate(
+      ({ channel, workspaceId, sessionId }) =>
+        document
+          .querySelector("iframe")!
+          .contentWindow!.postMessage(
+            { channel, type: "context", language: "en", workspaceId, sessionId, conversations: [] },
+            "*",
+          ),
+      { channel: workbenchChannel, workspaceId: workspace.id, sessionId: lead.id },
+    );
+    await frame.getByRole("tab", { name: "Team management", exact: true }).click();
+    const lineage = frame.locator('[data-team-view="lineage"]');
+    const selected = lineage.locator(".wf-node.is-selected");
+    await nodeCard(reviewer.id).click();
+    const inspectorDetails = frame.getByRole("complementary", { name: "Diagram items" });
+    await expect
+      .poll(async () =>
+        inspectorDetails
+          .getByRole("button", { name: /Timing reviewer/ })
+          .getAttribute("aria-pressed"),
+      )
+      .toBe("true");
+    expect(await selected.textContent()).toContain("Timing reviewer");
+    await nodeCard(checker.id).click();
+    expect(await selected.count()).toBe(1);
+    expect(await selected.textContent()).toContain("Timing checker");
+
+    async function edgeColors(generation: number) {
+      return lineage.locator(`[data-lineage-generation="${generation}"]`).evaluateAll((paths) =>
+        paths.map((path) => {
+          const markerId = path.getAttribute("marker-end")?.slice(5, -1);
+          const arrow = markerId && document.getElementById(markerId)?.querySelector("path");
+          return {
+            stroke: getComputedStyle(path).stroke,
+            fill: arrow ? getComputedStyle(arrow).fill : null,
+          };
+        }),
+      );
+    }
+    async function checkPalette() {
+      const first = await edgeColors(1);
+      const second = await edgeColors(2);
+      expect(first).toHaveLength(2);
+      expect(second).toHaveLength(1);
+      expect(first[0]).toEqual(first[1]);
+      for (const { stroke, fill } of [...first, ...second]) expect(stroke).toBe(fill);
+      expect(first[0]!.stroke).not.toBe(second[0]!.stroke);
+      const legend = lineage.getByLabel("Lineage generations");
+      expect(await legend.textContent()).toContain("Generation 1");
+      expect(await legend.textContent()).toContain("Generation 2");
+      const swatches = await legend
+        .locator(".wf-legend-line")
+        .evaluateAll((lines) => lines.map((line) => getComputedStyle(line).stroke));
+      expect(swatches).toEqual([first[0]!.stroke, second[0]!.stroke]);
+      return first[0]!.stroke;
+    }
+    await expect.poll(async () => (await edgeColors(1)).length).toBe(2);
+    const darkStroke = await checkPalette();
+    await page.screenshot({ animations: "disabled", path: join(screenshots, "lineage-dark.png") });
+    await page.evaluate(
+      (channel) =>
+        document.querySelector("iframe")!.contentWindow!.postMessage(
+          {
+            channel,
+            type: "theme",
+            colors: {
+              surface0: "#ffffff",
+              surface1: "#f6f7f8",
+              surface2: "#eeeff1",
+              border: "#d4d7dc",
+              foreground: "#242629",
+              foregroundMuted: "#666a71",
+              accent: "#20694a",
+            },
+          },
+          "*",
+        ),
+      workbenchChannel,
+    );
+    await expect
+      .poll(() => frame.locator("html").evaluate((el) => getComputedStyle(el).colorScheme))
+      .toBe("light");
+    expect(await checkPalette()).not.toBe(darkStroke);
+    await page.screenshot({ animations: "disabled", path: join(screenshots, "lineage-light.png") });
+    expect(errors).toEqual([]);
   },
   120000,
 );

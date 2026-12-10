@@ -1,11 +1,11 @@
 import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useCallback } from "react";
-import { message } from "./client/labels.js";
-import { Toolbox, ToolboxScreen } from "./client/toolbox.js";
-import { ToolboxSettings } from "./client/settings.js";
+import { message } from "./client/labels";
+import { Toolbox, ToolboxScreen } from "./client/toolbox";
+import { ToolboxSettings } from "./client/settings";
 
-import { toolboxTarget } from "./shared/eda.js";
+import { toolboxTarget } from "./shared/eda";
 
 const screenId = "toolbox";
 
