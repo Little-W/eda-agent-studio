@@ -2,9 +2,9 @@ use std::io;
 use std::sync::Arc;
 
 use crate::SkillLoadOutcome;
-use codex_exec_server::EnvironmentAccess;
-use codex_extension_api::ExtensionData;
-use codex_skills::SkillMetadata;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_extension_api::ExtensionData;
+use agent_core_skills::SkillMetadata;
 
 /// Immutable snapshot of host-owned skills and their source filesystems.
 #[derive(Debug, Clone)]

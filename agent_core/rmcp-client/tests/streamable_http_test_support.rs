@@ -19,18 +19,18 @@ use std::time::Duration;
 use std::time::Instant;
 
 use anyhow::Context as _;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::Environment;
-use codex_exec_server::ExecServerClient;
-use codex_exec_server::HttpClient;
-use codex_exec_server::RemoteExecServerConnectArgs;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::RmcpClient;
-use codex_utils_cargo_bin::CargoBinError;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::ExecServerClient;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::RemoteExecServerConnectArgs;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_utils_cargo_bin::CargoBinError;
 use futures::FutureExt as _;
 use pretty_assertions::assert_eq;
 use rmcp::model::CallToolResult;
@@ -54,7 +54,7 @@ const INITIALIZED_NOTIFICATION_POST_FAILURE_CONTROL_PATH: &str =
     "/test/control/initialized-notification-post-failure";
 
 fn streamable_http_server_bin() -> Result<PathBuf, CargoBinError> {
-    codex_utils_cargo_bin::cargo_bin("test_streamable_http_server")
+    agent_core_utils_cargo_bin::cargo_bin("test_streamable_http_server")
 }
 
 fn init_params() -> InitializeRequestParams {
@@ -185,8 +185,8 @@ pub(crate) async fn call_echo_tool(
         .await
 }
 
-fn control_client() -> anyhow::Result<codex_http_client::HttpClient> {
-    Ok(codex_http_client::HttpClientBuilder::new().build_direct()?)
+fn control_client() -> anyhow::Result<agent_core_http_client::HttpClient> {
+    Ok(agent_core_http_client::HttpClientBuilder::new().build_direct()?)
 }
 
 pub(crate) async fn arm_session_post_failure(
@@ -346,14 +346,14 @@ impl Drop for ExecServerProcess {
 
 /// Starts a local exec-server and connects an initialized `ExecServerClient`.
 pub(crate) async fn spawn_exec_server() -> anyhow::Result<ExecServerProcess> {
-    let codex_home = TempDir::new()?;
-    let mut child = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let agent_core_home = TempDir::new()?;
+    let mut child = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .kill_on_drop(true)
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .spawn()?;
 
     let websocket_url = read_exec_server_listen_url(&mut child).await?;
@@ -365,7 +365,7 @@ pub(crate) async fn spawn_exec_server() -> anyhow::Result<ExecServerProcess> {
     .await?;
 
     Ok(ExecServerProcess {
-        _codex_home: codex_home,
+        _codex_home: agent_core_home,
         child,
         client,
     })

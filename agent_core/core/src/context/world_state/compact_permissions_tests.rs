@@ -1,7 +1,7 @@
 use super::*;
 use crate::context::world_state::test_support::FragmentSectionTestExt as _;
-use codex_execpolicy::Decision;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_execpolicy::Decision;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 #[test_case::test_case(None, "Approved command prefix saved:"; "bundled")]

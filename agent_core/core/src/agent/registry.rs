@@ -1,15 +1,15 @@
 use crate::agent::types::AgentMetadata;
 use crate::config::Config;
 use crate::environment_selection::TurnEnvironmentSnapshot;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::error::AgentErrorContext;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::AgentErrorContext;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use rand::prelude::IndexedRandom;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -42,7 +42,7 @@ struct ActiveAgents {
 /// Effective configuration and executor bindings retained while a child's runtime is unloaded.
 #[derive(Clone)]
 pub(crate) struct EvictedEnvironments {
-    pub(crate) history_mode: codex_protocol::protocol::ThreadHistoryMode,
+    pub(crate) history_mode: agent_core_protocol::protocol::ThreadHistoryMode,
     pub(crate) config: Arc<Config>,
     pub(crate) has_independent_service_tier: bool,
     pub(crate) selections: Vec<TurnEnvironmentSelection>,
@@ -286,7 +286,7 @@ impl AgentRegistry {
             } else {
                 active_agents.used_agent_nicknames.clear();
                 active_agents.nickname_reset_count += 1;
-                if let Some(metrics) = codex_otel::global() {
+                if let Some(metrics) = agent_core_otel::global() {
                     let _ = metrics.counter(
                         "codex.multi_agent.nickname_pool_reset",
                         /*inc*/ 1,

@@ -1,6 +1,6 @@
 //! Construction, validation, and evaluation of in-memory execution policies.
 //!
-//! Use `codex-execpolicy` to load rules from a Starlark policy file.
+//! Use `agent-core-execpolicy` to load rules from a Starlark policy file.
 
 mod decision;
 mod error;

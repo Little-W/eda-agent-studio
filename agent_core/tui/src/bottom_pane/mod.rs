@@ -59,14 +59,14 @@ pub(crate) const STATUS_VIEW_ID: &str = "status";
 pub(crate) use bottom_pane_view::BottomPaneView;
 pub(crate) use bottom_pane_view::ViewCompletion;
 pub(crate) use bottom_pane_view::ViewPresentation;
-use codex_app_server_protocol::SkillMetadata;
-use codex_app_server_protocol::ToolRequestUserInputParams;
-use codex_features::Features;
-use codex_file_search::FileMatch;
-use codex_plugin::PluginCapabilitySummary;
-use codex_protocol::ThreadId;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::user_input::TextElement;
+use agent_core_app_server_protocol::SkillMetadata;
+use agent_core_app_server_protocol::ToolRequestUserInputParams;
+use agent_core_features::Features;
+use agent_core_file_search::FileMatch;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::user_input::TextElement;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -339,7 +339,7 @@ pub(crate) struct BottomPane {
     is_task_running: bool,
     esc_backtrack_hint: bool,
     animations_enabled: bool,
-    effects: codex_config::types::TuiEffects,
+    effects: agent_core_config::types::TuiEffects,
 
     /// Inline status indicator shown above the composer while a task is running.
     status: Option<StatusIndicatorWidget>,
@@ -370,17 +370,17 @@ pub(crate) struct BottomPaneParams {
     pub(crate) placeholder_text: String,
     pub(crate) disable_paste_burst: bool,
     pub(crate) animations_enabled: bool,
-    pub(crate) effects: codex_config::types::TuiEffects,
+    pub(crate) effects: agent_core_config::types::TuiEffects,
     pub(crate) skills: Option<Vec<SkillMetadata>>,
 }
 
 impl BottomPane {
     pub(crate) fn set_picker_usage_home(
         &mut self,
-        codex_home: &std::path::Path,
-        persistence: codex_config::types::HistoryPersistence,
+        agent_core_home: &std::path::Path,
+        persistence: agent_core_config::types::HistoryPersistence,
     ) {
-        self.composer.picker_usage = PickerUsage::load(codex_home, persistence);
+        self.composer.picker_usage = PickerUsage::load(agent_core_home, persistence);
     }
 
     pub(crate) fn picker_usage_mut(&mut self) -> &mut PickerUsage {
@@ -467,7 +467,7 @@ impl BottomPane {
         self.request_redraw();
     }
 
-    pub(crate) fn set_motion_preferences(&mut self, tui: &codex_config::types::Tui) {
+    pub(crate) fn set_motion_preferences(&mut self, tui: &agent_core_config::types::Tui) {
         self.animations_enabled = tui.animations;
         self.effects = tui.effects;
         if let Some(status) = self.status.as_mut() {
@@ -2277,7 +2277,7 @@ impl BottomPane {
                     request.thread_id(),
                     request.server_name().to_string(),
                     request.request_id().clone(),
-                    codex_app_server_protocol::McpServerElicitationAction::Decline,
+                    agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                     /*content*/ None,
                     /*meta*/ None,
                 );
@@ -2880,7 +2880,7 @@ mod tests {
     use crate::status_indicator_widget::StatusDetailsCapitalization;
     use crate::test_support::PathBufExt;
     use crate::test_support::test_path_buf;
-    use codex_app_server_protocol::CommandExecutionApprovalDecision;
+    use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
     use crossterm::event::KeyCode;
     use crossterm::event::KeyEvent;
     use crossterm::event::KeyEventKind;
@@ -2948,7 +2948,7 @@ mod tests {
     fn exec_request() -> ApprovalRequest {
         ApprovalRequest::Exec(ExecApprovalRequest {
             kind: Default::default(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             thread_label: None,
             id: "1".to_string(),
             environment_id: None,
@@ -2978,7 +2978,7 @@ mod tests {
             item_id: "call".into(),
             is_blocking: true,
             auto_resolution_ms: None,
-            questions: vec![codex_app_server_protocol::ToolRequestUserInputQuestion {
+            questions: vec![agent_core_app_server_protocol::ToolRequestUserInputQuestion {
                 id: "question".into(),
                 header: String::new(),
                 question: "Which way?".into(),

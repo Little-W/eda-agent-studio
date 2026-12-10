@@ -1,11 +1,11 @@
-use codex_extension_api::ExtensionMetrics;
-use codex_otel::THREAD_SKILLS_COUNT_METRIC_BUCKETS;
-use codex_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_BUCKETS;
-use codex_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
-use codex_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_TRUNCATED_BUCKETS;
-use codex_otel::THREAD_SKILLS_TRUNCATED_METRIC;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_otel::THREAD_SKILLS_COUNT_METRIC_BUCKETS;
+use agent_core_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_BUCKETS;
+use agent_core_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
+use agent_core_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_TRUNCATED_BUCKETS;
+use agent_core_otel::THREAD_SKILLS_TRUNCATED_METRIC;
 
 use crate::render::SkillMetadataBudget;
 use crate::render::SkillRenderReport;

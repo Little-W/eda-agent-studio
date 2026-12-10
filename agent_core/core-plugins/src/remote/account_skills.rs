@@ -4,8 +4,8 @@ use super::RemotePluginCatalogError;
 use super::RemotePluginServiceConfig;
 use super::ensure_chatgpt_auth;
 use super::send_and_decode;
-use codex_config::types::McpServerTransportConfig;
-use codex_login::CodexAuth;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_login::CodexAuth;
 use http::Method;
 use serde::Deserialize;
 use serde_json::json;
@@ -74,7 +74,7 @@ pub async fn fetch_cloud_account_skills(
     auth: &CodexAuth,
 ) -> Result<Vec<AccountSkill>, RemotePluginCatalogError> {
     let auth = ensure_chatgpt_auth(Some(auth))?;
-    let hosted = codex_mcp::hosted_plugin_runtime_mcp_server_config(
+    let hosted = agent_core_mcp::hosted_plugin_runtime_mcp_server_config(
         &config.chatgpt_base_url,
         Some(&config.product_sku),
         /*originator*/ None,

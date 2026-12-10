@@ -2,11 +2,11 @@ use crate::outgoing_message::ConnectionId;
 use crate::outgoing_message::OutgoingError;
 use crate::outgoing_message::OutgoingMessage;
 use crate::outgoing_message::QueuedOutgoingMessage;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_home_dir::find_codex_home;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_home_dir::find_agent_core_home;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::path::PathBuf;
@@ -58,23 +58,23 @@ const APP_SERVER_CONTROL_SOCKET_FILE_NAME: &str = "app-server-control.sock";
 const APP_SERVER_STARTUP_LOCK_FILE_NAME: &str = "app-server-startup.lock";
 const DAEMON_RECOVERY_FILE_NAME: &str = "loaded-threads.json";
 
-pub fn daemon_recovery_file_path(codex_home: &Path) -> PathBuf {
-    codex_home
+pub fn daemon_recovery_file_path(agent_core_home: &Path) -> PathBuf {
+    agent_core_home
         .join("app-server-daemon")
         .join(DAEMON_RECOVERY_FILE_NAME)
 }
 
-pub fn app_server_control_socket_path(codex_home: &Path) -> std::io::Result<AbsolutePathBuf> {
+pub fn app_server_control_socket_path(agent_core_home: &Path) -> std::io::Result<AbsolutePathBuf> {
     AbsolutePathBuf::from_absolute_path(
-        codex_home
+        agent_core_home
             .join(APP_SERVER_CONTROL_SOCKET_DIR_NAME)
             .join(APP_SERVER_CONTROL_SOCKET_FILE_NAME),
     )
 }
 
-pub fn app_server_startup_lock_path(codex_home: &Path) -> std::io::Result<AbsolutePathBuf> {
+pub fn app_server_startup_lock_path(agent_core_home: &Path) -> std::io::Result<AbsolutePathBuf> {
     AbsolutePathBuf::from_absolute_path(
-        codex_home
+        agent_core_home
             .join(APP_SERVER_CONTROL_SOCKET_DIR_NAME)
             .join(APP_SERVER_STARTUP_LOCK_FILE_NAME),
     )
@@ -129,13 +129,13 @@ impl AppServerTransport {
 
         if let Some(raw_socket_path) = listen_url.strip_prefix("unix://") {
             let socket_path = if raw_socket_path.is_empty() {
-                let codex_home = find_codex_home().map_err(|err| {
+                let agent_core_home = find_agent_core_home().map_err(|err| {
                     AppServerTransportParseError::InvalidUnixSocketPath {
                         listen_url: listen_url.to_string(),
                         message: format!("failed to resolve CODEX_HOME: {err}"),
                     }
                 })?;
-                app_server_control_socket_path(&codex_home).map_err(|err| {
+                app_server_control_socket_path(&agent_core_home).map_err(|err| {
                     AppServerTransportParseError::InvalidUnixSocketPath {
                         listen_url: listen_url.to_string(),
                         message: err.to_string(),
@@ -291,15 +291,15 @@ fn response_serialization_error(
 mod tests {
     use super::*;
     use crate::outgoing_message::OutgoingResponse;
-    use codex_app_server_protocol::ClientResponsePayload;
-    use codex_app_server_protocol::ConfigWarningNotification;
-    use codex_app_server_protocol::JSONRPCNotification;
-    use codex_app_server_protocol::JSONRPCRequest;
-    use codex_app_server_protocol::JSONRPCResponse;
-    use codex_app_server_protocol::RequestId;
-    use codex_app_server_protocol::ServerNotification;
-    use codex_app_server_protocol::ServerNotificationEnvelope;
-    use codex_app_server_protocol::ThreadArchiveResponse;
+    use agent_core_app_server_protocol::ClientResponsePayload;
+    use agent_core_app_server_protocol::ConfigWarningNotification;
+    use agent_core_app_server_protocol::JSONRPCNotification;
+    use agent_core_app_server_protocol::JSONRPCRequest;
+    use agent_core_app_server_protocol::JSONRPCResponse;
+    use agent_core_app_server_protocol::RequestId;
+    use agent_core_app_server_protocol::ServerNotification;
+    use agent_core_app_server_protocol::ServerNotificationEnvelope;
+    use agent_core_app_server_protocol::ThreadArchiveResponse;
     use pretty_assertions::assert_eq;
     use serde_json::json;
     use tokio::time::Duration;
@@ -362,7 +362,7 @@ mod tests {
         use std::os::unix::ffi::OsStringExt;
         use std::path::PathBuf;
 
-        let codex_home =
+        let agent_core_home =
             AbsolutePathBuf::from_absolute_path(PathBuf::from(OsString::from_vec(vec![
                 b'/', b'b', b'a', b'd', 0xff,
             ])))
@@ -370,9 +370,9 @@ mod tests {
         let message = OutgoingMessage::Response(OutgoingResponse {
             id: RequestId::Integer(7),
             result: Box::new(ClientResponsePayload::Initialize(
-                codex_app_server_protocol::InitializeResponse {
+                agent_core_app_server_protocol::InitializeResponse {
                     user_agent: "codex-test-agent".to_string(),
-                    codex_home,
+                    agent_core_home,
                     platform_family: "unix".to_string(),
                     platform_os: "linux".to_string(),
                 },

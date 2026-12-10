@@ -12,15 +12,15 @@ use std::path::PathBuf;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_exec_server::RemoveOptions;
-use codex_exec_server::WriteFileOptions;
-use codex_utils_path_uri::PathUri;
-use codex_utils_path_uri::PathUriParseError;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_exec_server::WriteFileOptions;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUriParseError;
 pub use parser::Hunk;
 pub use parser::ParseError;
 use parser::ParseError::*;
@@ -45,8 +45,8 @@ use crate::invocation::ExtractHeredocError;
 /// Special argv[1] flag used when the Codex executable self-invokes to run the
 /// internal `apply_patch` path.
 ///
-/// Although this constant lives in `codex-apply-patch` (to avoid forcing
-/// `codex-arg0` to depend on `codex-core`), it remains part of the "codex core"
+/// Although this constant lives in `agent-core-apply-patch` (to avoid forcing
+/// `agent-core-arg0` to depend on `agent-core-core`), it remains part of the "codex core"
 /// process-invocation contract for the standalone `apply_patch` command
 /// surface.
 pub const CODEX_CORE_APPLY_PATCH_ARG1: &str = "--codex-run-as-apply-patch";
@@ -843,7 +843,7 @@ pub fn print_summary(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_exec_server::LOCAL_FS;
+    use agent_core_exec_server::LOCAL_FS;
     use pretty_assertions::assert_eq;
     use std::fs;
     use tempfile::tempdir;

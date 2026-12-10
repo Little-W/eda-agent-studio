@@ -111,7 +111,7 @@ async function createAgentInBranchOffWorktree(options?: {
   const branchName = options?.branchName ?? `agent-lifecycle-${Date.now()}`;
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: repoDir,
     },
     worktree: {
@@ -137,7 +137,7 @@ test("create_agent_request creates a worktree and auto-archives both after the f
     autoArchive: true;
   } = {
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: repoDir,
     },
     worktree,
@@ -172,7 +172,7 @@ test("create_agent_request creates a worktree and auto-archives both after the f
   expect(existsSync(created.cwd)).toBe(false);
   expect((await ctx.client.fetchWorkspaces()).entries).toHaveLength(0);
   const subsequent = await ctx.client.createAgent({
-    config: { ...getFullAccessConfig("codex"), cwd: repoDir },
+    config: { ...getFullAccessConfig("agent_core"), cwd: repoDir },
     initialPrompt: "Say done.",
   });
   await ctx.client.waitForFinish(subsequent.id, 10_000);
@@ -187,7 +187,7 @@ test("create_agent_request auto-archives a nested workspace from an existing Pas
 
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: nestedCwd,
     },
     worktree: {
@@ -286,7 +286,7 @@ test("create_agent_request with autoArchive archives only the agent when no work
   const repoDir = createGitRepo();
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: repoDir,
     },
     autoArchive: true,
@@ -306,7 +306,7 @@ test("create_agent_request with autoArchive archives an agent whose first turn f
   const repoDir = createGitRepo();
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: repoDir,
     },
     autoArchive: true,
@@ -324,7 +324,7 @@ test("create_agent_request without autoArchive keeps today's active listing beha
   const repoDir = createGitRepo();
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: repoDir,
     },
     initialPrompt: "Say done.",
@@ -399,7 +399,7 @@ test("create_agent_request rejects legacy git options before creating a worktree
   await expect(
     ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: repoDir,
       },
       git: {
@@ -425,7 +425,7 @@ test("create_agent_request fails cleanly when worktree creation cannot resolve t
   await expect(
     ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: repoDir,
       },
       worktree: {
@@ -451,7 +451,7 @@ function storedAgentIds(): string[] {
 
 test("background workspaces keep durable agents addressable through restart and archive", async () => {
   const cwd = createGitRepo();
-  const config = { ...getFullAccessConfig("codex"), cwd };
+  const config = { ...getFullAccessConfig("agent_core"), cwd };
   const hidden = await ctx.client.createAgent({
     config,
     background: true,
@@ -558,7 +558,7 @@ test("default and inclusive observers retain independent snapshots, live updates
   await otherClient.connect();
   try {
     const cwd = createGitRepo();
-    const config = { ...getFullAccessConfig("codex"), cwd };
+    const config = { ...getFullAccessConfig("agent_core"), cwd };
     const hidden = await ctx.client.createAgent({ config, background: true });
     const visible = await ctx.client.createAgent({ config });
     const inclusive = ctx.client.observeAgents({
@@ -628,7 +628,7 @@ test("default and inclusive observers retain independent snapshots, live updates
 
 test("a background agent in a visible workspace is hidden from default discovery through restart", async () => {
   const cwd = createGitRepo();
-  const config = { ...getFullAccessConfig("codex"), cwd };
+  const config = { ...getFullAccessConfig("agent_core"), cwd };
   const visible = await ctx.client.createAgent({ config });
   const hidden = await ctx.client.createAgent({
     config,
@@ -688,7 +688,7 @@ test("a client without background_agents never receives background agents, even 
   await oldApp.connect();
   try {
     const cwd = createGitRepo();
-    const config = { ...getFullAccessConfig("codex"), cwd };
+    const config = { ...getFullAccessConfig("agent_core"), cwd };
     const visible = await ctx.client.createAgent({ config });
     const hidden = await ctx.client.createAgent({
       config,

@@ -2,10 +2,10 @@
 //! Observe ownership at the first model request, before the process can finish.
 
 use anyhow::Context;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_worktree::CreateWorktree;
-use codex_worktree::WorktreeManager;
-use codex_worktree::WorktreeSettings;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_worktree::CreateWorktree;
+use agent_core_worktree::WorktreeManager;
+use agent_core_worktree::WorktreeSettings;
 use core_test_support::responses;
 use core_test_support::test_codex_exec::test_codex_exec;
 use pretty_assertions::assert_eq;
@@ -99,7 +99,7 @@ async fn worktree_start_and_fork_use_host_pool_and_preserve_legacy_resume() -> a
     })?;
     let manager = WorktreeManager::new(settings);
     let mut signed_out = test.cmd();
-    for key in codex_protocol::shell_environment::NON_INHERITABLE_ENV_VARS {
+    for key in agent_core_protocol::shell_environment::NON_INHERITABLE_ENV_VARS {
         signed_out.env_remove(key);
     }
     signed_out

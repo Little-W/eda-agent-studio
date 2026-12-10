@@ -1,6 +1,6 @@
-# codex-http-client
+# agent-core-http-client
 
-`codex-http-client` is the low-level HTTP transport shared by Codex crates. It is the intended
+`agent-core-http-client` is the low-level HTTP transport shared by Codex crates. It is the intended
 owner of the workspace's direct `reqwest` integration; product crates should use the types in this
 crate instead of constructing `reqwest::Client` values themselves.
 
@@ -19,7 +19,7 @@ feature requires more than enabling reqwest's default proxy behavior: Codex must
 system settings and PAC/WPAD for each destination, pool connections without mixing routes, and
 resolve redirect targets independently.
 
-Higher-level retry, SSE, and request-attempt telemetry policy remains in `codex-client`.
+Higher-level retry, SSE, and request-attempt telemetry policy remains in `agent-core-client`.
 
 ## Outbound proxy policy
 
@@ -44,7 +44,7 @@ different route, and exceptional direct-routing requirements must remain explici
 For a client that talks to one known destination, build it once and retain it:
 
 ```rust
-use codex_http_client::ClientRouteClass;
+use agent_core_http_client::ClientRouteClass;
 
 let client = http_client_factory.build_client(api_url, ClientRouteClass::Api)?;
 let response = client.get(api_url).send().await?;
@@ -53,8 +53,8 @@ let response = client.get(api_url).send().await?;
 Use `HttpClientBuilder` when the client needs additional shared configuration:
 
 ```rust
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientBuilder;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientBuilder;
 
 let client = HttpClientBuilder::new()
     .default_headers(default_headers)
@@ -78,8 +78,8 @@ Use a long-lived `RouteAwareClientPool` when a component can send requests to mo
 follow redirects:
 
 ```rust
-use codex_http_client::ClientRouteClass;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::RouteAwareClientPool;
 
 let client_pool =
     RouteAwareClientPool::new(http_client_factory.clone(), ClientRouteClass::Api);
@@ -115,12 +115,12 @@ Code using the transport abstraction should convert a configured wrapper rather 
 a raw reqwest client:
 
 ```rust
-use codex_http_client::ClientRouteClass;
-use codex_http_client::ReqwestTransport;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::ReqwestTransport;
 
 let client = http_client_factory.build_client(api_url, ClientRouteClass::Api)?;
 let transport = ReqwestTransport::from_http_client(client);
 ```
 
-If the existing wrapper surface cannot support a use case, extend `codex-http-client` rather than
+If the existing wrapper surface cannot support a use case, extend `agent-core-http-client` rather than
 adding a direct `reqwest` dependency to another first-party crate.

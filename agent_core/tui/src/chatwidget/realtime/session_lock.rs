@@ -5,7 +5,7 @@ use super::ChatWidget;
 use crate::app_event::AppEvent;
 use crate::app_event_sender::AppEventSender;
 use crate::session_lock::Activation;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use futures::FutureExt;
 use futures::future::AbortHandle;
 use futures::future::AbortRegistration;

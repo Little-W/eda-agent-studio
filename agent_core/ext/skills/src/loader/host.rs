@@ -1,21 +1,21 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessExt;
-use codex_exec_server::EnvironmentAccessKey;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::ParsedSkillFrontmatter;
-use codex_skills::SkillError;
-use codex_skills::SkillMetadata;
-use codex_skills::parse_skill_frontmatter_metadata;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessExt;
+use agent_core_exec_server::EnvironmentAccessKey;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::ParsedSkillFrontmatter;
+use agent_core_skills::SkillError;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::parse_skill_frontmatter_metadata;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use futures::StreamExt;
 use tracing::error;
 

@@ -4,12 +4,12 @@
 use super::AgentTreeMembership;
 use crate::thread_manager::ThreadManagerState;
 use crate::thread_manager::thread_store_error_kind;
-use codex_agent_graph_store::AgentGraphStoreError;
-use codex_agent_graph_store::ThreadSpawnEdgeStatus;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErrKind;
-use codex_protocol::error::Result as CodexResult;
-use codex_thread_store::ThreadStoreError;
+use agent_core_agent_graph_store::AgentGraphStoreError;
+use agent_core_agent_graph_store::ThreadSpawnEdgeStatus;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErrKind;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_thread_store::ThreadStoreError;
 use std::sync::Arc;
 use tokio::task::JoinHandle;
 use tracing::warn;

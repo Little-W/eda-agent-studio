@@ -4,7 +4,7 @@ use super::*;
 use crate::app::tests::make_test_app_with_channels;
 use crate::history_cell::HistoryRenderMode;
 use crate::history_cell::PlainHistoryCell;
-use codex_app_server_protocol::ModelProviderError;
+use agent_core_app_server_protocol::ModelProviderError;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

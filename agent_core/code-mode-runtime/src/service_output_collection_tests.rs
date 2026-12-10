@@ -3,21 +3,21 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_code_mode_protocol::ExecuteRequest;
-use codex_code_mode_protocol::FunctionCallOutputContentItem;
-use codex_code_mode_protocol::NoopCodeModeSessionDelegate;
-use codex_code_mode_protocol::RuntimeResponse;
-use codex_code_mode_protocol::WaitOutcome;
-use codex_code_mode_protocol::WaitRequest;
+use agent_core_code_mode_protocol::ExecuteRequest;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem;
+use agent_core_code_mode_protocol::NoopCodeModeSessionDelegate;
+use agent_core_code_mode_protocol::RuntimeResponse;
+use agent_core_code_mode_protocol::WaitOutcome;
+use agent_core_code_mode_protocol::WaitRequest;
 use pretty_assertions::assert_eq;
 
 use super::InProcessCodeModeSession;
 use crate::output::MAX_OUTPUT_ITEMS;
 use crate::output::MAX_SERVER_DIAGNOSTIC_BYTES;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeSessionOptions;
-use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
-use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES as MAX_IMAGE_BYTES;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeSessionOptions;
+use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
+use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES as MAX_IMAGE_BYTES;
 
 fn server_session() -> InProcessCodeModeSession {
     InProcessCodeModeSession::with_options(

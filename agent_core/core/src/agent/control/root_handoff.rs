@@ -5,13 +5,13 @@
 use crate::agent::host::GuardianMcpHandoffRecipient;
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
-use codex_history::GuardianMcpHandoff;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RetainedContextOrder;
-use codex_protocol::AgentPath;
-use codex_protocol::ToolName;
-use codex_protocol::models::ExecutedToolCallArguments;
-use codex_protocol::models::ResponseItem;
+use agent_core_history::GuardianMcpHandoff;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RetainedContextOrder;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::models::ExecutedToolCallArguments;
+use agent_core_protocol::models::ResponseItem;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub(super) struct RootHandoff {
@@ -25,7 +25,7 @@ pub(super) fn handoffs(
 ) -> Vec<RootHandoff> {
     let configured_handoff_names = ["spawn_agent", "send_message", "followup_task"].map(|name| {
         (
-            codex_tools::code_mode_name_for_tool_name(&ToolName::new(
+            agent_core_tools::code_mode_name_for_tool_name(&ToolName::new(
                 tool_namespace.map(str::to_owned),
                 name,
             )),
@@ -67,7 +67,7 @@ pub(super) fn handoffs(
             && namespace.as_deref().is_none_or(|namespace| {
                 namespace == "collaboration"
                     || Some(namespace) == tool_namespace
-                    || namespace == codex_protocol::DEFAULT_FUNCTION_NAMESPACE
+                    || namespace == agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE
             })
             && let Ok(args) = serde_json::from_str(arguments)
             && let Some(recipient) = recipient(name, &args)

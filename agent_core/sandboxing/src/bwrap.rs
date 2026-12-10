@@ -1,8 +1,8 @@
 use crate::policy_transforms::should_require_platform_sandbox;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemPolicyProjection;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemPolicyProjection;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::ffi::CString;
 use std::io::ErrorKind;
 use std::io::Read;

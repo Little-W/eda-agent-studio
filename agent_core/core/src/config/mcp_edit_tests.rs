@@ -7,14 +7,14 @@ use crate::config::config_fixture::http_mcp;
 use crate::config::config_fixture::mcp_server;
 use crate::config::config_fixture::stdio_mcp;
 use crate::config::config_fixture::stdio_mcp_with_args;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::load_global_mcp_servers;
-use codex_config::types::AppToolApproval;
-use codex_config::types::McpServerEnvVar;
-use codex_config::types::McpServerOAuthConfig;
-use codex_config::types::McpServerToolConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::load_global_mcp_servers;
+use agent_core_config::types::AppToolApproval;
+use agent_core_config::types::McpServerEnvVar;
+use agent_core_config::types::McpServerOAuthConfig;
+use agent_core_config::types::McpServerToolConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -24,15 +24,15 @@ use tempfile::tempdir;
 
 /// Check the complete reloaded map and return the on-disk TOML for formatting assertions.
 async fn round_trip_mcp_servers(
-    codex_home: &Path,
+    agent_core_home: &Path,
     servers: BTreeMap<String, McpServerConfig>,
 ) -> anyhow::Result<String> {
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::ReplaceMcpServers(servers.clone())],
     )?;
-    let serialized = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE))?;
-    assert_eq!(load_global_mcp_servers(codex_home).await?, servers);
+    let serialized = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE))?;
+    assert_eq!(load_global_mcp_servers(agent_core_home).await?, servers);
     Ok(serialized)
 }
 
@@ -43,8 +43,8 @@ async fn round_trip_docs_server(server: McpServerConfig) -> anyhow::Result<Strin
 
 #[tokio::test]
 async fn replace_mcp_servers_round_trips_entries() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let expected_cwd = LegacyAppPathString::from_path(codex_home.path());
+    let agent_core_home = tempdir()?;
+    let expected_cwd = LegacyAppPathString::from_path(agent_core_home.path());
     let server = McpServerConfig {
         enabled: true,
         environment_id: "remote".to_string(),
@@ -60,12 +60,12 @@ async fn replace_mcp_servers_round_trips_entries() -> anyhow::Result<()> {
         })
     };
     let servers = BTreeMap::from([("docs".to_string(), server)]);
-    round_trip_mcp_servers(codex_home.path(), servers).await?;
+    round_trip_mcp_servers(agent_core_home.path(), servers).await?;
     apply_blocking(
-        codex_home.path(),
+        agent_core_home.path(),
         &[ConfigEdit::ReplaceMcpServers(BTreeMap::new())],
     )?;
-    assert!(load_global_mcp_servers(codex_home.path()).await?.is_empty());
+    assert!(load_global_mcp_servers(agent_core_home.path()).await?.is_empty());
 
     Ok(())
 }
@@ -148,11 +148,11 @@ async fn replace_mcp_servers_serializes_cwd() -> anyhow::Result<()> {
         args: Vec::new(),
         env: None,
         env_vars: Vec::new(),
-        cwd: Some(LegacyAppPathString::from_path(Path::new("/tmp/codex-mcp"))),
+        cwd: Some(LegacyAppPathString::from_path(Path::new("/tmp/agent-core-mcp"))),
     });
     let serialized = round_trip_docs_server(server).await?;
     assert!(
-        serialized.contains(r#"cwd = "/tmp/codex-mcp""#),
+        serialized.contains(r#"cwd = "/tmp/agent-core-mcp""#),
         "serialized config missing cwd field:\n{serialized}"
     );
 
@@ -307,7 +307,7 @@ async fn replace_mcp_servers_serializes_tool_filters() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn replace_mcp_servers_streamable_http_serializes_oauth_resource() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
 
     let servers = BTreeMap::from([(
         "docs".to_string(),
@@ -322,17 +322,17 @@ async fn replace_mcp_servers_streamable_http_serializes_oauth_resource() -> anyh
     )]);
 
     apply_blocking(
-        codex_home.path(),
+        agent_core_home.path(),
         &[ConfigEdit::ReplaceMcpServers(servers.clone())],
     )?;
 
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
     let serialized = std::fs::read_to_string(&config_path)?;
     assert!(serialized.contains("[mcp_servers.docs.oauth]"));
     assert!(serialized.contains(r#"client_id = "eci-prd-pub-codex-123""#));
     assert!(serialized.contains(r#"oauth_resource = "https://resource.example.com""#));
 
-    let loaded = load_global_mcp_servers(codex_home.path()).await?;
+    let loaded = load_global_mcp_servers(agent_core_home.path()).await?;
     assert_eq!(loaded, servers);
     assert_eq!(
         loaded["docs"].oauth_client_id(),
@@ -399,7 +399,7 @@ async fn blocking_replace_mcp_servers_round_trips() -> anyhow::Result<()> {
                 http_headers: Some(HashMap::from([("Z-Header".to_string(), "z".to_string())])),
                 env_http_headers: None,
                 http_headers_helper_env_vars: None,
-                http_headers_helper: Some(codex_config::McpHttpHeadersHelper::new(
+                http_headers_helper: Some(agent_core_config::McpHttpHeadersHelper::new(
                     "auth-cli headers",
                 )),
             })
@@ -476,7 +476,7 @@ async fn replace_mcp_servers_preserves_user_helper_environment_grant(names: Vec<
 #[test_case::test_case(usize::MAX; "largest native limit")]
 fn blocking_replace_mcp_servers_serializes_tool_approval_overrides(output_token_limit: usize) {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     let servers = BTreeMap::from([(
         "docs".to_string(),
@@ -493,7 +493,7 @@ fn blocking_replace_mcp_servers_serializes_tool_approval_overrides(output_token_
         },
     )]);
 
-    let result = apply_blocking(codex_home, &[ConfigEdit::ReplaceMcpServers(servers)]);
+    let result = apply_blocking(agent_core_home, &[ConfigEdit::ReplaceMcpServers(servers)]);
     if i64::try_from(output_token_limit).is_err() {
         assert!(
             result
@@ -505,7 +505,7 @@ fn blocking_replace_mcp_servers_serializes_tool_approval_overrides(output_token_
     }
     result.expect("persist");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = format!(
         "\
 [mcp_servers.docs]
@@ -592,19 +592,19 @@ foo = { command = "cmd" , enabled = false }
 #[test]
 fn replace_mcp_servers_blocking_clears_table_when_empty() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         "[mcp_servers]\nfoo = { command = \"cmd\" }\n",
     )
     .expect("seed");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::ReplaceMcpServers(BTreeMap::new())],
     )
     .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert!(!contents.contains("mcp_servers"));
 }

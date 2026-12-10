@@ -176,15 +176,15 @@ fn hover_links_match_wrapped_click_targets_and_refresh_after_scrolling() {
 
 #[test]
 fn agent_activity_underlines_the_full_wrapped_label() {
-    use codex_app_server_protocol::SubAgentActivityKind;
-    use codex_app_server_protocol::ThreadItemPayload;
+    use agent_core_app_server_protocol::SubAgentActivityKind;
+    use agent_core_app_server_protocol::ThreadItemPayload;
     use ratatui::style::Modifier;
 
     let cell = crate::multi_agents::sub_agent_activity_history_cell(
         &ThreadItemPayload::SubAgentActivity {
             id: "spawn".into(),
             kind: SubAgentActivityKind::Started,
-            agent_thread_id: codex_protocol::ThreadId::new().to_string(),
+            agent_thread_id: agent_core_protocol::ThreadId::new().to_string(),
             agent_path: "/root/reviewer/verify_the_sidebar_layout".into(),
             model: None,
             reasoning_effort: None,

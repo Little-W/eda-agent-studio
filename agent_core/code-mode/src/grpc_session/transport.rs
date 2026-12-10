@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::sync::Weak;
 
-use codex_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
-use codex_code_mode_protocol::host::MAX_FRAME_BYTES;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
+use agent_core_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
+use agent_core_code_mode_protocol::host::MAX_FRAME_BYTES;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
 use http_body_util::BodyExt;
 use reqwest::StatusCode;
 use tonic::Status;
@@ -107,10 +107,10 @@ impl SharedTransport {
             let origin: Uri = endpoint
                 .parse()
                 .map_err(|error| format!("invalid gRPC code-mode host origin: {error}"))?;
-            let client = codex_http_client::RouteAwareClientPool::with_builder(
+            let client = agent_core_http_client::RouteAwareClientPool::with_builder(
                 bound_factory.clone(),
                 ClientRouteClass::Other,
-                codex_http_client::HttpClientBuilder::new()
+                agent_core_http_client::HttpClientBuilder::new()
                     .without_request_logging()
                     // Some hosts assign a worker per connection. A quiet session
                     // must still reach the worker holding its open lease.
@@ -134,7 +134,7 @@ impl SharedTransport {
                             // headers arrive. Keep these distinct from RPC errors.
                             let mut status = if matches!(
                                 &error,
-                                codex_http_client::HttpError::Request(error)
+                                agent_core_http_client::HttpError::Request(error)
                                     if error.is_connect() || error.is_request()
                             ) {
                                 Status::unavailable(error.to_string())

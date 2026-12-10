@@ -3,7 +3,7 @@
 use super::*;
 use crate::unified_exec::process_tests::Cleanup;
 use crate::unified_exec::process_tests::remote_process_with_cleanup;
-use codex_exec_server::WriteStatus;
+use agent_core_exec_server::WriteStatus;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(start_paused = true)]

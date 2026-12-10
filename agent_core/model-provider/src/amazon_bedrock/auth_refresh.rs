@@ -4,7 +4,7 @@ use std::process::Stdio;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 
-use codex_model_provider_info::AwsAuthRefreshConfig;
+use agent_core_model_provider_info::AwsAuthRefreshConfig;
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
@@ -47,7 +47,7 @@ impl AwsAuthRecovery {
         let mut command = if interactive {
             Command::new(&self.config.command)
         } else {
-            Command::from(codex_utils_process::background_command(
+            Command::from(agent_core_utils_process::background_command(
                 &self.config.command,
             ))
         };

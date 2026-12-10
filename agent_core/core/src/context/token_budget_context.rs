@@ -7,18 +7,18 @@ use crate::context::world_state::SectionTransition;
 use crate::context::world_state::WorldStateUpdate;
 use crate::context::world_state::WorldStateUpdateContent;
 use crate::state::AutoCompactWindowIds;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::message_from_parts;
-use codex_protocol::AgentPath;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::CONTEXT_WINDOW_CLOSE_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_CLOSE_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TokenBudgetContext {

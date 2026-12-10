@@ -5,7 +5,7 @@ use crate::key_hint::KeyBinding;
 use crate::keymap::KeymapContextSet;
 use crate::render::renderable::Renderable;
 use crate::terminal_program_status::ProgramStatusKind;
-use codex_app_server_protocol::ToolRequestUserInputParams;
+use agent_core_app_server_protocol::ToolRequestUserInputParams;
 use crossterm::event::KeyEvent;
 use std::time::Instant;
 

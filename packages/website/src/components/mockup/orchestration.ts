@@ -17,7 +17,7 @@ export const DELEGATED_TASKS: {
     id: "issue-412",
     title: "Fix #412: relay handshake race",
     branch: "fix/relay-handshake-race",
-    provider: "codex",
+    provider: "agent_core",
   },
   {
     id: "issue-417",
@@ -71,7 +71,7 @@ export const ORCHESTRATION = script([
   { kind: "tools", calls: LOOKUP_CALLS },
   {
     kind: "agent",
-    text: `I loaded your orchestration preferences: ${PROVIDERS.codex.model} for the hard bug, ${PROVIDERS.opencode.model} for UI, ${PROVIDERS.pi.model} for docs.`,
+    text: `I loaded your orchestration preferences: ${PROVIDERS.agent_core.model} for the hard bug, ${PROVIDERS.opencode.model} for UI, ${PROVIDERS.pi.model} for docs.`,
   },
   {
     kind: "agent",

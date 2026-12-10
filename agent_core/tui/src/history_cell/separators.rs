@@ -6,7 +6,7 @@ use chrono::DateTime;
 use chrono::Datelike;
 use chrono::Local;
 use chrono::NaiveDate;
-use codex_app_server_protocol::Turn;
+use agent_core_app_server_protocol::Turn;
 use std::collections::HashMap;
 
 /// Completion metadata shown after the assistant's final response.

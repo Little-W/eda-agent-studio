@@ -3,13 +3,13 @@ load("//bazel/rules:runtime_package.bzl", "release_binary")
 
 codex_rust_crate(
     name = "app-server",
-    crate_name = "codex_app_server",
+    crate_name = "agent_core_app_server",
     extra_binaries = [
         "//codex-rs/bwrap:bwrap",
         "//codex-rs/cli:codex",
-        "//codex-rs/code-mode-host:codex-code-mode-host",
-        "//codex-rs/linux-sandbox:codex-linux-sandbox",
-        "//codex-rs/message-board-mcp:codex-message-board-mcp",
+        "//codex-rs/code-mode-host:agent-core-code-mode-host",
+        "//codex-rs/linux-sandbox:agent-core-linux-sandbox",
+        "//codex-rs/message-board-mcp:agent-core-message-board-mcp",
         "//codex-rs/rmcp-client:test_stdio_server",
     ],
     integration_compile_data_extra = ["//codex-rs/message-board:tests/common/mod.rs"],
@@ -34,5 +34,5 @@ codex_rust_crate(
 )
 
 release_binary(
-    binary = ":codex-app-server",
+    binary = ":agent-core-app-server",
 )

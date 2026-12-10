@@ -2,13 +2,13 @@
 
 use std::time::Duration;
 
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::Environment;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::McpProtocolMode;
-use codex_rmcp_client::RmcpClient;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::Environment;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::McpProtocolMode;
+use agent_core_rmcp_client::RmcpClient;
 use futures::FutureExt;
 use opentelemetry::KeyValue;
 use opentelemetry::trace::TracerProvider as _;
@@ -105,8 +105,8 @@ async fn mcp_requests_preserve_trace_context_across_workers_and_continuations() 
 
         let first = tracing::info_span!(parent: None, "first_page");
         let second = tracing::info_span!(parent: None, "second_page");
-        let first_trace = codex_otel::span_w3c_trace_context(&first).unwrap();
-        let second_trace = codex_otel::span_w3c_trace_context(&second).unwrap();
+        let first_trace = agent_core_otel::span_w3c_trace_context(&first).unwrap();
+        let second_trace = agent_core_otel::span_w3c_trace_context(&second).unwrap();
         let mut first_params = PaginatedRequestParams::default();
         first_params.meta = Some(RequestMetaObject::from(
             json!({"application":"preserved", "traceparent":"invalid", "tracestate":"stale=value"})
@@ -128,7 +128,7 @@ async fn mcp_requests_preserve_trace_context_across_workers_and_continuations() 
         second_result?;
 
         let tool = tracing::info_span!(parent: None, "tool");
-        let tool_trace = codex_otel::span_w3c_trace_context(&tool).unwrap();
+        let tool_trace = agent_core_otel::span_w3c_trace_context(&tool).unwrap();
         client
             .call_tool(
                 "test".to_string(),
@@ -139,7 +139,7 @@ async fn mcp_requests_preserve_trace_context_across_workers_and_continuations() 
             .instrument(tool)
             .await?;
         let custom = tracing::info_span!(parent: None, "custom");
-        let custom_trace = codex_otel::span_w3c_trace_context(&custom).unwrap();
+        let custom_trace = agent_core_otel::span_w3c_trace_context(&custom).unwrap();
         client.send_custom_request("test/custom", Some(json!({"argument":"preserved", "_meta":{"application":"custom-meta", "traceparent":"invalid", "tracestate":"stale=value"}})))
             .instrument(custom).await?;
         client.shutdown().await;

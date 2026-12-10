@@ -3,12 +3,12 @@ use anyhow::Result;
 use app_test_support::TestAppServer;
 use app_test_support::to_response;
 use app_test_support::write_mock_responses_config_toml;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput as V2UserInput;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
 use core_test_support::responses;
 use core_test_support::skip_if_host_windows;
 use core_test_support::skip_if_remote;
@@ -26,17 +26,17 @@ async fn builder_interposes_fixed_delay_for_auto_env() -> Result<()> {
     skip_if_host_windows!(Ok(()));
     skip_if_remote!(Ok(()), "the fixed-delay fixture is local-only");
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let requested_delay = Duration::from_secs(1);
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_exec_server_delay(requested_delay)
         .build()
         .await?;
     timeout(DEFAULT_READ_TIMEOUT, mcp.initialize()).await??;
     assert_eq!(
         mcp.auto_env_params()?.environment_id,
-        codex_exec_server::REMOTE_ENVIRONMENT_ID
+        agent_core_exec_server::REMOTE_ENVIRONMENT_ID
     );
 
     let thread_start = Instant::now();
@@ -69,9 +69,9 @@ async fn thread_start_with_auto_env_exposes_fixture_cwd_to_model() -> Result<()>
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_mock_responses_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         &BTreeMap::new(),
         /*auto_compact_limit*/ 100_000,
@@ -81,7 +81,7 @@ async fn thread_start_with_auto_env_exposes_fixture_cwd_to_model() -> Result<()>
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     timeout(DEFAULT_READ_TIMEOUT, mcp.initialize()).await??;
@@ -149,11 +149,11 @@ async fn thread_start_with_auto_env_exposes_fixture_cwd_to_model() -> Result<()>
 
 #[tokio::test]
 async fn auto_env_rejects_explicit_environment_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join("environments.toml"), "")?;
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join("environments.toml"), "")?;
 
     let result = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await;
     let Err(err) = result else {
@@ -163,7 +163,7 @@ async fn auto_env_rejects_explicit_environment_config() -> Result<()> {
         err.to_string(),
         format!(
             "automatic environment cannot be used when {} exists",
-            codex_home.path().join("environments.toml").display()
+            agent_core_home.path().join("environments.toml").display()
         )
     );
 

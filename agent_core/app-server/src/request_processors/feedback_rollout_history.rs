@@ -4,19 +4,19 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use codex_feedback::FeedbackAttachment;
-use codex_feedback::FeedbackAttachmentPath;
-use codex_feedback::MAX_ATTACHMENT_BYTES;
-use codex_feedback::MAX_ATTACHMENTS_BYTES;
-use codex_rollout::find_rollout_path_by_rollout_id;
-use codex_rollout::read_session_meta_line;
-use codex_rollout::rollout_id_from_path;
+use agent_core_feedback::FeedbackAttachment;
+use agent_core_feedback::FeedbackAttachmentPath;
+use agent_core_feedback::MAX_ATTACHMENT_BYTES;
+use agent_core_feedback::MAX_ATTACHMENTS_BYTES;
+use agent_core_rollout::find_rollout_path_by_rollout_id;
+use agent_core_rollout::read_session_meta_line;
+use agent_core_rollout::rollout_id_from_path;
 
 const MAX_HISTORY_ROLLOUTS: usize = 64;
 const HISTORY_LOOKUP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub(super) async fn history_base_attachments(
-    codex_home: &Path,
+    agent_core_home: &Path,
     attachments: &[FeedbackAttachmentPath],
 ) -> Vec<FeedbackAttachment> {
     let selected = attachments
@@ -69,7 +69,7 @@ pub(super) async fn history_base_attachments(
                 break;
             }
             // The wire field names an immutable rollout, not the owner's current thread.
-            let path = match find_rollout_path_by_rollout_id(codex_home, base.thread_id).await {
+            let path = match find_rollout_path_by_rollout_id(agent_core_home, base.thread_id).await {
                 Ok(Some(path)) => path,
                 Ok(None) => continue,
                 Err(err) => {
@@ -101,11 +101,11 @@ pub(super) async fn history_base_attachments(
             if end_byte_offset > remaining {
                 continue;
             }
-            let plain_path = codex_rollout::plain_rollout_path(&path);
+            let plain_path = agent_core_rollout::plain_rollout_path(&path);
             let Some(filename) = plain_path.file_name() else {
                 continue;
             };
-            match codex_rollout::read_rollout_prefix(&path, end_byte_offset) {
+            match agent_core_rollout::read_rollout_prefix(&path, end_byte_offset) {
                 Ok(Some(buffer)) if buffer.len() == end_byte_offset => {
                     remaining -= buffer.len();
                     result.push(FeedbackAttachment {

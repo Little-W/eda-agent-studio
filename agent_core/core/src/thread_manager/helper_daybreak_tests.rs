@@ -14,22 +14,22 @@ use crate::config::test_config;
 use crate::session::turn_context::NewTurnContextOptions;
 use crate::session::turn_context::TurnContext;
 use crate::tools::handlers::multi_agents_common::thread_spawn_source;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStartPhase;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::openai_models::SavedDaybreakChoice;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_user_input::ResolvedUserInput;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStartPhase;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::openai_models::SavedDaybreakChoice;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_user_input::ResolvedUserInput;
 use core_test_support::PathExt;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
@@ -81,7 +81,7 @@ async fn spawn_child(
     parent: &CodexThread,
     spawning_turn: &TurnContext,
     program_source: SpawnProgramSource,
-) -> codex_protocol::error::Result<Arc<CodexThread>> {
+) -> agent_core_protocol::error::Result<Arc<CodexThread>> {
     let parent_id = parent.session.thread_id();
     let source = thread_spawn_source(
         parent_id,
@@ -142,18 +142,18 @@ async fn paused_helpers(
     programs: Option<Vec<CyberAccessProgram>>,
 ) -> (Config, ThreadManager, mpsc::UnboundedReceiver<String>) {
     let mut config = test_config().await;
-    config.codex_home = home.abs();
+    config.agent_core_home = home.abs();
     config.cwd = home.abs();
-    config.sqlite = codex_state::SqliteConfig::new_for_testing(home.abs());
+    config.sqlite = agent_core_state::SqliteConfig::new_for_testing(home.abs());
     config.agent_max_depth = 2;
     config.model_provider.supports_websockets = false;
     config.model_provider.base_url = Some("http://127.0.0.1:9/v1".to_owned());
     config.chatgpt_base_url = "http://127.0.0.1:9".to_owned();
-    let mut catalog = codex_models_manager::bundled_models_response().expect("local catalog");
+    let mut catalog = agent_core_models_manager::bundled_models_response().expect("local catalog");
     if let Some(programs) = programs {
         for model in &mut catalog.models {
             model.available_access_programs =
-                Some(codex_protocol::openai_models::ModelAccessPrograms {
+                Some(agent_core_protocol::openai_models::ModelAccessPrograms {
                     cyber: programs.clone(),
                     daybreak_availability: Default::default(),
                 });
@@ -167,8 +167,8 @@ async fn paused_helpers(
     let mut manager = ThreadManager::with_models_provider_home_and_state_for_tests(
         CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         crate::init_state_db(&config).await,
     );
     let (tx, turns) = mpsc::unbounded_channel();
@@ -471,7 +471,7 @@ async fn copied_program_rechecks_the_spawning_turn_owner() {
         paused_helpers(home.path(), Some(vec![blue, CyberAccessProgram::Standard])).await;
     Arc::get_mut(&mut manager.state)
         .expect("unshared manager")
-        .auth_manager = codex_login::AuthManager::from_auth_for_testing_with_home(
+        .auth_manager = agent_core_login::AuthManager::from_auth_for_testing_with_home(
         CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         home.path().to_owned(),
     );
@@ -503,7 +503,7 @@ async fn copied_program_rechecks_the_spawning_turn_owner() {
 
     let auth = manager.auth_manager();
     let previous = auth.auth_owner();
-    codex_login::auth::login_with_chatgpt_auth_tokens(
+    agent_core_login::auth::login_with_chatgpt_auth_tokens(
         home.path(),
         "header.e30.changed",
         "other-account",
@@ -568,7 +568,7 @@ async fn goal_daybreak_retains_saved_choice_without_leaking_to_foreground() {
         paused_helpers(home.path(), Some(vec![blue, red, standard])).await;
     Arc::get_mut(&mut manager.state)
         .expect("unshared manager")
-        .auth_manager = codex_login::AuthManager::from_auth_for_testing_with_home(
+        .auth_manager = agent_core_login::AuthManager::from_auth_for_testing_with_home(
         CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         home.path().to_owned(),
     );
@@ -633,7 +633,7 @@ async fn goal_daybreak_retains_saved_choice_without_leaking_to_foreground() {
     assert_eq!(next_foreground.cyber_access_program, None);
 
     let auth = manager.auth_manager();
-    codex_login::auth::login_with_chatgpt_auth_tokens(
+    agent_core_login::auth::login_with_chatgpt_auth_tokens(
         home.path(),
         "header.e30.changed",
         "other-account",

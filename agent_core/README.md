@@ -1,3 +1,3 @@
-# Codex CLI
+# Agent Core CLI
 
-[**Codex CLI Documentation**](https://developers.openai.com/codex/cli)
+[EDA Agent Studio source repository](https://github.com/Little-W/eda-agent-studio)

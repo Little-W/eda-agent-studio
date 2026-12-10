@@ -10,10 +10,10 @@ use crate::clock_format::ClockFormat;
 use crate::footer_hint::first_fitting_line;
 use chrono::DateTime;
 use chrono::Local;
-use codex_app_server_protocol::CreditsSnapshot;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RateLimitWindow;
-use codex_protocol::account::PlanType;
+use agent_core_app_server_protocol::CreditsSnapshot;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RateLimitWindow;
+use agent_core_protocol::account::PlanType;
 use ratatui::text::Line;
 
 #[derive(Default)]

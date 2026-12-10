@@ -3,7 +3,7 @@
 use super::AccountSkill;
 use super::fetch_cloud_account_skills;
 use crate::test_support::recording_remote_plugin_service_config;
-use codex_login::CodexAuth;
+use agent_core_login::CodexAuth;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;

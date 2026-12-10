@@ -67,7 +67,7 @@ fn ignores_system_bwrap_when_system_bwrap_lacks_perms() {
 fn detects_fd_backed_read_only_mount_support_in_system_bwrap_help() {
     let temp_dir = tempfile::tempdir().expect("temp directory");
     let fake_bwrap_path = temp_dir.path().join("bwrap");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &fake_bwrap_path,
         "#!/bin/sh\nprintf '%s\\n' '--as-pid-1' '--perms' '--argv0' '--ro-bind-fd'\n",
     )
@@ -91,7 +91,7 @@ fn translates_fd_mounts_for_legacy_system_bubblewrap() {
         "7".to_string(),
         "/tmp/socket-root".to_string(),
         "--".to_string(),
-        "/usr/bin/codex-linux-sandbox".to_string(),
+        "/usr/bin/agent-core-linux-sandbox".to_string(),
         "--apply-seccomp-then-exec".to_string(),
         "--".to_string(),
         "echo".to_string(),
@@ -108,7 +108,7 @@ fn translates_fd_mounts_for_legacy_system_bubblewrap() {
             "/proc/self/fd/7".to_string(),
             "/tmp/socket-root".to_string(),
             "--".to_string(),
-            "/usr/bin/codex-linux-sandbox".to_string(),
+            "/usr/bin/agent-core-linux-sandbox".to_string(),
             "--verify-fd-mount".to_string(),
             "7:/tmp/socket-root".to_string(),
             "--apply-seccomp-then-exec".to_string(),
@@ -130,7 +130,7 @@ fn translates_multiple_fd_mounts_for_legacy_system_bubblewrap() {
         "9".to_string(),
         "/tmp/second:with-colon".to_string(),
         "--".to_string(),
-        "codex-linux-sandbox".to_string(),
+        "agent-core-linux-sandbox".to_string(),
         "--apply-seccomp-then-exec".to_string(),
         "--".to_string(),
         "true".to_string(),
@@ -149,7 +149,7 @@ fn translates_multiple_fd_mounts_for_legacy_system_bubblewrap() {
             "/proc/self/fd/9".to_string(),
             "/tmp/second:with-colon".to_string(),
             "--".to_string(),
-            "codex-linux-sandbox".to_string(),
+            "agent-core-linux-sandbox".to_string(),
             "--verify-fd-mount".to_string(),
             "7:/tmp/first".to_string(),
             "--verify-fd-mount".to_string(),
@@ -174,7 +174,7 @@ fn rejects_malformed_legacy_bubblewrap_fd_mounts() {
             fd.to_string(),
             destination.to_string(),
             "--".to_string(),
-            "codex-linux-sandbox".to_string(),
+            "agent-core-linux-sandbox".to_string(),
         ];
 
         assert!(translate_legacy_bwrap_fd_mounts(&mut argv).is_err());
@@ -208,7 +208,7 @@ fn rejects_duplicate_legacy_bubblewrap_fd_mounts() {
         "7".to_string(),
         "/tmp/second".to_string(),
         "--".to_string(),
-        "codex-linux-sandbox".to_string(),
+        "agent-core-linux-sandbox".to_string(),
     ];
 
     assert!(translate_legacy_bwrap_fd_mounts(&mut argv).is_err());

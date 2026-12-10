@@ -7,14 +7,14 @@ use super::ApiKeyTurnCostStatus;
 use super::BackendClient;
 use super::RequestError;
 use super::WorkerRuntime;
-use codex_login::CodexAuth;
+use agent_core_login::CodexAuth;
 use std::collections::BTreeMap;
 
 impl WorkerRuntime {
     pub(super) async fn query_chatgpt_turn_costs(
         &self,
         auth: &CodexAuth,
-        http_client_factory: codex_http_client::HttpClientFactory,
+        http_client_factory: agent_core_http_client::HttpClientFactory,
         turn_ids: &[String],
     ) -> Result<Vec<ApiKeyTurnCost>, RequestError> {
         let mut threads: BTreeMap<String, Vec<String>> = BTreeMap::new();

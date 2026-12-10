@@ -4,10 +4,10 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::ConfigLoadOptions;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::load_config_toml_with_layer_stack;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::load_config_toml_with_layer_stack;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -38,7 +38,7 @@ async fn sandbox_fetches_and_enforces_cloud_managed_permission_profile() -> Resu
         "id": "req-managed-cloud", "name": "Managed permissions",
         "contents": CLOUD_MANAGED_PERMISSION_PROFILE_REQUIREMENTS,
     }]});
-    let Some(codex_home) = run_cloud_sandbox(
+    let Some(agent_core_home) = run_cloud_sandbox(
         &["-P", "managed-cloud", "--include-managed-config"],
         json!({"requirements_toml": requirements}),
     )
@@ -47,7 +47,7 @@ async fn sandbox_fetches_and_enforces_cloud_managed_permission_profile() -> Resu
         return Ok(());
     };
     let cache: Value = serde_json::from_slice(&std::fs::read(
-        codex_home.path().join("cloud-config-bundle-cache.json"),
+        agent_core_home.path().join("cloud-config-bundle-cache.json"),
     )?)?;
     let payload = &cache["signed_payload"];
     assert_eq!(payload["chatgpt_user_id"], "user-123");
@@ -81,16 +81,16 @@ async fn sandbox_loads_cloud_provider_for_cua_style_invocation() -> Result<()> {
 async fn run_cloud_sandbox(args: &[&str], bundle: Value) -> Result<Option<TempDir>> {
     let server = MockServer::start().await;
     let chatgpt_base_url = format!("{}/backend-api", server.uri());
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"{chatgpt_base_url}\"\n",
         ),
     )?;
     let bootstrap_config = load_config_toml_with_layer_stack(
-        codex_home.path(),
-        Some(&AbsolutePathBuf::from_absolute_path(codex_home.path())?),
+        agent_core_home.path(),
+        Some(&AbsolutePathBuf::from_absolute_path(agent_core_home.path())?),
         vec![
             (
                 "cli_auth_credentials_store".to_string(),
@@ -116,7 +116,7 @@ async fn run_cloud_sandbox(args: &[&str], bundle: Value) -> Result<Option<TempDi
     }
 
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("workspace-123")
             .chatgpt_account_id("workspace-123")
@@ -133,11 +133,11 @@ async fn run_cloud_sandbox(args: &[&str], bundle: Value) -> Result<Option<TempDi
         .mount(&server)
         .await;
 
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let chatgpt_base_url_override = format!("chatgpt_base_url=\"{chatgpt_base_url}\"");
     let output = Command::new(&codex)
-        .current_dir(codex_home.path())
-        .env("CODEX_HOME", codex_home.path())
+        .current_dir(agent_core_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env("NO_PROXY", "127.0.0.1,localhost")
         .env("no_proxy", "127.0.0.1,localhost")
         .env_remove("CODEX_ACCESS_TOKEN")
@@ -182,5 +182,5 @@ async fn run_cloud_sandbox(args: &[&str], bundle: Value) -> Result<Option<TempDi
     }
 
     server.verify().await;
-    Ok(Some(codex_home))
+    Ok(Some(agent_core_home))
 }

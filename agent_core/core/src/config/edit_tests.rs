@@ -2,18 +2,18 @@ use super::*;
 use crate::config::ConfigBuilder;
 use crate::config::set_default_oss_provider;
 use crate::config::set_project_trust_level_inner;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::LoaderOverrides;
-use codex_config::config_toml::ConfigToml;
-use codex_config::loader::project_trust_key;
-use codex_config::types::SessionPickerViewMode;
-use codex_model_provider_info::LEGACY_OLLAMA_CHAT_PROVIDER_ID;
-use codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID;
-use codex_model_provider_info::OLLAMA_CHAT_PROVIDER_REMOVED_ERROR;
-use codex_model_provider_info::OLLAMA_OSS_PROVIDER_ID;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::loader::project_trust_key;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_model_provider_info::LEGACY_OLLAMA_CHAT_PROVIDER_ID;
+use agent_core_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID;
+use agent_core_model_provider_info::OLLAMA_CHAT_PROVIDER_REMOVED_ERROR;
+use agent_core_model_provider_info::OLLAMA_OSS_PROVIDER_ID;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use core_test_support::PathBufExt;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
@@ -27,10 +27,10 @@ use toml::Value as TomlValue;
 #[test]
 fn blocking_set_model_top_level() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: Some("gpt-5.4".to_string()),
             effort: Some(ReasoningEffort::High),
@@ -38,7 +38,7 @@ fn blocking_set_model_top_level() {
     )
     .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"model = "gpt-5.4"
 model_reasoning_effort = "high"
 "#;
@@ -50,23 +50,23 @@ model_reasoning_effort = "high"
 #[test_case::test_case("experimental-tier-id", "experimental-tier-id"; "preserves_unknown")]
 fn set_service_tier(requested: &str, persisted: &str) {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_service_tier(Some(requested.to_string()))
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, format!("service_tier = \"{persisted}\"\n"));
 }
 
 #[test]
 fn builder_with_edits_applies_custom_paths() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits(vec![ConfigEdit::SetPath {
             segments: vec!["enabled".to_string()],
             value: value(true),
@@ -74,7 +74,7 @@ fn builder_with_edits_applies_custom_paths() {
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, "enabled = true\n");
 }
 
@@ -82,15 +82,15 @@ fn builder_with_edits_applies_custom_paths() {
 #[test]
 fn multi_agent_v2_feature_toggle_preserves_nested_configuration() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = tmp.path();
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     std::fs::write(
         &config_path,
         "[features.multi_agent_v2]\nenabled = true\nsubagent_usage_hint_text = \"Delegate carefully.\"\n",
     )
     .expect("write config");
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_feature_enabled("multi_agent_v2", /*enabled*/ false)
         .apply_blocking()
         .expect("disable feature");
@@ -105,7 +105,7 @@ fn multi_agent_v2_feature_toggle_preserves_nested_configuration() {
         .expect("parse expected config")
     );
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_feature_enabled("multi_agent_v2", /*enabled*/ true)
         .apply_blocking()
         .expect("enable feature");
@@ -125,12 +125,12 @@ fn multi_agent_v2_feature_toggle_preserves_nested_configuration() {
 #[test_case::test_case("send_message_to_user_async", "root_agent", "subagents = true"; "subagent messages")]
 fn feature_toggle_preserves_nested_setting(key: &str, toggle: &str, setting: &str) {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = tmp.path();
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     std::fs::write(&config_path, format!("[features.{key}]\n{setting}\n")).expect("write config");
 
     for enabled in [false, true] {
-        ConfigEditsBuilder::new(codex_home)
+        ConfigEditsBuilder::new(agent_core_home)
             .set_feature_enabled(key, enabled)
             .apply_blocking()
             .expect("toggle feature");
@@ -148,8 +148,8 @@ fn feature_toggle_preserves_nested_setting(key: &str, toggle: &str, setting: &st
 #[test]
 fn network_proxy_feature_toggle_preserves_credential_broker_configuration() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = tmp.path();
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     for (initial, disabled, enabled_again) in [
         (
             "[features]\nnetwork_proxy = true\n",
@@ -169,7 +169,7 @@ fn network_proxy_feature_toggle_preserves_credential_broker_configuration() {
     ] {
         std::fs::write(&config_path, initial).expect("write config");
         for (enabled, expected) in [(false, disabled), (true, enabled_again)] {
-            ConfigEditsBuilder::new(codex_home)
+            ConfigEditsBuilder::new(agent_core_home)
                 .set_feature_enabled("network_proxy", enabled)
                 .apply_blocking()
                 .expect("toggle feature");
@@ -186,8 +186,8 @@ fn network_proxy_feature_toggle_preserves_credential_broker_configuration() {
 fn multi_agent_v2_nested_edit_preserves_legacy_boolean_toggle() {
     for feature_path in ["features", "profiles.work.features"] {
         let tmp = tempdir().expect("tmpdir");
-        let codex_home = tmp.path();
-        let config_path = codex_home.join(CONFIG_TOML_FILE);
+        let agent_core_home = tmp.path();
+        let config_path = agent_core_home.join(CONFIG_TOML_FILE);
         std::fs::write(
             &config_path,
             format!("[{feature_path}]\nmulti_agent_v2 = true\n"),
@@ -201,7 +201,7 @@ fn multi_agent_v2_nested_edit_preserves_legacy_boolean_toggle() {
         let mut instruction_segments = feature_segments.clone();
         instruction_segments.push("subagent_usage_hint_text".to_string());
 
-        ConfigEditsBuilder::new(codex_home)
+        ConfigEditsBuilder::new(agent_core_home)
             .with_edits([ConfigEdit::SetPath {
                 segments: instruction_segments,
                 value: value("Delegate carefully."),
@@ -220,7 +220,7 @@ fn multi_agent_v2_nested_edit_preserves_legacy_boolean_toggle() {
             .expect("parse expected config")
         );
 
-        ConfigEditsBuilder::new(codex_home)
+        ConfigEditsBuilder::new(agent_core_home)
             .with_edits([ConfigEdit::SetPath {
                 segments: feature_segments.clone(),
                 value: value(false),
@@ -239,7 +239,7 @@ fn multi_agent_v2_nested_edit_preserves_legacy_boolean_toggle() {
             .expect("parse expected config")
         );
 
-        ConfigEditsBuilder::new(codex_home)
+        ConfigEditsBuilder::new(agent_core_home)
             .with_edits([ConfigEdit::ClearPath {
                 segments: feature_segments,
             }])
@@ -262,14 +262,14 @@ fn multi_agent_v2_nested_edit_preserves_legacy_boolean_toggle() {
 #[test]
 fn session_picker_view_edit_writes_root_tui_setting() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([session_picker_view_edit(SessionPickerViewMode::Dense)])
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"[tui]
 session_picker_view = "dense"
 "#;
@@ -296,9 +296,9 @@ fn keymap_edit_writes_single_binding_as_string(edit: ConfigEdit) {
 #[test]
 fn keymap_bindings_edit_writes_multiple_bindings_as_array() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([keymap_bindings_edit(
             "composer",
             "submit",
@@ -307,7 +307,7 @@ fn keymap_bindings_edit_writes_multiple_bindings_as_array() {
         .apply_blocking()
         .expect("persist");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let value: toml::Table = toml::from_str(&raw).expect("parse config");
     assert_eq!(
         value,
@@ -326,9 +326,9 @@ fn keymap_bindings_edit_writes_multiple_bindings_as_array() {
 #[test_case::test_case(keymap_binding_clear_edit("composer", "submit"), None; "clear")]
 fn keymap_edit_preserves_profile_binding(edit: ConfigEdit, expected_root: Option<TomlValue>) {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"profile = "team"
 
 [tui.keymap.composer]
@@ -340,12 +340,12 @@ submit = "shift-enter"
     )
     .expect("seed config");
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([edit])
         .apply_blocking()
         .expect("persist");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let value: TomlValue = toml::from_str(&raw).expect("parse config");
     let root = value
         .get("tui")
@@ -366,15 +366,15 @@ submit = "shift-enter"
 #[test]
 fn set_model_availability_nux_count_writes_shown_count() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     let shown_count = HashMap::from([("gpt-foo".to_string(), 4)]);
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_model_availability_nux_count(&shown_count)
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"[tui.model_availability_nux]
 gpt-foo = 4
 "#;
@@ -384,9 +384,9 @@ gpt-foo = 4
 #[test]
 fn set_skill_config_writes_disabled_entry() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([ConfigEdit::SetSkillConfig {
             path: PathBuf::from("/tmp/skills/demo/SKILL.md"),
             enabled: false,
@@ -394,7 +394,7 @@ fn set_skill_config_writes_disabled_entry() {
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"[[skills.config]]
 path = "/tmp/skills/demo/SKILL.md"
 enabled = false
@@ -405,9 +405,9 @@ enabled = false
 #[test]
 fn set_skill_config_removes_entry_when_enabled() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"[[skills.config]]
 path = "/tmp/skills/demo/SKILL.md"
 enabled = false
@@ -415,7 +415,7 @@ enabled = false
     )
     .expect("seed config");
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([ConfigEdit::SetSkillConfig {
             path: PathBuf::from("/tmp/skills/demo/SKILL.md"),
             enabled: true,
@@ -423,16 +423,16 @@ enabled = false
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, "");
 }
 
 #[test]
 fn set_skill_config_writes_name_selector_entry() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([ConfigEdit::SetSkillConfigByName {
             name: "github:yeet".to_string(),
             enabled: false,
@@ -440,7 +440,7 @@ fn set_skill_config_writes_name_selector_entry() {
         .apply_blocking()
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"[[skills.config]]
 name = "github:yeet"
 enabled = false
@@ -451,11 +451,11 @@ enabled = false
 #[test]
 fn blocking_set_model_ignores_inline_legacy_profile_contents() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     // Seed with inline tables for profiles to simulate common user config.
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"profile = "fast"
 
 profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
@@ -464,7 +464,7 @@ profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
     .expect("seed");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: Some("o4-mini".to_string()),
             effort: None,
@@ -472,7 +472,7 @@ profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
     )
     .expect("persist");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let value: TomlValue = toml::from_str(&raw).expect("parse config");
 
     assert_eq!(
@@ -503,17 +503,17 @@ profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
 #[test]
 fn blocking_set_model_writes_through_symlink_chain() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     let target_dir = tempdir().expect("target dir");
     let target_path = target_dir.path().join(CONFIG_TOML_FILE);
-    let link_path = codex_home.join("config-link.toml");
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let link_path = agent_core_home.join("config-link.toml");
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
 
     symlink(&target_path, &link_path).expect("symlink link");
     symlink("config-link.toml", &config_path).expect("symlink config");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: Some("gpt-5.4".to_string()),
             effort: Some(ReasoningEffort::High),
@@ -535,17 +535,17 @@ model_reasoning_effort = "high"
 #[test]
 fn blocking_set_model_replaces_symlink_on_cycle() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
-    let link_a = codex_home.join("a.toml");
-    let link_b = codex_home.join("b.toml");
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = tmp.path();
+    let link_a = agent_core_home.join("a.toml");
+    let link_b = agent_core_home.join("b.toml");
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
 
     symlink("b.toml", &link_a).expect("symlink a");
     symlink("a.toml", &link_b).expect("symlink b");
     symlink("a.toml", &config_path).expect("symlink config");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: Some("gpt-5.4".to_string()),
             effort: None,
@@ -565,7 +565,7 @@ fn blocking_set_model_replaces_symlink_on_cycle() {
 #[test]
 fn batch_write_table_upsert_preserves_inline_comments() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     let original = r#"approval_policy = "never"
 
 [mcp_servers.linear]
@@ -580,10 +580,10 @@ foo = "bar"
 # ok 3
 network_access = false
 "#;
-    std::fs::write(codex_home.join(CONFIG_TOML_FILE), original).expect("seed config");
+    std::fs::write(agent_core_home.join(CONFIG_TOML_FILE), original).expect("seed config");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[
             ConfigEdit::SetPath {
                 segments: vec![
@@ -604,7 +604,7 @@ network_access = false
     )
     .expect("apply");
 
-    let updated = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let updated = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"approval_policy = "never"
 
 [mcp_servers.linear]
@@ -625,10 +625,10 @@ network_access = true
 #[test]
 fn blocking_clear_model_does_not_follow_legacy_active_profile() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"profile = "fast"
 
 profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
@@ -637,7 +637,7 @@ profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
     .expect("seed");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: None,
             effort: Some(ReasoningEffort::High),
@@ -645,7 +645,7 @@ profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
     )
     .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"profile = "fast"
 
 profiles = { fast = { model = "gpt-4o", sandbox_mode = "strict" } }
@@ -657,9 +657,9 @@ model_reasoning_effort = "high"
 #[test]
 fn blocking_set_model_does_not_follow_legacy_active_profile() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"profile = "team"
 
 [profiles.team]
@@ -669,7 +669,7 @@ model_reasoning_effort = "low"
     .expect("seed");
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetModel {
             model: Some("o5-preview".to_string()),
             effort: Some(ReasoningEffort::Minimal),
@@ -677,7 +677,7 @@ model_reasoning_effort = "low"
     )
     .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"profile = "team"
 model = "o5-preview"
 model_reasoning_effort = "minimal"
@@ -820,10 +820,10 @@ fn blocking_set_external_config_migration_prompt_project_last_prompted_at_preser
 #[test]
 fn blocking_clear_path_noop_when_missing() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::ClearPath {
             segments: vec!["missing".to_string()],
         }],
@@ -831,7 +831,7 @@ fn blocking_clear_path_noop_when_missing() {
     .expect("apply");
 
     assert!(
-        !codex_home.join(CONFIG_TOML_FILE).exists(),
+        !agent_core_home.join(CONFIG_TOML_FILE).exists(),
         "config.toml should not be created on noop"
     );
 }
@@ -839,11 +839,11 @@ fn blocking_clear_path_noop_when_missing() {
 #[test]
 fn blocking_notification_toggle_updates_boolean_and_preserves_custom_filters() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = tmp.path();
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
 
     apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetTuiNotificationsEnabled { enabled: false }],
     )
     .expect("apply");
@@ -855,7 +855,7 @@ fn blocking_notification_toggle_updates_boolean_and_preserves_custom_filters() {
     let custom_filters = "[tui]\nnotifications = [\"approval-requested\"]\n";
     std::fs::write(&config_path, custom_filters).expect("write config");
     let error = apply_blocking(
-        codex_home,
+        agent_core_home,
         &[ConfigEdit::SetTuiNotificationsEnabled { enabled: false }],
     )
     .expect_err("custom filters should reject a boolean toggle");
@@ -872,15 +872,15 @@ fn blocking_notification_toggle_updates_boolean_and_preserves_custom_filters() {
 #[tokio::test]
 async fn async_builder_set_model_persists() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
 
-    ConfigEditsBuilder::new(&codex_home)
+    ConfigEditsBuilder::new(&agent_core_home)
         .set_model(Some("gpt-5.4"), Some(ReasoningEffort::High))
         .apply()
         .await
         .expect("persist");
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let expected = r#"model = "gpt-5.4"
 model_reasoning_effort = "high"
 "#;
@@ -890,49 +890,49 @@ model_reasoning_effort = "high"
 #[test]
 fn blocking_builder_set_model_round_trips_back_and_forth() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
     let initial_expected = r#"model = "o4-mini"
 model_reasoning_effort = "low"
 "#;
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_model(Some("o4-mini"), Some(ReasoningEffort::Low))
         .apply_blocking()
         .expect("persist initial");
     let mut contents =
-        std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+        std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, initial_expected);
 
     let updated_expected = r#"model = "gpt-5.4"
 model_reasoning_effort = "high"
 "#;
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_model(Some("gpt-5.4"), Some(ReasoningEffort::High))
         .apply_blocking()
         .expect("persist update");
-    contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, updated_expected);
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_model(Some("o4-mini"), Some(ReasoningEffort::Low))
         .apply_blocking()
         .expect("persist revert");
-    contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     assert_eq!(contents, initial_expected);
 }
 
 #[tokio::test]
 async fn blocking_set_asynchronous_helpers_available() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
 
-    ConfigEditsBuilder::new(&codex_home)
+    ConfigEditsBuilder::new(&agent_core_home)
         .set_hide_full_access_warning(/*acknowledged*/ true)
         .apply()
         .await
         .expect("persist");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let notice = toml::from_str::<TomlValue>(&raw)
         .expect("parse config")
         .get("notice")
@@ -945,15 +945,15 @@ async fn blocking_set_asynchronous_helpers_available() {
 #[test]
 fn blocking_builder_set_realtime_audio_persists_and_clears() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_realtime_microphone(Some("USB Mic"))
         .set_realtime_speaker(Some("Desk Speakers"))
         .apply_blocking()
         .expect("persist realtime audio");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let config: TomlValue = toml::from_str(&raw).expect("parse config");
     let realtime_audio = config
         .get("audio")
@@ -968,12 +968,12 @@ fn blocking_builder_set_realtime_audio_persists_and_clears() {
         Some("Desk Speakers")
     );
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_realtime_microphone(/*microphone*/ None)
         .apply_blocking()
         .expect("clear realtime microphone");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let config: TomlValue = toml::from_str(&raw).expect("parse config");
     let realtime_audio = config
         .get("audio")
@@ -989,14 +989,14 @@ fn blocking_builder_set_realtime_audio_persists_and_clears() {
 #[test]
 fn blocking_builder_set_realtime_voice_persists_and_clears() {
     let tmp = tempdir().expect("tmpdir");
-    let codex_home = tmp.path();
+    let agent_core_home = tmp.path();
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_realtime_voice(Some("cedar"))
         .apply_blocking()
         .expect("persist realtime voice");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let config: TomlValue = toml::from_str(&raw).expect("parse config");
     let realtime = config
         .get("realtime")
@@ -1007,12 +1007,12 @@ fn blocking_builder_set_realtime_voice_persists_and_clears() {
         Some("cedar")
     );
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_realtime_voice(/*voice*/ None)
         .apply_blocking()
         .expect("clear realtime voice");
 
-    let raw = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let raw = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let config: TomlValue = toml::from_str(&raw).expect("parse config");
     let realtime = config
         .get("realtime")
@@ -1023,14 +1023,14 @@ fn blocking_builder_set_realtime_voice_persists_and_clears() {
 
 #[tokio::test]
 async fn set_model_updates_defaults() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    ConfigEditsBuilder::new(codex_home.path())
+    ConfigEditsBuilder::new(agent_core_home.path())
         .set_model(Some("gpt-5.4"), Some(ReasoningEffort::High))
         .apply()
         .await?;
 
-    let serialized = tokio::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).await?;
+    let serialized = tokio::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).await?;
     let parsed: ConfigToml = toml::from_str(&serialized)?;
 
     assert_eq!(parsed.model.as_deref(), Some("gpt-5.4"));
@@ -1041,14 +1041,14 @@ async fn set_model_updates_defaults() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn for_config_writes_selected_user_config_file() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let base_config = codex_home.path().join(CONFIG_TOML_FILE);
-    let selected_config = codex_home.path().join("work.config.toml");
+    let agent_core_home = TempDir::new()?;
+    let base_config = agent_core_home.path().join(CONFIG_TOML_FILE);
+    let selected_config = agent_core_home.path().join("work.config.toml");
     tokio::fs::write(&base_config, r#"model_provider = "openai""#).await?;
     tokio::fs::write(&selected_config, r#"model = "gpt-old""#).await?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .loader_overrides(LoaderOverrides {
             user_config_path: Some(selected_config.abs()),
             user_config_profile: Some("work".parse().expect("profile-v2 name")),
@@ -1076,8 +1076,8 @@ async fn for_config_writes_selected_user_config_file() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn set_model_overwrites_existing_model() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
 
     tokio::fs::write(
         &config_path,
@@ -1091,7 +1091,7 @@ model = "gpt-4.1"
     )
     .await?;
 
-    ConfigEditsBuilder::new(codex_home.path())
+    ConfigEditsBuilder::new(agent_core_home.path())
         .set_model(Some("o4-mini"), Some(ReasoningEffort::High))
         .apply()
         .await?;
@@ -1214,29 +1214,29 @@ trust_level = "trusted"
 #[test]
 fn test_set_default_oss_provider() -> std::io::Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path();
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let agent_core_home = temp_dir.path();
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
 
     // Test setting valid provider on empty config
-    set_default_oss_provider(codex_home, OLLAMA_OSS_PROVIDER_ID)?;
+    set_default_oss_provider(agent_core_home, OLLAMA_OSS_PROVIDER_ID)?;
     let content = std::fs::read_to_string(&config_path)?;
     assert!(content.contains("oss_provider = \"ollama\""));
 
     // Test updating existing config
     std::fs::write(&config_path, "model = \"gpt-4\"\n")?;
-    set_default_oss_provider(codex_home, LMSTUDIO_OSS_PROVIDER_ID)?;
+    set_default_oss_provider(agent_core_home, LMSTUDIO_OSS_PROVIDER_ID)?;
     let content = std::fs::read_to_string(&config_path)?;
     assert!(content.contains("oss_provider = \"lmstudio\""));
     assert!(content.contains("model = \"gpt-4\""));
 
     // Test overwriting existing oss_provider
-    set_default_oss_provider(codex_home, OLLAMA_OSS_PROVIDER_ID)?;
+    set_default_oss_provider(agent_core_home, OLLAMA_OSS_PROVIDER_ID)?;
     let content = std::fs::read_to_string(&config_path)?;
     assert!(content.contains("oss_provider = \"ollama\""));
     assert!(!content.contains("oss_provider = \"lmstudio\""));
 
     // Test invalid provider
-    let result = set_default_oss_provider(codex_home, "invalid_provider");
+    let result = set_default_oss_provider(agent_core_home, "invalid_provider");
     assert!(result.is_err());
     let error = result.unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
@@ -1249,9 +1249,9 @@ fn test_set_default_oss_provider() -> std::io::Result<()> {
 #[test]
 fn test_set_default_oss_provider_rejects_legacy_ollama_chat_provider() -> std::io::Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path();
+    let agent_core_home = temp_dir.path();
 
-    let result = set_default_oss_provider(codex_home, LEGACY_OLLAMA_CHAT_PROVIDER_ID);
+    let result = set_default_oss_provider(agent_core_home, LEGACY_OLLAMA_CHAT_PROVIDER_ID);
     assert!(result.is_err());
     let error = result.unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);

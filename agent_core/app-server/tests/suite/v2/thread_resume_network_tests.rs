@@ -5,29 +5,29 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_final_assistant_message_sse_response;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionRequestApprovalResponse;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::NetworkApprovalContext;
-use codex_app_server_protocol::NetworkApprovalProtocol;
-use codex_app_server_protocol::NetworkPolicyAmendment;
-use codex_app_server_protocol::NetworkPolicyRuleAction;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerRequestResolvedNotification;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalResponse;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::NetworkApprovalContext;
+use agent_core_app_server_protocol::NetworkApprovalProtocol;
+use agent_core_app_server_protocol::NetworkPolicyAmendment;
+use agent_core_app_server_protocol::NetworkPolicyRuleAction;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerRequestResolvedNotification;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use core_test_support::skip_if_remote;
 use pretty_assertions::assert_eq;
@@ -45,15 +45,15 @@ async fn cold_resume_restores_live_proxy_grants_and_persists_new_approvals() -> 
     );
 
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
         .enable_feature(Feature::UnifiedExec)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     // Permit loopback destinations to enter the approval flow. The sandbox still
     // isolates direct host access, which the reused probe checks below.
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"[experimental_network]
 enabled = true
 http_port = 0
@@ -65,7 +65,7 @@ allow_local_binding = true
 "managed.example" = "allow"
 "#,
     )?;
-    let rules_dir = codex_home.path().join("rules");
+    let rules_dir = agent_core_home.path().join("rules");
     std::fs::create_dir_all(&rules_dir)?;
     let rules_path = rules_dir.join("default.rules");
     std::fs::write(
@@ -75,7 +75,7 @@ allow_local_binding = true
 
     let thread_id = {
         let mut app = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized()
             .await?;
@@ -119,9 +119,9 @@ allow_local_binding = true
         .with_approval_policy("on-request")
         .with_root_config("default_permissions = \":danger-full-access\"")
         .enable_feature(Feature::UnifiedExec)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;

@@ -7,7 +7,7 @@ impl ChatWidget {
         let started = matches!(
             &item,
             ThreadItemPayload::DynamicToolCall {
-                status: codex_app_server_protocol::DynamicToolCallStatus::InProgress,
+                status: agent_core_app_server_protocol::DynamicToolCallStatus::InProgress,
                 ..
             }
         );

@@ -30,47 +30,47 @@ use crate::protocol::v2::UserInput;
 use crate::protocol::v2::WebSearchAction;
 use crate::protocol::v2::WebSearchItem;
 use crate::protocol::v2::web_search_action_from_core;
-use codex_extension_items::image_generation::GeneratedImageRef;
+use agent_core_extension_items::image_generation::GeneratedImageRef;
 #[cfg(test)]
-use codex_extension_items::image_generation::ImageGenerationInputImage;
-use codex_extension_items::image_generation::ImageGenerationItem;
-use codex_protocol::items::parse_hook_prompt_message;
-use codex_protocol::protocol::AgentMessageEvent;
-use codex_protocol::protocol::AgentReasoningEvent;
-use codex_protocol::protocol::AgentReasoningRawContentEvent;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-use codex_protocol::protocol::ContextCompactedEvent;
-use codex_protocol::protocol::DynamicToolCallResponseEvent;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandBeginEvent;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::ImageGenerationBeginEvent;
-use codex_protocol::protocol::ImageGenerationEndEvent;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::McpToolCallBeginEvent;
-use codex_protocol::protocol::McpToolCallEndEvent;
-use codex_protocol::protocol::PatchApplyBeginEvent;
-use codex_protocol::protocol::PatchApplyEndEvent;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadRolledBackEvent;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::protocol::UserMessageAudioKind;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::protocol::UserMessageImageKind;
-use codex_protocol::protocol::ViewImageToolCallEvent;
-use codex_protocol::protocol::WebSearchBeginEvent;
-use codex_protocol::protocol::WebSearchEndEvent;
+use agent_core_extension_items::image_generation::ImageGenerationInputImage;
+use agent_core_extension_items::image_generation::ImageGenerationItem;
+use agent_core_protocol::items::parse_hook_prompt_message;
+use agent_core_protocol::protocol::AgentMessageEvent;
+use agent_core_protocol::protocol::AgentReasoningEvent;
+use agent_core_protocol::protocol::AgentReasoningRawContentEvent;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+use agent_core_protocol::protocol::ContextCompactedEvent;
+use agent_core_protocol::protocol::DynamicToolCallResponseEvent;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandBeginEvent;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::ImageGenerationBeginEvent;
+use agent_core_protocol::protocol::ImageGenerationEndEvent;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::McpToolCallBeginEvent;
+use agent_core_protocol::protocol::McpToolCallEndEvent;
+use agent_core_protocol::protocol::PatchApplyBeginEvent;
+use agent_core_protocol::protocol::PatchApplyEndEvent;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadRolledBackEvent;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::protocol::UserMessageAudioKind;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::protocol::UserMessageImageKind;
+use agent_core_protocol::protocol::ViewImageToolCallEvent;
+use agent_core_protocol::protocol::WebSearchBeginEvent;
+use agent_core_protocol::protocol::WebSearchEndEvent;
 #[cfg(test)]
-use codex_protocol::review_format::REVIEW_FALLBACK_MESSAGE;
-use codex_rollout::CompactedItem;
-use codex_rollout::RolloutItem;
+use agent_core_protocol::review_format::REVIEW_FALLBACK_MESSAGE;
+use agent_core_rollout::CompactedItem;
+use agent_core_rollout::RolloutItem;
 use std::collections::HashMap;
 use tracing::warn;
 use uuid::Uuid;
@@ -84,9 +84,9 @@ use crate::protocol::v2::PatchApplyStatus;
 #[cfg(test)]
 use crate::protocol::v2::PatchChangeKind;
 #[cfg(test)]
-use codex_protocol::protocol::ExecCommandStatus as CoreExecCommandStatus;
+use agent_core_protocol::protocol::ExecCommandStatus as CoreExecCommandStatus;
 #[cfg(test)]
-use codex_protocol::protocol::PatchApplyStatus as CorePatchApplyStatus;
+use agent_core_protocol::protocol::PatchApplyStatus as CorePatchApplyStatus;
 
 /// Convert persisted [`RolloutItem`] entries into a sequence of [`Turn`] values.
 ///
@@ -409,7 +409,7 @@ impl ThreadHistoryBuilder {
             .map_or(0, |turn| turn.items.len());
         self.handle_event_for_history_mode(event, ThreadHistoryMode::Paginated);
         if let EventMsg::ItemCompleted(completed) = event
-            && let codex_protocol::items::TurnItem::AgentMessage(item) = &completed.item
+            && let agent_core_protocol::items::TurnItem::AgentMessage(item) = &completed.item
             && let Some(turn) = self
                 .current_turn
                 .as_mut()
@@ -606,8 +606,8 @@ impl ThreadHistoryBuilder {
         changes
     }
 
-    fn handle_response_item(&mut self, item: &codex_protocol::models::ResponseItem) {
-        let codex_protocol::models::ResponseItem::Message {
+    fn handle_response_item(&mut self, item: &agent_core_protocol::models::ResponseItem) {
+        let agent_core_protocol::models::ResponseItem::Message {
             role, content, id, ..
         } = item
         else {
@@ -791,7 +791,7 @@ impl ThreadHistoryBuilder {
     fn record_item_times(
         &mut self,
         turn_id: &str,
-        item: &codex_protocol::items::TurnItem,
+        item: &agent_core_protocol::items::TurnItem,
         started_at_ms: Option<i64>,
         completed_at_ms: Option<i64>,
         mode: ThreadHistoryMode,
@@ -813,33 +813,33 @@ impl ThreadHistoryBuilder {
     fn handle_materialized_item_lifecycle(
         &mut self,
         turn_id: &str,
-        item: &codex_protocol::items::TurnItem,
+        item: &agent_core_protocol::items::TurnItem,
     ) {
         let is_review_mode_item = matches!(
             item,
-            codex_protocol::items::TurnItem::EnteredReviewMode(_)
-                | codex_protocol::items::TurnItem::ExitedReviewMode(_)
+            agent_core_protocol::items::TurnItem::EnteredReviewMode(_)
+                | agent_core_protocol::items::TurnItem::ExitedReviewMode(_)
         );
         let should_upsert = match item {
-            codex_protocol::items::TurnItem::Plan(plan) => !plan.text.is_empty(),
-            codex_protocol::items::TurnItem::HookPrompt(_)
-            | codex_protocol::items::TurnItem::FunctionCallOutput(_)
-            | codex_protocol::items::TurnItem::CommandExecution(_)
-            | codex_protocol::items::TurnItem::DynamicToolCall(_)
-            | codex_protocol::items::TurnItem::CollabAgentToolCall(_)
-            | codex_protocol::items::TurnItem::SubAgentActivity(_)
-            | codex_protocol::items::TurnItem::Extension(_)
-            | codex_protocol::items::TurnItem::EnteredReviewMode(_)
-            | codex_protocol::items::TurnItem::ExitedReviewMode(_) => true,
-            codex_protocol::items::TurnItem::UserMessage(_)
-            | codex_protocol::items::TurnItem::AgentMessage(_)
-            | codex_protocol::items::TurnItem::Reasoning(_)
-            | codex_protocol::items::TurnItem::WebSearch(_)
-            | codex_protocol::items::TurnItem::ImageView(_)
-            | codex_protocol::items::TurnItem::ImageGeneration(_)
-            | codex_protocol::items::TurnItem::FileChange(_)
-            | codex_protocol::items::TurnItem::McpToolCall(_)
-            | codex_protocol::items::TurnItem::ContextCompaction(_) => false,
+            agent_core_protocol::items::TurnItem::Plan(plan) => !plan.text.is_empty(),
+            agent_core_protocol::items::TurnItem::HookPrompt(_)
+            | agent_core_protocol::items::TurnItem::FunctionCallOutput(_)
+            | agent_core_protocol::items::TurnItem::CommandExecution(_)
+            | agent_core_protocol::items::TurnItem::DynamicToolCall(_)
+            | agent_core_protocol::items::TurnItem::CollabAgentToolCall(_)
+            | agent_core_protocol::items::TurnItem::SubAgentActivity(_)
+            | agent_core_protocol::items::TurnItem::Extension(_)
+            | agent_core_protocol::items::TurnItem::EnteredReviewMode(_)
+            | agent_core_protocol::items::TurnItem::ExitedReviewMode(_) => true,
+            agent_core_protocol::items::TurnItem::UserMessage(_)
+            | agent_core_protocol::items::TurnItem::AgentMessage(_)
+            | agent_core_protocol::items::TurnItem::Reasoning(_)
+            | agent_core_protocol::items::TurnItem::WebSearch(_)
+            | agent_core_protocol::items::TurnItem::ImageView(_)
+            | agent_core_protocol::items::TurnItem::ImageGeneration(_)
+            | agent_core_protocol::items::TurnItem::FileChange(_)
+            | agent_core_protocol::items::TurnItem::McpToolCall(_)
+            | agent_core_protocol::items::TurnItem::ContextCompaction(_) => false,
         };
 
         if should_upsert {
@@ -944,7 +944,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_dynamic_tool_call_request(
         &mut self,
-        payload: &codex_protocol::dynamic_tools::DynamicToolCallRequest,
+        payload: &agent_core_protocol::dynamic_tools::DynamicToolCallRequest,
     ) {
         let item = ThreadItemPayload::DynamicToolCall {
             id: payload.call_id.clone(),
@@ -1129,7 +1129,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_agent_spawn_begin(
         &mut self,
-        payload: &codex_protocol::protocol::CollabAgentSpawnBeginEvent,
+        payload: &agent_core_protocol::protocol::CollabAgentSpawnBeginEvent,
     ) {
         let item = ThreadItemPayload::CollabAgentToolCall {
             id: payload.call_id.clone(),
@@ -1148,7 +1148,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_agent_spawn_end(
         &mut self,
-        payload: &codex_protocol::protocol::CollabAgentSpawnEndEvent,
+        payload: &agent_core_protocol::protocol::CollabAgentSpawnEndEvent,
     ) {
         let has_receiver = payload.new_thread_id.is_some();
         let status = match &payload.status {
@@ -1184,7 +1184,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_agent_interaction_begin(
         &mut self,
-        payload: &codex_protocol::protocol::CollabAgentInteractionBeginEvent,
+        payload: &agent_core_protocol::protocol::CollabAgentInteractionBeginEvent,
     ) {
         let item = ThreadItemPayload::CollabAgentToolCall {
             id: payload.call_id.clone(),
@@ -1203,7 +1203,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_agent_interaction_end(
         &mut self,
-        payload: &codex_protocol::protocol::CollabAgentInteractionEndEvent,
+        payload: &agent_core_protocol::protocol::CollabAgentInteractionEndEvent,
     ) {
         let status = match &payload.status {
             AgentStatus::Errored(_) | AgentStatus::NotFound => CollabAgentToolCallStatus::Failed,
@@ -1228,7 +1228,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_sub_agent_activity(
         &mut self,
-        payload: &codex_protocol::protocol::SubAgentActivityEvent,
+        payload: &agent_core_protocol::protocol::SubAgentActivityEvent,
     ) {
         let item = ThreadItemPayload::SubAgentActivity {
             model: payload.model.clone(),
@@ -1244,7 +1244,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_waiting_begin(
         &mut self,
-        payload: &codex_protocol::protocol::CollabWaitingBeginEvent,
+        payload: &agent_core_protocol::protocol::CollabWaitingBeginEvent,
     ) {
         let item = ThreadItemPayload::CollabAgentToolCall {
             id: payload.call_id.clone(),
@@ -1267,7 +1267,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_waiting_end(
         &mut self,
-        payload: &codex_protocol::protocol::CollabWaitingEndEvent,
+        payload: &agent_core_protocol::protocol::CollabWaitingEndEvent,
     ) {
         // The compatibility event can omit rejected targets from the completed wait.
         if let Some(turn) = &mut self.current_turn
@@ -1318,7 +1318,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_close_begin(
         &mut self,
-        payload: &codex_protocol::protocol::CollabCloseBeginEvent,
+        payload: &agent_core_protocol::protocol::CollabCloseBeginEvent,
     ) {
         let item = ThreadItemPayload::CollabAgentToolCall {
             id: payload.call_id.clone(),
@@ -1335,7 +1335,7 @@ impl ThreadHistoryBuilder {
         self.upsert_item(/*turn_id*/ None, item, times);
     }
 
-    fn handle_collab_close_end(&mut self, payload: &codex_protocol::protocol::CollabCloseEndEvent) {
+    fn handle_collab_close_end(&mut self, payload: &agent_core_protocol::protocol::CollabCloseEndEvent) {
         let status = match &payload.status {
             AgentStatus::Errored(_) | AgentStatus::NotFound => CollabAgentToolCallStatus::Failed,
             _ => CollabAgentToolCallStatus::Completed,
@@ -1364,7 +1364,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_resume_begin(
         &mut self,
-        payload: &codex_protocol::protocol::CollabResumeBeginEvent,
+        payload: &agent_core_protocol::protocol::CollabResumeBeginEvent,
     ) {
         let item = ThreadItemPayload::CollabAgentToolCall {
             id: payload.call_id.clone(),
@@ -1383,7 +1383,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_collab_resume_end(
         &mut self,
-        payload: &codex_protocol::protocol::CollabResumeEndEvent,
+        payload: &agent_core_protocol::protocol::CollabResumeEndEvent,
     ) {
         let status = match &payload.status {
             AgentStatus::Errored(_) | AgentStatus::NotFound => CollabAgentToolCallStatus::Failed,
@@ -1418,7 +1418,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_entered_review_mode(
         &mut self,
-        payload: &codex_protocol::protocol::EnteredReviewModeEvent,
+        payload: &agent_core_protocol::protocol::EnteredReviewModeEvent,
     ) {
         let review = payload
             .user_facing_hint
@@ -1436,7 +1436,7 @@ impl ThreadHistoryBuilder {
 
     fn handle_exited_review_mode(
         &mut self,
-        payload: &codex_protocol::protocol::ExitedReviewModeEvent,
+        payload: &agent_core_protocol::protocol::ExitedReviewModeEvent,
     ) {
         let review = review_output_text(payload.review_output.as_ref());
         let id = payload
@@ -1848,7 +1848,7 @@ impl ThreadHistoryBuilder {
                             continue;
                         };
                         inline_index += 1;
-                        codex_protocol::models::AudioReference::Inline {
+                        agent_core_protocol::models::AudioReference::Inline {
                             audio_url: url.clone(),
                         }
                     }
@@ -1865,12 +1865,12 @@ impl ThreadHistoryBuilder {
                     }
                 };
                 content.push(UserInput::from(
-                    codex_protocol::user_input::UserInput::Audio { audio },
+                    agent_core_protocol::user_input::UserInput::Audio { audio },
                 ));
             }
         } else if let Some(audio) = &payload.audio_references {
             content.extend(audio.iter().cloned().map(|audio| {
-                UserInput::from(codex_protocol::user_input::UserInput::Audio { audio })
+                UserInput::from(agent_core_protocol::user_input::UserInput::Audio { audio })
             }));
         } else if let Some(audio) = &payload.audio {
             content.extend(audio.iter().cloned().map(|url| UserInput::Audio {
@@ -1889,8 +1889,8 @@ impl ThreadHistoryBuilder {
 }
 
 /// These items get synthetic IDs when reconstructed from compatibility events.
-fn has_idless_legacy_copy(item: &codex_protocol::items::TurnItem) -> bool {
-    use codex_protocol::items::TurnItem;
+fn has_idless_legacy_copy(item: &agent_core_protocol::items::TurnItem) -> bool {
+    use agent_core_protocol::items::TurnItem;
     matches!(
         item,
         TurnItem::UserMessage(_)
@@ -1901,19 +1901,19 @@ fn has_idless_legacy_copy(item: &codex_protocol::items::TurnItem) -> bool {
 }
 
 fn convert_dynamic_tool_content_items(
-    items: &[codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem],
+    items: &[agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem],
 ) -> Vec<DynamicToolCallOutputContentItem> {
     items
         .iter()
         .cloned()
         .map(|item| match item {
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText { text } => {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText { text } => {
                 DynamicToolCallOutputContentItem::InputText { text }
             }
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputImage {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputImage {
                 image_url,
             } => DynamicToolCallOutputContentItem::InputImage { image_url },
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputAudio {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputAudio {
                 audio_url,
             } => DynamicToolCallOutputContentItem::InputAudio { audio_url },
         })
@@ -2064,53 +2064,53 @@ mod tests {
     use crate::protocol::v2::AgentMessageDelivery;
     use crate::protocol::v2::AsyncUserInputQuestion;
     use crate::protocol::v2::CommandExecutionSource;
-    use codex_extension_items::ExtensionItem as CoreExtensionItem;
-    use codex_extension_items::sleep::SleepItem as CoreSleepItem;
-    use codex_protocol::ThreadId;
-    use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem as CoreDynamicToolCallOutputContentItem;
-    use codex_protocol::items::CommandExecutionItem as CoreCommandExecutionItem;
-    use codex_protocol::items::CommandExecutionStatus as CoreCommandExecutionStatus;
-    use codex_protocol::items::EnteredReviewModeItem as CoreEnteredReviewModeItem;
-    use codex_protocol::items::ExitedReviewModeItem as CoreExitedReviewModeItem;
-    use codex_protocol::items::HookPromptFragment as CoreHookPromptFragment;
-    use codex_protocol::items::SubAgentActivityItem as CoreSubAgentActivityItem;
-    use codex_protocol::items::TurnItem as CoreTurnItem;
-    use codex_protocol::items::UserMessageItem as CoreUserMessageItem;
-    use codex_protocol::items::build_hook_prompt_message;
-    use codex_protocol::mcp::CallToolResult;
-    use codex_protocol::models::AudioReference as CoreAudioReference;
-    use codex_protocol::models::ImageDetail;
-    use codex_protocol::models::MessagePhase as CoreMessagePhase;
-    use codex_protocol::models::WebSearchAction as CoreWebSearchAction;
-    use codex_protocol::parse_command::ParsedCommand;
-    use codex_protocol::protocol::AgentReasoningEvent;
-    use codex_protocol::protocol::AgentReasoningRawContentEvent;
-    use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-    use codex_protocol::protocol::CodexErrorInfo;
-    use codex_protocol::protocol::DynamicToolCallResponseEvent;
-    use codex_protocol::protocol::EnteredReviewModeEvent;
-    use codex_protocol::protocol::ExecCommandBeginEvent;
-    use codex_protocol::protocol::ExecCommandEndEvent;
-    use codex_protocol::protocol::ExecCommandSource;
-    use codex_protocol::protocol::ExitedReviewModeEvent;
-    use codex_protocol::protocol::ItemStartedEvent;
-    use codex_protocol::protocol::McpInvocation;
-    use codex_protocol::protocol::McpToolCallEndEvent;
-    use codex_protocol::protocol::PatchApplyBeginEvent;
-    use codex_protocol::protocol::ReviewTarget;
-    use codex_protocol::protocol::SubAgentActivityKind as CoreSubAgentActivityKind;
-    use codex_protocol::protocol::ThreadRolledBackEvent;
-    use codex_protocol::protocol::TurnAbortReason;
-    use codex_protocol::protocol::TurnAbortedEvent;
-    use codex_protocol::protocol::TurnCompleteEvent;
-    use codex_protocol::protocol::TurnStartedEvent;
-    use codex_protocol::protocol::UserMessageEvent;
-    use codex_protocol::protocol::WebSearchBeginEvent;
-    use codex_protocol::protocol::WebSearchEndEvent;
-    use codex_protocol::user_input::UserInput as CoreUserInput;
-    use codex_rollout::CompactedItem;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_extension_items::ExtensionItem as CoreExtensionItem;
+    use agent_core_extension_items::sleep::SleepItem as CoreSleepItem;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem as CoreDynamicToolCallOutputContentItem;
+    use agent_core_protocol::items::CommandExecutionItem as CoreCommandExecutionItem;
+    use agent_core_protocol::items::CommandExecutionStatus as CoreCommandExecutionStatus;
+    use agent_core_protocol::items::EnteredReviewModeItem as CoreEnteredReviewModeItem;
+    use agent_core_protocol::items::ExitedReviewModeItem as CoreExitedReviewModeItem;
+    use agent_core_protocol::items::HookPromptFragment as CoreHookPromptFragment;
+    use agent_core_protocol::items::SubAgentActivityItem as CoreSubAgentActivityItem;
+    use agent_core_protocol::items::TurnItem as CoreTurnItem;
+    use agent_core_protocol::items::UserMessageItem as CoreUserMessageItem;
+    use agent_core_protocol::items::build_hook_prompt_message;
+    use agent_core_protocol::mcp::CallToolResult;
+    use agent_core_protocol::models::AudioReference as CoreAudioReference;
+    use agent_core_protocol::models::ImageDetail;
+    use agent_core_protocol::models::MessagePhase as CoreMessagePhase;
+    use agent_core_protocol::models::WebSearchAction as CoreWebSearchAction;
+    use agent_core_protocol::parse_command::ParsedCommand;
+    use agent_core_protocol::protocol::AgentReasoningEvent;
+    use agent_core_protocol::protocol::AgentReasoningRawContentEvent;
+    use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+    use agent_core_protocol::protocol::CodexErrorInfo;
+    use agent_core_protocol::protocol::DynamicToolCallResponseEvent;
+    use agent_core_protocol::protocol::EnteredReviewModeEvent;
+    use agent_core_protocol::protocol::ExecCommandBeginEvent;
+    use agent_core_protocol::protocol::ExecCommandEndEvent;
+    use agent_core_protocol::protocol::ExecCommandSource;
+    use agent_core_protocol::protocol::ExitedReviewModeEvent;
+    use agent_core_protocol::protocol::ItemStartedEvent;
+    use agent_core_protocol::protocol::McpInvocation;
+    use agent_core_protocol::protocol::McpToolCallEndEvent;
+    use agent_core_protocol::protocol::PatchApplyBeginEvent;
+    use agent_core_protocol::protocol::ReviewTarget;
+    use agent_core_protocol::protocol::SubAgentActivityKind as CoreSubAgentActivityKind;
+    use agent_core_protocol::protocol::ThreadRolledBackEvent;
+    use agent_core_protocol::protocol::TurnAbortReason;
+    use agent_core_protocol::protocol::TurnAbortedEvent;
+    use agent_core_protocol::protocol::TurnCompleteEvent;
+    use agent_core_protocol::protocol::TurnStartedEvent;
+    use agent_core_protocol::protocol::UserMessageEvent;
+    use agent_core_protocol::protocol::WebSearchBeginEvent;
+    use agent_core_protocol::protocol::WebSearchEndEvent;
+    use agent_core_protocol::user_input::UserInput as CoreUserInput;
+    use agent_core_rollout::CompactedItem;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
     use std::time::Duration;
@@ -2153,9 +2153,9 @@ mod tests {
 
     #[test]
     fn paginated_snapshot_keeps_reasoning_and_compaction_lifecycle() {
-        use codex_protocol::items::ContextCompactionItem;
-        use codex_protocol::items::ReasoningItem;
-        use codex_protocol::protocol::HasLegacyEvent;
+        use agent_core_protocol::items::ContextCompactionItem;
+        use agent_core_protocol::items::ReasoningItem;
+        use agent_core_protocol::protocol::HasLegacyEvent;
 
         let mode = ThreadHistoryMode::Paginated;
         let mut builder = ThreadHistoryBuilder::new();
@@ -2991,7 +2991,7 @@ mod tests {
                 item: CoreTurnItem::UserMessage(CoreUserMessageItem {
                     id: "user-item-id".to_string(),
                     client_id: Some("client-message-1".to_string()),
-                    content: vec![codex_protocol::user_input::UserInput::Text {
+                    content: vec![agent_core_protocol::user_input::UserInput::Text {
                         text: "hello".into(),
                         text_elements: Vec::new(),
                     }],
@@ -3117,7 +3117,7 @@ mod tests {
                 },
                 transparent_background: Some(true),
                 failure: Some(
-                    codex_extension_items::image_generation::ImageGenerationFailure::UsageLimitExceeded {
+                    agent_core_extension_items::image_generation::ImageGenerationFailure::UsageLimitExceeded {
                         limit_id: "image_gen".into(),
                         resets_at: Some(1_786_150_800),
                     },
@@ -3173,7 +3173,7 @@ mod tests {
                         },
                         transparent_background: Some(true),
                         failure: Some(
-                            codex_extension_items::image_generation::ImageGenerationFailure::UsageLimitExceeded {
+                            agent_core_extension_items::image_generation::ImageGenerationFailure::UsageLimitExceeded {
                                 limit_id: "image_gen".into(),
                                 resets_at: Some(1_786_150_800),
                             },
@@ -3832,7 +3832,7 @@ mod tests {
                 ..Default::default()
             }),
             EventMsg::DynamicToolCallRequest(
-                codex_protocol::dynamic_tools::DynamicToolCallRequest {
+                agent_core_protocol::dynamic_tools::DynamicToolCallRequest {
                     call_id: "dyn-1".into(),
                     turn_id: "turn-1".into(),
                     started_at_ms: 0,
@@ -3942,7 +3942,7 @@ mod tests {
                 success: false,
                 changes: [(
                     PathBuf::from("README.md"),
-                    codex_protocol::protocol::FileChange::Add {
+                    agent_core_protocol::protocol::FileChange::Add {
                         content: "hello\n".into(),
                     },
                 )]
@@ -4048,11 +4048,11 @@ mod tests {
                 started_at_ms: 1_000,
                 completed_at_ms: Some(1_042),
                 status: GuardianAssessmentStatus::Denied,
-                risk_level: Some(codex_protocol::protocol::GuardianRiskLevel::High),
-                user_authorization: Some(codex_protocol::protocol::GuardianUserAuthorization::Low),
+                risk_level: Some(agent_core_protocol::protocol::GuardianRiskLevel::High),
+                user_authorization: Some(agent_core_protocol::protocol::GuardianUserAuthorization::Low),
                 rationale: Some("Would delete user data.".into()),
                 decision_source: Some(
-                    codex_protocol::protocol::GuardianAssessmentDecisionSource::Agent,
+                    agent_core_protocol::protocol::GuardianAssessmentDecisionSource::Agent,
                 ),
                 action: serde_json::from_value(serde_json::json!({
                     "type": "command",
@@ -4177,9 +4177,9 @@ mod tests {
 
     #[test]
     fn assigns_late_legacy_mcp_completion_to_original_turn() {
-        use codex_protocol::items::McpToolCallItem;
-        use codex_protocol::items::McpToolCallStatus as CoreMcpToolCallStatus;
-        use codex_protocol::protocol::HasLegacyEvent;
+        use agent_core_protocol::items::McpToolCallItem;
+        use agent_core_protocol::items::McpToolCallStatus as CoreMcpToolCallStatus;
+        use agent_core_protocol::protocol::HasLegacyEvent;
 
         let completion = ItemCompletedEvent {
             content_token_count: None,
@@ -4502,10 +4502,10 @@ mod tests {
                 content_token_count: None,
                 thread_id: ThreadId::default(),
                 turn_id: turn_id.clone(),
-                item: CoreTurnItem::AgentMessage(codex_protocol::items::AgentMessageItem {
+                item: CoreTurnItem::AgentMessage(agent_core_protocol::items::AgentMessageItem {
                     moderation: None,
                     id: id.into(),
-                    content: vec![codex_protocol::items::AgentMessageContent::Text {
+                    content: vec![agent_core_protocol::items::AgentMessageContent::Text {
                         text: text.into(),
                     }],
                     phase: None,
@@ -4691,7 +4691,7 @@ mod tests {
                 auto_approved: false,
                 changes: [(
                     PathBuf::from("README.md"),
-                    codex_protocol::protocol::FileChange::Add {
+                    agent_core_protocol::protocol::FileChange::Add {
                         content: "hello\n".into(),
                     },
                 )]
@@ -4761,7 +4761,7 @@ mod tests {
                 started_at_ms: 1_250,
                 changes: [(
                     PathBuf::from("README.md"),
-                    codex_protocol::protocol::FileChange::Add {
+                    agent_core_protocol::protocol::FileChange::Add {
                         content: "hello\n".into(),
                     },
                 )]
@@ -5147,7 +5147,7 @@ mod tests {
                 local_images: Vec::new(),
                 ..Default::default()
             }),
-            EventMsg::CollabResumeEnd(codex_protocol::protocol::CollabResumeEndEvent {
+            EventMsg::CollabResumeEnd(agent_core_protocol::protocol::CollabResumeEndEvent {
                 call_id: "resume-1".into(),
                 completed_at_ms: 2_000,
                 sender_thread_id: ThreadId::try_from("00000000-0000-0000-0000-000000000001")
@@ -5211,7 +5211,7 @@ mod tests {
                 local_images: Vec::new(),
                 ..Default::default()
             }),
-            EventMsg::CollabAgentSpawnEnd(codex_protocol::protocol::CollabAgentSpawnEndEvent {
+            EventMsg::CollabAgentSpawnEnd(agent_core_protocol::protocol::CollabAgentSpawnEndEvent {
                 call_id: "spawn-1".into(),
                 completed_at_ms: 0,
                 sender_thread_id,
@@ -5220,7 +5220,7 @@ mod tests {
                 new_agent_role: Some("explorer".into()),
                 prompt: "inspect the repo".into(),
                 model: "gpt-5.4-mini".into(),
-                reasoning_effort: codex_protocol::openai_models::ReasoningEffort::Medium,
+                reasoning_effort: agent_core_protocol::openai_models::ReasoningEffort::Medium,
                 status: AgentStatus::Running,
             }),
         ];
@@ -5242,7 +5242,7 @@ mod tests {
                 receiver_thread_ids: vec!["00000000-0000-0000-0000-000000000002".into()],
                 prompt: Some("inspect the repo".into()),
                 model: Some("gpt-5.4-mini".into()),
-                reasoning_effort: Some(codex_protocol::openai_models::ReasoningEffort::Medium),
+                reasoning_effort: Some(agent_core_protocol::openai_models::ReasoningEffort::Medium),
                 agents_states: [(
                     "00000000-0000-0000-0000-000000000002".into(),
                     CollabAgentState {
@@ -5275,7 +5275,7 @@ mod tests {
                 ..Default::default()
             }),
             EventMsg::CollabAgentInteractionBegin(
-                codex_protocol::protocol::CollabAgentInteractionBeginEvent {
+                agent_core_protocol::protocol::CollabAgentInteractionBeginEvent {
                     call_id: "send-1".into(),
                     started_at_ms: 0,
                     sender_thread_id: sender,
@@ -5284,7 +5284,7 @@ mod tests {
                 },
             ),
             EventMsg::CollabAgentInteractionEnd(
-                codex_protocol::protocol::CollabAgentInteractionEndEvent {
+                agent_core_protocol::protocol::CollabAgentInteractionEndEvent {
                     call_id: "send-1".into(),
                     completed_at_ms: 0,
                     sender_thread_id: sender,
@@ -5568,7 +5568,7 @@ mod tests {
             CoreHookPromptFragment::from_single_hook("Then summarize cleanly.", "hook-run-2"),
         ])
         .expect("hook prompt message");
-        hook_prompt.set_id(Some(codex_protocol::ResponseItemId::from_server(
+        hook_prompt.set_id(Some(agent_core_protocol::ResponseItemId::from_server(
             "msg_hook".to_owned(),
         )));
         let items = vec![
@@ -5626,10 +5626,10 @@ mod tests {
 
     #[test]
     fn legacy_wait_end_preserves_canonical_failure() {
-        use codex_protocol::items::CollabAgentTool as CoreCollabAgentTool;
-        use codex_protocol::items::CollabAgentToolCallItem;
-        use codex_protocol::items::CollabAgentToolCallStatus as CoreCollabAgentToolCallStatus;
-        use codex_protocol::protocol::HasLegacyEvent;
+        use agent_core_protocol::items::CollabAgentTool as CoreCollabAgentTool;
+        use agent_core_protocol::items::CollabAgentToolCallItem;
+        use agent_core_protocol::items::CollabAgentToolCallStatus as CoreCollabAgentToolCallStatus;
+        use agent_core_protocol::protocol::HasLegacyEvent;
 
         let mut builder = ThreadHistoryBuilder::new();
         let thread_id = ThreadId::new();
@@ -5668,7 +5668,7 @@ mod tests {
 
     #[test]
     fn canonical_hook_prompt_completion_updates_turn_history() {
-        let hook_prompt = CoreTurnItem::HookPrompt(codex_protocol::items::HookPromptItem {
+        let hook_prompt = CoreTurnItem::HookPrompt(agent_core_protocol::items::HookPromptItem {
             id: "hook-prompt-1".into(),
             fragments: vec![CoreHookPromptFragment::from_single_hook(
                 "Retry with tests.",
@@ -5707,10 +5707,10 @@ mod tests {
 
     #[test]
     fn completed_sub_agent_activity_updates_completed_parent_turn() {
-        use codex_protocol::protocol::HasLegacyEvent;
+        use agent_core_protocol::protocol::HasLegacyEvent;
 
         let child_thread_id = ThreadId::new();
-        let child_path = codex_protocol::AgentPath::root()
+        let child_path = agent_core_protocol::AgentPath::root()
             .join("worker")
             .expect("worker path");
         let spawn = ItemCompletedEvent {
@@ -5719,7 +5719,7 @@ mod tests {
             turn_id: "turn-a".into(),
             item: CoreTurnItem::SubAgentActivity(CoreSubAgentActivityItem {
                 model: Some("gpt-5".into()),
-                reasoning_effort: Some(codex_protocol::openai_models::ReasoningEffort::High),
+                reasoning_effort: Some(agent_core_protocol::openai_models::ReasoningEffort::High),
                 id: "spawn-child".into(),
                 kind: CoreSubAgentActivityKind::Started,
                 agent_thread_id: child_thread_id,
@@ -5814,12 +5814,12 @@ mod tests {
                 collaboration_mode_kind: Default::default(),
             })),
             RolloutItem::ResponseItem(
-                codex_protocol::models::ResponseItem::Message {
+                agent_core_protocol::models::ResponseItem::Message {
                     status: None,
                     encrypted_content: None,
-                    id: Some(codex_protocol::ResponseItemId::with_suffix("msg", "1")),
+                    id: Some(agent_core_protocol::ResponseItemId::with_suffix("msg", "1")),
                     role: "user".into(),
-                    content: vec![codex_protocol::models::ContentItem::InputText {
+                    content: vec![agent_core_protocol::models::ContentItem::InputText {
                         text: "plain text".into(),
                     }],
                     phase: None,

@@ -10,38 +10,38 @@ mod mount_watch;
 use anyhow::Context as _;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codex_exec_server::CAPABILITY_ROOTS_DISCOVER_METHOD;
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::CapabilityRootsDiscoverParams;
-use codex_exec_server::CapabilityRootsDiscoverResponse;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::InitializeParams;
-use codex_exec_server::InitializeResponse;
-use codex_exec_server::WindowsSandboxSelection;
-use codex_exec_server_protocol::CapabilityRootDiscoverRequest;
-use codex_exec_server_protocol::EXEC_METHOD;
+use agent_core_exec_server::CAPABILITY_ROOTS_DISCOVER_METHOD;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::CapabilityRootsDiscoverParams;
+use agent_core_exec_server::CapabilityRootsDiscoverResponse;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::InitializeParams;
+use agent_core_exec_server::InitializeResponse;
+use agent_core_exec_server::WindowsSandboxSelection;
+use agent_core_exec_server_protocol::CapabilityRootDiscoverRequest;
+use agent_core_exec_server_protocol::EXEC_METHOD;
 #[cfg(unix)]
-use codex_exec_server_protocol::EXEC_READ_METHOD;
-use codex_exec_server_protocol::FS_OPEN_METHOD;
+use agent_core_exec_server_protocol::EXEC_READ_METHOD;
+use agent_core_exec_server_protocol::FS_OPEN_METHOD;
 #[cfg(unix)]
-use codex_exec_server_protocol::FS_READ_BLOCK_METHOD;
-use codex_exec_server_protocol::FS_READ_FILE_METHOD;
+use agent_core_exec_server_protocol::FS_READ_BLOCK_METHOD;
+use agent_core_exec_server_protocol::FS_READ_FILE_METHOD;
 #[cfg(unix)]
-use codex_exec_server_protocol::FsReadBlockResponse;
-use codex_exec_server_protocol::FsReadFileResponse;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCResponse;
+use agent_core_exec_server_protocol::FsReadBlockResponse;
+use agent_core_exec_server_protocol::FsReadFileResponse;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCResponse;
 #[cfg(unix)]
-use codex_exec_server_protocol::ReadResponse;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server_protocol::ReadResponse;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::exec_server;
 #[cfg(target_os = "linux")]
 use common::exec_server::exec_server_with_env;
@@ -53,7 +53,7 @@ use pretty_assertions::assert_eq;
 async fn discovers_a_complete_capability_bundle_in_one_request() -> anyhow::Result<()> {
     let root = tempfile::tempdir()?;
     write_file(
-        &root.path().join(".codex-plugin/plugin.json"),
+        &root.path().join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "demo",
   "interface": {"displayName": "Demo Plugin"},
@@ -118,7 +118,7 @@ async fn discovers_a_complete_capability_bundle_in_one_request() -> anyhow::Resu
     let plugin = discovery.plugin.as_ref().expect("root plugin");
     assert_eq!(
         plugin.manifest.path,
-        root_uri.join(".codex-plugin/plugin.json")?
+        root_uri.join(".agent-core-plugin/plugin.json")?
     );
     assert!(plugin.manifest.contents.contains("Demo Plugin"));
     assert_eq!(
@@ -136,7 +136,7 @@ async fn discovers_a_complete_capability_bundle_in_one_request() -> anyhow::Resu
             .map(|file| file.path.clone())
             .collect::<Vec<_>>(),
         vec![
-            root_uri.join(".codex-plugin/plugin.json")?,
+            root_uri.join(".agent-core-plugin/plugin.json")?,
             root_uri.join("nested/.claude-plugin/plugin.json")?,
             root_uri.join("nested-cursor/.cursor-plugin/plugin.json")?,
         ]
@@ -170,7 +170,7 @@ async fn discovers_a_complete_capability_bundle_in_one_request() -> anyhow::Resu
         .ok_or_else(|| anyhow::anyhow!("manifest must be an object"))?
         .remove("apps");
     write_file(
-        &root.path().join(".codex-plugin/plugin.json"),
+        &root.path().join(".agent-core-plugin/plugin.json"),
         &serde_json::to_string(&manifest)?,
     )?;
     let fallback = discover_root(&mut server, "demo@1", root_uri.clone()).await?;
@@ -956,7 +956,7 @@ async fn v2_helper_batches_roots_and_bounds_its_response() -> anyhow::Result<()>
     for index in 0..5 {
         let root = workspace.path().join(format!("plugin-{index}"));
         write_file(
-            &root.join(".codex-plugin/plugin.json"),
+            &root.join(".agent-core-plugin/plugin.json"),
             r#"{"name":"demo"}"#,
         )?;
         write_file(&root.join(".mcp.json"), &config)?;
@@ -975,7 +975,7 @@ async fn v2_helper_batches_roots_and_bounds_its_response() -> anyhow::Result<()>
     }
     let small_root = workspace.path().join("plugin-small");
     write_file(
-        &small_root.join(".codex-plugin/plugin.json"),
+        &small_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"small"}"#,
     )?;
     write_file(
@@ -996,7 +996,7 @@ async fn v2_helper_batches_roots_and_bounds_its_response() -> anyhow::Result<()>
     });
     let (helper_binary, _) = common::current_test_binary_helper_paths()?;
     let mut child = tokio::process::Command::new(helper_binary)
-        .arg(codex_exec_server::CODEX_FS_HELPER_ARG1)
+        .arg(agent_core_exec_server::CODEX_FS_HELPER_ARG1)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -1021,7 +1021,7 @@ async fn v2_helper_batches_roots_and_bounds_its_response() -> anyhow::Result<()>
     let wire: serde_json::Value = serde_json::from_slice(&output.stdout)?;
     assert_eq!(wire["status"], "ok", "helper response: {wire}");
     assert_eq!(wire["payload"]["operation"], "capabilities/loadDiscoveries");
-    let response: codex_exec_server_protocol::DiscoverV2CapabilitiesResponse =
+    let response: agent_core_exec_server_protocol::DiscoverV2CapabilitiesResponse =
         serde_json::from_value(wire["payload"]["response"].clone())?;
     assert_eq!(
         response
@@ -1255,7 +1255,7 @@ async fn sandboxed_discovery_follows_only_permitted_external_symlinks() -> anyho
     let root = tempfile::tempdir()?;
     let external = tempfile::tempdir()?;
     write_file(
-        &root.path().join(".codex-plugin/plugin.json"),
+        &root.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"linked-plugin","mcpServers":"./external-mcp.json"}"#,
     )?;
     write_file(

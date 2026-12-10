@@ -4,15 +4,15 @@ use super::*;
 use crate::context::world_state::test_support::render_section_cases;
 use crate::context_manager::updates::merge_world_state_updates;
 use crate::session::extension_metrics::from_session_telemetry;
-use codex_code_mode::ExecDefinition;
-use codex_code_mode::ToolCatalogFormat;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::SessionTelemetry;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
+use agent_core_code_mode::ExecDefinition;
+use agent_core_code_mode::ToolCatalogFormat;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::SessionTelemetry;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -636,8 +636,8 @@ fn namespace_description_change_does_not_repeat_unchanged_tools(
         } else {
             vec![ContextualUserFragment::into(
                 DeveloperInstructions::new(expected).with_metadata(
-                    codex_protocol::models::ContentItemMetadata::tool(Some(
-                        codex_protocol::models::ContentItemNamespace::Functions,
+                    agent_core_protocol::models::ContentItemMetadata::tool(Some(
+                        agent_core_protocol::models::ContentItemNamespace::Functions,
                     )),
                 ),
             )]
@@ -776,17 +776,17 @@ fn namespace_replaced_by_builtin_keeps_the_replacement_available() {
 fn resumed_exec_refreshes_only_when_the_catalog_format_changes() {
     let build = |format| {
         let (description, definitions) =
-            codex_code_mode::build_exec_tool_description_and_definitions(
+            agent_core_code_mode::build_exec_tool_description_and_definitions(
                 &[],
                 &[],
                 &BTreeMap::new(),
-                codex_code_mode::DEFAULT_EXEC_YIELD_TIME_MS,
+                agent_core_code_mode::DEFAULT_EXEC_YIELD_TIME_MS,
                 /*code_mode_only*/ true,
-                codex_code_mode::ImageDetailVisibility::Visible,
-                codex_code_mode::DeferredToolDiscovery::Catalog,
+                agent_core_code_mode::ImageDetailVisibility::Visible,
+                agent_core_code_mode::DeferredToolDiscovery::Catalog,
                 /*incremental_exec_enabled*/ true,
                 format,
-                codex_code_mode::SchemaComposition::Legacy,
+                agent_core_code_mode::SchemaComposition::Legacy,
                 /*messages*/ None,
             );
         let declaration = exec_declaration(&description, "grammar");

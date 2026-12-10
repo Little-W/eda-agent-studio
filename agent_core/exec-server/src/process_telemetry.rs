@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use codex_sandboxing::SandboxType;
+use agent_core_sandboxing::SandboxType;
 use opentelemetry::trace::SpanContext;
 
 use crate::telemetry::ExecutorRegistration;
@@ -60,7 +60,7 @@ impl ProcessTelemetry {
             .as_ref()
             .map(|span| span.span_id().to_string());
         tracing::event!(
-            target: "codex_otel.log_only",
+            target: "agent_core_otel.log_only",
             tracing::Level::INFO,
             event.name = event_name,
             launch.trace_id = trace_id.as_deref(),

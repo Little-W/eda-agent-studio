@@ -4,32 +4,32 @@
 //! interactive-session layers. Direct `codex login` intentionally does less: it preserves the
 //! existing stderr/browser UX and adds only a small file-backed tracing layer for login-specific
 //! targets. Keeping that setup local avoids pulling the TUI's session-oriented logging machinery
-//! into a one-shot CLI command while still producing a durable `codex-login.log` artifact that
+//! into a one-shot CLI command while still producing a durable `agent-core-login.log` artifact that
 //! support can request from users.
 
-use codex_cloud_config::ConfigServerLoginMethod;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::Config;
-use codex_core::config::edit::ConfigEdit;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::AuthRouteConfig;
-use codex_login::CLIENT_ID;
-use codex_login::OAuthDeviceCodePrompt;
-use codex_login::ServerOptions;
-use codex_login::WorkloadIdentityAccount;
-use codex_login::is_workload_identity_selected;
-use codex_login::login_with_access_token;
-use codex_login::login_with_api_key;
-use codex_login::logout_with_revoke;
-use codex_login::run_device_code_login;
-use codex_login::run_login_server;
-use codex_mcp::ema_auth_scope;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_rmcp_client::EnterpriseOAuthCredentialGuard;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_cloud_config::ConfigServerLoginMethod;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::Config;
+use agent_core_core::config::edit::ConfigEdit;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthRouteConfig;
+use agent_core_login::CLIENT_ID;
+use agent_core_login::OAuthDeviceCodePrompt;
+use agent_core_login::ServerOptions;
+use agent_core_login::WorkloadIdentityAccount;
+use agent_core_login::is_workload_identity_selected;
+use agent_core_login::login_with_access_token;
+use agent_core_login::login_with_api_key;
+use agent_core_login::logout_with_revoke;
+use agent_core_login::run_device_code_login;
+use agent_core_login::run_login_server;
+use agent_core_mcp::ema_auth_scope;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_rmcp_client::EnterpriseOAuthCredentialGuard;
+use agent_core_utils_cli::CliConfigOverrides;
 use std::fs::OpenOptions;
 use std::io::IsTerminal;
 use std::io::Read;
@@ -51,17 +51,17 @@ const ACCESS_TOKEN_LOGIN_DISABLED_MESSAGE: &str =
 const LOGIN_SUCCESS_MESSAGE: &str = "Successfully logged in";
 const API_KEY_AUTHENTICATION_NOTICE: &str = "Authentication is checked when you send a request.";
 const DEFAULT_LOGIN_LOG_FILTER: &str =
-    "codex_cli=info,codex_core=info,codex_login=info,codex_otel::auth_storage=warn";
+    "agent_core_cli=info,agent_core_core=info,agent_core_login=info,agent_core_otel::auth_storage=warn";
 
 /// Installs a small file-backed tracing layer for direct `codex login` flows.
 ///
 /// This deliberately duplicates a narrow slice of the TUI logging setup instead of reusing it
 /// wholesale. The TUI stack includes session-oriented layers that are valuable for interactive
 /// runs but unnecessary for a one-shot login command. Keeping the direct CLI path local lets this
-/// command produce a durable `codex-login.log` artifact without coupling it to the TUI's broader
+/// command produce a durable `agent-core-login.log` artifact without coupling it to the TUI's broader
 /// telemetry and feedback initialization.
 fn init_login_file_logging(config: &Config) -> Option<WorkerGuard> {
-    let log_dir = match codex_core::config::log_dir(config) {
+    let log_dir = match agent_core_core::config::log_dir(config) {
         Ok(log_dir) => log_dir,
         Err(err) => {
             eprintln!("Warning: failed to resolve login log directory: {err}");
@@ -86,7 +86,7 @@ fn init_login_file_logging(config: &Config) -> Option<WorkerGuard> {
         log_file_opts.mode(0o600);
     }
 
-    let log_path = log_dir.join("codex-login.log");
+    let log_path = log_dir.join("agent-core-login.log");
     let log_file = match log_file_opts.open(&log_path) {
         Ok(log_file) => log_file,
         Err(err) => {
@@ -128,13 +128,13 @@ fn print_login_server_start(actual_port: u16, auth_url: &str) {
 }
 
 async fn clear_existing_auth_before_login(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     auth_keyring_backend_kind: AuthKeyringBackendKind,
     auth_route_config: &AuthRouteConfig,
 ) {
     if let Err(err) = logout_with_revoke(
-        codex_home,
+        agent_core_home,
         auth_credentials_store_mode,
         auth_keyring_backend_kind,
         auth_route_config,
@@ -146,14 +146,14 @@ async fn clear_existing_auth_before_login(
 }
 
 pub async fn login_with_chatgpt(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     forced_chatgpt_workspace_id: Option<Vec<String>>,
     cli_auth_credentials_store_mode: AuthCredentialsStoreMode,
     auth_keyring_backend_kind: AuthKeyringBackendKind,
     auth_route_config: AuthRouteConfig,
 ) -> std::io::Result<()> {
     clear_existing_auth_before_login(
-        &codex_home,
+        &agent_core_home,
         cli_auth_credentials_store_mode,
         auth_keyring_backend_kind,
         &auth_route_config,
@@ -161,7 +161,7 @@ pub async fn login_with_chatgpt(
     .await;
 
     let opts = ServerOptions::new(
-        codex_home,
+        agent_core_home,
         CLIENT_ID.to_string(),
         forced_chatgpt_workspace_id,
         cli_auth_credentials_store_mode,
@@ -182,14 +182,14 @@ async fn sign_in_to_config_server_and_reload_config(
     method: ConfigServerLoginMethod,
 ) -> std::io::Result<()> {
     let requirements = config.config_layer_stack.requirements_toml();
-    let network = codex_app_server::in_process::EmbeddedNetworkPolicy::load(
-        &codex_config::LoaderOverrides::default(),
+    let network = agent_core_app_server::in_process::EmbeddedNetworkPolicy::load(
+        &agent_core_config::LoaderOverrides::default(),
     )
     .await;
     let bootstrap_auth = network.bind_bootstrap_auth(config.auth_config());
     let auth_route_config = bootstrap_auth.auth_route_config.clone();
     let resolution =
-        codex_cloud_config::ensure_config_server_login(bootstrap_auth, requirements, method)
+        agent_core_cloud_config::ensure_config_server_login(bootstrap_auth, requirements, method)
             .await?;
     *config = crate::cloud_config::load_config_with_resolution(
         cli_config_overrides,
@@ -218,7 +218,7 @@ fn finish_login(result: std::io::Result<()>) -> ! {
 
 async fn ensure_config_server_resolution_current(
     cli_config_overrides: &CliConfigOverrides,
-    resolution: &codex_config::ConfigServerResolution,
+    resolution: &agent_core_config::ConfigServerResolution,
 ) -> std::io::Result<()> {
     let overrides = cli_config_overrides
         .parse_overrides()
@@ -261,11 +261,11 @@ where
         finish_login(chatgpt_login(config).await);
     };
 
-    let network = codex_app_server::in_process::EmbeddedNetworkPolicy::load(
-        &codex_config::LoaderOverrides::default(),
+    let network = agent_core_app_server::in_process::EmbeddedNetworkPolicy::load(
+        &agent_core_config::LoaderOverrides::default(),
     )
     .await;
-    let result = codex_cloud_config::login_to_config_server(
+    let result = agent_core_cloud_config::login_to_config_server(
         network.bind_bootstrap_auth(config.auth_config()),
         server,
         config_server_login_method,
@@ -280,8 +280,8 @@ where
             let overrides = cli_config_overrides
                 .parse_overrides()
                 .map_err(std::io::Error::other)?;
-            let loaded = codex_core::config::ConfigBuilder::default()
-                .codex_home(config.codex_home.to_path_buf())
+            let loaded = agent_core_core::config::ConfigBuilder::default()
+                .agent_core_home(config.agent_core_home.to_path_buf())
                 .cli_overrides(overrides)
                 .cloud_config_bundle(loader)
                 .build_with_validation(|_, _, stack| stack.ensure_config_server_applied())
@@ -311,7 +311,7 @@ pub async fn run_login_with_browser(cli_config_overrides: CliConfigOverrides) ->
 
         let effective_chatgpt_workspaces = config.auth_config().effective_chatgpt_workspaces();
         login_with_chatgpt(
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             effective_chatgpt_workspaces,
             config.cli_auth_credentials_store_mode,
             config.auth_keyring_backend_kind(),
@@ -344,7 +344,7 @@ pub async fn run_login_with_api_key(
     }
 
     match login_with_api_key(
-        &config.codex_home,
+        &config.agent_core_home,
         &api_key,
         config.cli_auth_credentials_store_mode,
         config.auth_keyring_backend_kind(),
@@ -379,7 +379,7 @@ pub async fn run_login_with_access_token(
     let auth_route_config = config.auth_route_config();
     let effective_chatgpt_workspaces = config.auth_config().effective_chatgpt_workspaces();
     match login_with_access_token(
-        &config.codex_home,
+        &config.agent_core_home,
         &access_token,
         config.cli_auth_credentials_store_mode,
         effective_chatgpt_workspaces.as_deref(),
@@ -458,7 +458,7 @@ pub async fn run_login_with_device_code(
         }
         let auth_route_config = config.auth_route_config();
         clear_existing_auth_before_login(
-            &config.codex_home,
+            &config.agent_core_home,
             config.cli_auth_credentials_store_mode,
             config.auth_keyring_backend_kind(),
             &auth_route_config,
@@ -466,7 +466,7 @@ pub async fn run_login_with_device_code(
         .await;
         let effective_chatgpt_workspaces = config.auth_config().effective_chatgpt_workspaces();
         let mut opts = ServerOptions::new(
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             client_id.unwrap_or(CLIENT_ID.to_string()),
             effective_chatgpt_workspaces,
             config.cli_auth_credentials_store_mode,
@@ -517,7 +517,7 @@ pub async fn run_login_with_device_code_fallback_to_browser(
     }
     let auth_route_config = config.auth_route_config();
     clear_existing_auth_before_login(
-        &config.codex_home,
+        &config.agent_core_home,
         config.cli_auth_credentials_store_mode,
         config.auth_keyring_backend_kind(),
         &auth_route_config,
@@ -526,7 +526,7 @@ pub async fn run_login_with_device_code_fallback_to_browser(
 
     let effective_chatgpt_workspaces = config.auth_config().effective_chatgpt_workspaces();
     let mut opts = ServerOptions::new(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         client_id.unwrap_or(CLIENT_ID.to_string()),
         effective_chatgpt_workspaces,
         config.cli_auth_credentials_store_mode,
@@ -672,10 +672,10 @@ fn workload_identity_status(account: Option<WorkloadIdentityAccount>) -> String 
 
 async fn logout_config_server(
     config: &Config,
-    loader_overrides: &codex_config::LoaderOverrides,
+    loader_overrides: &agent_core_config::LoaderOverrides,
 ) -> std::io::Result<bool> {
-    let network = codex_app_server::in_process::EmbeddedNetworkPolicy::load(loader_overrides).await;
-    match codex_cloud_config::managed_config_auth_manager(
+    let network = agent_core_app_server::in_process::EmbeddedNetworkPolicy::load(loader_overrides).await;
+    match agent_core_cloud_config::managed_config_auth_manager(
         network.bind_bootstrap_auth(config.auth_config()),
         config.config_layer_stack.requirements_toml(),
     )
@@ -704,8 +704,8 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
     if let Err(error) = &config_server_logout
         && error
             .get_ref()
-            .and_then(|source| source.downcast_ref::<codex_login::OAuthSessionError>())
-            == Some(&codex_login::OAuthSessionError::LoginInProgress)
+            .and_then(|source| source.downcast_ref::<agent_core_login::OAuthSessionError>())
+            == Some(&agent_core_login::OAuthSessionError::LoginInProgress)
     {
         eprintln!("Error logging out: {error}");
         std::process::exit(1);
@@ -743,7 +743,7 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
     }
 
     let logged_out = match logout_with_revoke(
-        &config.codex_home,
+        &config.agent_core_home,
         config.cli_auth_credentials_store_mode,
         config.auth_keyring_backend_kind(),
         &auth_route_config,
@@ -852,13 +852,13 @@ mod storage_tests;
 
 #[cfg(test)]
 mod tests {
-    use codex_config::LoaderOverrides;
-    use codex_config::types::AuthCredentialsStoreMode;
-    use codex_core::config::ConfigBuilder;
-    use codex_login::AuthKeyringBackendKind;
-    use codex_login::OAuthDeviceCodePrompt;
-    use codex_login::load_auth_dot_json;
-    use codex_login::login_with_api_key;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_config::types::AuthCredentialsStoreMode;
+    use agent_core_core::config::ConfigBuilder;
+    use agent_core_login::AuthKeyringBackendKind;
+    use agent_core_login::OAuthDeviceCodePrompt;
+    use agent_core_login::load_auth_dot_json;
+    use agent_core_login::login_with_api_key;
     use pretty_assertions::assert_eq;
     use std::io::ErrorKind;
     use std::net::TcpListener;
@@ -901,12 +901,12 @@ client_id = "cli"
             ..LoaderOverrides::without_managed_config_for_tests()
         };
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(overrides.clone())
             .build()
             .await?;
-        let network = codex_app_server::in_process::EmbeddedNetworkPolicy::load(&overrides).await;
-        let (_, manager) = codex_cloud_config::managed_config_auth_manager(
+        let network = agent_core_app_server::in_process::EmbeddedNetworkPolicy::load(&overrides).await;
+        let (_, manager) = agent_core_cloud_config::managed_config_auth_manager(
             network.bind_bootstrap_auth(config.auth_config()),
             config.config_layer_stack.requirements_toml(),
         )
@@ -946,7 +946,7 @@ base_url = "https://{address}"
             ..LoaderOverrides::without_managed_config_for_tests()
         };
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(overrides.clone())
             .build()
             .await?;
@@ -968,9 +968,9 @@ base_url = "https://{address}"
 
     #[tokio::test]
     async fn clears_existing_auth_before_login() {
-        let codex_home = tempdir().expect("create temporary Codex home");
+        let agent_core_home = tempdir().expect("create temporary Codex home");
         login_with_api_key(
-            codex_home.path(),
+            agent_core_home.path(),
             "sk-existing",
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
@@ -978,15 +978,15 @@ base_url = "https://{address}"
         .expect("save existing auth");
 
         clear_existing_auth_before_login(
-            codex_home.path(),
+            agent_core_home.path(),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
-            &codex_login::test_support::transport_default_auth_route_config(),
+            &agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await;
 
         let auth = load_auth_dot_json(
-            codex_home.path(),
+            agent_core_home.path(),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
         )

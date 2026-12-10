@@ -7,7 +7,7 @@ use crate::app::tests::make_test_app_with_channels;
 use crate::app::tests::test_thread_session;
 use crate::slash_command::SlashCommand;
 use crate::test_support::boxed_future;
-use codex_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerClient;
 use pretty_assertions::assert_eq;
 use ratatui::layout::Size;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -36,7 +36,7 @@ async fn invoke(
 async fn slash_diff_opens_one_reader_and_only_the_latest_result_updates_it() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let (client, _commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         BackendId::new(),
         AppServerClient::Cloud(client),
@@ -146,7 +146,7 @@ async fn slash_diff_opens_one_reader_and_only_the_latest_result_updates_it() -> 
 async fn large_diff_keeps_its_last_hunk_visible_across_resize_and_refresh() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let (client, _commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         BackendId::new(),
         AppServerClient::Cloud(client),

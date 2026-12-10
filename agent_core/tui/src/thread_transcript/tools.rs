@@ -15,14 +15,14 @@ use crate::history_cell::McpInvocation;
 use crate::history_cell::McpToolCallCell;
 use crate::history_cell::PlainHistoryCell;
 use crate::history_cell::new_active_mcp_tool_call;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::CommandExecutionSource;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::McpToolCallStatus;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::parse_command::ParsedCommand;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::CommandExecutionSource;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::McpToolCallStatus;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::parse_command::ParsedCommand;
 use ratatui::style::Stylize as _;
 use ratatui::text::Line;
 
@@ -176,7 +176,7 @@ impl CommandHistory {
             command: replay_command_args(&command)?,
             parsed: command_actions
                 .into_iter()
-                .map(codex_app_server_protocol::CommandAction::into_core)
+                .map(agent_core_app_server_protocol::CommandAction::into_core)
                 .collect(),
             source,
             aggregated_output: aggregated_output.unwrap_or_default(),

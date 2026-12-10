@@ -45,14 +45,14 @@ use crate::render::renderable::Renderable;
 
 #[cfg(test)]
 use crate::app_command::AppCommand as Op;
-use codex_app_server_protocol::ToolRequestUserInputAnswer;
+use agent_core_app_server_protocol::ToolRequestUserInputAnswer;
 #[cfg(test)]
-use codex_app_server_protocol::ToolRequestUserInputOption;
-use codex_app_server_protocol::ToolRequestUserInputParams;
-use codex_app_server_protocol::ToolRequestUserInputQuestion;
-use codex_app_server_protocol::ToolRequestUserInputResponse;
-use codex_protocol::ThreadId;
-use codex_protocol::user_input::TextElement;
+use agent_core_app_server_protocol::ToolRequestUserInputOption;
+use agent_core_app_server_protocol::ToolRequestUserInputParams;
+use agent_core_app_server_protocol::ToolRequestUserInputQuestion;
+use agent_core_app_server_protocol::ToolRequestUserInputResponse;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::user_input::TextElement;
 use unicode_width::UnicodeWidthStr;
 
 const NOTES_PLACEHOLDER: &str = "Add notes";
@@ -1530,9 +1530,9 @@ mod tests {
     use crate::app_event::AppEvent;
     use crate::bottom_pane::selection_popup_common::menu_surface_inset;
     use crate::render::renderable::Renderable;
-    use codex_config::types::KeybindingSpec;
-    use codex_config::types::KeybindingsSpec;
-    use codex_config::types::TuiKeymap;
+    use agent_core_config::types::KeybindingSpec;
+    use agent_core_config::types::KeybindingsSpec;
+    use agent_core_config::types::TuiKeymap;
     use pretty_assertions::assert_eq;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;

@@ -4,17 +4,17 @@ use std::fmt;
 use std::io;
 use std::sync::Arc;
 
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessExt;
-use codex_exec_server::EnvironmentAccessKey;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::ReadFileOptions;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::SkillError;
-use codex_skills::SkillMetadata;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessExt;
+use agent_core_exec_server::EnvironmentAccessKey;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::SkillError;
+use agent_core_skills::SkillMetadata;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 
 use crate::loader::MAX_CONCURRENT_SKILL_LOADS;
@@ -177,7 +177,7 @@ impl SkillLoadOutcome {
     }
 }
 
-impl codex_skills::ImplicitSkillLookup for SkillLoadOutcome {
+impl agent_core_skills::ImplicitSkillLookup for SkillLoadOutcome {
     fn implicit_skill_for_scripts_dir(&self, path: &AbsolutePathBuf) -> Option<&SkillMetadata> {
         self.implicit_skills_by_scripts_dir
             .get(&PathUri::from_abs_path(path))
@@ -189,7 +189,7 @@ impl codex_skills::ImplicitSkillLookup for SkillLoadOutcome {
     }
 }
 
-impl codex_skills::ExplicitSkillLookup for SkillLoadOutcome {
+impl agent_core_skills::ExplicitSkillLookup for SkillLoadOutcome {
     fn skills(&self) -> &[SkillMetadata] {
         &self.skills
     }

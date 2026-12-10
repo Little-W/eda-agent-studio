@@ -3,7 +3,7 @@
 //! Complete request history for catalog Apps wording across model switches and resumes.
 
 use super::*;
-use codex_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::submit_thread_settings;
 use pretty_assertions::assert_eq;

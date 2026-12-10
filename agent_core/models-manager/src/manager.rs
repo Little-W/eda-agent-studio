@@ -15,16 +15,16 @@ use crate::lookup::Resolution;
 use crate::model_info;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CoreResult;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CoreResult;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt;
@@ -399,9 +399,9 @@ pub struct ModelCatalogSettings {
 }
 
 impl ModelCatalogSettings {
-    pub fn disk(codex_home: PathBuf) -> Self {
+    pub fn disk(agent_core_home: PathBuf) -> Self {
         Self::with_cache(Arc::new(FileModelsCache::new(
-            codex_home.join(MODEL_CACHE_FILE),
+            agent_core_home.join(MODEL_CACHE_FILE),
             DEFAULT_MODEL_CACHE_TTL,
         )))
     }
@@ -451,12 +451,12 @@ pub struct StaticModelsManager {
 impl OpenAiModelsManager {
     /// Construct an OpenAI-compatible remote model manager.
     pub fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         endpoint_client: Arc<dyn ModelsEndpointClient>,
         auth_manager: Option<Arc<AuthManager>>,
     ) -> Self {
         Self::with_settings(
-            ModelCatalogSettings::disk(codex_home),
+            ModelCatalogSettings::disk(agent_core_home),
             endpoint_client,
             auth_manager,
         )
@@ -829,7 +829,7 @@ impl OpenAiModelsManager {
             (Some(_), Some(_)) => ("mismatch", None),
             _ => ("no_baseline", None),
         };
-        if let Some(metrics) = codex_otel::global() {
+        if let Some(metrics) = agent_core_otel::global() {
             let _ = metrics.counter(
                 "codex.remote_models.etag_hint",
                 /*inc*/ 1,
@@ -1126,7 +1126,7 @@ impl OpenAiModelsManager {
     async fn try_load_cache(&self, mode: CatalogLoadMode) -> Option<Resolution> {
         let cache = self.settings.cache.as_ref()?;
         let _timer =
-            codex_otel::start_global_timer("codex.remote_models.load_cache.duration_ms", &[]);
+            agent_core_otel::start_global_timer("codex.remote_models.load_cache.duration_ms", &[]);
         let client_version = crate::client_version_to_whole();
         info!(client_version, "models cache: evaluating cache eligibility");
         let identity = self.endpoint_client.identity()?;

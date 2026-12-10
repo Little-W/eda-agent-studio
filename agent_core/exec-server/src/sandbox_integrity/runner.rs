@@ -6,10 +6,10 @@ use super::backend;
 use super::dependencies::DependencyTarget;
 use super::dependencies::IntegrityCommand;
 use super::telemetry::IntegrityMetrics;
-use codex_otel::MetricsClient;
-use codex_protocol::sandbox::SandboxOverride;
-use codex_sandboxing::FileContentsChecker;
-use codex_sandboxing::SandboxIntegrityRequest;
+use agent_core_otel::MetricsClient;
+use agent_core_protocol::sandbox::SandboxOverride;
+use agent_core_sandboxing::FileContentsChecker;
+use agent_core_sandboxing::SandboxIntegrityRequest;
 use std::io;
 use std::time::Duration;
 use std::time::Instant;
@@ -22,7 +22,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 5);
 /// Used by both exec-server and the legacy local execution path.
 pub async fn run_integrity_checks(request: SandboxIntegrityRequest<'_>) {
     if INTEGRITY_CHECKS_ENABLED {
-        run_checks_with_metrics(request, codex_otel::global().as_ref()).await;
+        run_checks_with_metrics(request, agent_core_otel::global().as_ref()).await;
     }
 }
 

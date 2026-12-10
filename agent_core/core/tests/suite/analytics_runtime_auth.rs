@@ -2,11 +2,11 @@
 
 use anyhow::Result;
 use base64::Engine;
-use codex_backend_client::AnalyticsSession;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
+use agent_core_backend_client::AnalyticsSession;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
 use core_test_support::load_default_config_for_test;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy_with_env;
@@ -40,7 +40,7 @@ async fn analytics_does_not_follow_runtime_redirects() -> Result<()> {
     if std::env::var(PROBE_SERVER).is_ok() {
         for mode in [RuntimeAuthMode::DualHeader, RuntimeAuthMode::AssertionOnly] {
             let home = tempfile::tempdir()?;
-            codex_login::auth::login_with_chatgpt_auth_tokens(
+            agent_core_login::auth::login_with_chatgpt_auth_tokens(
                 home.path(),
                 &token,
                 "account-analytics",

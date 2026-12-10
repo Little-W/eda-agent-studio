@@ -8,8 +8,8 @@ use super::*;
 use crate::app_server_session::HistoryHydrationScope;
 use crate::app_server_session::thread_blocks_direct_input;
 use crate::backend_id::BackendId;
-use codex_app_server_client::CloudRecoveryRelease;
-use codex_app_server_client::TypedRequestError;
+use agent_core_app_server_client::CloudRecoveryRelease;
+use agent_core_app_server_client::TypedRequestError;
 use std::io;
 use tokio_util::task::AbortOnDropHandle;
 
@@ -59,7 +59,7 @@ pub(super) struct PreparedResume {
     pub(super) restored_blank_session: bool,
     pub(super) read_only: bool,
     pub(super) history_notice: Option<&'static str>,
-    pub(super) provider_error: Option<codex_app_server_protocol::ModelProviderError>,
+    pub(super) provider_error: Option<agent_core_app_server_protocol::ModelProviderError>,
 }
 
 const CLOUD_REQUEST_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 15);
@@ -400,7 +400,7 @@ impl App {
                                 .filter(|item| !inside(item.id()))
                                 .collect();
                             if !turn.items.is_empty() {
-                                turn.items_view = codex_app_server_protocol::TurnItemsView::Summary;
+                                turn.items_view = agent_core_app_server_protocol::TurnItemsView::Summary;
                                 prefix.push(turn);
                             }
                         }
@@ -627,11 +627,11 @@ impl App {
         tui: &mut tui::Tui,
         app_server: &mut AppServerSession,
         thread_id: ThreadId,
-        thread: &codex_app_server_protocol::Thread,
+        thread: &agent_core_app_server_protocol::Thread,
     ) -> Option<AppServerStartedThread> {
         // Admission can precede the first turn notification and history page.
         // A parked turn needs a live resume even if readback still looks blank.
-        if !matches!(thread.status, codex_app_server_protocol::ThreadStatus::Idle)
+        if !matches!(thread.status, agent_core_app_server_protocol::ThreadStatus::Idle)
             || self
                 .threads
                 .parked_stores
@@ -649,7 +649,7 @@ impl App {
         // A turn can start while this backend is parked, without the TUI seeing it.
         let paginated = matches!(
             thread.history_mode,
-            codex_app_server_protocol::ThreadHistoryMode::Paginated
+            agent_core_app_server_protocol::ThreadHistoryMode::Paginated
         ) && app_server.supports_paginated_history();
         let untouched = if paginated {
             let page =
@@ -678,7 +678,7 @@ impl App {
             {
                 Ok(thread) => {
                     thread.turns.is_empty()
-                        && matches!(thread.status, codex_app_server_protocol::ThreadStatus::Idle)
+                        && matches!(thread.status, agent_core_app_server_protocol::ThreadStatus::Idle)
                 }
                 Err(error) => Self::can_fallback_from_include_turns_error(&error),
             },
@@ -842,7 +842,7 @@ impl App {
         let provider = &resumed.session.model_provider_id;
         if !restored_blank_session
             && app_server.thread_params_mode() == crate::ThreadParamsMode::Remote
-            && !codex_model_provider_info::built_in_model_providers(/*openai_base_url*/ None)
+            && !agent_core_model_provider_info::built_in_model_providers(/*openai_base_url*/ None)
                 .contains_key(provider)
         {
             // The server may have changed credentials under the same ID since the last chat.

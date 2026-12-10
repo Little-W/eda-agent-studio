@@ -31,52 +31,52 @@ use crate::tools::handlers::multi_agents_v2::SendMessageHandler as SendMessageHa
 use crate::tools::handlers::multi_agents_v2::SpawnAgentHandler as SpawnAgentHandlerV2;
 use crate::tools::handlers::multi_agents_v2::WaitAgentHandler as WaitAgentHandlerV2;
 use crate::turn_diff_tracker::TurnDiffTracker;
-use codex_extension_api::empty_extension_registry;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::RolloutItem;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::built_in_model_providers;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_otel::MULTI_AGENT_SPAWN_FAILURE_METRIC;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::items::TurnItem;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::FileSystemAccessMode;
-use codex_protocol::protocol::FileSystemPath;
-use codex_protocol::protocol::FileSystemSandboxEntry;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::user_input::UserInput;
-use codex_state::DirectionalThreadSpawnEdgeStatus;
-use codex_user_input::ResolvedUserInput;
+use agent_core_extension_api::empty_extension_registry;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_otel::MULTI_AGENT_SPAWN_FAILURE_METRIC;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::FileSystemAccessMode;
+use agent_core_protocol::protocol::FileSystemPath;
+use agent_core_protocol::protocol::FileSystemSandboxEntry;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_state::DirectionalThreadSpawnEdgeStatus;
+use agent_core_user_input::ResolvedUserInput;
 use core_test_support::TempDirExt;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
@@ -121,7 +121,7 @@ fn invocation(
         cancellation_token: CancellationToken::new(),
         tracker: Arc::new(Mutex::new(TurnDiffTracker::default())),
         call_id: "call-1".into(),
-        tool_name: codex_tools::ToolName::plain(tool_name),
+        tool_name: agent_core_tools::ToolName::plain(tool_name),
         source: crate::tools::context::ToolCallSource::Direct,
         payload,
         native_call: None,
@@ -169,12 +169,12 @@ fn thread_manager() -> ThreadManager {
 
 async fn install_role_with_model_override(turn: &mut TurnContext) -> String {
     let role_name = "fork-context-role".to_string();
-    tokio::fs::create_dir_all(&turn.config.codex_home)
+    tokio::fs::create_dir_all(&turn.config.agent_core_home)
         .await
         .expect("codex home should be created");
     let role_config_path = turn
         .config
-        .codex_home
+        .agent_core_home
         .as_path()
         .join("fork-context-role.toml");
     tokio::fs::write(
@@ -222,7 +222,7 @@ where
             let content = match output.body {
                 FunctionCallOutputBody::Text(text) => text,
                 FunctionCallOutputBody::ContentItems(items) => {
-                    codex_protocol::models::function_call_output_content_items_to_text(&items)
+                    agent_core_protocol::models::function_call_output_content_items_to_text(&items)
                         .unwrap_or_default()
                 }
             };
@@ -316,7 +316,7 @@ async fn spawn_agent_limit_failure_emits_bounded_metric() {
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -420,7 +420,7 @@ async fn spawn_agent_uses_explorer_role_and_preserves_approval_policy() {
             .settings,
     );
     update_selected_settings_for_test(settings, |selected| {
-        selected.request_country = codex_protocol::RequestCountry::UNKNOWN;
+        selected.request_country = agent_core_protocol::RequestCountry::UNKNOWN;
     });
     let output = SpawnAgentHandler::default()
         .handle(invocation)
@@ -444,7 +444,7 @@ async fn spawn_agent_uses_explorer_role_and_preserves_approval_policy() {
         .await;
     assert_eq!(
         snapshot.request_country,
-        codex_protocol::RequestCountry::UNKNOWN
+        agent_core_protocol::RequestCountry::UNKNOWN
     );
     assert_eq!(snapshot.approval_policy, AskForApproval::OnRequest);
     assert_eq!(snapshot.model_provider_id, "ollama");
@@ -502,7 +502,7 @@ async fn multi_agent_v2_spawn_fork_turns_all_applies_agent_type_override() {
         .expect("test config should allow feature update");
     let mut turn = turn;
     turn.config = Arc::new(config);
-    turn.multi_agent_version = codex_protocol::protocol::MultiAgentVersion::V2;
+    turn.multi_agent_version = agent_core_protocol::protocol::MultiAgentVersion::V2;
 
     SpawnAgentHandlerV2::default()
         .handle(invocation(
@@ -520,8 +520,8 @@ async fn multi_agent_v2_spawn_fork_turns_all_applies_agent_type_override() {
         .expect("fork_turns=all should apply agent_type overrides");
 }
 
-fn service_tier_test_catalog() -> codex_protocol::openai_models::ModelsResponse {
-    let mut catalog = codex_models_manager::bundled_models_response().expect("bundled models");
+fn service_tier_test_catalog() -> agent_core_protocol::openai_models::ModelsResponse {
+    let mut catalog = agent_core_models_manager::bundled_models_response().expect("bundled models");
     let mut model = catalog
         .models
         .iter()
@@ -597,7 +597,7 @@ async fn spawn_agent_service_tier_inheritance_uses_root_preference_and_child_mod
         session.services.models_manager = Arc::new(StaticModelsManager::new(
             /*auth_manager*/ None,
             service_tier_test_catalog(),
-            codex_models_manager::ModelOrigin::ExplicitConfig,
+            agent_core_models_manager::ModelOrigin::ExplicitConfig,
         ));
         session.thread_id = root.thread_id;
 
@@ -654,7 +654,7 @@ async fn spawn_agent_service_tier_inheritance_uses_root_preference_and_child_mod
         session.services.models_manager = Arc::new(StaticModelsManager::new(
             /*auth_manager*/ None,
             service_tier_test_catalog(),
-            codex_models_manager::ModelOrigin::ExplicitConfig,
+            agent_core_models_manager::ModelOrigin::ExplicitConfig,
         ));
         session.thread_id = root.thread_id;
 
@@ -685,12 +685,12 @@ async fn spawn_agent_service_tier_inheritance_uses_root_preference_and_child_mod
 
     {
         let (mut session, mut turn) = make_session_and_context().await;
-        tokio::fs::create_dir_all(&turn.config.codex_home)
+        tokio::fs::create_dir_all(&turn.config.agent_core_home)
             .await
             .expect("codex home should be created");
         let role_config_path = turn
             .config
-            .codex_home
+            .agent_core_home
             .as_path()
             .join("service-tier-role.toml");
         tokio::fs::write(
@@ -758,10 +758,10 @@ async fn spawn_agent_role_service_tier_cannot_override_root_preference() {
     let mut turn = turn
         .with_model("gpt-5.5".to_string(), &session.services.models_manager)
         .await;
-    tokio::fs::create_dir_all(&turn.config.codex_home)
+    tokio::fs::create_dir_all(&turn.config.agent_core_home)
         .await
         .expect("codex home should be created");
-    let role_config_path = turn.config.codex_home.as_path().join("tiered-role.toml");
+    let role_config_path = turn.config.agent_core_home.as_path().join("tiered-role.toml");
     tokio::fs::write(
         &role_config_path,
         r#"model = "gpt-5.5"
@@ -974,7 +974,7 @@ async fn multi_agent_v2_spawn_without_history_allows_agent_type_override() {
         .expect("test config should allow feature update");
     let mut turn = turn;
     turn.config = Arc::new(config);
-    turn.multi_agent_version = codex_protocol::protocol::MultiAgentVersion::V2;
+    turn.multi_agent_version = agent_core_protocol::protocol::MultiAgentVersion::V2;
     let parent_provider_id = turn.config.model_provider_id.clone();
 
     let output = SpawnAgentHandlerV2::default()
@@ -2297,7 +2297,7 @@ async fn spawn_agent_reapplies_runtime_sandbox_after_role_config() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         built_in_model_providers(/*openai_base_url*/ None)["openai"].clone(),
-        turn.config.codex_home.to_path_buf(),
+        turn.config.agent_core_home.to_path_buf(),
         Arc::clone(&environment_manager),
     );
     set_agent_control(&mut session, manager.agent_control());
@@ -4022,7 +4022,7 @@ async fn multi_agent_v2_interrupt_agent_accepts_task_name_target() {
     for metric in observations.filter(|m| {
         matches!(
             m.name(),
-            codex_otel::MULTI_AGENT_SPAWNED_METRIC | codex_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC
+            agent_core_otel::MULTI_AGENT_SPAWNED_METRIC | agent_core_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC
         )
     }) {
         let AggregatedMetrics::U64(MetricData::Sum(sum)) = metric.data() else {
@@ -4042,13 +4042,13 @@ async fn multi_agent_v2_interrupt_agent_accepts_task_name_target() {
                 .or_insert(0) += point.value();
         }
     }
-    let stop = codex_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC;
+    let stop = agent_core_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC;
     assert_eq!(
         counts,
         BTreeMap::from([
             (
                 (
-                    codex_otel::MULTI_AGENT_SPAWNED_METRIC.into(),
+                    agent_core_otel::MULTI_AGENT_SPAWNED_METRIC.into(),
                     String::new(),
                     String::new()
                 ),
@@ -4063,11 +4063,11 @@ async fn multi_agent_v2_interrupt_agent_accepts_task_name_target() {
 
 #[tokio::test]
 async fn multi_agent_v2_interrupt_agent_accepts_unloaded_task_name_target() {
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let (session, turn, _) = make_session_and_context_with_auth_config_home_and_rx(
         CodexAuth::from_api_key("Test API Key"),
         Vec::new(),
-        codex_home.path(),
+        agent_core_home.path(),
         |_config| {},
     )
     .await;
@@ -4089,8 +4089,8 @@ async fn multi_agent_v2_interrupt_agent_accepts_unloaded_task_name_target() {
     let manager = ThreadManager::with_models_provider_home_and_state_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         Some(state_db.clone()),
     );
     let root = manager
@@ -4401,11 +4401,11 @@ async fn close_agent_submits_shutdown_and_returns_previous_status() {
 
 #[tokio::test]
 async fn tool_handlers_cascade_close_and_resume_and_keep_explicitly_closed_subtrees_closed() {
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let (_session, turn, _) = make_session_and_context_with_auth_config_home_and_rx(
         CodexAuth::from_api_key("Test API Key"),
         Vec::new(),
-        codex_home.path(),
+        agent_core_home.path(),
         |_config| {},
     )
     .await;
@@ -4427,11 +4427,11 @@ async fn tool_handlers_cascade_close_and_resume_and_keep_explicitly_closed_subtr
             &config,
             auth_manager.clone(),
             "11111111-1111-4111-8111-111111111111".to_string(),
-            Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
+            Arc::new(ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())),
         ),
         crate::CodexAppsToolsCache::default(),
         SessionSource::Exec,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         empty_extension_registry(),
         Arc::new(crate::test_support::EmptyUserInstructionsProvider),
         /*analytics_events_client*/ None,

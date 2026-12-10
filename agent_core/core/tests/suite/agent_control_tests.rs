@@ -7,74 +7,74 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_core::AgentConfigUpdate;
-use codex_core::AgentControl;
-use codex_core::AgentExecutionGuard;
-use codex_core::AgentInfo;
-use codex_core::AgentRef;
-use codex_core::AgentTarget;
-use codex_core::AgentTurnOutcome;
-use codex_core::AgentTurnOutcomeReporter;
-use codex_core::DeliveryReceipt;
-use codex_core::ForkSnapshot;
-use codex_core::GuardianRootSnapshot;
-use codex_core::InheritedSessionId;
-use codex_core::LiveAgent;
-use codex_core::PendingAgentMessage;
-use codex_core::RestrictRootCapabilities;
-use codex_core::RolloutBudgetReminder;
-use codex_core::SendRequest;
-use codex_core::SpawnRequest;
-use codex_core::StartThreadOptions;
-use codex_core::ThreadConfigSnapshot;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::TurnStartOptions;
-use codex_core::compact::content_items_to_text;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStopInput;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::ResumedHistory;
-use codex_history::RetainedContextEntry;
-use codex_history::RetainedContextEvent;
-use codex_history::RetainedContextOrder;
-use codex_history::RolloutItem;
-use codex_history::SenderUserMessages;
-use codex_history::VerifiedAnswer;
-use codex_history::VerifiedQuestionAnswer;
-use codex_message_board::PostMetadata;
-use codex_protocol::AgentPath;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
-use codex_rollout_trace::ThreadTraceContext;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PrepareForkParams;
+use agent_core_core::AgentConfigUpdate;
+use agent_core_core::AgentControl;
+use agent_core_core::AgentExecutionGuard;
+use agent_core_core::AgentInfo;
+use agent_core_core::AgentRef;
+use agent_core_core::AgentTarget;
+use agent_core_core::AgentTurnOutcome;
+use agent_core_core::AgentTurnOutcomeReporter;
+use agent_core_core::DeliveryReceipt;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::GuardianRootSnapshot;
+use agent_core_core::InheritedSessionId;
+use agent_core_core::LiveAgent;
+use agent_core_core::PendingAgentMessage;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::RolloutBudgetReminder;
+use agent_core_core::SendRequest;
+use agent_core_core::SpawnRequest;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::ThreadConfigSnapshot;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::compact::content_items_to_text;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RetainedContextEntry;
+use agent_core_history::RetainedContextEvent;
+use agent_core_history::RetainedContextOrder;
+use agent_core_history::RolloutItem;
+use agent_core_history::SenderUserMessages;
+use agent_core_history::VerifiedAnswer;
+use agent_core_history::VerifiedQuestionAnswer;
+use agent_core_message_board::PostMetadata;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout_trace::ThreadTraceContext;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PrepareForkParams;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -94,10 +94,10 @@ use wiremock::MockServer;
 
 pub(super) struct HostRuntime;
 
-impl codex_core::AgentTurnAdmission for HostRuntime {
+impl agent_core_core::AgentTurnAdmission for HostRuntime {
     fn admit_turn(
         &self,
-        _: codex_core::AgentTurnAdmissionRequest,
+        _: agent_core_core::AgentTurnAdmissionRequest,
     ) -> BoxFuture<'_, CodexResult<AgentExecutionGuard>> {
         Box::pin(async { Ok(AgentExecutionGuard::new(())) })
     }
@@ -109,7 +109,7 @@ pub(super) struct HostSessionReader {
     pub(super) children_reads: AtomicUsize,
 }
 
-impl codex_core::AgentSessionReader for HostSessionReader {
+impl agent_core_core::AgentSessionReader for HostSessionReader {
     fn root(&self) -> BoxFuture<'_, CodexResult<AgentRef>> {
         Box::pin(async {
             Ok(AgentRef {
@@ -135,22 +135,22 @@ impl codex_core::AgentSessionReader for HostSessionReader {
     }
 }
 
-pub(super) fn install_host_runtime(data: &codex_extension_api::ExtensionData) {
-    data.insert(codex_core::AgentRuntimeOwnership::Host);
+pub(super) fn install_host_runtime(data: &agent_core_extension_api::ExtensionData) {
+    data.insert(agent_core_core::AgentRuntimeOwnership::Host);
     let reader = data.get_or_init(|| HostSessionReader {
         root: ThreadId::from_string(data.level_id()).expect("test thread identity"),
         children: Mutex::new(Some(Vec::new())),
         children_reads: AtomicUsize::new(0),
     });
-    data.get_or_init(|| reader as Arc<dyn codex_core::AgentSessionReader>);
-    data.get_or_init(|| Arc::new(HostRuntime) as Arc<dyn codex_core::AgentTurnAdmission>);
+    data.get_or_init(|| reader as Arc<dyn agent_core_core::AgentSessionReader>);
+    data.get_or_init(|| Arc::new(HostRuntime) as Arc<dyn agent_core_core::AgentTurnAdmission>);
 }
 
-impl codex_extension_api::ThreadLifecycleContributor<codex_core::config::Config> for HostRuntime {
+impl agent_core_extension_api::ThreadLifecycleContributor<agent_core_core::config::Config> for HostRuntime {
     fn on_thread_start<'a>(
         &'a self,
-        input: codex_extension_api::ThreadStartInput<'a, codex_core::config::Config>,
-    ) -> codex_extension_api::ExtensionFuture<'a, ()> {
+        input: agent_core_extension_api::ThreadStartInput<'a, agent_core_core::config::Config>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, ()> {
         install_host_runtime(input.thread_store);
         Box::pin(async {})
     }
@@ -454,7 +454,7 @@ async fn host_threads_preserve_lineage_settings_and_resume_routing() -> anyhow::
         (controller.identity(), Some(root_id))
     );
     assert_eq!(controller.service_tier(), Some("priority".to_string()));
-    let message = codex_protocol::protocol::InterAgentCommunication::new(
+    let message = agent_core_protocol::protocol::InterAgentCommunication::new(
         AgentPath::root(),
         AgentPath::root().join("worker").expect("valid child path"),
         Vec::new(),
@@ -481,7 +481,7 @@ async fn host_threads_preserve_lineage_settings_and_resume_routing() -> anyhow::
     child.thread.flush_rollout().await?;
     let saved = test
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id: child.thread_id,
             include_archived: false,
         })
@@ -786,7 +786,7 @@ async fn hosted_child_persists_inherited_session_id(
                 .fork_prepared_thread(
                     child_options,
                     prepared,
-                    codex_thread_store::InheritedHistoryVisibility::Full,
+                    agent_core_thread_store::InheritedHistoryVisibility::Full,
                 )
                 .await?
         }
@@ -1210,8 +1210,8 @@ async fn collaboration_tools_dispatch_to_the_host_controller() -> anyhow::Result
     test.codex.shutdown_and_wait().await?;
     Ok(())
 }
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn host_mailbox_notifies_waiting_agent_and_delivers_once() -> anyhow::Result<()> {
@@ -1239,7 +1239,7 @@ async fn host_mailbox_notifies_waiting_agent_and_delivers_once() -> anyhow::Resu
         .await?;
     wait_for_event(&test.codex, |event| matches!(event,
         EventMsg::ItemStarted(event) if matches!(&event.item,
-            codex_protocol::items::TurnItem::CollabAgentToolCall(call) if call.id == "wait-mail")
+            agent_core_protocol::items::TurnItem::CollabAgentToolCall(call) if call.id == "wait-mail")
     )).await;
     let next = responses::mount_sse_once(
         &server,
@@ -1251,7 +1251,7 @@ async fn host_mailbox_notifies_waiting_agent_and_delivers_once() -> anyhow::Resu
     )
     .await;
     controller.mail.lock().expect("mail lock").push(
-        codex_protocol::protocol::InterAgentCommunication::new(
+        agent_core_protocol::protocol::InterAgentCommunication::new(
             AgentPath::root().join("worker").expect("valid worker path"),
             AgentPath::root(),
             Vec::new(),
@@ -1380,7 +1380,7 @@ async fn host_start_requires_turn_admission() -> anyhow::Result<()> {
                 self.0.lock().unwrap().push("start");
                 input
                     .thread_store
-                    .insert(codex_core::AgentRuntimeOwnership::Host);
+                    .insert(agent_core_core::AgentRuntimeOwnership::Host);
             })
         }
 

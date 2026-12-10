@@ -1,20 +1,20 @@
 use super::*;
 
-use codex_connectors::ConnectorRuntimeTool;
-use codex_connectors::connector_runtime_context_key;
-use codex_connectors::connector_tool_is_synthetic;
-use codex_connectors::installed_connector_runtime;
-use codex_extension_api::McpServerContributionContext;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_mcp::McpRuntime;
-use codex_mcp::McpRuntimeInput;
-use codex_mcp::McpStartupPolicy;
-use codex_mcp::ToolInfo;
-use codex_mcp::effective_mcp_servers;
-use codex_mcp::host_owned_codex_apps_enabled;
-use codex_mcp::tool_is_model_visible;
-use codex_protocol::mcp::ClientMcpExtensions;
+use agent_core_connectors::ConnectorRuntimeTool;
+use agent_core_connectors::connector_runtime_context_key;
+use agent_core_connectors::connector_tool_is_synthetic;
+use agent_core_connectors::installed_connector_runtime;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_mcp::McpRuntime;
+use agent_core_mcp::McpRuntimeInput;
+use agent_core_mcp::McpStartupPolicy;
+use agent_core_mcp::ToolInfo;
+use agent_core_mcp::effective_mcp_servers;
+use agent_core_mcp::host_owned_codex_apps_enabled;
+use agent_core_mcp::tool_is_model_visible;
+use agent_core_protocol::mcp::ClientMcpExtensions;
 
 #[cfg(test)]
 #[path = "installed_tests.rs"]
@@ -70,7 +70,7 @@ impl AppsRequestProcessor {
             let cache_key = connector_runtime_context_key(auth.as_ref());
             let previous_snapshot = mcp_manager
                 .codex_apps_tools_cache()
-                .current_snapshot(config.codex_home.to_path_buf(), cache_key.clone());
+                .current_snapshot(config.agent_core_home.to_path_buf(), cache_key.clone());
             let mut model_visible_tool_names = None;
             let tools = if force_refresh && runtime_enabled {
                 let refresh_result = async {
@@ -82,7 +82,7 @@ impl AppsRequestProcessor {
                     }
                     let mcp_config = mcp_manager.runtime_config(McpServerContributionContext::global(&config)).await;
                     let mut mcp_servers = effective_mcp_servers(&mcp_config, auth.as_ref());
-                    let codex_apps_server = codex_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME);
+                    let codex_apps_server = agent_core_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME);
                     mcp_servers.retain(|key, _| key == &codex_apps_server);
                     let mcp_config = Arc::new(mcp_config.for_threadless_operations(&mcp_servers));
                     anyhow::ensure!(
@@ -134,7 +134,7 @@ impl AppsRequestProcessor {
                     {
                         mcp_manager
                             .codex_apps_tools_cache()
-                            .current_snapshot(config.codex_home.to_path_buf(), cache_key.clone())
+                            .current_snapshot(config.agent_core_home.to_path_buf(), cache_key.clone())
                             .ok_or_else(|| {
                                 anyhow::anyhow!(
                                     "hosted connector refresh completed without publishing a snapshot"
@@ -201,7 +201,7 @@ impl AppsRequestProcessor {
         }
         .await;
 
-        if let Some(metrics) = codex_otel::global() {
+        if let Some(metrics) = agent_core_otel::global() {
             record_apps_installed_metrics(
                 &metrics,
                 started_at,
@@ -239,7 +239,7 @@ fn connector_runtime_tool(tool: &ToolInfo) -> ConnectorRuntimeTool<'_> {
 }
 
 fn record_apps_installed_metrics(
-    metrics: &codex_otel::MetricsClient,
+    metrics: &agent_core_otel::MetricsClient,
     started_at: Instant,
     force_refresh: bool,
     retained_previous_snapshot: bool,

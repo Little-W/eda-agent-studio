@@ -18,8 +18,6 @@ export function resolveAgentCoreConfigPath(agentCoreHome) {
   return path.join(baseDir, "config.toml");
 }
 
-export const resolveCodexConfigPath = resolveAgentCoreConfigPath;
-
 export function maskApiKey(raw) {
   if (!raw || typeof raw !== "string") return undefined;
   const trimmed = raw.trim();
@@ -99,7 +97,7 @@ function parsePositiveInt(value) {
   return undefined;
 }
 
-export function parseCodexTomlProviders(tomlText) {
+export function parseAgentCoreTomlProviders(tomlText) {
   let activeProvider = null;
   let activeModel = null;
   const rawProviders = new Map();
@@ -140,8 +138,10 @@ export function parseCodexTomlProviders(tomlText) {
       id,
       name: typeof fields.name === "string" && fields.name.trim() ? fields.name : id,
       baseUrl: typeof fields.base_url === "string" ? fields.base_url : "",
-      envKey: typeof fields.env_key === "string" && fields.env_key.trim() ? fields.env_key : undefined,
-      apiKey: typeof fields.api_key === "string" && fields.api_key.trim() ? fields.api_key : undefined,
+      envKey:
+        typeof fields.env_key === "string" && fields.env_key.trim() ? fields.env_key : undefined,
+      apiKey:
+        typeof fields.api_key === "string" && fields.api_key.trim() ? fields.api_key : undefined,
       model: typeof fields.model === "string" && fields.model.trim() ? fields.model : undefined,
       wireApi: fields.wire_api === "responses" ? "responses" : "chat",
       contextWindow: parsePositiveInt(fields.context_window),
@@ -162,7 +162,8 @@ function renderProviderSection(entry) {
   if (entry.model) lines.push(`model = ${formatTomlString(entry.model)}`);
   lines.push(`wire_api = ${formatTomlString(entry.wireApi)}`);
   if (entry.contextWindow !== undefined) lines.push(`context_window = ${entry.contextWindow}`);
-  if (entry.maxOutputTokens !== undefined) lines.push(`max_output_tokens = ${entry.maxOutputTokens}`);
+  if (entry.maxOutputTokens !== undefined)
+    lines.push(`max_output_tokens = ${entry.maxOutputTokens}`);
   return lines;
 }
 
@@ -244,8 +245,8 @@ async function writeAtomic(configPath, content) {
   await rename(temp, configPath);
 }
 
-export async function readOpenAiConfig(configPath = resolveCodexConfigPath()) {
-  const parsed = parseCodexTomlProviders(await readText(configPath));
+export async function readOpenAiConfig(configPath = resolveAgentCoreConfigPath()) {
+  const parsed = parseAgentCoreTomlProviders(await readText(configPath));
   return {
     configPath,
     activeProvider: parsed.activeProvider,
@@ -265,7 +266,7 @@ export async function readOpenAiConfig(configPath = resolveCodexConfigPath()) {
   };
 }
 
-export async function saveOpenAiProvider(input, configPath = resolveCodexConfigPath()) {
+export async function saveOpenAiProvider(input, configPath = resolveAgentCoreConfigPath()) {
   if (!PROVIDER_ID_REGEX.test(input.id)) {
     throw new Error(`Invalid provider id '${input.id}'`);
   }
@@ -274,7 +275,7 @@ export async function saveOpenAiProvider(input, configPath = resolveCodexConfigP
     throw new Error("baseUrl must use http:// or https://");
   }
   const existing = await readText(configPath);
-  const parsed = parseCodexTomlProviders(existing);
+  const parsed = parseAgentCoreTomlProviders(existing);
   const prev = parsed.providers.find((p) => p.id === input.id);
   const nextEntry = {
     id: input.id,
@@ -303,12 +304,12 @@ export async function saveOpenAiProvider(input, configPath = resolveCodexConfigP
   return readOpenAiConfig(configPath);
 }
 
-export async function deleteOpenAiProvider(providerId, configPath = resolveCodexConfigPath()) {
+export async function deleteOpenAiProvider(providerId, configPath = resolveAgentCoreConfigPath()) {
   if (!PROVIDER_ID_REGEX.test(providerId)) {
     throw new Error(`Invalid provider id '${providerId}'`);
   }
   const existing = await readText(configPath);
-  const parsed = parseCodexTomlProviders(existing);
+  const parsed = parseAgentCoreTomlProviders(existing);
   const nextText = updateTomlDocument(existing, {
     topLevelUpdates: parsed.activeProvider === providerId ? { model_provider: null } : undefined,
     removeSectionHeader: `model_providers.${providerId}`,

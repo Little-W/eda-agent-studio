@@ -13,25 +13,25 @@ use super::seatbelt_regex_for_glob;
 use super::seatbelt_regex_for_unreadable_glob;
 use super::unix_socket_dir_params;
 use super::unix_socket_policy;
-use codex_network_proxy::ConfigReloader;
-use codex_network_proxy::ConfigReloaderFuture;
-use codex_network_proxy::ConfigState;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_network_proxy::NetworkMode;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_network_proxy::NetworkProxyConstraints;
-use codex_network_proxy::NetworkProxyState;
-use codex_network_proxy::build_config_state;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::PROTECTED_METADATA_PATH_NAMES;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ConfigReloader;
+use agent_core_network_proxy::ConfigReloaderFuture;
+use agent_core_network_proxy::ConfigState;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::NetworkProxyConstraints;
+use agent_core_network_proxy::NetworkProxyState;
+use agent_core_network_proxy::build_config_state;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::PROTECTED_METADATA_PATH_NAMES;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::ffi::CStr;
 use std::ffi::OsStr;
@@ -1540,7 +1540,7 @@ async fn create_seatbelt_args_merges_proxy_and_explicit_unix_socket_paths() -> a
     let state = build_config_state(
         network_config,
         NetworkProxyConstraints::default(),
-        codex_utils_path_uri::Platform::native(),
+        agent_core_utils_path_uri::Platform::native(),
     )?;
     let network_proxy = NetworkProxy::builder()
         .state(Arc::new(NetworkProxyState::with_reloader(

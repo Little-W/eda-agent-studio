@@ -4,11 +4,11 @@
 use crate::GuardianApprovalRequest;
 use crate::GuardianMcpAnnotations;
 use crate::GuardianNetworkAccessTrigger;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::SandboxPermissions;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -242,7 +242,7 @@ pub fn format_guardian_action_pretty(
     action: &GuardianApprovalRequest,
 ) -> serde_json::Result<String> {
     let mut value =
-        codex_guardian_context::action_for_review(guardian_approval_request_to_json(action)?);
+        agent_core_guardian_context::action_for_review(guardian_approval_request_to_json(action)?);
     value.sort_all_objects();
     serde_json::to_string_pretty(&value)
 }

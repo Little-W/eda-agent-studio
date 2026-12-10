@@ -1,8 +1,8 @@
 use crate::ExternalMemoryFile;
 use crate::discover_external_memory_files;
-use codex_memories_write::MemoryWorkspaceLock;
-use codex_protocol::MemoryVersion;
-use codex_rollout::StateDbHandle;
+use agent_core_memories_write::MemoryWorkspaceLock;
+use agent_core_protocol::MemoryVersion;
+use agent_core_rollout::StateDbHandle;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -52,7 +52,7 @@ struct ProjectScope<'a> {
 }
 
 pub(super) async fn import(
-    codex_home: &Path,
+    agent_core_home: &Path,
     external_agent_home: &Path,
     state_db: Option<&StateDbHandle>,
     selection: MemoryVersion,
@@ -72,14 +72,14 @@ pub(super) async fn import(
         )
     })?;
     let memory_files = discover_external_memory_files(external_agent_home)?;
-    let versions = memory_versions(codex_home, selection)?;
+    let versions = memory_versions(agent_core_home, selection)?;
     // Acquire every destination before changing either namespace. A busy v2
     // consolidation must not leave a partially imported v1 workspace.
     let workspace_locks = versions
         .iter()
-        .map(|version| MemoryWorkspaceLock::try_acquire(&codex_home.join(version.directory_name())))
+        .map(|version| MemoryWorkspaceLock::try_acquire(&agent_core_home.join(version.directory_name())))
         .collect::<io::Result<Vec<_>>>()?;
-    let codex_home = codex_home.to_path_buf();
+    let agent_core_home = agent_core_home.to_path_buf();
     let state_db = std::sync::Arc::clone(state_db);
     // Workspace preparation runs blocking Git work. Let it finish under the
     // locks even if the caller drops the import future while awaiting it.
@@ -94,12 +94,12 @@ pub(super) async fn import(
         // Imports are profile-wide, but clients can still select either namespace per thread.
         // Synchronize only the requested external resources, not existing v1 memories or notes.
         for &version in versions {
-            let memory_root = codex_home.join(version.directory_name());
+            let memory_root = agent_core_home.join(version.directory_name());
             let store = state_db
                 .memories_for_version(version)
                 .await
                 .map_err(io::Error::other)?;
-            codex_memories_write::workspace::prepare_memory_workspace(&memory_root)
+            agent_core_memories_write::workspace::prepare_memory_workspace(&memory_root)
                 .await
                 .map_err(io::Error::other)?;
             let copy_outcome = copy_resources(&memory_root, &memory_files, &selected_memory)?;
@@ -141,10 +141,10 @@ pub(super) async fn import(
 }
 
 pub(crate) fn memory_versions(
-    codex_home: &Path,
+    agent_core_home: &Path,
     selection: MemoryVersion,
 ) -> io::Result<&'static [MemoryVersion]> {
-    let has_v1_workspace = codex_home
+    let has_v1_workspace = agent_core_home
         .join(MemoryVersion::V1.directory_name())
         .try_exists()?;
     Ok(if has_v1_workspace || selection == MemoryVersion::V1 {

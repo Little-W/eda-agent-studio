@@ -1,5 +1,5 @@
 use super::materialize;
-use codex_shell_command::shell_detect::ShellType;
+use agent_core_shell_command::shell_detect::ShellType;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use std::io::Write;
@@ -21,7 +21,7 @@ async fn unnamed_snapshot_preserves_stdin_and_closes_read_only_carrier(
     #[cfg(target_os = "linux")]
     assert!(
         std::fs::read_link(format!("/proc/self/fd/{fd}"))?
-            .starts_with(codex_uds::shared_daemon_socket_directory()?),
+            .starts_with(agent_core_uds::shared_daemon_socket_directory()?),
         "the transport must be protected even before it is unlinked"
     );
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
@@ -40,11 +40,11 @@ async fn unnamed_snapshot_preserves_stdin_and_closes_read_only_carrier(
     ];
     let env = HashMap::from([("PATH".to_string(), "/usr/bin:/bin".to_string())]);
     let spawned =
-        codex_utils_pty::spawn_pipe_process(shell, &args, Path::new("/"), &env, &None, &[fd])
+        agent_core_utils_pty::spawn_pipe_process(shell, &args, Path::new("/"), &env, &None, &[fd])
             .await?;
     assert_eq!(unsafe { libc::fcntl(fd, libc::F_GETFD) }, flags);
     drop(reader);
-    let codex_utils_pty::SpawnedProcess {
+    let agent_core_utils_pty::SpawnedProcess {
         session,
         mut stdout_rx,
         mut stderr_rx,

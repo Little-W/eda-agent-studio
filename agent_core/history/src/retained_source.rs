@@ -31,7 +31,7 @@ pub enum RetainedSourceRole {
 pub struct RetainedSource {
     pub id: RetainedSourceId,
     /// A fresh opaque version prevents reuse across history resets and forks.
-    pub revision: codex_protocol::ResponseItemId,
+    pub revision: agent_core_protocol::ResponseItemId,
     pub complete: bool,
 }
 

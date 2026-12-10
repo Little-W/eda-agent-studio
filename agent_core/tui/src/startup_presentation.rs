@@ -8,11 +8,11 @@
 use std::io;
 use std::path::Path;
 
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLoadOptions;
-use codex_config::LoaderOverrides;
-use codex_config::TomlValue;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::TomlValue;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use crate::Cli;
 use crate::keymap::RuntimeKeymap;
@@ -35,13 +35,13 @@ pub(super) struct StartupPresentation {
 /// returned bootstrap only when these loading inputs still match the later startup context.
 pub(super) async fn load(
     cli: &Cli,
-    codex_home: &Path,
+    agent_core_home: &Path,
     loader_overrides: LoaderOverrides,
     cli_kv_overrides: Vec<(String, TomlValue)>,
     config_cwd: Option<AbsolutePathBuf>,
 ) -> io::Result<StartupPresentation> {
     let bootstrap_config = load_config_toml_with_layer_stack(
-        codex_home,
+        agent_core_home,
         config_cwd.as_ref(),
         cli_kv_overrides,
         ConfigLoadOptions {
@@ -53,7 +53,7 @@ pub(super) async fn load(
     .await?;
     let local_settings = crate::local_settings::LocalSettings::from_bootstrap(
         &bootstrap_config,
-        AbsolutePathBuf::from_absolute_path(codex_home)?,
+        AbsolutePathBuf::from_absolute_path(agent_core_home)?,
     )
     .map_err(io::Error::other)?;
     let settings = &local_settings.tui;

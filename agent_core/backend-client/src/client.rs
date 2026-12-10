@@ -6,29 +6,29 @@ use crate::types::RateLimitReachedKind as BackendRateLimitReachedKind;
 use crate::types::RateLimitStatusPayload;
 use crate::types::TokenUsageProfile;
 use anyhow::Result;
-use codex_api::AuthError;
-use codex_api::SharedAuthProvider;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::HttpError;
-use codex_http_client::HttpResponse;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RequestBuilder;
-use codex_http_client::RouteAwareClientPool;
-use codex_http_client::RouteAwareRequestError;
-use codex_login::CodexAuth;
-use codex_login::default_client::get_codex_user_agent;
-use codex_model_provider::ClientAuth;
-use codex_protocol::account::PlanType as AccountPlanType;
-use codex_protocol::protocol::CreditsSnapshot;
-use codex_protocol::protocol::RateLimitReachedType;
-use codex_protocol::protocol::RateLimitSnapshot;
-use codex_protocol::protocol::RateLimitWindow;
-use codex_protocol::protocol::SpendControlLimitSnapshot;
-use codex_protocol::protocol::SpendControlUnit;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_api::AuthError;
+use agent_core_api::SharedAuthProvider;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::HttpResponse;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RequestBuilder;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_http_client::RouteAwareRequestError;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::get_codex_user_agent;
+use agent_core_model_provider::ClientAuth;
+use agent_core_protocol::account::PlanType as AccountPlanType;
+use agent_core_protocol::protocol::CreditsSnapshot;
+use agent_core_protocol::protocol::RateLimitReachedType;
+use agent_core_protocol::protocol::RateLimitSnapshot;
+use agent_core_protocol::protocol::RateLimitWindow;
+use agent_core_protocol::protocol::SpendControlLimitSnapshot;
+use agent_core_protocol::protocol::SpendControlUnit;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use http::Method;
 use http::StatusCode;
 use http::header::CACHE_CONTROL;
@@ -60,7 +60,7 @@ pub use thread_usage::ThreadUsageBreakdownGroup;
 
 #[derive(Debug)]
 pub enum RequestError {
-    Policy(codex_http_client::NetworkPolicyDenied),
+    Policy(agent_core_http_client::NetworkPolicyDenied),
     UnexpectedStatus {
         method: String,
         url: String,
@@ -83,7 +83,7 @@ impl RequestError {
     pub fn is_unauthorized(&self) -> bool {
         matches!(self, Self::UnexpectedStatus { status, body, identity_error_code, .. }
         if *status == StatusCode::UNAUTHORIZED
-            && !codex_protocol::error::is_runtime_auth_denial(
+            && !agent_core_protocol::error::is_runtime_auth_denial(
             *status,
             body,
             identity_error_code.as_deref(),
@@ -136,16 +136,16 @@ impl From<AuthError> for RequestError {
     }
 }
 
-impl From<codex_http_client::HttpError> for RequestError {
-    fn from(error: codex_http_client::HttpError) -> Self {
+impl From<agent_core_http_client::HttpError> for RequestError {
+    fn from(error: agent_core_http_client::HttpError) -> Self {
         match error {
-            codex_http_client::HttpError::Policy(denied) => Self::Policy(denied),
-            error @ (codex_http_client::HttpError::Request(_)
-            | codex_http_client::HttpError::Route(_)
-            | codex_http_client::HttpError::Build(_)
-            | codex_http_client::HttpError::UnsupportedRedirectScheme(_)
-            | codex_http_client::HttpError::TooManyRedirects
-            | codex_http_client::HttpError::Timeout) => Self::Other(error.into()),
+            agent_core_http_client::HttpError::Policy(denied) => Self::Policy(denied),
+            error @ (agent_core_http_client::HttpError::Request(_)
+            | agent_core_http_client::HttpError::Route(_)
+            | agent_core_http_client::HttpError::Build(_)
+            | agent_core_http_client::HttpError::UnsupportedRedirectScheme(_)
+            | agent_core_http_client::HttpError::TooManyRedirects
+            | agent_core_http_client::HttpError::Timeout) => Self::Other(error.into()),
         }
     }
 }
@@ -262,7 +262,7 @@ impl Client {
         Self {
             base_url,
             http,
-            auth: ClientAuth::new(codex_model_provider::unauthenticated_auth_provider()),
+            auth: ClientAuth::new(agent_core_model_provider::unauthenticated_auth_provider()),
             user_agent: None,
             chatgpt_account_id: None,
             chatgpt_account_is_fedramp: false,
@@ -278,7 +278,7 @@ impl Client {
     ) -> Self {
         let mut client =
             Self::new(base_url, http_client_factory).with_user_agent(get_codex_user_agent());
-        client.auth = ClientAuth::new(codex_model_provider::auth_provider_from_auth(auth));
+        client.auth = ClientAuth::new(agent_core_model_provider::auth_provider_from_auth(auth));
         client
     }
 
@@ -291,7 +291,7 @@ impl Client {
         headers: &HeaderMap,
     ) -> Result<Self> {
         let base_url = base_url.into();
-        let runtime = codex_model_provider::runtime_auth_for_url(runtime, &base_url)?;
+        let runtime = agent_core_model_provider::runtime_auth_for_url(runtime, &base_url)?;
         Self::from_auth_with_selected_runtime(
             base_url,
             auth,
@@ -312,7 +312,7 @@ impl Client {
         headers: &HeaderMap,
     ) -> Result<Self> {
         let base_url = base_url.into();
-        let runtime = codex_model_provider::runtime_auth_for_url(runtime, &base_url)?;
+        let runtime = agent_core_model_provider::runtime_auth_for_url(runtime, &base_url)?;
         Self::from_auth_with_selected_runtime(
             base_url,
             auth,
@@ -347,7 +347,7 @@ impl Client {
 
     pub fn with_bearer_token(self, token: String) -> Result<Self> {
         self.with_auth_provider(std::sync::Arc::new(
-            codex_model_provider::BearerAuthProvider::new(token),
+            agent_core_model_provider::BearerAuthProvider::new(token),
         ))
     }
 
@@ -446,7 +446,7 @@ impl Client {
             .unwrap_or("")
             .to_string();
         let identity_error_code =
-            codex_response_debug_context::extract_response_debug_context_from_headers(
+            agent_core_response_debug_context::extract_response_debug_context_from_headers(
                 res.codex_headers(),
             )
             .auth_error_code;
@@ -542,7 +542,7 @@ impl Client {
             text: String,
         }
         const MAX_RESPONSE_BYTES: usize = 64 * 1024;
-        let body = codex_http_client::bounded_response_bytes(response, MAX_RESPONSE_BYTES).await?;
+        let body = agent_core_http_client::bounded_response_bytes(response, MAX_RESPONSE_BYTES).await?;
         Ok(serde_json::from_slice::<Transcript>(&body)?.text)
     }
 
@@ -722,7 +722,7 @@ impl Client {
     }
 
     fn make_additional_rate_limit_snapshot(
-        details: codex_backend_openapi_models::models::AdditionalRateLimitDetails,
+        details: agent_core_backend_openapi_models::models::AdditionalRateLimitDetails,
         plan_type: Option<AccountPlanType>,
     ) -> RateLimitSnapshot {
         Self::make_rate_limit_snapshot(
@@ -741,7 +741,7 @@ impl Client {
         limit_name: Option<String>,
         rate_limit: Option<crate::types::RateLimitStatusDetails>,
         credits: Option<crate::types::CreditStatusDetails>,
-        spend_control: Option<codex_backend_openapi_models::models::SpendControlStatusDetails>,
+        spend_control: Option<agent_core_backend_openapi_models::models::SpendControlStatusDetails>,
         plan_type: Option<AccountPlanType>,
         rate_limit_reached_type: Option<RateLimitReachedType>,
     ) -> RateLimitSnapshot {
@@ -919,9 +919,9 @@ mod request_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_backend_openapi_models::models::AdditionalRateLimitDetails;
-    use codex_backend_openapi_models::models::RateLimitReachedKind;
-    use codex_backend_openapi_models::models::RateLimitReachedType as BackendRateLimitReachedType;
+    use agent_core_backend_openapi_models::models::AdditionalRateLimitDetails;
+    use agent_core_backend_openapi_models::models::RateLimitReachedKind;
+    use agent_core_backend_openapi_models::models::RateLimitReachedType as BackendRateLimitReachedType;
     use pretty_assertions::assert_eq;
     use wiremock::Mock;
     use wiremock::MockServer;
@@ -996,7 +996,7 @@ mod tests {
                 ..Default::default()
             }))),
             spend_control: Some(Some(Box::new(
-                codex_backend_openapi_models::models::SpendControlStatusDetails {
+                agent_core_backend_openapi_models::models::SpendControlStatusDetails {
                     reached: false,
                     individual_limit: Some(Some(Box::new(
                         crate::types::SpendControlLimitDetails {
@@ -1101,7 +1101,7 @@ mod tests {
             additional_rate_limits: None,
             credits: None,
             spend_control: Some(Some(Box::new(
-                codex_backend_openapi_models::models::SpendControlStatusDetails {
+                agent_core_backend_openapi_models::models::SpendControlStatusDetails {
                     reached: true,
                     individual_limit: None,
                 },
@@ -1219,9 +1219,9 @@ mod tests {
 
     #[test]
     fn add_credits_nudge_email_uses_expected_paths_and_bodies() {
-        let codex_client = test_client("https://example.test", PathStyle::CodexApi);
+        let agent_core_client = test_client("https://example.test", PathStyle::CodexApi);
         assert_eq!(
-            codex_client.send_add_credits_nudge_email_url(),
+            agent_core_client.send_add_credits_nudge_email_url(),
             "https://example.test/api/codex/accounts/send_add_credits_nudge_email"
         );
 
@@ -1249,9 +1249,9 @@ mod tests {
 
     #[test]
     fn token_usage_profile_uses_expected_paths() {
-        let codex_client = test_client("https://example.test", PathStyle::CodexApi);
+        let agent_core_client = test_client("https://example.test", PathStyle::CodexApi);
         assert_eq!(
-            codex_client.token_usage_profile_url(),
+            agent_core_client.token_usage_profile_url(),
             "https://example.test/api/codex/profiles/me"
         );
 
@@ -1264,9 +1264,9 @@ mod tests {
 
     #[test]
     fn workspace_messages_uses_expected_paths() {
-        let codex_client = test_client("https://example.test", PathStyle::CodexApi);
+        let agent_core_client = test_client("https://example.test", PathStyle::CodexApi);
         assert_eq!(
-            codex_client.workspace_messages_url(),
+            agent_core_client.workspace_messages_url(),
             "https://example.test/api/codex/workspace-messages"
         );
 
@@ -1297,14 +1297,14 @@ mod tests {
 
         let codex_response = Client::new(
             server.uri(),
-            HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault),
+            HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault),
         )
         .get_user_settings()
         .await
         .unwrap();
         let chatgpt_response = Client::new(
             format!("{}/backend-api", server.uri()),
-            HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault),
+            HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault),
         )
         .get_user_settings()
         .await
@@ -1344,7 +1344,7 @@ mod tests {
         let client = Client::from_auth(
             "https://chatgpt.com/backend-api",
             &auth,
-            HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault),
+            HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault),
         );
         let headers = client.headers().await.unwrap();
 
@@ -1365,10 +1365,10 @@ mod tests {
         Client {
             base_url: base_url.to_string(),
             http: RouteAwareClientPool::new(
-                HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault),
+                HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault),
                 ClientRouteClass::Api,
             ),
-            auth: ClientAuth::new(codex_model_provider::unauthenticated_auth_provider()),
+            auth: ClientAuth::new(agent_core_model_provider::unauthenticated_auth_provider()),
             user_agent: None,
             chatgpt_account_id: None,
             chatgpt_account_is_fedramp: false,

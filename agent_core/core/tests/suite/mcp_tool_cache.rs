@@ -4,35 +4,35 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context;
-use codex_config::Constrained;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::NewThread;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::RemoveOptions;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpServerKey;
-use codex_protocol::mcp::McpServerConnectionStatus;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::McpInvocation;
-use codex_protocol::protocol::McpStartupStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::Constrained;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::NewThread;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpServerKey;
+use agent_core_protocol::mcp::McpServerConnectionStatus;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_protocol::protocol::McpStartupStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_NAMESPACE;
@@ -329,7 +329,7 @@ pub(super) async fn apps_requests_during_peer_discovery(
             .with_apps_tools_cache(if share {
                 Default::default()
             } else {
-                codex_core::CodexAppsToolsCache::without_shared_snapshot()
+                agent_core_core::CodexAppsToolsCache::without_shared_snapshot()
             })
             .with_model_info_override("gpt-5.5", |model| model.supports_search_tool = false)
             .with_extensions(Arc::new(extensions.build()))
@@ -535,7 +535,7 @@ async fn cached_http_mcp_starts_lazily_for_subagents(
         else {
             unreachable!("expected HTTP transport");
         };
-        *http_headers_helper = Some(codex_config::McpHttpHeadersHelper::new(if cfg!(windows) {
+        *http_headers_helper = Some(agent_core_config::McpHttpHeadersHelper::new(if cfg!(windows) {
             r#"echo {"X-Cache-Test":"helper"}"#.to_string()
         } else {
             r#"printf '{"X-Cache-Test":"helper"}'"#.to_string()
@@ -1159,7 +1159,7 @@ async fn cached_stdio_negotiates_sharing_on_first_use() -> anyhow::Result<()> {
                             "cwd": config.cwd,
                             "env": {
                                 "MCP_TEST_DYNAMIC_SERVER_METADATA": "1",
-                                "MCP_TEST_LEASE_EVENTS_FILE": config.codex_home.join("mcp-leases"),
+                                "MCP_TEST_LEASE_EVENTS_FILE": config.agent_core_home.join("mcp-leases"),
                                 "MCP_TEST_LEASE_OPEN_DELAY_MS": LEASE_OPEN_DELAY_MS.to_string(),
                             },
                             "enabled_tools": ["echo"]

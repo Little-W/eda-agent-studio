@@ -6,21 +6,21 @@ use crate::PluginsConfigInput;
 use crate::PluginsManager;
 use crate::test_support::test_skill_root_loader;
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_config::loader::load_config_layers_state;
-use codex_exec_server::LOCAL_FS;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::CodexAuth;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_protocol::protocol::Product;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::LoadedSkills;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillRootLoadRequest;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_config::loader::load_config_layers_state;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::CodexAuth;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_protocol::protocol::Product;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::LoadedSkills;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillRootLoadRequest;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -38,9 +38,9 @@ async fn curated_git_requirements_control_plugin_skills() -> Result<()> {
         let root = home
             .path()
             .join(format!("plugins/cache/{name}/sample/local"));
-        fs::create_dir_all(root.join(".codex-plugin"))?;
+        fs::create_dir_all(root.join(".agent-core-plugin"))?;
         fs::write(
-            root.join(".codex-plugin/plugin.json"),
+            root.join(".agent-core-plugin/plugin.json"),
             r#"{"name":"sample","description":"inspect sample data"}"#,
         )?;
         let skill_dir = root.join("skills/sample-search");
@@ -85,7 +85,7 @@ async fn curated_git_requirements_control_plugin_skills() -> Result<()> {
             config_layer_stack.clone(),
             config_layer_stack
                 .effective_config()
-                .try_into::<codex_config::config_toml::ConfigToml>()
+                .try_into::<agent_core_config::config_toml::ConfigToml>()
                 .unwrap()
                 .plugins,
             "openai".to_string(),

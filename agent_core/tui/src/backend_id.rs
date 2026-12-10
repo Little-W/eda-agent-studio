@@ -2,7 +2,7 @@
 //! Reconnecting and auxiliary picker connections reuse the launch owner; a different
 //! backend gets a fresh identity. These process-local IDs never appear on the wire.
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(crate) struct BackendId(uuid::Uuid);
 

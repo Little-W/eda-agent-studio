@@ -1,40 +1,40 @@
 use anyhow::Context;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_attachment_store::AttachmentMetadata;
-use codex_attachment_store::AttachmentStore;
-use codex_attachment_store::AttachmentStoreError;
-use codex_attachment_store::AttachmentStoreErrorKind;
-use codex_attachment_store::IsResolvableFuture;
-use codex_attachment_store::ResolveFuture;
-use codex_attachment_store::ResolveRequest;
-use codex_attachment_store::UploadContent;
-use codex_attachment_store::UploadFuture;
-use codex_attachment_store::UploadRequest;
-use codex_attachment_store::UploadResult;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::DEFAULT_IMAGE_DETAIL;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
-use codex_protocol::user_input::UserInput;
-use codex_utils_image::data_url_from_bytes;
+use agent_core_attachment_store::AttachmentMetadata;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_attachment_store::AttachmentStoreError;
+use agent_core_attachment_store::AttachmentStoreErrorKind;
+use agent_core_attachment_store::IsResolvableFuture;
+use agent_core_attachment_store::ResolveFuture;
+use agent_core_attachment_store::ResolveRequest;
+use agent_core_attachment_store::UploadContent;
+use agent_core_attachment_store::UploadFuture;
+use agent_core_attachment_store::UploadRequest;
+use agent_core_attachment_store::UploadResult;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::DEFAULT_IMAGE_DETAIL;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_image::data_url_from_bytes;
 use core_test_support::TempDirExt;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
@@ -131,7 +131,7 @@ fn find_user_message_with_image(text: &str) -> Option<ResponseItem> {
         if trimmed.is_empty() {
             continue;
         }
-        let rollout = match codex_rollout::parse_rollout_line(trimmed) {
+        let rollout = match agent_core_rollout::parse_rollout_line(trimmed) {
             Ok(rollout) => rollout,
             Err(_) => continue,
         };
@@ -260,7 +260,7 @@ async fn copy_paste_local_image_persists_rollout_request_shape() -> anyhow::Resu
         role: "user".to_string(),
         content: vec![
             ContentItem::InputText {
-                text: codex_protocol::models::local_image_open_tag_text_with_path(
+                text: agent_core_protocol::models::local_image_open_tag_text_with_path(
                     /*label_number*/ 1, &abs_path,
                 ),
             },
@@ -269,7 +269,7 @@ async fn copy_paste_local_image_persists_rollout_request_shape() -> anyhow::Resu
                 detail: Some(ImageDetail::Original),
             },
             ContentItem::InputText {
-                text: codex_protocol::models::image_close_tag_text(),
+                text: agent_core_protocol::models::image_close_tag_text(),
             },
             ContentItem::InputText {
                 text: "pasted image".to_string(),
@@ -601,7 +601,7 @@ async fn uploaded_images_preserve_user_message_display_history() -> anyhow::Resu
         if let RolloutItem::EventMsg {
             event: EventMsg::ItemCompleted(event),
             ..
-        } = codex_rollout::parse_rollout_line(line)?.item
+        } = agent_core_rollout::parse_rollout_line(line)?.item
             && let TurnItem::UserMessage(item) = event.item
         {
             persisted_user_items.push(item);
@@ -652,7 +652,7 @@ async fn resumed_history_only_emits_resize_notices_for_new_images() -> anyhow::R
 
     let mut rollout_lines = fs::read_to_string(&rollout_path)?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?;
     let historical_content = rollout_lines
         .iter_mut()
@@ -881,7 +881,7 @@ async fn resumed_history_only_emits_resize_notices_for_new_images() -> anyhow::R
         .lines()
         .skip(existing_rollout_lines)
         .filter_map(|line| {
-            let RolloutItem::ResponseItem(envelope) = codex_rollout::parse_rollout_line(line)
+            let RolloutItem::ResponseItem(envelope) = agent_core_rollout::parse_rollout_line(line)
                 .expect("new rollout line should deserialize")
                 .item
             else {

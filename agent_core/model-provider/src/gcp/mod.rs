@@ -3,19 +3,19 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_api::Provider;
-use codex_api::SharedAuthProvider;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_protocol::account::ProviderAccount;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::EnvVarError;
-use codex_protocol::error::Result;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ToolMode;
+use agent_core_api::Provider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_protocol::account::ProviderAccount;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::EnvVarError;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ToolMode;
 
 use crate::ProviderCapabilities;
 use crate::RemoteCompactionSupport;
@@ -150,12 +150,12 @@ impl ModelProvider for GcpModelProvider {
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
         let origin = if config_model_catalog.is_some() {
-            codex_models_manager::ModelOrigin::ExplicitConfig
+            agent_core_models_manager::ModelOrigin::ExplicitConfig
         } else {
-            codex_models_manager::ModelOrigin::Provider
+            agent_core_models_manager::ModelOrigin::Provider
         };
         let mut model_catalog = config_model_catalog
-            .or_else(|| codex_models_manager::bundled_models_response().ok())
+            .or_else(|| agent_core_models_manager::bundled_models_response().ok())
             .unwrap_or_default();
         model_catalog.models.retain(|model| {
             matches!(

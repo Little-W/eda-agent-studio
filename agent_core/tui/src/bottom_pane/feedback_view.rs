@@ -1,9 +1,9 @@
-use codex_feedback::CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME;
-use codex_feedback::CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME;
-use codex_feedback::DOCTOR_REPORT_ATTACHMENT_FILENAME;
-use codex_feedback::FEEDBACK_DIAGNOSTICS_ATTACHMENT_FILENAME;
-use codex_feedback::FeedbackDiagnostics;
-use codex_feedback::WINDOWS_SANDBOX_LOG_ATTACHMENT_FILENAME;
+use agent_core_feedback::CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME;
+use agent_core_feedback::CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME;
+use agent_core_feedback::DOCTOR_REPORT_ATTACHMENT_FILENAME;
+use agent_core_feedback::FEEDBACK_DIAGNOSTICS_ATTACHMENT_FILENAME;
+use agent_core_feedback::FeedbackDiagnostics;
+use agent_core_feedback::WINDOWS_SANDBOX_LOG_ATTACHMENT_FILENAME;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
@@ -61,7 +61,7 @@ pub(crate) fn feedback_success_cell(
     let issue_url = issue_url_for_category(category, thread_id, feedback_audience);
     let mut lines = vec![Line::from(match issue_url.as_ref() {
         Some(_) if feedback_audience == FeedbackAudience::OpenAiEmployee => {
-            format!("{prefix} You can share this in #codex-feedback:")
+            format!("{prefix} You can share this in #agent-core-feedback:")
         }
         Some(_) => format!("{prefix} Please open an issue using the following URL:"),
         None => format!("{prefix} Thanks for the feedback!"),
@@ -81,7 +81,7 @@ pub(crate) fn feedback_success_cell(
                 ]),
                 Line::from(vec![
                     "  Sentry URL: ".into(),
-                    format!("https://go/codex-feedback/{thread_id}")
+                    format!("https://go/agent-core-feedback/{thread_id}")
                         .fg(crate::style::accent_color())
                         .underlined(),
                 ]),
@@ -333,7 +333,7 @@ mod tests {
     use crate::app_event::AppEvent;
     use crate::app_event_sender::AppEventSender;
     use crate::render::renderable::Renderable;
-    use codex_feedback::FeedbackDiagnostic;
+    use agent_core_feedback::FeedbackDiagnostic;
     use pretty_assertions::assert_eq;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;

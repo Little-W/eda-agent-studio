@@ -11,41 +11,41 @@ use axum::extract::State;
 use axum::extract::WebSocketUpgrade;
 use axum::response::IntoResponse;
 use axum::routing::any;
-use codex_api::AuthProvider;
+use agent_core_api::AuthProvider;
 #[cfg(unix)]
-use codex_exec_server::EnvironmentConnectionState;
-use codex_exec_server::EnvironmentInfo;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::EnvironmentObservedStatus;
-use codex_exec_server::EnvironmentStatus;
-use codex_exec_server::EnvironmentStatusKind;
-use codex_exec_server::ExecParams;
+use agent_core_exec_server::EnvironmentConnectionState;
+use agent_core_exec_server::EnvironmentInfo;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::EnvironmentObservedStatus;
+use agent_core_exec_server::EnvironmentStatus;
+use agent_core_exec_server::EnvironmentStatusKind;
+use agent_core_exec_server::ExecParams;
 #[cfg(unix)]
-use codex_exec_server::ExecProcessEvent;
-use codex_exec_server::ExecResponse;
-use codex_exec_server::ExecServerClientConnectOptions;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_exec_server::InitializeParams;
-use codex_exec_server::InitializeResponse;
-use codex_exec_server::ProcessId;
-use codex_exec_server::ReadParams;
-use codex_exec_server::ReadResponse;
-use codex_exec_server::RemoteEnvironmentConfig;
-use codex_exec_server::RemoteEnvironmentTransport;
+use agent_core_exec_server::ExecProcessEvent;
+use agent_core_exec_server::ExecResponse;
+use agent_core_exec_server::ExecServerClientConnectOptions;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_exec_server::InitializeParams;
+use agent_core_exec_server::InitializeResponse;
+use agent_core_exec_server::ProcessId;
+use agent_core_exec_server::ReadParams;
+use agent_core_exec_server::ReadResponse;
+use agent_core_exec_server::RemoteEnvironmentConfig;
+use agent_core_exec_server::RemoteEnvironmentTransport;
 #[cfg(unix)]
-use codex_exec_server::WriteStatus;
-use codex_exec_server_protocol::JSONRPCError;
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCNotification;
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::JSONRPCResponse;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::WriteStatus;
+use agent_core_exec_server_protocol::JSONRPCError;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCNotification;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::JSONRPCResponse;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::DisconnectableWebSocketProxy;
 use futures::SinkExt;
 use futures::StreamExt;
@@ -77,7 +77,7 @@ const SESSION_ALREADY_ATTACHED_ERROR_CODE: i64 = -32010;
 struct DirectExecutorAuth;
 
 impl AuthProvider for DirectExecutorAuth {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         headers.insert(
             http::header::AUTHORIZATION,
             HeaderValue::from_static("AWS4-HMAC-SHA256 test-signature"),
@@ -178,7 +178,7 @@ async fn accepted_websocket_interoperates_and_recovers_with_real_direct_executor
     let runtime_paths = ExecServerRuntimeOptions::new(codex_exe, codex_linux_sandbox_exe)?;
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
     let executor_task = AbortOnDropHandle::new(tokio::spawn(
-        codex_exec_server::run_remote_environment_until_shutdown(
+        agent_core_exec_server::run_remote_environment_until_shutdown(
             config,
             runtime_paths,
             async move {

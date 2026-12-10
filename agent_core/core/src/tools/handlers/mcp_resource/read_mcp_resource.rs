@@ -4,10 +4,10 @@ use crate::tools::context::ToolInvocation;
 use crate::tools::handlers::mcp_resource_spec::create_read_mcp_resource_tool;
 use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::protocol::McpInvocation;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 
 use rmcp::model::ReadResourceRequestParams;
 
@@ -36,7 +36,7 @@ impl ToolExecutor<ToolInvocation> for ReadMcpResourceHandler {
         true
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

@@ -2,7 +2,7 @@
 //! No named file ever contains shell state, and the cache owns bytes, not descriptors.
 //! The caller keeps the reader alive through spawn.
 
-use codex_shell_command::shell_detect::ShellType;
+use agent_core_shell_command::shell_detect::ShellType;
 use std::fs::File;
 use std::io;
 use std::io::Write;
@@ -13,7 +13,7 @@ pub(super) fn materialize(shell: ShellType, state: &str) -> io::Result<File> {
     // Mode 0700 alone cannot stop a same-user sandboxed command from replacing
     // the pathname or retaining a writable handle before unlink. Reuse the root
     // that every filesystem-restricted sandbox hides, independent of CODEX_HOME.
-    let root = codex_uds::prepare_shared_daemon_socket_directory()?;
+    let root = agent_core_uds::prepare_shared_daemon_socket_directory()?;
     let directory = tempfile::tempdir_in(root)?;
     let writer = tempfile::NamedTempFile::new_in(directory.path())?;
     // Open independently, rather than dup: writing must not advance the reader.

@@ -1,5 +1,5 @@
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 use serde::Deserialize;
 use serde::Serialize;
 use sqlx::Row;

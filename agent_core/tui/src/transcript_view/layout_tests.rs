@@ -277,7 +277,7 @@ async fn local_markdown_images_appear_at_their_labels_in_compact_replies() {
 async fn inspected_photo_requires_its_own_local_workspace_even_with_a_cached_namesake() {
     use crate::history_cell::new_view_image_tool_call;
     use crate::pets::ImageProtocol;
-    use codex_utils_path_uri::LegacyAppPathString;
+    use agent_core_utils_path_uri::LegacyAppPathString;
 
     let dir = tempfile::tempdir().unwrap();
     let photo = dir.path().join("photo.jpg");
@@ -310,8 +310,8 @@ async fn fullscreen_image_previews_follow_layout_without_entering_text_surfaces(
     use crate::history_cell::new_image_generation_call;
     use crate::history_cell::new_view_image_tool_call;
     use crate::pets::ImageProtocol;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_path_uri::LegacyAppPathString;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_path_uri::LegacyAppPathString;
 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("artifact.png");
@@ -331,7 +331,7 @@ async fn fullscreen_image_previews_follow_layout_without_entering_text_surfaces(
                 "Here is the image.".to_string(),
                 dir.path(),
             )
-            .with_phase(Some(codex_protocol::models::MessagePhase::FinalAnswer)),
+            .with_phase(Some(agent_core_protocol::models::MessagePhase::FinalAnswer)),
         ),
         Arc::new(new_image_generation_call(
             "image-call".to_string(),

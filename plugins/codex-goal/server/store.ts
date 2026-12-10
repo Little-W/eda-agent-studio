@@ -32,11 +32,7 @@ export function parseSqliteHomeFromToml(config: string): string | undefined {
 }
 
 export function resolveAgentCoreHome(override: Record<string, string | undefined>): string {
-  const explicit =
-    override.EDA_AGENT_CORE_HOME ||
-    process.env.EDA_AGENT_CORE_HOME ||
-    override.CODEX_HOME ||
-    process.env.CODEX_HOME;
+  const explicit = override.EDA_AGENT_CORE_HOME || process.env.EDA_AGENT_CORE_HOME;
   if (explicit) return resolve(explicit);
   const userHome = override.HOME || override.USERPROFILE || homedir();
   return resolve(join(userHome, ".eda-agent-studio", "agent_core"));
@@ -45,10 +41,7 @@ export function resolveAgentCoreHome(override: Record<string, string | undefined
 export async function sqliteHome(override: Record<string, string | undefined>, cwd: string) {
   const directory = resolveAgentCoreHome(override);
   const sqliteOverride =
-    override.EDA_AGENT_CORE_SQLITE_HOME ??
-    process.env.EDA_AGENT_CORE_SQLITE_HOME ??
-    override.CODEX_SQLITE_HOME ??
-    process.env.CODEX_SQLITE_HOME;
+    override.EDA_AGENT_CORE_SQLITE_HOME ?? process.env.EDA_AGENT_CORE_SQLITE_HOME;
   let config = "";
   try {
     config = await readFile(join(directory, "config.toml"), "utf8");
@@ -72,15 +65,21 @@ export async function readNativeGoal(directory: string, threadId: string) {
 
     const database = new DatabaseSync(path, { readOnly: true });
     try {
-      if (filename === "state_5.sqlite" && !database.prepare(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'thread_goals'",
-      ).get()) return null;
+      if (
+        filename === "state_5.sqlite" &&
+        !database
+          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'thread_goals'")
+          .get()
+      )
+        return null;
 
-      const row = database.prepare(`
+      const row = database
+        .prepare(`
         SELECT goal_id AS id, objective, status, time_used_seconds AS seconds, updated_at_ms AS updatedAtMs
         FROM thread_goals
         WHERE thread_id = ?
-      `).get(threadId);
+      `)
+        .get(threadId);
       return row ? storedGoalSchema.parse(row) : null;
     } finally {
       database.close();

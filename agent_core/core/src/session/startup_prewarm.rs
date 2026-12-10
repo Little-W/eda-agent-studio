@@ -25,17 +25,17 @@ use crate::session::INITIAL_SUBMIT_ID;
 use crate::session::RequestEffortUsage;
 use crate::session::session::Session;
 use crate::session::turn::build_prompt;
-use codex_features::Feature;
-use codex_otel::STARTUP_PREWARM_AGE_AT_FIRST_TURN_METRIC;
-use codex_otel::STARTUP_PREWARM_DURATION_METRIC;
-use codex_otel::SessionTelemetry;
-use codex_otel::SpanLink;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
+use agent_core_features::Feature;
+use agent_core_otel::STARTUP_PREWARM_AGE_AT_FIRST_TURN_METRIC;
+use agent_core_otel::STARTUP_PREWARM_DURATION_METRIC;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::SpanLink;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
 
 #[derive(Debug)]
 pub(crate) enum PrewarmInput {
@@ -438,7 +438,7 @@ async fn schedule_startup_prewarm_inner(
             let (prompt_context, restored_history) = if let PrewarmInput::Restoring(ready) = input {
                 let snapshot = ready
                     .await
-                    .map_err(|_| codex_protocol::error::CodexErr::TurnAborted)?;
+                    .map_err(|_| agent_core_protocol::error::CodexErr::TurnAborted)?;
                 (
                     session
                         .new_startup_prewarm_turn_with_sub_id(INITIAL_SUBMIT_ID.to_owned())

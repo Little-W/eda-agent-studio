@@ -1,14 +1,14 @@
 //! Resolve session and launch service tiers against client preferences and the server catalog.
 
-use codex_features::Feature;
-use codex_features::Features;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::openai_models::ModelPreset;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::openai_models::ModelPreset;
 
 pub(crate) fn constrain_server_service_tiers(
     models: &mut [ModelPreset],
-    requirements: &codex_app_server_protocol::ConfigRequirementsReadResponse,
+    requirements: &agent_core_app_server_protocol::ConfigRequirementsReadResponse,
 ) {
     let Some(features) = requirements
         .requirements

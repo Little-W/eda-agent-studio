@@ -7,18 +7,18 @@ use app_test_support::TestAppServer;
 use app_test_support::encode_id_token;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::LogoutAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::LogoutAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -139,7 +139,7 @@ async fn saved_workspace_is_discovered_once_and_not_the_default_account(
     )?;
     let mut env_overrides = vec![("OPENAI_API_KEY", None), ("CODEX_API_KEY", None)];
     env_overrides.extend(
-        codex_network_proxy::PROXY_ENV_KEYS
+        agent_core_network_proxy::PROXY_ENV_KEYS
             .iter()
             .map(|key| (*key, None)),
     );

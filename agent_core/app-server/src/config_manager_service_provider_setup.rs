@@ -9,12 +9,12 @@ use super::override_message;
 use super::parse_value;
 use super::value_at_path;
 use super::writable_key_path;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::ConfigWriteErrorCode;
-use codex_config::ConfigLayerStack;
-use codex_config::version_for_toml;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::ConfigWriteErrorCode;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::version_for_toml;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use toml::Value as TomlValue;
 
 pub(super) fn preview(

@@ -16,11 +16,11 @@ use crate::marketplace_add::MarketplaceSource;
 use crate::marketplace_policy::MarketplacePolicy;
 use crate::marketplace_policy::validate_marketplace_name_for_add;
 use crate::marketplace_staging::cleanup_marketplace_staging;
-use codex_config::ConfigLayerStack;
-use codex_config::types::MarketplaceConfig;
-use codex_config::types::MarketplaceSourceType;
-use codex_plugin::validate_plugin_segment;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::types::MarketplaceConfig;
+use agent_core_config::types::MarketplaceSourceType;
+use agent_core_plugin::validate_plugin_segment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Serialize;
 use sha2::Digest;
@@ -93,13 +93,13 @@ pub fn configured_git_marketplace_names(config_layer_stack: &ConfigLayerStack) -
 }
 
 pub fn upgrade_configured_git_marketplaces(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config_layer_stack: &ConfigLayerStack,
     marketplace_name: Option<&str>,
     reload_config: &ConfigLayerReload,
 ) -> ConfiguredMarketplaceUpgradeOutcome {
     upgrade_configured_git_marketplaces_with_mode(
-        codex_home,
+        agent_core_home,
         config_layer_stack,
         marketplace_name,
         PluginGitMode::Manual,
@@ -109,13 +109,13 @@ pub fn upgrade_configured_git_marketplaces(
 
 /// Applies the initiating operation's Git trust policy to every selected marketplace.
 pub(crate) fn upgrade_configured_git_marketplaces_with_mode(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config_layer_stack: &ConfigLayerStack,
     marketplace_name: Option<&str>,
     mode: PluginGitMode,
     reload_config: &ConfigLayerReload,
 ) -> ConfiguredMarketplaceUpgradeOutcome {
-    let install_root = marketplace_install_root(codex_home);
+    let install_root = marketplace_install_root(agent_core_home);
     cleanup_marketplace_staging(&install_root);
     let loaded = load_configured_git_marketplaces(config_layer_stack);
     let marketplaces = loaded
@@ -157,7 +157,7 @@ pub(crate) fn upgrade_configured_git_marketplaces_with_mode(
                 }
             };
         match upgrade_configured_git_marketplace(
-            codex_home,
+            agent_core_home,
             &install_root,
             &marketplace,
             reload_config,
@@ -245,7 +245,7 @@ fn parse_configured_git_marketplace(
 }
 
 fn upgrade_configured_git_marketplace(
-    codex_home: &Path,
+    agent_core_home: &Path,
     install_root: &Path,
     marketplace: &ConfiguredGitMarketplace,
     reload_config: &ConfigLayerReload,
@@ -261,7 +261,7 @@ fn upgrade_configured_git_marketplace(
         None => (marketplace.source.as_str(), marketplace.ref_name.as_deref()),
     };
     let remote_revision = git_remote_revision(
-        codex_home,
+        agent_core_home,
         resolved_source,
         ref_name,
         MARKETPLACE_UPGRADE_GIT_TIMEOUT,
@@ -287,7 +287,7 @@ fn upgrade_configured_git_marketplace(
     let rejection = match mode {
         PluginGitMode::Manual => None,
         PluginGitMode::Automatic => {
-            let path = codex_home
+            let path = agent_core_home
                 .join("cache/marketplaces")
                 .join(format!("{}.json", marketplace.name));
             let inputs = CheckoutInputs {
@@ -314,7 +314,7 @@ fn upgrade_configured_git_marketplace(
 
     let reference = previous_snapshot.git_reference(&destination, marketplace, resolved_source);
     let staged_dir = stage_git_clone(
-        codex_home,
+        agent_core_home,
         install_root,
         resolved_source,
         &marketplace.sparse_paths,
@@ -336,7 +336,7 @@ fn upgrade_configured_git_marketplace(
                 found_name: marketplace_name.into_boxed_str(),
             })
         {
-            let _ = codex_utils_path::write_atomically(&path, &contents);
+            let _ = agent_core_utils_path::write_atomically(&path, &contents);
         }
         return Err(error);
     }

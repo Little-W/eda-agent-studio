@@ -5,8 +5,8 @@ use crate::Client;
 use crate::Error;
 use crate::MAX_MESSAGE_BYTES;
 use crate::REQUEST_TIMEOUT;
-use codex_websocket_client::WebSocketConnection;
-use codex_websocket_client::WebSocketConnector;
+use agent_core_websocket_client::WebSocketConnection;
+use agent_core_websocket_client::WebSocketConnector;
 use futures::SinkExt;
 use futures::StreamExt;
 use http::HeaderValue;
@@ -45,7 +45,7 @@ impl Client {
             .extend(self.credentials.headers.clone());
         request.headers_mut().insert(
             SEC_WEBSOCKET_PROTOCOL,
-            HeaderValue::from_static("codex-app-server"),
+            HeaderValue::from_static("agent-core-app-server"),
         );
         let connector = WebSocketConnector::new(&self.factory)
             .map_err(|_| Error::ClientBuild)?
@@ -80,7 +80,7 @@ impl Client {
                 "id": "cloud-voice-initialize",
                 "method": "initialize",
                 "params": {
-                    "clientInfo": {"name": "codex-tui", "version": env!("CARGO_PKG_VERSION")},
+                    "clientInfo": {"name": "agent-core-tui", "version": env!("CARGO_PKG_VERSION")},
                     "capabilities": {"experimentalApi": true}
                 }
             });

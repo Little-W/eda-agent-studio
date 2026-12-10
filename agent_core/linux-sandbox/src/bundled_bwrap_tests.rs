@@ -1,9 +1,9 @@
 //! Verify bundled bubblewrap discovery and executable digest validation.
 
 use super::*;
-use codex_install_context::CodexPackageLayout;
-use codex_install_context::InstallContext;
-use codex_install_context::InstallMethod;
+use agent_core_install_context::CodexPackageLayout;
+use agent_core_install_context::InstallContext;
+use agent_core_install_context::InstallMethod;
 use pretty_assertions::assert_eq;
 use std::fs;
 use tempfile::NamedTempFile;
@@ -121,5 +121,5 @@ fn write_executable(path: &Path) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("create parent dir");
     }
-    codex_utils_cargo_bin::write_executable(path, "").expect("write executable");
+    agent_core_utils_cargo_bin::write_executable(path, "").expect("write executable");
 }

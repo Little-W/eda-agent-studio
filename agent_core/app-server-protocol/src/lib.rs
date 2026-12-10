@@ -52,9 +52,9 @@ pub use schema_fixtures::write_schema_fixtures;
 pub use schema_fixtures::write_schema_fixtures_with_options;
 
 #[cfg(not(test))]
-pub(crate) use codex_app_server_protocol_noop_macros::JsonSchema;
+pub(crate) use agent_core_app_server_protocol_noop_macros::JsonSchema;
 #[cfg(not(test))]
-pub(crate) use codex_app_server_protocol_noop_macros::TS;
+pub(crate) use agent_core_app_server_protocol_noop_macros::TS;
 #[cfg(test)]
 pub(crate) use schemars::JsonSchema;
 #[cfg(test)]

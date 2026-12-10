@@ -9,16 +9,16 @@ use crate::tools::handlers::todo_spec::create_todo_read_tool;
 use crate::tools::handlers::todo_spec::create_todo_write_tool;
 use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
-use codex_code_mode::CodeModeToolResult;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::plan_tool::PlanItemArg;
-use codex_protocol::plan_tool::StepStatus;
-use codex_protocol::plan_tool::UpdatePlanArgs;
-use codex_protocol::protocol::EventMsg;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::plan_tool::PlanItemArg;
+use agent_core_protocol::plan_tool::StepStatus;
+use agent_core_protocol::plan_tool::UpdatePlanArgs;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value as JsonValue;
@@ -139,7 +139,7 @@ impl ToolExecutor<ToolInvocation> for TodoWriteHandler {
         create_todo_write_tool()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }
@@ -236,7 +236,7 @@ impl ToolExecutor<ToolInvocation> for TodoReadHandler {
         create_todo_read_tool()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

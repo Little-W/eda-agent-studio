@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { createTestLogger } from "../../../test-utils/test-logger.js";
 import type { AgentClient } from "../agent-sdk-types.js";
 import { ClaudeAgentClient } from "./claude/agent.js";
-import { CodexAppServerAgentClient } from "./codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "./agent-core-app-server-agent.js";
 import { CopilotACPAgentClient } from "./copilot-acp-agent.js";
 import { OmpAgentClient } from "./omp/agent.js";
 import { OpenCodeRuntimeClient } from "./opencode/runtime-client.js";
@@ -84,16 +84,6 @@ async function check(client: AgentClient) {
 
 const providers = [
   {
-    name: "Codex",
-    banner: (version: string) => `codex-cli ${version}`,
-    client: (argv: [string, string], lookupLatestRelease: LatestReleaseLookup) =>
-      new CodexAppServerAgentClient(
-        createTestLogger(),
-        { command: { mode: "replace", argv } },
-        { lookupLatestRelease },
-      ),
-  },
-  {
     name: "Claude Code",
     banner: (version: string) => `${version} (Claude Code)`,
     client: (argv: [string, string], lookupLatestRelease: LatestReleaseLookup) =>
@@ -104,6 +94,12 @@ const providers = [
       }),
   },
 ];
+
+test("Agent Core does not use an independent provider updater", () => {
+  const client = new AgentCoreAgentClient(createTestLogger());
+  expect(client.installation.checkForUpdates).toBeUndefined();
+  expect(client.installation.update).toBeUndefined();
+});
 
 describe.each(providers)("$name update", ({ client }) => {
   test("runs the CLI's own update command and passes its output through", async () => {
@@ -181,36 +177,10 @@ describe.each(providers)("$name update check", ({ banner, client }) => {
   });
 });
 
-describe("Codex prerelease update check", () => {
-  const codex = providers[0]!;
-  const client = codex.client;
-  const banner = codex.banner;
-
-  test("orders a prerelease before the release with the same numbers", async () => {
-    const prerelease = await versionCommand(banner("0.200.0-alpha.1"));
-    await expect(check(client(prerelease, releases("0.200.0").lookup))).resolves.toEqual({
-      status: "available",
-      versions: ["0.200.0"],
-    });
-    const release = await versionCommand(banner("0.200.0"));
-    await expect(check(client(release, releases("0.200.0-alpha.1").lookup))).resolves.toEqual({
-      status: "current",
-    });
-  });
-
-  test("is inconclusive between two prereleases of the same release", async () => {
-    const argv = await versionCommand(banner("0.200.0-alpha.1"));
-    await expect(check(client(argv, releases("0.200.0-alpha.2").lookup))).resolves.toEqual({
-      status: "unknown",
-      message: "Cannot compare 0.200.0-alpha.1 with 0.200.0-alpha.2",
-    });
-  });
-});
-
 test("Claude Code is inconclusive when a wrapper command hides its version", async () => {
   const argv = await versionCommand("cux 0.4.1");
   const { lookup, lookups } = releases("2.1.323");
-  await expect(check(providers[1]!.client(argv, lookup))).resolves.toEqual({
+  await expect(check(providers[0]!.client(argv, lookup))).resolves.toEqual({
     status: "unknown",
     message: "The configured command does not report its version",
   });

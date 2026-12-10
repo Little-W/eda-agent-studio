@@ -3,8 +3,8 @@
 use super::*;
 use crate::app_server_session::ThreadParamsMode;
 use crate::backend_id::BackendId;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -65,11 +65,11 @@ async fn remote_preview_validates_workspace_text_and_file_size() -> Result<()> {
             let mut reply = match request.method.as_str() {
                 "initialize" => json!({"result": {"userAgent": "reader-test/1"}}),
                 "thread/read" => {
-                    let params: codex_app_server_protocol::ThreadReadParams =
+                    let params: agent_core_app_server_protocol::ThreadReadParams =
                         serde_json::from_value(request.params.expect("thread params"))?;
                     assert_eq!(
                         params,
-                        codex_app_server_protocol::ThreadReadParams {
+                        agent_core_app_server_protocol::ThreadReadParams {
                             thread_id: source.to_string(),
                             include_turns: false,
                         }

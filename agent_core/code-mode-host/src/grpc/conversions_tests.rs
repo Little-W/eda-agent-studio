@@ -1,13 +1,13 @@
 use std::time::Duration;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::FunctionCallOutputContentItem;
-use codex_code_mode_protocol::ImageDetail;
-use codex_code_mode_protocol::MissingCodeModeHostDuration;
-use codex_code_mode_protocol::RuntimeResponse;
-use codex_code_mode_protocol::WaitOutcome;
-use codex_code_mode_protocol::grpc as proto;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem;
+use agent_core_code_mode_protocol::ImageDetail;
+use agent_core_code_mode_protocol::MissingCodeModeHostDuration;
+use agent_core_code_mode_protocol::RuntimeResponse;
+use agent_core_code_mode_protocol::WaitOutcome;
+use agent_core_code_mode_protocol::grpc as proto;
 use pretty_assertions::assert_eq;
 use tonic::Code;
 

@@ -5,38 +5,38 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::ConfigRefreshOutcome;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_exec_server::LOCAL_FS;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_extension_items::sleep::SleepItem;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_models_manager::ModelsManagerConfig;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::ModelsManagerFuture;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_extension_items::sleep::SleepItem;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::ModelsManagerFuture;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::test_codex::test_codex;
 use core_test_support::wait_for_event;
@@ -68,7 +68,7 @@ impl GatedModelsManager {
             inner: StaticModelsManager::new(
                 /*auth_manager*/ None,
                 catalog,
-                codex_models_manager::ModelOrigin::ExplicitConfig,
+                agent_core_models_manager::ModelOrigin::ExplicitConfig,
             ),
             gate_next_lookup: AtomicBool::new(false),
             context_build: Gate::default(),
@@ -90,7 +90,7 @@ impl ModelsManager for GatedModelsManager {
         &self,
         strategy: RefreshStrategy,
         factory: HttpClientFactory,
-    ) -> ModelsManagerFuture<'_, Vec<codex_models_manager::CatalogModel>> {
+    ) -> ModelsManagerFuture<'_, Vec<agent_core_models_manager::CatalogModel>> {
         self.inner.model_catalog_with_origins(strategy, factory)
     }
 
@@ -122,7 +122,7 @@ impl ModelsManager for GatedModelsManager {
         &'a self,
         model: &'a str,
         config: &'a ModelsManagerConfig,
-    ) -> ModelsManagerFuture<'a, codex_models_manager::CatalogModel> {
+    ) -> ModelsManagerFuture<'a, agent_core_models_manager::CatalogModel> {
         Box::pin(async move {
             if self.gate_next_lookup.swap(/*val*/ false, Ordering::SeqCst) {
                 self.context_build.entered.notify_one();
@@ -195,7 +195,7 @@ async fn interrupt_during_wake_context_construction_does_not_start_turn() -> any
         .environment_selections()
         .await
         .iter()
-        .any(|selection| selection.environment_id == codex_exec_server::LOCAL_ENVIRONMENT_ID)
+        .any(|selection| selection.environment_id == agent_core_exec_server::LOCAL_ENVIRONMENT_ID)
         .then(|| test.config.cwd.as_path().to_path_buf());
     #[cfg(unix)]
     if let Some(root) = &git_root {
@@ -225,7 +225,7 @@ async fn interrupt_during_wake_context_construction_does_not_start_turn() -> any
     sleeping_turn.stop.entered.notified().await;
     #[cfg(unix)]
     if let Some(root) = &git_root {
-        codex_git_utils::get_worktree_status_in_repo(root, root)
+        agent_core_git_utils::get_worktree_status_in_repo(root, root)
             .await
             .ok_or_else(|| anyhow::anyhow!("initial status should complete"))?;
         std::fs::create_dir_all(root.join(".git/info"))?;
@@ -299,7 +299,7 @@ async fn guardian_policy_refresh_blocks_turns_and_resumes_queued_work() -> anyho
     ));
     let blocked = load_guardian_policy_snapshot(
         LOCAL_FS.as_ref(),
-        test.config.codex_home.as_path(),
+        test.config.agent_core_home.as_path(),
         &LoaderOverrides::without_managed_config_for_tests(),
         &conflict,
         /*revision*/ 1,
@@ -352,7 +352,7 @@ async fn guardian_policy_refresh_blocks_turns_and_resumes_queued_work() -> anyho
 
     let allowed = load_guardian_policy_snapshot(
         LOCAL_FS.as_ref(),
-        test.config.codex_home.as_path(),
+        test.config.agent_core_home.as_path(),
         &LoaderOverrides::without_managed_config_for_tests(),
         &CloudConfigBundleLoader::default(),
         blocked.revision + 1,

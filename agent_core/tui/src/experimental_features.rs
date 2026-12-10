@@ -2,16 +2,16 @@
 //! Dropping a popup stops discovery, but submitted writes finish independently.
 //! Readback describes configured enablement; reserved IDs bound unanswered requests.
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::ExperimentalFeature;
-use codex_app_server_protocol::ExperimentalFeatureListParams;
-use codex_app_server_protocol::ExperimentalFeatureListResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::WriteStatus;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::ExperimentalFeature;
+use agent_core_app_server_protocol::ExperimentalFeatureListParams;
+use agent_core_app_server_protocol::ExperimentalFeatureListResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::WriteStatus;
+use agent_core_protocol::ThreadId;
 use std::collections::HashSet;
 use std::time::Duration;
 use tokio::sync::oneshot;

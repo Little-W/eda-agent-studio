@@ -2,11 +2,11 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::ConfigRequirementsToml;
-use codex_config::LoaderOverrides;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -57,16 +57,16 @@ async fn sandbox_fetches_managed_profile_only_when_local_policy_allows_backend()
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"{}/backend-api\"\n",
             server.uri(),
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("workspace-123")
             .chatgpt_account_id("workspace-123")
@@ -78,7 +78,7 @@ async fn sandbox_fetches_managed_profile_only_when_local_policy_allows_backend()
     let mut options = DebugSandboxConfigOptions {
         sandbox_state: Default::default(),
         permissions_profile: None,
-        cwd: Some(codex_home.path().to_path_buf()),
+        cwd: Some(agent_core_home.path().to_path_buf()),
         managed_requirements_mode: ManagedRequirementsMode::Include,
         loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
     };
@@ -86,12 +86,12 @@ async fn sandbox_fetches_managed_profile_only_when_local_policy_allows_backend()
         bootstrap_cloud_config_bundle(
             &[],
             options,
-            || AbsolutePathBuf::from_absolute_path(codex_home.path()),
+            || AbsolutePathBuf::from_absolute_path(agent_core_home.path()),
             /*strict_config*/ false,
         )
         .await
     };
-    let requirements = codex_home.path().join("requirements.toml");
+    let requirements = agent_core_home.path().join("requirements.toml");
     std::fs::write(&requirements, "[application.network]\nenabled = true\n")?;
     options.loader_overrides.system_requirements_path = Some(requirements);
     let denied = bootstrap(&options)
@@ -118,7 +118,7 @@ async fn sandbox_fetches_managed_profile_only_when_local_policy_allows_backend()
         Vec::new(),
         /*codex_linux_sandbox_exe*/ None,
         options,
-        Some(codex_home.path().to_path_buf()),
+        Some(agent_core_home.path().to_path_buf()),
         cloud_config_bundle,
         /*strict_config*/ false,
     )
@@ -141,7 +141,7 @@ async fn sandbox_fetches_managed_profile_only_when_local_policy_allows_backend()
     );
 
     let cache: Value = serde_json::from_slice(&std::fs::read(
-        codex_home.path().join("cloud-config-bundle-cache.json"),
+        agent_core_home.path().join("cloud-config-bundle-cache.json"),
     )?)?;
     assert_eq!(
         json!({

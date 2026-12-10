@@ -1,7 +1,7 @@
 //! Resolves literal Apps wording with a UTF-8 byte limit and the existing bundled namespace.
 //! Configured strings are never interpolated or trimmed.
 
-use codex_protocol::openai_models::AppsMessages;
+use agent_core_protocol::openai_models::AppsMessages;
 
 // Reserve 200 bytes for markers and transition notices within a 1,000-byte fragment.
 const MAX_USAGE_INSTRUCTIONS_BYTES: usize = 800;

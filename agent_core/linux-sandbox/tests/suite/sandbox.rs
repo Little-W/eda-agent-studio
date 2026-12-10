@@ -2,24 +2,24 @@
 
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
-use codex_core::exec::ExecCapturePolicy;
-use codex_core::exec::ExecParams;
-use codex_core::exec::process_exec_tool_call;
-use codex_core::exec_env::create_env;
-use codex_core::sandboxing::SandboxPermissions;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
-use codex_protocol::error::SandboxErr;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::exec::ExecCapturePolicy;
+use agent_core_core::exec::ExecParams;
+use agent_core_core::exec::process_exec_tool_call;
+use agent_core_core::exec_env::create_env;
+use agent_core_core::sandboxing::SandboxPermissions;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::error::SandboxErr;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -85,7 +85,7 @@ async fn run_cmd_output(
     cmd: &[&str],
     writable_roots: &[PathBuf],
     timeout_ms: u64,
-) -> codex_protocol::exec_output::ExecToolCallOutput {
+) -> agent_core_protocol::exec_output::ExecToolCallOutput {
     run_cmd_result_with_writable_roots(
         cmd,
         writable_roots,
@@ -103,7 +103,7 @@ async fn run_cmd_result_with_writable_roots(
     timeout_ms: u64,
     use_legacy_landlock: bool,
     network_access: bool,
-) -> Result<codex_protocol::exec_output::ExecToolCallOutput> {
+) -> Result<agent_core_protocol::exec_output::ExecToolCallOutput> {
     let writable_roots = writable_roots
         .iter()
         .map(|path| AbsolutePathBuf::try_from(path.as_path()).unwrap())
@@ -131,7 +131,7 @@ async fn run_cmd_result_with_permission_profile(
     permission_profile: PermissionProfile,
     timeout_ms: u64,
     use_legacy_landlock: bool,
-) -> Result<codex_protocol::exec_output::ExecToolCallOutput> {
+) -> Result<agent_core_protocol::exec_output::ExecToolCallOutput> {
     let cwd = AbsolutePathBuf::current_dir().expect("cwd should exist");
     run_cmd_result_with_permission_profile_for_cwd(
         cmd,
@@ -151,7 +151,7 @@ async fn run_cmd_result_with_cwd_and_writable_roots(
     timeout_ms: u64,
     use_legacy_landlock: bool,
     network_access: bool,
-) -> Result<codex_protocol::exec_output::ExecToolCallOutput> {
+) -> Result<agent_core_protocol::exec_output::ExecToolCallOutput> {
     let writable_roots = writable_roots
         .iter()
         .map(|path| AbsolutePathBuf::try_from(path.as_path()).unwrap())
@@ -185,7 +185,7 @@ async fn run_cmd_result_with_permission_profile_for_cwd(
     env: HashMap<String, String>,
     timeout_ms: u64,
     use_legacy_landlock: bool,
-) -> Result<codex_protocol::exec_output::ExecToolCallOutput> {
+) -> Result<agent_core_protocol::exec_output::ExecToolCallOutput> {
     let sandbox_cwd = cwd.clone();
     let params = ExecParams {
         command: cmd.iter().copied().map(str::to_owned).collect(),
@@ -215,7 +215,7 @@ async fn run_cmd_result_with_permission_profile_for_cwd(
     .await
 }
 
-fn is_bwrap_unavailable_output(output: &codex_protocol::exec_output::ExecToolCallOutput) -> bool {
+fn is_bwrap_unavailable_output(output: &agent_core_protocol::exec_output::ExecToolCallOutput) -> bool {
     output.stderr.text.contains(BWRAP_UNAVAILABLE_ERR)
         || output
             .stderr
@@ -254,9 +254,9 @@ async fn should_skip_bwrap_tests() -> bool {
 }
 
 fn expect_denied(
-    result: Result<codex_protocol::exec_output::ExecToolCallOutput>,
+    result: Result<agent_core_protocol::exec_output::ExecToolCallOutput>,
     context: &str,
-) -> codex_protocol::exec_output::ExecToolCallOutput {
+) -> agent_core_protocol::exec_output::ExecToolCallOutput {
     match result {
         Ok(output) => {
             assert_ne!(output.exit_code, 0, "{context}: expected nonzero exit code");
@@ -727,12 +727,12 @@ async fn sandbox_ignores_missing_writable_roots_under_bwrap() {
 
 #[tokio::test]
 async fn relative_tmpdir_stays_bound_to_the_prepared_working_directory() -> std::io::Result<()> {
-    use codex_sandboxing::SandboxCommand;
-    use codex_sandboxing::SandboxExecutables;
-    use codex_sandboxing::SandboxManager;
-    use codex_sandboxing::SandboxSelection;
-    use codex_sandboxing::SandboxTransformRequest;
-    use codex_sandboxing::SandboxType;
+    use agent_core_sandboxing::SandboxCommand;
+    use agent_core_sandboxing::SandboxExecutables;
+    use agent_core_sandboxing::SandboxManager;
+    use agent_core_sandboxing::SandboxSelection;
+    use agent_core_sandboxing::SandboxTransformRequest;
+    use agent_core_sandboxing::SandboxType;
     use std::fs;
     use std::os::unix::fs::symlink;
 
@@ -876,7 +876,7 @@ async fn test_no_new_privs_is_enabled() {
             ),
         ];
         // A non-root test process cannot create missing metadata mount points directly under /.
-        for name in codex_protocol::permissions::PROTECTED_METADATA_PATH_NAMES {
+        for name in agent_core_protocol::permissions::PROTECTED_METADATA_PATH_NAMES {
             let path = AbsolutePathBuf::from_absolute_path(std::path::Path::new("/").join(name))
                 .expect("absolute metadata path");
             entries.push(FileSystemSandboxEntry::new(path.into(), Write));
@@ -1627,7 +1627,7 @@ async fn writable_aliases_preserve_physical_denials_and_reopened_children(
             std::os::unix::fs::symlink(&data, &inner).expect("project alias");
             // A non-root launcher cannot create missing metadata mountpoints under `/`.
             for root in [AbsolutePathBuf::try_from("/").unwrap(), outer] {
-                for name in codex_protocol::permissions::PROTECTED_METADATA_PATH_NAMES {
+                for name in agent_core_protocol::permissions::PROTECTED_METADATA_PATH_NAMES {
                     rule(root.join(name), Write);
                 }
             }

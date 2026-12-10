@@ -5,18 +5,18 @@ use std::path::Path;
 use std::time::Duration;
 
 #[cfg(windows)]
-use codex_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
 #[cfg(windows)]
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(windows)]
-use codex_protocol::sandbox::SandboxOverride;
+use agent_core_protocol::sandbox::SandboxOverride;
 #[cfg(windows)]
-use codex_sandboxing::SandboxExecRequest;
+use agent_core_sandboxing::SandboxExecRequest;
 #[cfg(windows)]
-use codex_sandboxing::SandboxType;
+use agent_core_sandboxing::SandboxType;
 #[cfg(windows)]
-use codex_utils_path_uri::PathUri;
-use codex_utils_pty::Command;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_pty::Command;
 use pretty_assertions::assert_eq;
 #[cfg(windows)]
 use tokio::io::AsyncReadExt;

@@ -5,16 +5,16 @@ use super::streamable_http_test_support::call_echo_tool;
 use super::streamable_http_test_support::expected_echo_result;
 use super::streamable_http_test_support::initialize_client;
 use super::streamable_http_test_support::spawn_streamable_http_server;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::Environment;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_rmcp_client::RmcpClient;
-use codex_rmcp_client::StoredOAuthTokens;
-use codex_rmcp_client::WrappedOAuthTokenResponse;
-use codex_rmcp_client::save_oauth_tokens;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::Environment;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::StoredOAuthTokens;
+use agent_core_rmcp_client::WrappedOAuthTokenResponse;
+use agent_core_rmcp_client::save_oauth_tokens;
 use oauth2::AccessToken;
 use oauth2::basic::BasicTokenType;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
@@ -45,7 +45,7 @@ async fn recovery_retains_originator_without_initial_credentials() -> anyhow::Re
         );
         return Ok(());
     }
-    let metrics = codex_otel::install_global_metrics(MetricsClient::new(
+    let metrics = agent_core_otel::install_global_metrics(MetricsClient::new(
         MetricsConfig::in_memory("test", "test", "1", Default::default()).with_runtime_reader(),
     )?);
     let (_server, base_url) = spawn_streamable_http_server().await?;

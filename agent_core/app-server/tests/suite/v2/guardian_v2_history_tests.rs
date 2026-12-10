@@ -14,25 +14,25 @@ use axum::Router;
 use axum::extract::State;
 use axum::http::header;
 use axum::routing::get;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::GuardianApprovalReview;
-use codex_app_server_protocol::GuardianApprovalReviewStatus;
-use codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
-use codex_app_server_protocol::ThreadCompactStartParams;
-use codex_app_server_protocol::ThreadCompactStartResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_rollout::RolloutItem;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::GuardianApprovalReview;
+use agent_core_app_server_protocol::GuardianApprovalReviewStatus;
+use agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
+use agent_core_app_server_protocol::ThreadCompactStartParams;
+use agent_core_app_server_protocol::ThreadCompactStartResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_rollout::RolloutItem;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -255,7 +255,7 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
             .expect("serve mock responses");
     });
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mock_config = MockResponsesConfig::new(&responses_url)
         .with_provider_name("OpenAI")
         .with_provider_config("requires_openai_auth = true\nsupports_websockets = false")
@@ -272,8 +272,8 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
     } else {
         mock_config
     };
-    mock_config.write(codex_home.path())?;
-    let config = load_default_config_for_test(&codex_home).await;
+    mock_config.write(agent_core_home.path())?;
+    let config = load_default_config_for_test(&agent_core_home).await;
     let models = [
         (MODEL, parent_hash),
         ("gpt-5.6-luna", luna_hash),
@@ -282,7 +282,7 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
     ]
     .into_iter()
     .map(|(model, hash)| {
-        let mut info = codex_core::test_support::construct_model_info_offline(model, &config);
+        let mut info = agent_core_core::test_support::construct_model_info_offline(model, &config);
         info.comp_hash = hash.map(str::to_owned);
         if model == MODEL || model == "resumed-parent" {
             info.auto_review_model_override = Some("codex-auto-review".to_owned());
@@ -291,13 +291,13 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
     })
     .collect();
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt").plan_type("pro"),
         AuthCredentialsStoreMode::File,
     )?;
-    write_models_cache_with_models(codex_home.path(), models).await?;
+    write_models_cache_with_models(agent_core_home.path(), models).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
@@ -323,7 +323,7 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
         if index == 2 || (index == 1 && !requires_sync) {
             app_server.shutdown_gracefully().await?;
             app_server = TestAppServer::builder()
-                .with_codex_home(codex_home.path())
+                .with_codex_home(agent_core_home.path())
                 .with_env_overrides(&[("OPENAI_API_KEY", None)])
                 .build_initialized_with_timeout(TIMEOUT)
                 .await?;
@@ -703,7 +703,7 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
     }
     let items = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?;
     assert_eq!(
         items
@@ -718,7 +718,7 @@ async fn guardians_retain_evidence_after_compaction_and_resume(
             for envelope in checkpoint.replacement_history.iter().flatten() {
                 if matches!(
                     envelope.item,
-                    codex_protocol::models::ResponseItem::Compaction { .. }
+                    agent_core_protocol::models::ResponseItem::Compaction { .. }
                 ) {
                     assert_eq!(
                         envelope

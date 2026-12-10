@@ -4,16 +4,16 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_config::ConfigLayerStack;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_models_manager::ModelOrigin;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_protocol::openai_models::ModelPreset;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_models_manager::ModelOrigin;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use tokio::sync::Mutex;
 
 use crate::config_manager::ConfigManager;

@@ -5,10 +5,10 @@ mod common;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use codex_exec_server_test_support::environment_manager_without_environments;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server_test_support::environment_manager_without_environments;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::exec_server;
 use pretty_assertions::assert_eq;
 

@@ -1,7 +1,7 @@
 //! Orders list writers behind earlier resume probes, including probes that need to upgrade.
 
 use super::internal_error;
-use codex_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
 use futures::future::BoxFuture;
 use futures::future::MaybeDone;
 use futures::future::maybe_done;

@@ -7,7 +7,7 @@ pub(crate) fn record(phase: &'static str, outcome: &'static str) {
     } else {
         "legacy"
     };
-    if let Some(metrics) = codex_otel::global() {
+    if let Some(metrics) = agent_core_otel::global() {
         // Fixed labels only: never send command text, paths, or arbitrary error messages.
         let _ = metrics.counter(
             "codex.windows_sandbox.runner_result",

@@ -1,6 +1,6 @@
 //! Assigns first-observed timestamps to realtime records for a single thread owner.
 
-use codex_history::RolloutItem;
+use agent_core_history::RolloutItem;
 
 #[derive(Debug, Default)]
 pub(crate) struct ObservationClock {

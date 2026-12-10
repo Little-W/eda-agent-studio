@@ -1,14 +1,14 @@
 //! Convert resolved filesystem denials into portable policy entries.
 
 use crate::FilesystemConstraints;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::LegacyAppPathStringError;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::LegacyAppPathStringError;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 
 impl FilesystemConstraints {

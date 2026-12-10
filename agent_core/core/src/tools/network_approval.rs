@@ -11,33 +11,33 @@ use crate::tools::approvals::ApprovalContext;
 use crate::tools::approvals::ApprovalResolution;
 use crate::tools::events::truncate_rejection_message;
 use crate::tools::sandboxing::ToolError;
-use codex_features::Feature;
-use codex_network_proxy::BlockedRequest;
-use codex_network_proxy::BlockedRequestObserver;
-use codex_network_proxy::EnvironmentNetworkPolicy;
-use codex_network_proxy::NetworkDecision;
-use codex_network_proxy::NetworkPolicyDecider;
-use codex_network_proxy::NetworkPolicyRequest;
-use codex_network_proxy::NetworkProtocol;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::NetworkRequestCancellation;
-use codex_network_proxy::NetworkRequestCancellationReason;
-use codex_network_proxy::NetworkRequestDisconnect;
-use codex_network_proxy::RemoteCredentialMasking;
-use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
-use codex_protocol::approvals::NetworkApprovalContext;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::approvals::NetworkPolicyRuleAction;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::WarningEvent;
-use codex_sandboxing::record_network_sandbox_violation;
-use codex_tools::ToolName;
-use codex_utils_path_uri::Platform;
+use agent_core_features::Feature;
+use agent_core_network_proxy::BlockedRequest;
+use agent_core_network_proxy::BlockedRequestObserver;
+use agent_core_network_proxy::EnvironmentNetworkPolicy;
+use agent_core_network_proxy::NetworkDecision;
+use agent_core_network_proxy::NetworkPolicyDecider;
+use agent_core_network_proxy::NetworkPolicyRequest;
+use agent_core_network_proxy::NetworkProtocol;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkRequestCancellation;
+use agent_core_network_proxy::NetworkRequestCancellationReason;
+use agent_core_network_proxy::NetworkRequestDisconnect;
+use agent_core_network_proxy::RemoteCredentialMasking;
+use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
+use agent_core_protocol::approvals::NetworkApprovalContext;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::approvals::NetworkPolicyRuleAction;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_sandboxing::record_network_sandbox_violation;
+use agent_core_tools::ToolName;
+use agent_core_utils_path_uri::Platform;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -974,7 +974,7 @@ impl NetworkApprovalService {
             Err(ToolError::Codex(err)) => {
                 let telemetry_decision = if matches!(
                     err.details(),
-                    codex_protocol::error::CodexErrorDetails::TurnAborted
+                    agent_core_protocol::error::CodexErrorDetails::TurnAborted
                 ) {
                     ReviewDecision::Abort
                 } else {
@@ -983,7 +983,7 @@ impl NetworkApprovalService {
                 if let Some(owner_call) = owner_call.as_ref() {
                     let rejection = if matches!(
                         err.details(),
-                        codex_protocol::error::CodexErrorDetails::TurnAborted
+                        agent_core_protocol::error::CodexErrorDetails::TurnAborted
                     ) {
                         "rejected by user".to_string()
                     } else {
@@ -1335,7 +1335,7 @@ pub(crate) async fn execution_network_proxy(
                 permission_profile,
                 session.services.exec_policy.current().as_ref(),
                 environment.map_or(
-                    codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+                    agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
                     |environment| {
                         crate::windows_sandbox::local_binding_policy_for_sandbox(
                             environment.config().windows_sandbox_type,
@@ -1376,7 +1376,7 @@ pub(crate) async fn execution_network_proxy(
                 .build_state_with_audit_metadata(
                     session.services.network_proxy_audit_metadata.clone(),
                     executor_os,
-                    codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+                    agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
                 )
                 .map_err(|error| {
                     ToolError::Rejected(format!(

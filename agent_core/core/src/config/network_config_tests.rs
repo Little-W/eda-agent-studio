@@ -9,35 +9,35 @@ use crate::config::config_fixture::load_base_config_in_cwd;
 use crate::config::resolve_bootstrap_auth_route_config;
 use crate::config::resolve_bootstrap_http_client_factory;
 use crate::config::resolve_bootstrap_respect_system_proxy;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::FeatureRequirementsToml;
-use codex_config::LoaderOverrides;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::config_toml::ConfigToml;
-use codex_config::loader::project_trust_key;
-use codex_config::permissions_toml::NetworkDomainPermissionToml;
-use codex_config::permissions_toml::NetworkDomainPermissionsToml;
-use codex_config::permissions_toml::NetworkMitmActionToml;
-use codex_config::permissions_toml::NetworkMitmHookToml;
-use codex_config::permissions_toml::NetworkMitmToml;
-use codex_config::permissions_toml::NetworkToml;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::SandboxWorkspaceWrite;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_config::types::WindowsToml;
-use codex_features::Feature;
-use codex_network_proxy::NetworkMode;
-use codex_network_proxy::NetworkProxyConstraints;
-use codex_network_proxy::build_config_state;
-use codex_network_proxy::environment_policy_from_config;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_path_uri::Platform;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::FeatureRequirementsToml;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::loader::project_trust_key;
+use agent_core_config::permissions_toml::NetworkDomainPermissionToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionsToml;
+use agent_core_config::permissions_toml::NetworkMitmActionToml;
+use agent_core_config::permissions_toml::NetworkMitmHookToml;
+use agent_core_config::permissions_toml::NetworkMitmToml;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::SandboxWorkspaceWrite;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_config::types::WindowsToml;
+use agent_core_features::Feature;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_network_proxy::NetworkProxyConstraints;
+use agent_core_network_proxy::build_config_state;
+use agent_core_network_proxy::environment_policy_from_config;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_path_uri::Platform;
 use core_test_support::TempDirExt;
 use indexmap::IndexMap;
 use pretty_assertions::assert_eq;
@@ -358,12 +358,12 @@ fn config_with_proxy_settings() -> ConfigToml {
 
 #[tokio::test]
 async fn profile_proxy_settings_do_not_start_proxy_without_feature() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
 
     let config =
-        load_base_config_in_cwd(codex_home.abs(), cwd.path(), config_with_proxy_settings()).await?;
+        load_base_config_in_cwd(agent_core_home.abs(), cwd.path(), config_with_proxy_settings()).await?;
     assert_eq!(
         config.permissions.network_sandbox_policy(),
         NetworkSandboxPolicy::Enabled
@@ -382,10 +382,10 @@ async fn network_proxy_feature_controls_profile_proxy_settings(
     features: &str,
     expected_enabled: bool,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             features: Some(toml::from_str(features).expect("valid features")),
@@ -415,10 +415,10 @@ async fn network_proxy_feature_controls_profile_proxy_settings(
 
 #[tokio::test]
 async fn network_proxy_feature_is_no_op_without_sandbox_network() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             features: Some(toml::from_str("network_proxy = true").expect("valid features")),
@@ -470,11 +470,11 @@ async fn network_proxy_feature_matrix_preserves_sandbox_network_semantics(
         ("permission profile", profile),
         ("legacy workspace write", legacy),
     ] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let cwd = TempDir::new()?;
         std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
         base_config.features = features.map(|raw| toml::from_str(raw).expect("valid features"));
-        let config = load_base_config_in_cwd(codex_home.abs(), cwd.path(), base_config).await?;
+        let config = load_base_config_in_cwd(agent_core_home.abs(), cwd.path(), base_config).await?;
 
         let policy = config.permissions.network_sandbox_policy();
         assert_eq!(policy, expected_policy, "{source}");
@@ -491,10 +491,10 @@ async fn network_proxy_feature_matrix_preserves_sandbox_network_semantics(
 
 #[tokio::test]
 async fn network_proxy_cli_overrides_merge_toggle_with_proxy_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 sandbox_mode = "workspace-write"
 
@@ -506,7 +506,7 @@ sandbox = "elevated"
 "#,
     )?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cli_overrides(vec![
             (
                 "features.network_proxy.enabled".to_string(),
@@ -540,9 +540,9 @@ sandbox = "elevated"
 
 #[tokio::test]
 async fn respect_system_proxy_feature_resolves_enabled() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = load_base_config(
-        codex_home.abs(),
+        agent_core_home.abs(),
         ConfigToml {
             features: Some(
                 toml::from_str(
@@ -560,23 +560,23 @@ respect_system_proxy = true
     assert!(config.respect_system_proxy);
     assert_eq!(
         config.http_client_factory().outbound_proxy_policy(),
-        codex_http_client::OutboundProxyPolicy::RespectSystemProxy
+        agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy
     );
     assert_eq!(
         config
             .auth_route_config()
             .http_client_factory()
             .outbound_proxy_policy(),
-        codex_http_client::OutboundProxyPolicy::RespectSystemProxy
+        agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy
     );
     assert_eq!(
         config
             .plugins_config_input()
             .remote_plugin_service_config(/*runtime_auth*/ None),
-        codex_core_plugins::remote::RemotePluginServiceConfig::new(
+        agent_core_core_plugins::remote::RemotePluginServiceConfig::new(
             config.chatgpt_base_url,
-            codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::RespectSystemProxy,
+            agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy,
             ),
             /*product_sku*/ None,
         )
@@ -612,7 +612,7 @@ respect_system_proxy = true
         resolve_bootstrap_auth_route_config(&configured, Some(&disabled))?
             .http_client_factory()
             .outbound_proxy_policy(),
-        codex_http_client::OutboundProxyPolicy::ReqwestDefault
+        agent_core_http_client::OutboundProxyPolicy::ReqwestDefault
     );
     assert!(
         resolve_bootstrap_http_client_factory(&configured, Some(&disabled))?
@@ -635,7 +635,7 @@ respect_system_proxy = true
         resolve_bootstrap_auth_route_config(&configured, Some(&enabled))?
             .http_client_factory()
             .outbound_proxy_policy(),
-        codex_http_client::OutboundProxyPolicy::RespectSystemProxy
+        agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy
     );
     assert!(
         !resolve_bootstrap_http_client_factory(&configured, Some(&enabled))?
@@ -654,36 +654,36 @@ async fn system_proxy_fallback_config_matches_bootstrap() -> std::io::Result<()>
         (
             "",
             true,
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         (
             "respect_system_proxy = false",
             true,
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         (
             "system_proxy_fallback = false",
             false,
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         (
             "respect_system_proxy = true",
             false,
-            codex_http_client::OutboundProxyPolicy::RespectSystemProxy,
+            agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy,
         ),
         (
             "respect_system_proxy = true\nsystem_proxy_fallback = false",
             false,
-            codex_http_client::OutboundProxyPolicy::RespectSystemProxy,
+            agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy,
         ),
     ] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!("[features]\n{features}\n"),
         )?;
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .build()
             .await?;
         let bootstrap = ConfigToml {
@@ -731,13 +731,13 @@ async fn system_proxy_fallback_honors_feature_requirements() -> std::io::Result<
         );
         let bootstrap = resolve_bootstrap_http_client_factory(&cfg, Some(&requirements))?;
         assert_eq!(bootstrap.allows_system_proxy_fallback(), required);
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!("[features]\nsystem_proxy_fallback = {configured}\n"),
         )?;
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .cloud_config_bundle(
                 CloudConfigBundleFixture::loader_with_enterprise_requirement(format!(
                     "[features]\nsystem_proxy_fallback = {required}\n"
@@ -752,9 +752,9 @@ async fn system_proxy_fallback_honors_feature_requirements() -> std::io::Result<
 
 #[tokio::test]
 async fn respect_system_proxy_cli_override_enables_feature() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 respect_system_proxy = false
@@ -762,7 +762,7 @@ respect_system_proxy = false
     )?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cli_overrides(vec![(
             "features.respect_system_proxy".to_string(),
             toml::Value::Boolean(true),
@@ -776,10 +776,10 @@ respect_system_proxy = false
 
 #[tokio::test]
 async fn experimental_network_requirements_enable_proxy_without_feature() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -849,12 +849,12 @@ proxy_url = "http://127.0.0.1:43129"
     let mut baseline: Option<(NetworkProxySpec, NetworkProxySpec)> = None;
 
     for source in ["baseline", "user", "trusted project"] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let workspace = TempDir::new()?;
         let workspace_key = TomlValue::String(project_trust_key(workspace.path()));
         let user_features = if source == "user" { feature_config } else { "" };
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!(
                 r#"
 [projects.{workspace_key}]
@@ -870,7 +870,7 @@ trust_level = "trusted"
         }
 
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(workspace.path().to_path_buf()),
                 ..Default::default()
@@ -918,12 +918,12 @@ trust_level = "trusted"
 #[tokio::test]
 async fn permissions_profiles_network_disabled_by_default_does_not_start_proxy()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_profile_network(NetworkToml {
             domains: Some(NetworkDomainPermissionsToml {
@@ -946,10 +946,10 @@ async fn network_requirements_start_proxy_for_legacy_and_permission_configs() ->
 {
     let expected = NetworkConstraints {
         enabled: Some(true),
-        domains: Some(codex_config::NetworkDomainPermissionsToml {
+        domains: Some(agent_core_config::NetworkDomainPermissionsToml {
             entries: BTreeMap::from([(
                 "api.example.com".to_string(),
-                codex_config::NetworkDomainPermissionToml::Allow,
+                agent_core_config::NetworkDomainPermissionToml::Allow,
             )]),
         }),
         ..Default::default()
@@ -967,11 +967,11 @@ async fn network_requirements_start_proxy_for_legacy_and_permission_configs() ->
             let requirements_toml = format!(
                 "[{table}]\nenabled = true\n[{table}.domains]\n'api.example.com' = 'allow'\n"
             );
-            let codex_home = tempdir()?;
-            tokio::fs::write(codex_home.path().join(CONFIG_TOML_FILE), config_toml).await?;
+            let agent_core_home = tempdir()?;
+            tokio::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), config_toml).await?;
             let config = ConfigBuilder::without_managed_config_for_tests()
-                .codex_home(codex_home.path().to_path_buf())
-                .fallback_cwd(Some(codex_home.path().to_path_buf()))
+                .agent_core_home(agent_core_home.path().to_path_buf())
+                .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
                 .cloud_config_bundle(
                     CloudConfigBundleFixture::loader_with_enterprise_requirement(
                         &requirements_toml,
@@ -1055,7 +1055,7 @@ auth = ["bearer"]"#,
         let configured: ConfigToml = toml::from_str(&source).expect("valid config");
         tokio::fs::write(home.path().join(CONFIG_TOML_FILE), source).await?;
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(home.path().to_path_buf()),
                 permission_profile: Some(PermissionProfile::Managed {
@@ -1169,7 +1169,7 @@ extends = "first"
         )
         .await?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(home.path().to_path_buf()))
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()

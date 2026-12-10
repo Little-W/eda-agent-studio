@@ -21,7 +21,7 @@ static CSI: LazyLock<Regex> = LazyLock::new(|| {
 /// Plain text for /ps and historical command fallbacks.
 pub(crate) fn plain_output_text(mut line: String) -> String {
     if line.contains('\x1b') {
-        line = codex_ansi_escape::ansi_escape_line(&line).to_string();
+        line = agent_core_ansi_escape::ansi_escape_line(&line).to_string();
     }
     line.truncate(line.trim_end().len());
     line
@@ -48,7 +48,7 @@ fn style_prefixes(raw: &str, offsets: impl Iterator<Item = usize>) -> Vec<Vec<&s
                 sample.clear();
                 sample.push_str(sgr);
                 sample.push(' ');
-                let text = codex_ansi_escape::ansi_escape(&sample);
+                let text = agent_core_ansi_escape::ansi_escape(&sample);
                 let Some(span) = text.lines.first().and_then(|line| line.spans.first()) else {
                     continue;
                 };

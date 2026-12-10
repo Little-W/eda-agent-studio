@@ -2,8 +2,8 @@ use super::*;
 use crate::ReviewResponseSelection;
 use crate::ReviewTurnResult;
 use crate::SessionDisposition;
-use codex_guardian_context::ElasticSection;
-use codex_guardian_context::TruncatedBytes;
+use agent_core_guardian_context::ElasticSection;
+use agent_core_guardian_context::TruncatedBytes;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

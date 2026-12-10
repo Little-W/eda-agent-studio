@@ -49,7 +49,7 @@ fn runner_receipt_distinguishes_incomplete_setup_from_owner_and_removal() {
     };
     let mut record = InstallationRecord {
         user_sid: owner.to_owned(),
-        codex_home: home.to_owned(),
+        agent_core_home: home.to_owned(),
         session_id: 1,
         desktop_installation: None,
         runtime: Some(runtime),

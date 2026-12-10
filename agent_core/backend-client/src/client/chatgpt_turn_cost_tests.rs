@@ -1,9 +1,9 @@
 //! Exercises both authenticated SiWC routes and preserves nullable/omitted estimate fields.
 
 use super::*;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::CodexAuth;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::CodexAuth;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;

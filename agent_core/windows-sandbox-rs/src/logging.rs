@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 use tracing_appender::rolling::RollingFileAppender;
 use tracing_appender::rolling::Rotation;
 
@@ -23,10 +23,10 @@ static SETUP_LOG: OnceLock<Mutex<Option<(File, OwnedHandle)>>> = OnceLock::new()
 static RUNTIME_LOG: OnceLock<(PathBuf, Mutex<Option<RollingFileAppender>>)> = OnceLock::new();
 
 /// Set the default sandbox log directory for this launcher process.
-pub fn init_runtime_log(codex_home: &Path) {
-    if codex_home.is_absolute() {
+pub fn init_runtime_log(agent_core_home: &Path) {
+    if agent_core_home.is_absolute() {
         RUNTIME_LOG.get_or_init(|| {
-            let dir = crate::sandbox_dir(codex_home);
+            let dir = crate::sandbox_dir(agent_core_home);
             let _ = std::fs::create_dir_all(&dir);
             (dir, Mutex::new(None))
         });
@@ -64,8 +64,8 @@ pub fn current_log_file_path(base_dir: &Path) -> PathBuf {
     log_file_path_for_utc_date(base_dir, chrono::Utc::now().date_naive())
 }
 
-pub fn current_log_file_path_for_codex_home(codex_home: &Path) -> PathBuf {
-    current_log_file_path(&crate::sandbox_dir(codex_home))
+pub fn current_log_file_path_for_codex_home(agent_core_home: &Path) -> PathBuf {
+    current_log_file_path(&crate::sandbox_dir(agent_core_home))
 }
 
 pub fn log_writer(base_dir: &Path) -> Option<RollingFileAppender> {
@@ -274,11 +274,11 @@ mod tests {
 
     #[test]
     fn current_log_file_path_for_codex_home_uses_sandbox_dir() {
-        let codex_home = Path::new("codex-home");
+        let agent_core_home = Path::new("agent-core-home");
 
         assert_eq!(
-            current_log_file_path_for_codex_home(codex_home),
-            current_log_file_path(&codex_home.join(".sandbox"))
+            current_log_file_path_for_codex_home(agent_core_home),
+            current_log_file_path(&agent_core_home.join(".sandbox"))
         );
     }
 }

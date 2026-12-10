@@ -3,13 +3,13 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::FunctionCallError;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolExecutorFuture;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolSpec;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::FunctionCallError;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolExecutorFuture;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolSpec;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;

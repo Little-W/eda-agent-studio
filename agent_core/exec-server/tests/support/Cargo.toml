@@ -1,5 +1,5 @@
 [package]
-name = "codex-exec-server-test-support"
+name = "agent-core-exec-server-test-support"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,8 +14,8 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-http-client = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-http-client = { workspace = true }
 futures = { workspace = true }
 prost = "0.14.3"
 serde_json = { workspace = true }

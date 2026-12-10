@@ -30,7 +30,7 @@ export interface AgentSkillsSandbox {
   daemon: IsolatedHostDaemon;
   home: string;
   targets: Record<SkillTargetName, string>;
-  codexSkillsDir: string;
+  agentCoreSkillsDir: string;
   blockAgentsDirectory(): Promise<void>;
   unblockAgentsDirectory(): Promise<void>;
   close(): Promise<void>;
@@ -47,13 +47,15 @@ export interface AgentSkillsSandbox {
 export async function startAgentSkillsSandbox(): Promise<AgentSkillsSandbox> {
   const root = await mkdtemp(path.join(os.tmpdir(), "paseo-agent-skills-e2e-"));
   const home = path.join(root, "home");
+  const agentCoreHome = path.join(root, "agent-core-home");
   await mkdir(home, { recursive: true });
+  await mkdir(agentCoreHome, { recursive: true });
   const daemon = await startIsolatedHostDaemon(`agent-skills-${randomUUID()}`, {
     environment: {
       HOME: home,
       NODE_ENV: "development",
       CLAUDE_CONFIG_DIR: path.join(root, "ignored-claude-config"),
-      CODEX_HOME: path.join(root, "ignored-codex-home"),
+      EDA_AGENT_CORE_HOME: agentCoreHome,
     },
   });
   const client = await connectDaemonClient<AgentSkillsClient>({
@@ -66,7 +68,7 @@ export async function startAgentSkillsSandbox(): Promise<AgentSkillsSandbox> {
     claude: path.join(home, ".claude", "skills"),
     antigravity: path.join(home, ".gemini", "config", "skills"),
   };
-  const codexSkillsDir = path.join(home, ".codex", "skills");
+  const agentCoreSkillsDir = path.join(agentCoreHome, "skills");
 
   return {
     available,
@@ -74,7 +76,7 @@ export async function startAgentSkillsSandbox(): Promise<AgentSkillsSandbox> {
     daemon,
     home,
     targets,
-    codexSkillsDir,
+    agentCoreSkillsDir,
     blockAgentsDirectory: async () => {
       await mkdir(path.dirname(targets.agents), { recursive: true });
       await writeFile(targets.agents, "not a directory", "utf8");
@@ -203,7 +205,7 @@ export async function expectInstalledSkills(
   for (const directory of Object.values(sandbox.targets)) {
     await expect.poll(() => readInstalledSkills(directory)).toEqual([...expected].sort());
   }
-  await expect.poll(() => readInstalledSkills(sandbox.codexSkillsDir)).toEqual([]);
+  await expect.poll(() => readInstalledSkills(sandbox.agentCoreSkillsDir)).toEqual([]);
 }
 
 export async function expectSavedSelection(

@@ -1,4 +1,4 @@
-use codex_http_client::HttpClientFactory;
+use agent_core_http_client::HttpClientFactory;
 
 use crate::EnvironmentManager;
 use crate::ExecServerError;

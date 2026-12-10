@@ -11,9 +11,6 @@ export const PROVIDER_COMMAND_TEMPLATES: Record<
   string,
   Partial<Record<ProviderCommandId, string>>
 > = {
-  codex: {
-    resume: "codex resume {sessionId}",
-  },
   claude: {
     resume: "claude --resume {sessionId}",
   },

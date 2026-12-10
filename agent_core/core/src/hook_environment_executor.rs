@@ -6,20 +6,20 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::bail;
-use codex_exec_server::ExecOutputStream;
-use codex_exec_server::ExecParams;
-use codex_exec_server::ExecProcess;
-use codex_exec_server::ExecProcessEvent;
-use codex_exec_server::ExecProcessEventReceiver;
-use codex_exec_server::ProcessId;
-use codex_exec_server::ProcessOutputChunk;
-use codex_hooks::EnvironmentHookOutput;
-use codex_hooks::EnvironmentHookSource;
-use codex_hooks::HookEnvironmentExecutor;
-use codex_hooks::Hooks;
-use codex_network_proxy::NetworkProxy;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::ExecOutputStream;
+use agent_core_exec_server::ExecParams;
+use agent_core_exec_server::ExecProcess;
+use agent_core_exec_server::ExecProcessEvent;
+use agent_core_exec_server::ExecProcessEventReceiver;
+use agent_core_exec_server::ProcessId;
+use agent_core_exec_server::ProcessOutputChunk;
+use agent_core_hooks::EnvironmentHookOutput;
+use agent_core_hooks::EnvironmentHookSource;
+use agent_core_hooks::HookEnvironmentExecutor;
+use agent_core_hooks::Hooks;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_path_uri::PathUri;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 
@@ -231,7 +231,7 @@ impl HookEnvironmentExecutor for EnvironmentCommandExecutor {
             let events = process.subscribe_events();
             let output = tokio::time::timeout_at(deadline, async {
                 let written = process.write(input_json).await?;
-                if written.status != codex_exec_server::WriteStatus::Accepted {
+                if written.status != agent_core_exec_server::WriteStatus::Accepted {
                     bail!("hook process did not accept its input: {:?}", written.status);
                 }
                 // A finished hook can deliver its decision while the read RPC is still queued.

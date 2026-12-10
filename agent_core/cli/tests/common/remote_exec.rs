@@ -4,14 +4,14 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_final_assistant_message_sse_response;
-use codex_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
-use codex_app_server_client::RemoteAppServerClient;
-use codex_app_server_client::RemoteAppServerConnectArgs;
-use codex_app_server_client::RemoteAppServerEndpoint;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
+use agent_core_app_server_client::RemoteAppServerClient;
+use agent_core_app_server_client::RemoteAppServerConnectArgs;
+use agent_core_app_server_client::RemoteAppServerEndpoint;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
 use core_test_support::responses;
 use std::path::Path;
 use std::path::PathBuf;
@@ -66,7 +66,7 @@ impl RemoteExecFixture {
             .with_env_overrides(env_overrides)
             .build()
             .await?;
-        let socket_path = codex_app_server::app_server_control_socket_path(server_home)?;
+        let socket_path = agent_core_app_server::app_server_control_socket_path(server_home)?;
         timeout(Duration::from_secs(30), async {
             while !socket_path.as_path().try_exists()? {
                 tokio::time::sleep(Duration::from_millis(10)).await;

@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-git-attribution"
+name = "agent-core-git-attribution"
 version.workspace = true
 
 [lib]
-name = "codex_git_attribution"
+name = "agent_core_git_attribution"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,13 +13,13 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-backend-client = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-features = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
+agent-core-backend-client = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["rt", "time"] }
 tokio-util = { workspace = true, features = ["rt"] }

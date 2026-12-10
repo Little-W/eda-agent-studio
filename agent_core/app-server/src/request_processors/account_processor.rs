@@ -9,17 +9,17 @@ use crate::external_auth::ExternalAuthBridge;
 use crate::model_catalog::ModelCatalog;
 use crate::outgoing_message::AccountNotification;
 use chrono::DateTime;
-use codex_app_server_protocol::BedrockProviderId;
-use codex_app_server_protocol::DesktopOnboardingEntrypoint;
-use codex_app_server_protocol::GetAccountRateLimitsParams;
-use codex_core::McpRefreshReason;
-use codex_login::LoginOnboardingEntrypoint;
-use codex_login::login_with_bedrock_access_keys;
-use codex_mcp::ema_auth_scope;
-use codex_model_provider::is_supported_amazon_bedrock_region;
-use codex_model_provider::provider_uses_first_party_auth_path;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_rmcp_client::EnterpriseOAuthCredentialGuard;
+use agent_core_app_server_protocol::BedrockProviderId;
+use agent_core_app_server_protocol::DesktopOnboardingEntrypoint;
+use agent_core_app_server_protocol::GetAccountRateLimitsParams;
+use agent_core_core::McpRefreshReason;
+use agent_core_login::LoginOnboardingEntrypoint;
+use agent_core_login::login_with_bedrock_access_keys;
+use agent_core_mcp::ema_auth_scope;
+use agent_core_model_provider::is_supported_amazon_bedrock_region;
+use agent_core_model_provider::provider_uses_first_party_auth_path;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_rmcp_client::EnterpriseOAuthCredentialGuard;
 
 mod backend_client;
 mod bedrock_gov_cloud;
@@ -125,7 +125,7 @@ pub(crate) struct AccountRequestProcessor {
     workspace_routing_shutdown: CancellationToken,
     gateway_login: Arc<std::sync::Mutex<Option<gateway_oauth::ActiveGatewayLogin>>>,
     gateway_clients:
-        Arc<std::sync::Mutex<HashMap<String, Arc<codex_model_provider::GatewayAuthManager>>>>,
+        Arc<std::sync::Mutex<HashMap<String, Arc<agent_core_model_provider::GatewayAuthManager>>>>,
     _gateway_notifications: Arc<tokio_util::task::AbortOnDropHandle<()>>,
     pub(super) enterprise_login: Arc<enterprise_login::EnterpriseLoginState>,
 }
@@ -165,7 +165,7 @@ impl AccountRequestProcessor {
             workspace_routing_shutdown: CancellationToken::new(),
             enterprise_login,
         });
-        let resolver: Arc<dyn codex_login::WorkspaceRoutingResolver> = processor.clone();
+        let resolver: Arc<dyn agent_core_login::WorkspaceRoutingResolver> = processor.clone();
         processor
             .auth_manager
             .set_workspace_routing_resolver(Arc::downgrade(&resolver));
@@ -310,7 +310,7 @@ impl AccountRequestProcessor {
                 let refresh_thread_manager = Arc::clone(thread_manager);
                 let refresh_config_manager = config_manager.clone();
                 let on_effective_plugins_changed: Arc<
-                    dyn Fn(codex_core_plugins::EffectivePluginsChange) + Send + Sync,
+                    dyn Fn(agent_core_core_plugins::EffectivePluginsChange) + Send + Sync,
                 > = Arc::new(move |change| {
                     Self::spawn_effective_plugins_changed_task(
                         Arc::clone(&refresh_thread_manager),
@@ -512,7 +512,7 @@ impl AccountRequestProcessor {
         }
 
         match login_with_api_key(
-            &self.config.codex_home,
+            &self.config.agent_core_home,
             &params.api_key,
             self.config.cli_auth_credentials_store_mode,
             self.config.auth_keyring_backend_kind(),
@@ -596,7 +596,7 @@ impl AccountRequestProcessor {
 
             match credentials {
                 BedrockLoginCredentials::ApiKey(api_key) => login_with_bedrock_api_key(
-                    &self.config.codex_home,
+                    &self.config.agent_core_home,
                     api_key.trim(),
                     region,
                     self.config.cli_auth_credentials_store_mode,
@@ -612,7 +612,7 @@ impl AccountRequestProcessor {
                         .map(str::trim)
                         .filter(|token| !token.is_empty());
                     login_with_bedrock_access_keys(
-                        &self.config.codex_home,
+                        &self.config.agent_core_home,
                         access_key_id.trim(),
                         secret_access_key.trim(),
                         session_token,
@@ -665,7 +665,7 @@ impl AccountRequestProcessor {
             codex_streamlined_login,
             login_success_page,
             ..LoginServerOptions::new(
-                config.codex_home.to_path_buf(),
+                config.agent_core_home.to_path_buf(),
                 oauth_client_id(),
                 self.auth_manager.effective_chatgpt_workspaces(),
                 config.cli_auth_credentials_store_mode,
@@ -1268,7 +1268,7 @@ impl AccountRequestProcessor {
 
         let usage_request = async {
             if params.supports_luna_reserve
-                && auth.auth_mode() == codex_protocol::auth::AuthMode::Chatgpt
+                && auth.auth_mode() == agent_core_protocol::auth::AuthMode::Chatgpt
                 && !auth.is_fedramp_account()
             {
                 client.get_rate_limits_with_luna_reserve().await
@@ -1387,7 +1387,7 @@ impl AccountRequestProcessor {
             .await
             .map_err(|_| internal_error("thread usage fetch timed out"))?;
             let thread_usage = match usage {
-                Ok(usage) => Some(codex_app_server_protocol::ThreadUsage {
+                Ok(usage) => Some(agent_core_app_server_protocol::ThreadUsage {
                     thread_id: usage.thread_id,
                     estimated_usage_credits_micros: usage.estimated_usage_credits_micros,
                     estimated_usage_usd_micros: usage.estimated_usage_usd_micros,
@@ -1396,7 +1396,7 @@ impl AccountRequestProcessor {
                         .groups
                         .into_iter()
                         .map(
-                            |group| codex_app_server_protocol::ThreadUsageBreakdownGroup {
+                            |group| agent_core_app_server_protocol::ThreadUsageBreakdownGroup {
                                 model: group.model,
                                 reasoning_effort: group.reasoning_effort,
                                 speed: group.speed,
@@ -1697,8 +1697,8 @@ pub(crate) async fn clear_account_configuration(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_backend_client::TokenUsageProfileDailyBucket;
-    use codex_backend_client::TokenUsageProfileStats;
+    use agent_core_backend_client::TokenUsageProfileDailyBucket;
+    use agent_core_backend_client::TokenUsageProfileStats;
     use http::StatusCode;
     use pretty_assertions::assert_eq;
 

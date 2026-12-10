@@ -6,7 +6,7 @@ use crate::session::step_context::StepContext;
 use crate::tools::registry::ToolRegistry;
 use crate::tools::router::ToolRouter;
 use crate::turn_diff_tracker::TurnDiffTracker;
-use codex_protocol::openai_models::ToolMode;
+use agent_core_protocol::openai_models::ToolMode;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -68,7 +68,7 @@ async fn spawned_dispatch_preserves_caller_context(level: LevelFilter) -> anyhow
             .clone()
             .handle_tool_call(
                 ToolCall {
-                    tool_name: codex_tools::ToolName::plain("unknown_tool"),
+                    tool_name: agent_core_tools::ToolName::plain("unknown_tool"),
                     call_id: "call-context".into(),
                     payload: ToolPayload::Function {
                         arguments: "{}".into(),

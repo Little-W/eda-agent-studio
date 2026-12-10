@@ -399,7 +399,7 @@ async fn remote_catalog_cache_modes_control_refresh_and_persist_fetched_results(
         .expect(3)
         .mount(&server)
         .await;
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let (config, selected_urls) =
         recording_remote_plugin_service_config(format!("{}/backend-api", server.uri()));
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
@@ -433,7 +433,7 @@ async fn remote_catalog_cache_modes_control_refresh_and_persist_fetched_results(
     ] {
         if expire_cache {
             let cache_path =
-                std::fs::read_dir(codex_home.path().join("cache/remote_plugin_catalog"))
+                std::fs::read_dir(agent_core_home.path().join("cache/remote_plugin_catalog"))
                     .expect("read catalog cache directory")
                     .next()
                     .expect("catalog cache exists")
@@ -451,7 +451,7 @@ async fn remote_catalog_cache_modes_control_refresh_and_persist_fetched_results(
         }
 
         let outcome = fetch_directory_plugins_for_scope_with_cache(
-            Some(codex_home.path()),
+            Some(agent_core_home.path()),
             &config,
             &auth,
             RemotePluginScope::Global,
@@ -485,7 +485,7 @@ async fn remote_catalog_cache_modes_control_refresh_and_persist_fetched_results(
         ],
     );
     assert!(has_fresh_cached_remote_plugin_catalog(
-        codex_home.path(),
+        agent_core_home.path(),
         &config,
         Some(&auth),
         RemotePluginScope::Global,
@@ -494,7 +494,7 @@ async fn remote_catalog_cache_modes_control_refresh_and_persist_fetched_results(
 
 #[test]
 fn catalog_cache_invalidation_clears_global_collections_and_preserves_other_scopes() {
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let config = RemotePluginServiceConfig::new(
         "https://chatgpt.com/backend-api".to_string(),
         crate::test_support::test_http_client_factory(),
@@ -504,7 +504,7 @@ fn catalog_cache_invalidation_clears_global_collections_and_preserves_other_scop
     let scopes = [RemotePluginScope::Global, RemotePluginScope::Workspace];
     for scope in scopes {
         catalog_cache::write_cached_directory_plugins(
-            codex_home.path(),
+            agent_core_home.path(),
             &config,
             &auth,
             scope,
@@ -514,11 +514,11 @@ fn catalog_cache_invalidation_clears_global_collections_and_preserves_other_scop
     }
 
     let has_cached_scope = |scope| {
-        has_fresh_cached_remote_plugin_catalog(codex_home.path(), &config, Some(&auth), scope)
+        has_fresh_cached_remote_plugin_catalog(agent_core_home.path(), &config, Some(&auth), scope)
     };
     assert!(scopes.into_iter().all(has_cached_scope));
     catalog_cache::write_cached_directory_plugins(
-        codex_home.path(),
+        agent_core_home.path(),
         &config,
         &auth,
         RemotePluginScope::Global,
@@ -527,7 +527,7 @@ fn catalog_cache_invalidation_clears_global_collections_and_preserves_other_scop
     );
 
     invalidate_cached_remote_plugin_catalog_scopes(
-        codex_home.path(),
+        agent_core_home.path(),
         &config,
         Some(&auth),
         &[RemotePluginScope::Global],
@@ -537,7 +537,7 @@ fn catalog_cache_invalidation_clears_global_collections_and_preserves_other_scop
     assert!(has_cached_scope(RemotePluginScope::Workspace));
     assert!(
         catalog_cache::load_cached_directory_plugins::<RemotePluginDirectoryItem>(
-            codex_home.path(),
+            agent_core_home.path(),
             &config,
             &auth,
             RemotePluginScope::Global,

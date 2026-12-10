@@ -5,7 +5,7 @@ import path from "node:path";
 import pino from "pino";
 
 import { ClaudeAgentClient } from "../src/server/agent/providers/claude-agent.js";
-import { CodexAppServerAgentClient } from "../src/server/agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../src/server/agent/providers/agent-core-app-server-agent.js";
 import {
   getFullAccessConfig,
   isProviderAvailable,
@@ -29,7 +29,7 @@ interface ToolCallRecord {
 }
 
 interface ProviderRunResult {
-  provider: "claude" | "codex";
+  provider: "claude" | "agent_core";
   agentId: string;
   assistantText: string;
   toolCalls: ToolCallRecord[];
@@ -37,7 +37,7 @@ interface ProviderRunResult {
 
 async function verifyInjectedMcpForProvider(
   client: DaemonClient,
-  provider: "claude" | "codex",
+  provider: "claude" | "agent_core",
   cwd: string,
 ): Promise<ProviderRunResult> {
   const created = await client.createAgent({
@@ -129,16 +129,16 @@ async function main(): Promise<void> {
       "Claude is not available in this environment. Ensure the `claude` binary and credentials are configured.",
     );
   }
-  const codexAvailable = await isProviderAvailable("codex");
+  const agentCoreAvailable = await isProviderAvailable("agent_core");
 
   const logger = pino({ level: "silent" });
   const rootCwd = await mkdtemp(path.join(os.tmpdir(), "paseo-mcp-inject-real-"));
   const claudeCwd = path.join(rootCwd, "claude");
-  const codexCwd = path.join(rootCwd, "codex");
+  const agentCoreCwd = path.join(rootCwd, "agent_core");
   const daemon = await createTestPaseoDaemon({
     agentClients: {
       claude: new ClaudeAgentClient({ logger }),
-      ...(codexAvailable ? { codex: new CodexAppServerAgentClient(logger) } : {}),
+      ...(agentCoreAvailable ? { agent_core: new AgentCoreAgentClient(logger) } : {}),
     },
     logger,
   });
@@ -147,7 +147,7 @@ async function main(): Promise<void> {
 
   try {
     await mkdir(claudeCwd, { recursive: true });
-    await mkdir(codexCwd, { recursive: true });
+    await mkdir(agentCoreCwd, { recursive: true });
 
     await client.connect();
     await client.fetchAgents({
@@ -161,13 +161,17 @@ async function main(): Promise<void> {
     results.push(claudeResult);
     console.log(`[PASS] Claude MCP injection verified for agent ${claudeResult.agentId}`);
 
-    if (codexAvailable) {
-      const codexResult = await verifyInjectedMcpForProvider(client, "codex", codexCwd);
-      createdAgentIds.push(codexResult.agentId);
-      results.push(codexResult);
-      console.log(`[PASS] Codex MCP injection verified for agent ${codexResult.agentId}`);
+    if (agentCoreAvailable) {
+      const agentCoreResult = await verifyInjectedMcpForProvider(
+        client,
+        "agent_core",
+        agentCoreCwd,
+      );
+      createdAgentIds.push(agentCoreResult.agentId);
+      results.push(agentCoreResult);
+      console.log(`[PASS] Agent Core MCP injection verified for agent ${agentCoreResult.agentId}`);
     } else {
-      console.log("[SKIP] Codex is not available in this environment");
+      console.log("[SKIP] Agent Core is not available in this environment");
     }
 
     console.log(

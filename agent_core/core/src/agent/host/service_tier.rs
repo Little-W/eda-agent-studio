@@ -3,7 +3,7 @@
 use crate::agent::api::AgentConfigUpdate;
 use crate::agent::host::AgentRuntimeServices;
 use crate::session::session::Session;
-use codex_protocol::SessionId;
+use agent_core_protocol::SessionId;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::future::Shared;

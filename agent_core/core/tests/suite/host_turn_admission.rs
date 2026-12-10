@@ -7,51 +7,51 @@ use std::time::Duration;
 use crate::suite::agent_control::HostRuntime;
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::AgentExecutionGuard;
-use codex_core::AgentRef;
-use codex_core::AgentRuntimeOwnership;
-use codex_core::AgentSessionReader;
-use codex_core::AgentTurnAdmission;
-use codex_core::AgentTurnAdmissionRequest;
-use codex_core::CodexThread;
-use codex_core::InheritedSessionId;
-use codex_core::SteerSubmission;
-use codex_core::SuspendTurnOutcome;
-use codex_core::TurnAdmissionState;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStartPhase;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::AgentPath;
-use codex_protocol::ResponseItemId;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewRequest;
-use codex_protocol::protocol::ReviewTarget;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::LoadThreadHistoryParams;
+use agent_core_core::AgentExecutionGuard;
+use agent_core_core::AgentRef;
+use agent_core_core::AgentRuntimeOwnership;
+use agent_core_core::AgentSessionReader;
+use agent_core_core::AgentTurnAdmission;
+use agent_core_core::AgentTurnAdmissionRequest;
+use agent_core_core::CodexThread;
+use agent_core_core::InheritedSessionId;
+use agent_core_core::SteerSubmission;
+use agent_core_core::SuspendTurnOutcome;
+use agent_core_core::TurnAdmissionState;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStartPhase;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewRequest;
+use agent_core_protocol::protocol::ReviewTarget;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::LoadThreadHistoryParams;
 use core_test_support::ThreadIdle;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
@@ -78,7 +78,7 @@ type Attempt = (AgentTurnAdmissionRequest, Decision);
 struct HostAdmission(mpsc::UnboundedSender<Attempt>);
 
 fn with_idle_notifications(builder: TestCodexBuilder) -> TestCodexBuilder {
-    let mut extensions = ExtensionRegistryBuilder::<codex_core::config::Config>::new();
+    let mut extensions = ExtensionRegistryBuilder::<agent_core_core::config::Config>::new();
     extensions.thread_lifecycle_contributor(Arc::new(ThreadIdle));
     builder.with_extensions(Arc::new(extensions.build()))
 }
@@ -178,7 +178,7 @@ async fn root_with_admission(
     let admission: Arc<dyn AgentTurnAdmission> = Arc::new(HostAdmission(attempts));
     options
         .thread_extension_init
-        .insert(codex_core::AgentRuntimeOwnership::Host);
+        .insert(agent_core_core::AgentRuntimeOwnership::Host);
     options.thread_extension_init.insert(admission);
     if let Some(session_reader) = session_reader {
         options.thread_extension_init.insert(session_reader);
@@ -253,7 +253,7 @@ async fn steered_audio_keeps_bytes_captured_while_admission_is_pending() -> Resu
     let builder = test_codex().with_model_info_override("gpt-5.5", |model| {
         model
             .input_modalities
-            .push(codex_protocol::openai_models::InputModality::Audio);
+            .push(agent_core_protocol::openai_models::InputModality::Audio);
     });
     let (test, mut attempts) =
         root_with_admission(&server, builder, /*session_reader*/ None).await?;
@@ -685,7 +685,7 @@ async fn hosted_correction_survives_worker_shutdown_and_resume() -> Result<()> {
     let path = worker.thread.rollout_path().expect("worker rollout");
     test.thread_manager.remove_thread(&worker.thread_id).await;
     let mut options = worker_options().await;
-    options.initial_history = codex_rollout::RolloutRecorder::get_rollout_history(&path).await?;
+    options.initial_history = agent_core_rollout::RolloutRecorder::get_rollout_history(&path).await?;
     let resumed = test.thread_manager.start_thread(options).await?.thread;
     resumed.start_or_steer_turn(task("Continue")).await?;
     wait_for_successful_turn(&resumed).await;

@@ -1,11 +1,11 @@
 //! Keep content and its positional annotations together during history edits.
 
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_utils_string::plan_token_truncation;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_utils_string::plan_token_truncation;
 
 /// Content, classification and attribution travel together through edits and truncation.
 #[derive(Clone, Debug, PartialEq)]

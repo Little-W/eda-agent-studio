@@ -1,16 +1,16 @@
 use std::collections::HashMap;
 use std::collections::HashSet;
 
-use codex_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccess;
 mod discovery_v2;
 
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::protocol::Product;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::EnvironmentSkillMetadata;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::protocol::Product;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::EnvironmentSkillMetadata;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 
 use crate::catalog::SkillAuthority;
@@ -173,7 +173,7 @@ impl SkillProvider for ExecutorSkillProvider {
 impl ExecutorSkillProvider {
     fn list_from_discovery(
         &self,
-        snapshot: &codex_exec_server::ExecutorCapabilityDiscoverySnapshot,
+        snapshot: &agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot,
     ) -> SkillCatalog {
         let mut catalog = SkillCatalog::default();
         for root in snapshot.roots() {

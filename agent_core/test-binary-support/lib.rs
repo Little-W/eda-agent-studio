@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use codex_arg0::Arg0DispatchPaths;
-use codex_arg0::Arg0PathEntryGuard;
-use codex_arg0::arg0_dispatch;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_arg0::Arg0PathEntryGuard;
+use agent_core_arg0::arg0_dispatch;
 use tempfile::TempDir;
 
 pub struct TestBinaryDispatchGuard {
@@ -44,14 +44,14 @@ where
         }
         TestBinaryDispatchMode::Skip => None,
         TestBinaryDispatchMode::InstallAliases => {
-            let codex_home = match tempfile::Builder::new().prefix(codex_home_prefix).tempdir() {
-                Ok(codex_home) => codex_home,
+            let agent_core_home = match tempfile::Builder::new().prefix(codex_home_prefix).tempdir() {
+                Ok(agent_core_home) => agent_core_home,
                 Err(error) => panic!("failed to create test CODEX_HOME: {error}"),
             };
             let previous_codex_home = std::env::var_os("CODEX_HOME");
             // Safety: this runs from a test ctor before test threads begin.
             unsafe {
-                std::env::set_var("CODEX_HOME", codex_home.path());
+                std::env::set_var("CODEX_HOME", agent_core_home.path());
             }
 
             let arg0 = match arg0_dispatch() {
@@ -68,7 +68,7 @@ where
             }
 
             Some(TestBinaryDispatchGuard {
-                _codex_home: codex_home,
+                _codex_home: agent_core_home,
                 arg0,
                 _previous_codex_home: previous_codex_home,
             })

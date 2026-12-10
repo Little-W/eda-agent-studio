@@ -10,14 +10,14 @@ import { once } from "node:events";
 import pino from "pino";
 import { describe, expect, test } from "vitest";
 
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { createMessageCollector } from "../test-utils/message-collector.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 
 const QA_REPORT_PATH = "/tmp/codex-auto-review-qa.md";
 
-function parseCodexVersion(): [number, number, number] | null {
+function parseAgentCoreVersion(): [number, number, number] | null {
   try {
     const output = execFileSync("codex", ["--version"], { encoding: "utf8" });
     const match = output.match(/(\d+)\.(\d+)\.(\d+)/);
@@ -30,7 +30,7 @@ function parseCodexVersion(): [number, number, number] | null {
   }
 }
 
-function codexVersionAtLeast(version: [number, number, number] | null): boolean {
+function agentCoreVersionAtLeast(version: [number, number, number] | null): boolean {
   if (!version) {
     return false;
   }
@@ -192,9 +192,9 @@ async function startMockResponsesServer(sequence: string[]): Promise<{
   };
 }
 
-function writeMockCodexConfig(codexHome: string, serverUrl: string): void {
+function writeMockAgentCoreConfig(agentCoreHome: string, serverUrl: string): void {
   writeFileSync(
-    path.join(codexHome, "config.toml"),
+    path.join(agentCoreHome, "config.toml"),
     `
 model = "mock-model"
 model_provider = "mock_provider"
@@ -262,7 +262,7 @@ async function appendQaSection(title: string, payload: unknown): Promise<void> {
 
 async function runScenario(modeId: "auto" | "auto-review") {
   const cwd = mkdtempSync(path.join(os.tmpdir(), `codex-auto-review-${modeId}-cwd-`));
-  const codexHome = mkdtempSync(path.join(os.tmpdir(), `codex-auto-review-${modeId}-home-`));
+  const agentCoreHome = mkdtempSync(path.join(os.tmpdir(), `codex-auto-review-${modeId}-home-`));
   const mockServer = await startMockResponsesServer(
     modeId === "auto-review"
       ? [approvalToolCallSse(), guardianApprovalSse(), finalAnswerSse()]
@@ -271,9 +271,9 @@ async function runScenario(modeId: "auto" | "auto-review") {
   const { logger, records } = createTraceLogger();
   const daemon = await createTestPaseoDaemon({
     agentClients: {
-      codex: new CodexAppServerAgentClient(logger, {
+      codex: new AgentCoreAgentClient(logger, {
         env: {
-          CODEX_HOME: codexHome,
+          CODEX_HOME: agentCoreHome,
         },
       }),
     },
@@ -286,7 +286,7 @@ async function runScenario(modeId: "auto" | "auto-review") {
   const collector = createMessageCollector(client);
 
   try {
-    writeMockCodexConfig(codexHome, mockServer.url);
+    writeMockAgentCoreConfig(agentCoreHome, mockServer.url);
     await client.connect();
     const permissionEvents = client.observeEvents([
       "agent_permission_request",
@@ -331,18 +331,18 @@ async function runScenario(modeId: "auto" | "auto-review") {
     await daemon.close();
     await mockServer.close();
     rmSync(cwd, { recursive: true, force: true });
-    rmSync(codexHome, { recursive: true, force: true });
+    rmSync(agentCoreHome, { recursive: true, force: true });
   }
 }
 
-const codexVersion = parseCodexVersion();
-const canRun = codexVersionAtLeast(codexVersion);
+const codexVersion = parseAgentCoreVersion();
+const canRun = agentCoreVersionAtLeast(codexVersion);
 
 describe.skipIf(!canRun)("daemon E2E (real codex) - Auto-review mode", () => {
   test("Auto-review routes on-request approvals through the Codex auto-reviewer subagent", async () => {
     await writeFile(
       QA_REPORT_PATH,
-      `# Codex Auto-review QA\n\nE2E started with codex version ${JSON.stringify(codexVersion)}.\n`,
+      `# AgentCore Auto-review QA\n\nE2E started with codex version ${JSON.stringify(codexVersion)}.\n`,
     );
 
     const result = await runScenario("auto-review");

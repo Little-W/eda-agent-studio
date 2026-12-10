@@ -30,16 +30,16 @@ use crate::proxy_routing::prepare_host_proxy_route_spec;
 use crate::proxy_routing::start_host_proxy_bridges;
 use crate::seccomp::ProxyRouting;
 use crate::seccomp::apply_sandbox_policies_to_current_thread;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::FileSystemAccessMode;
-use codex_protocol::protocol::FileSystemPath;
-use codex_protocol::protocol::FileSystemSandboxEntry;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_protocol::protocol::FileSystemSpecialPath;
-use codex_protocol::protocol::NetworkSandboxPolicy;
-use codex_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::FileSystemAccessMode;
+use agent_core_protocol::protocol::FileSystemPath;
+use agent_core_protocol::protocol::FileSystemSandboxEntry;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::FileSystemSpecialPath;
+use agent_core_protocol::protocol::NetworkSandboxPolicy;
+use agent_core_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
 
 static BWRAP_CHILD_PID: AtomicI32 = AtomicI32::new(0);
 static PENDING_FORWARDED_SIGNAL: AtomicI32 = AtomicI32::new(0);
@@ -254,7 +254,7 @@ pub fn run_main() -> ! {
         });
         if transparent_tcp && inherit_pid_namespace {
             // The relay's open descriptors must be private even when its PID is visible.
-            codex_process_hardening::disable_process_dumping()
+            agent_core_process_hardening::disable_process_dumping()
                 .unwrap_or_else(|err| panic!("failed to protect transparent TCP processes: {err}"));
         }
         let supervisor_pid = unsafe { libc::getpid() };
@@ -608,7 +608,7 @@ fn build_bwrap_argv(
     })
 }
 
-fn exit_with_bwrap_build_error(err: codex_protocol::error::CodexErr) -> ! {
+fn exit_with_bwrap_build_error(err: agent_core_protocol::error::CodexErr) -> ! {
     eprintln!("error building bubblewrap command: {err}");
     std::process::exit(1);
 }

@@ -1,6 +1,6 @@
 ---
 title: OpenCode Desktop Alternative With Native Mobile and Multi-Provider Orchestration
-description: Paseo is an OpenCode Desktop alternative for developers who want native mobile apps, a self-hosted daemon, and OpenCode alongside Claude Code, Codex, Copilot, and more.
+description: Paseo is an OpenCode Desktop alternative for developers who want native mobile apps, a self-hosted daemon, and OpenCode alongside Claude Code, Agent Core, Copilot, and more.
 nav: OpenCode Desktop
 order: 56
 ---
@@ -15,7 +15,7 @@ Paseo is an open source agentic development environment. Run parallel agents in 
 
 ## The main difference
 
-OpenCode connects many model providers through the OpenCode agent runtime. Paseo runs OpenCode alongside independent Claude Code, Codex, Pi, ACP, and custom agent harnesses.
+OpenCode connects many model providers through the OpenCode agent runtime. Paseo runs OpenCode alongside independent Claude Code, Agent Core, Pi, ACP, and custom agent harnesses.
 
 OpenCode provides terminal, IDE, web, and beta desktop interfaces. Paseo adds native iOS and Android clients, managed worktrees and services, pull-request workflows, and application plugins.
 
@@ -29,7 +29,7 @@ OpenCode Desktop is the desktop app for OpenCode. OpenCode is available as a ter
 
 OpenCode is a multi-model coding agent. It can connect to many LLM providers through its own provider system, including OpenCode Zen, local models, and API providers.
 
-Paseo is multi-provider at the agent harness layer. It runs OpenCode, Claude Code, Codex, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
+Paseo is multi-provider at the agent harness layer. It runs OpenCode, Claude Code, Agent Core, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
 
 ## Application plugins
 
@@ -105,7 +105,7 @@ Paseo supports dictation and realtime voice mode. Speech-to-text and text-to-spe
 | Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | -                                               |
 | Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | -                                               |
 | SSH access                   | Yes                                                                                                | -                                               |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | OpenCode (many model providers)                 |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | OpenCode (many model providers)                 |
 | Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Multiple sessions, no built-in worktree manager |
 | Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | -                                               |
 | Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | MCP support inside OpenCode                     |
@@ -121,4 +121,4 @@ Paseo supports dictation and realtime voice mode. Speech-to-text and text-to-spe
 | Voice                        | Yes (local dictation, realtime voice)                                                              | No                                              |
 | Telemetry                    | None                                                                                               | -                                               |
 
-See also: [Paseo vs Codex App](/alternatives/codex-app), [Paseo vs Claude Desktop](/alternatives/claude-desktop), [Paseo vs OpenChamber](/alternatives/openchamber).
+See also: [Paseo vs Claude Desktop](/alternatives/claude-desktop), [Paseo vs OpenChamber](/alternatives/openchamber).

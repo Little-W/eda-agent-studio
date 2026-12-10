@@ -7,8 +7,8 @@ use crate::compact_remote_v2::RemoteCompactV2Attempt;
 use crate::context::world_state::EnvironmentsState;
 use crate::context::world_state::WorldState;
 use crate::session::CompactionPrefix;
-use codex_login::CodexAuth;
-use codex_protocol::models::ResponseItem;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::models::ResponseItem;
 use core_test_support::responses;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;
@@ -57,7 +57,7 @@ async fn prepared_prefix_rejection_respects_caller_intent(
 ) {
     let server = responses::start_mock_server().await;
     let mut provider =
-        codex_model_provider_info::built_in_model_providers(/*openai_base_url*/ None)["openai"]
+        agent_core_model_provider_info::built_in_model_providers(/*openai_base_url*/ None)["openai"]
             .clone();
     provider.base_url = Some(format!("{}/v1", server.uri()));
     provider.supports_websockets = false;
@@ -103,7 +103,7 @@ async fn prepared_prefix_rejection_respects_caller_intent(
         auth_owner: match change {
             HistoryChange::Replacement => auth,
             HistoryChange::Account => Some(
-                codex_login::AuthManager::from_auth_for_testing_with_home(
+                agent_core_login::AuthManager::from_auth_for_testing_with_home(
                     CodexAuth::from_api_key("other-account"),
                     std::path::PathBuf::from("unused"),
                 )

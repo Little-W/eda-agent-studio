@@ -4,23 +4,23 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::ExperimentalFeature;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::ExperimentalFeatureListParams;
-use codex_app_server_protocol::ExperimentalFeatureListResponse;
-use codex_app_server_protocol::ExperimentalFeatureStage;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_config::LoaderOverrides;
-use codex_core::config::ConfigBuilder;
-use codex_features::FEATURES;
-use codex_features::Stage;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_app_server_protocol::ConfigReadResponse;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::ExperimentalFeature;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::ExperimentalFeatureListParams;
+use agent_core_app_server_protocol::ExperimentalFeatureListResponse;
+use agent_core_app_server_protocol::ExperimentalFeatureStage;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_features::FEATURES;
+use agent_core_features::Stage;
 use pretty_assertions::assert_eq;
 use serde::de::DeserializeOwned;
 use serde_json::json;
@@ -32,21 +32,21 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[tokio::test]
 async fn experimental_feature_list_returns_feature_metadata_with_stage() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![
             ("features.tool_suggest".to_string(), false.into()),
             ("features.recommended_plugins".to_string(), false.into()),
         ])
         .loader_overrides(LoaderOverrides::with_managed_config_path_for_tests(
-            codex_home.path().join("managed_config.toml"),
+            agent_core_home.path().join("managed_config.toml"),
         ))
         .build()
         .await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -100,13 +100,13 @@ async fn experimental_feature_list_returns_feature_metadata_with_stage() -> Resu
 
 #[tokio::test]
 async fn experimental_feature_list_reports_managed_in_app_voice() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "[features]\nin_app_voice = false\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -147,18 +147,18 @@ async fn experimental_feature_list_reports_managed_in_app_voice() -> Result<()> 
 #[tokio::test]
 async fn experimental_feature_list_resolves_thread_project_config() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
-    let codex_home_key = codex_home.path().to_string_lossy().replace('\\', "\\\\");
+    let codex_home_key = agent_core_home.path().to_string_lossy().replace('\\', "\\\\");
     let workspace_key = workspace.path().to_string_lossy().replace('\\', "\\\\");
     MockResponsesConfig::new(&server.uri())
         .with_extra_config(&format!(
             "[projects.\"{codex_home_key}\"]\ntrust_level = \"trusted\"\n\
              [projects.\"{workspace_key}\"]\ntrust_level = \"trusted\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     #[cfg(unix)]
-    let config_toml = std::fs::read(codex_home.path().join("config.toml"))?;
+    let config_toml = std::fs::read(agent_core_home.path().join("config.toml"))?;
     let project_config_dir = workspace.path().join(".codex");
     std::fs::create_dir_all(&project_config_dir)?;
     std::fs::write(
@@ -167,7 +167,7 @@ async fn experimental_feature_list_resolves_thread_project_config() -> Result<()
 memories = true
 "#,
     )?;
-    let launch_project_config_dir = codex_home.path().join(".codex");
+    let launch_project_config_dir = agent_core_home.path().join(".codex");
     std::fs::create_dir(&launch_project_config_dir)?;
     std::fs::copy(
         project_config_dir.join("config.toml"),
@@ -175,7 +175,7 @@ memories = true
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -183,9 +183,9 @@ memories = true
     #[cfg(unix)]
     {
         let deleted_launch_dir = workspace.path().join("deleted-launch");
-        std::fs::rename(codex_home.path(), &deleted_launch_dir)?;
-        std::fs::create_dir(codex_home.path())?;
-        std::fs::write(codex_home.path().join("config.toml"), config_toml)?;
+        std::fs::rename(agent_core_home.path(), &deleted_launch_dir)?;
+        std::fs::create_dir(agent_core_home.path())?;
+        std::fs::write(agent_core_home.path().join("config.toml"), config_toml)?;
         std::fs::create_dir(&launch_project_config_dir)?;
         std::fs::copy(
             project_config_dir.join("config.toml"),
@@ -234,9 +234,9 @@ memories = true
 
 #[tokio::test]
 async fn experimental_feature_list_rejects_unknown_thread_id() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -269,12 +269,12 @@ async fn experimental_feature_list_rejects_unknown_thread_id() -> Result<()> {
 #[tokio::test]
 async fn experimental_feature_enablement_set_applies_to_global_and_thread_config_reads()
 -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let project_cwd = codex_home.path().join("project");
+    let agent_core_home = TempDir::new()?;
+    let project_cwd = agent_core_home.path().join("project");
     std::fs::create_dir_all(&project_cwd)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -305,13 +305,13 @@ async fn experimental_feature_enablement_set_applies_to_global_and_thread_config
 
 #[tokio::test]
 async fn experimental_feature_enablement_set_does_not_override_user_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[features]\nmemories = false\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -343,9 +343,9 @@ async fn experimental_feature_enablement_set_does_not_override_user_config() -> 
 
 #[tokio::test]
 async fn experimental_feature_enablement_set_only_updates_named_features() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -421,9 +421,9 @@ async fn experimental_feature_enablement_set_only_updates_named_features() -> Re
 
 #[tokio::test]
 async fn experimental_feature_enablement_set_allows_remote_control() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -442,9 +442,9 @@ async fn experimental_feature_enablement_set_allows_remote_control() -> Result<(
 
 #[tokio::test]
 async fn experimental_feature_enablement_set_empty_map_is_no_op() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -478,9 +478,9 @@ async fn experimental_feature_enablement_set_empty_map_is_no_op() -> Result<()> 
 
 #[tokio::test]
 async fn experimental_feature_enablement_set_ignores_invalid_features() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;

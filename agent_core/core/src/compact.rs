@@ -32,41 +32,41 @@ use crate::session::step_context::StepContext;
 use crate::session::turn::get_last_assistant_message_from_turn;
 use crate::session::turn_context::TurnContext;
 use crate::state::AutoCompactWindowIds;
-use codex_analytics::CodexCompactionEvent;
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::CompactionStatus;
-use codex_analytics::CompactionStrategy;
-use codex_analytics::CompactionTrigger;
-use codex_analytics::now_unix_seconds;
-use codex_async_utils::OrCancelExt;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::set_annotated_content;
-use codex_context_fragments::truncate_annotated_text;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_http_client::RetryAfter;
-use codex_protocol::ResponseItemId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::items::ContextCompactionItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_user_input::LocalImagePreparation;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_output_truncation::approx_token_count;
+use agent_core_analytics::CodexCompactionEvent;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::CompactionStatus;
+use agent_core_analytics::CompactionStrategy;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_analytics::now_unix_seconds;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_context_fragments::truncate_annotated_text;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_http_client::RetryAfter;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::items::ContextCompactionItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_user_input::LocalImagePreparation;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_output_truncation::approx_token_count;
 use tracing::error;
 
-pub use codex_prompts::SUMMARIZATION_PROMPT;
-pub use codex_prompts::SUMMARY_PREFIX;
+pub use agent_core_prompts::SUMMARIZATION_PROMPT;
+pub use agent_core_prompts::SUMMARY_PREFIX;
 const COMPACT_USER_MESSAGE_MAX_TOKENS: usize = 20_000;
 
 /// Thread-local policy that preserves inherited context without changing model or skill budgets.
@@ -275,7 +275,7 @@ async fn run_compact_task_inner_impl(
 ) -> CodexResult<String> {
     let turn_context = Arc::clone(&step_context.turn);
     let mut request = crate::hook_runtime::sampling::SamplingRequest::new(
-        codex_hooks::SamplingKind::ForegroundCompaction,
+        agent_core_hooks::SamplingKind::ForegroundCompaction,
     );
     let compaction_item = TurnItem::ContextCompaction(ContextCompactionItem::new());
     let defer_start = sess.defer_compaction_start(&turn_context, compaction_metadata.phase());

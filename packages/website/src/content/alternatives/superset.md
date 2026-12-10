@@ -37,7 +37,7 @@ Superset requires a Superset account and GitHub sign-in when opening the app. It
 
 Superset supports many CLI-based coding agents and lets you add custom terminal agents.
 
-Paseo runs Claude Code, Codex, OpenCode, Pi, Antigravity, and Muse Code through native structured harnesses, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
+Paseo runs Claude Code, Agent Core, OpenCode, Pi, Antigravity, and Muse Code through native structured harnesses, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
 
 ## Application plugins
 
@@ -76,7 +76,7 @@ Superset has a free individual tier. Team features, remote access, and integrati
 | Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | Superset cloud services (paid plans)                                  |
 | Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | -                                                                     |
 | SSH access                   | Yes                                                                                                | -                                                                     |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | CLI agents, custom terminal agents                                    |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | CLI agents, custom terminal agents                                    |
 | Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Yes (Git worktrees)                                                   |
 | Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | Yes (lifecycle status for supported agents)                           |
 | Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | Yes (CLI, SDK, and MCP server create workspaces and launch agents)    |

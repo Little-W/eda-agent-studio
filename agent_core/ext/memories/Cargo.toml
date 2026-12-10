@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-memories-extension"
+name = "agent-core-memories-extension"
 version.workspace = true
 
 [lib]
-name = "codex_memories_extension"
+name = "agent_core_memories_extension"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,15 +13,15 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-core = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-features = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
-codex-utils-template = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
+agent-core-utils-template = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

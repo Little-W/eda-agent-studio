@@ -1,11 +1,11 @@
 //! Schemas for shared board tools. The host supplies their selection and namespace.
 
 use super::selection::MessageBoardTool;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
-use codex_tools::parse_tool_input_schema;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::parse_tool_input_schema;
 use serde_json::json;
 
 pub(super) fn tool(

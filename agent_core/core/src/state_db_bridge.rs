@@ -1,5 +1,5 @@
-use codex_rollout::state_db as rollout_state_db;
-pub use codex_rollout::state_db::StateDbHandle;
+use agent_core_rollout::state_db as rollout_state_db;
+pub use agent_core_rollout::state_db::StateDbHandle;
 
 use crate::config::Config;
 

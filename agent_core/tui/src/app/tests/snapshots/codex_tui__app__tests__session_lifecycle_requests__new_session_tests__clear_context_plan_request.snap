@@ -13,7 +13,7 @@ Scenario: Clear context and implement the approved plan in a fresh thread.
     [02] <PERMISSIONS_INSTRUCTIONS>
     [03] <tools>
         Deferred tool namespaces:
-        - codex_tui: Manage Codex tasks available through the connected app server.
+        - agent_core_tui: Manage Codex tasks available through the connected app server.
         </tools>
 02:message/user:
     <ENVIRONMENT_CONTEXT>

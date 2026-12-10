@@ -29,19 +29,19 @@ use crate::unified_exec::UnifiedExecError;
 use crate::unified_exec::UnifiedExecProcessManager;
 use crate::unified_exec::generate_chunk_id;
 use crate::unified_exec::output::CapturedStream;
-use codex_code_mode::CodeModeToolResult;
-use codex_features::Feature;
-use codex_otel::EXEC_COMMAND_INITIAL_OUTPUT_COLLECTION_COUNT_METRIC;
-use codex_otel::EXEC_COMMAND_INITIAL_OUTPUT_COLLECTION_TOTAL_METRIC;
-use codex_otel::SessionTelemetry;
-use codex_otel::TOOL_CALL_UNIFIED_EXEC_METRIC;
-use codex_protocol::models::ResponseInputItem;
-use codex_tools::JsonSchema;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_path_uri::PathUri;
-use codex_utils_string::truncate_middle_chars;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_features::Feature;
+use agent_core_otel::EXEC_COMMAND_INITIAL_OUTPUT_COLLECTION_COUNT_METRIC;
+use agent_core_otel::EXEC_COMMAND_INITIAL_OUTPUT_COLLECTION_TOTAL_METRIC;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TOOL_CALL_UNIFIED_EXEC_METRIC;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_string::truncate_middle_chars;
 use serde_json::Value;
 
 use super::super::shell_spec::create_exec_command_tool;
@@ -168,7 +168,7 @@ impl ToolExecutor<ToolInvocation> for ExecCommandHandler {
         true
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

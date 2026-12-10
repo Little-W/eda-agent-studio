@@ -4,16 +4,16 @@ use super::CloudTitleClient;
 use super::start_worker;
 use crate::AppServerClient;
 use crate::legacy_core::config::Config;
-use codex_app_server_protocol as protocol;
-use codex_cloud_client as cloud;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLoadOptions;
-use codex_config::ConfigRequirementsToml;
-use codex_config::LoaderOverrides;
-use codex_login::AuthConfig;
-use codex_login::CodexAuth;
-use codex_login::token_data::parse_jwt_expiration;
-use codex_protocol::account::PlanType;
+use agent_core_app_server_protocol as protocol;
+use agent_core_cloud_client as cloud;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::LoaderOverrides;
+use agent_core_login::AuthConfig;
+use agent_core_login::CodexAuth;
+use agent_core_login::token_data::parse_jwt_expiration;
+use agent_core_protocol::account::PlanType;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::bail;
 use color_eyre::eyre::eyre;
@@ -23,12 +23,12 @@ const ORIGIN: &str = "https://codex-cloud-backend.chatgpt.com";
 /// A CLI-selected Cloud thread uses server execution policy. Fail before prewarming
 /// if local managed requirements constrain anything beyond credential selection.
 pub fn validate_cli_config(config: &Config) -> Result<()> {
-    if codex_login::is_workload_identity_selected() {
+    if agent_core_login::is_workload_identity_selected() {
         bail!("Cloud is unavailable with workload identity");
     }
     config.config_layer_stack.ensure_config_server_applied()?;
     validate_cli_requirements(config.config_layer_stack.requirements_toml().clone())?;
-    if config.chatgpt_base_url != codex_model_provider::DEFAULT_CHATGPT_BASE_URL {
+    if config.chatgpt_base_url != agent_core_model_provider::DEFAULT_CHATGPT_BASE_URL {
         bail!("Cloud requires the production ChatGPT backend");
     }
     Ok(())
@@ -59,9 +59,9 @@ pub async fn connect_cli(
     connect_with_policy(config, async |storage, auth| {
         let original = config.config_layer_stack.requirements_toml();
         let cloud_config_bundle = load_bundle(storage.clone(), auth, original).await?;
-        let current = codex_config::loader::load_managed_requirements_state(
-            codex_exec_server::LOCAL_FS.as_ref(),
-            config.codex_home.as_path(),
+        let current = agent_core_config::loader::load_managed_requirements_state(
+            agent_core_exec_server::LOCAL_FS.as_ref(),
+            config.agent_core_home.as_path(),
             ConfigLoadOptions {
                 loader_overrides,
                 strict_config,

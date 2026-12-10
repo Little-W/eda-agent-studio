@@ -25,6 +25,14 @@ export function readRowSummary(entry: ProviderEntry, facts: InstallationFacts): 
   return readRunningUpdate(facts) ?? readBlocker(entry, facts) ?? readSettled(entry, facts);
 }
 
+export function readSourceRowSummary(entry: ProviderEntry): RowSummary {
+  const models = filterSelectableModels(entry.models ?? null)?.length ?? 0;
+  if (entry.status === "loading" && models === 0) return { kind: "pending" };
+  if (entry.status === "error") return { kind: "failing", message: entry.error?.trim() || null };
+  if (entry.status === "unavailable") return { kind: "notInstalled" };
+  return { kind: "ready", version: null, models };
+}
+
 function readRunningUpdate({ updates, action }: InstallationFacts): RowSummary | null {
   if (!action || !(action.starting || action.current?.operation.status === "running")) return null;
   const updateCheck = updates.status === "ready" ? updates.updateCheck : null;

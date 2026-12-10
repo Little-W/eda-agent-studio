@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::history_cell::sanitize_user_text;
-use codex_context_fragments::AnsweredQuestion;
-use codex_context_fragments::ContextualUserFragment;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_context_fragments::AnsweredQuestion;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 
 // Match the model-authored title budget used by AnsweredQuestion.
 const MAX_RECOVERED_QUESTION_TITLE_BYTES: usize = 512;
@@ -142,7 +142,7 @@ impl AsyncQuestions {
             .render()
             .into_text()
             .unwrap_or_default();
-        if reply.chars().count() > codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS {
+        if reply.chars().count() > agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS {
             self.composer.show_footer_flash(
                 "Answer too long; shorten it before sending".into(),
                 Duration::from_secs(5),

@@ -3,10 +3,10 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::OutboundProxyRoute;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::OutboundProxyRoute;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -707,7 +707,7 @@ fn test_tls_configs() -> (Arc<ClientConfig>, TlsAcceptor, CertificateDer<'static
 }
 
 fn test_connection(inner: ConnectionInner) -> WebSocketConnection {
-    let policy = codex_http_client::NetworkPolicy::unmanaged();
+    let policy = agent_core_http_client::NetworkPolicy::unmanaged();
     let lease = policy
         .acquire(&url::Url::parse("wss://localhost/").unwrap())
         .unwrap();

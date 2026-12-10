@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-image-generation-extension"
+name = "agent-core-image-generation-extension"
 version.workspace = true
 
 [lib]
-name = "codex_image_generation_extension"
+name = "agent_core_image_generation_extension"
 path = "src/lib.rs"
 doctest = false
 
@@ -14,20 +14,20 @@ workspace = true
 
 [dependencies]
 base64 = { workspace = true }
-codex-api = { workspace = true }
-codex-attachment-store = { workspace = true }
-codex-config = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-extension-items = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-protocol = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-image = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-attachment-store = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-extension-items = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-image = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 http = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

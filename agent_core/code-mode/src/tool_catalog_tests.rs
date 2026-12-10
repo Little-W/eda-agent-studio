@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use super::*;
-use codex_code_mode_protocol::CodeModeToolKind;
-use codex_protocol::ToolName;
+use agent_core_code_mode_protocol::CodeModeToolKind;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 
 #[test]

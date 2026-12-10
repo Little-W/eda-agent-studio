@@ -3,21 +3,21 @@ mod common;
 #[cfg(unix)]
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::Environment;
-use codex_exec_server::ExecServerClient;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::FsCloseParams;
-use codex_exec_server::FsOpenMode;
-use codex_exec_server::FsOpenParams;
-use codex_exec_server::FsReadBlockParams;
-use codex_exec_server::FsReadBlockResponse;
-use codex_exec_server::FsWriteBlockParams;
-use codex_exec_server::ReadFileOptions;
-use codex_exec_server::RemoteExecServerConnectArgs;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::ExecServerClient;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::FsCloseParams;
+use agent_core_exec_server::FsOpenMode;
+use agent_core_exec_server::FsOpenParams;
+use agent_core_exec_server::FsReadBlockParams;
+use agent_core_exec_server::FsReadBlockResponse;
+use agent_core_exec_server::FsWriteBlockParams;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_exec_server::RemoteExecServerConnectArgs;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 use futures::TryStreamExt;
 use pretty_assertions::assert_eq;
@@ -736,15 +736,15 @@ async fn replace_open_truncates_existing_file() -> Result<()> {
 #[cfg(unix)]
 #[tokio::test]
 async fn writable_open_obeys_sandbox_write_permissions() -> Result<()> {
-    use codex_exec_server::FileSystemSandboxContext;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_exec_server::FileSystemSandboxContext;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
 
     let server = exec_server().await?;
     let client = ExecServerClient::connect_websocket(RemoteExecServerConnectArgs::new(
@@ -820,14 +820,14 @@ fn connect_file_system(websocket_url: &str) -> Result<Arc<dyn ExecutorFileSystem
 
 // Only the Unix stream tests above need this sandbox builder.
 #[cfg(unix)]
-fn read_only_sandbox(path: std::path::PathBuf) -> codex_exec_server::FileSystemSandboxContext {
-    use codex_exec_server::FileSystemSandboxContext;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+fn read_only_sandbox(path: std::path::PathBuf) -> agent_core_exec_server::FileSystemSandboxContext {
+    use agent_core_exec_server::FileSystemSandboxContext;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
 
     let path = AbsolutePathBuf::from_absolute_path(&path)
         .unwrap_or_else(|err| panic!("sandbox path should be absolute: {err}"));

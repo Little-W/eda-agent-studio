@@ -5,7 +5,7 @@ fn main() -> anyhow::Result<()> {
         Some(path) => PathBuf::from(path),
         None => default_schema_root()?,
     };
-    codex_hooks::write_schema_fixtures(&schema_root)
+    agent_core_hooks::write_schema_fixtures(&schema_root)
 }
 
 fn default_schema_root() -> anyhow::Result<PathBuf> {

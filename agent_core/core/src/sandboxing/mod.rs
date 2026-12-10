@@ -13,24 +13,24 @@ use crate::exec::capture_sandbox_request;
 #[cfg(target_os = "macos")]
 use crate::spawn::CODEX_SANDBOX_ENV_VAR;
 use crate::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR;
-use codex_file_system::FileSystemSandboxContext;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::error::CodexErr;
-use codex_protocol::exec_output::ExecToolCallOutput;
-use codex_protocol::models::PermissionProfile;
-pub use codex_protocol::models::SandboxPermissions;
-use codex_protocol::sandbox::SandboxOverride;
-use codex_sandboxing::SandboxExecRequest;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxTransformRequest;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::WindowsSandboxFilesystemOverrides;
-use codex_sandboxing::WrappedSandboxCommand;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_string::truncate_middle_with_token_budget;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
+use agent_core_protocol::models::PermissionProfile;
+pub use agent_core_protocol::models::SandboxPermissions;
+use agent_core_protocol::sandbox::SandboxOverride;
+use agent_core_sandboxing::SandboxExecRequest;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxTransformRequest;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::WindowsSandboxFilesystemOverrides;
+use agent_core_sandboxing::WrappedSandboxCommand;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_string::truncate_middle_with_token_budget;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 
@@ -42,7 +42,7 @@ pub(crate) struct ExecOptions {
 
 #[derive(Clone, Debug)]
 pub(crate) struct ExecServerEnvConfig {
-    pub(crate) policy: codex_exec_server::ExecEnvPolicy,
+    pub(crate) policy: agent_core_exec_server::ExecEnvPolicy,
     pub(crate) local_policy_env: HashMap<String, String>,
 }
 
@@ -51,7 +51,7 @@ pub struct ExecRequest {
     // Only the capture adapter takes ownership. Other launchers borrow the prepared workload.
     launch: SandboxExecRequest,
     pub(crate) exec_server_env_config: Option<ExecServerEnvConfig>,
-    pub(crate) exec_server_shell_snapshot: Option<codex_exec_server::ShellSnapshotRequest>,
+    pub(crate) exec_server_shell_snapshot: Option<agent_core_exec_server::ShellSnapshotRequest>,
     pub expiration: ExecExpiration,
     pub capture_policy: ExecCapturePolicy,
     pub windows_sandbox_workspace_roots: Vec<AbsolutePathBuf>,
@@ -237,7 +237,7 @@ impl ExecRequest {
             } else {
                 Vec::new()
             };
-        codex_exec_server::run_integrity_checks((&request).into()).await;
+        agent_core_exec_server::run_integrity_checks((&request).into()).await;
         let sandbox = request.sandbox;
         let windows_sandbox_policy_cwd = &request.sandbox_policy_cwd;
         let windows_sandbox_level = request.windows_sandbox_level;
@@ -297,7 +297,7 @@ impl ExecRequest {
 pub async fn execute_env(
     exec_request: ExecRequest,
     stdout_stream: Option<StdoutStream>,
-) -> codex_protocol::error::Result<ExecToolCallOutput> {
+) -> agent_core_protocol::error::Result<ExecToolCallOutput> {
     execute_exec_request_with_after_spawn(exec_request, stdout_stream, /*after_spawn*/ None).await
 }
 
@@ -305,7 +305,7 @@ pub async fn execute_exec_request_with_after_spawn(
     exec_request: ExecRequest,
     stdout_stream: Option<StdoutStream>,
     after_spawn: Option<Box<dyn FnOnce() + Send>>,
-) -> codex_protocol::error::Result<ExecToolCallOutput> {
+) -> agent_core_protocol::error::Result<ExecToolCallOutput> {
     capture_sandbox_request(
         exec_request.launch,
         ExecOptions {

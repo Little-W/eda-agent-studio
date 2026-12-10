@@ -6,10 +6,10 @@ use crate::app::reconnect::reconnect;
 use crate::app_server_session::ThreadParamsMode;
 use crate::bottom_pane::TerminalTitleItem;
 use crate::chatwidget::tests::helpers::normalize_agent_center_snapshot;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCRequest;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -127,9 +127,9 @@ async fn lost_mutation_reply_preserves_work_without_resubmitting() -> Result<()>
     let history = tokio::time::timeout(Duration::from_secs(/*secs*/ 5), async {
         loop {
             if let Ok(text) =
-                tokio::fs::read_to_string(app.config.codex_home.join("history.jsonl")).await
+                tokio::fs::read_to_string(app.config.agent_core_home.join("history.jsonl")).await
                 && let Ok(entry) =
-                    serde_json::from_str::<codex_message_history::HistoryEntry>(&text)
+                    serde_json::from_str::<agent_core_message_history::HistoryEntry>(&text)
             {
                 break entry;
             }
@@ -154,9 +154,9 @@ async fn lost_mutation_reply_preserves_work_without_resubmitting() -> Result<()>
             normalize_reconnect_status(&render_bottom_popup(&app.chat_widget, /*width*/ 80))
         )
     );
-    let mut keymap = codex_config::types::TuiKeymap::default();
-    keymap.chat.edit_queued_message = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("ctrl-x up".into()),
+    let mut keymap = agent_core_config::types::TuiKeymap::default();
+    keymap.chat.edit_queued_message = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("ctrl-x up".into()),
     ));
     let runtime =
         RuntimeKeymap::from_config(&keymap).map_err(|error| color_eyre::eyre::eyre!(error))?;

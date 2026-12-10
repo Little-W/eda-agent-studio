@@ -89,21 +89,21 @@ impl JsonLogCapture {
 pub fn app_server_json_shutdown_event(
     binary: &str,
     args: &[&str],
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<Value> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         "[features]\nplugins = false\n",
     )?;
-    let output = Command::new(codex_utils_cargo_bin::cargo_bin(binary)?)
+    let output = Command::new(agent_core_utils_cargo_bin::cargo_bin(binary)?)
         .stdin(Stdio::null())
-        .env("CODEX_HOME", codex_home)
+        .env("CODEX_HOME", agent_core_home)
         .env(
             "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
-            codex_home.join("managed_config.toml"),
+            agent_core_home.join("managed_config.toml"),
         )
         .env("LOG_FORMAT", "json")
-        .env("RUST_LOG", "codex_app_server=info")
+        .env("RUST_LOG", "agent_core_app_server=info")
         .args(args)
         .output()?;
 

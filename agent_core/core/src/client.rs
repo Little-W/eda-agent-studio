@@ -25,7 +25,7 @@
 //! WebSocket prewarm is treated as the first websocket connection attempt for a turn. If it
 //! fails, normal stream retry/fallback logic handles recovery on the same turn.
 
-use codex_login::AuthOwner;
+use agent_core_login::AuthOwner;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
@@ -44,74 +44,74 @@ use crate::PromptCacheKey;
 use crate::UsageAttributionPolicy;
 use crate::tools::ExecutedToolCalls;
 use async_channel::Sender;
-use codex_api::AgentIdentityTelemetry;
-use codex_api::ApiError;
-use codex_api::AuthProvider;
-use codex_api::Compression;
-use codex_api::MemoriesClient as ApiMemoriesClient;
-use codex_api::MemorySummarizeInput as ApiMemorySummarizeInput;
-use codex_api::MemorySummarizeOutput as ApiMemorySummarizeOutput;
-use codex_api::Provider as ApiProvider;
-use codex_api::CHAT_COMPLETIONS_PATH;
-use codex_api::ChatCompletionsClient as ApiChatCompletionsClient;
-use codex_api::ChatCompletionsOptions as ApiChatCompletionsOptions;
-use codex_api::ChatCompletionsRequest;
-use codex_api::RESPONSES_PATH;
-use codex_api::RawMemory as ApiRawMemory;
-use codex_api::RealtimeCallClient as ApiRealtimeCallClient;
-use codex_api::RealtimeSessionConfig as ApiRealtimeSessionConfig;
-use codex_api::Reasoning;
-use codex_api::ReasoningContext;
-use codex_api::RequestTelemetry;
-use codex_api::ResponseCreateWsRequest;
-use codex_api::ResponsesApiRequest;
-use codex_api::ResponsesClient as ApiResponsesClient;
-use codex_api::ResponsesOptions as ApiResponsesOptions;
-use codex_api::ResponsesWebsocketClient as ApiWebSocketResponsesClient;
-use codex_api::ResponsesWebsocketConnection as ApiWebSocketConnection;
-use codex_api::ResponsesWsRequest;
-use codex_api::SharedAuthProvider;
-use codex_api::SseTelemetry;
-use codex_api::StreamOptions;
-use codex_api::TransportError;
-use codex_api::WebsocketTelemetry;
-pub use codex_api::X_CODEX_TURN_METADATA_HEADER;
-use codex_api::auth_header_telemetry;
-use codex_api::build_session_headers;
-use codex_api::create_text_param_for_request;
-use codex_api::response_create_client_metadata;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::RefreshTokenError;
-use codex_login::UnauthorizedRecovery;
-use codex_login::default_client::add_originator_header;
-use codex_otel::SessionTelemetry;
-use codex_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC;
-use codex_otel::current_span_w3c_trace_context;
-use codex_otel::inject_span_w3c_trace_headers;
-use codex_protocol::ResponseItemId;
-use codex_protocol::auth::AuthMode;
+use agent_core_api::AgentIdentityTelemetry;
+use agent_core_api::ApiError;
+use agent_core_api::AuthProvider;
+use agent_core_api::Compression;
+use agent_core_api::MemoriesClient as ApiMemoriesClient;
+use agent_core_api::MemorySummarizeInput as ApiMemorySummarizeInput;
+use agent_core_api::MemorySummarizeOutput as ApiMemorySummarizeOutput;
+use agent_core_api::Provider as ApiProvider;
+use agent_core_api::CHAT_COMPLETIONS_PATH;
+use agent_core_api::ChatCompletionsClient as ApiChatCompletionsClient;
+use agent_core_api::ChatCompletionsOptions as ApiChatCompletionsOptions;
+use agent_core_api::ChatCompletionsRequest;
+use agent_core_api::RESPONSES_PATH;
+use agent_core_api::RawMemory as ApiRawMemory;
+use agent_core_api::RealtimeCallClient as ApiRealtimeCallClient;
+use agent_core_api::RealtimeSessionConfig as ApiRealtimeSessionConfig;
+use agent_core_api::Reasoning;
+use agent_core_api::ReasoningContext;
+use agent_core_api::RequestTelemetry;
+use agent_core_api::ResponseCreateWsRequest;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::ResponsesClient as ApiResponsesClient;
+use agent_core_api::ResponsesOptions as ApiResponsesOptions;
+use agent_core_api::ResponsesWebsocketClient as ApiWebSocketResponsesClient;
+use agent_core_api::ResponsesWebsocketConnection as ApiWebSocketConnection;
+use agent_core_api::ResponsesWsRequest;
+use agent_core_api::SharedAuthProvider;
+use agent_core_api::SseTelemetry;
+use agent_core_api::StreamOptions;
+use agent_core_api::TransportError;
+use agent_core_api::WebsocketTelemetry;
+pub use agent_core_api::X_CODEX_TURN_METADATA_HEADER;
+use agent_core_api::auth_header_telemetry;
+use agent_core_api::build_session_headers;
+use agent_core_api::create_text_param_for_request;
+use agent_core_api::response_create_client_metadata;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::RefreshTokenError;
+use agent_core_login::UnauthorizedRecovery;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_otel::inject_span_w3c_trace_headers;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::auth::AuthMode;
 
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ReasoningSummary as ReasoningSummaryConfig;
-use codex_protocol::config_types::Verbosity as VerbosityConfig;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultBody;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::AuthRecoveryEvent;
-use codex_protocol::protocol::Event as ProtocolEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_rollout_trace::InferenceTraceAttempt;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_tools::ToolSpec;
-use codex_tools::create_tools_json_for_responses_lite;
-use codex_tools::create_tools_raw_json_for_responses_api;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ReasoningSummary as ReasoningSummaryConfig;
+use agent_core_protocol::config_types::Verbosity as VerbosityConfig;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultBody;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::AuthRecoveryEvent;
+use agent_core_protocol::protocol::Event as ProtocolEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_rollout_trace::InferenceTraceAttempt;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::create_tools_json_for_responses_lite;
+use agent_core_tools::create_tools_raw_json_for_responses_api;
 use eventsource_stream::Event;
 use eventsource_stream::EventStreamError;
 use futures::StreamExt;
@@ -146,32 +146,32 @@ use crate::responses_metadata::CodexResponsesRequestKind;
 use crate::responses_metadata::subagent_header_value;
 use crate::session::turn_context::TurnContext;
 use crate::util::emit_feedback_auth_recovery_tags;
-use codex_feedback::FeedbackRequestTags;
-use codex_feedback::emit_feedback_request_tags_with_auth_env;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_login::auth_env_telemetry::AuthEnvTelemetry;
-use codex_login::auth_env_telemetry::collect_auth_env_telemetry;
-use codex_model_provider::AgentIdentitySessionFallback;
-use codex_model_provider::ProviderAuthScope;
-use codex_model_provider::ProviderUnauthorizedRecovery;
-use codex_model_provider::ResolvedProviderRequest as CurrentClientSetup;
-use codex_model_provider::ResponsesConnectionKey;
-use codex_model_provider::SharedModelProvider;
-use codex_model_provider::WorkspaceRoutingContext;
+use agent_core_feedback::FeedbackRequestTags;
+use agent_core_feedback::emit_feedback_request_tags_with_auth_env;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_login::auth_env_telemetry::AuthEnvTelemetry;
+use agent_core_login::auth_env_telemetry::collect_auth_env_telemetry;
+use agent_core_model_provider::AgentIdentitySessionFallback;
+use agent_core_model_provider::ProviderAuthScope;
+use agent_core_model_provider::ProviderUnauthorizedRecovery;
+use agent_core_model_provider::ResolvedProviderRequest as CurrentClientSetup;
+use agent_core_model_provider::ResponsesConnectionKey;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_model_provider::WorkspaceRoutingContext;
 #[cfg(test)]
-use codex_model_provider_info::DEFAULT_WEBSOCKET_CONNECT_TIMEOUT_MS;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::OPENAI_PROVIDER_NAME;
-use codex_model_provider_info::WireApi;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrKind;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
-use codex_response_debug_context::extract_response_debug_context;
-use codex_response_debug_context::extract_response_debug_context_from_api_error;
-use codex_response_debug_context::telemetry_api_error_message;
-use codex_response_debug_context::telemetry_transport_error_message;
-use codex_thread_context_ids::ThreadContextIds;
+use agent_core_model_provider_info::DEFAULT_WEBSOCKET_CONNECT_TIMEOUT_MS;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::OPENAI_PROVIDER_NAME;
+use agent_core_model_provider_info::WireApi;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrKind;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
+use agent_core_response_debug_context::extract_response_debug_context;
+use agent_core_response_debug_context::extract_response_debug_context_from_api_error;
+use agent_core_response_debug_context::telemetry_api_error_message;
+use agent_core_response_debug_context::telemetry_transport_error_message;
+use agent_core_thread_context_ids::ThreadContextIds;
 
 pub const OPENAI_BETA_HEADER: &str = "OpenAI-Beta";
 pub const X_CODEX_INSTALLATION_ID_HEADER: &str = "x-codex-installation-id";
@@ -292,7 +292,7 @@ pub(crate) fn is_local_connector_result_gateway(base_url: &str) -> bool {
     let url = base_url.strip_suffix('/').unwrap_or(base_url);
     matches!(
         url,
-        codex_model_provider_info::CHATGPT_CODEX_BASE_URL
+        agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL
             | "https://chatgpt-staging.com/backend-api/codex"
     )
 }
@@ -330,8 +330,8 @@ fn sampling_result_destination(
         && headers.keys().all(|name| {
             matches!(
                 name.as_str(),
-                codex_model_provider::ACCOUNT_ROUTING_HEADER
-                    | codex_model_provider_info::RESIDENCY_HEADER_NAME
+                agent_core_model_provider::ACCOUNT_ROUTING_HEADER
+                    | agent_core_model_provider_info::RESIDENCY_HEADER_NAME
             ) || ExecutedToolCalls::is_result_body_provider_header(name.as_str())
         }))
     .then_some(ResultBodyDestination { owner })
@@ -374,7 +374,7 @@ pub struct ModelClient {
     event_sender: Option<Sender<ProtocolEvent>>,
     http_client_factory: HttpClientFactory,
     restored_history: bool,
-    request_contributors: Vec<Arc<dyn codex_extension_api::ModelRequestContributor>>,
+    request_contributors: Vec<Arc<dyn agent_core_extension_api::ModelRequestContributor>>,
     budget_policy: Option<crate::rollout_budget::ThreadBudgetPolicy>,
     executed_tool_calls: Option<ExecutedToolCalls>,
     // Resolved once when the session is created, like other session feature flags.
@@ -437,7 +437,7 @@ struct WebsocketSession {
     // providers without managed auth. Keep it across resets so retries compare to the last socket.
     last_connected_auth_revision: Option<Option<u64>>,
     responses_headers: ApiHeaderMap,
-    parent_routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
+    parent_routing_affinity: Option<agent_core_http_client::ChatGptRoutingAffinity>,
     runtime_id: Option<String>,
     /// Owner of the cached state, including before a connection is opened.
     auth_owner: Option<AuthOwner>,
@@ -512,6 +512,8 @@ fn responses_request_properties_mismatch(
         stream_options: _,
         include: previous_include,
         service_tier: previous_service_tier,
+        temperature: previous_temperature,
+        top_p: previous_top_p,
         prompt_cache_key: previous_prompt_cache_key,
         prompt_cache_options: previous_prompt_cache_options,
         text: previous_text,
@@ -531,6 +533,8 @@ fn responses_request_properties_mismatch(
         stream_options: _,
         include: current_include,
         service_tier: current_service_tier,
+        temperature: current_temperature,
+        top_p: current_top_p,
         prompt_cache_key: current_prompt_cache_key,
         prompt_cache_options: current_prompt_cache_options,
         text: current_text,
@@ -543,6 +547,10 @@ fn responses_request_properties_mismatch(
     // referenced by `previous_response_id`.
     let reason = if previous_model != current_model {
         "model_changed"
+    } else if previous_temperature != current_temperature {
+        "temperature_changed"
+    } else if previous_top_p != current_top_p {
+        "top_p_changed"
     } else if previous_tools != current_tools {
         "tools_changed"
     } else if previous_tool_choice != current_tool_choice {
@@ -673,7 +681,7 @@ impl ModelClient {
         attestation_provider: Option<Arc<dyn AttestationProvider>>,
         http_client_factory: HttpClientFactory,
         workspace_routing: WorkspaceRoutingContext,
-        request_contributors: Vec<Arc<dyn codex_extension_api::ModelRequestContributor>>,
+        request_contributors: Vec<Arc<dyn agent_core_extension_api::ModelRequestContributor>>,
     ) -> Self {
         let codex_api_key_env_enabled = model_provider
             .auth_manager()
@@ -763,7 +771,7 @@ impl ModelClient {
         prompt_cache_key: PromptCacheKey,
         session_id_override: Option<String>,
         event_sender: Sender<ProtocolEvent>,
-        thread_extension_data: &codex_extension_api::ExtensionData,
+        thread_extension_data: &agent_core_extension_api::ExtensionData,
         api_key_cyber_access_programs: cyber_access_program::ApiKeyCyberAccessPrograms,
         required_cyber_access_programs: Option<
             Arc<cyber_access_program::RequiredCyberAccessPrograms>,
@@ -784,7 +792,7 @@ impl ModelClient {
 
     pub(crate) fn validate_required_cyber_access_program(
         &self,
-        programs: Option<codex_api::AccessPrograms>,
+        programs: Option<agent_core_api::AccessPrograms>,
     ) -> Result<()> {
         if let Some(required) = &self.required_cyber_access_programs
             && !required
@@ -860,7 +868,7 @@ impl ModelClient {
     }
 
     pub(crate) fn auth_owner(&self) -> Option<AuthOwner> {
-        codex_model_provider::request_auth_owner(self.state.provider.as_ref())
+        agent_core_model_provider::request_auth_owner(self.state.provider.as_ref())
     }
 
     fn take_cached_websocket_session(&self) -> WebsocketSession {
@@ -906,7 +914,7 @@ impl ModelClient {
 
     async fn realtime_client_setup(
         &self,
-        auth_context: &codex_model_provider::ProviderAuthContext,
+        auth_context: &agent_core_model_provider::ProviderAuthContext,
         http_client_factory: HttpClientFactory,
         base_url: Option<&str>,
         headers: Option<&ApiHeaderMap>,
@@ -946,7 +954,7 @@ impl ModelClient {
         if info
             .base_url
             .as_deref()
-            .is_none_or(codex_runtime_agent_instance::is_openai_api_url)
+            .is_none_or(agent_core_runtime_agent_instance::is_openai_api_url)
         {
             info.requires_openai_auth = true;
         }
@@ -968,7 +976,7 @@ impl ModelClient {
                 http_client_factory,
             });
         }
-        let mut setup = codex_model_provider::resolve_request(
+        let mut setup = agent_core_model_provider::resolve_request(
             provider.as_ref(),
             Some(ProviderAuthScope {
                 agent_identity_policy: self.agent_identity_policy,
@@ -984,19 +992,19 @@ impl ModelClient {
             call_setup.and_then(|setup| setup.auth.as_ref()),
         ) {
             let credentials = provider.auth_manager();
-            let runtime = codex_model_provider::select_runtime_provider(
+            let runtime = agent_core_model_provider::select_runtime_provider(
                 &info,
                 credentials.as_ref(),
                 runtime,
             )?;
-            let selected = codex_model_provider::select_runtime_auth_for(
+            let selected = agent_core_model_provider::select_runtime_auth_for(
                 &runtime,
                 expected_auth,
                 &setup.api_provider.headers,
             )
             .await?;
             setup.api_auth = provider
-                .compose_auth(codex_model_provider::ResolvedProviderAuth {
+                .compose_auth(agent_core_model_provider::ResolvedProviderAuth {
                     credential: Some(selected.auth().clone()),
                     auth: selected.clone().into_auth_provider(*mode),
                     agent_identity_telemetry: setup.agent_identity_telemetry.clone(),
@@ -1010,7 +1018,7 @@ impl ModelClient {
             setup.runtime_id = Some(selected.runtime().id().to_string());
             setup.http_client_factory = selected
                 .bind_http_client_factory(setup.http_client_factory)
-                .map_err(|error| codex_api::map_api_error(error.into()))?;
+                .map_err(|error| agent_core_api::map_api_error(error.into()))?;
         }
         Ok(setup)
     }
@@ -1023,7 +1031,7 @@ impl ModelClient {
         mut extra_headers: ApiHeaderMap,
         api_provider_override: Option<ApiProvider>,
         sideband_base_url: &str,
-        auth_context: &codex_model_provider::ProviderAuthContext,
+        auth_context: &agent_core_model_provider::ProviderAuthContext,
         http_client_factory: HttpClientFactory,
     ) -> Result<RealtimeWebrtcCallStart> {
         let mut setup = self
@@ -1074,7 +1082,7 @@ impl ModelClient {
         &self,
         mut extra_headers: ApiHeaderMap,
         base_url: &str,
-        auth_context: &codex_model_provider::ProviderAuthContext,
+        auth_context: &agent_core_model_provider::ProviderAuthContext,
         http_client_factory: HttpClientFactory,
     ) -> Result<(SharedAuthProvider, ApiHeaderMap, HttpClientFactory)> {
         let setup = self
@@ -1342,7 +1350,7 @@ impl ModelClient {
             && is_openai
             && reasoning.summary.is_some())
         .then_some(StreamOptions {
-            reasoning_summary_delivery: codex_api::ReasoningSummaryDelivery::SequentialCutoff,
+            reasoning_summary_delivery: agent_core_api::ReasoningSummaryDelivery::SequentialCutoff,
         });
         let mut include = vec!["reasoning.encrypted_content".to_string()];
         if self.state.output_token_replay_enabled && is_openai {
@@ -1381,7 +1389,7 @@ impl ModelClient {
         // Project only the request copy. Reviewer history keeps native IDs for deduplication.
         if self.quotes_guardian_replies() {
             for item in &mut input {
-                if let Some(output) = codex_guardian_context::subagent_reply_output(item) {
+                if let Some(output) = agent_core_guardian_context::subagent_reply_output(item) {
                     *item = output;
                 }
             }
@@ -1389,6 +1397,8 @@ impl ModelClient {
         let client_metadata = responses_metadata.client_metadata(include_internal);
         let request = ResponsesApiRequest {
             model: model_info.slug.clone(),
+            temperature: self.state.provider.info().temperature,
+            top_p: self.state.provider.info().top_p,
             input,
             tools,
             tool_choice: "auto".to_string(),
@@ -1402,7 +1412,7 @@ impl ModelClient {
             prompt_cache_key: self.prompt_cache_key(responses_metadata),
             prompt_cache_options: prompt
                 .prompt_cache_ttl
-                .map(|ttl| codex_api::PromptCacheOptions { ttl }),
+                .map(|ttl| agent_core_api::PromptCacheOptions { ttl }),
             text,
             client_metadata: Some(client_metadata),
             access_programs: None,
@@ -1466,7 +1476,7 @@ impl ModelClient {
             ClientRouting::Workspace => Some(&self.state.workspace_routing),
             ClientRouting::ConfiguredProvider => None,
         };
-        codex_model_provider::resolve_request(
+        agent_core_model_provider::resolve_request(
             provider.as_ref(),
             Some(ProviderAuthScope {
                 agent_identity_policy: self.agent_identity_policy,
@@ -1614,14 +1624,14 @@ impl ModelClient {
     async fn connect_websocket(
         &self,
         session_telemetry: &SessionTelemetry,
-        api_provider: codex_api::Provider,
+        api_provider: agent_core_api::Provider,
         api_auth: SharedAuthProvider,
         http_client_factory: &HttpClientFactory,
         responses_metadata: &CodexResponsesMetadata,
         auth_context: AuthRequestTelemetryContext,
         request_route_telemetry: RequestRouteTelemetry,
         responses_headers: &ApiHeaderMap,
-        parent_routing_affinity: Option<&codex_http_client::ChatGptRoutingAffinity>,
+        parent_routing_affinity: Option<&agent_core_http_client::ChatGptRoutingAffinity>,
         reauth: bool,
     ) -> std::result::Result<ApiWebSocketConnection, ApiError> {
         let mut headers = self.build_websocket_headers(responses_metadata).await;
@@ -1663,7 +1673,7 @@ impl ModelClient {
             .connect(
                 http_client_factory,
                 headers,
-                codex_login::default_client::default_headers(),
+                agent_core_login::default_client::default_headers(),
                 /*turn_state*/ None,
                 Some(websocket_telemetry),
             ),
@@ -2257,7 +2267,7 @@ impl ResponsesHttpExecutor<'_> {
                 );
             }
             let thread_id = self.client.state.thread_id.to_string();
-            let kind = codex_extension_api::ModelRequestKind::Generation;
+            let kind = agent_core_extension_api::ModelRequestKind::Generation;
             crate::model_request::check_budget(&self.client.request_contributors, &thread_id, kind)
                 .await?;
             // An account switch during the check requires fresh request setup.
@@ -2440,7 +2450,7 @@ impl ResponsesHttpExecutor<'_> {
                 session_telemetry_for_request(session_telemetry, &request);
 
             let thread_id = self.client.state.thread_id.to_string();
-            let kind = codex_extension_api::ModelRequestKind::Generation;
+            let kind = agent_core_extension_api::ModelRequestKind::Generation;
             crate::model_request::check_budget(&self.client.request_contributors, &thread_id, kind)
                 .await?;
             if client_setup
@@ -2582,9 +2592,9 @@ impl ModelClientSession {
         let auth_manager = provider.auth_manager();
         let thread_id = self.client.state.thread_id.to_string();
         let kind = if warmup {
-            codex_extension_api::ModelRequestKind::Warmup
+            agent_core_extension_api::ModelRequestKind::Warmup
         } else {
-            codex_extension_api::ModelRequestKind::Generation
+            agent_core_extension_api::ModelRequestKind::Generation
         };
 
         let mut auth_recovery = auth_manager
@@ -3206,7 +3216,7 @@ fn add_responses_installation_id(
         if url.scheme() == "wss" {
             let _ = url.set_scheme("https");
         }
-        url.fragment().is_none() && codex_http_client::is_openai_api_url(url.as_str())
+        url.fragment().is_none() && agent_core_http_client::is_openai_api_url(url.as_str())
     });
     if trusted
         && !metadata.installation_id.is_empty()
@@ -3279,11 +3289,11 @@ const STREAM_DROPPED_REASON: &str = "response stream dropped before provider ter
 /// The transport has opened the provider stream. Its caller now chooses whether
 /// a synchronous post-hook must finish before Core can use the response.
 pub(crate) struct OpenedModelResponse {
-    stream: codex_api::ResponseStream,
+    stream: agent_core_api::ResponseStream,
     telemetry: SessionTelemetry,
     trace: InferenceTraceAttempt,
     client: Arc<ModelClientState>,
-    interceptors: Vec<Box<dyn codex_extension_api::ModelResponseInterceptor>>,
+    interceptors: Vec<Box<dyn agent_core_extension_api::ModelResponseInterceptor>>,
     continuation: Option<oneshot::Sender<LastResponse>>,
 }
 
@@ -3605,7 +3615,7 @@ impl AuthRequestTelemetryContext {
 struct WebsocketConnectParams<'a> {
     runtime_id: Option<String>,
     session_telemetry: &'a SessionTelemetry,
-    api_provider: codex_api::Provider,
+    api_provider: agent_core_api::Provider,
     auth_revision: Option<u64>,
     api_auth: SharedAuthProvider,
     http_client_factory: HttpClientFactory,

@@ -2,7 +2,7 @@
 
 use super::ChatWidget;
 use crate::status::RateLimitWindowDisplay;
-use codex_protocol::protocol::RateLimitWindow;
+use agent_core_protocol::protocol::RateLimitWindow;
 use serde::Serialize;
 
 #[derive(Serialize)]

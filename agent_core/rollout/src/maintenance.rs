@@ -33,9 +33,9 @@ impl Drop for RolloutMaintenanceGuard {
 
 /// Try to exclude rollout compression and migration for one Codex home.
 pub fn try_acquire_rollout_maintenance_lock(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> io::Result<Option<RolloutMaintenanceGuard>> {
-    let directory = codex_home.join(".tmp");
+    let directory = agent_core_home.join(".tmp");
     fs::create_dir_all(&directory)?;
     let file = OpenOptions::new()
         .read(true)

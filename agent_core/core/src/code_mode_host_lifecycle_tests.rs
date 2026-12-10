@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_code_mode::CodeModeProcessMetricsSample;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::FunctionCallOutputContentItem;
-use codex_code_mode::GrpcCodeModeSessionProvider;
+use agent_core_code_mode::CodeModeProcessMetricsSample;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::FunctionCallOutputContentItem;
+use agent_core_code_mode::GrpcCodeModeSessionProvider;
 use core_test_support::code_mode_host::CodeModeHostRecorder;
 use futures::future::try_join_all;
 use pretty_assertions::assert_eq;
@@ -41,7 +41,7 @@ async fn child_exit_during_initial_connection_retries_admission() -> Result<()> 
     let program = shlex::try_quote(program.to_str().context("host program")?)?;
     let quoted_attempts = shlex::try_quote(attempts.to_str().context("attempts")?)?;
     let marker = shlex::try_quote(marker.to_str().context("marker")?)?;
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &wrapper,
         &format!(
             "#!/bin/sh\nprintf x >> {quoted_attempts}\nif [ ! -e {marker} ]; then : > {marker}; exit 0; fi\nexec {program} \"$@\"\n"

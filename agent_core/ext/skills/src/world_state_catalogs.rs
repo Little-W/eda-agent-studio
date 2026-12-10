@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use codex_extension_api::ContextualUserFragment;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
+use agent_core_extension_api::ContextualUserFragment;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
 use serde::Deserialize;
 use serde::Serialize;
 

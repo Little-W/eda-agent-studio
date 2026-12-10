@@ -6,10 +6,10 @@
 use super::ThreadBufferedEvent;
 use super::ThreadEventSnapshot;
 use crate::chatwidget::ChatWidget;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStatus;
 
 pub(super) struct ReasoningReplay {
     started: Option<ItemStartedNotification>,

@@ -4,7 +4,7 @@ use super::RemotePluginScope;
 use super::RemotePluginServiceConfig;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_login::CodexAuth;
+use agent_core_login::CodexAuth;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
@@ -90,7 +90,7 @@ pub(super) struct CachedDirectoryPlugins<T> {
 }
 
 pub(super) fn has_cached_directory_plugins(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
     scope: RemotePluginScope,
@@ -98,13 +98,13 @@ pub(super) fn has_cached_directory_plugins(
 ) -> bool {
     // Ignore each entry so Serde still requires `plugins` to be an array.
     load_cached_directory_plugins::<IgnoredAny>(
-        codex_home, config, auth, scope, /*collection*/ None, cache_mode,
+        agent_core_home, config, auth, scope, /*collection*/ None, cache_mode,
     )
     .is_some()
 }
 
 pub(super) fn load_cached_directory_plugins<T: DeserializeOwned>(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
     scope: RemotePluginScope,
@@ -115,7 +115,7 @@ pub(super) fn load_cached_directory_plugins<T: DeserializeOwned>(
         return None;
     }
     let cache_key = RemotePluginCatalogCacheKey::new(config, auth, scope, collection)?;
-    let cache_path = cache_path(codex_home, &cache_key);
+    let cache_path = cache_path(agent_core_home, &cache_key);
     let bytes = match read_catalog_bytes(&cache_path, cache_mode) {
         Ok(bytes) => bytes?,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
@@ -263,7 +263,7 @@ impl<'de> Visitor<'de> for &mut CatalogHeader {
 }
 
 pub(crate) fn write_cached_directory_plugins(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
     scope: RemotePluginScope,
@@ -273,7 +273,7 @@ pub(crate) fn write_cached_directory_plugins(
     let Some(cache_key) = RemotePluginCatalogCacheKey::new(config, auth, scope, collection) else {
         return;
     };
-    let cache_path = cache_path(codex_home, &cache_key);
+    let cache_path = cache_path(agent_core_home, &cache_key);
     let Ok(contents) = serde_json::to_string_pretty(&RemotePluginCatalogDiskCache {
         schema_version: REMOTE_PLUGIN_CATALOG_DISK_CACHE_SCHEMA_VERSION,
         fetched_at: Some(Utc::now()),
@@ -281,11 +281,11 @@ pub(crate) fn write_cached_directory_plugins(
     }) else {
         return;
     };
-    let _ = codex_utils_path::write_atomically(&cache_path, &contents);
+    let _ = agent_core_utils_path::write_atomically(&cache_path, &contents);
 }
 
 pub(crate) fn remove_cached_directory_plugins(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
     scope: RemotePluginScope,
@@ -294,7 +294,7 @@ pub(crate) fn remove_cached_directory_plugins(
     let Some(cache_key) = RemotePluginCatalogCacheKey::new(config, auth, scope, collection) else {
         return;
     };
-    let cache_path = cache_path(codex_home, &cache_key);
+    let cache_path = cache_path(agent_core_home, &cache_key);
     match std::fs::remove_file(&cache_path) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
@@ -307,14 +307,14 @@ pub(crate) fn remove_cached_directory_plugins(
     }
 }
 
-fn cache_path(codex_home: &Path, cache_key: &RemotePluginCatalogCacheKey) -> PathBuf {
+fn cache_path(agent_core_home: &Path, cache_key: &RemotePluginCatalogCacheKey) -> PathBuf {
     let cache_key_json = serde_json::to_vec(cache_key).unwrap_or_default();
     let mut cache_key_hash = 0xcbf29ce484222325_u64;
     for byte in cache_key_json {
         cache_key_hash ^= u64::from(byte);
         cache_key_hash = cache_key_hash.wrapping_mul(0x100000001b3);
     }
-    codex_home
+    agent_core_home
         .join(REMOTE_PLUGIN_CATALOG_DISK_CACHE_DIR)
         .join(format!("{cache_key_hash:016x}.json"))
 }

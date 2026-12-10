@@ -5,7 +5,7 @@ use crate::app::owned_transcript::tests::attach_thread;
 use crate::app::owned_transcript::tests::buffer_text;
 use crate::app::owned_transcript::tests::user_cell;
 use crate::clipboard_copy::worker::PasteSource;
-use codex_config::types::CopyOnSelect;
+use agent_core_config::types::CopyOnSelect;
 use crossterm::event::MouseButton::Left;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind::Down;

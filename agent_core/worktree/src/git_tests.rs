@@ -157,7 +157,7 @@ fn checkout_does_not_execute_configured_hooks_fsmonitor_or_filters() -> Result<(
 #[cfg(unix)]
 fn write_marker_script(path: &Path, marker: &Path) -> Result<()> {
     let marker = marker.to_str().context("marker path is not valid UTF-8")?;
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         path,
         &format!("#!/bin/sh\nprintf executed > '{marker}'\ncat\n"),
     )?;

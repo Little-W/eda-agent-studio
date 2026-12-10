@@ -1,11 +1,11 @@
 [package]
-name = "codex-install-context"
+name = "agent-core-install-context"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_install_context"
+name = "agent_core_install_context"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,8 +13,8 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-utils-absolute-path = { workspace = true }
-codex-utils-home-dir = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

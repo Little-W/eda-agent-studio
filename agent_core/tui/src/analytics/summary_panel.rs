@@ -9,7 +9,7 @@ use super::styles::secondary_style;
 use crate::line_truncation::truncate_line_with_ellipsis_if_overflow as truncate;
 use crate::wrapping::RtOptions;
 use crate::wrapping::word_wrap_lines;
-use codex_backend_client::ProfileInvocationKind;
+use agent_core_backend_client::ProfileInvocationKind;
 use ratatui::style::Styled;
 use ratatui::style::Stylize;
 use ratatui::text::Line;

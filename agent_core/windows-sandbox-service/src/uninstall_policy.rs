@@ -3,8 +3,8 @@
 use std::io;
 use std::path::Path;
 
-use codex_config::AbsolutePathBufGuard;
-use codex_config::config_toml::ConfigToml;
+use agent_core_config::AbsolutePathBufGuard;
+use agent_core_config::config_toml::ConfigToml;
 
 pub(crate) fn clean_uninstall_enabled(home: &Path, preinstalled: bool) -> bool {
     let contents = match std::fs::read_to_string(home.join("config.toml")) {

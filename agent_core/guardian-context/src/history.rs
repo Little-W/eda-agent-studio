@@ -14,17 +14,17 @@ use std::io;
 use std::io::Write;
 use std::sync::Arc;
 
-use codex_context_fragments::COMPACTION_SUMMARY_KIND;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::executed_tool_call_metadata_bytes;
+use agent_core_context_fragments::COMPACTION_SUMMARY_KIND;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::executed_tool_call_metadata_bytes;
 
 use crate::ContextBudgeting;
 use crate::SectionHistory;
-use codex_history::GuardianHistoryCheckpoint;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RetainedInputSource;
+use agent_core_history::GuardianHistoryCheckpoint;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RetainedInputSource;
 
 const MAX_ITEMS_PER_KIND: usize = 128;
 const NON_USER_RETENTION_DIVISOR: usize = 2;

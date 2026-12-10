@@ -3,12 +3,12 @@
 use super::*;
 use crate::facts::PluginMeasurementRow;
 use crate::facts::PluginMeasurementsInput;
-use codex_features::RuntimeAuthMode;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -150,9 +150,9 @@ async fn custom_analytics_destination_does_not_initialize_runtime_auth() {
 
 #[tokio::test]
 async fn analytics_between_model_calls_keeps_the_selected_api_resources() {
-    use codex_http_client::ClientRouteClass;
-    use codex_login::default_client::ClientRedirectPolicy;
-    use codex_model_provider_info::ModelProviderInfo;
+    use agent_core_http_client::ClientRouteClass;
+    use agent_core_login::default_client::ClientRedirectPolicy;
+    use agent_core_model_provider_info::ModelProviderInfo;
     use std::collections::HashMap;
 
     for mode in [RuntimeAuthMode::DualHeader, RuntimeAuthMode::AssertionOnly] {
@@ -213,13 +213,13 @@ async fn analytics_between_model_calls_keeps_the_selected_api_resources() {
                 /*event_transport*/ None,
             )),
         };
-        let provider = codex_model_provider::test_support::runtime_model_provider(
+        let provider = agent_core_model_provider::test_support::runtime_model_provider(
             info,
             Arc::clone(&credentials),
             (owner, mode),
         );
         for attempt in 0..2 {
-            let request = codex_model_provider::resolve_request(
+            let request = agent_core_model_provider::resolve_request(
                 provider.as_ref(),
                 /*scope*/ None,
                 /*routing*/ None,
@@ -233,7 +233,7 @@ async fn analytics_between_model_calls_keeps_the_selected_api_resources() {
                 .apply_auth_headers(request.api_provider.headers)
                 .await
                 .unwrap();
-            let client = codex_login::default_client::create_client_for_route_async(
+            let client = agent_core_login::default_client::create_client_for_route_async(
                 request.http_client_factory,
                 url.clone(),
                 ClientRouteClass::Api,

@@ -1,5 +1,5 @@
 [package]
-name = "codex-app-server-protocol-noop-macros"
+name = "agent-core-app-server-protocol-noop-macros"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use codex_extension_api::ExtensionEventSink;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadGoal;
-use codex_protocol::protocol::ThreadGoalUpdatedEvent;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadGoal;
+use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
 
 #[derive(Clone)]
 pub(crate) struct GoalEventEmitter {

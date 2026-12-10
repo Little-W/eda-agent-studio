@@ -1,10 +1,10 @@
 use std::sync::Mutex;
 
-use codex_extension_api::ExtensionMetrics;
-use codex_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
-use codex_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_TRUNCATED_METRIC;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
+use agent_core_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_TRUNCATED_METRIC;
 use pretty_assertions::assert_eq;
 
 use super::*;

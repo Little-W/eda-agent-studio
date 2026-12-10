@@ -3,7 +3,7 @@
 use super::persistor_tests::authorization_manager_for;
 use super::persistor_tests::test_context;
 use super::*;
-use codex_otel::auth_storage::AuthStorageOriginator;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
 use pretty_assertions::assert_eq;
@@ -133,7 +133,7 @@ fn isolated_process() -> Result<bool> {
     Ok(false)
 }
 
-fn operation_metrics(metrics: &codex_otel::MetricsClient) -> Result<Vec<MetricRecord>> {
+fn operation_metrics(metrics: &agent_core_otel::MetricsClient) -> Result<Vec<MetricRecord>> {
     let snapshot = metrics.snapshot()?;
     let mut actual = Vec::new();
     for metric in snapshot
@@ -191,10 +191,10 @@ fn expected_metric(count: u64, tags: &[(&str, &str)]) -> MetricRecord {
     )
 }
 
-fn test_metrics() -> Result<codex_otel::MetricsClient> {
-    Ok(codex_otel::install_global_metrics(
-        codex_otel::MetricsClient::new(
-            codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+fn test_metrics() -> Result<agent_core_otel::MetricsClient> {
+    Ok(agent_core_otel::install_global_metrics(
+        agent_core_otel::MetricsClient::new(
+            agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
                 .with_runtime_reader(),
         )?,
     ))

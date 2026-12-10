@@ -19,7 +19,7 @@ use crate::keymap::RuntimeKeymap;
 use crate::markdown::render_markdown_for_viewport;
 use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_hyperlinks::prefix_hyperlink_lines;
-use codex_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::AsyncUserInputQuestion;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;

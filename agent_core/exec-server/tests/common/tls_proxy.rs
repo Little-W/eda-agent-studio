@@ -46,7 +46,7 @@ pub(crate) struct TlsInterceptingProxy {
 
 impl TlsInterceptingProxy {
     pub(crate) fn start(expected_requests: usize) -> anyhow::Result<Self> {
-        codex_utils_rustls_provider::ensure_rustls_crypto_provider();
+        agent_core_utils_rustls_provider::ensure_rustls_crypto_provider();
         let material = generate_tls_material()?;
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         let address = listener.local_addr()?;

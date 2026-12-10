@@ -7,8 +7,8 @@ use crate::chatwidget::quick_dials::QuickDialEditorTarget;
 use crate::config_update::format_config_error;
 use crate::legacy_core::config::edit::ConfigEdit;
 use crate::legacy_core::config::edit::ConfigEditsBuilder;
-use codex_config::ConfigLayerSource;
-use codex_config::types::QuickDial;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::types::QuickDial;
 
 impl App {
     pub(super) async fn save_quick_dial(&mut self, slot: u8, dial: Option<QuickDial>) {

@@ -1,7 +1,7 @@
 //! Supplies Guardian categories for host-owned approval actions.
 
 use crate::tools::sandboxing::ApprovalAction;
-use codex_protocol::openai_models::GuardianScope;
+use agent_core_protocol::openai_models::GuardianScope;
 
 impl ApprovalAction {
     pub(crate) fn guardian_scope(&self) -> GuardianScope {

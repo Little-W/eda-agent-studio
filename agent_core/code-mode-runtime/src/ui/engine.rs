@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::io;
 
-use codex_plugin_host::protocol::*;
+use agent_core_plugin_host::protocol::*;
 
 use super::failures;
 use super::transport::Transport;

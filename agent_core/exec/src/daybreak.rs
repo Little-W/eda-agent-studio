@@ -1,18 +1,18 @@
 //! Resolve the cyber treatment for an exec turn from the connected server's catalog.
 
 use crate::RequestIdSequencer;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_protocol::Account;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CyberAccessProgram;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::ModelListResponse;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::openai_models::ModelAccessPrograms;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_protocol::Account;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CyberAccessProgram;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::ModelListResponse;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
 
 pub(crate) async fn program_for_turn(
     features: &Features,

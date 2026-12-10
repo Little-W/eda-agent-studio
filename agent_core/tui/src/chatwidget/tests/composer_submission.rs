@@ -3,13 +3,13 @@ use crate::app_event::ConnectorsSnapshot;
 use crate::bottom_pane::RestrictedInputMode;
 use crate::history_cell::ThreadRecapLoadingCell;
 use base64::Engine;
-use codex_app_server_protocol::ImageReference;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_app_server_protocol::ImageReference;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 use std::collections::VecDeque;
 
@@ -1105,7 +1105,7 @@ async fn enter_with_only_remote_images_submits_user_turn() {
     );
     assert_eq!(
         summary,
-        Some(codex_protocol::config_types::ReasoningSummary::Auto)
+        Some(agent_core_protocol::config_types::ReasoningSummary::Auto)
     );
     assert!(chat.remote_image_urls().is_empty());
 
@@ -2476,8 +2476,8 @@ async fn default_shortcuts_edit_most_recent_queued_message() {
 #[tokio::test]
 async fn unbound_queued_message_edit_does_not_fall_back_to_alt_up() {
     let (mut chat, _rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
-    let mut config = codex_config::types::TuiKeymap::default();
-    config.chat.edit_queued_message = Some(codex_config::types::KeybindingsSpec::Many(Vec::new()));
+    let mut config = agent_core_config::types::TuiKeymap::default();
+    config.chat.edit_queued_message = Some(agent_core_config::types::KeybindingsSpec::Many(Vec::new()));
     let keymap = RuntimeKeymap::from_config(&config).expect("valid unbound queued edit");
     chat.apply_keymap_update(config, &keymap);
     chat.bottom_pane.set_task_running(/*running*/ true);
@@ -2496,9 +2496,9 @@ async fn unbound_queued_message_edit_does_not_fall_back_to_alt_up() {
 
 #[tokio::test]
 async fn queued_message_edit_hint_displays_configured_chords() {
-    use codex_config::types::KeybindingSpec;
-    use codex_config::types::KeybindingsSpec;
-    use codex_config::types::TuiKeymap;
+    use agent_core_config::types::KeybindingSpec;
+    use agent_core_config::types::KeybindingsSpec;
+    use agent_core_config::types::TuiKeymap;
 
     let (mut chat, _rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     let mut config = TuiKeymap::default();
@@ -3097,8 +3097,8 @@ async fn image_submission_is_portable_for_new_turns_and_steers() {
                 vec![Turn {
                     id: "turn".into(),
                     root_turn_id: None,
-                    items_view: codex_app_server_protocol::TurnItemsView::Full,
-                    items: vec![codex_app_server_protocol::ThreadItem::untimed(
+                    items_view: agent_core_app_server_protocol::TurnItemsView::Full,
+                    items: vec![agent_core_app_server_protocol::ThreadItem::untimed(
                         ThreadItemPayload::UserMessage {
                             id: "recovered-user".into(),
                             client_id: echo_client_id.then(|| client_user_message_id.clone()),
@@ -3475,7 +3475,7 @@ async fn provider_error_recovers_only_the_rejected_steer() {
         .extend([accepted.clone(), rejected.clone()]);
 
     chat.show_provider_error(
-        codex_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
+        agent_core_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
             model_provider: "old-provider".into(),
             required_model_provider: "required-provider".into(),
         },
@@ -3504,7 +3504,7 @@ async fn provider_error_recovers_the_rejected_initial_prompt() {
         panic!("expected user turn");
     };
     chat.show_provider_error(
-        codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+        agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
             model_provider: "old-provider".into(),
         },
         Some(&client_user_message_id),

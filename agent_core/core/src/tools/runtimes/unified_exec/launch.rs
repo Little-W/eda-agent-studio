@@ -11,7 +11,7 @@ use crate::tools::handlers::unified_exec::preparation::PreparedExecCommand;
 use crate::tools::sandboxing::ToolCtx;
 use crate::tools::sandboxing::ToolError;
 use crate::unified_exec::UnifiedExecProcess;
-use codex_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecCommandSource;
 use std::sync::Arc;
 use tracing::Instrument;
 

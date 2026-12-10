@@ -1,11 +1,11 @@
 [package]
-name = "codex-app-server-protocol"
+name = "agent-core-app-server-protocol"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_app_server_protocol"
+name = "agent_core_app_server_protocol"
 path = "src/lib.rs"
 doctest = false
 
@@ -15,27 +15,23 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 base64 = { workspace = true }
-codex-experimental-api-macros = { workspace = true }
-codex-app-server-protocol-noop-macros = { workspace = true }
-codex-extension-items = { workspace = true }
-codex-history = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rollout = { workspace = true }
-codex-secrets = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
+agent-core-experimental-api-macros = { workspace = true }
+agent-core-app-server-protocol-noop-macros = { workspace = true }
+agent-core-extension-items = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-secrets = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 serde_with = { workspace = true }
 strum_macros = { workspace = true }
 thiserror = { workspace = true }
-rmcp = { workspace = true, default-features = false, features = [
-    "base64",
-    "macros",
-    "server",
-] }
+rmcp = { workspace = true, default-features = false, features = ["base64", "macros", "server"] }
 inventory = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["serde", "v7"] }
@@ -43,13 +39,13 @@ zstd = { workspace = true }
 
 [dev-dependencies]
 anyhow = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 pretty_assertions = { workspace = true }
 rmcp = { workspace = true, default-features = false, features = [
-    "base64",
-    "macros",
-    "schemars",
-    "server",
+  "base64",
+  "macros",
+  "schemars",
+  "server",
 ] }
 schemars = { workspace = true }
 similar = { workspace = true }

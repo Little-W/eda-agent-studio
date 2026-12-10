@@ -1,39 +1,39 @@
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::CopyOptions;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessExt;
+use agent_core_exec_server::CopyOptions;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessExt;
 #[cfg(unix)]
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::FILE_READ_CHUNK_SIZE;
-use codex_exec_server::FileMetadata;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::LocalFileSystem;
-use codex_exec_server::ReadDirectoryEntry;
-use codex_exec_server::RemoveOptions;
-use codex_exec_server::WalkEntry;
-use codex_exec_server::WalkEntryKind;
-use codex_exec_server::WalkOptions;
-use codex_exec_server::WalkOutcome;
-use codex_exec_server::WriteFileOptions;
-use codex_file_system::MAX_WALK_DEPTH;
-use codex_file_system::MAX_WALK_DIRECTORIES;
-use codex_file_system::MAX_WALK_ENTRIES;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
-use codex_sandboxing::policy_transforms::effective_network_sandbox_policy;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::FILE_READ_CHUNK_SIZE;
+use agent_core_exec_server::FileMetadata;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::LocalFileSystem;
+use agent_core_exec_server::ReadDirectoryEntry;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_exec_server::WalkEntry;
+use agent_core_exec_server::WalkEntryKind;
+use agent_core_exec_server::WalkOptions;
+use agent_core_exec_server::WalkOutcome;
+use agent_core_exec_server::WriteFileOptions;
+use agent_core_file_system::MAX_WALK_DEPTH;
+use agent_core_file_system::MAX_WALK_DIRECTORIES;
+use agent_core_file_system::MAX_WALK_ENTRIES;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
+use agent_core_sandboxing::policy_transforms::effective_network_sandbox_policy;
+use agent_core_utils_path_uri::PathUri;
 use futures::TryStreamExt;
 use pretty_assertions::assert_eq;
 use std::path::Path;
@@ -1250,11 +1250,11 @@ async fn sandboxed_file_operations_cannot_read_or_write_helper_siblings() -> Res
 
     let helper = runtime_dir.join("codex-test-helper");
     std::fs::hard_link(&helper_paths.codex_exe, &helper)
-        .or_else(|_| codex_utils_cargo_bin::copy_executable(&helper_paths.codex_exe, &helper))?;
+        .or_else(|_| agent_core_utils_cargo_bin::copy_executable(&helper_paths.codex_exe, &helper))?;
     let linux_sandbox = if helper_paths.codex_linux_sandbox_exe.is_some() {
-        let alias = runtime_dir.join("codex-linux-sandbox");
+        let alias = runtime_dir.join("agent-core-linux-sandbox");
         std::fs::hard_link(&helper, &alias)
-            .or_else(|_| codex_utils_cargo_bin::copy_executable(&helper, &alias))?;
+            .or_else(|_| agent_core_utils_cargo_bin::copy_executable(&helper, &alias))?;
         Some(alias)
     } else {
         None

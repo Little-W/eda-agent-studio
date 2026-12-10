@@ -5,10 +5,10 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use anyhow::anyhow;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCNotification;
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::RequestId;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCNotification;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::RequestId;
 use futures::SinkExt;
 use futures::StreamExt;
 use tempfile::TempDir;
@@ -32,7 +32,7 @@ const CONNECT_RETRY_INTERVAL: Duration = Duration::from_millis(25);
 const EVENT_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub(crate) struct ExecServerHarness {
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     child: Child,
     websocket_url: String,
     websocket: tokio_tungstenite::WebSocketStream<
@@ -104,7 +104,7 @@ impl ExecServerHarness {
         mut command: Command,
         stderr: Stdio,
     ) -> anyhow::Result<Self> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         command.stdin(Stdio::null());
         command.stdout(Stdio::piped());
         command.stderr(stderr);
@@ -114,14 +114,14 @@ impl ExecServerHarness {
             .get_envs()
             .any(|(key, value)| key == "CODEX_HOME" && value.is_some())
         {
-            command.env("CODEX_HOME", codex_home.path());
+            command.env("CODEX_HOME", agent_core_home.path());
         }
         let mut child = command.spawn()?;
 
         let websocket_url = read_listen_url_from_stdout(&mut child).await?;
         let (websocket, _) = connect_websocket_when_ready(&websocket_url).await?;
         Ok(Self {
-            codex_home,
+            agent_core_home,
             child,
             websocket_url,
             websocket,
@@ -129,8 +129,8 @@ impl ExecServerHarness {
         })
     }
 
-    pub(crate) fn codex_home(&self) -> &std::path::Path {
-        self.codex_home.path()
+    pub(crate) fn agent_core_home(&self) -> &std::path::Path {
+        self.agent_core_home.path()
     }
 
     pub(crate) fn websocket_url(&self) -> &str {

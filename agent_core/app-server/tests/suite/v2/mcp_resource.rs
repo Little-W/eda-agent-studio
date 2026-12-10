@@ -19,74 +19,74 @@ use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::rollout_path;
 use app_test_support::write_chatgpt_auth;
 use axum::Router;
-use codex_app_server::in_process;
-use codex_app_server::in_process::InProcessServerEvent;
-use codex_app_server::in_process::InProcessStartArgs;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GitInfo;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::McpResourceContent;
-use codex_app_server_protocol::McpResourceReadParams;
-use codex_app_server_protocol::McpResourceReadResponse;
-use codex_app_server_protocol::McpResourceReadTarget;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::ProjectCreateParams;
-use codex_app_server_protocol::ProjectCreateResponse;
-use codex_app_server_protocol::ProjectDeleteParams;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadDeleteParams;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSection;
-use codex_app_server_protocol::ThreadSectionMoveParams;
-use codex_app_server_protocol::ThreadSectionMoveResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::ThreadConfigContext;
-use codex_config::ThreadConfigLoader;
-use codex_config::ThreadConfigLoaderFuture;
-use codex_config::ThreadConfigSource;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::ARCHIVED_SESSIONS_SUBDIR;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::EnvironmentManager;
-use codex_features::Feature;
-use codex_feedback::CodexFeedback;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::append_rollout_item_to_path;
-use codex_state::PINNED_THREAD_SECTION_ID;
-use codex_state::PINNED_THREAD_SECTION_NAME;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server::in_process;
+use agent_core_app_server::in_process::InProcessServerEvent;
+use agent_core_app_server::in_process::InProcessStartArgs;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GitInfo;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::McpResourceContent;
+use agent_core_app_server_protocol::McpResourceReadParams;
+use agent_core_app_server_protocol::McpResourceReadResponse;
+use agent_core_app_server_protocol::McpResourceReadTarget;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::ProjectCreateParams;
+use agent_core_app_server_protocol::ProjectCreateResponse;
+use agent_core_app_server_protocol::ProjectDeleteParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadDeleteParams;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSection;
+use agent_core_app_server_protocol::ThreadSectionMoveParams;
+use agent_core_app_server_protocol::ThreadSectionMoveResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::ThreadConfigContext;
+use agent_core_config::ThreadConfigLoader;
+use agent_core_config::ThreadConfigLoaderFuture;
+use agent_core_config::ThreadConfigSource;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_features::Feature;
+use agent_core_feedback::CodexFeedback;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::append_rollout_item_to_path;
+use agent_core_state::PINNED_THREAD_SECTION_ID;
+use agent_core_state::PINNED_THREAD_SECTION_NAME;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses;
 use futures::poll;
 use pretty_assertions::assert_eq;
@@ -275,7 +275,7 @@ async fn mcp_resource_read_returns_resource_contents() -> Result<()> {
 async fn mcp_resource_read_preserves_protocol_errors(protocol: ProtocolVersion) -> Result<()> {
     let responses_server = responses::start_mock_server().await;
     let (apps_server_url, _calls, apps_server_handle) = start_resource_apps_mcp_server().await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = MockResponsesConfig::new(&responses_server.uri()).with_extra_config(&format!(
         "[mcp_servers.resource_server]\nurl = \"{apps_server_url}/api/codex/ps/mcp\""
     ));
@@ -284,9 +284,9 @@ async fn mcp_resource_read_preserves_protocol_errors(protocol: ProtocolVersion) 
     } else {
         config.disable_feature(Feature::Mcp20260728)
     };
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = mcp.start_thread(ThreadStartParams::default()).await?;
@@ -501,9 +501,9 @@ async fn mcp_resource_read_returns_contents_and_declines_elicitation_without_thr
     let (apps_server_url, _apps_server_calls, apps_server_handle) =
         start_resource_apps_mcp_server().await?;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{apps_server_url}"
@@ -517,7 +517,7 @@ apps = true
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -526,7 +526,7 @@ apps = true
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -581,12 +581,12 @@ apps = true
 
 #[tokio::test]
 async fn mcp_resource_read_returns_error_for_unknown_thread() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // This negative-path test does not need the stdio subprocess; keeping it
     // in-process avoids child-process teardown timing in nextest leak detection.
     let client = start_resource_in_process_client(
-        codex_home.path(),
-        Arc::new(codex_config::NoopThreadConfigLoader),
+        agent_core_home.path(),
+        Arc::new(agent_core_config::NoopThreadConfigLoader),
     )
     .await?;
 
@@ -624,14 +624,14 @@ async fn metadata_and_mcp_requests_complete_while_unrelated_resume_loads_config(
     let responses_server = responses::start_mock_server().await;
     let (mcp_server_url, calls, mcp_server_handle) = start_resource_apps_mcp_server().await?;
     calls.tools_enabled.store(/*val*/ true, Ordering::Relaxed);
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.resource_server]\nurl = \"{mcp_server_url}/api/codex/ps/mcp\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -646,7 +646,7 @@ async fn metadata_and_mcp_requests_complete_while_unrelated_resume_loads_config(
         release: Notify::new(),
     });
     let client =
-        start_resource_in_process_client(codex_home.path(), blocked_resume.clone()).await?;
+        start_resource_in_process_client(agent_core_home.path(), blocked_resume.clone()).await?;
     let sender = client.sender();
     let ThreadResumeResponse { thread, .. } = serde_json::from_value(
         timeout(
@@ -655,7 +655,7 @@ async fn metadata_and_mcp_requests_complete_while_unrelated_resume_loads_config(
                 request_id: RequestId::Integer(1),
                 params: ThreadResumeParams {
                     thread_id,
-                    cwd: Some(codex_home.path().to_string_lossy().into_owned()),
+                    cwd: Some(agent_core_home.path().to_string_lossy().into_owned()),
                     ..Default::default()
                 },
             }),
@@ -857,28 +857,28 @@ async fn resume_revalidates_persisted_thread_after_config_load(
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&responses_server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&responses_server.uri()).write(agent_core_home.path())?;
     let filename_timestamp = "2025-01-05T12-00-00";
     let create_rollout = match history_mode {
         ThreadHistoryMode::Legacy => create_fake_rollout,
         ThreadHistoryMode::Paginated => create_fake_paginated_rollout,
     };
     let thread_id = create_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_timestamp,
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         matches!(mutation, ResumeMutation::GitMetadata).then(|| {
-            codex_protocol::protocol::GitInfo {
+            agent_core_protocol::protocol::GitInfo {
                 commit_hash: None,
                 branch: Some("feature/before-resume".to_string()),
                 repository_url: None,
             }
         }),
     )?;
-    let path = rollout_path(codex_home.path(), filename_timestamp, &thread_id);
+    let path = rollout_path(agent_core_home.path(), filename_timestamp, &thread_id);
     let resume_cwd = TempDir::new()?;
     let blocked_resume = Arc::new(BlockedResumeConfig {
         cwd: AbsolutePathBuf::from_absolute_path(resume_cwd.path())?,
@@ -887,7 +887,7 @@ async fn resume_revalidates_persisted_thread_after_config_load(
         release: Notify::new(),
     });
     let mut client =
-        start_resource_in_process_client(codex_home.path(), blocked_resume.clone()).await?;
+        start_resource_in_process_client(agent_core_home.path(), blocked_resume.clone()).await?;
     let sender = client.sender();
     let project_id = if matches!(
         mutation,
@@ -1088,8 +1088,8 @@ async fn resume_revalidates_persisted_thread_after_config_load(
             // Check persisted metadata after the resumed writer appends a turn
             // and shuts down; an in-memory response alone can hide stale writes.
             let reader = start_resource_in_process_client(
-                codex_home.path(),
-                Arc::new(codex_config::NoopThreadConfigLoader),
+                agent_core_home.path(),
+                Arc::new(agent_core_config::NoopThreadConfigLoader),
             )
             .await?;
             let read_result = timeout(
@@ -1117,7 +1117,7 @@ async fn resume_revalidates_persisted_thread_after_config_load(
                 !path.exists(),
                 "resume must not recreate the active rollout"
             );
-            let archived_path = codex_home
+            let archived_path = agent_core_home
                 .path()
                 .join(ARCHIVED_SESSIONS_SUBDIR)
                 .join(path.file_name().expect("rollout filename"));
@@ -1146,22 +1146,22 @@ async fn resume_reloads_config_when_saved_workspace_roots_change(
     history_mode: ThreadHistoryMode,
 ) -> Result<()> {
     let responses_server = create_mock_responses_server_repeating_assistant("Ready").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&responses_server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&responses_server.uri()).write(agent_core_home.path())?;
     let filename_timestamp = "2025-01-05T12-00-00";
     let create_rollout = match history_mode {
         ThreadHistoryMode::Legacy => create_fake_rollout,
         ThreadHistoryMode::Paginated => create_fake_paginated_rollout,
     };
     let thread_id = create_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_timestamp,
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), filename_timestamp, &thread_id);
+    let path = rollout_path(agent_core_home.path(), filename_timestamp, &thread_id);
     let resume_cwd = TempDir::new()?;
     let saved_workspace = TempDir::new()?;
     let cwd = AbsolutePathBuf::from_absolute_path(resume_cwd.path())?;
@@ -1192,7 +1192,7 @@ async fn resume_reloads_config_when_saved_workspace_roots_change(
         release: Notify::new(),
     });
     let client =
-        start_resource_in_process_client(codex_home.path(), blocked_resume.clone()).await?;
+        start_resource_in_process_client(agent_core_home.path(), blocked_resume.clone()).await?;
     let sender = client.sender();
     let mut resume = pin!(sender.request(ClientRequest::ThreadResume {
         request_id: RequestId::Integer(1),
@@ -1309,20 +1309,20 @@ impl ThreadConfigLoader for BlockedResumeConfig {
 }
 
 async fn start_resource_in_process_client(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_config_loader: Arc<dyn ThreadConfigLoader>,
 ) -> Result<in_process::InProcessClientHandle> {
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     // Keep unrelated plugin repository syncs out of these in-process RPC tests.
     let cli_overrides = vec![("features.plugins".to_string(), toml::Value::Boolean(false))];
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.to_path_buf())
-        .fallback_cwd(Some(codex_home.to_path_buf()))
+        .agent_core_home(agent_core_home.to_path_buf())
+        .fallback_cwd(Some(agent_core_home.to_path_buf()))
         .cli_overrides(cli_overrides.clone())
         .loader_overrides(loader_overrides.clone())
         .build()
         .await?;
-    let state_db = codex_rollout::state_db::try_init(&config).await?;
+    let state_db = agent_core_rollout::state_db::try_init(&config).await?;
     // Metadata, persistence, and HTTP MCP do not need local execution or shell startup.
     let environment_manager = Arc::new(EnvironmentManager::without_environments(
         config.http_client_factory(),
@@ -1379,7 +1379,7 @@ async fn start_resource_test_app_server_with_extra_config(
     extra_config: &str,
     environment: ResourceTestEnvironment,
 ) -> Result<(TempDir, TestAppServer)> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(responses_server_uri)
         .with_approval_policy("on-request")
         .with_root_config(&format!(
@@ -1389,9 +1389,9 @@ async fn start_resource_test_app_server_with_extra_config(
         .with_extra_config(&format!(
             "[skills]\ninclude_instructions = true\n{extra_config}"
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1399,14 +1399,14 @@ async fn start_resource_test_app_server_with_extra_config(
         AuthCredentialsStoreMode::File,
     )?;
 
-    let builder = TestAppServer::builder().with_codex_home(codex_home.path());
+    let builder = TestAppServer::builder().with_codex_home(agent_core_home.path());
     let builder = match environment {
         ResourceTestEnvironment::Auto => builder,
         // The Local caller explicitly exercises the implicit local executor.
         ResourceTestEnvironment::Local => builder.without_auto_env(),
     };
     let mcp = builder.build_initialized().await?;
-    Ok((codex_home, mcp))
+    Ok((agent_core_home, mcp))
 }
 
 pub(super) enum ResourceTestEnvironment {

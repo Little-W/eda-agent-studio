@@ -4,8 +4,8 @@ use crate::ManagedHooksRequirementsToml;
 use crate::OtelRequirementsToml;
 use crate::RequirementSource;
 use crate::RequirementsExecPolicyToml;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use toml::Value as TomlValue;
 
 use super::stack::RequirementsCompositionError;
@@ -165,7 +165,7 @@ impl ComposableRequirementsLayer {
                     crate::path_context::convention,
                     ConfigPathContext::convention,
                 );
-                if codex_utils_path_uri::PathUri::resolve_config_path_uri(
+                if agent_core_utils_path_uri::PathUri::resolve_config_path_uri(
                     command, convention, /*base*/ None, /*user_home_dir*/ None,
                 )
                 .is_err()

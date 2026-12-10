@@ -10,9 +10,9 @@
 //! Server-name/environment pairs keep same-named registrations independent.
 
 use crate::app_server_approval_conversions::mcp_server_label;
-use codex_app_server_protocol::McpServerStartupFailureReason;
-use codex_app_server_protocol::McpServerStartupState;
-use codex_app_server_protocol::McpServerStatusUpdatedNotification;
+use agent_core_app_server_protocol::McpServerStartupFailureReason;
+use agent_core_app_server_protocol::McpServerStartupState;
+use agent_core_app_server_protocol::McpServerStatusUpdatedNotification;
 
 use super::ChatWidget;
 

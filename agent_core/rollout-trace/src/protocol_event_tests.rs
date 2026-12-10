@@ -1,12 +1,12 @@
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandBeginEvent;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ExecCommandStatus;
-use codex_protocol::protocol::SubAgentActivityEvent;
-use codex_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandBeginEvent;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecCommandStatus;
+use agent_core_protocol::protocol::SubAgentActivityEvent;
+use agent_core_protocol::protocol::SubAgentActivityKind;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::time::Duration;
@@ -20,7 +20,7 @@ fn sub_agent_activity_is_a_terminal_tool_runtime_event() -> anyhow::Result<()> {
     let agent_thread_id = ThreadId::new();
     let event = EventMsg::SubAgentActivity(SubAgentActivityEvent {
         model: Some("gpt-5".into()),
-        reasoning_effort: Some(codex_protocol::openai_models::ReasoningEffort::High),
+        reasoning_effort: Some(agent_core_protocol::openai_models::ReasoningEffort::High),
         event_id: "call-spawn".to_string(),
         occurred_at_ms: 1234,
         agent_thread_id,

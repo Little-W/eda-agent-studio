@@ -22,35 +22,35 @@ use crate::tools::sandboxing::ToolCtx;
 use crate::tools::sandboxing::ToolError;
 use crate::tools::sandboxing::ToolRuntime;
 use crate::turn_diff_tracker::TurnDiffTracker;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_exec_server::EnvironmentManager;
-use codex_execpolicy::Decision;
-use codex_execpolicy::Evaluation;
-use codex_execpolicy::Policy;
-use codex_execpolicy::RuleMatch;
-use codex_features::Feature;
-use codex_model_provider::create_model_provider;
-use codex_network_proxy::NetworkDecision;
-use codex_network_proxy::NetworkDecisionSource;
-use codex_network_proxy::NetworkPolicyDecision;
-use codex_network_proxy::NetworkPolicyRequest;
-use codex_network_proxy::NetworkProtocol;
-use codex_network_proxy::environment_policy_from_config;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::error::SandboxErr;
-use codex_protocol::models::AdditionalPermissionProfile as PermissionProfile;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::NetworkPermissions;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::network_policy::NetworkPolicyDecisionPayload;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_execpolicy::Decision;
+use agent_core_execpolicy::Evaluation;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::RuleMatch;
+use agent_core_features::Feature;
+use agent_core_model_provider::create_model_provider;
+use agent_core_network_proxy::NetworkDecision;
+use agent_core_network_proxy::NetworkDecisionSource;
+use agent_core_network_proxy::NetworkPolicyDecision;
+use agent_core_network_proxy::NetworkPolicyRequest;
+use agent_core_network_proxy::NetworkProtocol;
+use agent_core_network_proxy::environment_policy_from_config;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::error::SandboxErr;
+use agent_core_protocol::models::AdditionalPermissionProfile as PermissionProfile;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::NetworkPermissions;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::network_policy::NetworkPolicyDecisionPayload;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
 use core_test_support::PathExt;
 use core_test_support::TempDirExt;
 use core_test_support::codex_linux_sandbox_exe_or_skip;
@@ -78,7 +78,7 @@ async fn guardian_saves_forwarded_user_instructions_after_interruption() -> anyh
     let (mut session, turn) = make_session_and_context().await;
     let path = attach_thread_persistence(&mut session).await;
     session.preserve_review_writes = true;
-    let instructions = codex_history::SenderUserMessages {
+    let instructions = agent_core_history::SenderUserMessages {
         receiver_turn_id: turn.sub_id.clone(),
         receiver_message_id: "delivery".to_owned(),
         text: "Stop the release.".to_owned(),
@@ -157,7 +157,7 @@ async fn activate_turn_with_new_review_authority(session: &Arc<Session>) -> Arc<
                     approvals_reviewer: Some(ApprovalsReviewer::AutoReview),
                     ..Default::default()
                 },
-                permission_profile: Some(codex_protocol::models::PermissionProfile::Disabled),
+                permission_profile: Some(agent_core_protocol::models::PermissionProfile::Disabled),
                 ..Default::default()
             },
             NewTurnContextOptions::default(),
@@ -220,7 +220,7 @@ fn captured_step_with_user_reviewer(
 
 async fn next_exec_approval(
     events: &async_channel::Receiver<Event>,
-) -> codex_protocol::protocol::ExecApprovalRequestEvent {
+) -> agent_core_protocol::protocol::ExecApprovalRequestEvent {
     timeout(Duration::from_secs(5), async {
         loop {
             if let EventMsg::ExecApprovalRequest(approval) =
@@ -277,7 +277,7 @@ async fn request_permissions_routes_to_guardian_when_reviewer_is_enabled() {
     config.model_provider.base_url = Some(format!("{}/v1", server.uri()));
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -363,7 +363,7 @@ async fn request_permissions_routes_to_guardian_when_reviewer_is_enabled() {
         .await;
     assert_eq!(second_response, response);
     assert_eq!(
-        turn_context.granted_permissions(codex_exec_server::LOCAL_ENVIRONMENT_ID),
+        turn_context.granted_permissions(agent_core_exec_server::LOCAL_ENVIRONMENT_ID),
         Some(requested_permissions.into())
     );
 
@@ -497,7 +497,7 @@ async fn request_permissions_guardian_review_stops_when_cancelled(
     config.model_provider.base_url = Some(format!("{}/v1", server.uri()));
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -550,7 +550,7 @@ async fn request_permissions_guardian_review_stops_when_cancelled(
             let event = rx_event.recv().await.expect("event channel should be open");
             if matches!(
                 event.msg,
-                codex_protocol::protocol::EventMsg::GuardianAssessment(_)
+                agent_core_protocol::protocol::EventMsg::GuardianAssessment(_)
             ) {
                 break;
             }
@@ -562,7 +562,7 @@ async fn request_permissions_guardian_review_stops_when_cancelled(
     let reviewer_tasks = session
         .services
         .thread_extension_data
-        .get::<codex_guardian_reviewer::ReviewerTasks>()
+        .get::<agent_core_guardian_reviewer::ReviewerTasks>()
         .expect("reviewer tasks installed");
     match source {
         ReviewCancellationSource::Action => cancellation_token.cancel(),
@@ -589,7 +589,7 @@ async fn request_permissions_guardian_review_stops_when_cancelled(
             .expect("parent shutdown must finish reviewer cleanup");
     }
     assert_eq!(
-        turn_context.granted_permissions(codex_exec_server::LOCAL_ENVIRONMENT_ID),
+        turn_context.granted_permissions(agent_core_exec_server::LOCAL_ENVIRONMENT_ID),
         None
     );
 }
@@ -629,7 +629,7 @@ async fn guardian_allows_exec_command_additional_permissions_requests_past_polic
     let mut config = (*turn_context_raw.config).clone();
     config
         .permissions
-        .set_permission_profile(codex_protocol::models::PermissionProfile::Disabled)
+        .set_permission_profile(agent_core_protocol::models::PermissionProfile::Disabled)
         .expect("test setup should allow disabling the permission profile");
     let TurnEnvironmentState::Ready(environment) =
         &mut turn_context_raw.initial_environments.environments[0]
@@ -646,7 +646,7 @@ async fn guardian_allows_exec_command_additional_permissions_requests_past_polic
     config.model_provider.base_url = Some(format!("{}/v1", server.uri()));
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -673,7 +673,7 @@ async fn guardian_allows_exec_command_additional_permissions_requests_past_polic
             cancellation_token: CancellationToken::new(),
             tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
             call_id: "test-call".into(),
-            tool_name: codex_tools::ToolName::plain("exec_command"),
+            tool_name: agent_core_tools::ToolName::plain("exec_command"),
             source: crate::tools::context::ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -735,7 +735,7 @@ async fn strict_auto_review_turn_grant_forces_guardian_for_exec_command_policy_s
             scope: PermissionGrantScope::Turn,
             strict_auto_review: true,
         },
-        codex_exec_server::LOCAL_ENVIRONMENT_ID,
+        agent_core_exec_server::LOCAL_ENVIRONMENT_ID,
         &turn_context_raw,
     );
 
@@ -748,7 +748,7 @@ async fn strict_auto_review_turn_grant_forces_guardian_for_exec_command_policy_s
     // Keep Never outside Full Access without requiring an OS sandbox for this routing test.
     config
         .permissions
-        .set_permission_profile(codex_protocol::models::PermissionProfile::External {
+        .set_permission_profile(agent_core_protocol::models::PermissionProfile::External {
             network: NetworkSandboxPolicy::Restricted,
         })
         .expect("test setup should allow external sandbox permissions");
@@ -763,7 +763,7 @@ async fn strict_auto_review_turn_grant_forces_guardian_for_exec_command_policy_s
     config.model_provider.base_url = Some(format!("{}/v1", server.uri()));
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -799,7 +799,7 @@ async fn strict_auto_review_turn_grant_forces_guardian_for_exec_command_policy_s
             cancellation_token: CancellationToken::new(),
             tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
             call_id: "strict-shell-command-call".into(),
-            tool_name: codex_tools::ToolName::plain("exec_command"),
+            tool_name: agent_core_tools::ToolName::plain("exec_command"),
             source: ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -836,7 +836,7 @@ async fn network_approval_uses_published_task_authority_within_same_turn(
             config
                     .permissions
                     .set_permission_profile(
-                        codex_protocol::models::PermissionProfile::workspace_write(),
+                        agent_core_protocol::models::PermissionProfile::workspace_write(),
                     )
                     .expect("set managed permissions");
         },
@@ -953,7 +953,7 @@ async fn delayed_exec_command_uses_its_captured_authority_after_next_turn_starts
         cancellation_token: CancellationToken::new(),
         tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
         call_id: call_id.into(),
-        tool_name: codex_tools::ToolName::plain("exec_command"),
+        tool_name: agent_core_tools::ToolName::plain("exec_command"),
         source: ToolCallSource::Direct,
         native_call: None,
         environments: Default::default(),
@@ -1007,7 +1007,7 @@ async fn sandbox_denied_retry_uses_the_action_policy_and_reviewer() {
         ) -> std::io::Result<ApprovalAction> {
             Ok(ApprovalAction::ExecCommand {
                 id: call_id.to_string(),
-                environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+                environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
                 command: vec!["echo".to_string(), "sandbox-retry".to_string()],
                 hook_command: "echo sandbox-retry".to_string(),
                 cwd: request.cwd().clone(),
@@ -1021,8 +1021,8 @@ async fn sandbox_denied_retry_uses_the_action_policy_and_reviewer() {
     }
 
     impl Sandboxable for DeniedOnceRuntime {
-        fn sandbox_preference(&self) -> codex_sandboxing::SandboxablePreference {
-            codex_sandboxing::SandboxablePreference::Auto
+        fn sandbox_preference(&self) -> agent_core_sandboxing::SandboxablePreference {
+            agent_core_sandboxing::SandboxablePreference::Auto
         }
     }
 
@@ -1074,7 +1074,7 @@ async fn sandbox_denied_retry_uses_the_action_policy_and_reviewer() {
         step_context,
         cancellation_token: CancellationToken::new(),
         call_id: call_id.to_string(),
-        tool_name: codex_tools::ToolName::plain("exec_command"),
+        tool_name: agent_core_tools::ToolName::plain("exec_command"),
     };
     let mut environment = context
         .step_context
@@ -1163,7 +1163,7 @@ async fn guardian_allows_unified_exec_additional_permissions_requests_past_polic
             cancellation_token: CancellationToken::new(),
             tracker: Arc::clone(&tracker),
             call_id: "exec-call".into(),
-            tool_name: codex_tools::ToolName::plain("exec_command"),
+            tool_name: agent_core_tools::ToolName::plain("exec_command"),
             source: crate::tools::context::ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -1265,7 +1265,7 @@ async fn exec_command_allows_sticky_turn_permissions_without_inline_request_perm
         .enable(Feature::RequestPermissionsTool)
         .expect("test setup should allow enabling request permissions tool");
     turn_context_raw.record_granted_permissions(
-        codex_exec_server::LOCAL_ENVIRONMENT_ID,
+        agent_core_exec_server::LOCAL_ENVIRONMENT_ID,
         PermissionProfile {
             network: Some(NetworkPermissions {
                 enabled: Some(true),
@@ -1289,7 +1289,7 @@ async fn exec_command_allows_sticky_turn_permissions_without_inline_request_perm
             cancellation_token: CancellationToken::new(),
             tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
             call_id: "sticky-turn-grant".into(),
-            tool_name: codex_tools::ToolName::plain("exec_command"),
+            tool_name: agent_core_tools::ToolName::plain("exec_command"),
             source: crate::tools::context::ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -1322,7 +1322,7 @@ async fn exec_command_allows_sticky_turn_permissions_without_inline_request_perm
 
 #[tokio::test]
 async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
-    let codex_home = tempdir().expect("create codex home");
+    let agent_core_home = tempdir().expect("create codex home");
     let project_dir = tempdir().expect("create project dir");
     let rules_dir = project_dir.path().join("rules");
     fs::create_dir_all(&rules_dir).expect("create rules dir");
@@ -1332,7 +1332,7 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
     )
     .expect("write policy file");
 
-    let mut config = build_test_config(codex_home.path()).await;
+    let mut config = build_test_config(agent_core_home.path()).await;
     config.cwd = project_dir.abs();
     config.config_layer_stack = ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
@@ -1367,7 +1367,7 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
 
     let auth_manager = AuthManager::from_auth_for_testing(CodexAuth::from_api_key("Test API Key"));
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         auth_manager.clone(),
         config.model_provider.clone(),
     );
@@ -1376,17 +1376,17 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
         Arc::clone(&auth_manager),
     ));
     let skills_service = Arc::new(HostSkillsService::new(
-        config.codex_home.clone(),
+        config.agent_core_home.clone(),
         /*bundled_skills_enabled*/ true,
     ));
     let mcp_manager = Arc::new(McpManager::new(Arc::clone(&plugins_manager)));
-    let thread_store = Arc::new(codex_thread_store::LocalThreadStore::new(
-        codex_thread_store::LocalThreadStoreConfig::from_config(&config),
+    let thread_store = Arc::new(agent_core_thread_store::LocalThreadStore::new(
+        agent_core_thread_store::LocalThreadStoreConfig::from_config(&config),
         /*state_db*/ None,
     ));
 
-    let mut thread_extension_init = codex_extension_api::ExtensionDataInit::default();
-    thread_extension_init.insert(codex_extension_api::SessionIsolation::Isolated);
+    let mut thread_extension_init = agent_core_extension_api::ExtensionDataInit::default();
+    thread_extension_init.insert(agent_core_extension_api::SessionIsolation::Isolated);
     let (session, io) = Session::spawn(SessionSpawnArgs {
         child_service_tier: None,
         attached_thread: false,
@@ -1405,8 +1405,8 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
         skills_service,
         plugins_manager,
         mcp_manager,
-        code_mode_session_provider: Arc::new(codex_code_mode::DisabledCodeModeSessionProvider),
-        extensions: codex_extension_api::empty_extension_registry(),
+        code_mode_session_provider: Arc::new(agent_core_code_mode::DisabledCodeModeSessionProvider),
+        extensions: agent_core_extension_api::empty_extension_registry(),
         conversation_history: InitialHistory::New,
         create_preparation: None,
         resume_preparation: None,
@@ -1427,7 +1427,7 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
         inherited_environments: None,
         inherited_model_id_mapping: None,
         inherited_exec_policy: Some(Arc::new(parent_exec_policy)),
-        parent_rollout_thread_trace: codex_rollout_trace::ThreadTraceContext::disabled(),
+        parent_rollout_thread_trace: agent_core_rollout_trace::ThreadTraceContext::disabled(),
         user_shell_override: None,
         parent_trace: None,
         environment_requests: Vec::new(),
@@ -1443,7 +1443,7 @@ async fn guardian_subagent_does_not_inherit_parent_exec_policy_rules() {
         inherited_multi_agent_version: None,
         git_enrichment_policy: GitEnrichmentPolicy::Skip,
         windows_sandbox_proxy_settings_mode:
-            codex_sandboxing::WindowsSandboxProxySettingsMode::Preserve,
+            agent_core_sandboxing::WindowsSandboxProxySettingsMode::Preserve,
     })
     .await
     .expect("spawn guardian subagent");

@@ -7,26 +7,26 @@ use app_test_support::create_mock_responses_server_sequence_unchecked;
 use app_test_support::to_response;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCNotification;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_core::config::set_project_trust_level;
-use codex_features::Feature;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
-use codex_http_client::HttpResponse;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCNotification;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpResponse;
+use agent_core_protocol::config_types::TrustLevel;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call_with_namespace;
 use core_test_support::responses::sse;
@@ -77,10 +77,10 @@ type HmacSha256 = Hmac<Sha256>;
 #[tokio::test]
 async fn websocket_transport_routes_per_connection_handshake_and_responses() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
 
     let mut ws1 = connect_websocket(bind_addr).await?;
     let mut ws2 = connect_websocket(bind_addr).await?;
@@ -122,8 +122,8 @@ async fn websocket_transport_routes_per_connection_handshake_and_responses() -> 
 #[tokio::test]
 async fn thread_start_routes_project_exec_policy_warning_to_requester() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
     let project = TempDir::new()?;
     std::fs::create_dir(project.path().join(".git"))?;
@@ -131,9 +131,9 @@ async fn thread_start_routes_project_exec_policy_warning_to_requester() -> Resul
     std::fs::create_dir_all(&rules_dir)?;
     let rules_path = rules_dir.join("broken.rules");
     std::fs::write(&rules_path, "prefix_rule(")?;
-    set_project_trust_level(codex_home.path(), project.path(), TrustLevel::Trusted)?;
+    set_project_trust_level(agent_core_home.path(), project.path(), TrustLevel::Trusted)?;
 
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut requester = connect_websocket(bind_addr).await?;
     let mut other_client = connect_websocket(bind_addr).await?;
 
@@ -222,10 +222,10 @@ async fn thread_start_routes_project_exec_policy_warning_to_requester() -> Resul
 #[tokio::test]
 async fn websocket_transport_serves_health_endpoints_on_same_listener() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
     let client = HttpClientBuilder::new().build_direct()?;
 
     let readyz = http_get(&client, bind_addr, "/readyz").await?;
@@ -249,10 +249,10 @@ async fn websocket_transport_serves_health_endpoints_on_same_listener() -> Resul
 #[tokio::test]
 async fn websocket_transport_rejects_browser_origin_without_auth() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
 
     let mut ws = connect_websocket(bind_addr).await?;
     send_initialize_request(&mut ws, /*id*/ 1, "ws_loopback_client").await?;
@@ -278,10 +278,10 @@ async fn websocket_transport_rejects_browser_origin_without_auth() -> Result<()>
 #[tokio::test]
 async fn websocket_transport_rejects_missing_and_invalid_capability_tokens() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    let token_file = codex_home.path().join("app-server-token");
+    let agent_core_home = TempDir::new()?;
+    let token_file = agent_core_home.path().join("app-server-token");
     std::fs::write(&token_file, "super-secret-token\n")?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
     let auth_args = vec![
         "--ws-auth".to_string(),
         "capability-token".to_string(),
@@ -290,7 +290,7 @@ async fn websocket_transport_rejects_missing_and_invalid_capability_tokens() -> 
     ];
 
     let (mut process, bind_addr) =
-        spawn_websocket_server_with_args(codex_home.path(), "ws://0.0.0.0:0", &auth_args).await?;
+        spawn_websocket_server_with_args(agent_core_home.path(), "ws://0.0.0.0:0", &auth_args).await?;
 
     assert_websocket_connect_rejected(bind_addr, /*bearer_token*/ None).await?;
     assert_websocket_connect_rejected(bind_addr, Some("wrong-token")).await?;
@@ -310,11 +310,11 @@ async fn websocket_transport_rejects_missing_and_invalid_capability_tokens() -> 
 #[tokio::test]
 async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    let shared_secret_file = codex_home.path().join("app-server-signing-secret");
+    let agent_core_home = TempDir::new()?;
+    let shared_secret_file = agent_core_home.path().join("app-server-signing-secret");
     let shared_secret = "0123456789abcdef0123456789abcdef";
     std::fs::write(&shared_secret_file, format!("{shared_secret}\n"))?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
     let auth_args = vec![
         "--ws-auth".to_string(),
         "signed-bearer-token".to_string(),
@@ -323,19 +323,19 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
         "--ws-issuer".to_string(),
         "codex-enroller".to_string(),
         "--ws-audience".to_string(),
-        "codex-app-server".to_string(),
+        "agent-core-app-server".to_string(),
         "--ws-max-clock-skew-seconds".to_string(),
         "1".to_string(),
     ];
 
     let (mut process, bind_addr) =
-        spawn_websocket_server_with_args(codex_home.path(), "ws://127.0.0.1:0", &auth_args).await?;
+        spawn_websocket_server_with_args(agent_core_home.path(), "ws://127.0.0.1:0", &auth_args).await?;
     let expired_token = signed_bearer_token(
         shared_secret.as_bytes(),
         json!({
             "exp": OffsetDateTime::now_utc().unix_timestamp() - 30,
             "iss": "codex-enroller",
-            "aud": "codex-app-server",
+            "aud": "agent-core-app-server",
         }),
     )?;
     assert_websocket_connect_rejected(bind_addr, Some(expired_token.as_str())).await?;
@@ -349,7 +349,7 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
             "exp": OffsetDateTime::now_utc().unix_timestamp() + 60,
             "nbf": OffsetDateTime::now_utc().unix_timestamp() + 30,
             "iss": "codex-enroller",
-            "aud": "codex-app-server",
+            "aud": "agent-core-app-server",
         }),
     )?;
     assert_websocket_connect_rejected(bind_addr, Some(not_yet_valid_token.as_str())).await?;
@@ -359,7 +359,7 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
         json!({
             "exp": OffsetDateTime::now_utc().unix_timestamp() + 60,
             "iss": "someone-else",
-            "aud": "codex-app-server",
+            "aud": "agent-core-app-server",
         }),
     )?;
     assert_websocket_connect_rejected(bind_addr, Some(wrong_issuer_token.as_str())).await?;
@@ -379,7 +379,7 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
         json!({
             "exp": OffsetDateTime::now_utc().unix_timestamp() + 60,
             "iss": "codex-enroller",
-            "aud": "codex-app-server",
+            "aud": "agent-core-app-server",
         }),
     )?;
     assert_websocket_connect_rejected(bind_addr, Some(wrong_signature_token.as_str())).await?;
@@ -389,7 +389,7 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
         json!({
             "exp": OffsetDateTime::now_utc().unix_timestamp() + 60,
             "iss": "codex-enroller",
-            "aud": "codex-app-server",
+            "aud": "agent-core-app-server",
         }),
     )?;
     let mut ws = connect_websocket_with_bearer(bind_addr, Some(valid_token.as_str())).await?;
@@ -407,13 +407,13 @@ async fn websocket_transport_verifies_signed_short_lived_bearer_tokens() -> Resu
 #[tokio::test]
 async fn websocket_transport_rejects_short_signed_bearer_secret_configuration() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    let shared_secret_file = codex_home.path().join("app-server-signing-secret");
+    let agent_core_home = TempDir::new()?;
+    let shared_secret_file = agent_core_home.path().join("app-server-signing-secret");
     std::fs::write(&shared_secret_file, "too-short\n")?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
     let output = run_websocket_server_to_completion_with_args(
-        codex_home.path(),
+        agent_core_home.path(),
         "ws://127.0.0.1:0",
         &[
             "--ws-auth".to_string(),
@@ -439,11 +439,11 @@ async fn websocket_transport_rejects_short_signed_bearer_secret_configuration() 
 #[tokio::test]
 async fn websocket_transport_rejects_unauthenticated_non_loopback_startup() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
     let output =
-        run_websocket_server_to_completion_with_args(codex_home.path(), "ws://0.0.0.0:0", &[])
+        run_websocket_server_to_completion_with_args(agent_core_home.path(), "ws://0.0.0.0:0", &[])
             .await?;
     assert!(
         !output.status.success(),
@@ -522,11 +522,11 @@ async fn websocket_disconnect_cancels_guardian_review_and_releases_thread() -> R
 async fn websocket_disconnect_keeps_last_subscribed_thread_loaded_until_idle_timeout() -> Result<()>
 {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
 
     let (mut process, bind_addr) = spawn_websocket_server_with_args(
-        codex_home.path(),
+        agent_core_home.path(),
         "ws://127.0.0.1:0",
         &["-c".to_string(), "thread_unload_delay_secs=2".to_string()],
     )
@@ -573,14 +573,14 @@ async fn idle_child_unloads_while_message_board_stays_connected() -> Result<()> 
         done,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::MultiAgentV2)
         .disable_feature(Feature::CodeMode)
         .disable_feature(Feature::CodeModeOnly)
         .with_root_config("thread_unload_delay_secs = 0")
-        .write(codex_home.path())?;
-    let (mut process, address) = spawn_websocket_server(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    let (mut process, address) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut owner = connect_websocket(address).await?;
     send_initialize_request(&mut owner, /*id*/ 1, "ws_thread_owner").await?;
     read_response_for_id(&mut owner, /*id*/ 1).await?;
@@ -625,25 +625,25 @@ async fn idle_child_unloads_while_message_board_stays_connected() -> Result<()> 
     Ok(())
 }
 
-pub(super) async fn spawn_websocket_server(codex_home: &Path) -> Result<(Child, SocketAddr)> {
-    spawn_websocket_server_with_args(codex_home, "ws://127.0.0.1:0", &[]).await
+pub(super) async fn spawn_websocket_server(agent_core_home: &Path) -> Result<(Child, SocketAddr)> {
+    spawn_websocket_server_with_args(agent_core_home, "ws://127.0.0.1:0", &[]).await
 }
 
 pub(super) async fn spawn_websocket_server_with_args(
-    codex_home: &Path,
+    agent_core_home: &Path,
     listen_url: &str,
     extra_args: &[String],
 ) -> Result<(Child, SocketAddr)> {
-    spawn_websocket_server_with_env(codex_home, listen_url, extra_args, &[]).await
+    spawn_websocket_server_with_env(agent_core_home, listen_url, extra_args, &[]).await
 }
 
 pub(super) async fn spawn_websocket_server_with_env(
-    codex_home: &Path,
+    agent_core_home: &Path,
     listen_url: &str,
     extra_args: &[String],
     env_overrides: &[(&str, &std::ffi::OsStr)],
 ) -> Result<(Child, SocketAddr)> {
-    let program = codex_utils_cargo_bin::cargo_bin("codex-app-server")
+    let program = agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")
         .context("should find app-server binary")?;
     let mut cmd = Command::new(program);
     cmd.arg("--listen")
@@ -653,7 +653,7 @@ pub(super) async fn spawn_websocket_server_with_env(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .env("CODEX_HOME", codex_home)
+        .env("CODEX_HOME", agent_core_home)
         .env("RUST_LOG", "warn")
         .env("OTEL_METRIC_EXPORT_INTERVAL", "200");
     for (key, value) in env_overrides {
@@ -780,11 +780,11 @@ async fn assert_websocket_connect_rejected_with_headers(
 }
 
 async fn run_websocket_server_to_completion_with_args(
-    codex_home: &Path,
+    agent_core_home: &Path,
     listen_url: &str,
     extra_args: &[String],
 ) -> Result<std::process::Output> {
-    let program = codex_utils_cargo_bin::cargo_bin("codex-app-server")
+    let program = agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")
         .context("should find app-server binary")?;
     let mut cmd = Command::new(program);
     cmd.arg("--listen")
@@ -794,7 +794,7 @@ async fn run_websocket_server_to_completion_with_args(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .env("CODEX_HOME", codex_home)
+        .env("CODEX_HOME", agent_core_home)
         .env("RUST_LOG", "warn");
     timeout(DEFAULT_READ_TIMEOUT, cmd.output())
         .await
@@ -1087,11 +1087,11 @@ pub(super) async fn assert_no_message(stream: &mut WsClient, wait_for: Duration)
 }
 
 pub(super) fn create_config_toml(
-    codex_home: &Path,
+    agent_core_home: &Path,
     server_uri: &str,
     approval_policy: &str,
 ) -> std::io::Result<()> {
-    let config_toml = codex_home.join("config.toml");
+    let config_toml = agent_core_home.join("config.toml");
     std::fs::write(
         config_toml,
         format!(

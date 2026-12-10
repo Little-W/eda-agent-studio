@@ -4,16 +4,16 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use tokio::time::Duration;
@@ -24,10 +24,10 @@ const READ_TIMEOUT: Duration = Duration::from_secs(30);
 #[tokio::test]
 async fn named_empty_paginated_thread_resumes_after_restart() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let start_id = app_server
@@ -69,7 +69,7 @@ async fn named_empty_paginated_thread_resumes_after_restart() -> Result<()> {
     drop(app_server);
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let resume_id = app_server

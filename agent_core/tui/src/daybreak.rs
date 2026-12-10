@@ -1,9 +1,9 @@
 //! Account-scoped Daybreak eligibility and per-turn program selection.
 //! Pending or failed discovery never implies access.
 
-use codex_protocol::openai_models::ModelAccessPrograms;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 
 pub(crate) fn program_for_turn(
     models: &[ModelPreset],
@@ -79,7 +79,7 @@ pub(crate) fn available(models: &[ModelPreset]) -> bool {
         model
             .available_access_programs
             .as_ref()
-            .and_then(codex_protocol::openai_models::ModelAccessPrograms::daybreak)
+            .and_then(agent_core_protocol::openai_models::ModelAccessPrograms::daybreak)
             .is_some()
     })
 }

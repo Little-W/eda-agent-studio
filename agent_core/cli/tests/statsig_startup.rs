@@ -4,12 +4,12 @@ use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::mount_workspace_routing;
 use app_test_support::write_chatgpt_auth;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_pty::ChildFds;
-use codex_utils_pty::TerminalSize;
-use codex_utils_pty::spawn_pipe_process;
-use codex_utils_pty::spawn_pty_process;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_pty::ChildFds;
+use agent_core_utils_pty::TerminalSize;
+use agent_core_utils_pty::spawn_pipe_process;
+use agent_core_utils_pty::spawn_pty_process;
 use core_test_support::runtime_auth::with_harness_proxy;
 use serde_json::json;
 use std::time::Duration;
@@ -30,7 +30,7 @@ async fn harness_startup_requests_statsig_evaluations() -> Result<()> {
         );
         return Ok(());
     }
-    let binary = cargo_bin("codex")?;
+    let binary = cargo_bin("agent_core")?;
     let server = MockServer::start().await;
     mount_workspace_routing(&server).await;
     let registration = ResponseTemplate::new(200).set_body_json(json!({
@@ -183,7 +183,7 @@ async fn harness_startup_requests_statsig_evaluations() -> Result<()> {
                 let daemon_args = ["--disable", "statsig_gates", "app-server", "--listen", "unix://"]
                     .map(str::to_owned);
                 let daemon = spawn_pipe_process(&binary, &daemon_args, &cwd, &env, /*arg0*/ &None, &[]).await?;
-                let socket = codex_app_server::app_server_control_socket_path(&cwd)?;
+                let socket = agent_core_app_server::app_server_control_socket_path(&cwd)?;
                 tokio::time::timeout(Duration::from_secs(30), async {
                     while !socket.as_path().try_exists()? {
                         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -229,7 +229,7 @@ async fn harness_startup_requests_statsig_evaluations() -> Result<()> {
             drop(child.session);
             let _ = child.exit_rx.await;
             if let Some(daemon) = daemon {
-                daemon.session.signal(codex_utils_pty::ProcessSignal::Interrupt)?;
+                daemon.session.signal(agent_core_utils_pty::ProcessSignal::Interrupt)?;
                 tokio::time::timeout(Duration::from_secs(15), daemon.exit_rx).await??;
             }
         }

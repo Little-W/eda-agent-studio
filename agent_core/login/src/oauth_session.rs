@@ -20,11 +20,11 @@ use crate::oauth::build_authorization_url;
 use crate::oauth::generate_pkce;
 use crate::oauth::generate_state;
 use chrono::Utc;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
-use codex_http_client::HttpClientFactory;
-use codex_keyring_store::KeyringStore;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_keyring_store::KeyringStore;
 use http::StatusCode;
 use sha2::Digest;
 use sha2::Sha256;
@@ -43,7 +43,7 @@ mod storage;
 mod token;
 
 pub use crate::oauth::OAuthDeviceCodePrompt;
-pub use codex_model_provider_info::OAuthSessionConfig;
+pub use agent_core_model_provider_info::OAuthSessionConfig;
 pub use login::OAuthLoginAttempt;
 pub use login::OAuthLoginControl;
 pub use login::OAuthSessionStatus;
@@ -106,7 +106,7 @@ enum RefreshOutcome {
 
 struct OAuthSessionState {
     config: OAuthSessionConfig,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     storage: OAuthSessionStorage,
     http_client: HttpClient,
     http_client_factory: HttpClientFactory,
@@ -130,7 +130,7 @@ impl OAuthSessionManager {
     /// Token grants never follow redirects or include primary-provider credentials or request logs.
     pub fn new(
         config: OAuthSessionConfig,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         http_client_factory: &HttpClientFactory,
         keyring: Arc<dyn KeyringStore>,
     ) -> io::Result<Self> {
@@ -144,17 +144,17 @@ impl OAuthSessionManager {
             )
             .map_err(|_| io::Error::other("failed to create provider OAuth HTTP client"))?;
         Ok(Self {
-            control: OAuthLoginControl::for_host(&codex_home, http_client_factory),
+            control: OAuthLoginControl::for_host(&agent_core_home, http_client_factory),
             allow_interactive_login: true,
             state: Arc::new(OAuthSessionState {
                 storage: OAuthSessionStorage::new(
-                    codex_home.clone(),
+                    agent_core_home.clone(),
                     config.credentials_store,
                     keyring,
                 ),
                 config,
-                status_tx: login::status_sender_for_host(&codex_home, http_client_factory),
-                codex_home,
+                status_tx: login::status_sender_for_host(&agent_core_home, http_client_factory),
+                agent_core_home,
                 http_client,
                 http_client_factory: http_client_factory.clone(),
                 cached_token: Arc::new(Mutex::new(OAuthSessionCache::default())),
@@ -323,7 +323,7 @@ impl OAuthSessionManager {
         cached: &mut OAuthSessionCache,
         policy: &RefreshPolicy,
     ) -> io::Result<RefreshOutcome> {
-        let credential_lock = Arc::new(storage::lock_credentials(&self.state.codex_home).await?);
+        let credential_lock = Arc::new(storage::lock_credentials(&self.state.agent_core_home).await?);
         // Recovery always rereads under the cross-process lock before choosing a token.
         // Even a replacement from storage must differ from the token rejected by this request.
         for _ in 0..2 {
@@ -406,7 +406,7 @@ impl OAuthSessionManager {
     pub fn credential_id(&self) -> String {
         let config = &self.state.config;
         let mut digest = Sha256::new();
-        digest.update(self.state.codex_home.to_string_lossy().as_bytes());
+        digest.update(self.state.agent_core_home.to_string_lossy().as_bytes());
         digest.update([0]);
         for value in [
             config.authorization_url.as_str(),
@@ -468,7 +468,7 @@ impl OAuthSessionManager {
 
         // Wait for user interaction without the store lock, then serialize issuance and
         // persistence with refreshes. Use the current stored token as the failed-save baseline.
-        let credential_lock = Arc::new(storage::lock_credentials(&self.state.codex_home).await?);
+        let credential_lock = Arc::new(storage::lock_credentials(&self.state.agent_core_home).await?);
         let stored = self.load_token_async().await?;
         if stored != cached.token {
             cached.token = stored;
@@ -563,7 +563,7 @@ fn validate_config(config: &OAuthSessionConfig) -> io::Result<()> {
 }
 
 fn validate_oauth_url(value: &str, description: &str) -> io::Result<Url> {
-    codex_http_client::validate_endpoint_url(value, description).map_err(io::Error::other)
+    agent_core_http_client::validate_endpoint_url(value, description).map_err(io::Error::other)
 }
 
 #[cfg(test)]

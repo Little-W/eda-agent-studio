@@ -13,7 +13,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::ptr;
 
-use codex_realtime_webrtc::RUNTIME_ENVIRONMENT;
+use agent_core_realtime_webrtc::RUNTIME_ENVIRONMENT;
 use libloading::Library;
 
 type Init = unsafe extern "C" fn(*mut i32, *mut *mut *mut c_char, *mut *mut c_void) -> i32;

@@ -1,6 +1,6 @@
 #![allow(warnings, clippy::all)]
 
-use codex_utils_path as path_utils;
+use agent_core_utils_path as path_utils;
 use memchr::memmem::Finder;
 use std::cmp::Reverse;
 use std::collections::HashMap;
@@ -35,16 +35,16 @@ use super::rollout_file_name::RolloutFileName;
 use crate::RolloutItem;
 use crate::protocol::EventMsg;
 use crate::state_db;
-use codex_file_search as file_search;
-use codex_protocol::RolloutId;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::user_message_preview;
+use agent_core_file_search as file_search;
+use agent_core_protocol::RolloutId;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::user_message_preview;
 use serde_json::Value;
 
 /// Returned page of thread (thread) summaries.
@@ -74,7 +74,7 @@ pub struct ThreadItem {
     /// Best available user-facing preview for discovery and list display.
     pub preview: Option<String>,
     /// The user-selected section in SQLite-owned metadata.
-    pub section: Option<codex_state::ThreadSection>,
+    pub section: Option<agent_core_state::ThreadSection>,
     /// Canonical project assignment in SQLite-owned metadata.
     pub project_id: Option<String>,
     /// Saved Daybreak choice in SQLite-owned metadata, when available.
@@ -333,8 +333,8 @@ impl<'de> serde::Deserialize<'de> for Cursor {
     }
 }
 
-impl From<codex_state::Anchor> for Cursor {
-    fn from(anchor: codex_state::Anchor) -> Self {
+impl From<agent_core_state::Anchor> for Cursor {
+    fn from(anchor: agent_core_state::Anchor) -> Self {
         let ts = anchor
             .ts
             .timestamp_nanos_opt()
@@ -349,7 +349,7 @@ impl From<codex_state::Anchor> for Cursor {
 /// concurrent new sessions being appended. Ordering is stable by the requested sort key
 /// (timestamp desc).
 pub async fn get_threads(
-    codex_home: &Path,
+    agent_core_home: &Path,
     page_size: usize,
     cursor: Option<&Cursor>,
     sort_key: ThreadSortKey,
@@ -358,7 +358,7 @@ pub async fn get_threads(
     cwd_filters: Option<&[PathBuf]>,
     default_provider: &str,
 ) -> io::Result<ThreadsPage> {
-    let root = codex_home.join(SESSIONS_SUBDIR);
+    let root = agent_core_home.join(SESSIONS_SUBDIR);
     get_threads_in_root(
         root,
         page_size,
@@ -1030,9 +1030,9 @@ fn read_head_summary(
                         return Ok(None);
                     }
 
-                    if codex_state::is_guardian_review_source(&session_meta_line.meta.source) {
+                    if agent_core_state::is_guardian_review_source(&session_meta_line.meta.source) {
                         // The synthetic prompt is not needed for the thread summary.
-                        summary.preview = Some(codex_state::GUARDIAN_THREAD_PREVIEW.to_string());
+                        summary.preview = Some(agent_core_state::GUARDIAN_THREAD_PREVIEW.to_string());
                         break;
                     }
                 }
@@ -1253,10 +1253,10 @@ fn truncate_to_millis(dt: OffsetDateTime) -> Option<OffsetDateTime> {
 }
 
 async fn find_thread_path_by_id_str_in_subdir(
-    codex_home: &Path,
+    agent_core_home: &Path,
     subdir: &str,
     id_str: &str,
-    state_db_ctx: Option<&codex_state::StateRuntime>,
+    state_db_ctx: Option<&agent_core_state::StateRuntime>,
 ) -> io::Result<Option<PathBuf>> {
     // Validate UUID format early.
     if Uuid::parse_str(id_str).is_err() {
@@ -1297,7 +1297,7 @@ async fn find_thread_path_by_id_str_in_subdir(
                             tracing::warn!(
                                 "state db discrepancy during find_thread_path_by_id_str_in_subdir: mismatched_db_path"
                             );
-                            codex_state::record_fallback(
+                            agent_core_state::record_fallback(
                                 "find_thread_path",
                                 "mismatch",
                                 /*telemetry_override*/ None,
@@ -1319,7 +1319,7 @@ async fn find_thread_path_by_id_str_in_subdir(
                     tracing::warn!(
                         "state db discrepancy during find_thread_path_by_id_str_in_subdir: stale_db_path"
                     );
-                    codex_state::record_fallback(
+                    agent_core_state::record_fallback(
                         "find_thread_path",
                         "stale_path",
                         /*telemetry_override*/ None,
@@ -1336,7 +1336,7 @@ async fn find_thread_path_by_id_str_in_subdir(
         }
     }
 
-    let mut root = codex_home.to_path_buf();
+    let mut root = agent_core_home.to_path_buf();
     root.push(subdir);
     if !root.exists() {
         return Ok(unverified_db_path);
@@ -1397,7 +1397,7 @@ async fn find_thread_path_by_id_str_in_subdir(
             "state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back"
         );
         if let Some(reason) = fallback_reason {
-            codex_state::record_fallback(
+            agent_core_state::record_fallback(
                 "find_thread_path",
                 reason,
                 /*telemetry_override*/ None,
@@ -1527,20 +1527,20 @@ async fn find_rollout_path_by_rollout_id_from_filenames(
 /// SQLite can return its selected path directly. Returns `Ok(Some(path))` if found, `Ok(None)`
 /// if not present or the ID is invalid.
 pub async fn find_thread_path_by_id_str(
-    codex_home: &Path,
+    agent_core_home: &Path,
     id_str: &str,
-    state_db_ctx: Option<&codex_state::StateRuntime>,
+    state_db_ctx: Option<&agent_core_state::StateRuntime>,
 ) -> io::Result<Option<PathBuf>> {
-    find_thread_path_by_id_str_in_subdir(codex_home, SESSIONS_SUBDIR, id_str, state_db_ctx).await
+    find_thread_path_by_id_str_in_subdir(agent_core_home, SESSIONS_SUBDIR, id_str, state_db_ctx).await
 }
 
 /// Locate the newest archived rollout file owned by a thread ID.
 pub async fn find_archived_thread_path_by_id_str(
-    codex_home: &Path,
+    agent_core_home: &Path,
     id_str: &str,
-    state_db_ctx: Option<&codex_state::StateRuntime>,
+    state_db_ctx: Option<&agent_core_state::StateRuntime>,
 ) -> io::Result<Option<PathBuf>> {
-    find_thread_path_by_id_str_in_subdir(codex_home, ARCHIVED_SESSIONS_SUBDIR, id_str, state_db_ctx)
+    find_thread_path_by_id_str_in_subdir(agent_core_home, ARCHIVED_SESSIONS_SUBDIR, id_str, state_db_ctx)
         .await
 }
 
@@ -1549,24 +1549,24 @@ pub async fn find_archived_thread_path_by_id_str(
 /// Unlike [`find_thread_path_by_id_str`], this does not consult SQLite or choose among several
 /// rollout files owned by one thread. It is for following `SessionMeta.history_base`.
 pub async fn find_rollout_path_by_rollout_id(
-    codex_home: &Path,
+    agent_core_home: &Path,
     rollout_id: RolloutId,
 ) -> io::Result<Option<PathBuf>> {
     find_rollout_path_by_rollout_id_excluding(
-        codex_home, rollout_id, /*excluded_canonical_path*/ None,
+        agent_core_home, rollout_id, /*excluded_canonical_path*/ None,
     )
     .await
 }
 
 /// Find an immutable rollout, skipping the canonical path of a rejected copy when supplied.
 pub async fn find_rollout_path_by_rollout_id_excluding(
-    codex_home: &Path,
+    agent_core_home: &Path,
     rollout_id: RolloutId,
     excluded_canonical_path: Option<&Path>,
 ) -> io::Result<Option<PathBuf>> {
     for subdir in [SESSIONS_SUBDIR, ARCHIVED_SESSIONS_SUBDIR] {
         let path = find_rollout_path_by_rollout_id_from_filenames(
-            codex_home.join(subdir).as_path(),
+            agent_core_home.join(subdir).as_path(),
             rollout_id,
             excluded_canonical_path,
         )
@@ -1583,7 +1583,7 @@ pub async fn find_rollout_path_by_rollout_id_excluding(
 /// Keeps the first match, searching active storage before archives. On a read error, stops
 /// scanning and retains earlier matches, just as individual lookups would have found them.
 pub async fn find_rollout_paths_by_rollout_ids(
-    codex_home: &Path,
+    agent_core_home: &Path,
     rollout_ids: &[RolloutId],
 ) -> HashMap<RolloutId, PathBuf> {
     let ids: std::collections::HashSet<_> = rollout_ids.iter().copied().collect();
@@ -1593,7 +1593,7 @@ pub async fn find_rollout_paths_by_rollout_ids(
             break;
         }
         if visit_rollout_filenames(
-            &codex_home.join(subdir),
+            &agent_core_home.join(subdir),
             /*excluded_path*/ None,
             |file_name| ids.contains(&file_name.rollout_id()),
             |file_name, path| {
@@ -1620,7 +1620,7 @@ pub async fn find_rollout_paths_by_rollout_ids(
 /// [`find_rollout_path_by_rollout_id`] to preserve duplicate-ID selection; missing or stale paths
 /// still require the normal lookup.
 pub async fn prefetch_sibling_rollout_paths(
-    codex_home: &Path,
+    agent_core_home: &Path,
     child_path: &Path,
     first_ancestor_id: RolloutId,
 ) -> io::Result<HashMap<RolloutId, PathBuf>> {
@@ -1637,7 +1637,7 @@ pub async fn prefetch_sibling_rollout_paths(
     {
         return Ok(HashMap::new());
     }
-    let active_root = codex_home.join(SESSIONS_SUBDIR);
+    let active_root = agent_core_home.join(SESSIONS_SUBDIR);
     let canonical_root = tokio::fs::canonicalize(&active_root).await?;
     let canonical_child = tokio::fs::canonicalize(child_path).await?;
     let Some(directory) = canonical_child

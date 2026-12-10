@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_otel::SessionTelemetry;
-use codex_otel::sanitize_metric_tag_value;
-use codex_protocol::mcp::CallToolResult;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::sanitize_metric_tag_value;
+use agent_core_protocol::mcp::CallToolResult;
 use serde_json::Value as JsonValue;
 use tracing::Span;
 

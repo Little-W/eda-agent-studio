@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -16,6 +16,8 @@ export interface OpenAiCustomProviderProfile {
   wireApi: OpenAiWireApi;
   contextWindow?: number;
   maxOutputTokens?: number;
+  temperature?: number;
+  topP?: number;
 }
 
 export interface OpenAiCustomProviderInput {
@@ -30,6 +32,8 @@ export interface OpenAiCustomProviderInput {
   wireApi?: OpenAiWireApi;
   contextWindow?: number;
   maxOutputTokens?: number;
+  temperature?: number;
+  topP?: number;
   setAsActive?: boolean;
 }
 
@@ -55,7 +59,9 @@ export function resolveAgentCoreConfigPath(agentCoreHome?: string): string {
   return path.join(baseDir, "config.toml");
 }
 
-export const resolveCodexConfigPath = resolveAgentCoreConfigPath;
+function resolveAgentCoreSecretsPath(configPath = resolveAgentCoreConfigPath()): string {
+  return path.join(path.dirname(configPath), "model-provider-secrets.json");
+}
 
 export function maskApiKey(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
@@ -148,6 +154,15 @@ function parsePositiveInt(value: unknown): number | undefined {
   return undefined;
 }
 
+function parseFiniteNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
 interface InternalParsedProvider {
   id: string;
   name: string;
@@ -158,76 +173,98 @@ interface InternalParsedProvider {
   wireApi: OpenAiWireApi;
   contextWindow?: number;
   maxOutputTokens?: number;
+  temperature?: number;
+  topP?: number;
 }
 
-export function parseCodexTomlProviders(tomlText: string): {
+type RawProviderFields = Map<string, Record<string, string | number | boolean>>;
+
+interface TomlProviderParseState {
+  activeProvider: string | null;
+  activeModel: string | null;
+  currentSection: string | null;
+  providers: RawProviderFields;
+}
+
+function recordTopLevelValue(state: TomlProviderParseState, key: string, value: unknown) {
+  if (typeof value !== "string") return;
+  if (key === "model_provider") state.activeProvider = value;
+  if (key === "model") state.activeModel = value;
+}
+
+function recordProviderValue(
+  section: string,
+  key: string,
+  value: string | number | boolean,
+  providers: RawProviderFields,
+) {
+  const match = MODEL_PROVIDER_SECTION_REGEX.exec(section);
+  if (!match) return;
+  const id = match[1]!;
+  let fields = providers.get(id);
+  if (!fields) {
+    fields = {};
+    providers.set(id, fields);
+  }
+  fields[key] = value;
+}
+
+function parseProviderConfigLine(line: string, state: TomlProviderParseState) {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith("#")) return;
+
+  const section = SECTION_HEADER_REGEX.exec(line);
+  if (section) {
+    state.currentSection = section[1]!.trim();
+    return;
+  }
+
+  const setting = KEY_VALUE_REGEX.exec(line);
+  if (!setting) return;
+  const key = setting[1]!;
+  const value = parseTomlScalar(setting[2]!);
+  if (state.currentSection === null) {
+    recordTopLevelValue(state, key, value);
+  } else {
+    recordProviderValue(state.currentSection, key, value, state.providers);
+  }
+}
+
+function optionalStringField(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+function parseProviderFields(id: string, fields: Record<string, string | number | boolean>) {
+  return {
+    id,
+    name: optionalStringField(fields.name) ?? id,
+    baseUrl: optionalStringField(fields.base_url) ?? "",
+    envKey: optionalStringField(fields.env_key),
+    apiKey: optionalStringField(fields.api_key),
+    model: optionalStringField(fields.model),
+    wireApi: normalizeWireApi(fields.wire_api),
+    contextWindow: parsePositiveInt(fields.custom_context_window ?? fields.context_window),
+    maxOutputTokens: parsePositiveInt(fields.max_output_tokens),
+    temperature: parseFiniteNumber(fields.temperature),
+    topP: parseFiniteNumber(fields.top_p),
+  } satisfies InternalParsedProvider;
+}
+
+export function parseAgentCoreTomlProviders(tomlText: string): {
   activeProvider: string | null;
   activeModel: string | null;
   providers: InternalParsedProvider[];
 } {
-  let activeProvider: string | null = null;
-  let activeModel: string | null = null;
-  const rawProviders = new Map<string, Record<string, string | number | boolean>>();
-
-  let currentSection: string | null = null;
+  const state: TomlProviderParseState = {
+    activeProvider: null,
+    activeModel: null,
+    currentSection: null,
+    providers: new Map(),
+  };
   const lines = tomlText.split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-
-    const sectionMatch = SECTION_HEADER_REGEX.exec(line);
-    if (sectionMatch) {
-      currentSection = sectionMatch[1]!.trim();
-      continue;
-    }
-
-    const kvMatch = KEY_VALUE_REGEX.exec(line);
-    if (!kvMatch) continue;
-    const key = kvMatch[1]!;
-    const value = parseTomlScalar(kvMatch[2]!);
-
-    if (currentSection === null) {
-      if (key === "model_provider" && typeof value === "string") {
-        activeProvider = value;
-      } else if (key === "model" && typeof value === "string") {
-        activeModel = value;
-      }
-      continue;
-    }
-
-    const providerMatch = MODEL_PROVIDER_SECTION_REGEX.exec(currentSection);
-    if (providerMatch) {
-      const id = providerMatch[1]!;
-      let entry = rawProviders.get(id);
-      if (!entry) {
-        entry = {};
-        rawProviders.set(id, entry);
-      }
-      entry[key] = value;
-    }
-  }
-
-  const providers: InternalParsedProvider[] = [];
-  for (const [id, fields] of rawProviders.entries()) {
-    const baseUrl = typeof fields.base_url === "string" ? fields.base_url : "";
-    const name = typeof fields.name === "string" && fields.name.trim() ? fields.name : id;
-    const envKey = typeof fields.env_key === "string" && fields.env_key.trim() ? fields.env_key : undefined;
-    const apiKey = typeof fields.api_key === "string" && fields.api_key.trim() ? fields.api_key : undefined;
-    const model = typeof fields.model === "string" && fields.model.trim() ? fields.model : undefined;
-    providers.push({
-      id,
-      name,
-      baseUrl,
-      envKey,
-      apiKey,
-      model,
-      wireApi: normalizeWireApi(fields.wire_api),
-      contextWindow: parsePositiveInt(fields.context_window),
-      maxOutputTokens: parsePositiveInt(fields.max_output_tokens),
-    });
-  }
-
-  return { activeProvider, activeModel, providers };
+  for (const line of lines) parseProviderConfigLine(line, state);
+  const providers = [...state.providers].map(([id, fields]) => parseProviderFields(id, fields));
+  return { activeProvider: state.activeProvider, activeModel: state.activeModel, providers };
 }
 
 function toPublicProfile(entry: InternalParsedProvider): OpenAiCustomProviderProfile {
@@ -242,36 +279,61 @@ function toPublicProfile(entry: InternalParsedProvider): OpenAiCustomProviderPro
     wireApi: entry.wireApi,
     contextWindow: entry.contextWindow,
     maxOutputTokens: entry.maxOutputTokens,
+    temperature: entry.temperature,
+    topP: entry.topP,
   };
 }
 
-function validateProviderInput(input: OpenAiCustomProviderInput): void {
-  if (!PROVIDER_ID_REGEX.test(input.id)) {
-    throw new Error(
-      `Invalid provider id '${input.id}'. Use 1-64 characters matching [a-zA-Z0-9_-].`,
-    );
-  }
+function validateProviderId(id: string): string | undefined {
+  if (PROVIDER_ID_REGEX.test(id)) return;
+  return `Invalid provider id '${id}'. Use 1-64 characters matching [a-zA-Z0-9_-].`;
+}
+
+function validateBaseUrl(baseUrl: string): string | undefined {
   let parsedUrl: URL;
   try {
-    parsedUrl = new URL(input.baseUrl);
+    parsedUrl = new URL(baseUrl);
   } catch {
-    throw new Error(`Invalid base_url '${input.baseUrl}'. Provide a valid http:// or https:// URL.`);
+    return `Invalid base_url '${baseUrl}'. Provide a valid http:// or https:// URL.`;
   }
-  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-    throw new Error(`Unsupported base_url protocol '${parsedUrl.protocol}'. Use http:// or https://.`);
+  if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") return;
+  return `Unsupported base_url protocol '${parsedUrl.protocol}'. Use http:// or https://.`;
+}
+
+function validateEnvKey(envKey: string | undefined): string | undefined {
+  if (!envKey || /^[A-Z_][A-Z0-9_]*$/.test(envKey)) return;
+  return `Invalid env_key '${envKey}'. Use uppercase letters, digits, and underscores.`;
+}
+
+function validatePositiveInteger(value: number | undefined, name: string): string | undefined {
+  if (value === undefined || (Number.isInteger(value) && value > 0)) return;
+  return `${name} must be a positive integer.`;
+}
+
+function validateRange(
+  value: number | undefined,
+  name: string,
+  minimum: number,
+  maximum: number,
+): string | undefined {
+  if (value === undefined || (Number.isFinite(value) && value >= minimum && value <= maximum)) {
+    return;
   }
-  if (input.envKey && !/^[A-Z_][A-Z0-9_]*$/.test(input.envKey)) {
-    throw new Error(`Invalid env_key '${input.envKey}'. Use uppercase letters, digits, and underscores.`);
-  }
-  if (input.contextWindow !== undefined && (!Number.isInteger(input.contextWindow) || input.contextWindow <= 0)) {
-    throw new Error("context_window must be a positive integer.");
-  }
-  if (
-    input.maxOutputTokens !== undefined &&
-    (!Number.isInteger(input.maxOutputTokens) || input.maxOutputTokens <= 0)
-  ) {
-    throw new Error("max_output_tokens must be a positive integer.");
-  }
+  return `${name} must be between ${minimum} and ${maximum}.`;
+}
+
+function validateProviderInput(input: OpenAiCustomProviderInput): void {
+  const errors = [
+    validateProviderId(input.id),
+    validateBaseUrl(input.baseUrl),
+    validateEnvKey(input.envKey),
+    validatePositiveInteger(input.contextWindow, "context_window"),
+    validatePositiveInteger(input.maxOutputTokens, "max_output_tokens"),
+    validateRange(input.temperature, "temperature", 0, 2),
+    validateRange(input.topP, "top_p", 0, 1),
+  ];
+  const error = errors.find((message) => message !== undefined);
+  if (error) throw new Error(error);
 }
 
 function renderProviderSection(entry: InternalParsedProvider): string[] {
@@ -283,20 +345,66 @@ function renderProviderSection(entry: InternalParsedProvider): string[] {
   if (entry.envKey) {
     lines.push(`env_key = ${formatTomlString(entry.envKey)}`);
   }
-  if (entry.apiKey) {
-    lines.push(`api_key = ${formatTomlString(entry.apiKey)}`);
-  }
-  if (entry.model) {
-    lines.push(`model = ${formatTomlString(entry.model)}`);
-  }
   lines.push(`wire_api = ${formatTomlString(entry.wireApi)}`);
   if (entry.contextWindow !== undefined) {
-    lines.push(`context_window = ${entry.contextWindow}`);
+    lines.push(`custom_context_window = ${entry.contextWindow}`);
   }
   if (entry.maxOutputTokens !== undefined) {
     lines.push(`max_output_tokens = ${entry.maxOutputTokens}`);
   }
+  if (entry.temperature !== undefined) {
+    lines.push(`temperature = ${entry.temperature}`);
+  }
+  if (entry.topP !== undefined) {
+    lines.push(`top_p = ${entry.topP}`);
+  }
   return lines;
+}
+
+function applyTopLevelValue(
+  section: { header: string | null; lines: string[] },
+  key: string,
+  value: string | null,
+) {
+  const keyPattern = new RegExp(`^\\s*${key}\\s*=`);
+  const existingIdx = section.lines.findIndex((line) => keyPattern.test(line));
+  if (value === null) {
+    if (existingIdx !== -1) section.lines.splice(existingIdx, 1);
+    return;
+  }
+
+  const rendered = `${key} = ${formatTomlString(value)}`;
+  if (existingIdx !== -1) {
+    section.lines[existingIdx] = rendered;
+    return;
+  }
+  let insertAt = section.lines.length;
+  while (insertAt > 0 && section.lines[insertAt - 1]!.trim() === "") insertAt -= 1;
+  section.lines.splice(insertAt, 0, rendered);
+}
+
+function applyTopLevelUpdates(
+  section: { header: string | null; lines: string[] },
+  updates: { model_provider?: string | null; model?: string | null } | undefined,
+) {
+  if (!updates) return;
+  for (const [key, value] of Object.entries(updates)) {
+    if (value !== undefined) applyTopLevelValue(section, key, value);
+  }
+}
+
+function upsertTomlSection(
+  sections: Array<{ header: string | null; lines: string[] }>,
+  update: { header: string; lines: string[] } | undefined,
+) {
+  if (!update) return;
+  const targetIdx = sections.findIndex((section) => section.header === update.header);
+  const section = { header: update.header, lines: [...update.lines] };
+  if (targetIdx === -1) {
+    sections.push(section);
+  } else {
+    sections[targetIdx] = section;
+  }
 }
 
 function updateTomlDocument(
@@ -322,29 +430,7 @@ function updateTomlDocument(
   }
   sections.push(current);
 
-  // Update top-level keys (section header === null)
-  const topSection = sections[0]!;
-  if (options.topLevelUpdates) {
-    for (const [key, val] of Object.entries(options.topLevelUpdates)) {
-      if (val === undefined) continue;
-      const keyPattern = new RegExp(`^\\s*${key}\\s*=`);
-      const existingIdx = topSection.lines.findIndex((line) => keyPattern.test(line));
-      if (val === null) {
-        if (existingIdx !== -1) topSection.lines.splice(existingIdx, 1);
-      } else {
-        const rendered = `${key} = ${formatTomlString(val)}`;
-        if (existingIdx !== -1) {
-          topSection.lines[existingIdx] = rendered;
-        } else {
-          let insertAt = topSection.lines.length;
-          while (insertAt > 0 && topSection.lines[insertAt - 1]!.trim() === "") {
-            insertAt -= 1;
-          }
-          topSection.lines.splice(insertAt, 0, rendered);
-        }
-      }
-    }
-  }
+  applyTopLevelUpdates(sections[0]!, options.topLevelUpdates);
 
   // Remove section if requested
   let filteredSections = sections;
@@ -352,23 +438,7 @@ function updateTomlDocument(
     filteredSections = sections.filter((section) => section.header !== options.removeSectionHeader);
   }
 
-  // Upsert section if requested
-  if (options.upsertSection) {
-    const targetIdx = filteredSections.findIndex(
-      (section) => section.header === options.upsertSection!.header,
-    );
-    if (targetIdx !== -1) {
-      filteredSections[targetIdx] = {
-        header: options.upsertSection.header,
-        lines: [...options.upsertSection.lines],
-      };
-    } else {
-      filteredSections.push({
-        header: options.upsertSection.header,
-        lines: [...options.upsertSection.lines],
-      });
-    }
-  }
+  upsertTomlSection(filteredSections, options.upsertSection);
 
   // Reassemble cleanly with single blank line between sections
   const blocks = filteredSections
@@ -404,46 +474,120 @@ async function writeConfigTextAtomic(configPath: string, content: string): Promi
   const tempPath = path.join(dir, `.config.toml.${randomUUID()}.tmp`);
   await writeFile(tempPath, content, { encoding: "utf8", mode: 0o600 });
   await rename(tempPath, configPath);
+  await chmod(configPath, 0o600);
+}
+
+export async function readOpenAiProviderSecrets(
+  configPath = resolveAgentCoreConfigPath(),
+): Promise<Record<string, string>> {
+  try {
+    const value: unknown = JSON.parse(
+      await readFile(resolveAgentCoreSecretsPath(configPath), "utf8"),
+    );
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(
+        (entry): entry is [string, string] =>
+          typeof entry[1] === "string" && entry[1].trim().length > 0,
+      ),
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+}
+
+export async function readOpenAiProviderApiKey(
+  providerId: string,
+  configPath = resolveAgentCoreConfigPath(),
+): Promise<string | undefined> {
+  return (await readOpenAiProviderSecrets(configPath))[providerId];
+}
+
+export async function buildOpenAiProviderEnvironment(
+  configPath = resolveAgentCoreConfigPath(),
+): Promise<Record<string, string>> {
+  const [snapshot, secrets] = await Promise.all([
+    readOpenAiCustomProvidersConfig(configPath),
+    readOpenAiProviderSecrets(configPath),
+  ]);
+  const environment: Record<string, string> = {};
+  for (const profile of snapshot.providers) {
+    const secret = secrets[profile.id];
+    if (profile.envKey && secret) environment[profile.envKey] = secret;
+  }
+  return environment;
+}
+
+async function writeProviderSecrets(
+  configPath: string,
+  secrets: Record<string, string>,
+): Promise<void> {
+  const secretPath = resolveAgentCoreSecretsPath(configPath);
+  const dir = path.dirname(secretPath);
+  await mkdir(dir, { recursive: true });
+  const tempPath = path.join(dir, `.model-provider-secrets.${randomUUID()}.tmp`);
+  await writeFile(tempPath, `${JSON.stringify(secrets, null, 2)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  await rename(tempPath, secretPath);
+  await chmod(secretPath, 0o600);
 }
 
 export async function readOpenAiCustomProvidersConfig(
-  configPath = resolveCodexConfigPath(),
+  configPath = resolveAgentCoreConfigPath(),
 ): Promise<OpenAiCustomProvidersConfigSnapshot> {
   const text = await readExistingConfigText(configPath);
-  const parsed = parseCodexTomlProviders(text);
+  const parsed = parseAgentCoreTomlProviders(text);
+  const secrets = await readOpenAiProviderSecrets(configPath);
   return {
     configPath,
     activeProvider: parsed.activeProvider,
     activeModel: parsed.activeModel,
-    providers: parsed.providers.map(toPublicProfile),
+    providers: parsed.providers.map((entry) =>
+      toPublicProfile({ ...entry, apiKey: secrets[entry.id] ?? entry.apiKey }),
+    ),
   };
+}
+
+function resolveProviderApiKey(
+  input: OpenAiCustomProviderInput,
+  secrets: Record<string, string>,
+  previous: InternalParsedProvider | undefined,
+): string | undefined {
+  if (input.clearApiKey) return;
+  const provided = input.apiKey?.trim();
+  if (provided) return provided;
+  return secrets[input.id] ?? previous?.apiKey;
 }
 
 export async function upsertOpenAiCustomProvider(
   input: OpenAiCustomProviderInput,
-  configPath = resolveCodexConfigPath(),
+  configPath = resolveAgentCoreConfigPath(),
 ): Promise<OpenAiCustomProvidersConfigSnapshot> {
   validateProviderInput(input);
   const existingText = await readExistingConfigText(configPath);
-  const parsed = parseCodexTomlProviders(existingText);
+  const parsed = parseAgentCoreTomlProviders(existingText);
+  const secrets = await readOpenAiProviderSecrets(configPath);
   const previous = parsed.providers.find((provider) => provider.id === input.id);
 
-  const nextApiKey = input.clearApiKey
-    ? undefined
-    : input.apiKey?.trim()
-      ? input.apiKey.trim()
-      : previous?.apiKey;
+  const nextApiKey = resolveProviderApiKey(input, secrets, previous);
 
   const nextEntry: InternalParsedProvider = {
     id: input.id,
     name: input.name?.trim() || previous?.name || input.id,
     baseUrl: input.baseUrl.trim(),
-    envKey: input.envKey?.trim() || undefined,
+    envKey:
+      input.envKey?.trim() ||
+      `EDA_AGENT_CORE_API_KEY_${input.id.replace(/[^a-zA-Z0-9]/g, "_").toUpperCase()}`,
     apiKey: nextApiKey,
     model: input.model?.trim() || undefined,
     wireApi: normalizeWireApi(input.wireApi ?? previous?.wireApi ?? "chat"),
     contextWindow: input.contextWindow,
     maxOutputTokens: input.maxOutputTokens,
+    temperature: input.temperature,
+    topP: input.topP,
   };
 
   const nextText = updateTomlDocument(existingText, {
@@ -459,32 +603,37 @@ export async function upsertOpenAiCustomProvider(
     },
   });
 
+  if (nextApiKey) secrets[input.id] = nextApiKey;
+  else delete secrets[input.id];
   await writeConfigTextAtomic(configPath, nextText);
+  await writeProviderSecrets(configPath, secrets);
   return readOpenAiCustomProvidersConfig(configPath);
 }
 
 export async function deleteOpenAiCustomProvider(
   providerId: string,
-  configPath = resolveCodexConfigPath(),
+  configPath = resolveAgentCoreConfigPath(),
 ): Promise<OpenAiCustomProvidersConfigSnapshot> {
   if (!PROVIDER_ID_REGEX.test(providerId)) {
     throw new Error(`Invalid provider id '${providerId}'.`);
   }
   const existingText = await readExistingConfigText(configPath);
-  const parsed = parseCodexTomlProviders(existingText);
+  const parsed = parseAgentCoreTomlProviders(existingText);
+  const secrets = await readOpenAiProviderSecrets(configPath);
   const nextText = updateTomlDocument(existingText, {
-    topLevelUpdates:
-      parsed.activeProvider === providerId ? { model_provider: null } : undefined,
+    topLevelUpdates: parsed.activeProvider === providerId ? { model_provider: null } : undefined,
     removeSectionHeader: `model_providers.${providerId}`,
   });
   await writeConfigTextAtomic(configPath, nextText);
+  delete secrets[providerId];
+  await writeProviderSecrets(configPath, secrets);
   return readOpenAiCustomProvidersConfig(configPath);
 }
 
 export async function setActiveOpenAiProvider(
   providerId: string | null,
   model?: string | null,
-  configPath = resolveCodexConfigPath(),
+  configPath = resolveAgentCoreConfigPath(),
 ): Promise<OpenAiCustomProvidersConfigSnapshot> {
   if (providerId !== null && !PROVIDER_ID_REGEX.test(providerId)) {
     throw new Error(`Invalid provider id '${providerId}'.`);

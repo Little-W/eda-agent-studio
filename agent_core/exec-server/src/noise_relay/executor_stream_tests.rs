@@ -1,11 +1,11 @@
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::JSONRPCResponse;
-use codex_exec_server_protocol::RequestId;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::JSONRPCResponse;
+use agent_core_exec_server_protocol::RequestId;
+use agent_core_protocol::protocol::W3cTraceContext;
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 

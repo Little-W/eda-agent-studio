@@ -1,5 +1,5 @@
 use super::*;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -32,11 +32,11 @@ async fn configured_pet_loads_are_scoped_across_widget_replacements() {
         crate::chatwidget::tests::make_chatwidget_manual_with_sender().await;
     let (mut chat, _tx, mut rx, _op_rx) =
         crate::chatwidget::tests::make_chatwidget_manual_with_sender().await;
-    let codex_home = tempfile::tempdir().unwrap();
-    replaced_chat.local_settings.codex_home =
-        AbsolutePathBuf::from_absolute_path(codex_home.path()).expect("absolute temporary path");
-    chat.local_settings.codex_home =
-        AbsolutePathBuf::from_absolute_path(codex_home.path()).expect("absolute temporary path");
+    let agent_core_home = tempfile::tempdir().unwrap();
+    replaced_chat.local_settings.agent_core_home =
+        AbsolutePathBuf::from_absolute_path(agent_core_home.path()).expect("absolute temporary path");
+    chat.local_settings.agent_core_home =
+        AbsolutePathBuf::from_absolute_path(agent_core_home.path()).expect("absolute temporary path");
     let pet_id = "missing-custom-pet".to_string();
 
     replaced_chat.set_tui_pet(/*pet*/ Some(pet_id.clone()));
@@ -97,12 +97,12 @@ async fn configured_pet_loads_are_scoped_across_widget_replacements() {
 async fn shared_pet_load_uses_cached_builtin_assets() {
     let (chat, _tx, _rx, _op_rx) =
         crate::chatwidget::tests::make_chatwidget_manual_with_sender().await;
-    let codex_home = tempfile::tempdir().unwrap();
-    crate::pets::write_test_pack(codex_home.path());
+    let agent_core_home = tempfile::tempdir().unwrap();
+    crate::pets::write_test_pack(agent_core_home.path());
 
     crate::pets::load_pet_with_assets(
         crate::pets::DEFAULT_PET_ID.to_string(),
-        AbsolutePathBuf::from_absolute_path(codex_home.path()).expect("absolute temporary path"),
+        AbsolutePathBuf::from_absolute_path(agent_core_home.path()).expect("absolute temporary path"),
         chat.frame_requester.clone(),
         /*animations_enabled*/ false,
         &chat.pet_http_client,
@@ -111,7 +111,7 @@ async fn shared_pet_load_uses_cached_builtin_assets() {
     .expect("load cached built-in pet");
 
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join("cache")
             .join("tui-pets")

@@ -3,13 +3,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_code_mode_runtime::ExecuteRequest;
-use codex_code_mode_runtime::ExecuteToPendingOutcome;
-use codex_code_mode_runtime::FunctionCallOutputContentItem;
-use codex_code_mode_runtime::InProcessCodeModeSession;
-use codex_code_mode_runtime::NoopCodeModeSessionDelegate;
-use codex_code_mode_runtime::RuntimeResponse;
-use codex_code_mode_runtime::WaitOutcome;
+use agent_core_code_mode_runtime::ExecuteRequest;
+use agent_core_code_mode_runtime::ExecuteToPendingOutcome;
+use agent_core_code_mode_runtime::FunctionCallOutputContentItem;
+use agent_core_code_mode_runtime::InProcessCodeModeSession;
+use agent_core_code_mode_runtime::NoopCodeModeSessionDelegate;
+use agent_core_code_mode_runtime::RuntimeResponse;
+use agent_core_code_mode_runtime::WaitOutcome;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

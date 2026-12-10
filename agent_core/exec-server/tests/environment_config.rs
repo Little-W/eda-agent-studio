@@ -1,17 +1,17 @@
 mod common;
 
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerSource;
-use codex_config::format_config_layer_source;
-use codex_config::loader::project_trust_key;
-use codex_exec_server::Environment;
-use codex_exec_server::EnvironmentConfigLayer;
-use codex_exec_server::EnvironmentConfigLayerStack;
-use codex_exec_server::EnvironmentConfigReadParams;
-use codex_exec_server::EnvironmentConfigReadResponse;
-use codex_exec_server::ExecServerError;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::format_config_layer_source;
+use agent_core_config::loader::project_trust_key;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::EnvironmentConfigLayer;
+use agent_core_exec_server::EnvironmentConfigLayerStack;
+use agent_core_exec_server::EnvironmentConfigReadParams;
+use agent_core_exec_server::EnvironmentConfigReadResponse;
+use agent_core_exec_server::ExecServerError;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::exec_server;
 use common::exec_server::exec_server_with_env;
 use pretty_assertions::assert_eq;
@@ -20,10 +20,10 @@ use pretty_assertions::assert_eq;
 async fn remote_environment_reads_projected_executor_config() -> anyhow::Result<()> {
     let mut server =
         exec_server_with_env([("CODEX_EXEC_SERVER_TEST_PREFER_MXC", "true")], &[]).await?;
-    let codex_home =
-        AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(server.codex_home())?)?;
-    let config_file = codex_home.join(CONFIG_TOML_FILE);
-    let project = codex_home.join("project");
+    let agent_core_home =
+        AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(server.agent_core_home())?)?;
+    let config_file = agent_core_home.join(CONFIG_TOML_FILE);
+    let project = agent_core_home.join("project");
     let nested = project.join("nested");
     let dot_codex = project.join(".codex");
     tokio::fs::create_dir_all(dot_codex.as_path()).await?;
@@ -78,8 +78,8 @@ private_startup_value = "unselected-private-value"
         EnvironmentConfigReadResponse {
             user_home_dir: dirs::home_dir()
                 .and_then(|home_dir| PathUri::from_host_native_path(home_dir).ok()),
-            codex_home_dir: PathUri::from_abs_path(&codex_home),
-            hostname: codex_config::host_name(),
+            codex_home_dir: PathUri::from_abs_path(&agent_core_home),
+            hostname: agent_core_config::host_name(),
             config: EnvironmentConfigLayerStack {
                 layers: vec![EnvironmentConfigLayer {
                     source: format_config_layer_source(
@@ -109,7 +109,7 @@ private_startup_value = "unselected-private-value"
             },
             CONFIG_TOML_FILE,
         ),
-        base_dir: PathUri::from_abs_path(&codex_home),
+        base_dir: PathUri::from_abs_path(&agent_core_home),
         toml: toml::to_string(&toml::from_str::<toml::Value>(&projects_toml)?)?,
     };
     let projects = environment
@@ -150,8 +150,8 @@ private_startup_value = "unselected-private-value"
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn environment_config_read_rejects_empty_selectors() -> anyhow::Result<()> {
     let mut server = exec_server().await?;
-    let codex_home =
-        AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(server.codex_home())?)?;
+    let agent_core_home =
+        AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(server.agent_core_home())?)?;
     let environment = Environment::create_for_tests(Some(server.websocket_url().to_string()))?;
 
     for (config_paths, expected_message) in [
@@ -166,7 +166,7 @@ async fn environment_config_read_rejects_empty_selectors() -> anyhow::Result<()>
     ] {
         let error = environment
             .read_environment_config(EnvironmentConfigReadParams {
-                cwd: PathUri::from_abs_path(&codex_home),
+                cwd: PathUri::from_abs_path(&agent_core_home),
                 config_paths,
                 requirements_paths: Vec::new(),
             })

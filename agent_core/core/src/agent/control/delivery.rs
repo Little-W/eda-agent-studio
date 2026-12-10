@@ -5,8 +5,8 @@ use crate::agent::types::MessageDeliveryMode;
 use crate::context::ContextualUserFragment;
 use crate::context::InterAgentMessage;
 use crate::context::InterAgentMessageType;
-use codex_protocol::AgentPath;
-use codex_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::protocol::InterAgentCommunication;
 
 impl AgentMessage {
     pub(crate) fn into_communication(

@@ -1,5 +1,5 @@
 //! Shared tool definitions and Responses API tool primitives that can live
-//! outside `codex-core`.
+//! outside `agent-core-core`.
 
 mod catalog_tool_message;
 mod code_mode;
@@ -31,8 +31,8 @@ pub use code_mode::code_mode_name_for_tool_name;
 pub use code_mode::collect_code_mode_exec_prompt_tool_definitions;
 pub use code_mode::collect_code_mode_tool_definitions;
 pub use code_mode::tool_spec_to_code_mode_tool_definition;
-pub use codex_code_mode::CodeModeToolResult;
-pub use codex_protocol::ToolName;
+pub use agent_core_code_mode::CodeModeToolResult;
+pub use agent_core_protocol::ToolName;
 pub use dynamic_tool::parse_dynamic_tool;
 pub use function_call_error::FunctionCallError;
 pub use functions_namespace_function_prefixes::FunctionsNamespaceFunctionPrefixes;

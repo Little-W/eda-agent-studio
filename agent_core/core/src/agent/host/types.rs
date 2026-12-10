@@ -5,23 +5,23 @@ use super::usage::AgentUsageAccounting;
 use crate::agent::api::AgentControl;
 use crate::agents_md_manager::SessionInstructions;
 use crate::exec_policy::ExecPolicyManager;
-use codex_execpolicy::Policy;
-use codex_execpolicy::RequirementsExecPolicy;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::RequirementsExecPolicy;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::sync::Arc;
 
 /// Restrict a thread's root-only capabilities as for a native subagent.
 ///
-/// A trusted host supplies this marker in the thread's startup [`codex_extension_api::ExtensionDataInit`],
+/// A trusted host supplies this marker in the thread's startup [`agent_core_extension_api::ExtensionDataInit`],
 /// including when cold-resuming the thread. Core captures it once at startup.
 /// Embeddings can read it during extension startup and MCP projection to apply their own
 /// root-only restrictions. Session attribution, agent lineage and the thread's permission
@@ -35,7 +35,7 @@ pub struct RestrictRootCapabilities;
 
 /// The root's session ID, supplied by a trusted host for a fresh child or a prepared fork.
 ///
-/// Insert this into the thread's startup [`codex_extension_api::ExtensionDataInit`].
+/// Insert this into the thread's startup [`agent_core_extension_api::ExtensionDataInit`].
 /// The child keeps its own distinct thread ID. Resumed threads take their session
 /// ID from persisted metadata, and native children take it from their controller.
 /// To restrict root capabilities, also supply [`RestrictRootCapabilities`].
@@ -63,7 +63,7 @@ pub struct HostThreadSpawnReservation {
 /// Repository instructions are discovered at the destination.
 pub struct PreparedChildContext {
     /// Pass to StartThreadOptions::inherited_multi_agent_version on the destination.
-    pub multi_agent_version: codex_protocol::protocol::MultiAgentVersion,
+    pub multi_agent_version: agent_core_protocol::protocol::MultiAgentVersion,
     pub originator: String,
     /// Effective parent base instructions, including whether they are custom or model-owned.
     /// Apply both `text` and `provenance` to the destination config so model-owned instructions

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::*;
-use codex_mcp::McpServerKey;
+use agent_core_mcp::McpServerKey;
 use pretty_assertions::assert_eq;
 use rmcp::model::BooleanSchema;
 use rmcp::model::ElicitationSchema;
@@ -168,7 +168,7 @@ fn guardian_elicitation_review_request_declines_unsupported_opt_in_shapes() {
 
 #[test]
 fn guardian_decisions_map_to_elicitation_responses_without_session_state() {
-    let model = codex_models_manager::model_info::model_info_from_slug("acting-model");
+    let model = agent_core_models_manager::model_info::model_info_from_slug("acting-model");
     assert_eq!(
         mcp_elicitation_response_from_guardian_decision(ReviewDecision::Approved, &model),
         ElicitationResponse {
@@ -200,7 +200,7 @@ fn guardian_decisions_map_to_elicitation_responses_without_session_state() {
             content: None,
             meta: Some(json!({
                 "approvals_reviewer": ApprovalsReviewer::AutoReview,
-                "message": codex_prompts::ResolvedModelMessages::from_model(&model).auto_review().timeout_instructions,
+                "message": agent_core_prompts::ResolvedModelMessages::from_model(&model).auto_review().timeout_instructions,
             })),
         }
     );
@@ -218,7 +218,7 @@ fn guardian_decisions_map_to_elicitation_responses_without_session_state() {
 
 #[test]
 fn guardian_elicitation_timeout_uses_acting_model_instructions() {
-    let mut model = codex_models_manager::model_info::model_info_from_slug("acting-model");
+    let mut model = agent_core_models_manager::model_info::model_info_from_slug("acting-model");
     for timeout_instructions in ["Catalog timeout instructions.", ""] {
         model.model_messages = Some(
             serde_json::from_value(json!({

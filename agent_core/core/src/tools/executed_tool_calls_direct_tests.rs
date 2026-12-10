@@ -1,21 +1,21 @@
 //! Tests Direct metadata admission and permit lifetimes.
 //! Metadata limits must leave ordinary tool outputs unchanged.
 
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
 use super::*;
 use crate::session::turn_context::TurnContext;
-use codex_login::AuthManager;
+use agent_core_login::AuthManager;
 
 fn output(call_id: &str) -> ResponseItem {
     ResponseItem::from(ResponseInputItem::FunctionCallOutput {
@@ -79,7 +79,7 @@ fn direct_request_uses_live_window_after_persisted_budget_is_exhausted() {
     recorder.attach_to_prompt(&mut first, &mut HashMap::new());
     let current = make_output("new-window");
     assert!(current.executed_tool_call_metadata().is_none());
-    let serialized = serde_json::to_string(&codex_history::RolloutItem::ResponseItem(
+    let serialized = serde_json::to_string(&agent_core_history::RolloutItem::ResponseItem(
         current.clone().into(),
     ))
     .unwrap();
@@ -112,8 +112,8 @@ pub(super) async fn connector_result_turn() -> TurnContext {
     let (_, mut turn) = crate::session::tests::make_session_and_context().await;
     let manager =
         AuthManager::from_auth_for_testing(CodexAuth::create_dummy_chatgpt_auth_for_testing());
-    turn.provider = codex_model_provider::create_model_provider(
-        codex_model_provider_info::ModelProviderInfo::create_openai_provider(
+    turn.provider = agent_core_model_provider::create_model_provider(
+        agent_core_model_provider_info::ModelProviderInfo::create_openai_provider(
             /*base_url*/ None,
         ),
         Some(Arc::clone(&manager)),
@@ -221,14 +221,14 @@ async fn direct_result_bodies_require_the_originating_output_turn_and_owner(
         json!({"requires_openai_auth": true, "env_http_headers": {"Authorization": "TEST_MODEL_TOKEN"}}),
         json!({"requires_openai_auth": true, "query_params": {"api-key": "alternate"}}),
     ] {
-        turn.provider = codex_model_provider::create_model_provider(
+        turn.provider = agent_core_model_provider::create_model_provider(
             serde_json::from_value(config)?,
             Some(Arc::clone(&manager)),
         );
         assert!(recorder.begin_turn(&turn).is_none());
     }
     turn.provider =
-        codex_model_provider::create_model_provider(provider, Some(Arc::clone(&manager)));
+        agent_core_model_provider::create_model_provider(provider, Some(Arc::clone(&manager)));
     let capture = recorder.begin_turn(&turn).unwrap();
     let generation = manager
         .auth_change_state_receiver()
@@ -444,7 +444,7 @@ async fn direct_pending_limit_releases_on_completion_or_dropped_future() {
     features.enable(Feature::ExecutedToolCallMetadata);
     let recorder = ExecutedToolCalls::new(&features, &InitialHistory::New);
     let call = ToolCall {
-        tool_name: codex_tools::ToolName::plain("test_tool"),
+        tool_name: agent_core_tools::ToolName::plain("test_tool"),
         call_id: "direct".into(),
         payload: ToolPayload::Function {
             arguments: json!({ "argument": "kept" }).to_string(),
@@ -523,7 +523,7 @@ async fn direct_recording_preserves_encoded_arguments_in_history() {
     let wire_bytes = serialized_json_bytes(&JsonValue::String(invalid_json.clone())).unwrap();
     assert!(wire_bytes > 8 * 1024);
     let call = ToolCall {
-        tool_name: codex_tools::ToolName::plain("test_tool"),
+        tool_name: agent_core_tools::ToolName::plain("test_tool"),
         call_id: "direct".into(),
         payload: ToolPayload::Function {
             arguments: invalid_json.clone(),

@@ -1,17 +1,17 @@
 //! Follow-ups use native agent-mail sampling and final-answer boundaries.
 
-use codex_core::StartThreadOptions;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::TurnStartOptions;
-use codex_features::Feature;
-use codex_protocol::AgentPath;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::TurnStartOptions;
+use agent_core_features::Feature;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;

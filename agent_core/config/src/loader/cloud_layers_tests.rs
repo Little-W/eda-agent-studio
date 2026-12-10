@@ -19,9 +19,9 @@ use crate::loader::load_requirements_toml;
 use crate::loader::test_support::TestFileSystem;
 use crate::loader::test_support::load_layers;
 use crate::test_support::CloudConfigBundleFixture;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use toml::Value as TomlValue;
@@ -127,8 +127,8 @@ allowed_sandbox_modes = ["read-only", "workspace-write"]
 #[tokio::test]
 async fn load_config_layers_includes_cloud_config_bundle() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     let requirements = r#"allowed_approval_policies = ["never"]"#;
@@ -137,7 +137,7 @@ async fn load_config_layers_includes_cloud_config_bundle() -> anyhow::Result<()>
         CloudConfigBundleFixture::loader_with_enterprise_requirement(requirements);
 
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
@@ -170,10 +170,10 @@ async fn load_config_layers_includes_cloud_config_bundle() -> anyhow::Result<()>
 #[tokio::test]
 async fn load_config_layers_inserts_cloud_config_between_system_and_user() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"model = "user"
 "#,
     )
@@ -194,7 +194,7 @@ review_model = "system-review"
 
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: overrides,
@@ -236,7 +236,7 @@ model_provider = "cloud-provider"
                 name: "Base config".to_string(),
             },
             ConfigLayerSource::User {
-                file: AbsolutePathBuf::from_absolute_path(codex_home.join(CONFIG_TOML_FILE))?,
+                file: AbsolutePathBuf::from_absolute_path(agent_core_home.join(CONFIG_TOML_FILE))?,
                 profile: None,
             },
         ]
@@ -248,8 +248,8 @@ model_provider = "cloud-provider"
 #[tokio::test]
 async fn load_config_layers_includes_cloud_hook_requirements() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let managed_dir = tmp.path().join("managed-hooks");
     tokio::fs::create_dir_all(&managed_dir).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
@@ -276,7 +276,7 @@ statusMessage = "checking"
         CloudConfigBundleFixture::loader_with_enterprise_requirement(requirements);
 
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
@@ -303,8 +303,8 @@ statusMessage = "checking"
 async fn load_config_layers_resolves_relative_bundle_requirements_paths_against_codex_home()
 -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     let requirements = r#"
@@ -315,7 +315,7 @@ deny_read = ["secrets/**"]
         CloudConfigBundleFixture::loader_with_enterprise_requirement(requirements);
 
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
@@ -337,8 +337,8 @@ deny_read = ["secrets/**"]
     assert_eq!(
         filesystem.deny_read,
         Some(vec![
-            FilesystemDenyReadPattern::from_input(&format!("{}/secrets/**", codex_home.display()))
-                .expect("bundle requirements path should resolve against codex_home")
+            FilesystemDenyReadPattern::from_input(&format!("{}/secrets/**", agent_core_home.display()))
+                .expect("bundle requirements path should resolve against agent_core_home")
         ])
     );
 
@@ -348,14 +348,14 @@ deny_read = ["secrets/**"]
 #[tokio::test]
 async fn strict_config_rejects_unknown_cloud_config_key() {
     let tmp = tempdir().expect("tempdir");
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home)
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home)
         .await
         .expect("create codex home");
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path()).expect("cwd");
 
     let err = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
@@ -378,8 +378,8 @@ async fn strict_config_rejects_unknown_cloud_config_key() {
 #[tokio::test]
 async fn load_config_layers_applies_matching_remote_sandbox_config() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     let requirements = r#"
@@ -392,7 +392,7 @@ async fn load_config_layers_applies_matching_remote_sandbox_config() -> anyhow::
     let cloud_config_bundle =
         CloudConfigBundleFixture::loader_with_enterprise_requirement(requirements);
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
@@ -423,12 +423,12 @@ async fn load_config_layers_applies_matching_remote_sandbox_config() -> anyhow::
 #[tokio::test]
 async fn load_config_layers_fails_when_cloud_config_bundle_loader_fails() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     let err = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         ConfigLoadOptions {
             cloud_config_bundle: CloudConfigBundleLoader::new(async {

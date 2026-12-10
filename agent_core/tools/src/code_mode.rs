@@ -3,9 +3,9 @@ use crate::ResponsesApiNamespaceTool;
 use crate::ToolName;
 use crate::ToolOutputSchema;
 use crate::ToolSpec;
-use codex_code_mode::CodeModeToolKind;
-use codex_code_mode::SchemaComposition;
-use codex_code_mode::ToolDefinition as CodeModeToolDefinition;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_code_mode::SchemaComposition;
+use agent_core_code_mode::ToolDefinition as CodeModeToolDefinition;
 use serde_json::Value as JsonValue;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -79,7 +79,7 @@ pub fn augment_tool_spec_for_code_mode(
                                 .as_ref()
                                 .map(ToolOutputSchema::to_value),
                         };
-                        tool.description = codex_code_mode::augment_tool_definition(
+                        tool.description = agent_core_code_mode::augment_tool_definition(
                             definition,
                             schema_options.composition,
                         )
@@ -98,7 +98,7 @@ pub fn augment_tool_spec_for_code_mode(
                             input_schema_max_bytes: None,
                             output_schema: None,
                         };
-                        tool.description = codex_code_mode::augment_tool_definition(
+                        tool.description = agent_core_code_mode::augment_tool_definition(
                             definition,
                             schema_options.composition,
                         )
@@ -116,14 +116,14 @@ pub fn augment_tool_spec_for_code_mode(
 /// including the code-mode-specific description sample.
 pub fn tool_spec_to_code_mode_tool_definition(spec: &ToolSpec) -> Option<CodeModeToolDefinition> {
     let definition = code_mode_tool_definition_for_spec(spec, CodeModeSchemaOptions::default())?;
-    codex_code_mode::is_code_mode_nested_tool(&definition.name)
-        .then(|| codex_code_mode::augment_tool_definition(definition, Default::default()))
+    agent_core_code_mode::is_code_mode_nested_tool(&definition.name)
+        .then(|| agent_core_code_mode::augment_tool_definition(definition, Default::default()))
 }
 
 pub fn collect_code_mode_tool_definitions<'a>(
     specs: impl IntoIterator<Item = &'a ToolSpec>,
     schema_options: CodeModeSchemaOptions,
-    catalog_format: codex_code_mode::ToolCatalogFormat,
+    catalog_format: agent_core_code_mode::ToolCatalogFormat,
 ) -> Vec<CodeModeToolDefinition> {
     let mut tool_definitions = specs
         .into_iter()
@@ -140,13 +140,13 @@ pub fn collect_code_mode_tool_definitions<'a>(
             }
             definitions
         })
-        .filter(|definition| codex_code_mode::is_code_mode_nested_tool(&definition.name))
+        .filter(|definition| agent_core_code_mode::is_code_mode_nested_tool(&definition.name))
         .map(|mut definition| match catalog_format {
-            codex_code_mode::ToolCatalogFormat::Legacy => {
-                codex_code_mode::augment_tool_definition(definition, schema_options.composition)
+            agent_core_code_mode::ToolCatalogFormat::Legacy => {
+                agent_core_code_mode::augment_tool_definition(definition, schema_options.composition)
             }
-            codex_code_mode::ToolCatalogFormat::Structured => {
-                definition.signature = Some(codex_code_mode::render_code_mode_signature(
+            agent_core_code_mode::ToolCatalogFormat::Structured => {
+                definition.signature = Some(agent_core_code_mode::render_code_mode_signature(
                     &definition,
                     schema_options.composition,
                 ));
@@ -166,7 +166,7 @@ pub fn collect_code_mode_exec_prompt_tool_definitions<'a>(
     let mut tool_definitions = specs
         .into_iter()
         .flat_map(|spec| code_mode_tool_definitions_for_spec(spec, schema_options))
-        .filter(|definition| codex_code_mode::is_code_mode_nested_tool(&definition.name))
+        .filter(|definition| agent_core_code_mode::is_code_mode_nested_tool(&definition.name))
         .collect::<Vec<_>>();
     tool_definitions.sort_by(|left, right| left.name.cmp(&right.name));
     tool_definitions.dedup_by(|left, right| left.name == right.name);
@@ -179,7 +179,7 @@ fn augmented_description_for_spec(
 ) -> Option<String> {
     code_mode_tool_definition_for_spec(spec, schema_options)
         .map(|definition| {
-            codex_code_mode::augment_tool_definition(definition, schema_options.composition)
+            agent_core_code_mode::augment_tool_definition(definition, schema_options.composition)
         })
         .map(|definition| definition.description)
 }
@@ -197,7 +197,7 @@ fn effective_input_schema_max_bytes(
     mcp_input_schema_max_bytes: Option<usize>,
     code_mode_max_bytes: Option<usize>,
 ) -> usize {
-    codex_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES
+    agent_core_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES
         .max(code_mode_max_bytes.unwrap_or_default())
         .max(mcp_input_schema_max_bytes.unwrap_or_default())
 }
@@ -276,7 +276,7 @@ fn code_mode_tool_definitions_for_spec(
             vec![CodeModeToolDefinition {
                 tool_name: ToolName::plain(name.clone()),
                 name,
-                description: codex_code_mode::TOOL_SEARCH_GUIDANCE.to_string(),
+                description: agent_core_code_mode::TOOL_SEARCH_GUIDANCE.to_string(),
                 kind: CodeModeToolKind::Function,
                 signature: None,
                 input_schema: schema_options.input_schema(parameters),

@@ -4,9 +4,9 @@ use super::*;
 use crate::app_server_session::ThreadParamsMode;
 use crate::chatwidget::tests::helpers::render_bottom_popup;
 use crate::chatwidget::tests::make_chatwidget_manual_with_sender;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::CloudClient;
-use codex_app_server_client::CloudOperation;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::CloudClient;
+use agent_core_app_server_client::CloudOperation;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -96,7 +96,7 @@ async fn rc_from_cloud_uses_only_the_parked_local_daemon() {
     let mut settings = app.backend_settings();
     settings.target = AppServerTarget::LocalDaemon {
         endpoint: crate::RemoteAppServerEndpoint::UnixSocket {
-            socket_path: codex_utils_absolute_path::AbsolutePathBuf::relative_to_current_dir(
+            socket_path: agent_core_utils_absolute_path::AbsolutePathBuf::relative_to_current_dir(
                 "codex.sock",
             )
             .unwrap(),

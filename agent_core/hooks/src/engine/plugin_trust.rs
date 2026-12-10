@@ -5,13 +5,13 @@
 //! approvals share one immutable bundle baseline per plugin and config home, across
 //! hooks, profiles, versions, and sessions.
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::fs;
 use std::io;
 use std::io::Write;
 
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
 use sha2::Digest;
 use sha2::Sha256;
 

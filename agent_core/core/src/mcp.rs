@@ -4,44 +4,44 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::mcp_tool_exposure::SharedMcpDefinitions;
-use codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
-use codex_config::McpServerConfig;
-use codex_config::types::PluginsConfigToml;
-use codex_connectors::ConnectorRuntimeManager;
-use codex_connectors::PluginConnectorSource;
-use codex_core_plugins::PluginIdentity as CatalogPluginIdentity;
-use codex_core_plugins::PluginsManager;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::PluginEnablement;
-use codex_extension_api::SelectedPlugin;
-use codex_extension_api::SelectedPluginIdentity;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_extension_api::SessionIsolation;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::EffectiveMcpServer;
-use codex_mcp::McpConfig;
-use codex_mcp::McpEnvironmentAuthority;
-use codex_mcp::McpPluginAttribution;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::McpToolCatalogCache;
-use codex_mcp::ParentMcpBindings;
-use codex_mcp::ToolInfo;
-use codex_mcp::codex_apps_mcp_server_config;
-use codex_mcp::configured_mcp_servers;
-use codex_mcp::effective_mcp_servers;
-use codex_plugin::AppConnectorId;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
+use agent_core_config::McpServerConfig;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_connectors::ConnectorRuntimeManager;
+use agent_core_connectors::PluginConnectorSource;
+use agent_core_core_plugins::PluginIdentity as CatalogPluginIdentity;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::PluginEnablement;
+use agent_core_extension_api::SelectedPlugin;
+use agent_core_extension_api::SelectedPluginIdentity;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::EffectiveMcpServer;
+use agent_core_mcp::McpConfig;
+use agent_core_mcp::McpEnvironmentAuthority;
+use agent_core_mcp::McpPluginAttribution;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::McpToolCatalogCache;
+use agent_core_mcp::ParentMcpBindings;
+use agent_core_mcp::ToolInfo;
+use agent_core_mcp::codex_apps_mcp_server_config;
+use agent_core_mcp::configured_mcp_servers;
+use agent_core_mcp::effective_mcp_servers;
+use agent_core_plugin::AppConnectorId;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 
 const LEGACY_CODEX_APPS_REGISTRATION_ID: &str = "legacy_codex_apps";
 
@@ -115,20 +115,20 @@ enum OrderedMcpOverlay {
 #[derive(Clone)]
 pub struct McpManager {
     pub(crate) parent_bindings: ParentMcpBindings,
-    connection_pool: codex_mcp::McpConnectionPool,
+    connection_pool: agent_core_mcp::McpConnectionPool,
     plugins_manager: Arc<PluginsManager>,
     extensions: Arc<ExtensionRegistry<Config>>,
     codex_apps_tools_cache: ConnectorRuntimeManager<ToolInfo>,
     tool_catalog_cache: McpToolCatalogCache,
     shared_definitions: Arc<SharedMcpDefinitions>,
-    ema_state: Arc<codex_mcp::EmaState>,
+    ema_state: Arc<agent_core_mcp::EmaState>,
 }
 
 impl McpManager {
     pub fn new(plugins_manager: Arc<PluginsManager>) -> Self {
         Self::new_with_extensions(
             plugins_manager,
-            codex_extension_api::empty_extension_registry(),
+            agent_core_extension_api::empty_extension_registry(),
             ConnectorRuntimeManager::default(),
         )
     }
@@ -141,7 +141,7 @@ impl McpManager {
     ) -> Self {
         Self {
             parent_bindings: Default::default(),
-            connection_pool: codex_mcp::McpConnectionPool::default(),
+            connection_pool: agent_core_mcp::McpConnectionPool::default(),
             plugins_manager,
             extensions,
             codex_apps_tools_cache,
@@ -166,7 +166,7 @@ impl McpManager {
         Arc::clone(&self.plugins_manager)
     }
 
-    pub fn auth_manager(&self) -> Arc<codex_login::AuthManager> {
+    pub fn auth_manager(&self) -> Arc<agent_core_login::AuthManager> {
         self.plugins_manager.auth_manager()
     }
 
@@ -174,8 +174,8 @@ impl McpManager {
         &self,
         config: &Config,
     ) -> Option<(
-        codex_runtime_agent_instance::RuntimeAuthSlot,
-        codex_features::RuntimeAuthMode,
+        agent_core_runtime_agent_instance::RuntimeAuthSlot,
+        agent_core_features::RuntimeAuthMode,
     )> {
         config
             .features
@@ -196,7 +196,7 @@ impl McpManager {
         self.tool_catalog_cache.clone()
     }
 
-    pub(crate) fn connection_pool(&self) -> codex_mcp::McpConnectionPool {
+    pub(crate) fn connection_pool(&self) -> agent_core_mcp::McpConnectionPool {
         self.connection_pool.clone()
     }
 
@@ -544,7 +544,7 @@ impl McpManager {
         if mcp_config.apps_enabled
             && context
                 .thread_init()
-                .and_then(codex_extension_api::ExtensionDataInit::get::<SessionIsolation>)
+                .and_then(agent_core_extension_api::ExtensionDataInit::get::<SessionIsolation>)
                 .as_deref()
                 != Some(&SessionIsolation::Isolated)
         {
@@ -619,7 +619,7 @@ impl McpManager {
         &self,
         config: &Config,
         auth: Option<&CodexAuth>,
-    ) -> HashMap<codex_mcp::McpServerKey, EffectiveMcpServer> {
+    ) -> HashMap<agent_core_mcp::McpServerKey, EffectiveMcpServer> {
         let mcp_config = self
             .runtime_config(McpServerContributionContext::global(config))
             .await;

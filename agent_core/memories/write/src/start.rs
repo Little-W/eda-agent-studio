@@ -5,15 +5,15 @@ use crate::metrics::MEMORY_STARTUP;
 use crate::phase1;
 use crate::phase2;
 use crate::runtime::MemoryStartupContext;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_model_provider::ProviderAuthContext;
-use codex_protocol::MemoryVersion;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::SessionSource;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::SessionSource;
 use std::sync::Arc;
 use tracing::warn;
 
@@ -70,7 +70,7 @@ pub fn start_memories_startup_task(
                 return;
             }
             let root = config
-                .codex_home
+                .agent_core_home
                 .join(config.memories.version.directory_name());
             if let Err(err) = ensure_layout(&root).await {
                 warn!("failed preparing memories root: {err}");

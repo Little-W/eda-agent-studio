@@ -8,20 +8,20 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_attachment_store::AttachmentStore;
-use codex_attachment_store::FormatSpecificMetadata;
-use codex_attachment_store::ResolveRequest;
-use codex_attachment_store::UploadContent;
-use codex_attachment_store::UploadRequest;
-use codex_attachment_store::UploadResult;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_utils_audio::estimate_file_audio_tokens;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_output_truncation::truncate_measured_tool_output;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_attachment_store::FormatSpecificMetadata;
+use agent_core_attachment_store::ResolveRequest;
+use agent_core_attachment_store::UploadContent;
+use agent_core_attachment_store::UploadRequest;
+use agent_core_attachment_store::UploadResult;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_utils_audio::estimate_file_audio_tokens;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_output_truncation::truncate_measured_tool_output;
 use futures::StreamExt;
 use futures::stream;
 
@@ -59,7 +59,7 @@ pub(super) async fn prepare_new_items(
         let (ResponseItem::FunctionCallOutput { output, .. }
         | ResponseItem::CustomToolCallOutput { output, .. }) = item
         else {
-            codex_utils_audio::prepare_response_items(std::slice::from_mut(item));
+            agent_core_utils_audio::prepare_response_items(std::slice::from_mut(item));
             continue;
         };
         if !output.contains_audio() {
@@ -85,7 +85,7 @@ pub(super) async fn prepare_new_items(
         })
         .await
         else {
-            *output = codex_protocol::models::FunctionCallOutputPayload::from_text(
+            *output = agent_core_protocol::models::FunctionCallOutputPayload::from_text(
                 "audio content omitted because it could not be processed".into(),
             );
             continue;
@@ -108,7 +108,7 @@ pub(super) async fn prepare_new_items(
             admitted =
                 truncate_measured_tool_output(admitted, TruncationPolicy::Tokens(repair_limit));
         }
-        output.body = codex_protocol::models::FunctionCallOutputBody::ContentItems(
+        output.body = agent_core_protocol::models::FunctionCallOutputBody::ContentItems(
             admitted.into_iter().map(|(part, _)| part).collect(),
         );
         metadata.tool_audio_budget_applied = true;
@@ -125,7 +125,7 @@ fn admit_tool_audio(
         let charge = match &mut part {
             FunctionCallOutputContentItem::InputAudio {
                 audio: AudioReference::Inline { audio_url },
-            } => match codex_utils_audio::prepare_and_measure_inline_audio(audio_url) {
+            } => match agent_core_utils_audio::prepare_and_measure_inline_audio(audio_url) {
                 Ok(tokens) => tokens,
                 Err(error) => {
                     part = FunctionCallOutputContentItem::InputText {
@@ -169,7 +169,7 @@ async fn store_tool_audio(
     inline_url: String,
 ) -> FunctionCallOutputContentItem {
     let (mime, data, inline_url) = match tokio::task::spawn_blocking(move || {
-        codex_utils_audio::decode_audio(&inline_url).map(|(mime, data)| (mime, data, inline_url))
+        agent_core_utils_audio::decode_audio(&inline_url).map(|(mime, data)| (mime, data, inline_url))
     })
     .await
     {
@@ -199,7 +199,7 @@ async fn store_tool_audio(
 }
 
 fn tool_audio_after_upload(
-    result: Result<UploadResult, codex_attachment_store::AttachmentStoreError>,
+    result: Result<UploadResult, agent_core_attachment_store::AttachmentStoreError>,
     mime: &str,
     mut inline_url: String,
 ) -> FunctionCallOutputContentItem {
@@ -210,9 +210,9 @@ fn tool_audio_after_upload(
             }
         }
         Ok(UploadResult::Inline { bytes }) => FunctionCallOutputContentItem::inline_audio(
-            codex_utils_audio::audio_data_url(mime, &bytes),
+            agent_core_utils_audio::audio_data_url(mime, &bytes),
         ),
-        Err(error) if error.kind() == codex_attachment_store::AttachmentStoreErrorKind::Backend => {
+        Err(error) if error.kind() == agent_core_attachment_store::AttachmentStoreErrorKind::Backend => {
             tracing::warn!(kind = ?error.kind(), "tool audio upload failed; using inline audio");
             // decode_audio validated the base64 and normalized the MIME alias.
             if let Some(separator) = inline_url.find(',') {
@@ -222,7 +222,7 @@ fn tool_audio_after_upload(
         }
         Err(error)
             if error.kind()
-                == codex_attachment_store::AttachmentStoreErrorKind::InvalidAttachment =>
+                == agent_core_attachment_store::AttachmentStoreErrorKind::InvalidAttachment =>
         {
             FunctionCallOutputContentItem::InputText {
                 text: "audio content omitted because the attachment store rejected the clip".into(),

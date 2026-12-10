@@ -49,7 +49,7 @@ fn sandbox_available() -> Result<bool> {
         home.path().join("config.toml"),
         "default_permissions = \"p\"\n[permissions.p.filesystem]\n\"/\" = \"read\"\n[permissions.p.network]\nenabled = false\n",
     )?;
-    let probe = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let probe = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
         .args(["sandbox", "--", "/usr/bin/true"])
         .env("CODEX_HOME", home.path())
         .output()?;
@@ -74,7 +74,7 @@ fn spawn_launcher(home: &TempDir, stdin: Stdio, stdout: Stdio) -> Result<Child> 
         home.path().join("config.toml"),
         "default_permissions = \"p\"\n[permissions.p.filesystem]\n\"/\" = \"read\"\n[permissions.p.network]\nenabled = false\n",
     )?;
-    Ok(Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    Ok(Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
         .arg("--codex-run-as-sandbox-launcher")
         .env("CODEX_HOME", home.path())
         .stdin(stdin)

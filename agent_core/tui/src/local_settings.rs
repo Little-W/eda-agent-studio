@@ -11,22 +11,22 @@ use crate::legacy_core::config::ConfigTomlLoadResult;
 use crate::legacy_core::config::TerminalResizeReflowConfig;
 use crate::legacy_core::config::TerminalResizeReflowMaxRows;
 use crate::transcript_mode::TranscriptMode;
-use codex_config::ConfigLayerStack;
-use codex_config::types::CopyOnSelect;
-use codex_config::types::History;
-use codex_config::types::Notice;
-use codex_config::types::Tui;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::types::CopyOnSelect;
+use agent_core_config::types::History;
+use agent_core_config::types::Notice;
+use agent_core_config::types::Tui;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct LocalSettings {
-    pub(crate) audio: Result<codex_config::config_toml::RealtimeAudioToml, String>,
+    pub(crate) audio: Result<agent_core_config::config_toml::RealtimeAudioToml, String>,
     pub(crate) tui: Tui,
     pub(crate) transcript_mode: TranscriptMode,
     pub(crate) history: History,
     pub(crate) notices: Notice,
     pub(crate) custom_notification_filters: bool,
-    pub(crate) codex_home: AbsolutePathBuf,
+    pub(crate) agent_core_home: AbsolutePathBuf,
     pub(crate) user_config_path: AbsolutePathBuf,
 }
 
@@ -41,13 +41,13 @@ impl LocalSettings {
         self.transcript_mode.is_owned()
             && config
                 .features
-                .enabled(codex_features::Feature::TuiWorkspace)
+                .enabled(agent_core_features::Feature::TuiWorkspace)
     }
 
     /// Read client preferences without resolving model providers or execution permissions.
     pub(crate) fn from_bootstrap(
         bootstrap: &ConfigTomlLoadResult,
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
     ) -> Result<Self, toml::de::Error> {
         let config = &bootstrap.config_toml;
         let mut tui = match &config.tui {
@@ -65,7 +65,7 @@ impl LocalSettings {
             audio: Ok(Default::default()),
             transcript_mode: TranscriptMode::resolve(
                 tui.fullscreen_transcript,
-                tui.alternate_screen != codex_config::types::AltScreenMode::Never,
+                tui.alternate_screen != agent_core_config::types::AltScreenMode::Never,
             ),
             tui,
             history: config.history.clone().unwrap_or_default(),
@@ -75,8 +75,8 @@ impl LocalSettings {
                 .config_layer_stack
                 .get_user_config_file()
                 .cloned()
-                .unwrap_or_else(|| codex_home.join("config.toml")),
-            codex_home,
+                .unwrap_or_else(|| agent_core_home.join("config.toml")),
+            agent_core_home,
         };
         settings.apply_host_preferences(
             &bootstrap.config_layer_stack,
@@ -88,17 +88,17 @@ impl LocalSettings {
 
     /// Build client preferences from configuration layers already in memory.
     pub(crate) fn from_layers(
-        codex_home: &AbsolutePathBuf,
+        agent_core_home: &AbsolutePathBuf,
         layers: &ConfigLayerStack,
     ) -> std::io::Result<Self> {
         let bootstrap = ConfigTomlLoadResult {
             config_toml: crate::legacy_core::config::deserialize_config_toml_with_base(
                 layers.effective_config(),
-                codex_home.as_path(),
+                agent_core_home.as_path(),
             )?,
             config_layer_stack: layers.clone(),
         };
-        Self::from_bootstrap(&bootstrap, codex_home.clone()).map_err(std::io::Error::other)
+        Self::from_bootstrap(&bootstrap, agent_core_home.clone()).map_err(std::io::Error::other)
     }
 
     fn apply_host_preferences(
@@ -136,10 +136,10 @@ impl LocalSettings {
         self.tui.animations &= system_motion == crate::motion::MotionMode::Animated;
         let mut audio = toml::Value::Table(Default::default());
         for layer in layers.layers_low_to_high() {
-            if !matches!(layer.name, codex_config::ConfigLayerSource::Project { .. })
+            if !matches!(layer.name, agent_core_config::ConfigLayerSource::Project { .. })
                 && let Some(value) = layer.config.get("audio")
             {
-                codex_config::merge_toml_values(&mut audio, value);
+                agent_core_config::merge_toml_values(&mut audio, value);
             }
         }
         self.audio = audio
@@ -162,16 +162,16 @@ impl LocalSettings {
     pub(crate) fn for_tui(mut self, tui: &crate::tui::Tui) -> Self {
         self.transcript_mode = tui.transcript_mode();
         if !tui.is_alt_screen_enabled() {
-            self.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
-        } else if self.tui.alternate_screen == codex_config::types::AltScreenMode::Never {
-            self.tui.alternate_screen = codex_config::types::AltScreenMode::Auto;
+            self.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
+        } else if self.tui.alternate_screen == agent_core_config::types::AltScreenMode::Never {
+            self.tui.alternate_screen = agent_core_config::types::AltScreenMode::Auto;
         }
         self
     }
 
     /// Refresh editable preferences without changing this launch's terminal ownership.
     pub(crate) fn reloaded(&self, layers: &ConfigLayerStack) -> std::io::Result<Self> {
-        let mut settings = Self::from_layers(&self.codex_home, layers)?;
+        let mut settings = Self::from_layers(&self.agent_core_home, layers)?;
         settings.transcript_mode = self.transcript_mode;
         settings.tui.alternate_screen = self.tui.alternate_screen;
         // Generic reloads do not update these values in the live UI. The config panel updates

@@ -11,7 +11,7 @@ pub(crate) mod status;
 pub(crate) mod turn_metrics;
 pub(crate) mod types;
 
-pub(crate) use codex_protocol::protocol::AgentStatus;
+pub(crate) use agent_core_protocol::protocol::AgentStatus;
 pub(crate) use control::LocalAgentControl;
 pub(crate) use history::sanitize_agent_fork_prefix;
 pub(crate) use history::sanitize_referenced_agent_fork;

@@ -10,14 +10,14 @@ use crate::context::ContextualUserFragment;
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
 use crate::session::turn_context::TurnContext;
-use codex_client::RetryOperation;
-use codex_features::Feature;
-use codex_http_client::RetryAfter;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::StreamErrorEvent;
-use codex_protocol::protocol::WarningEvent;
+use agent_core_client::RetryOperation;
+use agent_core_features::Feature;
+use agent_core_http_client::RetryAfter;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::StreamErrorEvent;
+use agent_core_protocol::protocol::WarningEvent;
 use http::StatusCode;
 use tokio::time::Instant;
 use tracing::warn;
@@ -87,7 +87,7 @@ pub(crate) async fn handle_response_stream_error(
     {
         let model_info = &step_context.settings.model_info;
         let guidance = ContentFilterGuidance {
-            text: codex_prompts::ResolvedModelMessages::from_model(model_info)
+            text: agent_core_prompts::ResolvedModelMessages::from_model(model_info)
                 .content_filter_guidance()
                 .to_string(),
         };
@@ -127,7 +127,7 @@ pub(crate) async fn handle_response_stream_error(
         sess.notify_stream_error(turn_context, "Reconnecting... waiting for network", err)
             .await;
         retry_state.connection_retries = retry_state.connection_retries.saturating_add(1);
-        codex_client::record_retry!(retry_state.connection_retries, retry_delay, operation);
+        agent_core_client::record_retry!(retry_state.connection_retries, retry_delay, operation);
         tokio::time::sleep(retry_delay).await;
         retry_state.connection_retry_delay = retry_delay
             .saturating_mul(2)
@@ -189,7 +189,7 @@ pub(crate) async fn handle_response_stream_error(
         let now = Instant::now();
         let retry_at = retry_after.map(RetryAfter::deadline).unwrap_or(now + delay);
         let delay = retry_at.saturating_duration_since(now);
-        codex_client::record_retry!(retry_count, delay, operation);
+        agent_core_client::record_retry!(retry_count, delay, operation);
         tokio::time::sleep_until(retry_at).await;
         return Ok(());
     }

@@ -645,7 +645,7 @@ async fn live_center_pages_visible_rows_without_wrapping() {
                 );
                 thread.updated_at -= index as i64;
                 if offline {
-                    thread.git_info = Some(codex_app_server_protocol::GitInfo {
+                    thread.git_info = Some(agent_core_app_server_protocol::GitInfo {
                         sha: None,
                         branch: Some(format!("branch-{index:02}")),
                         origin_url: None,
@@ -1299,7 +1299,7 @@ async fn live_center_search_row_appears_only_while_editing() {
         "Task to find",
         ThreadStatus::Idle,
     );
-    thread.git_info = Some(codex_app_server_protocol::GitInfo {
+    thread.git_info = Some(agent_core_app_server_protocol::GitInfo {
         sha: None,
         branch: Some("Fix/Resume".to_string()),
         origin_url: None,
@@ -1516,7 +1516,7 @@ async fn overview_clears_voice_badge_after_async_close() -> Result<()> {
     app.deliver_background_voice_notification(
         owner,
         &ServerNotification::ThreadRealtimeClosed(
-            codex_app_server_protocol::ThreadRealtimeClosedNotification {
+            agent_core_app_server_protocol::ThreadRealtimeClosedNotification {
                 thread_id: owner.to_string(),
                 reason: Some("requested".into()),
             },
@@ -1613,7 +1613,7 @@ async fn workspace_navigation_preserves_the_draft_and_reading_position() -> Resu
         title,
         ThreadStatus::Idle,
     );
-    task.git_info = Some(codex_app_server_protocol::GitInfo {
+    task.git_info = Some(agent_core_app_server_protocol::GitInfo {
         branch: Some("retry-fix".into()),
         sha: None,
         origin_url: None,

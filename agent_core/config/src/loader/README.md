@@ -1,4 +1,4 @@
-# `codex-config` loader
+# `agent-core-config` loader
 
 This module is the canonical place to **load and describe Codex configuration layers** (user config, CLI/session overrides, cloud-managed config, managed config, and MDM-managed preferences) and to produce:
 
@@ -8,9 +8,9 @@ This module is the canonical place to **load and describe Codex configuration la
 
 ## Public surface
 
-Exported from `codex_config::loader`:
+Exported from `agent_core_config::loader`:
 
-- `load_config_layers_state(fs, codex_home, cwd_opt, cli_overrides, options, thread_config_loader) -> ConfigLayerStack`
+- `load_config_layers_state(fs, agent_core_home, cwd_opt, cli_overrides, options, thread_config_loader) -> ConfigLayerStack`
 - `ConfigLayerStack`
   - `effective_config() -> toml::Value`
   - `origins() -> HashMap<String, ConfigLayerMetadata>`
@@ -54,18 +54,18 @@ computing the effective config and origins metadata. This is what
 Most callers want the effective config plus metadata:
 
 ```rust
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_config::loader::load_config_layers_state;
-use codex_exec_server::LOCAL_FS;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_config::loader::load_config_layers_state;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use toml::Value as TomlValue;
 
 let cli_overrides: Vec<(String, TomlValue)> = Vec::new();
 let cwd = AbsolutePathBuf::current_dir()?;
 let layers = load_config_layers_state(
     LOCAL_FS.as_ref(),
-    &codex_home,
+    &agent_core_home,
     Some(cwd),
     &cli_overrides,
     LoaderOverrides::default(),

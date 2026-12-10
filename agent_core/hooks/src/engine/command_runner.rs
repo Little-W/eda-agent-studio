@@ -15,11 +15,11 @@ use std::time::Duration;
 use std::time::Instant;
 
 use async_channel::Sender;
-use codex_protocol::shell_environment::is_non_inheritable_env_var;
+use agent_core_protocol::shell_environment::is_non_inheritable_env_var;
 #[cfg(unix)]
-use codex_utils_pty::Command;
+use agent_core_utils_pty::Command;
 #[cfg(windows)]
-use codex_utils_pty::JobObject;
+use agent_core_utils_pty::JobObject;
 use futures::future::try_join;
 use serde_json::Value;
 use tokio::io::AsyncWriteExt;
@@ -45,11 +45,11 @@ use super::dispatcher::hook_scope_label;
 use super::dispatcher::hook_source_label;
 use super::dispatcher::scope_for_event;
 use crate::output_spill::HookOutputSpiller;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind;
 
 const MAX_CONCURRENT_ASYNC_HOOKS: usize = 8;
 
@@ -270,7 +270,7 @@ pub(crate) async fn run_command(
         return HandlerRunResult {
             encrypted_context: Vec::new(),
             structured_content: None,
-            context_metadata: codex_protocol::models::ContentItemMetadata::command_hook(),
+            context_metadata: agent_core_protocol::models::ContentItemMetadata::command_hook(),
             started_at,
             completed_at: chrono::Utc::now().timestamp(),
             duration_ms: started.elapsed().as_millis().try_into().unwrap_or(i64::MAX),
@@ -399,7 +399,7 @@ impl Drop for ProcessTreeGuard {
 
         #[cfg(unix)]
         {
-            let _ = codex_utils_pty::process_group::kill_process_group(process_id);
+            let _ = agent_core_utils_pty::process_group::kill_process_group(process_id);
         }
 
         #[cfg(windows)]
@@ -436,7 +436,7 @@ fn finish_command_run(
     HandlerRunResult {
         encrypted_context: Vec::new(),
         structured_content: None,
-        context_metadata: codex_protocol::models::ContentItemMetadata::command_hook(),
+        context_metadata: agent_core_protocol::models::ContentItemMetadata::command_hook(),
         started_at,
         completed_at: chrono::Utc::now().timestamp(),
         duration_ms: started.elapsed().as_millis().try_into().unwrap_or(i64::MAX),
@@ -513,7 +513,7 @@ fn build_command(
     command.arg(command_line);
 
     #[cfg(unix)]
-    command.process_mode(codex_utils_pty::ProcessMode::NewSession);
+    command.process_mode(agent_core_utils_pty::ProcessMode::NewSession);
     #[cfg(windows)]
     command.creation_flags(CREATE_NO_WINDOW);
     #[cfg(not(unix))]

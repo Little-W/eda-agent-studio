@@ -62,7 +62,7 @@ pub(crate) fn server_version_notice(client: &str, server: Option<&str>) -> Optio
 }
 
 pub(crate) fn server_version_notice_for_tui(
-    settings: &codex_config::types::Tui,
+    settings: &agent_core_config::types::Tui,
     client: &str,
     server: Option<&str>,
 ) -> Option<String> {
@@ -145,7 +145,7 @@ pub(crate) fn server_version_notice_key(
 }
 
 pub(crate) fn pending_server_version_notice(
-    settings: &codex_config::types::Tui,
+    settings: &agent_core_config::types::Tui,
     target: &AppServerTarget,
     daemon_updates_allowed: bool,
     server_home: Option<&str>,
@@ -175,7 +175,7 @@ pub(crate) fn sanitized_websocket_url(raw: &str) -> Option<Url> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -272,7 +272,7 @@ mod tests {
             endpoint: endpoint.clone(),
         };
         let remote = AppServerTarget::Remote { endpoint };
-        let settings = codex_config::types::Tui {
+        let settings = agent_core_config::types::Tui {
             show_server_version_notice: true,
             ..Default::default()
         };

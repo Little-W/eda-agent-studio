@@ -1,18 +1,18 @@
 use std::io;
 
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessExt;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_skills::ParsedSkillMetadata;
-use codex_skills::SkillDependencies;
-use codex_skills::SkillInterface;
-use codex_skills::SkillInterfaceAssetPolicy;
-use codex_skills::SkillParseError;
-use codex_skills::SkillPolicy;
-use codex_skills::parse_skill_metadata;
-use codex_skills::resolve_skill_interface;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessExt;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_skills::ParsedSkillMetadata;
+use agent_core_skills::SkillDependencies;
+use agent_core_skills::SkillInterface;
+use agent_core_skills::SkillInterfaceAssetPolicy;
+use agent_core_skills::SkillParseError;
+use agent_core_skills::SkillPolicy;
+use agent_core_skills::parse_skill_metadata;
+use agent_core_skills::resolve_skill_interface;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use super::SKILLS_METADATA_FILENAME;
 use super::discovery::SkillMetadataDiscovery;

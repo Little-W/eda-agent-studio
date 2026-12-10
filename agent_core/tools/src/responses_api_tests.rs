@@ -10,7 +10,7 @@ use super::tool_definition_to_responses_api_tool;
 use crate::JsonSchema;
 use crate::ToolDefinition;
 use crate::ToolName;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -193,11 +193,11 @@ fn legacy_mcp_tool_accepts_oversized_schema() {
     let schema_bytes = serde_json::to_vec(tool.input_schema.as_ref())
         .expect("MCP input schema JSON")
         .len();
-    assert!(schema_bytes > codex_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES);
+    assert!(schema_bytes > agent_core_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES);
     for (server_limit, expected_limit, expected_type) in [
         (
             None,
-            codex_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES,
+            agent_core_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES,
             "args: unknown",
         ),
         (Some(schema_bytes), schema_bytes, "property_1023?: string;"),

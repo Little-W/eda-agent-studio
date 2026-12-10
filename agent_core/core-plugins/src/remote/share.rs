@@ -1,9 +1,9 @@
 use super::*;
 use crate::plugin_bundle_archive::PluginBundlePackError;
 use crate::plugin_bundle_archive::pack_plugin_bundle_tar_gz;
-use codex_http_client::RequestBuilder;
-use codex_login::CodexAuth;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_http_client::RequestBuilder;
+use agent_core_login::CodexAuth;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use http::Method;
 use http::StatusCode;
 use serde::Deserialize;
@@ -143,7 +143,7 @@ struct RemotePluginShareUpdateTargetsResponse {
 pub async fn save_remote_plugin_share(
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     plugin_path: &AbsolutePathBuf,
     remote_plugin_id: Option<&str>,
     access_policy: RemotePluginShareAccessPolicy,
@@ -192,7 +192,7 @@ pub async fn save_remote_plugin_share(
     }
 
     if let Err(err) = local_paths::record_plugin_share_local_path(
-        codex_home,
+        agent_core_home,
         &response.plugin_id,
         plugin_path.clone(),
     ) {
@@ -212,7 +212,7 @@ pub async fn save_remote_plugin_share(
 pub async fn list_remote_plugin_shares(
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<Vec<RemotePluginShareSummary>, RemotePluginCatalogError> {
     let auth = ensure_chatgpt_auth(auth)?;
     let created_plugins = fetch_created_workspace_plugins(config, auth).await?;
@@ -227,7 +227,7 @@ pub async fn list_remote_plugin_shares(
             .map(|plugin| (plugin.plugin.id.clone(), plugin))
             .collect::<BTreeMap<_, _>>();
     let local_plugin_paths =
-        local_paths::load_plugin_share_local_paths(codex_home).map_err(|err| {
+        local_paths::load_plugin_share_local_paths(agent_core_home).map_err(|err| {
             RemotePluginCatalogError::UnexpectedResponse(format!(
                 "failed to load plugin share local path mapping: {err}"
             ))
@@ -258,9 +258,9 @@ pub async fn list_remote_plugin_shares(
 }
 
 pub fn load_plugin_share_remote_ids_by_local_path(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> io::Result<BTreeMap<AbsolutePathBuf, String>> {
-    let local_paths = local_paths::load_plugin_share_local_paths(codex_home)?;
+    let local_paths = local_paths::load_plugin_share_local_paths(agent_core_home)?;
     local_paths
         .into_iter()
         .map(|(remote_plugin_id, local_plugin_path)| {
@@ -280,7 +280,7 @@ pub fn load_plugin_share_remote_ids_by_local_path(
 pub async fn delete_remote_plugin_share(
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     remote_plugin_id: &str,
 ) -> Result<(), RemotePluginCatalogError> {
     let auth = ensure_chatgpt_auth(auth)?;
@@ -288,7 +288,7 @@ pub async fn delete_remote_plugin_share(
     let url = format!("{base_url}/public/plugins/workspace/{remote_plugin_id}");
     let request = authenticated_request(config, Method::DELETE, &url, auth).await?;
     send_and_expect_status(request, &url, &[StatusCode::NO_CONTENT]).await?;
-    if let Err(err) = local_paths::remove_plugin_share_local_path(codex_home, remote_plugin_id) {
+    if let Err(err) = local_paths::remove_plugin_share_local_path(agent_core_home, remote_plugin_id) {
         warn!(
             remote_plugin_id = %remote_plugin_id,
             "failed to remove plugin share local path mapping: {err}"

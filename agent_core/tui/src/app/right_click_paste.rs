@@ -9,7 +9,7 @@ use crate::bottom_pane::ClipboardPasteTarget;
 use crate::clipboard_copy::worker::PasteSource;
 use crate::terminal_capabilities::PasteOwner;
 use crate::transcript_mode::TranscriptMode;
-use codex_config::types::RightClickPaste;
+use agent_core_config::types::RightClickPaste;
 use crossterm::event::MouseButton;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind;

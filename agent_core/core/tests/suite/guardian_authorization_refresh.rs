@@ -2,18 +2,18 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::*;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_sandbox;
@@ -339,7 +339,7 @@ async fn guardian_refreshes_subagent_authorization(change: Change) -> Result<()>
         .await;
     assert!(shutdown.timed_out.is_empty());
     if matches!(change, Change::Grant | Change::RepeatedDenial) {
-        let state_db = codex_state::StateRuntime::init(
+        let state_db = agent_core_state::StateRuntime::init(
             test.config.sqlite.clone(),
             test.config.model_provider_id.clone(),
         )

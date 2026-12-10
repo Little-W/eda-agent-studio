@@ -3,21 +3,21 @@
 //! Permissions and the saved local executor selection must match the resumed runtime.
 
 use super::ThreadRequestProcessor;
-use codex_app_server_protocol::ThreadEnvironment;
-use codex_app_server_transport::daemon_recovery::InterruptedTurn;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::TurnStartOptions;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_rollout::RolloutItem;
+use agent_core_app_server_protocol::ThreadEnvironment;
+use agent_core_app_server_transport::daemon_recovery::InterruptedTurn;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_rollout::RolloutItem;
 
 impl ThreadRequestProcessor {
     pub(crate) async fn continue_daemon_turn(&self, thread_id: &str, saved: InterruptedTurn) {
@@ -30,7 +30,7 @@ impl ThreadRequestProcessor {
         let Some(path) = thread.rollout_path() else {
             return;
         };
-        let history = match codex_rollout::RolloutRecorder::load_rollout_items(&path).await {
+        let history = match agent_core_rollout::RolloutRecorder::load_rollout_items(&path).await {
             Ok((history, _, _)) => history,
             Err(err) => {
                 tracing::warn!(%thread_id, %err, "failed to read interrupted turn history");
@@ -78,7 +78,7 @@ impl ThreadRequestProcessor {
         let [environment] = config.environment_selections() else {
             return;
         };
-        if environment.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+        if environment.environment_id != agent_core_exec_server::LOCAL_ENVIRONMENT_ID
             || environment.config != EnvironmentConfigState::FromThread
             || saved.local_environment.as_ref() != Some(&ThreadEnvironment::from(environment))
         {

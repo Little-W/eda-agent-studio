@@ -20,7 +20,7 @@ const IDE_CONTEXT_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 #[cfg(any(unix, windows))]
 const MAX_IPC_FRAME_BYTES: usize = 256 * 1024 * 1024;
 #[cfg(any(unix, windows))]
-const TUI_SOURCE_CLIENT_ID: &str = "codex-tui";
+const TUI_SOURCE_CLIENT_ID: &str = "agent-core-tui";
 #[cfg(any(unix, windows))]
 const OPEN_IDE_HINT: &str =
     "Open this project in VS Code or Cursor with the Codex extension active.";
@@ -141,10 +141,10 @@ type IdeContextStream = super::windows_pipe::WindowsPipeStream;
 #[cfg(unix)]
 pub(crate) fn fetch_ide_context(
     workspace_root: &Path,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<IdeContext, IdeContextError> {
     let deadline = Instant::now() + IDE_CONTEXT_REQUEST_TIMEOUT;
-    let primary_socket_path = primary_ipc_socket_path(codex_home);
+    let primary_socket_path = primary_ipc_socket_path(agent_core_home);
     let uid = unsafe { libc::getuid() };
     let legacy_socket_paths = legacy_ipc_socket_paths(&std::env::temp_dir(), uid);
     fetch_ide_context_from_unix_socket_paths(
@@ -176,8 +176,8 @@ pub(crate) fn fetch_ide_context(
 }
 
 #[cfg(unix)]
-fn primary_ipc_socket_path(codex_home: &Path) -> PathBuf {
-    codex_home.join("ipc").join("ipc.sock")
+fn primary_ipc_socket_path(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join("ipc").join("ipc.sock")
 }
 
 #[cfg(unix)]
@@ -960,11 +960,11 @@ mod tests {
 
     #[test]
     fn primary_ipc_socket_path_uses_codex_home() {
-        let codex_home = Path::new("/home/test/.codex");
+        let agent_core_home = Path::new("/home/test/.codex");
 
         assert_eq!(
-            primary_ipc_socket_path(codex_home),
-            codex_home.join("ipc").join("ipc.sock")
+            primary_ipc_socket_path(agent_core_home),
+            agent_core_home.join("ipc").join("ipc.sock")
         );
     }
 

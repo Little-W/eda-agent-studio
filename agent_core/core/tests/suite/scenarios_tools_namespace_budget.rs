@@ -1,12 +1,12 @@
 //! Tool search can discover namespaces even when the hint reaches its byte limit.
 
 use anyhow::Result;
-use codex_core::StartThreadOptions;
-use codex_features::Feature;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceTool;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_core::StartThreadOptions;
+use agent_core_features::Feature;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
 use core_test_support::apps_test_server::configure_search_capable_model;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;

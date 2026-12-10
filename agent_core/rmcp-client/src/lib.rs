@@ -50,7 +50,7 @@ pub use auth_status::StreamableHttpOAuthDiscovery;
 pub use auth_status::determine_streamable_http_auth_status;
 pub use auth_status::determine_streamable_http_auth_status_from_credentials;
 pub use auth_status::discover_streamable_http_oauth;
-pub use codex_protocol::protocol::McpAuthStatus;
+pub use agent_core_protocol::protocol::McpAuthStatus;
 pub use ema_auth::EmaAuthTokenExchangeRequest;
 pub use ema_auth::exchange_ema_auth_token;
 pub use ema_auth_policy::EmaAuthFailure;

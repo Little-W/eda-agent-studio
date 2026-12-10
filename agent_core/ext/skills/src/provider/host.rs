@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use crate::SkillLoadOutcome;
-use codex_skills::SkillMetadata;
-use codex_utils_path_uri::PathUri;
+use agent_core_skills::SkillMetadata;
+use agent_core_utils_path_uri::PathUri;
 
 use crate::catalog::SkillAuthority;
 use crate::catalog::SkillCatalog;

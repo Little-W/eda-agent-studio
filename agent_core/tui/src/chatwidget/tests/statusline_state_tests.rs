@@ -18,7 +18,7 @@ async fn statusline_state_projects_the_displayed_settings() {
     chat.local_settings.tui.status_line = Some(vec!["status".into()]);
     let mut model = get_available_model(&chat, "gpt-5.5");
     model.display_name = "Test model".into();
-    model.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+    model.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
         id: "acme-priority".into(),
         name: "Turbo".into(),
         description: String::new(),

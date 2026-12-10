@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -20,7 +20,7 @@ impl LocalHistoryAccount {
     /// Reuse `original_paths` only within the page identified by `page_thread_ids`.
     pub async fn includes(
         &self,
-        codex_home: &Path,
+        agent_core_home: &Path,
         thread_id: ThreadId,
         rollout_path: Option<&Path>,
         page_thread_ids: &[ThreadId],
@@ -29,7 +29,7 @@ impl LocalHistoryAccount {
         let Some(path) = rollout_path else {
             return false;
         };
-        let Ok(header) = codex_rollout::read_session_meta_line(path).await else {
+        let Ok(header) = agent_core_rollout::read_session_meta_line(path).await else {
             return false;
         };
         let mut meta = header.meta;
@@ -37,13 +37,13 @@ impl LocalHistoryAccount {
             return false;
         }
         if !meta.account_scoped
-            && codex_rollout::rollout_id_from_path(path).is_some_and(|id| id != thread_id)
+            && agent_core_rollout::rollout_id_from_path(path).is_some_and(|id| id != thread_id)
         {
             // An older binary can drop the marker on revert; consult the original rollout.
             // Resolve the page together so each reverted thread does not rescan all history.
             if original_paths.is_none() {
                 *original_paths = Some(
-                    codex_rollout::find_rollout_paths_by_rollout_ids(codex_home, page_thread_ids)
+                    agent_core_rollout::find_rollout_paths_by_rollout_ids(agent_core_home, page_thread_ids)
                         .await,
                 );
             }
@@ -53,7 +53,7 @@ impl LocalHistoryAccount {
             else {
                 return false;
             };
-            let Ok(header) = codex_rollout::read_session_meta_line(original).await else {
+            let Ok(header) = agent_core_rollout::read_session_meta_line(original).await else {
                 return false;
             };
             meta = header.meta;

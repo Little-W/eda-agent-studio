@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::legacy_core::config::ConfigBuilder;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::ServerNotification;
-use codex_protocol::config_types::ReasoningSummary;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_protocol::config_types::ReasoningSummary;
 use core_test_support::responses;
 use futures::SinkExt;
 use futures::StreamExt;
@@ -70,20 +70,20 @@ stream_max_retries = 0
         crate::legacy_core::config::set_project_trust_level(
             home.path(),
             &std::env::current_dir()?,
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?;
         let mut server_config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await?;
-        let mut catalog = codex_models_manager::bundled_models_response()?;
+        let mut catalog = agent_core_models_manager::bundled_models_response()?;
         catalog
             .models
             .iter_mut()
             .find(|model| model.slug == "gpt-5.5")
             .expect("bundled model")
-            .default_reasoning_summary = codex_protocol::config_types::ReasoningSummary::Concise;
+            .default_reasoning_summary = agent_core_protocol::config_types::ReasoningSummary::Concise;
         server_config.model_catalog = Some(catalog);
         let client_home = tempfile::tempdir()?;
         let config = if mode == ThreadParamsMode::Remote {
@@ -92,7 +92,7 @@ stream_max_retries = 0
                 "model_reasoning_summary = 'concise'\nmodel_verbosity = 'low'\nweb_search = 'disabled'",
             )?;
             ConfigBuilder::default()
-                .codex_home(client_home.path().to_path_buf())
+                .agent_core_home(client_home.path().to_path_buf())
                 .build()
                 .await?
         } else {
@@ -160,7 +160,7 @@ stream_max_retries = 0
                     {
                         assert_eq!(
                             completed.turn.status,
-                            codex_app_server_protocol::TurnStatus::Completed
+                            agent_core_app_server_protocol::TurnStatus::Completed
                         );
                         return;
                     }
@@ -237,7 +237,7 @@ supports_websockets = true
         ),
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let template = thread_start_params_from_config(

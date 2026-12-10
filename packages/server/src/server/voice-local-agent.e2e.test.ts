@@ -113,7 +113,7 @@ function waitForSignal<T>(
     const voiceCwd = mkdtempSync(path.join(tmpdir(), "voice-local-agent-"));
     const targetAgent = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: voiceCwd,
       },
     });

@@ -1,26 +1,26 @@
 use anyhow::Result;
-use codex_config::ConfigLayerStack;
-use codex_core::ForkSnapshot;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_features::Feature;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ApprovalMessages;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::PermissionMessages;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_features::Feature;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ApprovalMessages;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::PermissionMessages;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -86,7 +86,7 @@ fn model_with_approval_messages(
     slug: &str,
     on_request: &str,
     on_request_auto_review: &str,
-) -> codex_protocol::openai_models::ModelInfo {
+) -> agent_core_protocol::openai_models::ModelInfo {
     let mut model = model_info_from_slug(slug);
     model.model_messages = Some(ModelMessages {
         approvals: Some(ApprovalMessages {
@@ -102,7 +102,7 @@ fn model_with_approval_messages(
 fn model_with_permission_messages(
     slug: &str,
     permissions: PermissionMessages,
-) -> codex_protocol::openai_models::ModelInfo {
+) -> agent_core_protocol::openai_models::ModelInfo {
     let mut model = model_info_from_slug(slug);
     model.model_messages = Some(ModelMessages {
         permissions: Some(permissions),
@@ -901,7 +901,7 @@ async fn resume_and_fork_append_permissions_messages() -> Result<()> {
         .thread_manager
         .fork_legacy_thread(
             ForkSnapshot::Interrupted,
-            codex_core::StartThreadOptions::new(fork_config.clone()),
+            agent_core_core::StartThreadOptions::new(fork_config.clone()),
             rollout_path,
         )
         .await?;

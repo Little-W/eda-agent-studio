@@ -5,18 +5,18 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::MarketplaceUpgradeParams;
-use codex_app_server_protocol::MarketplaceUpgradeResponse;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::PluginListMarketplaceKind;
-use codex_app_server_protocol::PluginListParams;
-use codex_app_server_protocol::PluginListResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::MarketplaceConfigUpdate;
-use codex_config::record_user_marketplace;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::MarketplaceUpgradeParams;
+use agent_core_app_server_protocol::MarketplaceUpgradeResponse;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::PluginListMarketplaceKind;
+use agent_core_app_server_protocol::PluginListParams;
+use agent_core_app_server_protocol::PluginListResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::MarketplaceConfigUpdate;
+use agent_core_config::record_user_marketplace;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::fs_wait::wait_for_path_exists;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
@@ -96,22 +96,22 @@ fn configured_local_marketplace_update(source: &str) -> MarketplaceConfigUpdate<
 }
 
 fn record_git_marketplace(
-    codex_home: &Path,
+    agent_core_home: &Path,
     marketplace_name: &str,
     source: &Path,
     ref_name: Option<&str>,
 ) -> Result<()> {
     let source = source.display().to_string();
     record_user_marketplace(
-        codex_home,
+        agent_core_home,
         marketplace_name,
         &configured_git_marketplace_update(&source, ref_name),
     )?;
     Ok(())
 }
 
-fn disable_plugin_startup_tasks(codex_home: &Path) -> Result<()> {
-    let config_path = codex_home.join("config.toml");
+fn disable_plugin_startup_tasks(agent_core_home: &Path) -> Result<()> {
+    let config_path = agent_core_home.join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         config_path,
@@ -120,13 +120,13 @@ fn disable_plugin_startup_tasks(codex_home: &Path) -> Result<()> {
     Ok(())
 }
 
-fn marketplace_install_root(codex_home: &Path) -> std::path::PathBuf {
-    codex_home.join(INSTALLED_MARKETPLACES_DIR)
+fn marketplace_install_root(agent_core_home: &Path) -> std::path::PathBuf {
+    agent_core_home.join(INSTALLED_MARKETPLACES_DIR)
 }
 
-fn expected_installed_root(codex_home: &Path, marketplace_name: &str) -> Result<AbsolutePathBuf> {
+fn expected_installed_root(agent_core_home: &Path, marketplace_name: &str) -> Result<AbsolutePathBuf> {
     AbsolutePathBuf::try_from(
-        marketplace_install_root(&codex_home.canonicalize()?).join(marketplace_name),
+        marketplace_install_root(&agent_core_home.canonicalize()?).join(marketplace_name),
     )
     .context("expected installed root should be absolute")
 }
@@ -146,7 +146,7 @@ async fn send_marketplace_upgrade(
 
 #[tokio::test]
 async fn marketplace_upgrade_all_configured_git_marketplaces() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let debug_source = TempDir::new()?;
     let tools_source = TempDir::new()?;
     init_marketplace_repo(debug_source.path(), "debug", "debug old")?;
@@ -154,7 +154,7 @@ async fn marketplace_upgrade_all_configured_git_marketplaces() -> Result<()> {
     let debug_new_revision = commit_marketplace_marker(debug_source.path(), "debug new")?;
     let tools_new_revision = commit_marketplace_marker(tools_source.path(), "tools new")?;
     record_git_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "debug",
         debug_source.path(),
         Some(&debug_new_revision),
@@ -164,18 +164,18 @@ async fn marketplace_upgrade_all_configured_git_marketplaces() -> Result<()> {
         serde_json::to_string(&tools_source.path().to_string_lossy())?,
         serde_json::to_string(&tools_new_revision)?,
     );
-    disable_plugin_startup_tasks(codex_home.path())?;
-    let config_before = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    disable_plugin_startup_tasks(agent_core_home.path())?;
+    let config_before = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&["--config", &tools_override])
         .without_auto_env()
         .build_initialized()
         .await?;
 
-    let debug_root = expected_installed_root(codex_home.path(), "debug")?;
-    let tools_root = expected_installed_root(codex_home.path(), "tools")?;
+    let debug_root = expected_installed_root(agent_core_home.path(), "debug")?;
+    let tools_root = expected_installed_root(agent_core_home.path(), "tools")?;
     let response = send_marketplace_upgrade(&mut mcp, /*marketplace_name*/ None).await?;
 
     assert_eq!(
@@ -194,7 +194,7 @@ async fn marketplace_upgrade_all_configured_git_marketplaces() -> Result<()> {
         std::fs::read_to_string(tools_root.as_path().join("marker.txt"))?,
         "tools new"
     );
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert_eq!(config, config_before);
     for (root, expected_revision) in [
         (debug_root, debug_new_revision),
@@ -212,10 +212,10 @@ async fn marketplace_upgrade_all_configured_git_marketplaces() -> Result<()> {
 }
 
 fn write_plugin_release(root: &Path, name: &str, version: &str, instructions: &str) -> Result<()> {
-    std::fs::create_dir_all(root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(root.join("skills/deploy"))?;
     let manifest = serde_json::json!({ "name": name, "version": version });
-    std::fs::write(root.join(".codex-plugin/plugin.json"), manifest.to_string())?;
+    std::fs::write(root.join(".agent-core-plugin/plugin.json"), manifest.to_string())?;
     std::fs::write(root.join("skills/deploy/SKILL.md"), instructions)?;
     Ok(())
 }
@@ -319,13 +319,13 @@ enabled = true
 async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configuration(
     invalid_user_config: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     let plugin_source = TempDir::new()?;
     init_marketplace_repo(source.path(), "trusted", "old")?;
 
     init_marketplace_repo(plugin_source.path(), "plugin", "plugin")?;
-    let plugin_root = plugin_source.path().join(".codex-plugin");
+    let plugin_root = plugin_source.path().join(".agent-core-plugin");
     std::fs::create_dir_all(&plugin_root)?;
     std::fs::write(
         plugin_root.join("plugin.json"),
@@ -350,12 +350,12 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
     run_git(source.path(), &["add", ".agents/plugins/marketplace.json"])?;
     commit_marketplace_marker(source.path(), "new")?;
     record_git_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "trusted",
         source.path(),
         /*ref_name*/ None,
     )?;
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(
         &config_path,
         format!(
@@ -364,29 +364,29 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
         ),
     )?;
 
-    run_git(codex_home.path(), &["init", "--quiet"])?;
+    run_git(agent_core_home.path(), &["init", "--quiet"])?;
     let source_path = source.path().display().to_string();
-    let missing_path = codex_home.path().join("missing").display().to_string();
+    let missing_path = agent_core_home.path().join("missing").display().to_string();
     let rewrite_key = format!("url.{missing_path}.insteadOf");
     for untrusted_source in [&source_path, &plugin_url] {
         run_git(
-            codex_home.path(),
+            agent_core_home.path(),
             &["config", "--add", &rewrite_key, untrusted_source],
         )?;
-        assert!(run_git(codex_home.path(), &["ls-remote", untrusted_source, "HEAD"]).is_err());
+        assert!(run_git(agent_core_home.path(), &["ls-remote", untrusted_source, "HEAD"]).is_err());
     }
 
     let manual_plugin_alias = "https://manual.example/plugin.git";
     let manual_plugin_rewrite = format!("url.{}.insteadOf", plugin_source.path().display());
     let config_before = std::fs::read_to_string(&config_path)?;
-    let abandoned = marketplace_install_root(codex_home.path())
+    let abandoned = marketplace_install_root(agent_core_home.path())
         .join(".staging")
         .join(format!("marketplace-{}-abandoned", std::env::consts::OS));
     std::fs::create_dir_all(abandoned.join("checkout"))?;
     std::fs::write(abandoned.join(".lock"), "")?;
     std::fs::write(abandoned.join("checkout/payload"), "abandoned upgrade")?;
     let mut builder = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_plugin_startup_tasks()
         .with_env_overrides(&[
             ("GIT_CONFIG_COUNT", Some("1")),
@@ -410,9 +410,9 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
     let mut server = builder
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
-        .join("plugins/cache/trusted/toolkit/1.0.0/.codex-plugin/plugin.json");
+        .join("plugins/cache/trusted/toolkit/1.0.0/.agent-core-plugin/plugin.json");
     timeout(DEFAULT_TIMEOUT, async {
         while !plugin_root.exists() {
             tokio::time::sleep(Duration::from_millis(10)).await;
@@ -425,7 +425,7 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
         // Subsequent explicit operations must pick up a repaired user config normally.
         std::fs::write(&config_path, config_before)?;
     }
-    let marketplace_path = marketplace_install_root(codex_home.path())
+    let marketplace_path = marketplace_install_root(agent_core_home.path())
         .join("trusted/.agents/plugins/marketplace.json");
     std::fs::write(
         &marketplace_path,
@@ -452,16 +452,16 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
         .await?;
 
     std::fs::write(
-        plugin_source.path().join(".codex-plugin/plugin.json"),
+        plugin_source.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"toolkit","version":"1.1.0","interface":{"displayName":"Toolkit"}}"#,
     )?;
     run_git(plugin_source.path(), &["add", "."])?;
     run_git(plugin_source.path(), &["commit", "-qm", "upgrade plugin"])?;
     list_local_plugins(&mut server, /*force_refetch*/ true).await?;
     assert!(
-        codex_home
+        agent_core_home
             .path()
-            .join("plugins/cache/trusted/toolkit/1.1.0/.codex-plugin/plugin.json")
+            .join("plugins/cache/trusted/toolkit/1.1.0/.agent-core-plugin/plugin.json")
             .is_file(),
         "explicit plugin/list refresh must preserve command-scoped Git configuration"
     );
@@ -470,7 +470,7 @@ async fn automatic_upgrade_isolates_git_while_explicit_install_preserves_configu
 
 #[tokio::test]
 async fn marketplace_upgrade_named_marketplace_only() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let debug_source = TempDir::new()?;
     let tools_source = TempDir::new()?;
     init_marketplace_repo(debug_source.path(), "debug", "debug old")?;
@@ -478,22 +478,22 @@ async fn marketplace_upgrade_named_marketplace_only() -> Result<()> {
     commit_marketplace_marker(debug_source.path(), "debug new")?;
     commit_marketplace_marker(tools_source.path(), "tools new")?;
     record_git_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "debug",
         debug_source.path(),
         /*ref_name*/ None,
     )?;
     let tools_source_alias = "manual:tools";
     record_user_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "tools",
         &configured_git_marketplace_update(tools_source_alias, /*ref_name*/ None),
     )?;
-    disable_plugin_startup_tasks(codex_home.path())?;
+    disable_plugin_startup_tasks(agent_core_home.path())?;
     let tools_rewrite = format!("url.{}.insteadOf", tools_source.path().display());
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("GIT_CONFIG_COUNT", Some("1")),
             ("GIT_CONFIG_KEY_0", Some(&tools_rewrite)),
@@ -503,7 +503,7 @@ async fn marketplace_upgrade_named_marketplace_only() -> Result<()> {
         .build_initialized()
         .await?;
 
-    let tools_root = expected_installed_root(codex_home.path(), "tools")?;
+    let tools_root = expected_installed_root(agent_core_home.path(), "tools")?;
     let response = send_marketplace_upgrade(&mut mcp, Some("tools")).await?;
 
     assert_eq!(
@@ -519,7 +519,7 @@ async fn marketplace_upgrade_named_marketplace_only() -> Result<()> {
         "tools new"
     );
     assert!(
-        !marketplace_install_root(codex_home.path())
+        !marketplace_install_root(agent_core_home.path())
             .join("debug")
             .exists()
     );
@@ -534,7 +534,7 @@ async fn marketplace_upgrade_named_marketplace_only() -> Result<()> {
 async fn marketplace_upgrade_reuses_the_installed_revision_when_git_supports_it(
     reported_version: Option<&str>,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     let supports_alternate_refs = run_git(source.path(), &["help", "--config"])
         .is_ok_and(|keys| keys.lines().any(|key| key == "core.alternateRefsCommand"));
@@ -546,23 +546,23 @@ async fn marketplace_upgrade_reuses_the_installed_revision_when_git_supports_it(
     let url = url::Url::from_directory_path(source.path())
         .map_err(|()| anyhow::anyhow!("invalid marketplace source path"))?;
     record_user_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "debug",
         &configured_git_marketplace_update(url.as_str(), /*ref_name*/ None),
     )?;
-    disable_plugin_startup_tasks(codex_home.path())?;
+    disable_plugin_startup_tasks(agent_core_home.path())?;
 
-    let packets = codex_home.path().join("packets.trace");
+    let packets = agent_core_home.path().join("packets.trace");
     let builder = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("GIT_TRACE_PACKET", packets.to_str())])
         .without_auto_env();
     #[cfg(unix)]
     let builder = if let Some(version) = reported_version {
         let path = std::env::var("PATH")?;
-        let bin = codex_home.path().join("bin");
+        let bin = agent_core_home.path().join("bin");
         std::fs::create_dir(&bin)?;
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &bin.join("git"),
             r#"#!/bin/sh
 for arg do
@@ -599,7 +599,7 @@ PATH=$TEST_GIT_PATH exec git "$@"
         }
     );
 
-    let root = expected_installed_root(codex_home.path(), "debug")?;
+    let root = expected_installed_root(agent_core_home.path(), "debug")?;
     run_git(root.as_path(), &["checkout", "-b", "private"])?;
     run_git(
         root.as_path(),
@@ -666,16 +666,16 @@ PATH=$TEST_GIT_PATH exec git "$@"
 
 #[tokio::test]
 async fn marketplace_upgrade_rejects_unknown_or_non_git_marketplace() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let local_source = TempDir::new()?;
     record_user_marketplace(
-        codex_home.path(),
+        agent_core_home.path(),
         "local-only",
         &configured_local_marketplace_update(&local_source.path().display().to_string()),
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;

@@ -1,22 +1,22 @@
 use anyhow::Context;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ExecOutputStream;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecOutputStream;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use core_test_support::assert_regex_match;
@@ -125,7 +125,7 @@ async fn user_shell_command_without_local_environment_emits_error() -> anyhow::R
     submit_thread_settings(
         &test.codex,
         ThreadSettingsOverrides {
-            environments: Some(codex_protocol::protocol::TurnEnvironmentRequests::new(
+            environments: Some(agent_core_protocol::protocol::TurnEnvironmentRequests::new(
                 test.config.cwd.clone(),
                 vec![],
             )),
@@ -273,7 +273,7 @@ async fn user_shell_command_honors_default_and_extended_deadlines() -> anyhow::R
 }
 
 fn slow_user_shell_command() -> &'static str {
-    match codex_core::shell::default_user_shell().name() {
+    match agent_core_core::shell::default_user_shell().name() {
         "powershell" => "Write-Output shell-timeout-ready; Start-Sleep -Seconds 60",
         "cmd" => "echo shell-timeout-ready & ping -n 61 127.0.0.1 > nul",
         _ => "printf 'shell-timeout-ready\\n'; exec sleep 60",

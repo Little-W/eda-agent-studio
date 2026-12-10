@@ -9,24 +9,24 @@ use super::metrics::TOOL_CALL_LAG_METRIC;
 use super::metrics::record_fast_decision;
 use super::parent_compaction::select_parent_compaction;
 use super::sampler::LunaSampler;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_core::context::GuardianContextMode;
-use codex_extension_api::ApprovalDecision;
-use codex_extension_api::ApprovalDecisionInput;
-use codex_extension_api::ApprovalReviewContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionMetrics;
-use codex_guardian_context::CachedApprovalContext;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::is_node_repl_backed_connector;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianReviewMode;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_extension_api::ApprovalDecision;
+use agent_core_extension_api::ApprovalDecisionInput;
+use agent_core_extension_api::ApprovalReviewContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_guardian_context::CachedApprovalContext;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::is_node_repl_backed_connector;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianReviewMode;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::TruncationPolicy;
 use std::sync::Weak;
 
 pub(super) struct GuardianApprovalReviewer {
@@ -45,7 +45,7 @@ impl ApprovalReviewContributor for GuardianApprovalReviewer {
                 record_fast_decision(input.metrics.as_deref(), "deferred", "scoring_failure");
                 return None;
             };
-            let config = input.turn_store.get::<codex_core::config::Config>()?;
+            let config = input.turn_store.get::<agent_core_core::config::Config>()?;
             Some(self.decide_request(&thread, input, &config).await)
         })
     }
@@ -57,7 +57,7 @@ impl GuardianApprovalReviewer {
         &self,
         thread: &CodexThread,
         input: &ApprovalDecisionInput<'_>,
-        config: &codex_core::config::Config,
+        config: &agent_core_core::config::Config,
     ) -> ApprovalDecision {
         if input.full_access {
             return ApprovalDecision::Allow;
@@ -73,7 +73,7 @@ impl GuardianApprovalReviewer {
         }
         let model = input
             .thread_store
-            .get::<codex_protocol::openai_models::ModelInfo>();
+            .get::<agent_core_protocol::openai_models::ModelInfo>();
         let has_explicit_guardian_provider = config.guardian_model_provider.is_some();
         let guardian_classifier_result =
             GuardianV2Config::explicit_guardian_classifier_model(config, input.thread_store).await;
@@ -97,8 +97,8 @@ impl GuardianApprovalReviewer {
         let requirements = config.config_layer_stack.requirements();
         let mut policy = guardian_config.as_ref().map_or_else(
             || {
-                codex_config::GuardianPolicyLoader::new(Some(
-                    &codex_features::FeatureToml::Enabled(true),
+                agent_core_config::GuardianPolicyLoader::new(Some(
+                    &agent_core_features::FeatureToml::Enabled(true),
                 ))
                 .resolve(review_scope_model, requirements)
             },
@@ -245,7 +245,7 @@ async fn cached_evidence(
         return Err(GuardianReviewReason::MissingScore);
     };
     // Elicitations and intercepted execs can expand beyond the original scored action.
-    let action = codex_guardian_context::action_for_review(input.action.clone());
+    let action = agent_core_guardian_context::action_for_review(input.action.clone());
     let max_action_bytes = TruncationPolicy::Tokens(config.max_action_tokens).byte_budget();
     let action_fits = serde_json::to_string_pretty(&action)
         .is_ok_and(|action| action.len().saturating_add(1) <= max_action_bytes);
@@ -428,7 +428,7 @@ async fn constrained_live_policy(
         .constrain_guardian_policy(
             &mut permitted,
             store
-                .get::<codex_protocol::openai_models::ModelInfo>()
+                .get::<agent_core_protocol::openai_models::ModelInfo>()
                 .as_ref()
                 .map(|model| model.slug.as_str()),
         );

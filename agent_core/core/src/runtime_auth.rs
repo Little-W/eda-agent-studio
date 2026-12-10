@@ -1,10 +1,10 @@
 //! Construct and share the harness-owned runtime credential context.
 
 use crate::config::Config;
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_protocol::error::Result as CodexResult;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use std::sync::Arc;
 use std::sync::OnceLock;
 
@@ -53,8 +53,8 @@ pub(crate) fn is_openai_realtime_url(base_url: &str) -> CodexResult<bool> {
     if url.scheme() == "wss" && url.set_scheme("https").is_err() {
         return Ok(false);
     }
-    codex_model_provider::validate_runtime_destination(Some(url.as_str()))?;
-    Ok(codex_runtime_agent_instance::is_openai_api_url(
+    agent_core_model_provider::validate_runtime_destination(Some(url.as_str()))?;
+    Ok(agent_core_runtime_agent_instance::is_openai_api_url(
         url.as_str(),
     ))
 }

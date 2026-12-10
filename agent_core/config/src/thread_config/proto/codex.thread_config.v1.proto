@@ -55,6 +55,8 @@ message ModelProvider {
   optional string credential_file = 22;
   optional ModelProviderCapabilities capabilities = 23;
   optional string usage_url = 24;
+  optional double temperature = 25;
+  optional double top_p = 26;
 }
 
 message ModelProviderCapabilities {

@@ -1,9 +1,9 @@
 //! Checks that storage classifications retain the existing session startup failure policy.
 
 use super::map_session_init_error;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErrorDetails;
-use codex_thread_store::ThreadStoreError;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_thread_store::ThreadStoreError;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 
@@ -27,7 +27,7 @@ fn storage_failures_remain_fatal_during_session_initialization() {
         },
     ] {
         let wrapped = anyhow::Error::new(error.clone()).context("opening persistence");
-        let mapped = map_session_init_error(&wrapped, Path::new("codex-home"));
+        let mapped = map_session_init_error(&wrapped, Path::new("agent-core-home"));
         let CodexErrorDetails::Fatal(message) = mapped.details() else {
             panic!("storage failure must remain fatal during startup: {mapped}");
         };
@@ -44,7 +44,7 @@ fn conflict_and_unsupported_keep_their_session_initialization_categories() {
         message: "writer already active".to_owned(),
     })
     .context("opening persistence");
-    let mapped = map_session_init_error(&conflict, Path::new("codex-home"));
+    let mapped = map_session_init_error(&conflict, Path::new("agent-core-home"));
     assert!(
         matches!(mapped.details(), CodexErrorDetails::InvalidRequest(message)
         if message == "writer already active")
@@ -54,7 +54,7 @@ fn conflict_and_unsupported_keep_their_session_initialization_categories() {
         operation: "create_thread",
     })
     .context("opening persistence");
-    let mapped = map_session_init_error(&unsupported, Path::new("codex-home"));
+    let mapped = map_session_init_error(&unsupported, Path::new("agent-core-home"));
     assert!(
         matches!(mapped.details(), CodexErrorDetails::UnsupportedOperation(message)
         if message == "create_thread is not supported yet")

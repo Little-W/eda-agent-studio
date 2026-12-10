@@ -2,13 +2,13 @@ use std::fs;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_utils_cargo_bin::cargo_bin;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_utils_cargo_bin::cargo_bin;
 use core_test_support::responses;
 use core_test_support::skip_if_remote;
 use core_test_support::test_codex::test_codex;
@@ -85,7 +85,7 @@ async fn forged_worktree_project_config_cannot_start_host_mcp() -> Result<()> {
             }))?,
         )?;
         let loaded = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(checkout.clone()),

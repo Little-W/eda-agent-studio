@@ -1,7 +1,7 @@
 //! Exercises interactive destination policy, startup and fork, and ownership before the first turn.
 
 use anyhow::Context as _;
-use codex_protocol::config_types::WebSearchMode;
+use agent_core_protocol::config_types::WebSearchMode;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -81,17 +81,17 @@ async fn rejected_start(
     env: &HashMap<String, String>,
     expected: &str,
 ) -> anyhow::Result<String> {
-    let spawned = codex_utils_pty::spawn_pty_process(
+    let spawned = agent_core_utils_pty::spawn_pty_process(
         program.as_os_str(),
         args,
         cwd,
         env,
         /*arg0*/ &None,
-        codex_utils_pty::TerminalSize {
+        agent_core_utils_pty::TerminalSize {
             rows: 40,
             cols: 120,
         },
-        codex_utils_pty::ChildFds::Inherited(&[]),
+        agent_core_utils_pty::ChildFds::Inherited(&[]),
     )
     .await?;
     let mut stdout = spawned.stdout_rx;
@@ -154,7 +154,7 @@ async fn worktree_start_and_fork(backend: &str) -> anyhow::Result<()> {
     let root = tempfile::Builder::new().tempdir_in("/tmp")?;
     #[cfg(not(unix))]
     let root = TempDir::new()?;
-    let root = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(root.path())?
+    let root = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(root.path())?
         .canonicalize()?
         .into_path_buf();
     let home = root.join("home");
@@ -234,9 +234,9 @@ trust_level = "trusted"
             .chatgpt_account_id("workspace-123")
             .chatgpt_user_id("user-123")
             .plan_type("enterprise"),
-        codex_config::types::AuthCredentialsStoreMode::File,
+        agent_core_config::types::AuthCredentialsStoreMode::File,
     )?;
-    let program = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let program = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     // Keep cold Rosetta translation outside the timed startup assertions.
     #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
     anyhow::ensure!(
@@ -289,7 +289,7 @@ trust_level = "trusted"
         std::os::unix::fs::symlink(program.canonicalize()?, &managed)?;
         #[cfg(not(unix))]
         fs::hard_link(&program, &managed)
-            .or_else(|_| codex_utils_cargo_bin::copy_executable(&program, &managed))?;
+            .or_else(|_| agent_core_utils_cargo_bin::copy_executable(&program, &managed))?;
         fs::create_dir(home.join("app-server-daemon"))?;
         fs::write(
             home.join("app-server-daemon/settings.json"),
@@ -313,8 +313,8 @@ trust_level = "trusted"
         "suppress_unstable_features_warning=true".into(),
     ];
     // The CLI and daemon both honor machine-wide search restrictions.
-    let requested_search = codex_core::config::ConfigBuilder::default()
-        .codex_home(home.clone())
+    let requested_search = agent_core_core::config::ConfigBuilder::default()
+        .agent_core_home(home.clone())
         .cli_overrides(vec![("web_search".into(), "live".into())])
         .build()
         .await?
@@ -456,17 +456,17 @@ trust_level = "trusted"
             .await?;
             assert!(!home.join("worktrees").exists());
         }
-        let spawned = codex_utils_pty::spawn_pty_process(
+        let spawned = agent_core_utils_pty::spawn_pty_process(
             program.as_os_str(),
             &args,
             &launcher,
             &env,
             /*arg0*/ &None,
-            codex_utils_pty::TerminalSize {
+            agent_core_utils_pty::TerminalSize {
                 rows: 40,
                 cols: 120,
             },
-            codex_utils_pty::ChildFds::Inherited(&[]),
+            agent_core_utils_pty::ChildFds::Inherited(&[]),
         )
         .await?;
         let session = spawned.session;
@@ -522,11 +522,11 @@ trust_level = "trusted"
                     .writer_sender()
                     .send(b"/rename managed-source\r".to_vec())
                     .await?;
-                let thread_id = codex_protocol::ThreadId::from_string(
+                let thread_id = agent_core_protocol::ThreadId::from_string(
                     metadata["ownerThreadId"].as_str().context("owner id")?,
                 )?;
                 loop {
-                    if codex_rollout::find_thread_name_by_id(&home, &thread_id)
+                    if agent_core_rollout::find_thread_name_by_id(&home, &thread_id)
                         .await?
                         .as_deref()
                         == Some("managed-source")
@@ -575,7 +575,7 @@ trust_level = "trusted"
             for reason in ["turn_start", "resize"] {
                 let started = Instant::now();
                 let wait = if reason == "resize" {
-                    session.resize(codex_utils_pty::TerminalSize {
+                    session.resize(agent_core_utils_pty::TerminalSize {
                         rows: 80,
                         cols: 240,
                     })?;
@@ -729,7 +729,7 @@ trust_level = "trusted"
                 ("shutdown_grace_setting", "default"),
             ]);
             #[cfg(windows)]
-            if codex_app_server_daemon::is_elevated()? {
+            if agent_core_app_server_daemon::is_elevated()? {
                 expected_tags.insert("daemon_selection_reason", "elevated_windows");
             }
             if backend == "daemon" {
@@ -859,8 +859,8 @@ trust_level = "trusted"
         assert!(context.contains("managed cloud instructions"), "{context}");
         if previous.is_empty() {
             // A legacy summary still says launcher A, but persisted turns use checkout B.
-            let sqlite = codex_state::SqliteConfig::new_for_testing(
-                codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(&home)?,
+            let sqlite = agent_core_state::SqliteConfig::new_for_testing(
+                agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(&home)?,
             );
             let db = sqlite.open_read_write_pool(&sqlite.state_db_path()).await?;
             sqlx::query("UPDATE threads SET cwd = ? WHERE id = ?")
@@ -887,7 +887,7 @@ trust_level = "trusted"
             Mock::given(wiremock::matchers::path("/source/backend-api/wham/config/bundle"))
                 .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                     "config_toml": {"enterprise_managed": [{"id":"distrust", "name":"distrust",
-                        "contents": format!("[projects.{}]\ntrust_level = \"untrusted\"\n", serde_json::to_string(&codex_config::loader::project_trust_key(Path::new(&checkout)))?)}]}
+                        "contents": format!("[projects.{}]\ntrust_level = \"untrusted\"\n", serde_json::to_string(&agent_core_config::loader::project_trust_key(Path::new(&checkout)))?)}]}
                 }))).with_priority(/*priority*/ 1).mount(&server).await;
             let before = git(&source, &["worktree", "list", "--porcelain"])?;
             rejected_start(
@@ -923,7 +923,7 @@ trust_level = "trusted"
             Mock::given(wiremock::matchers::path("/source/backend-api/wham/config/bundle"))
                 .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                     "config_toml": {"enterprise_managed": [{"id":"distrust-source", "name":"distrust-source",
-                        "contents": format!("[projects.{}]\ntrust_level = \"untrusted\"\n", serde_json::to_string(&codex_config::loader::project_trust_key(&source.join(".codex")))?)}]}
+                        "contents": format!("[projects.{}]\ntrust_level = \"untrusted\"\n", serde_json::to_string(&agent_core_config::loader::project_trust_key(&source.join(".codex")))?)}]}
                 }))).mount(&server).await;
             let output = rejected_start(
                 &program,

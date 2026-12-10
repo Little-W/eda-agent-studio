@@ -65,8 +65,8 @@ impl Daemon {
         let mut settings = self.load_settings().await?;
         // Explicit requests replace saved aliases as well as canonical keys.
         settings.feature_overrides.retain(|name, _| {
-            let canonical = codex_features::feature_for_key(name)
-                .map(codex_features::Feature::key)
+            let canonical = agent_core_features::feature_for_key(name)
+                .map(agent_core_features::Feature::key)
                 .unwrap_or(name);
             !features.contains_key(canonical)
         });

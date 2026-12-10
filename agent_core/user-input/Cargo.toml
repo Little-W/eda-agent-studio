@@ -1,20 +1,20 @@
 [package]
-name = "codex-user-input"
+name = "agent-core-user-input"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
 doctest = false
-name = "codex_user_input"
+name = "agent_core_user_input"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
-codex-utils-image = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-image = { workspace = true }
 derive_more = { workspace = true, features = ["debug"] }
 serde = { workspace = true, features = ["derive"] }
 

@@ -1,8 +1,8 @@
 //! Unavailable provider used when the code-mode host is disabled.
 
-use codex_code_mode_protocol::CodeModeSessionCellExecutionLimits;
-use codex_code_mode_protocol::CodeModeSessionProvider;
-use codex_code_mode_protocol::CodeModeSessionProviderFuture;
+use agent_core_code_mode_protocol::CodeModeSessionCellExecutionLimits;
+use agent_core_code_mode_protocol::CodeModeSessionProvider;
+use agent_core_code_mode_protocol::CodeModeSessionProviderFuture;
 
 /// Rejects code-mode sessions when the standalone host is disabled.
 #[derive(Default)]

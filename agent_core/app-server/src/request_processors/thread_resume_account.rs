@@ -2,12 +2,12 @@
 //! Creator tags are immutable; untagged threads and other clients retain existing behavior.
 
 use crate::error_code::invalid_request;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_thread_store::StoredThread;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_thread_store::StoredThread;
 
 pub(super) fn check(
     features: &Features,
@@ -16,7 +16,7 @@ pub(super) fn check(
     thread: &StoredThread,
 ) -> Result<(), JSONRPCErrorError> {
     if !features.enabled(Feature::CliResumeAccountCheck)
-        || !matches!(client_name, Some("codex-tui" | "codex_exec"))
+        || !matches!(client_name, Some("agent-core-tui" | "agent_core_exec"))
         || thread.rollout_path.is_none()
         || (thread.creator_user_id.is_none() && thread.creator_account_id.is_none())
     {

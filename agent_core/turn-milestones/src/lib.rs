@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 /// Assistant text at publication, with its stream or finalized item identity.
 #[derive(Clone, Copy)]

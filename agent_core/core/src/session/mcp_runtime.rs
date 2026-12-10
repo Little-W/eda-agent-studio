@@ -1,23 +1,23 @@
 //! Thread MCP runtime projection and publication.
 //!
 //! This module owns the small correctness boundary between immutable session
-//! inputs and the mutable [`codex_mcp::McpRuntime`]. Background scheduling
+//! inputs and the mutable [`agent_core_mcp::McpRuntime`]. Background scheduling
 //! belongs elsewhere.
 
 use super::session::SessionConfiguration;
 use super::*;
 use crate::mcp::McpRuntimeProjection;
-use codex_config::McpServerDisabledReason;
-use codex_config::McpServerTransportConfig;
-use codex_file_system::WindowsSandboxSelection;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::ElicitationReviewerHandle;
-use codex_mcp::McpServerKey;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::McpStartupPolicy;
-use codex_mcp::PreparedMcpCall;
-use codex_mcp::ToolInfo;
-use codex_otel::auth_storage::AuthStorageOriginator;
+use agent_core_config::McpServerDisabledReason;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_file_system::WindowsSandboxSelection;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::ElicitationReviewerHandle;
+use agent_core_mcp::McpServerKey;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::McpStartupPolicy;
+use agent_core_mcp::PreparedMcpCall;
+use agent_core_mcp::ToolInfo;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
 
 pub(super) struct McpDesiredState {
     pub(super) config: Arc<Config>,
@@ -146,7 +146,7 @@ impl Session {
         environments: &'a TurnEnvironmentSnapshot,
         projection_future: BoxFuture<'a, McpRuntimeProjection>,
     ) -> BoxFuture<'a, McpRuntimeProjection> {
-        if self.isolation == codex_extension_api::SessionIsolation::Isolated
+        if self.isolation == agent_core_extension_api::SessionIsolation::Isolated
             || self
                 .services
                 .mcp_thread_init
@@ -319,7 +319,7 @@ impl Session {
         settings: &Config,
         environments: &TurnEnvironmentSnapshot,
         auth: Option<&CodexAuth>,
-    ) -> HashMap<McpServerKey, codex_mcp::EffectiveMcpServer> {
+    ) -> HashMap<McpServerKey, agent_core_mcp::EffectiveMcpServer> {
         config.approval_policy = settings.permissions.approval_policy.clone();
         config.permission_profile = settings.permissions.effective_permission_profile();
         config.approvals_reviewer = settings.approvals_reviewer;
@@ -334,7 +334,7 @@ impl Session {
             .collect();
         config
             .environment_cwds
-            .entry(codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string())
+            .entry(agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string())
             .or_insert_with(|| PathUri::from_abs_path(&config.host_cwd));
         config.environment_use_mxc = environments
             .turn_environments()
@@ -348,7 +348,7 @@ impl Session {
             .collect();
         config
             .environment_use_mxc
-            .entry(codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string())
+            .entry(agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string())
             .or_insert(
                 cfg!(windows)
                     && settings.effective_local_windows_sandbox_type() == SandboxType::WindowsMxc,

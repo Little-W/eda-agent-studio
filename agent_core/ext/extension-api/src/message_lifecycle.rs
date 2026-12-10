@@ -1,7 +1,7 @@
 //! Capture publication state once; consume it independently for each delivery.
 
 use crate::ExtensionData;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 /// State shared by all deliveries of a publication, including recipients resolved later.
 /// The model-visible item ID may still be unknown until the recipient records the message.

@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-extension-api"
+name = "agent-core-extension-api"
 version.workspace = true
 
 [lib]
-name = "codex_extension_api"
+name = "agent_core_extension_api"
 path = "src/lib.rs"
 test = false
 doctest = false
@@ -14,20 +14,20 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-core-plugin-common = { workspace = true }
-codex-api = { workspace = true }
+agent-core-core-plugin-common = { workspace = true }
+agent-core-api = { workspace = true }
 futures = { workspace = true }
-codex-guardian-context = { workspace = true }
-codex-history = { workspace = true }
-codex-config = { workspace = true }
-codex-context-fragments = { workspace = true }
-codex-exec-server-protocol = { workspace = true }
-codex-file-system = { workspace = true }
-codex-mcp = { workspace = true }
-codex-protocol = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-guardian-context = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-context-fragments = { workspace = true }
+agent-core-exec-server-protocol = { workspace = true }
+agent-core-file-system = { workspace = true }
+agent-core-mcp = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["time"] }
 

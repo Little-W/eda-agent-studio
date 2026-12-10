@@ -10,14 +10,14 @@ use crate::app::tests::make_test_app_with_channels;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::ConfigOverrides;
 use crate::test_support::boxed_future;
-use codex_app_server_client::AppServerPath;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -52,7 +52,7 @@ async fn open_in_codex_scenario() -> Result<()> {
         ))
         .write(home.path())?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(dunce::canonicalize(workspace.path())?),
             ..Default::default()
@@ -81,7 +81,7 @@ async fn open_in_codex_scenario() -> Result<()> {
         &config,
         &crate::AppServerTarget::Embedded,
         Vec::new(),
-        codex_config::LoaderOverrides::without_managed_config_for_tests(),
+        agent_core_config::LoaderOverrides::without_managed_config_for_tests(),
         /*state_db*/ None,
         Arc::clone(&app.environment_manager),
     )
@@ -168,7 +168,7 @@ async fn open_in_codex_scenario() -> Result<()> {
             request_id: RequestId::String("open-plan-turn".into()),
             params: TurnStartParams {
                 thread_id: caller_id.to_string(),
-                input: vec![codex_app_server_protocol::UserInput::Text {
+                input: vec![agent_core_app_server_protocol::UserInput::Text {
                     text: "Show me line 42 of the plan.".into(),
                     text_elements: Vec::new(),
                 }],

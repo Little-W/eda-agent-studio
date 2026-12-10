@@ -3,9 +3,9 @@
 use super::*;
 use crate::RolloutItem;
 use crate::RolloutLine;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use std::collections::HashSet;

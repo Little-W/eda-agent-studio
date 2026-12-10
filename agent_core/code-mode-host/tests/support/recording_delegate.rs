@@ -2,12 +2,12 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::PoisonError;
 
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeSessionDelegate;
-use codex_code_mode::CodeModeToolResult;
-use codex_code_mode::NotificationFuture;
-use codex_code_mode::ToolInvocationFuture;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeSessionDelegate;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_code_mode::NotificationFuture;
+use agent_core_code_mode::ToolInvocationFuture;
 use serde_json::json;
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;

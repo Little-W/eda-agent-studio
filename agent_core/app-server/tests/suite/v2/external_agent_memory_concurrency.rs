@@ -3,15 +3,15 @@
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
-use codex_app_server_protocol::ExternalAgentConfigImportResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_protocol::MemoryVersion;
+use agent_core_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
+use agent_core_app_server_protocol::ExternalAgentConfigImportResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_protocol::MemoryVersion;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
 use core_test_support::responses::sse;
@@ -152,7 +152,7 @@ async fn memory_import_retries_after_consolidation_without_partial_dual_write() 
         1
     );
     assert!(
-        !codex_git_utils::diff_since_latest_init(&memory_root)
+        !agent_core_git_utils::diff_since_latest_init(&memory_root)
             .await?
             .has_changes()
     );
@@ -174,7 +174,7 @@ async fn memory_import_retries_after_consolidation_without_partial_dual_write() 
             "imported memory"
         );
         assert!(
-            codex_git_utils::diff_since_latest_init(root)
+            agent_core_git_utils::diff_since_latest_init(root)
                 .await?
                 .changes
                 .iter()

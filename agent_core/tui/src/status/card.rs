@@ -7,20 +7,20 @@ use crate::token_usage::TokenUsageInfo;
 use crate::version::CODEX_CLI_VERSION;
 use chrono::DateTime;
 use chrono::Local;
-use codex_app_server_protocol::AskForApproval;
-use codex_model_provider::provider_uses_first_party_auth_path;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_model_provider_info::WireApi;
-use codex_protocol::ThreadId;
-use codex_protocol::account::PlanType;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_utils_path_uri::PathUri;
-use codex_utils_sandbox_summary::summarize_permission_profile;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_model_provider::provider_uses_first_party_auth_path;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_model_provider_info::WireApi;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_sandbox_summary::summarize_permission_profile;
 use ratatui::prelude::*;
 use ratatui::style::Stylize;
 use std::collections::BTreeSet;
@@ -131,7 +131,7 @@ impl StatusReport {
 
     pub(crate) fn set_thread_usage(
         &self,
-        estimate: Option<codex_app_server_protocol::ThreadUsage>,
+        estimate: Option<agent_core_app_server_protocol::ThreadUsage>,
         plan: Option<PlanType>,
     ) {
         self.thread_usage.set_estimate(estimate, plan);

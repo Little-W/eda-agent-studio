@@ -14,7 +14,7 @@ async fn terminal_size_telemetry_respects_reloaded_exporter_and_consent() -> Res
         "[otel]\nmetrics_exporter = \"statsig\"\n[analytics]\nenabled = false\n",
         "analytics.enabled = false\n[otel.metrics_exporter.otlp-http]\nendpoint = \"http://127.0.0.1:4318/v1/metrics\"\nprotocol = \"json\"\n",
     ] {
-        std::fs::write(app.config.codex_home.join("config.toml"), config)?;
+        std::fs::write(app.config.agent_core_home.join("config.toml"), config)?;
         let (config, local_settings) = Box::pin(app.rebuild_config_for_resume_or_fallback(
             cwd.clone(),
             (&app.config, &app.local_settings),

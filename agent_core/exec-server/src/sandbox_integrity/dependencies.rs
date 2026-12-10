@@ -1,8 +1,8 @@
 //! Shared inventory entries and filesystem facts, independent of any checker.
 
-use codex_sandboxing::SandboxIntegrityRequest;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_sandboxing::SandboxIntegrityRequest;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 #[cfg(not(target_os = "macos"))]
 use std::collections::HashMap;
 #[cfg(not(target_os = "macos"))]

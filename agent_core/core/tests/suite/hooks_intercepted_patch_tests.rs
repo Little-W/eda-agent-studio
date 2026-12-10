@@ -3,19 +3,19 @@
 //! Shell patch interception keeps shell policy checks and the canonical patch hook lifecycle.
 
 use super::*;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::assert_regex_match;
 use core_test_support::exec_server::ExecServerProcess;
 use core_test_support::test_codex::environment_config_for_selection;

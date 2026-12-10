@@ -3,12 +3,12 @@
 use super::config_processor::reload_user_config;
 use crate::config_manager::ConfigManager;
 use crate::mcp_refresh::reload_mcp_config;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_core::config::ConfigOverrides;
-use codex_exec_server::EnvironmentManager;
-use codex_login::CodexAuth;
-use codex_protocol::config_types::ApprovalsReviewer::AutoReview;
-use codex_protocol::config_types::ApprovalsReviewer::User;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::config_types::ApprovalsReviewer::AutoReview;
+use agent_core_protocol::config_types::ApprovalsReviewer::User;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashMap;
@@ -32,21 +32,21 @@ async fn reloads_accept_a_provider_supplied_by_thread_overrides() -> anyhow::Res
         )
         .await?;
     let threads = Arc::new(
-        codex_core::test_support::thread_manager_with_models_provider_and_home(
+        agent_core_core::test_support::thread_manager_with_models_provider_and_home(
             CodexAuth::from_api_key("dummy"),
             initial.model_provider.clone(),
-            initial.codex_home.to_path_buf(),
+            initial.agent_core_home.to_path_buf(),
             Arc::new(EnvironmentManager::default_for_tests()),
         ),
     );
     let thread = threads
-        .start_thread(codex_core::StartThreadOptions::new(initial))
+        .start_thread(agent_core_core::StartThreadOptions::new(initial))
         .await?
         .thread;
 
     for enabled in [true, false] {
         std::fs::write(
-            home.path().join(codex_config::CONFIG_TOML_FILE),
+            home.path().join(agent_core_config::CONFIG_TOML_FILE),
             format!(
                 "model_provider = 'missing-provider'\n[features]\nsecret_auth_storage = {enabled}\n"
             ),
@@ -80,10 +80,10 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
         "allowed_approvals_reviewers = ['auto_review']\nguardian_policy_config = 'first policy'\nguardian_extra_policy = 'first extra'\n",
     )?;
     std::fs::write(
-        home.path().join(codex_config::CONFIG_TOML_FILE),
+        home.path().join(agent_core_config::CONFIG_TOML_FILE),
         "approvals_reviewer = 'user'\n[features]\nenable_mcp_apps = true\n",
     )?;
-    let mut overrides = codex_config::LoaderOverrides::without_managed_config_for_tests();
+    let mut overrides = agent_core_config::LoaderOverrides::without_managed_config_for_tests();
     overrides.ignore_managed_requirements = false;
     overrides.system_requirements_path = Some(requirements_path.clone());
     let manager = ConfigManager::new(
@@ -91,18 +91,18 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
         Vec::new(),
         overrides,
         /*strict_config*/ false,
-        codex_config::CloudConfigBundleLoader::default(),
-        codex_arg0::Arg0DispatchPaths::default(),
-        Arc::new(codex_config::NoopThreadConfigLoader),
+        agent_core_config::CloudConfigBundleLoader::default(),
+        agent_core_arg0::Arg0DispatchPaths::default(),
+        Arc::new(agent_core_config::NoopThreadConfigLoader),
     );
     let initial = manager
         .load_latest_config(Some(home.path().to_path_buf()))
         .await?;
     let threads = Arc::new(
-        codex_core::test_support::thread_manager_with_models_provider_and_home(
+        agent_core_core::test_support::thread_manager_with_models_provider_and_home(
             CodexAuth::from_api_key("dummy"),
             initial.model_provider.clone(),
-            initial.codex_home.to_path_buf(),
+            initial.agent_core_home.to_path_buf(),
             Arc::new(EnvironmentManager::default_for_tests()),
         )
         .with_guardian_policy_loader(Arc::new(manager.clone())),
@@ -110,11 +110,11 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
     assert!(
         initial
             .features
-            .enabled(codex_features::Feature::EnableMcpApps)
+            .enabled(agent_core_features::Feature::EnableMcpApps)
     );
     let original_servers = initial.mcp_servers.get().clone();
     let thread = threads
-        .start_thread(codex_core::StartThreadOptions::new(initial))
+        .start_thread(agent_core_core::StartThreadOptions::new(initial))
         .await?
         .thread;
     assert_eq!(
@@ -132,7 +132,7 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
     assert!(
         !config
             .features
-            .enabled(codex_features::Feature::EnableMcpApps)
+            .enabled(agent_core_features::Feature::EnableMcpApps)
     );
     assert!(
         config
@@ -165,7 +165,7 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
             "{requirements}\n[features]\nenable_mcp_apps = false\n[plugins.example.mcp_servers]\n"
         );
         std::fs::write(&requirements_path, &requirements)?;
-        let expected: codex_config::ConfigRequirementsToml = toml::from_str(&requirements)?;
+        let expected: agent_core_config::ConfigRequirementsToml = toml::from_str(&requirements)?;
         reload_user_config(&manager, &threads).await;
         let config = thread.config().await;
         assert_eq!(config.mcp_servers.get(), &original_servers);
@@ -189,7 +189,7 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
         ),
     )?;
     std::fs::write(
-        home.path().join(codex_config::CONFIG_TOML_FILE),
+        home.path().join(agent_core_config::CONFIG_TOML_FILE),
         "model_provider = 'missing-provider'",
     )?;
     reload_user_config(&manager, &threads).await;
@@ -211,7 +211,7 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
     // An explicit user reload resolves new local fallbacks on its first invocation.
     std::fs::write(&requirements_path, "")?;
     std::fs::write(
-        home.path().join(codex_config::CONFIG_TOML_FILE),
+        home.path().join(agent_core_config::CONFIG_TOML_FILE),
         "[auto_review]\npolicy = 'new user fallback'",
     )?;
     reload_user_config(&manager, &threads).await;
@@ -225,7 +225,7 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
         (Some("new user fallback"), None, User)
     );
     thread
-        .restore_thread_settings(codex_core::CodexThreadSettingsOverrides {
+        .restore_thread_settings(agent_core_core::CodexThreadSettingsOverrides {
             approvals_reviewer: Some(AutoReview),
             ..Default::default()
         })
@@ -238,17 +238,17 @@ async fn user_reload_refreshes_independent_requirements_without_server_changes()
     Ok(())
 }
 
-#[test_case::test_case(codex_config::CloudConfigBundleBindingStatus::Stale)]
-#[test_case::test_case(codex_config::CloudConfigBundleBindingStatus::Suspended)]
+#[test_case::test_case(agent_core_config::CloudConfigBundleBindingStatus::Stale)]
+#[test_case::test_case(agent_core_config::CloudConfigBundleBindingStatus::Suspended)]
 #[tokio::test]
 async fn mcp_refresh_rejects_superseded_app_server_policy(
-    status: codex_config::CloudConfigBundleBindingStatus,
+    status: agent_core_config::CloudConfigBundleBindingStatus,
 ) -> anyhow::Result<()> {
-    use codex_config::CloudConfigBundle;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::CloudConfigBundlePolicy;
-    use codex_config::CloudConfigBundleSnapshot;
-    use codex_core::ConfigRefreshOutcome;
+    use agent_core_config::CloudConfigBundle;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::CloudConfigBundlePolicy;
+    use agent_core_config::CloudConfigBundleSnapshot;
+    use agent_core_core::ConfigRefreshOutcome;
 
     let home = tempfile::tempdir()?;
     let policy = CloudConfigBundlePolicy::default();
@@ -266,23 +266,23 @@ async fn mcp_refresh_rejects_superseded_app_server_policy(
     let manager = ConfigManager::new(
         home.path().to_path_buf(),
         Vec::new(),
-        codex_config::LoaderOverrides::without_managed_config_for_tests(),
+        agent_core_config::LoaderOverrides::without_managed_config_for_tests(),
         /*strict_config*/ false,
         loader,
-        codex_arg0::Arg0DispatchPaths::default(),
-        Arc::new(codex_config::NoopThreadConfigLoader),
+        agent_core_arg0::Arg0DispatchPaths::default(),
+        Arc::new(agent_core_config::NoopThreadConfigLoader),
     );
     let initial = manager
         .load_latest_config(Some(home.path().to_path_buf()))
         .await?;
-    let threads = codex_core::test_support::thread_manager_with_models_provider_and_home(
+    let threads = agent_core_core::test_support::thread_manager_with_models_provider_and_home(
         CodexAuth::from_api_key("dummy"),
         initial.model_provider.clone(),
-        initial.codex_home.to_path_buf(),
+        initial.agent_core_home.to_path_buf(),
         Arc::new(EnvironmentManager::default_for_tests()),
     );
     let thread = threads
-        .start_thread(codex_core::StartThreadOptions::new(initial))
+        .start_thread(agent_core_core::StartThreadOptions::new(initial))
         .await?
         .thread;
     let current = thread.config().await;
@@ -293,13 +293,13 @@ async fn mcp_refresh_rejects_superseded_app_server_policy(
     replacement
         .config_toml
         .enterprise_managed
-        .push(codex_config::CloudConfigFragment {
+        .push(agent_core_config::CloudConfigFragment {
             id: "replacement".into(),
             name: "replacement".into(),
             contents: "model = 'replacement-model'".into(),
         });
     policy.observe_remote_bundle(&replacement);
-    if status == codex_config::CloudConfigBundleBindingStatus::Stale {
+    if status == agent_core_config::CloudConfigBundleBindingStatus::Stale {
         policy.publish_snapshot(&mut CloudConfigBundleSnapshot {
             config_server: None,
             bundle: Ok(Some(replacement)),
@@ -316,12 +316,12 @@ async fn mcp_refresh_rejects_superseded_app_server_policy(
     );
     let outcome = thread.refresh_mcp_config(Arc::clone(&current), next).await;
     let expected = match status {
-        codex_config::CloudConfigBundleBindingStatus::Stale => ConfigRefreshOutcome::Stale,
-        codex_config::CloudConfigBundleBindingStatus::Suspended => ConfigRefreshOutcome::Rejected,
-        codex_config::CloudConfigBundleBindingStatus::Current => unreachable!(),
+        agent_core_config::CloudConfigBundleBindingStatus::Stale => ConfigRefreshOutcome::Stale,
+        agent_core_config::CloudConfigBundleBindingStatus::Suspended => ConfigRefreshOutcome::Rejected,
+        agent_core_config::CloudConfigBundleBindingStatus::Current => unreachable!(),
     };
     assert_eq!(outcome, expected);
-    if status == codex_config::CloudConfigBundleBindingStatus::Stale {
+    if status == agent_core_config::CloudConfigBundleBindingStatus::Stale {
         assert!(Arc::ptr_eq(&current, &thread.config().await));
     } else {
         assert!(

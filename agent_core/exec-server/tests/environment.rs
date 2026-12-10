@@ -7,25 +7,25 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecutorCapabilityDiscoveryCache;
-use codex_exec_server::REMOTE_ENVIRONMENT_ID;
-use codex_exec_server::SelectedCapabilityRootsStatus;
-use codex_exec_server_protocol::CAPABILITY_ROOTS_DISCOVER_METHOD;
-use codex_exec_server_protocol::CapabilityRootDiscoverRequest;
-use codex_exec_server_protocol::CapabilityRootsDiscoverParams;
-use codex_file_system::FileSystemSandboxContext;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::cache_system_proxy_route_for_test;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryCache;
+use agent_core_exec_server::REMOTE_ENVIRONMENT_ID;
+use agent_core_exec_server::SelectedCapabilityRootsStatus;
+use agent_core_exec_server_protocol::CAPABILITY_ROOTS_DISCOVER_METHOD;
+use agent_core_exec_server_protocol::CapabilityRootDiscoverRequest;
+use agent_core_exec_server_protocol::CapabilityRootsDiscoverParams;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::cache_system_proxy_route_for_test;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::exec_server;
 use futures::SinkExt;
 use futures::StreamExt;
@@ -83,15 +83,15 @@ async fn prepared_remote_environment_uses_configured_system_proxy() -> anyhow::R
         Ok::<(), anyhow::Error>(())
     }));
 
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{REMOTE_ENVIRONMENT_ID}\"\ninclude_local = false\n\n[[environments]]\nid = \"{REMOTE_ENVIRONMENT_ID}\"\nurl = \"{websocket_url}\"\n"
         ),
     )?;
 
-    let prepared = EnvironmentManager::prepare_from_codex_home(codex_home.path()).await?;
+    let prepared = EnvironmentManager::prepare_from_codex_home(agent_core_home.path()).await?;
     assert!(prepared.default_environment_is_remote());
     let manager = prepared.build(
         /*local_runtime_paths*/ None,
@@ -248,7 +248,7 @@ async fn capability_discovery_without_sandbox_support_only_sends_full_disk_reads
     );
 
     let mut unsupported = restricted;
-    unsupported.windows_sandbox_selection = codex_exec_server::WindowsSandboxSelection::Mxc;
+    unsupported.windows_sandbox_selection = agent_core_exec_server::WindowsSandboxSelection::Mxc;
     let error = environment
         .discover_capability_roots(CapabilityRootsDiscoverParams {
             roots: vec![CapabilityRootDiscoverRequest {
@@ -519,7 +519,7 @@ async fn capability_discovery_retries_after_executor_reconnects() -> anyhow::Res
 async fn capability_discovery_retries_after_application_network_policy_recovers()
 -> anyhow::Result<()> {
     let server = exec_server().await?;
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     let manager = Arc::new(EnvironmentManager::without_environments(
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)
@@ -556,7 +556,7 @@ async fn capability_discovery_retries_after_application_network_policy_recovers(
 
     controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
     let recovered = timeout(
         Duration::from_secs(/*secs*/ 10),

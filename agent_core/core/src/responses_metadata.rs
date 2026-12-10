@@ -1,19 +1,19 @@
-use codex_protocol::RequestCountry;
+use agent_core_protocol::RequestCountry;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::CompactionStrategy;
-use codex_analytics::CompactionTrigger;
-use codex_git_utils::SanitizedGitUrl;
-use codex_protocol::ContextWindowId;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_utils_string::to_ascii_json_string;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::CompactionStrategy;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_git_utils::SanitizedGitUrl;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_utils_string::to_ascii_json_string;
 use http::HeaderMap as ApiHeaderMap;
 use http::HeaderValue;
 use serde::Serialize;
@@ -25,7 +25,7 @@ use crate::client::X_CODEX_PARENT_THREAD_ID_HEADER;
 use crate::client::X_CODEX_TURN_METADATA_HEADER;
 use crate::client::X_CODEX_WINDOW_ID_HEADER;
 use crate::client::X_OPENAI_SUBAGENT_HEADER;
-use codex_history::HistoryInitialization;
+use agent_core_history::HistoryInitialization;
 
 pub(crate) const INSTALLATION_ID_KEY: &str = "installation_id";
 pub(crate) const SESSION_ID_KEY: &str = "session_id";
@@ -240,7 +240,7 @@ pub struct CodexResponsesMetadata {
     /// Guardian parent reference; projected only onto a Guardian request.
     pub(crate) parent_response_id: Option<String>,
     /// Transport-only parent pin; never projected into headers or body metadata.
-    pub(crate) parent_routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
+    pub(crate) parent_routing_affinity: Option<agent_core_http_client::ChatGptRoutingAffinity>,
     pub(crate) installation_id: String,
     pub(crate) session_id: String,
     pub(crate) thread_id: String,
@@ -286,7 +286,7 @@ impl CodexResponsesMetadata {
     pub fn apply_memory_git_change_observation(
         &mut self,
         repo_root: &std::path::Path,
-        observed: codex_git_utils::GitWorktreeStatus,
+        observed: agent_core_git_utils::GitWorktreeStatus,
     ) {
         if !matches!(self.request_kind, Some(CodexResponsesRequestKind::Memory))
             || !observed.has_changes

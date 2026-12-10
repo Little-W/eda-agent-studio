@@ -8,12 +8,12 @@ use super::turn_context::TurnEnvironment;
 use crate::McpRefreshReason;
 use crate::config::Config;
 use crate::environment_selection::TurnEnvironmentSnapshot;
-use codex_exec_server::DiscoverV2CapabilitiesRequest;
-use codex_exec_server::Environment;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Cache;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::supports_capability_discovery_v2;
-use codex_features::Feature;
+use agent_core_exec_server::DiscoverV2CapabilitiesRequest;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Cache;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::supports_capability_discovery_v2;
+use agent_core_features::Feature;
 use std::sync::Arc;
 use std::time::Duration;
 

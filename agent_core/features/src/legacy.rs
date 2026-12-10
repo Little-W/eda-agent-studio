@@ -46,7 +46,7 @@ const ALIASES: &[Alias] = &[
         feature: Feature::Chronicle,
     },
     Alias {
-        legacy_key: "codex_hooks",
+        legacy_key: "agent_core_hooks",
         feature: Feature::CodexHooks,
     },
 ];

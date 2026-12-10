@@ -2,11 +2,11 @@
 use super::*;
 use crate::suite::guardian_host::HostGuardianContext;
 use crate::suite::guardian_host::HostRead;
-use codex_core::GuardianScoreAuthorization;
-use codex_core::config::Constrained;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_core::GuardianScoreAuthorization;
+use agent_core_core::config::Constrained;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::responses::ev_function_call;
@@ -180,7 +180,7 @@ async fn host_guardian_context_is_required_for_review(
 
     ThreadIdle::wait(&worker).await;
     *context.read.lock().expect("host read mode") = HostRead::Current;
-    let permissions = codex_guardian_context::PermissionContext::default();
+    let permissions = agent_core_guardian_context::PermissionContext::default();
     let prior_score = GuardianScoreAuthorization::current(&worker, &permissions).await?;
     core_test_support::responses::mount_sse_once(&server, action()).await;
     let is_guardian = |request: &ResponsesRequest| {

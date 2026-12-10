@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-critical-path"
+name = "agent-core-utils-critical-path"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

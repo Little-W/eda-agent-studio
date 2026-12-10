@@ -1,19 +1,19 @@
 //! Verifies reviewer program selection and parent-only enrollment across reviewer reuse.
 
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::config::Constrained;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::config::Constrained;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_wine_exec;
@@ -76,7 +76,7 @@ async fn guardian_reused_reviewer_respects_parent_program_scope(
         let mut options = test.start_thread_options().await;
         options
             .thread_extension_init
-            .insert(codex_core::RequiredCyberAccessPrograms {
+            .insert(agent_core_core::RequiredCyberAccessPrograms {
                 allowed: vec![
                     CyberAccessProgram::DaybreakBlue,
                     CyberAccessProgram::DaybreakRed,
@@ -87,7 +87,7 @@ async fn guardian_reused_reviewer_respects_parent_program_scope(
         test.codex = test.thread_manager.start_thread(options).await?.thread;
         test.codex
             .thread_extension_data()
-            .remove::<codex_core::RequiredCyberAccessPrograms>();
+            .remove::<agent_core_core::RequiredCyberAccessPrograms>();
     }
 
     let mut cases = vec![

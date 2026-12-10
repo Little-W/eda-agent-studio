@@ -21,7 +21,7 @@ pub struct HookMcpCall {
 
 /// The original response returned by an MCP hook and the callable namespace that supplied it.
 pub struct HookMcpOutput {
-    pub result: codex_protocol::mcp::CallToolResult,
+    pub result: agent_core_protocol::mcp::CallToolResult,
     pub source_tool_namespace: Option<String>,
 }
 

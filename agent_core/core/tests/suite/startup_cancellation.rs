@@ -1,6 +1,6 @@
 //! Startup and step preparation establish readiness and release state on cancellation.
 
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
@@ -8,16 +8,16 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::StartThreadOptions;
-use codex_core::config::Config;
-use codex_core::config::ThreadStoreConfig;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_rollout::RolloutRecorder;
-use codex_thread_store::LocalThreadStore;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::config::Config;
+use agent_core_core::config::ThreadStoreConfig;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_thread_store::LocalThreadStore;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;
@@ -182,15 +182,15 @@ async fn failed_resume_releases_writer_before_returning() -> Result<()> {
 
 #[tokio::test]
 async fn step_preparation_finishes_before_tools_and_world_state() -> Result<()> {
-    use codex_extension_api::ContextContributor;
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::ExtensionFuture;
-    use codex_extension_api::SelectedPluginSnapshot;
-    use codex_extension_api::StepPreparationInput;
-    use codex_extension_api::ToolContributor;
-    use codex_extension_api::ToolExecutor;
-    use codex_extension_api::WorldStateContributionInput;
-    use codex_extension_api::WorldStateSectionContribution;
+    use agent_core_extension_api::ContextContributor;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::ExtensionFuture;
+    use agent_core_extension_api::SelectedPluginSnapshot;
+    use agent_core_extension_api::StepPreparationInput;
+    use agent_core_extension_api::ToolContributor;
+    use agent_core_extension_api::ToolExecutor;
+    use agent_core_extension_api::WorldStateContributionInput;
+    use agent_core_extension_api::WorldStateSectionContribution;
     use std::sync::Mutex;
     use std::sync::atomic::AtomicUsize;
 

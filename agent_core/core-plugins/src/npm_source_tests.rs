@@ -8,14 +8,14 @@ use std::io::Write;
 #[cfg(unix)]
 #[test]
 fn materialize_npm_plugin_source_uses_packed_package_root() {
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let fake_npm_dir = tempfile::tempdir().expect("create fake npm directory");
     let archive_bytes =
         npm_package_archive_bytes("@acme/plugin", "1.2.0").expect("build fixture archive");
     let archive_path = fake_npm_dir.path().join("fixture.tgz");
     fs::write(&archive_path, &archive_bytes).expect("write fixture archive");
     let fake_npm = fake_npm_dir.path().join("npm");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &fake_npm,
         &format!(
             r#"#!/bin/sh
@@ -37,7 +37,7 @@ pwd > "$destination/pwd.txt"
     .expect("write fake npm");
 
     let (plugin_root, tempdir) = materialize_npm_plugin_source_with_command(
-        codex_home.path(),
+        agent_core_home.path(),
         "@acme/plugin",
         Some("^1.2.0"),
         Some("https://npm.example.com"),
@@ -52,7 +52,7 @@ pwd > "$destination/pwd.txt"
     assert!(
         plugin_root
             .as_path()
-            .join(".codex-plugin/plugin.json")
+            .join(".agent-core-plugin/plugin.json")
             .is_file()
     );
     let args = fs::read_to_string(tempdir.path().join("args.txt")).expect("read npm arguments");
@@ -84,7 +84,7 @@ fn npm_package_archive_bytes(package: &str, version: &str) -> std::io::Result<Ve
     )?;
     append_archive_file(
         &mut archive,
-        "package/.codex-plugin/plugin.json",
+        "package/.agent-core-plugin/plugin.json",
         br#"{"name":"plugin"}"#,
     )?;
     let encoder = archive.into_inner()?;

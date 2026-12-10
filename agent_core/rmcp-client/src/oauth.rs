@@ -35,16 +35,16 @@ pub(crate) mod test_support;
 use anyhow::Context;
 use anyhow::Error;
 use anyhow::Result;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_otel::auth_storage::Operation;
-use codex_otel::auth_storage::Store;
-use codex_secrets::LocalSecretsBackend;
-use codex_secrets::LocalSecretsNamespace;
-use codex_secrets::SecretName;
-use codex_secrets::SecretScope;
-use codex_secrets::SecretsBackendKind;
-use codex_secrets::SecretsManager;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_otel::auth_storage::Operation;
+use agent_core_otel::auth_storage::Store;
+use agent_core_secrets::LocalSecretsBackend;
+use agent_core_secrets::LocalSecretsNamespace;
+use agent_core_secrets::SecretName;
+use agent_core_secrets::SecretScope;
+use agent_core_secrets::SecretsBackendKind;
+use agent_core_secrets::SecretsManager;
 use oauth2::AccessToken;
 use oauth2::RefreshToken;
 use oauth2::Scope;
@@ -74,14 +74,14 @@ use self::store_lock::OAuthStoreLock;
 use self::store_lock::OAuthStoreLockFailure;
 use self::store_lock::OAuthStoreWriteOperation;
 
-use codex_config::McpServerOAuthConfig;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_keyring_store::KeyringStore;
+use agent_core_config::McpServerOAuthConfig;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_keyring_store::KeyringStore;
 use rmcp::transport::auth::AuthError;
 use rmcp::transport::auth::AuthorizationManager;
 use tokio::sync::Mutex;
 
-use codex_utils_home_dir::find_codex_home;
+use agent_core_utils_home_dir::find_agent_core_home;
 
 pub(crate) use self::credential_store::OAuthCredentialStore;
 pub use self::ema_identity::EmaCredentialLease;
@@ -439,9 +439,9 @@ fn load_oauth_tokens_from_secrets_keyring<K: KeyringStore + Clone + 'static>(
     url: &str,
     guard: impl std::borrow::Borrow<OAuthStoreLock>,
 ) -> std::result::Result<Option<StoredOAuthTokens>, OAuthKeyringLoadError> {
-    let codex_home = find_codex_home().map_err(anyhow::Error::from)?;
+    let agent_core_home = find_agent_core_home().map_err(anyhow::Error::from)?;
     let backend = LocalSecretsBackend::new_with_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         Arc::new(keyring_store.clone()),
         LocalSecretsNamespace::McpOAuth,
     );
@@ -586,9 +586,9 @@ fn save_oauth_tokens_to_secrets_keyring_with_lock_held<K: KeyringStore + Clone +
     tokens: &StoredOAuthTokens,
     serialized: &str,
 ) -> Result<()> {
-    let codex_home = find_codex_home()?;
+    let agent_core_home = find_agent_core_home()?;
     let manager = SecretsManager::new_with_keyring_store_and_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         SecretsBackendKind::Local,
         Arc::new(keyring_store.clone()),
         LocalSecretsNamespace::McpOAuth,
@@ -755,9 +755,9 @@ fn delete_oauth_tokens_from_secrets_keyring<K: KeyringStore + Clone + 'static>(
 ) -> Result<bool> {
     let _store_lock =
         OAuthStoreLock::acquire_for_write(OAuthStore::Secrets, OAuthStoreWriteOperation::Delete)?;
-    let codex_home = find_codex_home()?;
+    let agent_core_home = find_agent_core_home()?;
     let manager = SecretsManager::new_with_keyring_store_and_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         SecretsBackendKind::Local,
         Arc::new(keyring_store.clone()),
         LocalSecretsNamespace::McpOAuth,
@@ -1211,11 +1211,11 @@ fn compute_store_key(server_name: &str, server_url: &str) -> Result<String> {
     let payload = if enterprise_owned {
         // The OS keyring is shared across homes. Keep enterprise sessions
         // isolated by Codex profile as well as authenticated user and workspace.
-        let codex_home = find_codex_home()?;
-        fs::create_dir_all(&codex_home)?;
+        let agent_core_home = find_agent_core_home()?;
+        fs::create_dir_all(&agent_core_home)?;
         payload.insert(
-            "codex_home".to_string(),
-            serde_json::to_value(codex_home.as_path().canonicalize()?)?,
+            "agent_core_home".to_string(),
+            serde_json::to_value(agent_core_home.as_path().canonicalize()?)?,
         );
         // Different binaries can enable different serde_json ordering features.
         serde_json::to_value(payload.into_iter().collect::<BTreeMap<_, _>>())?
@@ -1243,7 +1243,7 @@ fn compute_secret_name(server_name: &str, server_url: &str) -> Result<SecretName
 }
 
 fn fallback_file_path() -> Result<PathBuf> {
-    Ok(find_codex_home()?.join(FALLBACK_FILENAME).to_path_buf())
+    Ok(find_agent_core_home()?.join(FALLBACK_FILENAME).to_path_buf())
 }
 
 fn read_fallback_file_unlocked() -> Result<Option<FallbackFile>> {
@@ -1335,8 +1335,8 @@ fn sha_256_prefix(value: &Value) -> Result<String> {
 mod tests {
     use super::*;
     use anyhow::Result;
-    use codex_keyring_store::tests::MockKeyringStore;
-    use codex_secrets::compute_keyring_account;
+    use agent_core_keyring_store::tests::MockKeyringStore;
+    use agent_core_secrets::compute_keyring_account;
     use keyring::Error as KeyringError;
     use pretty_assertions::assert_eq;
     use std::sync::Arc;

@@ -10,7 +10,7 @@ use std::time::Instant;
 
 #[test]
 fn external_editors_keep_the_screen_and_return_the_draft() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     for (editor_output, fullscreen) in [
         ("", true),
         ("printf '\\033[?1049h\\033[2J\\033[Hterminal editor'", true),
@@ -21,7 +21,7 @@ fn external_editors_keep_the_screen_and_return_the_draft() -> Result<()> {
         let home = tempfile::tempdir()?;
         write_test_config_with_bundled_models(home.path(), &repo_root)?;
         let editor = home.path().join("editor.sh");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &editor,
             &format!(
                 "#!/bin/sh\n{editor_output}\n: > \"$0.ready\"\nIFS= read -r ignored\n\
@@ -51,8 +51,8 @@ fn external_editors_keep_the_screen_and_return_the_draft() -> Result<()> {
                 "tui.fullscreen_transcript=false",
             ]
         };
-        let codex = codex_utils_cargo_bin::cargo_bin("codex-tui")
-            .or_else(|_| codex_utils_cargo_bin::cargo_bin("codex"))?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent-core-tui")
+            .or_else(|_| agent_core_utils_cargo_bin::cargo_bin("agent_core"))?;
         let mut terminal = PtyCodex::start_binary(&codex, &repo_root, home, &args, Some(&editor))?;
         terminal.wait_for_startup()?;
         terminal.answer_handoff_queries = true;

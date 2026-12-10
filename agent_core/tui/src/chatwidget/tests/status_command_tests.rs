@@ -1,9 +1,9 @@
 use super::*;
 use crate::chatwidget::ThreadUsageOutcome;
 use assert_matches::assert_matches;
-use codex_app_server_protocol::ThreadUsage;
-use codex_app_server_protocol::ThreadUsageBreakdownGroup;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ThreadUsage;
+use agent_core_app_server_protocol::ThreadUsageBreakdownGroup;
+use agent_core_utils_path_uri::PathUri;
 
 fn report(chat: &ChatWidget) -> Arc<StatusReport> {
     chat.active_status.upgrade().unwrap()

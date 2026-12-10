@@ -12,7 +12,7 @@ use std::time::UNIX_EPOCH;
 
 use anyhow::Context;
 use anyhow::anyhow;
-use codex_protocol::mcp::McpServerInfo;
+use agent_core_protocol::mcp::McpServerInfo;
 use serde::Deserialize;
 use serde::Serialize;
 use sha1::Digest;
@@ -42,12 +42,12 @@ pub(crate) fn server_info_cache_path(identity: &ConnectorRuntimeIdentity) -> Pat
 }
 
 fn cache_path_in(identity: &ConnectorRuntimeIdentity, cache_dir: &str) -> PathBuf {
-    // `codex_home` is already the parent directory. Keep it out of the
+    // `agent_core_home` is already the parent directory. Keep it out of the
     // filename hash so non-UTF-8 Unix paths cannot collapse distinct auth keys.
     let identity_json = serde_json::to_string(&identity.key).unwrap_or_default();
     let identity_hash = sha1_hex(&identity_json);
     identity
-        .codex_home
+        .agent_core_home
         .join(cache_dir)
         .join(format!("{identity_hash}.json"))
 }

@@ -4,7 +4,7 @@
 use super::AppServerSession;
 use super::ThreadParamsMode;
 use crate::legacy_core::config::Config;
-use codex_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerSource;
 
 pub(crate) fn explicit_provider(config: &Config) -> Option<String> {
     config

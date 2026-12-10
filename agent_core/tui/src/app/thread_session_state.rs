@@ -1,10 +1,10 @@
 use super::App;
 use crate::session_state::ThreadSessionState;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::Thread;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::Thread;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 
 impl App {
     pub(super) async fn sync_active_thread_service_tier_to_cached_session(&mut self) {
@@ -74,7 +74,7 @@ impl App {
         &self,
         thread_id: ThreadId,
         thread: &Thread,
-        cwd: Option<codex_utils_path_uri::PathUri>,
+        cwd: Option<agent_core_utils_path_uri::PathUri>,
     ) -> ThreadSessionState {
         let permission_profile = self.current_permission_profile();
         let active_permission_profile = self.current_active_permission_profile();
@@ -118,7 +118,7 @@ impl App {
                     .config
                     .workspace_roots
                     .iter()
-                    .map(codex_utils_path_uri::PathUri::from_abs_path)
+                    .map(agent_core_utils_path_uri::PathUri::from_abs_path)
                     .collect(),
                 instruction_source_paths: Vec::new(),
                 reasoning_effort: self.chat_widget.current_reasoning_effort(),
@@ -180,17 +180,17 @@ mod tests {
     use crate::legacy_core::config::PermissionProfileSnapshot;
     use crate::test_support::PathBufExt;
     use crate::test_support::test_path_buf;
-    use codex_app_server_protocol::AskForApproval;
-    use codex_config::types::ApprovalsReviewer;
-    use codex_protocol::config_types::ServiceTier;
-    use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-    use codex_protocol::models::ManagedFileSystemPermissions;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_app_server_protocol::AskForApproval;
+    use agent_core_config::types::ApprovalsReviewer;
+    use agent_core_protocol::config_types::ServiceTier;
+    use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+    use agent_core_protocol::models::ManagedFileSystemPermissions;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
 
@@ -270,7 +270,7 @@ mod tests {
             .side_threads
             .insert(side_thread_id, SideThreadState::new(main_thread_id));
         app.config.permissions.approval_policy =
-            codex_config::Constrained::allow_any(AskForApproval::OnRequest.to_core());
+            agent_core_config::Constrained::allow_any(AskForApproval::OnRequest.to_core());
         app.config.approvals_reviewer = ApprovalsReviewer::AutoReview;
         let expected_permission_profile = PermissionProfile::workspace_write();
         let expected_active_permission_profile =
@@ -368,7 +368,7 @@ mod tests {
         );
         app.chat_widget.handle_thread_session(session.clone());
         app.config.permissions.approval_policy =
-            codex_config::Constrained::allow_any(AskForApproval::OnRequest.to_core());
+            agent_core_config::Constrained::allow_any(AskForApproval::OnRequest.to_core());
 
         app.sync_active_thread_permission_settings_to_cached_session()
             .await;
@@ -478,11 +478,11 @@ mod tests {
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: None,
             cwd: test_path_buf("/tmp/read").abs().into(),
             cli_version: "0.0.0".to_string(),
-            source: codex_app_server_protocol::SessionSource::Unknown,
+            source: agent_core_app_server_protocol::SessionSource::Unknown,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: None,
@@ -525,8 +525,8 @@ mod tests {
         read_thread.forked_from_id = None;
         app.enqueue_thread_notification(
             read_thread_id,
-            codex_app_server_protocol::ServerNotification::ThreadStarted(
-                codex_app_server_protocol::ThreadStartedNotification {
+            agent_core_app_server_protocol::ServerNotification::ThreadStarted(
+                agent_core_app_server_protocol::ThreadStartedNotification {
                     thread: read_thread,
                 },
             ),

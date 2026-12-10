@@ -1,7 +1,7 @@
 //! Plan history's undeployed route and wire defaults remain distinct from failures.
 use super::*;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;

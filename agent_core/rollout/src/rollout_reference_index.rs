@@ -7,9 +7,9 @@ use std::io;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_protocol::RolloutId;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
+use agent_core_protocol::RolloutId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
 
 use crate::ARCHIVED_SESSIONS_SUBDIR;
 use crate::SESSIONS_SUBDIR;
@@ -36,11 +36,11 @@ struct IndexedRollout {
 
 impl RolloutReferenceIndex {
     /// Scans active and archived local rollout metadata.
-    pub async fn scan(codex_home: &Path) -> io::Result<Self> {
+    pub async fn scan(agent_core_home: &Path) -> io::Result<Self> {
         Self::scan_paths(
             vec![
-                codex_home.join(ARCHIVED_SESSIONS_SUBDIR),
-                codex_home.join(SESSIONS_SUBDIR),
+                agent_core_home.join(ARCHIVED_SESSIONS_SUBDIR),
+                agent_core_home.join(SESSIONS_SUBDIR),
             ],
             /*thread_ids*/ None,
         )
@@ -51,9 +51,9 @@ impl RolloutReferenceIndex {
     ///
     /// Reference counts exclude archived history and must not be used to decide whether a
     /// rollout can be deleted or compressed.
-    pub async fn scan_unarchived(codex_home: &Path) -> io::Result<Self> {
+    pub async fn scan_unarchived(agent_core_home: &Path) -> io::Result<Self> {
         Self::scan_paths(
-            vec![codex_home.join(SESSIONS_SUBDIR)],
+            vec![agent_core_home.join(SESSIONS_SUBDIR)],
             /*thread_ids*/ None,
         )
         .await
@@ -65,11 +65,11 @@ impl RolloutReferenceIndex {
     /// ownership among the candidates. Reference counts are partial and must not be used to
     /// decide whether a rollout can be deleted or compressed.
     pub async fn scan_unarchived_threads(
-        codex_home: &Path,
+        agent_core_home: &Path,
         thread_ids: &[ThreadId],
     ) -> io::Result<Self> {
         let thread_ids = thread_ids.iter().copied().collect();
-        Self::scan_paths(vec![codex_home.join(SESSIONS_SUBDIR)], Some(&thread_ids)).await
+        Self::scan_paths(vec![agent_core_home.join(SESSIONS_SUBDIR)], Some(&thread_ids)).await
     }
 
     /// Scans archived files whose canonical filenames belong to the requested threads.
@@ -77,12 +77,12 @@ impl RolloutReferenceIndex {
     /// Metadata still determines ownership among the candidates. Reference counts are partial
     /// and must not be used to decide whether a rollout can be deleted or compressed.
     pub async fn scan_archived_threads(
-        codex_home: &Path,
+        agent_core_home: &Path,
         thread_ids: &[ThreadId],
     ) -> io::Result<Self> {
         let thread_ids = thread_ids.iter().copied().collect();
         Self::scan_paths(
-            vec![codex_home.join(ARCHIVED_SESSIONS_SUBDIR)],
+            vec![agent_core_home.join(ARCHIVED_SESSIONS_SUBDIR)],
             Some(&thread_ids),
         )
         .await

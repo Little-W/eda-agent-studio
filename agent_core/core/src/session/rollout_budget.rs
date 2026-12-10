@@ -6,9 +6,9 @@ use crate::agent::host::UsageAccountingDecision;
 use crate::client_common::ChargePosting;
 use crate::client_common::SamplingUsage;
 use crate::context::ContextualUserFragment;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
 
 pub(super) async fn maybe_record_reminder(
     sess: &Session,
@@ -42,7 +42,7 @@ impl Session {
     pub(crate) fn budget_reminder_item(
         &self,
         reminder: &crate::RolloutBudgetReminder,
-    ) -> codex_protocol::models::ResponseItem {
+    ) -> agent_core_protocol::models::ResponseItem {
         ContextualUserFragment::into(crate::context::RolloutBudgetContext {
             remaining_units: reminder.remaining_units,
         })
@@ -86,7 +86,7 @@ impl Session {
     pub(crate) fn defer_compaction_start(
         &self,
         turn: &TurnContext,
-        phase: codex_analytics::CompactionPhase,
+        phase: agent_core_analytics::CompactionPhase,
     ) -> bool {
         self.services
             .budget_policy
@@ -96,10 +96,10 @@ impl Session {
     pub(crate) fn finish_compaction(
         &self,
         turn: &TurnContext,
-        phase: codex_analytics::CompactionPhase,
+        phase: agent_core_analytics::CompactionPhase,
         result: CodexResult<bool>,
     ) -> CodexResult<bool> {
-        let standalone = matches!(phase, codex_analytics::CompactionPhase::StandaloneTurn);
+        let standalone = matches!(phase, agent_core_analytics::CompactionPhase::StandaloneTurn);
         match result {
             Ok(installed) => {
                 if standalone {
@@ -140,8 +140,8 @@ impl Session {
     async fn record_numeric_usage(&self, turn_id: &str, report: &SamplingUsage) -> CodexResult<()> {
         let usage = report.provider.as_ref();
         let hook_units = match report.charge.hooks.charge {
-            codex_hooks::HookCharge::Units(units) => units,
-            codex_hooks::HookCharge::Overflow => {
+            agent_core_hooks::HookCharge::Units(units) => units,
+            agent_core_hooks::HookCharge::Overflow => {
                 if let Some(account) = self.native_rollout_budget()
                     && account.config().is_some_and(|config| config.enforce_limit)
                 {

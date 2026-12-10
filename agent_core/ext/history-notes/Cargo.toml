@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-history-notes-extension"
+name = "agent-core-history-notes-extension"
 version.workspace = true
 
 [lib]
-name = "codex_history_notes_extension"
+name = "agent_core_history_notes_extension"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,24 +13,24 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-analytics = { workspace = true }
-codex-client = { workspace = true }
-codex-core = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-protocol = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
+agent-core-analytics = { workspace = true }
+agent-core-client = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
 http = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-codex-config = { workspace = true }
-codex-model-provider-info = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
 core_test_support = { workspace = true }
 insta = { workspace = true }
 pretty_assertions = { workspace = true }

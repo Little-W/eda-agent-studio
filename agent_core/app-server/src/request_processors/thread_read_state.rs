@@ -2,14 +2,14 @@
 
 use super::*;
 use crate::error_code::method_not_found;
-use codex_app_server_protocol::ThreadReadState;
-use codex_app_server_protocol::ThreadReadStateChangedNotification;
-use codex_app_server_protocol::ThreadReadStateOperation;
-use codex_app_server_protocol::ThreadReadStateUpdateParams;
-use codex_app_server_protocol::ThreadReadStateUpdateResponse;
-use codex_app_server_protocol::ThreadUnreadPosition;
-use codex_state::ReadStateOperation;
-use codex_state::ReadStateUpdate;
+use agent_core_app_server_protocol::ThreadReadState;
+use agent_core_app_server_protocol::ThreadReadStateChangedNotification;
+use agent_core_app_server_protocol::ThreadReadStateOperation;
+use agent_core_app_server_protocol::ThreadReadStateUpdateParams;
+use agent_core_app_server_protocol::ThreadReadStateUpdateResponse;
+use agent_core_app_server_protocol::ThreadUnreadPosition;
+use agent_core_state::ReadStateOperation;
+use agent_core_state::ReadStateUpdate;
 
 // These scopes have product notification policy the local server cannot resolve.
 // Do not advertise read state for them until their policy reaches this publisher.
@@ -17,16 +17,16 @@ fn eligible(thread: &Thread) -> bool {
     !thread.ephemeral
         && !matches!(
             thread.source,
-            codex_app_server_protocol::SessionSource::SubAgent(_)
-                | codex_app_server_protocol::SessionSource::Unknown
+            agent_core_app_server_protocol::SessionSource::SubAgent(_)
+                | agent_core_app_server_protocol::SessionSource::Unknown
         )
         && matches!(
             thread.thread_source,
-            None | Some(codex_app_server_protocol::ThreadSource::User)
+            None | Some(agent_core_app_server_protocol::ThreadSource::User)
         )
 }
 
-fn to_api(state: codex_state::ThreadReadState) -> ThreadReadState {
+fn to_api(state: agent_core_state::ThreadReadState) -> ThreadReadState {
     ThreadReadState {
         first_unread: state.first_unread_turn.map(|turn_id| {
             if turn_id.is_empty() {
@@ -88,7 +88,7 @@ pub(super) async fn notify(
 
 /// Runs only on newly delivered Core events, never on history decoding or replay.
 pub(super) async fn publish(
-    event: &codex_protocol::protocol::Event,
+    event: &agent_core_protocol::protocol::Event,
     id: ThreadId,
     conversation: &Arc<CodexThread>,
     summary: &crate::thread_state::TurnSummary,
@@ -98,13 +98,13 @@ pub(super) async fn publish(
     if config.ephemeral
         || matches!(
             config.session_source,
-            codex_protocol::protocol::SessionSource::SubAgent(_)
-                | codex_protocol::protocol::SessionSource::Internal(_)
-                | codex_protocol::protocol::SessionSource::Unknown
+            agent_core_protocol::protocol::SessionSource::SubAgent(_)
+                | agent_core_protocol::protocol::SessionSource::Internal(_)
+                | agent_core_protocol::protocol::SessionSource::Unknown
         )
         || !matches!(
             config.thread_source,
-            None | Some(codex_protocol::protocol::ThreadSource::User)
+            None | Some(agent_core_protocol::protocol::ThreadSource::User)
         )
     {
         return None;
@@ -127,7 +127,7 @@ pub(super) async fn publish(
             }
             // An unfinished goal will resume automatically; it is not a terminal result.
             match db.thread_goals().get_thread_goal(id).await {
-                Ok(Some(goal)) if goal.status == codex_state::ThreadGoalStatus::Active => false,
+                Ok(Some(goal)) if goal.status == agent_core_state::ThreadGoalStatus::Active => false,
                 Ok(_) => !text.trim().is_empty(),
                 Err(err) => {
                     tracing::warn!("could not resolve terminal attention policy: {err}");

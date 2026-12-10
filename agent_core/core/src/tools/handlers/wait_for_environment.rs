@@ -1,9 +1,9 @@
-use codex_tools::JsonSchema;
-use codex_tools::JsonToolOutput;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_utils_output_truncation::ErrorContextBudget;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_output_truncation::ErrorContextBudget;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -106,7 +106,7 @@ impl ToolExecutor<ToolInvocation> for WaitForEnvironmentHandler {
         })
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async move {
             let ToolInvocation {
                 payload,

@@ -636,7 +636,7 @@ fn accepted_find_pins_an_expanded_match_before_select_mode_exits() {
             output: Some(crate::exec_cell::CommandOutput::new(
                 /*exit_code*/ 0, output,
             )),
-            source: codex_app_server_protocol::CommandExecutionSource::Agent,
+            source: agent_core_app_server_protocol::CommandExecutionSource::Agent,
             start_time: None,
             duration: None,
             interaction_input: None,

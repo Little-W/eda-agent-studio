@@ -10,7 +10,7 @@ use anyhow::Context;
 use anyhow::Ok;
 use anyhow::Result;
 use anyhow::bail;
-use codex_protocol::ResponseItemId;
+use agent_core_protocol::ResponseItemId;
 use serde_json::Value;
 
 use self::normalize::NormalizedConversationItem;

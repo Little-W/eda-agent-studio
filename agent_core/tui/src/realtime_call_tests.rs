@@ -10,17 +10,17 @@ use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
 use base64::Engine;
-use codex_app_server_protocol::Thread;
-use codex_config::LoaderOverrides;
-use codex_config::config_toml::RealtimeWsMode;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::login_with_api_key;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_app_server_protocol::Thread;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::config_toml::RealtimeWsMode;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::login_with_api_key;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy_with_env;
 use core_test_support::skip_if_no_network;
@@ -41,7 +41,7 @@ const KEY_B: &str = "test-realtime-key-b";
 
 fn sign_in(config: &Config, key: &str) -> Result<()> {
     write_chatgpt_auth(
-        config.codex_home.as_path(),
+        config.agent_core_home.as_path(),
         ChatGptAuthFixture::new(key)
             .account_id(key)
             .chatgpt_account_id(key)
@@ -77,7 +77,7 @@ async fn local_calls_share_runtime_and_follow_auth_changes() -> Result<()> {
         for mode in modes {
             let home = tempfile::tempdir()?;
             let mut config = ConfigBuilder::default()
-                .codex_home(home.path().to_path_buf())
+                .agent_core_home(home.path().to_path_buf())
                 .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
                 .build()
                 .await?;
@@ -229,7 +229,7 @@ async fn local_calls_require_chatgpt_even_with_provider_credentials() -> Result<
     if std::env::var(PROBE_SERVER).is_ok() {
         let home = tempfile::tempdir()?;
         let mut config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await?;
@@ -240,7 +240,7 @@ async fn local_calls_require_chatgpt_even_with_provider_credentials() -> Result<
             .set_enabled(Feature::RuntimeAgentInstances, /*enabled*/ false)?;
         let client = Client::default();
         login_with_api_key(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             KEY_A,
             config.cli_auth_credentials_store_mode,
             config.auth_keyring_backend_kind(),

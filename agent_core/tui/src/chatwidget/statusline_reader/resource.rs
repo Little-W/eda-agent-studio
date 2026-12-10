@@ -1,8 +1,8 @@
 //! Classify provider failures without carrying raw RPC errors or resource content.
 
 use super::UiTree;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::McpResourceContent;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::McpResourceContent;
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub(super) enum ReadIssue {

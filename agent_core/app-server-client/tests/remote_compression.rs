@@ -2,18 +2,18 @@
 
 use std::error::Error;
 
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_client::RemoteAppServerClient;
-use codex_app_server_client::RemoteAppServerConnectArgs;
-use codex_app_server_client::RemoteAppServerEndpoint;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_remote_client::WEBSOCKET_COMPRESSION_HEADER;
-use codex_app_server_remote_client::ZSTD_STREAM_PROTOCOL;
-use codex_app_server_remote_client::ZstdDecoder;
-use codex_app_server_remote_client::ZstdEncoder;
-use codex_uds::UnixListener;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_client::RemoteAppServerClient;
+use agent_core_app_server_client::RemoteAppServerConnectArgs;
+use agent_core_app_server_client::RemoteAppServerEndpoint;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_remote_client::WEBSOCKET_COMPRESSION_HEADER;
+use agent_core_app_server_remote_client::ZSTD_STREAM_PROTOCOL;
+use agent_core_app_server_remote_client::ZstdDecoder;
+use agent_core_app_server_remote_client::ZstdEncoder;
+use agent_core_uds::UnixListener;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;

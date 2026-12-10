@@ -4,16 +4,16 @@ use super::connection_handling_websocket as websocket;
 use anyhow::Context;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_message_board_mcp::AppServerNotifications;
-use codex_message_board_mcp::launch_in_memory_with_app_server;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_rmcp_client::RmcpClient;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_message_board_mcp::AppServerNotifications;
+use agent_core_message_board_mcp::launch_in_memory_with_app_server;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_rmcp_client::RmcpClient;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -54,7 +54,7 @@ async fn board_tools_share_multi_agent_namespace(
         ],
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let namespace_config = configured_namespace
         .map(|name| format!("tool_namespace = {name:?}"))
         .unwrap_or_default();
@@ -66,9 +66,9 @@ async fn board_tools_share_multi_agent_namespace(
             "[features.multi_agent_v2]\nenabled = true\n{namespace_config}\n\
              [features.tool_registry]\nerror_on_tool_collisions = true"
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -112,15 +112,15 @@ async fn board_tools_share_multi_agent_namespace(
 
     // Reuse the real WebSocket server to exercise the detached executable's callback.
     // Its second agent is a native child, so ordinary direct-input injection is forbidden.
-    let (mut app_process, address) = websocket::spawn_websocket_server(codex_home.path()).await?;
+    let (mut app_process, address) = websocket::spawn_websocket_server(agent_core_home.path()).await?;
     let mut ws = websocket::connect_websocket(address).await?;
     websocket::send_initialize_request(&mut ws, /*id*/ 1, "board-notifications").await?;
     websocket::read_response_for_id(&mut ws, /*id*/ 1).await?;
-    let program = codex_utils_cargo_bin::cargo_bin("codex-message-board-mcp")?;
+    let program = agent_core_utils_cargo_bin::cargo_bin("agent-core-message-board-mcp")?;
     let mut board_process =
-        tokio::process::Command::from(codex_utils_process::background_command(program))
+        tokio::process::Command::from(agent_core_utils_process::background_command(program))
             .arg("--sqlite-home")
-            .arg(codex_home.path())
+            .arg(agent_core_home.path())
             .args([
                 "--listen",
                 "127.0.0.1:0",
@@ -150,7 +150,7 @@ async fn board_tools_share_multi_agent_namespace(
     // The board must reconnect before sending its first notice after a known disconnect.
     app_process.kill().await?;
     let (restarted, _) = websocket::spawn_websocket_server_with_args(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("ws://{address}"),
         &["-c".into(), "features.agent_message_board_mcp=true".into()],
     )
@@ -239,7 +239,7 @@ async fn board_tools_share_multi_agent_namespace(
         /*id*/ 4,
         Some(json!({
             "threadId": root,
-            "server": "codex_message_board",
+            "server": "agent_core_message_board",
             "tool": "post",
             "arguments": {"new_channel_name": "delivery", "text": text, "agents_to_notify": ["/root/worker"]},
             "_meta": {"sessionId": root}
@@ -273,9 +273,9 @@ async fn board_tools_share_multi_agent_namespace(
             Some(token.into()),
             /*http_headers*/ None,
             /*env_http_headers*/ None,
-            codex_config::types::OAuthCredentialsStoreMode::File,
+            agent_core_config::types::OAuthCredentialsStoreMode::File,
             Default::default(),
-            codex_exec_server::Environment::default_for_tests().get_http_client(),
+            agent_core_exec_server::Environment::default_for_tests().get_http_client(),
             /*auth_provider*/ None,
         )
         .await?;

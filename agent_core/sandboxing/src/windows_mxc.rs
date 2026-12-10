@@ -4,8 +4,8 @@
 use crate::SandboxExecRequest;
 use crate::SandboxTransformError;
 use crate::manager::SandboxBackend;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::path::Path;
 
 pub(super) struct Mxc<'a> {
@@ -24,7 +24,7 @@ impl SandboxBackend for Mxc<'_> {
             SandboxTransformError::WindowsMxcPreparation("missing Codex executable path".into())
         })?;
         let args =
-            codex_mxc_sandbox::create_command_args(codex_mxc_sandbox::CreateMxcCommandArgsParams {
+            agent_core_mxc_sandbox::create_command_args(agent_core_mxc_sandbox::CreateMxcCommandArgsParams {
                 command: std::mem::take(&mut exec.command),
                 permission_profile: &exec.permission_profile,
                 sandbox_policy_cwd: policy_cwd,
@@ -47,8 +47,8 @@ pub(super) fn record_availability_once() {
     static AVAILABILITY_RECORDED: AtomicBool = AtomicBool::new(false);
     // Probe actual PSEC create/close support; symbol presence alone also
     // succeeds on transitional Windows builds where MXC is not enabled.
-    let available = codex_mxc_sandbox::is_available();
-    if let Some(metrics) = codex_otel::global()
+    let available = agent_core_mxc_sandbox::is_available();
+    if let Some(metrics) = agent_core_otel::global()
         && !AVAILABILITY_RECORDED.swap(true, Ordering::Relaxed)
     {
         let _ = metrics.counter(

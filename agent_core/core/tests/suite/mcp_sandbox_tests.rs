@@ -6,14 +6,14 @@ use std::process::Stdio;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::McpServerConfig;
-use codex_mcp::MCP_SANDBOX_LAUNCHER_META_KEY;
-use codex_mcp::MCP_SANDBOX_STATE_CAPABILITY;
-use codex_mcp::MCP_SANDBOX_STATE_META_CAPABILITY;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_process::background_command;
+use agent_core_config::McpServerConfig;
+use agent_core_mcp::MCP_SANDBOX_LAUNCHER_META_KEY;
+use agent_core_mcp::MCP_SANDBOX_STATE_CAPABILITY;
+use agent_core_mcp::MCP_SANDBOX_STATE_META_CAPABILITY;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_process::background_command;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_remote;
@@ -59,7 +59,7 @@ async fn mcp_server_enforces_sandbox_state_with_codex_sandbox() -> Result<()> {
         .and(path("/mcp"))
         .respond_with(SandboxMcpServer {
             codex: cargo_bin("codex")?,
-            codex_home: sandbox_home.path().to_path_buf(),
+            agent_core_home: sandbox_home.path().to_path_buf(),
             cwd: server_cwd.path().to_path_buf(),
         })
         .mount(&mcp_server)
@@ -143,7 +143,7 @@ async fn mcp_server_enforces_sandbox_state_with_codex_sandbox() -> Result<()> {
 
 struct SandboxMcpServer {
     codex: PathBuf,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     cwd: PathBuf,
 }
 
@@ -189,7 +189,7 @@ impl Respond for SandboxMcpServer {
                 let mut command = background_command(&self.codex);
                 command
                     .current_dir(&self.cwd)
-                    .env("CODEX_HOME", &self.codex_home)
+                    .env("CODEX_HOME", &self.agent_core_home)
                     .env_remove("CODEX_ACCESS_TOKEN")
                     .env_remove("OPENAI_API_KEY")
                     .env("CODEX_TEST_WRITE_PATH", target_path)

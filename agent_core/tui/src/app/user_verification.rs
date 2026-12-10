@@ -3,13 +3,13 @@
 //! Attempt IDs are UI-local generations: cancellation, resolution, or reconnect removes the
 //! pending generation, so a late RPC response cannot approve a newly surfaced request.
 
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::UserVerificationProof;
-use codex_app_server_protocol::UserVerificationVerifyResponse;
-use codex_app_server_protocol::WarningNotification;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::UserVerificationProof;
+use agent_core_app_server_protocol::UserVerificationVerifyResponse;
+use agent_core_app_server_protocol::WarningNotification;
+use agent_core_protocol::ThreadId;
 use uuid::Uuid;
 
 use super::App;
@@ -20,8 +20,8 @@ use crate::app_command::UserVerificationFailure;
 use crate::app_command::UserVerificationResponse;
 use crate::app_event::AppEvent;
 use crate::app_server_session::AppServerSession;
-use codex_app_server_protocol::UserVerificationErrorDetails;
-use codex_app_server_protocol::UserVerificationUnavailableReason;
+use agent_core_app_server_protocol::UserVerificationErrorDetails;
+use agent_core_app_server_protocol::UserVerificationUnavailableReason;
 
 impl App {
     pub(super) async fn start_user_verification(

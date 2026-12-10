@@ -1,5 +1,5 @@
 use crate::error::error_location_from_file_span;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use multimap::MultiMap;
 use starlark::any::ProvidesStaticType;
 use starlark::environment::GlobalsBuilder;
@@ -27,11 +27,11 @@ use crate::rule::PrefixRule;
 use crate::rule::RuleRef;
 use crate::rule::validate_match_examples;
 use crate::rule::validate_not_match_examples;
-use codex_execpolicy_rules::Error;
-use codex_execpolicy_rules::ErrorLocation;
-use codex_execpolicy_rules::Result;
-use codex_execpolicy_rules::executable_lookup_key;
-use codex_execpolicy_rules::executable_path_lookup_key;
+use agent_core_execpolicy_rules::Error;
+use agent_core_execpolicy_rules::ErrorLocation;
+use agent_core_execpolicy_rules::Result;
+use agent_core_execpolicy_rules::executable_lookup_key;
+use agent_core_execpolicy_rules::executable_path_lookup_key;
 
 pub struct PolicyParser {
     builder: RefCell<PolicyBuilder>,

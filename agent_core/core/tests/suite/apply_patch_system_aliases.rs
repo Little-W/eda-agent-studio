@@ -1,12 +1,12 @@
 //! Local system aliases must admit whole patches before ordinary sandboxed execution.
 
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;

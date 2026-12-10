@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use codex_api::AuthError;
-use codex_http_client::HttpError;
-use codex_http_client::NetworkPolicyDenied;
-use codex_otel::MetricsError;
+use agent_core_api::AuthError;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_otel::MetricsError;
 use statsig_client::StatsigClient;
 use statsig_client::StatsigError;
 
@@ -55,7 +55,7 @@ pub(crate) fn failure_category(error: &anyhow::Error) -> &'static str {
 }
 
 pub(crate) fn evaluation(name: &'static str, kind: &'static str, reason: &'static str) {
-    if let Some(metrics) = codex_otel::global() {
+    if let Some(metrics) = agent_core_otel::global() {
         let record = |name| {
             metrics.counter(
                 "codex.statsig.evaluation.count",
@@ -78,7 +78,7 @@ pub(crate) fn update(
     failure: Option<&'static str>,
     sdk: Option<&StatsigClient>,
 ) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let result = match failure {

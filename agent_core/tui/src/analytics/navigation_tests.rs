@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::analytics::models::AccountKind;
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

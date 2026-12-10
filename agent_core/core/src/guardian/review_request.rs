@@ -10,16 +10,16 @@ use crate::codex_thread::GuardianAuthorizationVersion;
 use crate::guardian_review::AttachedReviewer;
 use crate::guardian_review::ReviewPreparationError;
 use attached::AttachedApproval;
-use codex_config::config_toml::CircuitBreakAction;
-use codex_guardian_context::CachedApprovalContext;
-use codex_guardian_reviewer::ReviewDeadline;
-use codex_guardian_reviewer::ReviewHost;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::ErrorEvent;
+use agent_core_config::config_toml::CircuitBreakAction;
+use agent_core_guardian_context::CachedApprovalContext;
+use agent_core_guardian_reviewer::ReviewDeadline;
+use agent_core_guardian_reviewer::ReviewHost;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::ErrorEvent;
 use tokio_util::sync::DropGuard;
 
-type RootHistory = (codex_protocol::ThreadId, Option<[u8; 16]>, u64);
+type RootHistory = (agent_core_protocol::ThreadId, Option<[u8; 16]>, u64);
 
 fn root_history_key(root: &crate::GuardianRootSnapshot) -> RootHistory {
     (
@@ -63,7 +63,7 @@ pub(in crate::guardian) struct ReviewAuthorization {
 /// Keeps observed context changes separate from the invalidation outcome.
 /// A concurrent stop or history reset can take precedence over changed context.
 pub(in crate::guardian) struct ReviewInvalidation {
-    pub(in crate::guardian) outcome: codex_guardian_reviewer::GuardianReviewSessionOutcome,
+    pub(in crate::guardian) outcome: agent_core_guardian_reviewer::GuardianReviewSessionOutcome,
     pub(in crate::guardian) context_changed: bool,
 }
 
@@ -73,7 +73,7 @@ impl ReviewAuthorization {
         session: &Session,
         cancellation: Option<&CancellationToken>,
     ) -> Option<ReviewInvalidation> {
-        use codex_guardian_reviewer::GuardianReviewSessionOutcome;
+        use agent_core_guardian_reviewer::GuardianReviewSessionOutcome;
 
         let stopped = || {
             self.history_reset.is_cancelled()
@@ -214,7 +214,7 @@ impl ReviewHost for ReviewRuntime {
     type Prepared = PreparedApproval;
     type Evidence = ApprovalEvidence;
 
-    fn permissions(&self) -> Option<codex_guardian_context::PermissionContext> {
+    fn permissions(&self) -> Option<agent_core_guardian_context::PermissionContext> {
         let request = self.request.request.as_ref().ok()?;
         crate::guardian::permissions::for_request(request, Some(&self.context))
             .ok()
@@ -223,7 +223,7 @@ impl ReviewHost for ReviewRuntime {
 
     async fn servicing_turn(
         &self,
-    ) -> Option<(String, Arc<codex_protocol::openai_models::ModelInfo>)> {
+    ) -> Option<(String, Arc<agent_core_protocol::openai_models::ModelInfo>)> {
         let active = self.session.active_turn.lock().await;
         let turn = &active.as_ref()?.task.as_ref()?.turn_context;
         Some((turn.sub_id.clone(), Arc::clone(&turn.model_info().model)))
@@ -233,7 +233,7 @@ impl ReviewHost for ReviewRuntime {
         &self,
         approval_id: &str,
         reason: GuardianReviewReason,
-    ) -> Option<(DropGuard, codex_guardian_reviewer::CohortSample)> {
+    ) -> Option<(DropGuard, agent_core_guardian_reviewer::CohortSample)> {
         attached::shadow::start(self, approval_id, reason)
     }
 
@@ -243,7 +243,7 @@ impl ReviewHost for ReviewRuntime {
         review_reason: GuardianReviewReason,
         deadline: ReviewDeadline,
         cancellation: &CancellationToken,
-    ) -> Result<(PreparedApproval, codex_guardian_reviewer::ReviewReport), ReviewDecision> {
+    ) -> Result<(PreparedApproval, agent_core_guardian_reviewer::ReviewReport), ReviewDecision> {
         let (request, context) = self.approval_inputs().await?;
         let session = &self.session;
         let model_context = context.model_context();
@@ -286,7 +286,7 @@ impl ReviewHost for ReviewRuntime {
             .as_ref()
             .map(PluginCommandAttribution::serialized_fields)
             .unzip();
-        let metadata = codex_guardian_reviewer::ReviewMetadata {
+        let metadata = agent_core_guardian_reviewer::ReviewMetadata {
             thread_id: session.thread_id.to_string(),
             turn_id: assessment_turn_id,
             root_turn_id,
@@ -308,7 +308,7 @@ impl ReviewHost for ReviewRuntime {
         prepared.formatted_action = format_guardian_action_pretty(&prepared.request).ok();
         Ok((
             prepared,
-            codex_guardian_reviewer::ReviewReport::new(metadata),
+            agent_core_guardian_reviewer::ReviewReport::new(metadata),
         ))
     }
 
@@ -445,7 +445,7 @@ impl ReviewHost for ReviewRuntime {
         &self,
         prepared: &PreparedApproval,
         evidence: ApprovalEvidence,
-        event: &codex_protocol::protocol::GuardianAssessmentEvent,
+        event: &agent_core_protocol::protocol::GuardianAssessmentEvent,
     ) {
         if let Some(action) = &prepared.formatted_action {
             evidence.store.record(

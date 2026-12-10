@@ -11,14 +11,14 @@ pub mod test_support;
 
 pub use catalog::CatalogModel;
 pub use catalog::ModelOrigin;
-pub use codex_protocol::auth::AuthMode;
+pub use agent_core_protocol::auth::AuthMode;
 pub use config::ModelsManagerConfig;
 pub use lookup::CatalogLookupPurpose;
 pub use originator::ModelCatalogOriginator;
 
-/// Load the bundled model catalog shipped with `codex-models-manager`.
+/// Load the bundled model catalog shipped with `agent-core-models-manager`.
 pub fn bundled_models_response()
--> std::result::Result<codex_protocol::openai_models::ModelsResponse, serde_json::Error> {
+-> std::result::Result<agent_core_protocol::openai_models::ModelsResponse, serde_json::Error> {
     serde_json::from_str(include_str!("../models.json"))
 }
 

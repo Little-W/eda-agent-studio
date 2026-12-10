@@ -7,26 +7,26 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::Model;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::ModelListResponse;
-use codex_app_server_protocol::ModelServiceTier;
-use codex_app_server_protocol::ModelUpgradeInfo;
-use codex_app_server_protocol::ReasoningEffortOption;
-use codex_app_server_protocol::RequestId;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::login_with_api_key;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::Model;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::ModelListResponse;
+use agent_core_app_server_protocol::ModelServiceTier;
+use agent_core_app_server_protocol::ModelUpgradeInfo;
+use agent_core_app_server_protocol::ReasoningEffortOption;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::login_with_api_key;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -56,11 +56,11 @@ async fn api_key_model_discovery_startup_enablement_respects_user_config(
     catalog_opt_in: bool,
 ) -> Result<()> {
     let server = MockServer::start().await;
-    let mut remote_model = codex_models_manager::bundled_models_response()?
+    let mut remote_model = agent_core_models_manager::bundled_models_response()?
         .models
         .remove(0);
     remote_model.slug = "rollout-model".into();
-    remote_model.visibility = codex_protocol::openai_models::ModelVisibility::List;
+    remote_model.visibility = agent_core_protocol::openai_models::ModelVisibility::List;
     remote_model.supported_in_api = true;
     Mock::given(method("GET"))
         .and(path("/v1/models"))
@@ -71,7 +71,7 @@ async fn api_key_model_discovery_startup_enablement_respects_user_config(
         )
         .mount(&server)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server_uri = server.uri();
     let feature_config = user_enablement
         .map(|enabled| format!("[features]\napi_key_model_discovery = {enabled}\n"))
@@ -82,7 +82,7 @@ async fn api_key_model_discovery_startup_enablement_respects_user_config(
         String::new()
     };
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model_provider = "catalog-test"
@@ -96,13 +96,13 @@ requires_openai_auth = true
         ),
     )?;
     login_with_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "test-key",
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None), ("CODEX_API_KEY", None)])
         .build_initialized()
         .await?;
@@ -119,19 +119,19 @@ requires_openai_auth = true
             )
             .await?;
     }
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?
         .replace("name = \"OpenAI\"", "name = \"After login\"");
     std::fs::write(config_path, config)?;
     let login = mcp.send_login_account_api_key_request("test-key").await?;
-    let _: codex_app_server_protocol::LoginAccountResponse = mcp.read_response(login).await?;
+    let _: agent_core_app_server_protocol::LoginAccountResponse = mcp.read_response(login).await?;
     let _: ModelListResponse = mcp
         .request(|request_id| ClientRequest::ModelList {
             request_id,
             params: ModelListParams::default(),
         })
         .await?;
-    let mut bundled = codex_models_manager::bundled_models_response()?.models;
+    let mut bundled = agent_core_models_manager::bundled_models_response()?.models;
     bundled.sort_by_key(|model| model.priority);
     let mut bundled = ModelPreset::filter_by_auth(
         bundled.into_iter().map(Into::into).collect(),
@@ -246,7 +246,7 @@ fn model_from_preset(preset: &ModelPreset) -> Model {
 fn expected_visible_models() -> Vec<Model> {
     // Filter by supported_in_api to support testing with both ChatGPT and non-ChatGPT auth modes.
     let mut presets = ModelPreset::filter_by_auth(
-        codex_core::test_support::all_model_presets().clone(),
+        agent_core_core::test_support::all_model_presets().clone(),
         /*chatgpt_mode*/ false,
     );
 
@@ -284,8 +284,8 @@ async fn model_list_discovers_https_gateway_preserves_picker_without_catalog() -
 #[tokio::test]
 async fn model_list_discovers_https_gateway_uses_codex_catalog() -> Result<()> {
     let model = ModelInfo {
-        visibility: codex_protocol::openai_models::ModelVisibility::List,
-        ..codex_models_manager::model_info::model_info_from_slug("gateway-coder")
+        visibility: agent_core_protocol::openai_models::ModelVisibility::List,
+        ..agent_core_models_manager::model_info::model_info_from_slug("gateway-coder")
     };
     let picker =
         https_gateway_picker_ids(ResponseTemplate::new(200).set_body_json(ModelsResponse {
@@ -304,7 +304,7 @@ async fn https_gateway_picker_ids(response: ResponseTemplate) -> Result<Vec<Stri
         .and(path("/v1/models"))
         .and(query_param(
             "client_version",
-            codex_models_manager::client_version_to_whole(),
+            agent_core_models_manager::client_version_to_whole(),
         ))
         .and(header("authorization", "Bearer gateway-test-key"))
         .respond_with(response)
@@ -343,10 +343,10 @@ env_key = "GATEWAY_TEST_KEY"
 
 #[tokio::test]
 async fn list_models_returns_all_models_with_large_limit() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_models_cache(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -374,10 +374,10 @@ async fn list_models_returns_all_models_with_large_limit() -> Result<()> {
 
 #[tokio::test]
 async fn list_models_includes_hidden_models() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_models_cache(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -490,10 +490,10 @@ async fn list_models_uses_remote_catalog_as_source_of_truth(
         .mount_as_scoped(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server_uri = server.uri();
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model = "mock-model"
@@ -512,21 +512,21 @@ model_catalog_url = "{server_uri}/v1/models"
     )?;
     if let Some(api_key) = api_key {
         login_with_api_key(
-            codex_home.path(),
+            agent_core_home.path(),
             api_key,
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
         )?;
     } else {
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new(bearer_token).plan_type("pro"),
             AuthCredentialsStoreMode::File,
         )?;
     }
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None), ("CODEX_API_KEY", None)])
         .build_initialized()
@@ -657,10 +657,10 @@ async fn list_models_uses_display_order_and_marks_the_selection_default() -> Res
 
 #[tokio::test]
 async fn list_models_pagination_works() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_models_cache(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -704,10 +704,10 @@ async fn list_models_pagination_works() -> Result<()> {
 
 #[tokio::test]
 async fn list_models_rejects_invalid_cursor() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_models_cache(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;

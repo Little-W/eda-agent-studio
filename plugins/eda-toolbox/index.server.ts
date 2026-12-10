@@ -185,7 +185,7 @@ async function walkWorkspaceFiles(
   const entries = await readdir(currentDir, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (out.length >= maxFiles) return;
-    if (entry.name.startsWith(".") && entry.name !== ".codex") continue;
+    if (entry.name.startsWith(".") && entry.name !== ".agents") continue;
     const full = join(currentDir, entry.name);
     if (entry.isDirectory()) {
       if (IDE_IGNORED_DIRS.has(entry.name)) continue;

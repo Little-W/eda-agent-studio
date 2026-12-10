@@ -7,10 +7,10 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_config::McpEmaTokenEndpointAuthMethod;
-use codex_exec_server::HttpClient;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_keyring_store::KeyringStore;
+use agent_core_config::McpEmaTokenEndpointAuthMethod;
+use agent_core_exec_server::HttpClient;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_keyring_store::KeyringStore;
 use rmcp::transport::AuthorizationManager;
 use rmcp::transport::auth::AuthorizationMetadata;
 use rmcp::transport::auth::OAuthHttpClient;
@@ -71,7 +71,7 @@ impl<L> EmaIdpIdentity<L> {
 /// ID-token claims corroborate that record; this does not verify a JWT signature or
 /// authenticate an expired ID token. Only the refresh token is exchanged with the IdP.
 pub async fn resolve_ema_account_idp_identity<L: Send>(
-    idp: &codex_config::McpServerIdpOAuthConfig,
+    idp: &agent_core_config::McpServerIdpOAuthConfig,
     client_id: &str,
     id_token: &str,
     refresh_token: String,

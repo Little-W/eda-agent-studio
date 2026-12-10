@@ -1,14 +1,14 @@
 //! Verifies connector-scoped exposure, server restrictions, and MCP dispatch.
 
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_protocol::config_types::ToolExposureSurface;
-use codex_protocol::openai_models::ToolMode;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ToolExposureSurface;
+use agent_core_protocol::openai_models::ToolMode;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::search_capable_apps_builder;
 use core_test_support::responses;
@@ -32,7 +32,7 @@ impl McpServerContributor<Config> for AppsServer {
         context: McpServerContributionContext<'a, Config>,
     ) -> ExtensionFuture<'a, Vec<McpServerContribution>> {
         Box::pin(async move {
-            let mut config = codex_mcp::hosted_plugin_runtime_mcp_server_config(
+            let mut config = agent_core_mcp::hosted_plugin_runtime_mcp_server_config(
                 &context.config().chatgpt_base_url,
                 /*apps_mcp_product_sku*/ None,
                 context.originator(),
@@ -173,13 +173,13 @@ pub(super) async fn connector_exposure_requests(
         events.push(responses::sse(vec![responses::ev_completed("second")]));
     }
     let response_mock = responses::mount_sse_sequence(&server, events).await;
-    let auth = codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
+    let auth = agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let mut extensions = ExtensionRegistryBuilder::new();
     extensions.mcp_server_contributor(Arc::new(AppsServer(serde_json::from_value(json!(
         case.server_omissions
     ))?)));
     let mut builder = search_capable_apps_builder(server.uri())
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .with_pre_build_hook(move |home| {
             std::fs::write(
                 home.join("config.toml"),

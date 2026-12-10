@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_exec_server::ExecServerError;
+use agent_core_exec_server::ExecServerError;
 use futures::future::BoxFuture;
 use http::StatusCode;
 use rmcp::transport::streamable_http_client::StreamableHttpError;
@@ -168,7 +168,7 @@ impl RmcpClient {
     ) -> bool {
         match error {
             StreamableHttpError::Client(StreamableHttpClientAdapterError::Auth(
-                codex_api::AuthError::Transient(_),
+                agent_core_api::AuthError::Transient(_),
             )) => true,
             StreamableHttpError::Client(
                 StreamableHttpClientAdapterError::HttpRequest(error)
@@ -194,7 +194,7 @@ impl RmcpClient {
             | StreamableHttpError::ServerDoesNotSupportSse
             | StreamableHttpError::Deserialize(_)
             | StreamableHttpError::Client(StreamableHttpClientAdapterError::Auth(
-                codex_api::AuthError::Build(_),
+                agent_core_api::AuthError::Build(_),
             ))
             | StreamableHttpError::Client(StreamableHttpClientAdapterError::SessionExpired404)
             | StreamableHttpError::Client(StreamableHttpClientAdapterError::Header(_)) => false,

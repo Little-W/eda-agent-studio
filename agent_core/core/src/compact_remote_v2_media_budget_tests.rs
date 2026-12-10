@@ -1,14 +1,14 @@
 #![cfg(test)]
 
 use super::*;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::models::audio_close_tag_text;
-use codex_protocol::models::audio_open_tag_text;
-use codex_protocol::models::image_close_tag_text;
-use codex_protocol::models::local_image_open_tag_text_with_path;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::models::audio_close_tag_text;
+use agent_core_protocol::models::audio_open_tag_text;
+use agent_core_protocol::models::image_close_tag_text;
+use agent_core_protocol::models::local_image_open_tag_text_with_path;
 use pretty_assertions::assert_eq;
 
 fn message(content: Vec<ContentItem>) -> ResponseItem {
@@ -37,7 +37,7 @@ fn file_image() -> ContentItem {
         image: ImageReference::File {
             file_id: "file_123".to_string(),
         },
-        detail: Some(codex_protocol::models::ImageDetail::Original),
+        detail: Some(agent_core_protocol::models::ImageDetail::Original),
     }
 }
 

@@ -4,34 +4,34 @@
 //! when a config mutation must be owned by the app server rather than written
 //! to the local `config.toml` directly.
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::EnvironmentInfoParams;
-use codex_app_server_protocol::EnvironmentInfoResponse;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SkillsConfigWriteParams;
-use codex_app_server_protocol::SkillsConfigWriteResponse;
-use codex_config::default_project_root_markers;
-use codex_config::loader::discover_project_root;
-use codex_config::loader::normalized_project_trust_keys;
-use codex_config::loader::project_trust_key;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::LOCAL_FS;
-use codex_features::FEATURES;
-use codex_git_utils::resolve_root_git_project_for_trust;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_app_server_protocol::ConfigReadResponse;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::EnvironmentInfoParams;
+use agent_core_app_server_protocol::EnvironmentInfoResponse;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SkillsConfigWriteParams;
+use agent_core_app_server_protocol::SkillsConfigWriteResponse;
+use agent_core_config::default_project_root_markers;
+use agent_core_config::loader::discover_project_root;
+use agent_core_config::loader::normalized_project_trust_keys;
+use agent_core_config::loader::project_trust_key;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::FEATURES;
+use agent_core_git_utils::resolve_root_git_project_for_trust;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use serde_json::Value as JsonValue;
@@ -111,9 +111,9 @@ pub(crate) fn build_service_tier_selection_edits(service_tier: Option<&str>) -> 
             let config_value = if service_tier == SERVICE_TIER_DEFAULT_REQUEST_VALUE {
                 SERVICE_TIER_DEFAULT_REQUEST_VALUE
             } else {
-                match codex_protocol::config_types::ServiceTier::from_request_value(service_tier) {
-                    Some(codex_protocol::config_types::ServiceTier::Fast) => "fast",
-                    Some(codex_protocol::config_types::ServiceTier::Flex) => "flex",
+                match agent_core_protocol::config_types::ServiceTier::from_request_value(service_tier) {
+                    Some(agent_core_protocol::config_types::ServiceTier::Fast) => "fast",
+                    Some(agent_core_protocol::config_types::ServiceTier::Flex) => "flex",
                     None => service_tier,
                 }
             };
@@ -416,7 +416,7 @@ pub(crate) async fn read_remote_project_trust(
         if let Some(root) = git_trust_root
             && PathUri::from_abs_path(&root) == cwd_uri
             && (root.as_path() != Path::new(&cwd)
-                || codex_utils_path::paths_match_after_normalization(&cwd, trust_target))
+                || agent_core_utils_path::paths_match_after_normalization(&cwd, trust_target))
         {
             display_target = root.into();
         }
@@ -464,7 +464,7 @@ mod tests;
 /// Settings and layer kinds used by the TUI; ignore server-native paths and origins.
 #[derive(serde::Deserialize)]
 pub(crate) struct EffectiveConfig {
-    pub config: codex_app_server_protocol::Config,
+    pub config: agent_core_app_server_protocol::Config,
     pub layers: Option<Vec<JsonValue>>,
 }
 

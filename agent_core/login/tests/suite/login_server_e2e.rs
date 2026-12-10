@@ -8,15 +8,15 @@ use std::time::Duration;
 
 use anyhow::Result;
 use base64::Engine;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_http_client::HttpClientBuilder;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::LoginCallbackResult;
-use codex_login::LoginOnboardingEntrypoint;
-use codex_login::LoginSuccessPage;
-use codex_login::LoginSuccessPageBrand;
-use codex_login::ServerOptions;
-use codex_login::run_login_server;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::LoginCallbackResult;
+use agent_core_login::LoginOnboardingEntrypoint;
+use agent_core_login::LoginSuccessPage;
+use agent_core_login::LoginSuccessPageBrand;
+use agent_core_login::ServerOptions;
+use agent_core_login::run_login_server;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
@@ -102,7 +102,7 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
 
     // Seed auth.json with stale API key + tokens that should be overwritten.
     let stale_auth = serde_json::json!({
@@ -115,34 +115,34 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
         }
     });
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         serde_json::to_string_pretty(&stale_auth)?,
     )?;
 
     let state = "test_state_123".to_string();
 
     // Run server in background
-    let server_home = codex_home.clone();
-    let content = codex_http_client::NetworkPolicyController::default();
-    let local = codex_http_client::NetworkPolicyController::default();
+    let server_home = agent_core_home.clone();
+    let content = agent_core_http_client::NetworkPolicyController::default();
+    let local = agent_core_http_client::NetworkPolicyController::default();
     let local_policy = local.policy();
     local.publish(
         local_policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
-    let factory = codex_http_client::HttpClientFactory::new(
-        codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+    let factory = agent_core_http_client::HttpClientFactory::new(
+        agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
     );
-    let routes = codex_login::AuthRouteConfig::from_http_client_factory(
+    let routes = agent_core_login::AuthRouteConfig::from_http_client_factory(
         factory.clone().with_network_policy(content.policy()),
     )
     .with_local_bootstrap_factory(factory.with_network_policy(local_policy));
 
     let opts = ServerOptions {
-        codex_home: server_home,
+        agent_core_home: server_home,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
         auth_route_config: routes,
-        client_id: codex_login::CLIENT_ID.to_string(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer: issuer.clone(),
         port: 0,
         open_browser: false,
@@ -195,7 +195,7 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
     }
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(
-            codex_home.join("auth.json")
+            agent_core_home.join("auth.json")
         )?)?,
         stale_auth
     );
@@ -221,7 +221,7 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
     );
 
     // Validate auth.json
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = agent_core_home.join("auth.json");
     let data = std::fs::read_to_string(&auth_path)?;
     let json: serde_json::Value = serde_json::from_str(&data)?;
     // The following assert is here because of the old oauth flow that exchanges tokens for an
@@ -235,7 +235,7 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
     assert!(!login_owner_id.is_empty());
     assert_eq!(
         json["tokens"]["oauth_provenance"],
-        serde_json::json!({ "issuer": issuer, "client_id": codex_login::CLIENT_ID })
+        serde_json::json!({ "issuer": issuer, "client_id": agent_core_login::CLIENT_ID })
     );
 
     // Stop mock issuer
@@ -251,10 +251,10 @@ async fn hosted_login_redirects_to_configured_open_app_url() -> Result<()> {
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
     let tmp = tempdir()?;
     let server = run_login_server(ServerOptions {
-        codex_home: tmp.path().to_path_buf(),
+        agent_core_home: tmp.path().to_path_buf(),
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -298,17 +298,17 @@ async fn creates_missing_codex_home_dir() -> Result<()> {
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("missing-subdir"); // does not exist
+    let agent_core_home = tmp.path().join("missing-subdir"); // does not exist
 
     let state = "state2".to_string();
 
     // Run server in background
-    let server_home = codex_home.clone();
+    let server_home = agent_core_home.clone();
     let opts = ServerOptions {
-        codex_home: server_home,
+        agent_core_home: server_home,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -329,7 +329,7 @@ async fn creates_missing_codex_home_dir() -> Result<()> {
 
     server.block_until_done().await?;
 
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = agent_core_home.join("auth.json");
     assert!(
         auth_path.exists(),
         "auth.json should be created even if parent dir was missing"
@@ -345,14 +345,14 @@ async fn login_server_includes_forced_workspaces_as_one_query_param() -> Result<
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
     let state = "state-multi".to_string();
 
     let opts = ServerOptions {
-        codex_home,
+        agent_core_home,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -390,14 +390,14 @@ async fn forced_chatgpt_workspace_id_mismatch_blocks_login() -> Result<()> {
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
     let state = "state-mismatch".to_string();
 
     let opts = ServerOptions {
-        codex_home: codex_home.clone(),
+        agent_core_home: agent_core_home.clone(),
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -437,7 +437,7 @@ async fn forced_chatgpt_workspace_id_mismatch_blocks_login() -> Result<()> {
     let err = result.unwrap_err();
     assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
 
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = agent_core_home.join("auth.json");
     assert!(
         !auth_path.exists(),
         "auth.json should not be written when the workspace mismatches"
@@ -454,14 +454,14 @@ async fn oauth_access_denied_missing_entitlement_blocks_login_with_clear_error()
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
     let state = "state-entitlement".to_string();
 
     let opts = ServerOptions {
-        codex_home: codex_home.clone(),
+        agent_core_home: agent_core_home.clone(),
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -509,7 +509,7 @@ async fn oauth_access_denied_missing_entitlement_blocks_login_with_clear_error()
         "terminal error should also tell the user what to do next"
     );
 
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = agent_core_home.join("auth.json");
     assert!(
         !auth_path.exists(),
         "auth.json should not be written when oauth callback is denied"
@@ -526,14 +526,14 @@ async fn oauth_access_denied_unknown_reason_uses_generic_error_page() -> Result<
     let issuer = format!("http://{}:{}", issuer_addr.ip(), issuer_addr.port());
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().to_path_buf();
+    let agent_core_home = tmp.path().to_path_buf();
     let state = "state-generic-denial".to_string();
 
     let opts = ServerOptions {
-        codex_home: codex_home.clone(),
+        agent_core_home: agent_core_home.clone(),
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: 0,
         open_browser: false,
@@ -593,7 +593,7 @@ async fn oauth_access_denied_unknown_reason_uses_generic_error_page() -> Result<
         "terminal error should preserve generic oauth details"
     );
 
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = agent_core_home.join("auth.json");
     assert!(
         !auth_path.exists(),
         "auth.json should not be written when oauth callback is denied"
@@ -640,11 +640,11 @@ async fn falls_back_to_registered_fallback_port_when_default_port_is_in_use() ->
 
     let mut opts = ServerOptions::new(
         tmp.path().to_path_buf(),
-        codex_login::CLIENT_ID.to_string(),
+        agent_core_login::CLIENT_ID.to_string(),
         /*forced_chatgpt_workspace_id*/ None,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-        codex_login::test_support::transport_default_auth_route_config(),
+        agent_core_login::test_support::transport_default_auth_route_config(),
     );
     opts.issuer = issuer;
     opts.open_browser = false;
@@ -682,10 +682,10 @@ async fn cancels_previous_login_server_when_port_is_in_use() -> Result<()> {
     let first_codex_home = first_tmp.path().to_path_buf();
 
     let first_opts = ServerOptions {
-        codex_home: first_codex_home,
+        agent_core_home: first_codex_home,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer: issuer.clone(),
         port: 0,
         open_browser: false,
@@ -707,10 +707,10 @@ async fn cancels_previous_login_server_when_port_is_in_use() -> Result<()> {
     let second_codex_home = second_tmp.path().to_path_buf();
 
     let second_opts = ServerOptions {
-        codex_home: second_codex_home,
+        agent_core_home: second_codex_home,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode::File,
-        auth_route_config: codex_login::test_support::transport_default_auth_route_config(),
-        client_id: codex_login::CLIENT_ID.to_string(),
+        auth_route_config: agent_core_login::test_support::transport_default_auth_route_config(),
+        client_id: agent_core_login::CLIENT_ID.to_string(),
         issuer,
         port: login_port,
         open_browser: false,

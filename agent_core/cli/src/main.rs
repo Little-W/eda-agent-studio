@@ -1,39 +1,39 @@
+use agent_core_cli::cloud_config;
+use agent_core_cli::read_access_token_from_stdin;
+use agent_core_cli::read_api_key_from_stdin;
+use agent_core_cli::run_login_status;
+use agent_core_cli::run_login_with_access_token;
+use agent_core_cli::run_login_with_api_key;
+use agent_core_cli::run_login_with_browser;
+use agent_core_cli::run_login_with_device_code;
+use agent_core_cli::run_logout;
 use clap::Args;
 use clap::CommandFactory;
 use clap::Parser;
 use clap_complete::Shell;
 use clap_complete::generate;
-use codex_app_server_daemon::BootstrapOptions as AppServerBootstrapOptions;
-use codex_app_server_daemon::LifecycleCommand as AppServerLifecycleCommand;
-use codex_app_server_daemon::RemoteControlMode as AppServerRemoteControlMode;
-use codex_arg0::Arg0DispatchPaths;
-use codex_arg0::arg0_dispatch_or_else;
-use codex_cli::cloud_config;
-use codex_cli::read_access_token_from_stdin;
-use codex_cli::read_api_key_from_stdin;
-use codex_cli::run_login_status;
-use codex_cli::run_login_with_access_token;
-use codex_cli::run_login_with_api_key;
-use codex_cli::run_login_with_browser;
-use codex_cli::run_login_with_device_code;
-use codex_cli::run_logout;
-use codex_exec::Cli as ExecCli;
-use codex_exec::Command as ExecCommand;
-use codex_exec::ReviewArgs;
-use codex_execpolicy::ExecPolicyCheckCommand;
-use codex_responses_api_proxy::Args as ResponsesApiProxyArgs;
-use codex_rollout_trace::REDUCED_STATE_FILE_NAME;
-use codex_rollout_trace::replay_bundle;
-use codex_state::StateRuntime;
-use codex_tui::AppExitInfo;
-use codex_tui::Cli as TuiCli;
-use codex_tui::ExitReason;
-use codex_tui::UpdateAction;
-use codex_tui::resolve_remote_endpoint;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::ProfileV2Name;
-use codex_utils_cli::SharedCliOptions;
+use agent_core_app_server_daemon::BootstrapOptions as AppServerBootstrapOptions;
+use agent_core_app_server_daemon::LifecycleCommand as AppServerLifecycleCommand;
+use agent_core_app_server_daemon::RemoteControlMode as AppServerRemoteControlMode;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_arg0::arg0_dispatch_or_else;
+use agent_core_exec::Cli as ExecCli;
+use agent_core_exec::Command as ExecCommand;
+use agent_core_exec::ReviewArgs;
+use agent_core_execpolicy::ExecPolicyCheckCommand;
+use agent_core_responses_api_proxy::Args as ResponsesApiProxyArgs;
+use agent_core_rollout_trace::REDUCED_STATE_FILE_NAME;
+use agent_core_rollout_trace::replay_bundle;
+use agent_core_state::StateRuntime;
+use agent_core_tui::AppExitInfo;
+use agent_core_tui::Cli as TuiCli;
+use agent_core_tui::ExitReason;
+use agent_core_tui::UpdateAction;
+use agent_core_tui::resolve_remote_endpoint;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::ProfileV2Name;
+use agent_core_utils_cli::SharedCliOptions;
 use std::collections::HashSet;
 use std::io::IsTerminal;
 use std::io::Write;
@@ -83,31 +83,31 @@ use crate::plugin_cmd::PluginCli;
 use crate::plugin_cmd::PluginSubcommand;
 use crate::queue_cmd::QueueCommand;
 use crate::remote_control_cmd::RemoteControlCommand;
-use codex_exec_server_cli::ExecServerCommand;
+use agent_core_exec_server_cli::ExecServerCommand;
 use doctor::DoctorCommand;
 use state_db_recovery as local_state_db;
 
-use codex_config::LoaderOverrides;
-use codex_core::build_models_manager;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_core::config::find_codex_home;
-use codex_core::config::resolve_profile_v2_config_path;
-use codex_features::FEATURES;
-use codex_features::Stage;
-use codex_features::is_known_feature_key;
-use codex_home::CodexHomeUserInstructionsProvider;
-use codex_login::AuthManager;
-use codex_memories_write::clear_memory_roots_contents;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::build_models_manager;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_core::config::resolve_profile_v2_config_path;
+use agent_core_features::FEATURES;
+use agent_core_features::Stage;
+use agent_core_features::is_known_feature_key;
+use agent_core_home::AgentCoreHomeUserInstructionsProvider;
+use agent_core_login::AuthManager;
+use agent_core_memories_write::clear_memory_roots_contents;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::user_input::UserInput;
 
-/// Codex CLI
+/// Agent Core CLI
 ///
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]
@@ -117,10 +117,10 @@ use codex_protocol::user_input::UserInput;
     // If a sub‑command is given, ignore requirements of the default args.
     subcommand_negates_reqs = true,
     // The executable is sometimes invoked via a platform‑specific name like
-    // `codex-x86_64-unknown-linux-musl`, but the help output should always use
-    // the generic `codex` command name that users run.
-    bin_name = "codex",
-    override_usage = "codex [OPTIONS] [PROMPT]\n       codex [OPTIONS] <COMMAND> [ARGS]"
+    // `agent_core-x86_64-unknown-linux-musl`, but the help output should always use
+    // the generic `agent_core` command name that users run.
+    bin_name = "agent_core",
+    override_usage = "agent_core [OPTIONS] [PROMPT]\n       agent_core [OPTIONS] <COMMAND> [ARGS]"
 )]
 struct MultitoolCli {
     #[clap(flatten)]
@@ -146,9 +146,9 @@ enum Subcommand {
 
     /// Internal: forward SSH stdio or a local TCP socket through an HTTP/3 CONNECT proxy.
     #[clap(hide = true)]
-    TcpTunnel(codex_tcp_tunnel::Args),
+    TcpTunnel(agent_core_tcp_tunnel::Args),
 
-    /// Run Codex non-interactively.
+    /// Run Agent Core non-interactively.
     #[clap(visible_alias = "e")]
     Exec(ExecCli),
 
@@ -158,17 +158,17 @@ enum Subcommand {
     /// Manage login.
     Login(LoginCommand),
 
-    /// Supply the existing Codex login to Git's credential-helper protocol.
+    /// Supply the existing Agent Core login to Git's credential-helper protocol.
     #[clap(hide = true)]
-    GitCredential(codex_cli::GitCredentialArgs),
+    GitCredential(agent_core_cli::GitCredentialArgs),
 
     /// Remove stored authentication credentials.
     Logout(LogoutCommand),
 
-    /// Manage external MCP servers for Codex.
+    /// Manage external MCP servers for Agent Core.
     Mcp(McpCli),
 
-    /// Manage Codex plugins.
+    /// Manage Agent Core plugins.
     Plugin(PluginCli),
 
     /// [experimental] Run the app server or related tooling.
@@ -184,13 +184,13 @@ enum Subcommand {
     /// Generate shell completion scripts.
     Completion(CompletionCommand),
 
-    /// Update Codex to the latest version.
+    /// Update Agent Core to the latest version.
     Update,
 
-    /// Diagnose local Codex installation, config, auth, and runtime health.
+    /// Diagnose local Agent Core installation, config, auth, and runtime health.
     Doctor(DoctorCommand),
 
-    /// Run commands within a Codex-provided sandbox.
+    /// Run commands within an Agent Core-provided sandbox.
     Sandbox(SandboxCommand),
 
     /// Debugging tools.
@@ -306,7 +306,7 @@ struct DebugModelsCommand {
 
 #[derive(Debug, Parser)]
 struct ReviewCommand {
-    /// Error out when config.toml contains fields that are not recognized by this version of Codex.
+    /// Error out when config.toml contains fields that are not recognized by this version of Agent Core.
     #[arg(long = "strict-config", default_value_t = false)]
     strict_config: bool,
 
@@ -333,7 +333,7 @@ struct DebugTraceReduceCommand {
 #[derive(Debug, Parser)]
 struct AgentsCommand {
     #[clap(flatten)]
-    cloud: codex_utils_cli::CloudOptions,
+    cloud: agent_core_utils_cli::CloudOptions,
 
     /// Run the agents overview with an embedded app server.
     #[arg(long)]
@@ -394,7 +394,7 @@ struct SessionArchiveConfigOverrides {
     #[clap(flatten)]
     shared: SharedCliOptions,
 
-    /// Error out when config.toml contains fields that are not recognized by this version of Codex.
+    /// Error out when config.toml contains fields that are not recognized by this version of Agent Core.
     #[arg(long = "strict-config", default_value_t = false)]
     strict_config: bool,
 
@@ -475,11 +475,11 @@ enum SandboxSubcommand {
 }
 
 #[cfg(target_os = "macos")]
-type HostSandboxArgs = codex_cli::SeatbeltCommand;
+type HostSandboxArgs = agent_core_cli::SeatbeltCommand;
 #[cfg(target_os = "linux")]
-type HostSandboxArgs = codex_cli::LinuxSandboxCommand;
+type HostSandboxArgs = agent_core_cli::LinuxSandboxCommand;
 #[cfg(target_os = "windows")]
-type HostSandboxArgs = codex_cli::WindowsCommand;
+type HostSandboxArgs = agent_core_cli::WindowsCommand;
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 type HostSandboxArgs = UnsupportedSandboxArgs;
@@ -487,7 +487,7 @@ type HostSandboxArgs = UnsupportedSandboxArgs;
 #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 #[derive(Debug, Parser)]
 struct UnsupportedSandboxArgs {
-    /// Layer $CODEX_HOME/<name>.config.toml on top of the base user config.
+    /// Layer $EDA_AGENT_CORE_HOME/<name>.config.toml on top of the base user config.
     #[arg(long = "profile", short = 'p')]
     pub config_profile: Option<ProfileV2Name>,
 
@@ -519,13 +519,13 @@ struct LoginCommand {
 
     #[arg(
         long = "with-api-key",
-        help = "Read the API key from stdin (e.g. `printenv OPENAI_API_KEY | codex login --with-api-key`)"
+        help = "Read the API key from stdin (e.g. `printenv OPENAI_API_KEY | agent_core login --with-api-key`)"
     )]
     with_api_key: bool,
 
     #[arg(
         long = "with-access-token",
-        help = "Read the access token from stdin (e.g. `printenv CODEX_ACCESS_TOKEN | codex login --with-access-token`)"
+        help = "Read the access token from stdin (e.g. `printenv CODEX_ACCESS_TOKEN | agent_core login --with-access-token`)"
     )]
     with_access_token: bool,
 
@@ -570,7 +570,7 @@ struct LogoutCommand {
 #[derive(Debug, Parser)]
 struct AppServerCommand {
     #[command(flatten)]
-    startup_config: codex_app_server::StartupConfigArgs,
+    startup_config: agent_core_app_server::StartupConfigArgs,
 
     /// Load frozen cloud skills from a JSON snapshot instead of a live skill service.
     #[arg(long, value_name = "PATH")]
@@ -580,9 +580,9 @@ struct AppServerCommand {
     subcommand: Option<AppServerSubcommand>,
 
     #[command(flatten)]
-    code_mode_host: codex_app_server::AppServerCodeModeHostArgs,
+    code_mode_host: agent_core_app_server::AppServerCodeModeHostArgs,
 
-    /// Error out when config.toml contains fields that are not recognized by this version of Codex.
+    /// Error out when config.toml contains fields that are not recognized by this version of Agent Core.
     #[arg(long = "strict-config", default_value_t = false)]
     strict_config: bool,
 
@@ -591,9 +591,9 @@ struct AppServerCommand {
     #[arg(
         long = "listen",
         value_name = "URL",
-        default_value = codex_app_server::AppServerTransport::DEFAULT_LISTEN_URL
+        default_value = agent_core_app_server::AppServerTransport::DEFAULT_LISTEN_URL
     )]
-    listen: codex_app_server::AppServerTransport,
+    listen: agent_core_app_server::AppServerTransport,
 
     /// Use stdio as the transport (equivalent to `--listen stdio://`).
     #[arg(long = "stdio", conflicts_with = "listen")]
@@ -608,7 +608,7 @@ struct AppServerCommand {
     managed_daemon: bool,
 
     #[command(flatten)]
-    plugin_mcp_launch: codex_app_server::PluginMcpLaunchArgs,
+    plugin_mcp_launch: agent_core_app_server::PluginMcpLaunchArgs,
 
     /// Controls whether analytics are enabled by default.
     ///
@@ -624,12 +624,12 @@ struct AppServerCommand {
     /// enabled = false
     /// ```
     ///
-    /// See https://developers.openai.com/codex/config-advanced/#metrics for more details.
+    /// See https://developers.openai.com/agent_core/config-advanced/#metrics for more details.
     #[arg(long = "analytics-default-enabled")]
     analytics_default_enabled: bool,
 
     #[command(flatten)]
-    auth: codex_websocket_auth::WebsocketAuthArgs,
+    auth: agent_core_websocket_auth::WebsocketAuthArgs,
 }
 
 #[derive(Debug, clap::Subcommand)]
@@ -647,7 +647,7 @@ enum AppServerSubcommand {
     /// [experimental] Generate JSON Schema for the app server protocol.
     GenerateJsonSchema(GenerateJsonSchemaCommand),
 
-    /// [internal] Generate internal JSON Schema artifacts for Codex tooling.
+    /// [internal] Generate internal JSON Schema artifacts for Agent Core tooling.
     #[clap(hide = true)]
     GenerateInternalJsonSchema(GenerateInternalJsonSchemaCommand),
 }
@@ -793,22 +793,22 @@ fn run_update_action(
 ) -> anyhow::Result<()> {
     if let UpdateAction::Daemon(source) = action {
         let executable = cli_executable
-            .ok_or_else(|| anyhow::anyhow!("Cannot locate the launching Codex CLI"))?;
+            .ok_or_else(|| anyhow::anyhow!("Cannot locate the launching Agent Core CLI"))?;
         println!("Updating the local background server...");
         let status = std::process::Command::new(executable)
             .args(source.command_args())
-            .env(codex_app_server_daemon::telemetry::HANDOFF_ENV, "1")
+            .env(agent_core_app_server_daemon::telemetry::HANDOFF_ENV, "1")
             .status()?;
         anyhow::ensure!(
             status.success(),
             "Daemon update failed with status {status}"
         );
-        println!("Relaunch Codex to reconnect.");
+        println!("Relaunch Agent Core to reconnect.");
         return Ok(());
     }
     println!();
     let cmd_str = action.command_str();
-    println!("Updating Codex via `{cmd_str}`...");
+    println!("Updating Agent Core via `{cmd_str}`...");
     let status = {
         #[cfg(windows)]
         {
@@ -852,7 +852,7 @@ fn run_update_action(
     if !status.success() {
         anyhow::bail!("`{cmd_str}` failed with status {status}");
     }
-    println!("\n🎉 Update ran successfully! Please restart Codex.");
+    println!("\n🎉 Update ran successfully! Please restart Agent Core.");
     Ok(())
 }
 
@@ -865,7 +865,7 @@ fn resolve_windows_update_command_from_path(
         std::env::join_paths(std::env::split_paths(path_env).filter(|path| path.is_absolute()))?;
     if path_env.is_empty() {
         anyhow::bail!(
-            "Could not find an absolute update command `{command}` on PATH. Please update manually: https://developers.openai.com/codex/cli/"
+            "Could not find an absolute update command `{command}` on PATH. Please update manually: https://developers.openai.com/agent_core/cli/"
         );
     }
     which::which_in_global(command, Some(&path_env))?
@@ -877,15 +877,15 @@ fn run_update_command() -> anyhow::Result<()> {
     #[cfg(debug_assertions)]
     {
         anyhow::bail!(
-            "`codex update` is not available in debug builds. Install a release build of Codex to use this command."
+            "`agent_core update` is not available in debug builds. Install a release build of Agent Core to use this command."
         );
     }
 
     #[cfg(not(debug_assertions))]
     {
-        let Some(action) = codex_tui::get_update_action() else {
+        let Some(action) = agent_core_tui::get_update_action() else {
             anyhow::bail!(
-                "Could not detect the Codex installation method. Please update manually: https://developers.openai.com/codex/cli/"
+                "Could not detect the Agent Core installation method. Please update manually: https://developers.openai.com/agent_core/cli/"
             );
         };
         run_update_action(action, /*cli_executable*/ None)
@@ -897,7 +897,7 @@ fn run_execpolicycheck(cmd: ExecPolicyCheckCommand) -> anyhow::Result<()> {
 }
 
 async fn run_session_archive_cli_command(
-    action: codex_tui::SessionArchiveAction,
+    action: agent_core_tui::SessionArchiveAction,
     cmd: SessionArchiveCommand,
     mut interactive: TuiCli,
     root_config_overrides: CliConfigOverrides,
@@ -916,10 +916,10 @@ async fn run_session_archive_cli_command(
         remote.remote.or(root_remote),
         remote.remote_auth_token_env.or(root_remote_auth_token_env),
     )?;
-    codex_tui::run_session_archive_command(
+    agent_core_tui::run_session_archive_command(
         action,
         target,
-        codex_tui::SessionArchiveCommandOptions {
+        agent_core_tui::SessionArchiveCommandOptions {
             cli: interactive,
             arg0_paths,
             explicit_remote_endpoint,
@@ -929,22 +929,22 @@ async fn run_session_archive_cli_command(
     .map_err(|err| anyhow::anyhow!("{err}"))
 }
 
-fn delete_action(target: &str, force: bool) -> anyhow::Result<codex_tui::SessionArchiveAction> {
-    if force && codex_protocol::ThreadId::from_string(target).is_err() {
+fn delete_action(target: &str, force: bool) -> anyhow::Result<agent_core_tui::SessionArchiveAction> {
+    if force && agent_core_protocol::ThreadId::from_string(target).is_err() {
         anyhow::bail!("--force requires a session UUID; names must be confirmed interactively");
     }
     let confirmation = match force {
-        true => codex_tui::DeleteConfirmation::Skip,
-        false => codex_tui::DeleteConfirmation::Prompt,
+        true => agent_core_tui::DeleteConfirmation::Skip,
+        false => agent_core_tui::DeleteConfirmation::Prompt,
     };
-    Ok(codex_tui::SessionArchiveAction::Delete(confirmation))
+    Ok(agent_core_tui::SessionArchiveAction::Delete(confirmation))
 }
 
 async fn run_debug_app_server_command(cmd: DebugAppServerCommand) -> anyhow::Result<()> {
     match cmd.subcommand {
         DebugAppServerSubcommand::SendMessageV2(cmd) => {
             let codex_bin = std::env::current_exe()?;
-            codex_app_server_test_client::send_message_v2(&codex_bin, &[], cmd.user_message, &None)
+            agent_core_app_server_test_client::send_message_v2(&codex_bin, &[], cmd.user_message, &None)
                 .await
         }
     }
@@ -1031,19 +1031,21 @@ fn stage_str(stage: Stage) -> &'static str {
 }
 
 fn main() -> anyhow::Result<()> {
-    codex_build_info::initialize!();
-    let remote_control_disabled = codex_app_server::take_remote_control_disabled_env();
+    agent_core_build_info::initialize!();
+    let remote_control_disabled = agent_core_app_server::take_remote_control_disabled_env();
     arg0_dispatch_or_else(move |arg0_paths: Arg0DispatchPaths| async move {
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if std::env::args_os().nth(1).as_deref()
-            == Some(std::ffi::OsStr::new("--codex-run-as-sandbox-launcher"))
+            == Some(std::ffi::OsStr::new("--agent_core-run-as-sandbox-launcher"))
         {
             anyhow::ensure!(
                 std::env::args_os().len() == 2,
-                "--codex-run-as-sandbox-launcher does not accept additional arguments"
+                "--agent_core-run-as-sandbox-launcher does not accept additional arguments"
             );
-            return codex_cli::shared_sandbox_launcher::run(arg0_paths.codex_linux_sandbox_exe)
-                .await;
+            return agent_core_cli::shared_sandbox_launcher::run(
+                arg0_paths.codex_linux_sandbox_exe,
+            )
+            .await;
         }
         // Finish polling the large subcommand dispatcher before polling interactive TUI events.
         if let Some(tui) = Box::pin(dispatch_cli(arg0_paths, remote_control_disabled)).await? {
@@ -1088,7 +1090,7 @@ async fn dispatch_cli(
     reject_unsupported_worktree_for_subcommand(cli.interactive.shared.worktree, &cli.subcommand)?;
     if !matches!(&cli.subcommand, Some(Subcommand::AppServer(_))) {
         cli.interactive.shared.override_usage =
-            codex_utils_cli::OverrideUsage::capture(&cli.config_overrides)
+            agent_core_utils_cli::OverrideUsage::capture(&cli.config_overrides)
                 .map_err(anyhow::Error::msg)?;
     }
     config_override_args::expand_flags(&mut cli)?;
@@ -1122,7 +1124,7 @@ async fn dispatch_cli(
         && let Some(command_endpoint) = &options.remote
         && root_endpoint != command_endpoint
     {
-        anyhow::bail!("`codex {command}` received conflicting remote server endpoints");
+        anyhow::bail!("`agent_core {command}` received conflicting remote server endpoints");
     }
     let root_remote = agents_options
         .and_then(|options| options.remote.remote.clone())
@@ -1158,7 +1160,9 @@ async fn dispatch_cli(
             );
             if open_agents_overview {
                 if interactive.prompt.is_some() || !interactive.images.is_empty() {
-                    anyhow::bail!("`codex agents` does not accept an initial prompt or images");
+                    anyhow::bail!(
+                        "`agent_core agents` does not accept an initial prompt or images"
+                    );
                 }
                 if root_remote.is_some()
                     && (interactive.oss
@@ -1176,7 +1180,7 @@ async fn dispatch_cli(
                             }))
                 {
                     anyhow::bail!(
-                        "`codex agents` cannot apply local provider or additional-directory overrides to a remote server"
+                        "`agent_core agents` cannot apply local provider or additional-directory overrides to a remote server"
                     );
                 }
                 interactive.agents_overview = true;
@@ -1189,7 +1193,7 @@ async fn dispatch_cli(
             )));
         }
         Some(Subcommand::TcpTunnel(args)) if args.token_file.is_some() => {
-            codex_tcp_tunnel::run_ssh_proxy_from_file(args, ssh_stdout()?).await?;
+            agent_core_tcp_tunnel::run_ssh_proxy_from_file(args, ssh_stdout()?).await?;
         }
         Some(Subcommand::TcpTunnel(args)) => {
             let config =
@@ -1214,7 +1218,7 @@ async fn dispatch_cli(
                 Ok(oauth.get_token_data()?.access_token)
             };
             permit
-                .run(codex_tcp_tunnel::run_ssh_proxy(
+                .run(agent_core_tcp_tunnel::run_ssh_proxy(
                     args,
                     access_token,
                     ssh_stdout()?,
@@ -1232,7 +1236,7 @@ async fn dispatch_cli(
                 && let Some(exec_endpoint) = &exec_cli.remote
                 && root_endpoint != exec_endpoint
             {
-                anyhow::bail!("`codex exec` received conflicting remote server endpoints");
+                anyhow::bail!("`agent_core exec` received conflicting remote server endpoints");
             }
             exec_cli.remote = exec_cli.remote.or(root_remote);
             exec_cli.remote_auth_token_env = exec_cli
@@ -1247,7 +1251,7 @@ async fn dispatch_cli(
                 root_config_overrides.clone(),
             );
             // Keep the exec future out of the shared dispatcher's stack frame.
-            Box::pin(codex_exec::run_main(exec_cli, arg0_paths.clone())).await?;
+            Box::pin(agent_core_exec::run_main(exec_cli, arg0_paths.clone())).await?;
         }
         Some(Subcommand::Review(ReviewCommand {
             strict_config,
@@ -1259,7 +1263,7 @@ async fn dispatch_cli(
                 root_remote_auth_token_env.as_deref(),
                 "review",
             )?;
-            let mut exec_cli = ExecCli::try_parse_from(["codex", "exec"])?;
+            let mut exec_cli = ExecCli::try_parse_from(["agent_core", "exec"])?;
             exec_cli
                 .shared
                 .inherit_exec_root_options(&interactive.shared);
@@ -1270,7 +1274,7 @@ async fn dispatch_cli(
                 &mut exec_cli.config_overrides,
                 root_config_overrides.clone(),
             );
-            Box::pin(codex_exec::run_main(exec_cli, arg0_paths.clone())).await?;
+            Box::pin(agent_core_exec::run_main(exec_cli, arg0_paths.clone())).await?;
         }
         Some(Subcommand::Mcp(mut mcp_cli)) => {
             reject_remote_mode_for_subcommand(
@@ -1338,7 +1342,7 @@ async fn dispatch_cli(
                     subcommand.is_none(),
                     "startup configuration modes cannot run a subcommand"
                 );
-                codex_app_server::print_startup_config(
+                agent_core_app_server::print_startup_config(
                     arg0_paths,
                     root_config_overrides,
                     LoaderOverrides::default(),
@@ -1351,7 +1355,7 @@ async fn dispatch_cli(
             match subcommand {
                 None => {
                     let transport = if stdio {
-                        codex_app_server::AppServerTransport::Stdio
+                        agent_core_app_server::AppServerTransport::Stdio
                     } else {
                         listen
                     };
@@ -1359,12 +1363,12 @@ async fn dispatch_cli(
                     if managed_daemon
                         && matches!(
                             &transport,
-                            codex_app_server::AppServerTransport::UnixSocket { .. }
+                            agent_core_app_server::AppServerTransport::UnixSocket { .. }
                         )
                     {
-                        let _ = codex_app_server_daemon::maintain_stderr_log();
+                        let _ = agent_core_app_server_daemon::maintain_stderr_log();
                     }
-                    let runtime_options = codex_app_server::AppServerRuntimeOptions {
+                    let runtime_options = agent_core_app_server::AppServerRuntimeOptions {
                         cloud_skills_snapshot,
                         code_mode_host_transport: code_mode_host.into(),
                         managed_daemon,
@@ -1372,30 +1376,30 @@ async fn dispatch_cli(
                         remote_control_startup_mode: match (remote_control, remote_control_disabled)
                         {
                             (true, _) => {
-                                codex_app_server::RemoteControlStartupMode::EnabledEphemeral
+                                agent_core_app_server::RemoteControlStartupMode::EnabledEphemeral
                             }
                             (false, true) => {
-                                codex_app_server::RemoteControlStartupMode::DisabledEphemeral
+                                agent_core_app_server::RemoteControlStartupMode::DisabledEphemeral
                             }
                             (false, false) => {
-                                codex_app_server::RemoteControlStartupMode::ResolvePersisted
+                                agent_core_app_server::RemoteControlStartupMode::ResolvePersisted
                             }
                         },
                         ..Default::default()
                     };
-                    let exit = codex_app_server::run_main_with_transport_options(
+                    let exit = agent_core_app_server::run_main_with_transport_options(
                         arg0_paths.clone(),
                         root_config_overrides,
                         LoaderOverrides::default(),
                         strict_config,
                         analytics_default_enabled,
                         transport,
-                        codex_protocol::protocol::SessionSource::VSCode,
+                        agent_core_protocol::protocol::SessionSource::VSCode,
                         auth,
                         runtime_options,
                     )
                     .await?;
-                    if exit == codex_app_server::AppServerExit::Forced {
+                    if exit == agent_core_app_server::AppServerExit::Forced {
                         // Runtime teardown can wait forever for blocked rollout I/O.
                         std::process::exit(0);
                     }
@@ -1403,7 +1407,7 @@ async fn dispatch_cli(
                 Some(AppServerSubcommand::Daemon(daemon_cli)) => match daemon_cli.subcommand {
                     AppServerDaemonSubcommand::Bootstrap(bootstrap_cli) => {
                         let output =
-                            codex_app_server_daemon::bootstrap(AppServerBootstrapOptions {
+                            agent_core_app_server_daemon::bootstrap(AppServerBootstrapOptions {
                                 remote_control_enabled: bootstrap_cli.remote_control,
                             })
                             .await?;
@@ -1416,7 +1420,7 @@ async fn dispatch_cli(
                         let overrides = root_config_overrides
                             .parse_overrides()
                             .map_err(anyhow::Error::msg)?;
-                        let layer = codex_config::build_cli_overrides_layer(&overrides);
+                        let layer = agent_core_config::build_cli_overrides_layer(&overrides);
                         let features = layer
                             .get("features")
                             .and_then(toml::Value::as_table)
@@ -1432,7 +1436,7 @@ async fn dispatch_cli(
                             }
                             let value = if let Some(table) = value.as_table() {
                                 let Some(enabled) =
-                                    table.get(codex_features::feature_toggle_field(name))
+                                    table.get(agent_core_features::feature_toggle_field(name))
                                 else {
                                     continue;
                                 };
@@ -1441,7 +1445,7 @@ async fn dispatch_cli(
                                 value
                             };
                             let feature =
-                                codex_features::feature_for_key(name).ok_or_else(|| {
+                                agent_core_features::feature_for_key(name).ok_or_else(|| {
                                     anyhow::anyhow!(
                                         "daemon {action} requires a boolean feature toggle: {name}"
                                     )
@@ -1462,7 +1466,7 @@ async fn dispatch_cli(
                         from_cli: true,
                         yes,
                     } => {
-                        let result = codex_app_server_daemon::update_from_cli(|request| {
+                        let result = agent_core_app_server_daemon::update_from_cli(|request| {
                             daemon_install::confirm_install(request, yes)
                         })
                         .await;
@@ -1517,7 +1521,7 @@ async fn dispatch_cli(
                             daemon_cli.subcommand,
                             AppServerDaemonSubcommand::Update { .. }
                         ) {
-                            let result = codex_app_server_daemon::update(http_client_factory)
+                            let result = agent_core_app_server_daemon::update(http_client_factory)
                                 .await
                                 .map(Some);
                             daemon_telemetry::record_command(
@@ -1537,7 +1541,7 @@ async fn dispatch_cli(
                             else {
                                 unreachable!()
                             };
-                            codex_app_server_daemon::run_pid_update_loop(
+                            agent_core_app_server_daemon::run_pid_update_loop(
                                 http_client_factory,
                                 restore_release,
                             )
@@ -1549,31 +1553,31 @@ async fn dispatch_cli(
                     let socket_path = match proxy_cli.socket_path {
                         Some(socket_path) => socket_path,
                         None => {
-                            let codex_home = find_codex_home()?;
-                            codex_app_server::app_server_control_socket_path(&codex_home)?
+                            let agent_core_home = find_agent_core_home()?;
+                            agent_core_app_server::app_server_control_socket_path(&agent_core_home)?
                         }
                     };
                     app_server_proxy::run(socket_path.as_path()).await?;
                 }
                 Some(AppServerSubcommand::GenerateTs(gen_cli)) => {
-                    let options = codex_app_server_protocol::GenerateTsOptions {
+                    let options = agent_core_app_server_protocol::GenerateTsOptions {
                         experimental_api: gen_cli.experimental,
                         ..Default::default()
                     };
-                    codex_app_server_protocol::generate_ts_with_options(
+                    agent_core_app_server_protocol::generate_ts_with_options(
                         &gen_cli.out_dir,
                         gen_cli.prettier.as_deref(),
                         options,
                     )?;
                 }
                 Some(AppServerSubcommand::GenerateJsonSchema(gen_cli)) => {
-                    codex_app_server_protocol::generate_json_with_experimental(
+                    agent_core_app_server_protocol::generate_json_with_experimental(
                         &gen_cli.out_dir,
                         gen_cli.experimental,
                     )?;
                 }
                 Some(AppServerSubcommand::GenerateInternalJsonSchema(gen_cli)) => {
-                    codex_app_server_protocol::generate_internal_json_schema(&gen_cli.out_dir)?;
+                    agent_core_app_server_protocol::generate_internal_json_schema(&gen_cli.out_dir)?;
                 }
             }
         }
@@ -1628,7 +1632,7 @@ async fn dispatch_cli(
         }
         Some(Subcommand::Archive(cmd)) => {
             let output = run_session_archive_cli_command(
-                codex_tui::SessionArchiveAction::Archive,
+                agent_core_tui::SessionArchiveAction::Archive,
                 cmd,
                 interactive,
                 root_config_overrides.clone(),
@@ -1688,7 +1692,7 @@ async fn dispatch_cli(
         }
         Some(Subcommand::Unarchive(cmd)) => {
             let output = run_session_archive_cli_command(
-                codex_tui::SessionArchiveAction::Unarchive,
+                agent_core_tui::SessionArchiveAction::Unarchive,
                 cmd,
                 interactive,
                 root_config_overrides.clone(),
@@ -1730,7 +1734,7 @@ async fn dispatch_cli(
             )?;
             prepend_config_flags(&mut args.config_overrides, root_config_overrides.clone());
             // Git falls back to prompting after helper errors; quitting must be explicit.
-            if let Err(error) = codex_cli::run_git_credential(args).await {
+            if let Err(error) = agent_core_cli::run_git_credential(args).await {
                 eprintln!("{error}");
                 println!("quit=true\n");
             }
@@ -1764,7 +1768,7 @@ async fn dispatch_cli(
                         .await;
                     } else if login_cli.api_key.is_some() {
                         eprintln!(
-                            "The --api-key flag is no longer supported. Pipe the key instead, e.g. `printenv OPENAI_API_KEY | codex login --with-api-key`."
+                            "The --api-key flag is no longer supported. Pipe the key instead, e.g. `printenv OPENAI_API_KEY | agent_core login --with-api-key`."
                         );
                         std::process::exit(1);
                     } else if login_cli.with_api_key {
@@ -1858,21 +1862,21 @@ async fn dispatch_cli(
             }
             let loader_overrides = loader_overrides_for_profile(config_profile)?;
             #[cfg(target_os = "macos")]
-            codex_cli::run_command_under_seatbelt(
+            agent_core_cli::run_command_under_seatbelt(
                 sandbox_cli,
                 arg0_paths.codex_linux_sandbox_exe.clone(),
                 loader_overrides,
             )
             .await?;
             #[cfg(target_os = "linux")]
-            codex_cli::run_command_under_linux_sandbox(
+            agent_core_cli::run_command_under_linux_sandbox(
                 sandbox_cli,
                 arg0_paths.codex_linux_sandbox_exe.clone(),
                 loader_overrides,
             )
             .await?;
             #[cfg(target_os = "windows")]
-            codex_cli::run_command_under_windows_sandbox(
+            agent_core_cli::run_command_under_windows_sandbox(
                 sandbox_cli,
                 arg0_paths.codex_linux_sandbox_exe.clone(),
                 loader_overrides,
@@ -1881,7 +1885,7 @@ async fn dispatch_cli(
             #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
             {
                 let _ = loader_overrides;
-                anyhow::bail!("`codex sandbox` is not supported on this operating system");
+                anyhow::bail!("`agent_core sandbox` is not supported on this operating system");
             }
         }
         Some(Subcommand::Debug(DebugCommand { subcommand })) => match subcommand {
@@ -1948,7 +1952,7 @@ async fn dispatch_cli(
                 root_remote_auth_token_env.as_deref(),
                 "responses-api-proxy",
             )?;
-            tokio::task::spawn_blocking(move || codex_responses_api_proxy::run_main(args))
+            tokio::task::spawn_blocking(move || agent_core_responses_api_proxy::run_main(args))
                 .await??;
         }
         Some(Subcommand::ExecServer(mut cmd)) => {
@@ -2041,27 +2045,27 @@ fn profile_v2_for_subcommand<'a>(
             subcommand: DebugSubcommand::PromptInput(_),
         }) => Ok(Some(profile_v2)),
         _ => anyhow::bail!(
-            "--profile only applies to runtime commands, `codex mcp`, and `codex migrate-nfs-db`: `codex`, `codex exec`, `codex review`, `codex resume`, `codex queue`, `codex archive`, `codex delete`, `codex unarchive`, `codex fork`, `codex mcp`, `codex migrate-nfs-db`, `codex sandbox`, and `codex debug prompt-input`."
+            "--profile only applies to runtime commands, `agent_core mcp`, and `agent_core migrate-nfs-db`: `agent_core`, `agent_core exec`, `agent_core review`, `agent_core resume`, `agent_core queue`, `agent_core archive`, `agent_core delete`, `agent_core unarchive`, `agent_core fork`, `agent_core mcp`, `agent_core migrate-nfs-db`, `agent_core sandbox`, and `agent_core debug prompt-input`."
         ),
     }
 }
 
 async fn enable_feature_in_config(feature: &str) -> anyhow::Result<()> {
     FeatureToggles::validate_feature(feature)?;
-    let codex_home = find_codex_home()?;
-    ConfigEditsBuilder::new(&codex_home)
+    let agent_core_home = find_agent_core_home()?;
+    ConfigEditsBuilder::new(&agent_core_home)
         .set_feature_enabled(feature, /*enabled*/ true)
         .apply()
         .await?;
     println!("Enabled feature `{feature}` in config.toml.");
-    maybe_print_under_development_feature_warning(&codex_home, feature);
+    maybe_print_under_development_feature_warning(&agent_core_home, feature);
     Ok(())
 }
 
 async fn disable_feature_in_config(feature: &str) -> anyhow::Result<()> {
     FeatureToggles::validate_feature(feature)?;
-    let codex_home = find_codex_home()?;
-    ConfigEditsBuilder::new(&codex_home)
+    let agent_core_home = find_agent_core_home()?;
+    ConfigEditsBuilder::new(&agent_core_home)
         .set_feature_enabled(feature, /*enabled*/ false)
         .apply()
         .await?;
@@ -2074,10 +2078,10 @@ fn loader_overrides_for_profile(
 ) -> anyhow::Result<LoaderOverrides> {
     match profile_v2 {
         Some(profile_v2) => {
-            let codex_home = find_codex_home()?;
+            let agent_core_home = find_agent_core_home()?;
             Ok(loader_overrides_for_profile_at_codex_home(
                 Some(profile_v2),
-                &codex_home,
+                &agent_core_home,
             ))
         }
         None => Ok(LoaderOverrides::default()),
@@ -2086,11 +2090,11 @@ fn loader_overrides_for_profile(
 
 fn loader_overrides_for_profile_at_codex_home(
     profile_v2: Option<&ProfileV2Name>,
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
 ) -> LoaderOverrides {
     match profile_v2 {
         Some(profile_v2) => LoaderOverrides {
-            user_config_path: Some(resolve_profile_v2_config_path(codex_home, profile_v2)),
+            user_config_path: Some(resolve_profile_v2_config_path(agent_core_home, profile_v2)),
             user_config_profile: Some(profile_v2.clone()),
             ..Default::default()
         },
@@ -2098,7 +2102,7 @@ fn loader_overrides_for_profile_at_codex_home(
     }
 }
 
-fn maybe_print_under_development_feature_warning(codex_home: &std::path::Path, feature: &str) {
+fn maybe_print_under_development_feature_warning(agent_core_home: &std::path::Path, feature: &str) {
     let Some(spec) = FEATURES.iter().find(|spec| spec.key == feature) else {
         return;
     };
@@ -2106,7 +2110,7 @@ fn maybe_print_under_development_feature_warning(codex_home: &std::path::Path, f
         return;
     }
 
-    let config_path = codex_home.join(codex_config::CONFIG_TOML_FILE);
+    let config_path = agent_core_home.join(agent_core_config::CONFIG_TOML_FILE);
     eprintln!(
         "Under-development features enabled: {feature}. Under-development features are incomplete and may behave unpredictably. To suppress this warning, set `suppress_unstable_features_warning = true` in {}.",
         config_path.display()
@@ -2150,7 +2154,7 @@ async fn run_debug_prompt_input_command(
         interactive.approval_policy.map(Into::into)
     };
     let sandbox_mode = if shared.dangerously_bypass_approvals_and_sandbox {
-        Some(codex_protocol::config_types::SandboxMode::DangerFullAccess)
+        Some(agent_core_protocol::config_types::SandboxMode::DangerFullAccess)
     } else {
         shared.sandbox_mode.map(Into::into)
     };
@@ -2187,40 +2191,40 @@ async fn run_debug_prompt_input_command(
         });
     }
 
-    let user_instructions_provider = Arc::new(CodexHomeUserInstructionsProvider::new(
-        config.codex_home.clone(),
+    let user_instructions_provider = Arc::new(AgentCoreHomeUserInstructionsProvider::new(
+        config.agent_core_home.clone(),
     ));
     let auth_manager =
         AuthManager::shared_from_config(&config, /*enable_codex_api_key_env*/ false).await?;
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     // Debug prompt construction bypasses app-server and needs its own extension registry.
     if config
         .features
-        .enabled(codex_features::Feature::MultiEnvCopyFile)
+        .enabled(agent_core_features::Feature::MultiEnvCopyFile)
     {
-        codex_multi_env_copy_file::install(&mut extensions);
+        agent_core_multi_env_copy_file::install(&mut extensions);
     }
-    codex_git_attribution::install(
+    agent_core_git_attribution::install(
         &mut extensions,
         auth_manager,
         config.chatgpt_base_url.clone(),
         config.http_client_factory(),
     );
-    codex_skills_extension::install(&mut extensions, |config: &Config| {
-        codex_skills_extension::SkillsExtensionConfig {
+    agent_core_skills_extension::install(&mut extensions, |config: &Config| {
+        agent_core_skills_extension::SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
             catalog_deltas_enabled: config
                 .features
-                .enabled(codex_features::Feature::SkillCatalogDeltas),
+                .enabled(agent_core_features::Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
-                .enabled(codex_features::Feature::OmitSkillDescriptions),
+                .enabled(agent_core_features::Feature::OmitSkillDescriptions),
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: config.bundled_skills_enabled(),
             cloud_skill_enabled: config.cloud_skill_enabled,
         }
     });
-    let prompt_input = codex_core::build_prompt_input(
+    let prompt_input = agent_core_core::build_prompt_input(
         config,
         input,
         /*state_db*/ None,
@@ -2252,10 +2256,10 @@ async fn run_debug_models_command(
         let runtime_auth = if config.model_catalog.is_none()
             && config
                 .features
-                .enabled(codex_features::Feature::RuntimeAgentInstances)
+                .enabled(agent_core_features::Feature::RuntimeAgentInstances)
         {
-            let installation_id = codex_core::resolve_installation_id(&config.codex_home).await?;
-            codex_core::build_runtime_auth_manager(
+            let installation_id = agent_core_core::resolve_installation_id(&config.agent_core_home).await?;
+            agent_core_core::build_runtime_auth_manager(
                 &config,
                 Arc::clone(&auth_manager),
                 &installation_id,
@@ -2292,7 +2296,7 @@ async fn run_debug_clear_memories_command(
     let cleared_memories_db =
         StateRuntime::clear_memory_data_in_sqlite_home(config.sqlite_config()).await?;
 
-    clear_memory_roots_contents(&config.codex_home).await?;
+    clear_memory_roots_contents(&config.agent_core_home).await?;
 
     let mut message = if cleared_memories_db {
         format!("Cleared memory state from {}.", memories_path.display())
@@ -2301,7 +2305,7 @@ async fn run_debug_clear_memories_command(
     };
     message.push_str(&format!(
         " Cleared memory directories under {}.",
-        config.codex_home.display()
+        config.agent_core_home.display()
     ));
 
     println!("{message}");
@@ -2325,12 +2329,12 @@ fn reject_remote_mode_for_subcommand(
 ) -> anyhow::Result<()> {
     if let Some(remote) = remote {
         anyhow::bail!(
-            "`--remote {remote}` is only supported for interactive TUI commands, not `codex {subcommand}`"
+            "`--remote {remote}` is only supported for interactive TUI commands, not `agent_core {subcommand}`"
         );
     }
     if remote_auth_token_env.is_some() {
         anyhow::bail!(
-            "`--remote-auth-token-env` is only supported for interactive TUI commands, not `codex {subcommand}`"
+            "`--remote-auth-token-env` is only supported for interactive TUI commands, not `agent_core {subcommand}`"
         );
     }
     Ok(())
@@ -2360,12 +2364,12 @@ fn reject_unsupported_worktree_for_subcommand(
         None => Ok(()),
         Some(Subcommand::Fork(command)) if command.session_id.is_some() && !command.last => Ok(()),
         Some(Subcommand::Fork(_)) => {
-            anyhow::bail!("`codex fork --worktree` requires an explicit session ID")
+            anyhow::bail!("`agent_core fork --worktree` requires an explicit session ID")
         }
         Some(Subcommand::Exec(command)) => match &command.command {
             None | Some(ExecCommand::Fork(_)) => Ok(()),
             Some(ExecCommand::Resume(_)) => anyhow::bail!(
-                "`--worktree` cannot resume an existing session; use `codex exec fork --worktree`"
+                "`--worktree` cannot resume an existing session; use `agent_core exec fork --worktree`"
             ),
             Some(ExecCommand::Review(_)) => {
                 anyhow::bail!("`--worktree` is not supported for code review")
@@ -2373,7 +2377,7 @@ fn reject_unsupported_worktree_for_subcommand(
         },
         _ => {
             anyhow::bail!(
-                "`--worktree` supports new interactive sessions, `codex fork`, `codex exec`, and `codex exec fork`"
+                "`--worktree` supports new interactive sessions, `agent_core fork`, `agent_core exec`, and `agent_core exec fork`"
             )
         }
     }
@@ -2399,7 +2403,7 @@ fn reject_root_strict_config_for_subcommand(
 /// flag should be rejected after parsing.
 ///
 /// `--strict-config` is parsed on the root interactive CLI so commands like
-/// `codex --strict-config` continue to work for the TUI and for wrappers that
+/// `agent_core --strict-config` continue to work for the TUI and for wrappers that
 /// forward root options into another command shape. Clap will still accept that
 /// root flag before the dispatcher knows which subcommand the user selected, so
 /// unsupported subcommands need an explicit post-parse reject path.
@@ -2466,7 +2470,7 @@ fn reject_strict_config_for_unsupported_subcommand(
     subcommand: &str,
 ) -> anyhow::Result<()> {
     if strict_config {
-        anyhow::bail!("`--strict-config` is not supported for `codex {subcommand}`");
+        anyhow::bail!("`--strict-config` is not supported for `agent_core {subcommand}`");
     }
     Ok(())
 }
@@ -2508,23 +2512,23 @@ fn app_server_subcommand_name(subcommand: Option<&AppServerSubcommand>) -> &'sta
 }
 
 async fn print_app_server_daemon_output(command: AppServerLifecycleCommand) -> anyhow::Result<()> {
-    let output = codex_app_server_daemon::run(command).await?;
+    let output = agent_core_app_server_daemon::run(command).await?;
     println!("{}", serde_json::to_string(&output)?);
     Ok(())
 }
 
 fn updater_http_client_factory(
-    config: anyhow::Result<codex_core::config::Config>,
-) -> anyhow::Result<codex_http_client::HttpClientFactory> {
+    config: anyhow::Result<agent_core_core::config::Config>,
+) -> anyhow::Result<agent_core_http_client::HttpClientFactory> {
     let mut config = config?;
-    codex_app_server::in_process::EmbeddedNetworkPolicy::default().activate(&mut config);
+    agent_core_app_server::in_process::EmbeddedNetworkPolicy::default().activate(&mut config);
     Ok(config.http_client_factory())
 }
 
 async fn print_app_server_remote_control_output(
     mode: AppServerRemoteControlMode,
 ) -> anyhow::Result<()> {
-    let output = codex_app_server_daemon::set_remote_control(mode).await?;
+    let output = agent_core_app_server_daemon::set_remote_control(mode).await?;
     println!("{}", serde_json::to_string(&output)?);
     Ok(())
 }
@@ -2545,14 +2549,14 @@ async fn run_interactive_tui(
         interactive.prompt = Some(prompt.replace("\r\n", "\n").replace('\r', "\n"));
     }
 
-    if let Some(reason) = codex_tui::interactive_terminal_warning() {
+    if let Some(reason) = agent_core_tui::interactive_terminal_warning() {
         if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
             return Ok(AppExitInfo::fatal(format!(
                 "{reason}. Refusing to start the interactive TUI because no terminal is available for a confirmation prompt (stdin/stderr is not a TTY). Run in a supported terminal or unset TERM."
             )));
         }
 
-        eprintln!("WARNING: {reason}. Codex's interactive TUI may not work in this terminal.");
+        eprintln!("WARNING: {reason}. Agent Core's interactive TUI may not work in this terminal.");
         if !confirm("Continue anyway? [y/N]: ")? {
             return Ok(AppExitInfo::fatal(format!(
                 "Refusing to start the interactive TUI because {reason}. Run in a supported terminal or unset TERM."
@@ -2576,10 +2580,10 @@ async fn run_interactive_tui(
         }
     }
     let start_tui = || {
-        codex_tui::run_main(
+        agent_core_tui::run_main(
             interactive.clone(),
             arg0_paths.clone(),
-            codex_config::LoaderOverrides::default(),
+            agent_core_config::LoaderOverrides::default(),
             remote_endpoint.clone(),
         )
     };
@@ -2632,7 +2636,7 @@ where
             Err(backup_err) => {
                 local_state_db::print_diagnostic_guidance(startup_error);
                 return Ok(AppExitInfo::fatal(format!(
-                    "failed to move damaged Codex local database files into a backup folder automatically: {backup_err}"
+                    "failed to move damaged Agent Core local database files into a backup folder automatically: {backup_err}"
                 )));
             }
         }
@@ -2653,7 +2657,7 @@ fn confirm(prompt: &str) -> std::io::Result<bool> {
     Ok(answer.eq_ignore_ascii_case("y") || answer.eq_ignore_ascii_case("yes"))
 }
 
-/// Build the final `TuiCli` for a `codex resume` invocation.
+/// Build the final `TuiCli` for a `agent_core resume` invocation.
 fn finalize_resume_interactive(
     mut interactive: TuiCli,
     root_config_overrides: CliConfigOverrides,
@@ -2664,7 +2668,7 @@ fn finalize_resume_interactive(
     mut resume_cli: TuiCli,
 ) -> TuiCli {
     // Start with the parsed interactive CLI so resume shares the same
-    // configuration surface area as `codex` without additional flags.
+    // configuration surface area as `agent_core` without additional flags.
     // Clap assigns the first positional to `session_id`. With `--last`, reinterpret it as the
     // prompt when no second positional prompt was provided.
     let resume_session_id = if last && resume_cli.prompt.is_none() {
@@ -2685,7 +2689,7 @@ fn finalize_resume_interactive(
     interactive
 }
 
-/// Build the final `TuiCli` for a `codex fork` invocation.
+/// Build the final `TuiCli` for a `agent_core fork` invocation.
 fn finalize_fork_interactive(
     mut interactive: TuiCli,
     root_config_overrides: CliConfigOverrides,
@@ -2695,7 +2699,7 @@ fn finalize_fork_interactive(
     mut fork_cli: TuiCli,
 ) -> TuiCli {
     // Start with the parsed interactive CLI so fork shares the same
-    // configuration surface area as `codex` without additional flags.
+    // configuration surface area as `agent_core` without additional flags.
     // Clap assigns the first positional to `session_id`. With `--last`, reinterpret it as the
     // prompt when no second positional prompt was provided.
     let fork_session_id = if last && fork_cli.prompt.is_none() {
@@ -2759,7 +2763,7 @@ fn merge_interactive_cli_flags(interactive: &mut TuiCli, mut subcommand_cli: Tui
         subcommand_cli
             .shared
             .take_auto_review_config_overrides(&mut config);
-        interactive.initial_approval_preset = Some(codex_tui::InitialApprovalPreset {
+        interactive.initial_approval_preset = Some(agent_core_tui::InitialApprovalPreset {
             config,
             overrides_root_permissions,
         });
@@ -2806,7 +2810,7 @@ fn merge_interactive_cli_flags(interactive: &mut TuiCli, mut subcommand_cli: Tui
 
 fn print_completion(cmd: CompletionCommand) {
     let mut app = MultitoolCli::command();
-    let name = "codex";
+    let name = "agent_core";
     generate(cmd.shell, &mut app, name, &mut std::io::stdout());
 }
 
@@ -2814,14 +2818,14 @@ fn print_completion(cmd: CompletionCommand) {
 mod tests {
     use super::*;
     use assert_matches::assert_matches;
-    use codex_protocol::ThreadId;
-    use codex_tui::TokenUsage;
+    use agent_core_protocol::ThreadId;
+    use agent_core_tui::TokenUsage;
     use pretty_assertions::assert_eq;
 
     #[test]
     fn interactive_tui_future_stays_bounded() {
         let future = run_interactive_tui(
-            TuiCli::parse_from(["codex"]),
+            TuiCli::parse_from(["agent_core"]),
             /*remote*/ None,
             /*remote_auth_token_env*/ None,
             Arg0DispatchPaths::default(),
@@ -2872,16 +2876,16 @@ mod tests {
         assert_eq!(
             err.to_string(),
             format!(
-                "Could not find an absolute update command `{command}` on PATH. Please update manually: https://developers.openai.com/codex/cli/"
+                "Could not find an absolute update command `{command}` on PATH. Please update manually: https://developers.openai.com/agent_core/cli/"
             )
         );
     }
 
     #[tokio::test]
     async fn updater_http_client_factory_honors_respect_system_proxy() {
-        let codex_home = tempfile::tempdir().expect("temporary Codex home");
+        let agent_core_home = tempfile::tempdir().expect("temporary Agent Core home");
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .cli_overrides(vec![(
                 "features.respect_system_proxy".to_string(),
                 toml::Value::Boolean(true),
@@ -2894,7 +2898,7 @@ mod tests {
             updater_http_client_factory(Ok(config))
                 .expect("updater configuration")
                 .outbound_proxy_policy(),
-            codex_http_client::OutboundProxyPolicy::RespectSystemProxy
+            agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy
         );
     }
 
@@ -2910,7 +2914,7 @@ mod tests {
 
     #[tokio::test]
     async fn updater_http_client_factory_enforces_application_requirements() {
-        let home = tempfile::tempdir().expect("temporary Codex home");
+        let home = tempfile::tempdir().expect("temporary Agent Core home");
         let requirements = home.path().join("requirements.toml");
         std::fs::write(
             &requirements,
@@ -2927,7 +2931,7 @@ enabled = true
         let mut overrides = LoaderOverrides::without_managed_config_for_tests();
         overrides.system_requirements_path = Some(requirements);
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(overrides)
             .build()
             .await
@@ -2939,7 +2943,7 @@ enabled = true
                     .network_policy()
                     .acquire(&format!("https://{host}/").parse().expect("URL"))
                     .err(),
-                Some(codex_http_client::NetworkPolicyDenied::Destination)
+                Some(agent_core_http_client::NetworkPolicyDenied::Destination)
             );
         }
         assert!(
@@ -3067,15 +3071,15 @@ enabled = true
 
     #[test]
     fn profile_loader_overrides_use_explicit_codex_home() -> anyhow::Result<()> {
-        let codex_home = tempfile::tempdir()?;
+        let agent_core_home = tempfile::tempdir()?;
         let profile: ProfileV2Name = "work".parse()?;
 
         let overrides =
-            loader_overrides_for_profile_at_codex_home(Some(&profile), codex_home.path());
+            loader_overrides_for_profile_at_codex_home(Some(&profile), agent_core_home.path());
 
         assert_eq!(
             overrides.user_config_path,
-            Some(resolve_profile_v2_config_path(codex_home.path(), &profile))
+            Some(resolve_profile_v2_config_path(agent_core_home.path(), &profile))
         );
         assert_eq!(overrides.user_config_profile, Some(profile));
         Ok(())
@@ -3083,31 +3087,33 @@ enabled = true
 
     #[test]
     fn profile_v2_is_rejected_for_config_management_subcommands() {
-        assert!(profile_v2_for_args(&["codex", "--profile", "work", "features", "list"]).is_err());
+        assert!(
+            profile_v2_for_args(&["agent_core", "--profile", "work", "features", "list"]).is_err()
+        );
     }
 
     #[test]
     fn profile_v2_is_allowed_for_runtime_subcommands() {
         assert_eq!(
-            profile_v2_for_args(&["codex", "--profile", "work", "resume"])
+            profile_v2_for_args(&["agent_core", "--profile", "work", "resume"])
                 .expect("resume supports profile-v2")
                 .as_deref(),
             Some("work")
         );
         assert_eq!(
-            profile_v2_for_args(&["codex", "--profile", "work", "debug", "prompt-input"])
+            profile_v2_for_args(&["agent_core", "--profile", "work", "debug", "prompt-input"])
                 .expect("debug prompt-input supports profile-v2")
                 .as_deref(),
             Some("work")
         );
         assert_eq!(
-            profile_v2_for_args(&["codex", "--profile", "work", "mcp", "list"])
+            profile_v2_for_args(&["agent_core", "--profile", "work", "mcp", "list"])
                 .expect("mcp supports profile-v2")
                 .as_deref(),
             Some("work")
         );
         assert_eq!(
-            profile_v2_for_args(&["codex", "--profile", "work", "sandbox"])
+            profile_v2_for_args(&["agent_core", "--profile", "work", "sandbox"])
                 .expect("sandbox supports config profile")
                 .as_deref(),
             Some("work")
@@ -3116,7 +3122,7 @@ enabled = true
 
     #[test]
     fn import_remains_an_interactive_prompt() {
-        let cli = MultitoolCli::try_parse_from(["codex", "import"]).expect("parse");
+        let cli = MultitoolCli::try_parse_from(["agent_core", "import"]).expect("parse");
 
         assert!(cli.subcommand.is_none());
         assert_eq!(cli.interactive.prompt.as_deref(), Some("import"));
@@ -3125,25 +3131,26 @@ enabled = true
     #[test]
     fn profile_v2_rejects_non_plain_names_at_parse_time() {
         assert!(
-            MultitoolCli::try_parse_from(["codex", "--profile", "nested/work", "resume"]).is_err()
+            MultitoolCli::try_parse_from(["agent_core", "--profile", "nested/work", "resume"])
+                .is_err()
         );
     }
 
     #[test]
     fn worktree_flag_supports_interactive_exec_and_explicit_fork_positions() {
         let arguments = [
-            vec!["codex", "--worktree"],
-            vec!["codex", "--worktree", "hello"],
-            vec!["codex", "--worktree", "exec", "hello"],
-            vec!["codex", "exec", "--worktree", "hello"],
+            vec!["agent_core", "--worktree"],
+            vec!["agent_core", "--worktree", "hello"],
+            vec!["agent_core", "--worktree", "exec", "hello"],
+            vec!["agent_core", "exec", "--worktree", "hello"],
             vec![
-                "codex",
+                "agent_core",
                 "fork",
                 "--worktree",
                 "019f1234-5678-7000-8000-000000000001",
             ],
             vec![
-                "codex",
+                "agent_core",
                 "exec",
                 "fork",
                 "--worktree",
@@ -3167,15 +3174,15 @@ enabled = true
     #[test]
     fn worktree_flag_rejects_unsupported_session_and_management_commands() {
         let arguments = [
-            vec!["codex", "--worktree", "login"],
-            vec!["codex", "fork", "--worktree"],
-            vec!["codex", "fork", "--worktree", "--last"],
-            vec!["codex", "exec", "resume", "--worktree", "session"],
-            vec!["codex", "exec", "review", "--worktree"],
-            vec!["codex", "resume", "--worktree", "session"],
-            vec!["codex", "archive", "session", "--worktree"],
+            vec!["agent_core", "--worktree", "login"],
+            vec!["agent_core", "fork", "--worktree"],
+            vec!["agent_core", "fork", "--worktree", "--last"],
+            vec!["agent_core", "exec", "resume", "--worktree", "session"],
+            vec!["agent_core", "exec", "review", "--worktree"],
+            vec!["agent_core", "resume", "--worktree", "session"],
+            vec!["agent_core", "archive", "session", "--worktree"],
             vec![
-                "codex",
+                "agent_core",
                 "queue",
                 "--thread",
                 "session",
@@ -3200,14 +3207,20 @@ enabled = true
 
     #[test]
     fn exec_resume_last_accepts_prompt_positional() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "exec", "--json", "resume", "--last", "2+2"])
-                .expect("parse should succeed");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "exec",
+            "--json",
+            "resume",
+            "--last",
+            "2+2",
+        ])
+        .expect("parse should succeed");
 
         let Some(Subcommand::Exec(exec)) = cli.subcommand else {
             panic!("expected exec subcommand");
         };
-        let Some(codex_exec::Command::Resume(args)) = exec.command else {
+        let Some(agent_core_exec::Command::Resume(args)) = exec.command else {
             panic!("expected exec resume");
         };
 
@@ -3219,7 +3232,7 @@ enabled = true
     #[test]
     fn exec_resume_accepts_output_flags_after_subcommand() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "exec",
             "resume",
             "session-123",
@@ -3234,7 +3247,7 @@ enabled = true
         let Some(Subcommand::Exec(exec)) = cli.subcommand else {
             panic!("expected exec subcommand");
         };
-        let Some(codex_exec::Command::Resume(args)) = exec.command else {
+        let Some(agent_core_exec::Command::Resume(args)) = exec.command else {
             panic!("expected exec resume");
         };
 
@@ -3253,7 +3266,7 @@ enabled = true
     #[test]
     fn dangerous_bypass_conflicts_with_approval_policy() {
         let err = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "--dangerously-bypass-approvals-and-sandbox",
             "--ask-for-approval",
             "on-request",
@@ -3266,7 +3279,7 @@ enabled = true
     #[test]
     fn approve_for_me_configures_interactive_mode() {
         for flag in ["--approve-for-me", "--not-so-yolo"] {
-            let mut cli = MultitoolCli::try_parse_from(["codex", flag]).expect("parse flag");
+            let mut cli = MultitoolCli::try_parse_from(["agent_core", flag]).expect("parse flag");
 
             assert!(cli.interactive.auto_review);
             cli.interactive
@@ -3287,19 +3300,20 @@ enabled = true
     #[test]
     fn approve_for_me_help_explains_interactive_scope_and_hides_alias() {
         for (args, interactive) in [
-            (&["codex", "--help"][..], true),
-            (&["codex", "exec", "--help"][..], false),
+            (&["agent_core", "--help"][..], true),
+            (&["agent_core", "exec", "--help"][..], false),
         ] {
             let help = help_from_args(args);
             assert!(!help.contains("--not-so-yolo"), "{help}");
             assert_eq!(help.contains("initial conversation"), interactive, "{help}");
-            assert_eq!(help.contains("codex agents"), interactive, "{help}");
+            assert_eq!(help.contains("agent_core agents"), interactive, "{help}");
         }
     }
 
     #[test]
     fn approve_for_me_defaults_propagate_from_root_to_exec() {
-        let exec = finalize_exec_from_args(&["codex", "--approve-for-me", "exec", "summarize"]);
+        let exec =
+            finalize_exec_from_args(&["agent_core", "--approve-for-me", "exec", "summarize"]);
 
         assert_eq!(
             exec.config_overrides.raw_overrides,
@@ -3315,7 +3329,7 @@ enabled = true
     #[test]
     fn later_exec_sandbox_partially_overrides_approve_for_me() {
         let exec = finalize_exec_from_args(&[
-            "codex",
+            "agent_core",
             "--approve-for-me",
             "exec",
             "--sandbox",
@@ -3324,7 +3338,7 @@ enabled = true
 
         assert_matches!(
             exec.sandbox_mode,
-            Some(codex_utils_cli::SandboxModeCliArg::ReadOnly)
+            Some(agent_core_utils_cli::SandboxModeCliArg::ReadOnly)
         );
         assert_eq!(
             exec.config_overrides.raw_overrides,
@@ -3339,7 +3353,7 @@ enabled = true
     #[test]
     fn later_approve_for_me_overrides_root_exec_sandbox() {
         let exec = finalize_exec_from_args(&[
-            "codex",
+            "agent_core",
             "--sandbox",
             "read-only",
             "exec",
@@ -3360,7 +3374,7 @@ enabled = true
     #[test]
     fn later_resume_approval_policy_partially_overrides_approve_for_me() {
         let interactive = finalize_resume_from_args(&[
-            "codex",
+            "agent_core",
             "--approve-for-me",
             "resume",
             "--ask-for-approval",
@@ -3369,7 +3383,7 @@ enabled = true
 
         assert_matches!(
             interactive.approval_policy,
-            Some(codex_utils_cli::ApprovalModeCliArg::Never)
+            Some(agent_core_utils_cli::ApprovalModeCliArg::Never)
         );
         assert!(interactive.config_overrides.raw_overrides.is_empty());
         let preset = interactive.initial_approval_preset.unwrap();
@@ -3391,7 +3405,7 @@ enabled = true
             ("fork", finalize_fork_from_args as fn(&[&str]) -> TuiCli),
         ] {
             let interactive = finalize(&[
-                "codex",
+                "agent_core",
                 "--ask-for-approval",
                 "never",
                 "--sandbox",
@@ -3401,11 +3415,11 @@ enabled = true
             ]);
             assert_matches!(
                 interactive.approval_policy,
-                Some(codex_utils_cli::ApprovalModeCliArg::Never)
+                Some(agent_core_utils_cli::ApprovalModeCliArg::Never)
             );
             assert_matches!(
                 interactive.sandbox_mode,
-                Some(codex_utils_cli::SandboxModeCliArg::ReadOnly)
+                Some(agent_core_utils_cli::SandboxModeCliArg::ReadOnly)
             );
             assert!(interactive.config_overrides.raw_overrides.is_empty());
             assert!(
@@ -3424,7 +3438,7 @@ enabled = true
             vec!["--ask-for-approval", "on-request"],
             vec!["--dangerously-bypass-approvals-and-sandbox"],
         ] {
-            let mut args = vec!["codex", "--approve-for-me"];
+            let mut args = vec!["agent_core", "--approve-for-me"];
             args.extend(conflicting_args);
 
             let error =
@@ -3442,15 +3456,15 @@ enabled = true
     }
 
     fn default_app_server_socket_path() -> AbsolutePathBuf {
-        let codex_home = find_codex_home().expect("codex home");
-        codex_app_server::app_server_control_socket_path(&codex_home)
+        let agent_core_home = find_agent_core_home().expect("agent_core home");
+        agent_core_app_server::app_server_control_socket_path(&agent_core_home)
             .expect("default app-server socket path")
     }
 
     #[test]
     fn debug_prompt_input_parses_prompt_and_images() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "debug",
             "prompt-input",
             "hello",
@@ -3475,8 +3489,8 @@ enabled = true
 
     #[test]
     fn debug_models_parses_bundled_flag() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "debug", "models", "--bundled"]).expect("parse");
+        let cli = MultitoolCli::try_parse_from(["agent_core", "debug", "models", "--bundled"])
+            .expect("parse");
 
         let Some(Subcommand::Debug(DebugCommand {
             subcommand: DebugSubcommand::Models(cmd),
@@ -3506,7 +3520,7 @@ enabled = true
 
     #[test]
     fn queue_help_lists_supported_options() {
-        let help = help_from_args(&["codex", "queue", "--help"]);
+        let help = help_from_args(&["agent_core", "queue", "--help"]);
         let (general, local) = help
             .split_once("Local server options (without --remote):")
             .unwrap();
@@ -3523,10 +3537,10 @@ enabled = true
 
     #[test]
     fn tcp_tunnel_is_hidden_and_accepts_an_ssh_proxy_route() {
-        let root_help = help_from_args(&["codex", "--help"]);
+        let root_help = help_from_args(&["agent_core", "--help"]);
         assert!(!root_help.contains("tcp-tunnel"), "{root_help}");
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "tcp-tunnel",
             "--environment-id",
             "ccarenv_test",
@@ -3539,37 +3553,48 @@ enabled = true
 
     #[test]
     fn plugin_marketplace_help_uses_plugin_namespace() {
-        let help = help_from_args(&["codex", "plugin", "marketplace", "--help"]);
+        let help = help_from_args(&["agent_core", "plugin", "marketplace", "--help"]);
         assert!(
-            help.contains("Usage: codex plugin marketplace [OPTIONS] <COMMAND>"),
+            help.contains("Usage: agent_core plugin marketplace [OPTIONS] <COMMAND>"),
             "{help}"
         );
 
         for (subcommand, usage) in [
-            ("add", "Usage: codex plugin marketplace add"),
-            ("list", "Usage: codex plugin marketplace list"),
-            ("upgrade", "Usage: codex plugin marketplace upgrade"),
-            ("remove", "Usage: codex plugin marketplace remove"),
+            ("add", "Usage: agent_core plugin marketplace add"),
+            ("list", "Usage: agent_core plugin marketplace list"),
+            ("upgrade", "Usage: agent_core plugin marketplace upgrade"),
+            ("remove", "Usage: agent_core plugin marketplace remove"),
         ] {
-            let help = help_from_args(&["codex", "plugin", "marketplace", subcommand, "--help"]);
+            let help =
+                help_from_args(&["agent_core", "plugin", "marketplace", subcommand, "--help"]);
             assert!(help.contains(usage), "{help}");
         }
     }
 
     #[test]
     fn plugin_marketplace_add_parses_under_plugin() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "plugin", "marketplace", "add", "owner/repo"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "plugin",
+            "marketplace",
+            "add",
+            "owner/repo",
+        ])
+        .expect("parse");
 
         assert!(matches!(cli.subcommand, Some(Subcommand::Plugin(_))));
     }
 
     #[test]
     fn plugin_marketplace_upgrade_parses_under_plugin() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "plugin", "marketplace", "upgrade", "debug"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "plugin",
+            "marketplace",
+            "upgrade",
+            "debug",
+        ])
+        .expect("parse");
 
         assert!(matches!(cli.subcommand, Some(Subcommand::Plugin(_))));
     }
@@ -3577,7 +3602,7 @@ enabled = true
     #[test]
     fn plugin_add_parses_under_plugin() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "plugin",
             "add",
             "sample",
@@ -3591,9 +3616,14 @@ enabled = true
 
     #[test]
     fn plugin_list_parses_under_plugin() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "plugin", "list", "--marketplace", "debug"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "plugin",
+            "list",
+            "--marketplace",
+            "debug",
+        ])
+        .expect("parse");
 
         assert!(matches!(cli.subcommand, Some(Subcommand::Plugin(_))));
     }
@@ -3601,7 +3631,7 @@ enabled = true
     #[test]
     fn plugin_remove_parses_under_plugin() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "plugin",
             "remove",
             "sample",
@@ -3615,7 +3645,7 @@ enabled = true
 
     #[test]
     fn update_parses_as_update_subcommand() {
-        let cli = MultitoolCli::try_parse_from(["codex", "update"]).expect("parse");
+        let cli = MultitoolCli::try_parse_from(["agent_core", "update"]).expect("parse");
         assert!(matches!(cli.subcommand, Some(Subcommand::Update)));
     }
 
@@ -3623,7 +3653,7 @@ enabled = true
     fn archive_merges_scoped_tui_flags() {
         let (target, interactive, remote) = finalize_archive_from_args(
             [
-                "codex",
+                "agent_core",
                 "-C",
                 "/root",
                 "archive",
@@ -3668,7 +3698,7 @@ enabled = true
 
     #[test]
     fn sandbox_runs_launcher_executable() {
-        let cli = MultitoolCli::try_parse_from(["codex", "sandbox", "launcher", "--help"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "sandbox", "launcher", "--help"])
             .expect("parse sandbox executable");
         let Some(Subcommand::Sandbox(command)) = cli.subcommand else {
             panic!("expected sandbox command");
@@ -3679,7 +3709,8 @@ enabled = true
 
     #[test]
     fn sandbox_uninstall_respects_command_separator() {
-        let cli = MultitoolCli::try_parse_from(["codex", "sandbox", "uninstall"]).expect("parse");
+        let cli =
+            MultitoolCli::try_parse_from(["agent_core", "sandbox", "uninstall"]).expect("parse");
         assert!(matches!(
             cli.subcommand,
             Some(Subcommand::Sandbox(SandboxCommand {
@@ -3689,9 +3720,9 @@ enabled = true
         ));
 
         for args in [
-            vec!["codex", "sandbox", "--", "uninstall", "--help"],
+            vec!["agent_core", "sandbox", "--", "uninstall", "--help"],
             vec![
-                "codex",
+                "agent_core",
                 "sandbox",
                 "--profile",
                 "uninstall",
@@ -3713,7 +3744,7 @@ enabled = true
     #[test]
     fn sandbox_parses_permission_profile() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "sandbox",
             "--permission-profile",
             ":workspace",
@@ -3734,7 +3765,7 @@ enabled = true
     #[test]
     fn sandbox_parses_legacy_permissions_profile_alias() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "sandbox",
             "--permissions-profile",
             ":workspace",
@@ -3754,7 +3785,7 @@ enabled = true
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     #[test]
     fn sandbox_help_only_shows_singular_permission_profile() {
-        let help = help_from_args(&["codex", "sandbox", "--help"]);
+        let help = help_from_args(&["agent_core", "sandbox", "--help"]);
         assert!(help.contains("--permission-profile"), "{help}");
         assert!(!help.contains("--permissions-profile"), "{help}");
     }
@@ -3762,9 +3793,15 @@ enabled = true
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     #[test]
     fn sandbox_parses_permissions_profile_short_alias() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "sandbox", "-P", ":workspace", "--", "echo"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "sandbox",
+            "-P",
+            ":workspace",
+            "--",
+            "echo",
+        ])
+        .expect("parse");
 
         let Some(Subcommand::Sandbox(SandboxCommand { host: command, .. })) = cli.subcommand else {
             panic!("expected sandbox command");
@@ -3777,9 +3814,15 @@ enabled = true
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     #[test]
     fn sandbox_parses_config_profile() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "sandbox", "--profile", "work", "--", "echo"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "sandbox",
+            "--profile",
+            "work",
+            "--",
+            "echo",
+        ])
+        .expect("parse");
 
         let Some(Subcommand::Sandbox(SandboxCommand { host: command, .. })) = cli.subcommand else {
             panic!("expected sandbox command");
@@ -3792,7 +3835,7 @@ enabled = true
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     #[test]
     fn sandbox_rejects_explicit_profile_controls_without_profile() {
-        let err = MultitoolCli::try_parse_from(["codex", "sandbox", "-C", "/tmp"])
+        let err = MultitoolCli::try_parse_from(["agent_core", "sandbox", "-C", "/tmp"])
             .expect_err("parse should fail");
 
         assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
@@ -3800,9 +3843,14 @@ enabled = true
 
     #[test]
     fn plugin_marketplace_remove_parses_under_plugin() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "plugin", "marketplace", "remove", "debug"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "plugin",
+            "marketplace",
+            "remove",
+            "debug",
+        ])
+        .expect("parse");
 
         assert!(matches!(cli.subcommand, Some(Subcommand::Plugin(_))));
     }
@@ -3810,15 +3858,15 @@ enabled = true
     #[test]
     fn marketplace_no_longer_parses_at_top_level() {
         let add_result =
-            MultitoolCli::try_parse_from(["codex", "marketplace", "add", "owner/repo"]);
+            MultitoolCli::try_parse_from(["agent_core", "marketplace", "add", "owner/repo"]);
         assert!(add_result.is_err());
 
         let upgrade_result =
-            MultitoolCli::try_parse_from(["codex", "marketplace", "upgrade", "debug"]);
+            MultitoolCli::try_parse_from(["agent_core", "marketplace", "upgrade", "debug"]);
         assert!(upgrade_result.is_err());
 
         let remove_result =
-            MultitoolCli::try_parse_from(["codex", "marketplace", "remove", "debug"]);
+            MultitoolCli::try_parse_from(["agent_core", "marketplace", "remove", "debug"]);
         assert!(remove_result.is_err());
     }
 
@@ -3834,7 +3882,7 @@ enabled = true
         AppExitInfo {
             token_usage,
             thread_id,
-            resume_hint: thread_id.map(|thread_id| codex_tui::ResumableThread {
+            resume_hint: thread_id.map(|thread_id| agent_core_tui::ResumableThread {
                 thread_id,
                 thread_name: thread_name.map(str::to_string),
             }),
@@ -3857,9 +3905,9 @@ enabled = true
                     Some("123e4567-e89b-12d3-a456-426614174000"),
                     /*thread_name*/ None,
                 );
-                exit_info.disconnect_info = Some(codex_tui::DisconnectInfo {
+                exit_info.disconnect_info = Some(agent_core_tui::DisconnectInfo {
                     command: vec![
-                        "codex".to_string(),
+                        "agent_core".to_string(),
                         "--remote".to_string(),
                         "wss://example.com:443/".to_string(),
                     ],
@@ -3876,8 +3924,8 @@ enabled = true
             vec![
                 "Disconnected from this task. Any running work continues.",
                 "To reconnect, run:",
-                "  codex --remote wss://example.com:443/ --remote-auth-token-env CODEX_REMOTE_TOKEN resume 123e4567-e89b-12d3-a456-426614174000",
-                "Stop the current turn: run codex --remote wss://example.com:443/ --remote-auth-token-env CODEX_REMOTE_TOKEN agents, select this task, and press ctrl + x.",
+                "  agent_core --remote wss://example.com:443/ --remote-auth-token-env CODEX_REMOTE_TOKEN resume 123e4567-e89b-12d3-a456-426614174000",
+                "Stop the current turn: run agent_core --remote wss://example.com:443/ --remote-auth-token-env CODEX_REMOTE_TOKEN agents, select this task, and press ctrl + x.",
                 "Token usage so far: total=2 input=0 output=2",
             ]
         );
@@ -3922,7 +3970,7 @@ enabled = true
             vec![
                 "Token usage: total=2 input=0 output=2".to_string(),
                 "To continue this session, run:".to_string(),
-                "  codex resume 123e4567-e89b-12d3-a456-426614174000".to_string(),
+                "  agent_core resume 123e4567-e89b-12d3-a456-426614174000".to_string(),
             ]
         );
     }
@@ -3937,7 +3985,7 @@ enabled = true
                 insta::assert_snapshot!(lines.join("\n"), @"
                 Token usage: total=2 input=0 output=2
                 To continue this session, run:
-                  codex resume 123e4567-e89b-12d3-a456-426614174000
+                  agent_core resume 123e4567-e89b-12d3-a456-426614174000
                 ");
             }
         }
@@ -3970,8 +4018,8 @@ enabled = true
         insta::assert_snapshot!(lines.join("\n"), @"
         Token usage: total=2 input=0 output=2
         To continue this session, run:
-          codex resume 123e4567-e89b-12d3-a456-426614174000
-        Or run codex resume and select my-thread.
+          agent_core resume 123e4567-e89b-12d3-a456-426614174000
+        Or run agent_core resume and select my-thread.
         ");
     }
 
@@ -3996,7 +4044,7 @@ enabled = true
     #[test]
     fn resume_model_flag_applies_when_no_root_flags() {
         let interactive =
-            finalize_resume_from_args(["codex", "resume", "-m", "gpt-5.1-test"].as_ref());
+            finalize_resume_from_args(["agent_core", "resume", "-m", "gpt-5.1-test"].as_ref());
 
         assert_eq!(interactive.model.as_deref(), Some("gpt-5.1-test"));
         assert!(interactive.resume_picker);
@@ -4011,8 +4059,8 @@ enabled = true
             ("fork", finalize_fork_from_args as fn(&[&str]) -> TuiCli),
         ] {
             for args in [
-                ["codex", "--no-daemon", command, "--last"],
-                ["codex", command, "--last", "--no-daemon"],
+                ["agent_core", "--no-daemon", command, "--last"],
+                ["agent_core", command, "--last", "--no-daemon"],
             ] {
                 assert!(finalize(&args).no_daemon);
             }
@@ -4025,15 +4073,15 @@ enabled = true
             ("resume", finalize_resume_from_args as fn(&[&str]) -> TuiCli),
             ("fork", finalize_fork_from_args as fn(&[&str]) -> TuiCli),
         ] {
-            assert!(finalize(&["codex", command, "--no-alt-screen"]).no_alt_screen);
-            assert!(finalize(&["codex", "--no-alt-screen", command]).no_alt_screen);
-            assert!(!finalize(&["codex", command]).no_alt_screen);
+            assert!(finalize(&["agent_core", command, "--no-alt-screen"]).no_alt_screen);
+            assert!(finalize(&["agent_core", "--no-alt-screen", command]).no_alt_screen);
+            assert!(!finalize(&["agent_core", command]).no_alt_screen);
         }
     }
 
     #[test]
     fn resume_picker_logic_none_and_not_last() {
-        let interactive = finalize_resume_from_args(["codex", "resume"].as_ref());
+        let interactive = finalize_resume_from_args(["agent_core", "resume"].as_ref());
         assert!(interactive.resume_picker);
         assert!(!interactive.resume_last);
         assert_eq!(interactive.resume_session_id, None);
@@ -4042,7 +4090,7 @@ enabled = true
 
     #[test]
     fn resume_picker_logic_last() {
-        let interactive = finalize_resume_from_args(["codex", "resume", "--last"].as_ref());
+        let interactive = finalize_resume_from_args(["agent_core", "resume", "--last"].as_ref());
         assert!(!interactive.resume_picker);
         assert!(interactive.resume_last);
         assert_eq!(interactive.resume_session_id, None);
@@ -4052,7 +4100,7 @@ enabled = true
     #[test]
     fn resume_last_accepts_prompt_positional() {
         let interactive = finalize_resume_from_args(
-            ["codex", "resume", "--last", "/compact focus on auth"].as_ref(),
+            ["agent_core", "resume", "--last", "/compact focus on auth"].as_ref(),
         );
 
         assert!(!interactive.resume_picker);
@@ -4066,16 +4114,21 @@ enabled = true
 
     #[test]
     fn resume_last_rejects_explicit_session_and_prompt() {
-        let err =
-            MultitoolCli::try_parse_from(["codex", "resume", "--last", "1234", "continue here"])
-                .expect_err("--last with an explicit session and prompt should be rejected");
+        let err = MultitoolCli::try_parse_from([
+            "agent_core",
+            "resume",
+            "--last",
+            "1234",
+            "continue here",
+        ])
+        .expect_err("--last with an explicit session and prompt should be rejected");
 
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
     }
 
     #[test]
     fn resume_picker_logic_with_session_id() {
-        let interactive = finalize_resume_from_args(["codex", "resume", "1234"].as_ref());
+        let interactive = finalize_resume_from_args(["agent_core", "resume", "1234"].as_ref());
         assert!(!interactive.resume_picker);
         assert!(!interactive.resume_last);
         assert_eq!(interactive.resume_session_id.as_deref(), Some("1234"));
@@ -4085,7 +4138,7 @@ enabled = true
     #[test]
     fn resume_with_session_id_accepts_prompt_positional() {
         let interactive =
-            finalize_resume_from_args(["codex", "resume", "1234", "continue here"].as_ref());
+            finalize_resume_from_args(["agent_core", "resume", "1234", "continue here"].as_ref());
 
         assert!(!interactive.resume_picker);
         assert!(!interactive.resume_last);
@@ -4095,15 +4148,16 @@ enabled = true
 
     #[test]
     fn resume_all_flag_sets_show_all() {
-        let interactive = finalize_resume_from_args(["codex", "resume", "--all"].as_ref());
+        let interactive = finalize_resume_from_args(["agent_core", "resume", "--all"].as_ref());
         assert!(interactive.resume_picker);
         assert!(interactive.resume_show_all);
     }
 
     #[test]
     fn resume_include_non_interactive_flag_sets_source_filter_override() {
-        let interactive =
-            finalize_resume_from_args(["codex", "resume", "--include-non-interactive"].as_ref());
+        let interactive = finalize_resume_from_args(
+            ["agent_core", "resume", "--include-non-interactive"].as_ref(),
+        );
 
         assert!(interactive.resume_picker);
         assert!(interactive.resume_include_non_interactive);
@@ -4113,7 +4167,7 @@ enabled = true
     fn resume_merges_option_flags() {
         let interactive = finalize_resume_from_args(
             [
-                "codex",
+                "agent_core",
                 "resume",
                 "sid",
                 "--oss",
@@ -4140,11 +4194,11 @@ enabled = true
         assert_eq!(interactive.config_profile_v2.as_deref(), Some("my-config"));
         assert_matches!(
             interactive.sandbox_mode,
-            Some(codex_utils_cli::SandboxModeCliArg::WorkspaceWrite)
+            Some(agent_core_utils_cli::SandboxModeCliArg::WorkspaceWrite)
         );
         assert_matches!(
             interactive.approval_policy,
-            Some(codex_utils_cli::ApprovalModeCliArg::OnRequest)
+            Some(agent_core_utils_cli::ApprovalModeCliArg::OnRequest)
         );
         assert_eq!(
             interactive.cwd.as_deref(),
@@ -4170,7 +4224,7 @@ enabled = true
     fn resume_merges_dangerously_bypass_flag() {
         let interactive = finalize_resume_from_args(
             [
-                "codex",
+                "agent_core",
                 "resume",
                 "--dangerously-bypass-approvals-and-sandbox",
             ]
@@ -4185,7 +4239,7 @@ enabled = true
     #[test]
     fn resume_merges_bypass_hook_trust_flag() {
         let interactive = finalize_resume_from_args(
-            ["codex", "resume", "--dangerously-bypass-hook-trust"].as_ref(),
+            ["agent_core", "resume", "--dangerously-bypass-hook-trust"].as_ref(),
         );
 
         assert!(interactive.bypass_hook_trust);
@@ -4196,7 +4250,7 @@ enabled = true
 
     #[test]
     fn fork_picker_logic_none_and_not_last() {
-        let interactive = finalize_fork_from_args(["codex", "fork"].as_ref());
+        let interactive = finalize_fork_from_args(["agent_core", "fork"].as_ref());
         assert!(interactive.fork_picker);
         assert!(!interactive.fork_last);
         assert_eq!(interactive.fork_session_id, None);
@@ -4205,7 +4259,7 @@ enabled = true
 
     #[test]
     fn fork_picker_logic_last() {
-        let interactive = finalize_fork_from_args(["codex", "fork", "--last"].as_ref());
+        let interactive = finalize_fork_from_args(["agent_core", "fork", "--last"].as_ref());
         assert!(!interactive.fork_picker);
         assert!(interactive.fork_last);
         assert_eq!(interactive.fork_session_id, None);
@@ -4214,8 +4268,9 @@ enabled = true
 
     #[test]
     fn fork_last_accepts_prompt_positional() {
-        let interactive =
-            finalize_fork_from_args(["codex", "fork", "--last", "/compact focus on auth"].as_ref());
+        let interactive = finalize_fork_from_args(
+            ["agent_core", "fork", "--last", "/compact focus on auth"].as_ref(),
+        );
 
         assert!(!interactive.fork_picker);
         assert!(interactive.fork_last);
@@ -4229,7 +4284,7 @@ enabled = true
     #[test]
     fn fork_last_rejects_explicit_session_and_prompt() {
         let err =
-            MultitoolCli::try_parse_from(["codex", "fork", "--last", "1234", "continue here"])
+            MultitoolCli::try_parse_from(["agent_core", "fork", "--last", "1234", "continue here"])
                 .expect_err("--last with an explicit session and prompt should be rejected");
 
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
@@ -4237,7 +4292,7 @@ enabled = true
 
     #[test]
     fn fork_picker_logic_with_session_id() {
-        let interactive = finalize_fork_from_args(["codex", "fork", "1234"].as_ref());
+        let interactive = finalize_fork_from_args(["agent_core", "fork", "1234"].as_ref());
         assert!(!interactive.fork_picker);
         assert!(!interactive.fork_last);
         assert_eq!(interactive.fork_session_id.as_deref(), Some("1234"));
@@ -4247,7 +4302,7 @@ enabled = true
     #[test]
     fn fork_with_session_id_accepts_prompt_positional() {
         let interactive =
-            finalize_fork_from_args(["codex", "fork", "1234", "continue here"].as_ref());
+            finalize_fork_from_args(["agent_core", "fork", "1234", "continue here"].as_ref());
 
         assert!(!interactive.fork_picker);
         assert!(!interactive.fork_last);
@@ -4257,42 +4312,44 @@ enabled = true
 
     #[test]
     fn fork_all_flag_sets_show_all() {
-        let interactive = finalize_fork_from_args(["codex", "fork", "--all"].as_ref());
+        let interactive = finalize_fork_from_args(["agent_core", "fork", "--all"].as_ref());
         assert!(interactive.fork_picker);
         assert!(interactive.fork_show_all);
     }
 
     #[test]
     fn app_server_analytics_default_disabled_without_flag() {
-        let app_server = app_server_from_args(["codex", "app-server"].as_ref());
+        let app_server = app_server_from_args(["agent_core", "app-server"].as_ref());
         assert!(!app_server.analytics_default_enabled);
         assert!(!app_server.remote_control);
         assert_eq!(
             app_server.listen,
-            codex_app_server::AppServerTransport::Stdio
+            agent_core_app_server::AppServerTransport::Stdio
         );
     }
 
     #[test]
     fn app_server_remote_control_startup_flag_enables_remote_control() {
-        let enabled = app_server_from_args(["codex", "app-server", "--remote-control"].as_ref());
+        let enabled =
+            app_server_from_args(["agent_core", "app-server", "--remote-control"].as_ref());
         assert!(enabled.remote_control);
     }
 
     #[test]
     fn app_server_analytics_default_enabled_with_flag() {
-        let app_server =
-            app_server_from_args(["codex", "app-server", "--analytics-default-enabled"].as_ref());
+        let app_server = app_server_from_args(
+            ["agent_core", "app-server", "--analytics-default-enabled"].as_ref(),
+        );
         assert!(app_server.analytics_default_enabled);
     }
 
     #[test]
     fn strict_config_parses_for_supported_commands() {
-        let cli = MultitoolCli::try_parse_from(["codex", "--strict-config"]).expect("parse");
+        let cli = MultitoolCli::try_parse_from(["agent_core", "--strict-config"]).expect("parse");
         assert!(cli.interactive.strict_config);
 
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "review",
             "--strict-config",
             "--trust",
@@ -4308,7 +4365,7 @@ enabled = true
             }))
         );
 
-        let cli = MultitoolCli::try_parse_from(["codex", "exec-server", "--strict-config"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "exec-server", "--strict-config"])
             .expect("parse");
         assert_matches!(
             cli.subcommand,
@@ -4322,7 +4379,7 @@ enabled = true
     #[test]
     fn exec_server_forward_parses_shared_remote_options() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "exec-server",
             "forward",
             "--connect",
@@ -4368,7 +4425,7 @@ enabled = true
             ],
         ] {
             assert!(
-                MultitoolCli::try_parse_from(["codex", "exec-server"].into_iter().chain(args))
+                MultitoolCli::try_parse_from(["agent_core", "exec-server"].into_iter().chain(args))
                     .is_err()
             );
         }
@@ -4376,7 +4433,7 @@ enabled = true
 
     #[test]
     fn root_strict_config_is_supported_for_exec_server() {
-        let cli = MultitoolCli::try_parse_from(["codex", "--strict-config", "exec-server"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "--strict-config", "exec-server"])
             .expect("parse");
 
         reject_root_strict_config_for_subcommand(cli.interactive.strict_config, &cli.subcommand)
@@ -4385,7 +4442,7 @@ enabled = true
 
     #[test]
     fn root_strict_config_is_rejected_for_unsupported_subcommands() {
-        let cli = MultitoolCli::try_parse_from(["codex", "--strict-config", "mcp", "list"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "--strict-config", "mcp", "list"])
             .expect("parse");
         let err = reject_root_strict_config_for_subcommand(
             cli.interactive.strict_config,
@@ -4395,10 +4452,10 @@ enabled = true
 
         assert_eq!(
             err.to_string(),
-            "`--strict-config` is not supported for `codex mcp`"
+            "`--strict-config` is not supported for `agent_core mcp`"
         );
 
-        let cli = MultitoolCli::try_parse_from(["codex", "--strict-config", "remote-control"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "--strict-config", "remote-control"])
             .expect("parse");
         let err = reject_root_strict_config_for_subcommand(
             cli.interactive.strict_config,
@@ -4408,14 +4465,14 @@ enabled = true
 
         assert_eq!(
             err.to_string(),
-            "`--strict-config` is not supported for `codex remote-control`"
+            "`--strict-config` is not supported for `agent_core remote-control`"
         );
     }
 
     #[test]
     fn app_server_subcommands_reject_strict_config() {
         let app_server =
-            app_server_from_args(["codex", "app-server", "--strict-config", "proxy"].as_ref());
+            app_server_from_args(["agent_core", "app-server", "--strict-config", "proxy"].as_ref());
         let err = reject_strict_config_for_app_server_subcommand(
             app_server.strict_config,
             app_server.subcommand.as_ref(),
@@ -4424,14 +4481,15 @@ enabled = true
 
         assert_eq!(
             err.to_string(),
-            "`--strict-config` is not supported for `codex app-server proxy`"
+            "`--strict-config` is not supported for `agent_core app-server proxy`"
         );
     }
 
     #[test]
     fn reject_remote_flag_for_remote_control() {
-        let cli = MultitoolCli::try_parse_from(["codex", "--remote", "unix://", "remote-control"])
-            .expect("parse");
+        let cli =
+            MultitoolCli::try_parse_from(["agent_core", "--remote", "unix://", "remote-control"])
+                .expect("parse");
         let Some(Subcommand::RemoteControl(remote_control)) = &cli.subcommand else {
             panic!("expected remote-control subcommand");
         };
@@ -4449,7 +4507,8 @@ enabled = true
 
     #[test]
     fn remote_control_pair_parses() {
-        let cli = MultitoolCli::try_parse_from(["codex", "remote-control", "pair"]).expect("parse");
+        let cli =
+            MultitoolCli::try_parse_from(["agent_core", "remote-control", "pair"]).expect("parse");
         let Some(Subcommand::RemoteControl(remote_control)) = &cli.subcommand else {
             panic!("expected remote-control subcommand");
         };
@@ -4458,15 +4517,16 @@ enabled = true
 
     #[test]
     fn remote_flag_parses_for_interactive_root() {
-        let cli = MultitoolCli::try_parse_from(["codex", "--remote", "unix://codex.sock"])
-            .expect("parse");
-        assert_eq!(cli.remote.remote.as_deref(), Some("unix://codex.sock"));
+        let cli =
+            MultitoolCli::try_parse_from(["agent_core", "--remote", "unix://agent_core.sock"])
+                .expect("parse");
+        assert_eq!(cli.remote.remote.as_deref(), Some("unix://agent_core.sock"));
     }
 
     #[test]
     fn remote_auth_token_env_flag_parses_for_interactive_root() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "--remote-auth-token-env",
             "CODEX_REMOTE_AUTH_TOKEN",
             "--remote",
@@ -4481,21 +4541,25 @@ enabled = true
 
     #[test]
     fn remote_flag_parses_for_resume_subcommand() {
-        let cli =
-            MultitoolCli::try_parse_from(["codex", "resume", "--remote", "unix://codex.sock"])
-                .expect("parse");
+        let cli = MultitoolCli::try_parse_from([
+            "agent_core",
+            "resume",
+            "--remote",
+            "unix://agent_core.sock",
+        ])
+        .expect("parse");
         let Subcommand::Resume(ResumeCommand { remote, .. }) =
             cli.subcommand.expect("resume present")
         else {
             panic!("expected resume subcommand");
         };
-        assert_eq!(remote.remote.as_deref(), Some("unix://codex.sock"));
+        assert_eq!(remote.remote.as_deref(), Some("unix://agent_core.sock"));
     }
 
     #[test]
     fn agents_subcommand_accepts_remote_session_options() {
         let cli = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "agents",
             "--remote",
             "ws://127.0.0.1:4500",
@@ -4572,7 +4636,7 @@ enabled = true
     fn app_server_grpc_code_mode_host_url_parses_independently_of_listen_transport() {
         let app_server = app_server_from_args(
             [
-                "codex",
+                "agent_core",
                 "app-server",
                 "--code-mode-host",
                 "https://example.test",
@@ -4605,9 +4669,13 @@ enabled = true
             "https://alice:secret@example.test",
             "http://example.test/?token=secret",
         ] {
-            let error =
-                MultitoolCli::try_parse_from(["codex", "app-server", "--code-mode-host", endpoint])
-                    .expect_err("invalid code-mode host endpoint should fail argument parsing");
+            let error = MultitoolCli::try_parse_from([
+                "agent_core",
+                "app-server",
+                "--code-mode-host",
+                endpoint,
+            ])
+            .expect_err("invalid code-mode host endpoint should fail argument parsing");
 
             assert_eq!(error.kind(), clap::error::ErrorKind::ValueValidation);
             let rendered_error = error.to_string();
@@ -4619,11 +4687,17 @@ enabled = true
     #[test]
     fn app_server_listen_websocket_url_parses() {
         let app_server = app_server_from_args(
-            ["codex", "app-server", "--listen", "ws://127.0.0.1:4500"].as_ref(),
+            [
+                "agent_core",
+                "app-server",
+                "--listen",
+                "ws://127.0.0.1:4500",
+            ]
+            .as_ref(),
         );
         assert_eq!(
             app_server.listen,
-            codex_app_server::AppServerTransport::WebSocket {
+            agent_core_app_server::AppServerTransport::WebSocket {
                 bind_address: "127.0.0.1:4500".parse().expect("valid socket address"),
             }
         );
@@ -4632,23 +4706,23 @@ enabled = true
     #[test]
     fn app_server_listen_stdio_url_parses() {
         let app_server =
-            app_server_from_args(["codex", "app-server", "--listen", "stdio://"].as_ref());
+            app_server_from_args(["agent_core", "app-server", "--listen", "stdio://"].as_ref());
         assert_eq!(
             app_server.listen,
-            codex_app_server::AppServerTransport::Stdio
+            agent_core_app_server::AppServerTransport::Stdio
         );
     }
 
     #[test]
     fn app_server_stdio_flag_parses() {
-        let app_server = app_server_from_args(["codex", "app-server", "--stdio"].as_ref());
+        let app_server = app_server_from_args(["agent_core", "app-server", "--stdio"].as_ref());
         assert!(app_server.stdio);
     }
 
     #[test]
     fn app_server_stdio_flag_conflicts_with_listen() {
         let err = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "app-server",
             "--stdio",
             "--listen",
@@ -4661,10 +4735,10 @@ enabled = true
     #[test]
     fn app_server_listen_unix_socket_url_parses() {
         let app_server =
-            app_server_from_args(["codex", "app-server", "--listen", "unix://"].as_ref());
+            app_server_from_args(["agent_core", "app-server", "--listen", "unix://"].as_ref());
         assert_eq!(
             app_server.listen,
-            codex_app_server::AppServerTransport::UnixSocket {
+            agent_core_app_server::AppServerTransport::UnixSocket {
                 socket_path: default_app_server_socket_path()
             }
         );
@@ -4673,12 +4747,18 @@ enabled = true
     #[test]
     fn app_server_listen_unix_socket_path_parses() {
         let app_server = app_server_from_args(
-            ["codex", "app-server", "--listen", "unix:///tmp/codex.sock"].as_ref(),
+            [
+                "agent_core",
+                "app-server",
+                "--listen",
+                "unix:///tmp/agent_core.sock",
+            ]
+            .as_ref(),
         );
         assert_eq!(
             app_server.listen,
-            codex_app_server::AppServerTransport::UnixSocket {
-                socket_path: AbsolutePathBuf::from_absolute_path("/tmp/codex.sock")
+            agent_core_app_server::AppServerTransport::UnixSocket {
+                socket_path: AbsolutePathBuf::from_absolute_path("/tmp/agent_core.sock")
                     .expect("absolute path should parse")
             }
         );
@@ -4686,20 +4766,21 @@ enabled = true
 
     #[test]
     fn app_server_listen_off_parses() {
-        let app_server = app_server_from_args(["codex", "app-server", "--listen", "off"].as_ref());
-        assert_eq!(app_server.listen, codex_app_server::AppServerTransport::Off);
+        let app_server =
+            app_server_from_args(["agent_core", "app-server", "--listen", "off"].as_ref());
+        assert_eq!(app_server.listen, agent_core_app_server::AppServerTransport::Off);
     }
 
     #[test]
     fn app_server_listen_invalid_url_fails_to_parse() {
         let parse_result =
-            MultitoolCli::try_parse_from(["codex", "app-server", "--listen", "http://foo"]);
+            MultitoolCli::try_parse_from(["agent_core", "app-server", "--listen", "http://foo"]);
         assert!(parse_result.is_err());
     }
 
     #[test]
     fn app_server_proxy_subcommand_parses() {
-        let app_server = app_server_from_args(["codex", "app-server", "proxy"].as_ref());
+        let app_server = app_server_from_args(["agent_core", "app-server", "proxy"].as_ref());
         assert!(matches!(
             app_server.subcommand,
             Some(AppServerSubcommand::Proxy(AppServerProxyCommand {
@@ -4713,7 +4794,7 @@ enabled = true
         assert!(matches!(
             app_server_from_args(
                 [
-                    "codex",
+                    "agent_core",
                     "app-server",
                     "daemon",
                     "bootstrap",
@@ -4729,20 +4810,28 @@ enabled = true
             }))
         ));
         assert!(matches!(
-            app_server_from_args(["codex", "app-server", "daemon", "start"].as_ref()).subcommand,
+            app_server_from_args(["agent_core", "app-server", "daemon", "start"].as_ref())
+                .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
                 subcommand: AppServerDaemonSubcommand::Start
             }))
         ));
         assert!(matches!(
-            app_server_from_args(["codex", "app-server", "daemon", "restart"].as_ref()).subcommand,
+            app_server_from_args(["agent_core", "app-server", "daemon", "restart"].as_ref())
+                .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
                 subcommand: AppServerDaemonSubcommand::Restart
             }))
         ));
         assert!(matches!(
             app_server_from_args(
-                ["codex", "app-server", "daemon", "enable-remote-control"].as_ref()
+                [
+                    "agent_core",
+                    "app-server",
+                    "daemon",
+                    "enable-remote-control"
+                ]
+                .as_ref()
             )
             .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
@@ -4751,7 +4840,13 @@ enabled = true
         ));
         assert!(matches!(
             app_server_from_args(
-                ["codex", "app-server", "daemon", "disable-remote-control"].as_ref()
+                [
+                    "agent_core",
+                    "app-server",
+                    "daemon",
+                    "disable-remote-control"
+                ]
+                .as_ref()
             )
             .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
@@ -4759,13 +4854,15 @@ enabled = true
             }))
         ));
         assert!(matches!(
-            app_server_from_args(["codex", "app-server", "daemon", "stop"].as_ref()).subcommand,
+            app_server_from_args(["agent_core", "app-server", "daemon", "stop"].as_ref())
+                .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
                 subcommand: AppServerDaemonSubcommand::Stop
             }))
         ));
         assert!(matches!(
-            app_server_from_args(["codex", "app-server", "daemon", "version"].as_ref()).subcommand,
+            app_server_from_args(["agent_core", "app-server", "daemon", "version"].as_ref())
+                .subcommand,
             Some(AppServerSubcommand::Daemon(AppServerDaemonCommand {
                 subcommand: AppServerDaemonSubcommand::Version
             }))
@@ -4774,15 +4871,23 @@ enabled = true
 
     #[test]
     fn app_server_proxy_sock_path_parses() {
-        let app_server =
-            app_server_from_args(["codex", "app-server", "proxy", "--sock", "codex.sock"].as_ref());
+        let app_server = app_server_from_args(
+            [
+                "agent_core",
+                "app-server",
+                "proxy",
+                "--sock",
+                "agent_core.sock",
+            ]
+            .as_ref(),
+        );
         let Some(AppServerSubcommand::Proxy(proxy)) = app_server.subcommand else {
             panic!("expected proxy subcommand");
         };
         assert_eq!(
             proxy.socket_path,
             Some(
-                AbsolutePathBuf::relative_to_current_dir("codex.sock")
+                AbsolutePathBuf::relative_to_current_dir("agent_core.sock")
                     .expect("relative path should resolve")
             )
         );
@@ -4818,22 +4923,22 @@ enabled = true
     fn app_server_capability_token_flags_parse() {
         let app_server = app_server_from_args(
             [
-                "codex",
+                "agent_core",
                 "app-server",
                 "--ws-auth",
                 "capability-token",
                 "--ws-token-file",
-                "/tmp/codex-token",
+                "/tmp/agent_core-token",
             ]
             .as_ref(),
         );
         assert_eq!(
             app_server.auth.ws_auth,
-            Some(codex_websocket_auth::WebsocketAuthCliMode::CapabilityToken)
+            Some(agent_core_websocket_auth::WebsocketAuthCliMode::CapabilityToken)
         );
         assert_eq!(
             app_server.auth.ws_token_file,
-            Some(PathBuf::from("/tmp/codex-token"))
+            Some(PathBuf::from("/tmp/agent_core-token"))
         );
     }
 
@@ -4841,12 +4946,12 @@ enabled = true
     fn app_server_signed_bearer_flags_parse() {
         let app_server = app_server_from_args(
             [
-                "codex",
+                "agent_core",
                 "app-server",
                 "--ws-auth",
                 "signed-bearer-token",
                 "--ws-shared-secret-file",
-                "/tmp/codex-secret",
+                "/tmp/agent_core-secret",
                 "--ws-issuer",
                 "issuer",
                 "--ws-audience",
@@ -4858,11 +4963,11 @@ enabled = true
         );
         assert_eq!(
             app_server.auth.ws_auth,
-            Some(codex_websocket_auth::WebsocketAuthCliMode::SignedBearerToken)
+            Some(agent_core_websocket_auth::WebsocketAuthCliMode::SignedBearerToken)
         );
         assert_eq!(
             app_server.auth.ws_shared_secret_file,
-            Some(PathBuf::from("/tmp/codex-secret"))
+            Some(PathBuf::from("/tmp/agent_core-secret"))
         );
         assert_eq!(app_server.auth.ws_issuer.as_deref(), Some("issuer"));
         assert_eq!(app_server.auth.ws_audience.as_deref(), Some("audience"));
@@ -4872,7 +4977,7 @@ enabled = true
     #[test]
     fn app_server_rejects_removed_insecure_non_loopback_flag() {
         let parse_result = MultitoolCli::try_parse_from([
-            "codex",
+            "agent_core",
             "app-server",
             "--allow-unauthenticated-non-loopback-ws",
         ]);
@@ -4881,8 +4986,9 @@ enabled = true
 
     #[test]
     fn features_enable_parses_feature_name() {
-        let cli = MultitoolCli::try_parse_from(["codex", "features", "enable", "unified_exec"])
-            .expect("parse should succeed");
+        let cli =
+            MultitoolCli::try_parse_from(["agent_core", "features", "enable", "unified_exec"])
+                .expect("parse should succeed");
         let Some(Subcommand::Features(FeaturesCli { sub })) = cli.subcommand else {
             panic!("expected features subcommand");
         };
@@ -4894,7 +5000,7 @@ enabled = true
 
     #[test]
     fn features_disable_parses_feature_name() {
-        let cli = MultitoolCli::try_parse_from(["codex", "features", "disable", "shell_tool"])
+        let cli = MultitoolCli::try_parse_from(["agent_core", "features", "disable", "shell_tool"])
             .expect("parse should succeed");
         let Some(Subcommand::Features(FeaturesCli { sub })) = cli.subcommand else {
             panic!("expected features subcommand");
@@ -5003,7 +5109,7 @@ enabled = true
     }
 
     fn strict_config_feature_toggle_error(args: &[&str]) -> anyhow::Error {
-        let cli_args = std::iter::once("codex")
+        let cli_args = std::iter::once("agent_core")
             .chain(std::iter::once("--strict-config"))
             .chain(args.iter().copied());
         let cli = MultitoolCli::try_parse_from(cli_args).expect("parse should succeed");

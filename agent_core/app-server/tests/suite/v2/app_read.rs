@@ -18,23 +18,23 @@ use axum::http::StatusCode;
 use axum::http::header::AUTHORIZATION;
 use axum::routing::any;
 use axum::routing::post;
-use codex_app_server_protocol::AppsReadParams;
-use codex_app_server_protocol::AppsReadResponse;
-use codex_app_server_protocol::ConnectorMetadata;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_chatgpt::connectors;
-use codex_config::LoaderOverrides;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::ConfigBuilder;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpError;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::NetworkPolicyDenied;
-use codex_login::AuthManager;
+use agent_core_app_server_protocol::AppsReadParams;
+use agent_core_app_server_protocol::AppsReadResponse;
+use agent_core_app_server_protocol::ConnectorMetadata;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_chatgpt::connectors;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_login::AuthManager;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -101,7 +101,7 @@ async fn connector_requests_preserve_account_policy() -> Result<()> {
     write_apps_config(home.path(), &server_url, /*apps_mcp_product_sku*/ None)?;
     write_auth(home.path())?;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
@@ -238,10 +238,10 @@ async fn app_read_deduplicates_orders_partial_misses_and_reuses_cached_metadata(
         "tpp",
     );
     let (server_url, server_handle) = start_batch_server(state.clone()).await?;
-    let codex_home = TempDir::new()?;
-    write_apps_config(codex_home.path(), &server_url, Some("tpp"))?;
+    let agent_core_home = TempDir::new()?;
+    write_apps_config(agent_core_home.path(), &server_url, Some("tpp"))?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
@@ -337,15 +337,15 @@ async fn app_read_refetches_metadata_only_cache_entries_when_tools_are_requested
         "codex",
     );
     let (server_url, server_handle) = start_batch_server(state.clone()).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_apps_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &server_url,
         /*apps_mcp_product_sku*/ None,
     )?;
-    write_auth(codex_home.path())?;
+    write_auth(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
@@ -422,15 +422,15 @@ async fn app_read_thread_id_uses_effective_thread_config() -> Result<()> {
         "codex",
     );
     let (server_url, server_handle) = start_batch_server(state.clone()).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_apps_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &server_url,
         /*apps_mcp_product_sku*/ None,
     )?;
-    write_auth(codex_home.path())?;
+    write_auth(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -489,15 +489,15 @@ async fn app_read_backend_failure_preserves_fresh_cached_records() -> Result<()>
         "codex",
     );
     let (server_url, server_handle) = start_batch_server(state.clone()).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_apps_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &server_url,
         /*apps_mcp_product_sku*/ None,
     )?;
-    write_auth(codex_home.path())?;
+    write_auth(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
@@ -556,9 +556,9 @@ async fn app_read_adds_plugin_display_names_without_starting_mcp() -> Result<()>
         "codex",
     );
     let (server_url, server_handle) = start_batch_server(state.clone()).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{server_url}"
@@ -578,18 +578,18 @@ enabled = false
 "#,
         ),
     )?;
-    write_plugin_app(codex_home.path(), "alpha-z", "Alpha Z", "alpha")?;
-    write_plugin_app(codex_home.path(), "alpha-a", "Alpha A", "alpha")?;
+    write_plugin_app(agent_core_home.path(), "alpha-z", "Alpha Z", "alpha")?;
+    write_plugin_app(agent_core_home.path(), "alpha-a", "Alpha A", "alpha")?;
     write_plugin_app(
-        codex_home.path(),
+        agent_core_home.path(),
         "disabled",
         "Disabled Plugin",
         "unclaimed",
     )?;
-    write_auth(codex_home.path())?;
+    write_auth(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -627,9 +627,9 @@ enabled = false
 
 #[tokio::test]
 async fn app_read_rejects_more_than_one_hundred_input_ids() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -764,18 +764,18 @@ fn app_response(id: &str, name: &str, icon_url: Option<&str>) -> Value {
 }
 
 fn write_plugin_app(
-    codex_home: &Path,
+    agent_core_home: &Path,
     plugin_name: &str,
     display_name: &str,
     connector_id: &str,
 ) -> Result<()> {
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .join("plugins/cache/test")
         .join(plugin_name)
         .join("local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         serde_json::to_vec(&json!({
             "name": plugin_name,
             "interface": { "displayName": display_name },
@@ -791,7 +791,7 @@ fn write_plugin_app(
 }
 
 fn write_apps_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     base_url: &str,
     apps_mcp_product_sku: Option<&str>,
 ) -> std::io::Result<()> {
@@ -799,7 +799,7 @@ fn write_apps_config(
         .map(|product_sku| format!("apps_mcp_product_sku = \"{product_sku}\"\n"))
         .unwrap_or_default();
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{base_url}"
@@ -812,9 +812,9 @@ connectors = true
     )
 }
 
-fn write_auth(codex_home: &Path) -> Result<()> {
+fn write_auth(agent_core_home: &Path) -> Result<()> {
     write_chatgpt_auth(
-        codex_home,
+        agent_core_home,
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")

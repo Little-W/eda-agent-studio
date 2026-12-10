@@ -18,7 +18,7 @@ fn complete_subagent(chat: &mut ChatWidget, id: &str) {
         model: None,
         reasoning_effort: None,
         id: id.to_string(),
-        kind: codex_app_server_protocol::SubAgentActivityKind::Completed,
+        kind: agent_core_app_server_protocol::SubAgentActivityKind::Completed,
         agent_thread_id: ThreadId::new().to_string(),
         agent_path: "/root/stack_tip".to_string(),
     };

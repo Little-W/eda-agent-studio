@@ -1,51 +1,51 @@
-use codex_core::NotSubmittedReason;
-use codex_core::PromptCacheTtl;
-use codex_core::RecoverTurnRequest;
-use codex_core::StartIfIdleSubmission;
-use codex_core::StartThreadOptions;
-use codex_core::SteerSubmission;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::TurnStartOptions;
-use codex_core::WithTurnExtensionData;
-use codex_core::config::Constrained;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_core::turn_milestones::AssistantText;
-use codex_core::turn_milestones::MilestoneSourceId;
-use codex_core::turn_milestones::MilestoneWatches;
-use codex_core::turn_milestones::TurnMilestoneWatches;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::TurnItemContributor;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartAdmission;
-use codex_features::Feature;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::turn_input::AnnotatedResponseItem;
-use codex_protocol::turn_input::ResponseItemAnnotations;
-use codex_protocol::turn_input::TurnAttribution;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::NotSubmittedReason;
+use agent_core_core::PromptCacheTtl;
+use agent_core_core::RecoverTurnRequest;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::SteerSubmission;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::WithTurnExtensionData;
+use agent_core_core::config::Constrained;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_core::turn_milestones::AssistantText;
+use agent_core_core::turn_milestones::MilestoneSourceId;
+use agent_core_core::turn_milestones::MilestoneWatches;
+use agent_core_core::turn_milestones::TurnMilestoneWatches;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::TurnItemContributor;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartAdmission;
+use agent_core_features::Feature;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::turn_input::AnnotatedResponseItem;
+use agent_core_protocol::turn_input::ResponseItemAnnotations;
+use agent_core_protocol::turn_input::TurnAttribution;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::responses::ev_completed;
@@ -642,7 +642,7 @@ async fn host_drain_rejects_turn_start_paths_without_recording_input(
     let test = test_codex()
         .with_model("gpt-5.4")
         .with_model_info_override("gpt-5.4", |model| {
-            model.multi_agent_version = Some(codex_protocol::protocol::MultiAgentVersion::V2);
+            model.multi_agent_version = Some(agent_core_protocol::protocol::MultiAgentVersion::V2);
         })
         .with_extensions(Arc::new(extensions.build()))
         .with_config(|config| {
@@ -837,9 +837,9 @@ async fn host_drain_allows_spawned_agent_input_but_not_automatic_work() -> anyho
 
 #[tokio::test]
 async fn host_drain_allows_running_review_to_finish_its_delegate() -> anyhow::Result<()> {
-    use codex_protocol::protocol::ReviewOutputEvent;
-    use codex_protocol::protocol::ReviewRequest;
-    use codex_protocol::protocol::ReviewTarget;
+    use agent_core_protocol::protocol::ReviewOutputEvent;
+    use agent_core_protocol::protocol::ReviewRequest;
+    use agent_core_protocol::protocol::ReviewTarget;
 
     let server = responses::start_mock_server().await;
     let expected = ReviewOutputEvent {
@@ -889,12 +889,12 @@ async fn host_drain_allows_running_review_to_finish_its_delegate() -> anyhow::Re
 
 #[tokio::test]
 async fn host_drain_closes_realtime_after_handoff_error() -> anyhow::Result<()> {
-    use codex_protocol::protocol::ConversationStartParams;
-    use codex_protocol::protocol::RealtimeConversationClosedEvent;
-    use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-    use codex_protocol::protocol::RealtimeEvent;
-    use codex_protocol::protocol::RealtimeHandoffRequested;
-    use codex_protocol::protocol::RealtimeTranscriptEntry;
+    use agent_core_protocol::protocol::ConversationStartParams;
+    use agent_core_protocol::protocol::RealtimeConversationClosedEvent;
+    use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+    use agent_core_protocol::protocol::RealtimeEvent;
+    use agent_core_protocol::protocol::RealtimeHandoffRequested;
+    use agent_core_protocol::protocol::RealtimeTranscriptEntry;
 
     let server = responses::start_mock_server().await;
     let response = responses::mount_sse_once(&server, responses::sse_completed("unexpected")).await;
@@ -922,7 +922,7 @@ async fn host_drain_closes_realtime_after_handoff_error() -> anyhow::Result<()> 
             let realtime_url = realtime.uri().to_string();
             move |config| {
                 config.experimental_realtime_ws_base_url = Some(realtime_url);
-                config.realtime.version = codex_config::config_toml::RealtimeWsVersion::V1;
+                config.realtime.version = agent_core_config::config_toml::RealtimeWsVersion::V1;
             }
         })
         .build_with_auto_env(&server)
@@ -935,11 +935,11 @@ async fn host_drain_closes_realtime_after_handoff_error() -> anyhow::Result<()> 
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
-            output_modality: codex_protocol::protocol::RealtimeOutputModality::Audio,
+            output_modality: agent_core_protocol::protocol::RealtimeOutputModality::Audio,
             include_startup_context: false,
             initial_items: Vec::new(),
             realtime_start_instructions: None,
@@ -1037,9 +1037,9 @@ fn user_message_request(text: &str) -> TurnInputRequest {
 }
 
 async fn submit_user_message(
-    codex: &codex_core::CodexThread,
+    codex: &agent_core_core::CodexThread,
     text: &str,
-) -> codex_protocol::error::Result<TurnInputSubmission> {
+) -> agent_core_protocol::error::Result<TurnInputSubmission> {
     codex.start_or_steer_turn(user_message_request(text)).await
 }
 
@@ -1209,18 +1209,18 @@ pub(super) struct RecoveryLifecycleBarrier {
     release_stop: tokio::sync::Notify,
 }
 
-impl codex_extension_api::TurnLifecycleContributor for RecoveryLifecycleBarrier {
+impl agent_core_extension_api::TurnLifecycleContributor for RecoveryLifecycleBarrier {
     fn turn_start_phase(
         &self,
-        _thread_store: &codex_extension_api::ExtensionData,
-    ) -> codex_extension_api::TurnStartPhase {
-        codex_extension_api::TurnStartPhase::RegularTaskStart
+        _thread_store: &agent_core_extension_api::ExtensionData,
+    ) -> agent_core_extension_api::TurnStartPhase {
+        agent_core_extension_api::TurnStartPhase::RegularTaskStart
     }
 
     fn on_turn_start<'a>(
         &'a self,
-        _input: codex_extension_api::TurnStartInput<'a>,
-    ) -> codex_extension_api::ExtensionFuture<'a, ()> {
+        _input: agent_core_extension_api::TurnStartInput<'a>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, ()> {
         Box::pin(async move {
             if self.block_next.swap(false, Ordering::SeqCst) {
                 self.entered.notify_one();
@@ -1231,8 +1231,8 @@ impl codex_extension_api::TurnLifecycleContributor for RecoveryLifecycleBarrier 
 
     fn on_turn_stop<'a>(
         &'a self,
-        _input: codex_extension_api::TurnStopInput<'a>,
-    ) -> codex_extension_api::ExtensionFuture<'a, ()> {
+        _input: agent_core_extension_api::TurnStopInput<'a>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, ()> {
         Box::pin(async move {
             if self.block_stop.swap(false, Ordering::SeqCst) {
                 self.stop_entered.notify_one();
@@ -1363,7 +1363,7 @@ async fn recovery_preserves_durable_turn_attribution(
     for attempt in 0..2 {
         assert_eq!(
             test.codex.suspend_turn_and_shutdown().await?,
-            codex_core::SuspendTurnOutcome::Suspended {
+            agent_core_core::SuspendTurnOutcome::Suspended {
                 turn_id: turn_id.clone()
             },
         );
@@ -1532,7 +1532,7 @@ async fn continue_turn_if_idle_starts_new_turn_with_internal_input() {
         .with_config(|config| {
             config
                 .features
-                .enable(codex_features::Feature::FastMode)
+                .enable(agent_core_features::Feature::FastMode)
                 .unwrap();
         })
         .build_with_auto_env(&server)
@@ -1606,7 +1606,7 @@ async fn continue_turn_if_idle_starts_new_turn_with_internal_input() {
         }
         assert!(!matches!(event, EventMsg::UserMessage(_)));
         assert!(!matches!(event, EventMsg::ItemCompleted(event)
-            if matches!(event.item, codex_protocol::items::TurnItem::UserMessage(_))));
+            if matches!(event.item, agent_core_protocol::items::TurnItem::UserMessage(_))));
         matches!(event, EventMsg::TurnComplete(_))
     })
     .await;
@@ -2294,7 +2294,7 @@ async fn tool_output_retention_is_submission_metadata() -> anyhow::Result<()> {
     .await;
     test.codex.shutdown_and_wait().await?;
 
-    let history = codex_rollout::RolloutRecorder::get_rollout_history(
+    let history = agent_core_rollout::RolloutRecorder::get_rollout_history(
         &test.codex.rollout_path().expect("durable rollout"),
     )
     .await?;
@@ -2302,10 +2302,10 @@ async fn tool_output_retention_is_submission_metadata() -> anyhow::Result<()> {
         .get_rollout_items()
         .iter()
         .filter_map(|item| {
-            let codex_history::RolloutItem::ResponseItem(envelope) = item else {
+            let agent_core_history::RolloutItem::ResponseItem(envelope) = item else {
                 return None;
             };
-            let codex_protocol::models::ResponseItem::FunctionCallOutput { name, .. } =
+            let agent_core_protocol::models::ResponseItem::FunctionCallOutput { name, .. } =
                 &envelope.item
             else {
                 return None;

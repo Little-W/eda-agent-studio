@@ -24,7 +24,7 @@ fn cache_identity_tracks_account_email_user_plan_and_auth_mode_but_not_token_ref
     let mut provider = ModelProviderInfo::create_openai_provider(/*base_url*/ None);
     // The endpoint residency test temporarily sets the process default to US.
     provider.http_headers = Some(std::collections::HashMap::from([(
-        codex_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
+        agent_core_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
         "us".into(),
     )]));
     let initial = chatgpt_auth("one@example.com", "user", "account", "team", "first");
@@ -66,7 +66,7 @@ fn cache_identity_tracks_provider_routing_and_effective_api_credentials() {
     let mut provider = ModelProviderInfo::create_openai_provider(/*base_url*/ None);
     // Keep identities stable while the endpoint residency test runs in parallel.
     provider.http_headers = Some(std::collections::HashMap::from([(
-        codex_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
+        agent_core_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
         "us".into(),
     )]));
     let key = identity(&provider, Some(&auth)).unwrap();
@@ -120,7 +120,7 @@ fn provider_key_catalog_identity_does_not_depend_on_unused_login() {
         ModelProviderInfo::create_openai_provider(Some("https://api.openai.com/v1".into()));
     // Keep this input stable while the residency test changes the process default.
     provider.http_headers = Some(std::collections::HashMap::from([(
-        codex_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
+        agent_core_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
         "us".into(),
     )]));
     provider.requires_openai_auth = false;

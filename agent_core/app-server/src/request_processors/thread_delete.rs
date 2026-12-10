@@ -2,7 +2,7 @@
 
 use super::thread_processor::unsupported_thread_store_operation;
 use super::*;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::ThreadSource;
 
 impl ThreadRequestProcessor {
     pub(crate) async fn thread_delete(

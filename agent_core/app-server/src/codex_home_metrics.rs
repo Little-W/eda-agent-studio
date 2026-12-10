@@ -5,17 +5,17 @@
 //! Incomplete scans emit no samples, and shutdown cancels the scan.
 //! The compression tag reflects the effective startup config, not compression completion.
 
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_otel::MetricsClient;
-use codex_rollout::ARCHIVED_SESSIONS_SUBDIR;
-use codex_rollout::SESSIONS_SUBDIR;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_otel::MetricsClient;
+use agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_rollout::SESSIONS_SUBDIR;
 use std::io;
 use std::path::Path;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-const SIZE_BYTES_METRIC: &str = "codex.app_server.codex_home.size_bytes";
+const SIZE_BYTES_METRIC: &str = "codex.app_server.agent_core_home.size_bytes";
 // Bucket sizes range from 1 MiB through 1 TiB; larger directories use the overflow bucket.
 const SIZE_BYTES_BOUNDARIES: &[f64] = &[
     1_048_576.0,
@@ -32,13 +32,13 @@ pub(crate) fn spawn(
     metrics: MetricsClient,
     shutdown: CancellationToken,
 ) -> JoinHandle<()> {
-    let codex_home = config.codex_home.to_path_buf();
+    let agent_core_home = config.agent_core_home.to_path_buf();
     let compression_enabled = config
         .features
         .enabled(Feature::LocalThreadStoreCompression)
         .to_string();
     tokio::task::spawn_blocking(move || {
-        let sizes = match directory_sizes(&codex_home, &shutdown) {
+        let sizes = match directory_sizes(&agent_core_home, &shutdown) {
             Ok(sizes) => sizes,
             Err(error) => {
                 tracing::debug!(error_kind = ?error.kind(), "Skipping CODEX_HOME size metrics");
@@ -68,9 +68,9 @@ struct DirectorySizes {
     archived_sessions: u64,
 }
 
-fn directory_sizes(codex_home: &Path, shutdown: &CancellationToken) -> io::Result<DirectorySizes> {
-    let sessions = codex_home.join(SESSIONS_SUBDIR);
-    let archived_sessions = codex_home.join(ARCHIVED_SESSIONS_SUBDIR);
+fn directory_sizes(agent_core_home: &Path, shutdown: &CancellationToken) -> io::Result<DirectorySizes> {
+    let sessions = agent_core_home.join(SESSIONS_SUBDIR);
+    let archived_sessions = agent_core_home.join(ARCHIVED_SESSIONS_SUBDIR);
     let mut sizes = DirectorySizes::default();
     let mut pending = Vec::new();
     for directory in [&sessions, &archived_sessions] {

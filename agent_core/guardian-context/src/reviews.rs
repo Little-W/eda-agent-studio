@@ -14,12 +14,12 @@ use crate::SectionInput;
 use crate::SectionScope;
 use crate::TruncationObservation;
 use crate::truncate_text as truncate_entry;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TruncationPolicy;
 
 /// Maximum number of prior reviews retained by the host and sent to the scorer.
 pub const MAX_PREVIOUS_REVIEWS: usize = 8;

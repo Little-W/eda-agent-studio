@@ -1,10 +1,10 @@
 //! Covers literal instruction templates and missing-versus-empty inputs.
 
 use super::*;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
 use pretty_assertions::assert_eq;
 
 fn test_model(model_messages: Option<ModelMessages>) -> ModelInfo {

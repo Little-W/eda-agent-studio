@@ -37,7 +37,7 @@ async fn concurrent_operations_share_the_workspace_lock() -> Result<()> {
     reset_git_repository(root).await?;
     fs::write(root.join("MEMORY.md"), "updated\n")?;
 
-    let mut child = codex_utils_process::background_command(std::env::current_exe()?)
+    let mut child = agent_core_utils_process::background_command(std::env::current_exe()?)
         .args([
             "--exact",
             "baseline::recovery_tests::concurrent_operations_share_the_workspace_lock",

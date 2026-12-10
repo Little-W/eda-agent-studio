@@ -172,6 +172,7 @@ import type {
   AgentSkillSelection,
   AgentSkillsStatus,
   AgentSkillsSaveResult,
+  AgentCoreOpenAiModelSourceInput,
 } from "@getpaseo/protocol/messages";
 import type {
   AgentOptionControl,
@@ -6830,6 +6831,40 @@ export class DaemonClientCore {
       },
       responseType: "get_daemon_config_response",
     });
+  }
+
+  async upsertAgentCoreOpenAiModelSource(
+    source: AgentCoreOpenAiModelSourceInput,
+    requestId?: string,
+  ): Promise<{ requestId: string; config: MutableDaemonConfig }> {
+    const response = await this.sendCorrelatedSessionRequest({
+      requestId,
+      message: {
+        type: "agent_core.model_source.openai.upsert.request",
+        source,
+      },
+      responseType: "agent_core.model_source.openai.response",
+    });
+    if (response.error) throw new Error(response.error);
+    if (!response.config) throw new Error("Agent Core returned no configuration.");
+    return { requestId: response.requestId, config: response.config };
+  }
+
+  async deleteAgentCoreOpenAiModelSource(
+    providerId: string,
+    requestId?: string,
+  ): Promise<{ requestId: string; config: MutableDaemonConfig }> {
+    const response = await this.sendCorrelatedSessionRequest({
+      requestId,
+      message: {
+        type: "agent_core.model_source.openai.delete.request",
+        providerId,
+      },
+      responseType: "agent_core.model_source.openai.response",
+    });
+    if (response.error) throw new Error(response.error);
+    if (!response.config) throw new Error("Agent Core returned no configuration.");
+    return { requestId: response.requestId, config: response.config };
   }
 
   async setTailscaleEnabled(

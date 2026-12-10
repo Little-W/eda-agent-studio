@@ -8,15 +8,15 @@ use remote_exec_support::RemoteExecFixture;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -28,8 +28,8 @@ use tokio::time::timeout;
 async fn remote_exec_forwards_model_and_effort_and_preserves_omitted_settings() -> Result<()> {
     // Keep the control socket below macOS's Unix socket path limit.
     let server_home = tempfile::tempdir_in("/tmp")?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
-    let mut catalog = codex_models_manager::bundled_models_response()?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
+    let mut catalog = agent_core_models_manager::bundled_models_response()?;
     let template = catalog
         .models
         .first()
@@ -40,7 +40,7 @@ async fn remote_exec_forwards_model_and_effort_and_preserves_omitted_settings() 
         .map(|slug| {
             let mut model = template.clone();
             model.slug = slug.to_string();
-            model.model_messages = Some(codex_protocol::openai_models::ModelMessages {
+            model.model_messages = Some(agent_core_protocol::openai_models::ModelMessages {
                 instructions_template: Some(format!("Base instructions for {slug}").into()),
                 ..Default::default()
             });
@@ -223,7 +223,7 @@ fn remote_exec_rejects_invalid_or_unrelated_overrides_before_connecting() -> Res
             "does not support config override `approval_policy`",
         ),
     ] {
-        let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+        let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
             .env("CODEX_HOME", home.path())
             .args([
                 "exec",

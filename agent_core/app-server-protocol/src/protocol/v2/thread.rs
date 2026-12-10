@@ -21,24 +21,24 @@ use super::shared::v2_enum_from_core;
 use crate::JsonSchema;
 use crate::RequestId;
 use crate::TS;
-use codex_experimental_api_macros::ExperimentalApi;
-pub use codex_protocol::capabilities::CapabilityRootLocation;
-pub use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-pub use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-pub use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-pub use codex_protocol::dynamic_tools::DynamicToolNamespaceTool;
-pub use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::ThreadGoalStatus as CoreThreadGoalStatus;
-use codex_protocol::protocol::TokenUsage as CoreTokenUsage;
-use codex_protocol::protocol::TokenUsageInfo as CoreTokenUsageInfo;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_experimental_api_macros::ExperimentalApi;
+pub use agent_core_protocol::capabilities::CapabilityRootLocation;
+pub use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+pub use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+pub use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+pub use agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool;
+pub use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::ThreadGoalStatus as CoreThreadGoalStatus;
+use agent_core_protocol::protocol::TokenUsage as CoreTokenUsage;
+use agent_core_protocol::protocol::TokenUsageInfo as CoreTokenUsageInfo;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value as JsonValue;
@@ -84,8 +84,8 @@ pub struct ThreadStartParams {
     /// Replace the thread's runtime workspace roots. Paths must be absolute.
     #[experimental("thread/start.runtimeWorkspaceRoots")]
     #[ts(optional = nullable)]
-    #[schemars(with = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
-    #[ts(as = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
+    #[schemars(with = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
+    #[ts(as = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
     pub runtime_workspace_roots: Option<Vec<LegacyAppPathString>>,
     #[experimental(nested)]
     #[ts(optional = nullable)]
@@ -153,7 +153,7 @@ pub struct ThreadStartParams {
     #[experimental("thread/start.dynamicTools")]
     #[serde(
         default,
-        deserialize_with = "codex_protocol::dynamic_tools::deserialize_dynamic_tool_specs"
+        deserialize_with = "agent_core_protocol::dynamic_tools::deserialize_dynamic_tool_specs"
     )]
     #[ts(optional = nullable)]
     pub dynamic_tools: Option<Vec<DynamicToolSpec>>,
@@ -201,15 +201,15 @@ pub struct ThreadStartResponse {
     /// Saved list of disabled plugin IDs. Does not yet filter plugin capabilities.
     #[serde(default)]
     pub disabled_plugin_ids: Vec<String>,
-    #[schemars(with = "codex_utils_absolute_path::AbsolutePathBuf")]
-    #[ts(as = "codex_utils_absolute_path::AbsolutePathBuf")]
+    #[schemars(with = "agent_core_utils_absolute_path::AbsolutePathBuf")]
+    #[ts(as = "agent_core_utils_absolute_path::AbsolutePathBuf")]
     pub cwd: LegacyAppPathString,
     /// Thread-scoped runtime workspace roots used to materialize
     /// `:workspace_roots`.
     #[experimental("thread/start.runtimeWorkspaceRoots")]
     #[serde(default)]
-    #[schemars(with = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
-    #[ts(as = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
+    #[schemars(with = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
+    #[ts(as = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
     pub runtime_workspace_roots: Vec<LegacyAppPathString>,
     /// Environment-native paths to instruction source files currently loaded for this thread.
     #[serde(default)]
@@ -323,8 +323,8 @@ pub struct ThreadSettings {
     /// Saved list of disabled plugin IDs. Does not yet filter plugin capabilities.
     #[serde(default)]
     pub disabled_plugin_ids: Vec<String>,
-    #[schemars(with = "codex_utils_absolute_path::AbsolutePathBuf")]
-    #[ts(as = "codex_utils_absolute_path::AbsolutePathBuf")]
+    #[schemars(with = "agent_core_utils_absolute_path::AbsolutePathBuf")]
+    #[ts(as = "agent_core_utils_absolute_path::AbsolutePathBuf")]
     pub cwd: LegacyAppPathString,
     /// Environments configured for future turns. Only a sole selection is the default.
     /// `null` means the server does not expose the selection; [] means none are selected.
@@ -416,8 +416,8 @@ pub struct ThreadResumeParams {
     /// Replace the thread's runtime workspace roots. Paths must be absolute.
     #[experimental("thread/resume.runtimeWorkspaceRoots")]
     #[ts(optional = nullable)]
-    #[schemars(with = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
-    #[ts(as = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
+    #[schemars(with = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
+    #[ts(as = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
     pub runtime_workspace_roots: Option<Vec<LegacyAppPathString>>,
     #[experimental(nested)]
     #[ts(optional = nullable)]
@@ -468,15 +468,15 @@ pub struct ThreadResumeResponse {
     /// Saved list of disabled plugin IDs. Does not yet filter plugin capabilities.
     #[serde(default)]
     pub disabled_plugin_ids: Vec<String>,
-    #[schemars(with = "codex_utils_absolute_path::AbsolutePathBuf")]
-    #[ts(as = "codex_utils_absolute_path::AbsolutePathBuf")]
+    #[schemars(with = "agent_core_utils_absolute_path::AbsolutePathBuf")]
+    #[ts(as = "agent_core_utils_absolute_path::AbsolutePathBuf")]
     pub cwd: LegacyAppPathString,
     /// Thread-scoped runtime workspace roots used to materialize
     /// `:workspace_roots`.
     #[experimental("thread/resume.runtimeWorkspaceRoots")]
     #[serde(default)]
-    #[schemars(with = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
-    #[ts(as = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
+    #[schemars(with = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
+    #[ts(as = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
     pub runtime_workspace_roots: Vec<LegacyAppPathString>,
     /// Environment-native paths to instruction source files currently loaded for this thread.
     #[serde(default)]
@@ -631,8 +631,8 @@ pub struct ThreadForkParams {
     /// Replace the thread's runtime workspace roots. Paths must be absolute.
     #[experimental("thread/fork.runtimeWorkspaceRoots")]
     #[ts(optional = nullable)]
-    #[schemars(with = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
-    #[ts(as = "Option<Vec<codex_utils_absolute_path::AbsolutePathBuf>>")]
+    #[schemars(with = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
+    #[ts(as = "Option<Vec<agent_core_utils_absolute_path::AbsolutePathBuf>>")]
     pub runtime_workspace_roots: Option<Vec<LegacyAppPathString>>,
     #[experimental(nested)]
     #[ts(optional = nullable)]
@@ -691,15 +691,15 @@ pub struct ThreadForkResponse {
     /// Saved list of disabled plugin IDs. Does not yet filter plugin capabilities.
     #[serde(default)]
     pub disabled_plugin_ids: Vec<String>,
-    #[schemars(with = "codex_utils_absolute_path::AbsolutePathBuf")]
-    #[ts(as = "codex_utils_absolute_path::AbsolutePathBuf")]
+    #[schemars(with = "agent_core_utils_absolute_path::AbsolutePathBuf")]
+    #[ts(as = "agent_core_utils_absolute_path::AbsolutePathBuf")]
     pub cwd: LegacyAppPathString,
     /// Thread-scoped runtime workspace roots used to materialize
     /// `:workspace_roots`.
     #[experimental("thread/fork.runtimeWorkspaceRoots")]
     #[serde(default)]
-    #[schemars(with = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
-    #[ts(as = "Vec<codex_utils_absolute_path::AbsolutePathBuf>")]
+    #[schemars(with = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
+    #[ts(as = "Vec<agent_core_utils_absolute_path::AbsolutePathBuf>")]
     pub runtime_workspace_roots: Vec<LegacyAppPathString>,
     /// Environment-native paths to instruction source files currently loaded for this thread.
     #[serde(default)]
@@ -888,8 +888,8 @@ pub struct ThreadGoal {
     pub updated_at: i64,
 }
 
-impl From<codex_protocol::protocol::ThreadGoal> for ThreadGoal {
-    fn from(value: codex_protocol::protocol::ThreadGoal) -> Self {
+impl From<agent_core_protocol::protocol::ThreadGoal> for ThreadGoal {
+    fn from(value: agent_core_protocol::protocol::ThreadGoal) -> Self {
         Self {
             thread_id: value.thread_id.to_string(),
             objective: value.objective,
@@ -1209,10 +1209,10 @@ impl ThreadMemoryMode {
         }
     }
 
-    pub fn to_core(self) -> codex_protocol::protocol::ThreadMemoryMode {
+    pub fn to_core(self) -> agent_core_protocol::protocol::ThreadMemoryMode {
         match self {
-            Self::Enabled => codex_protocol::protocol::ThreadMemoryMode::Enabled,
-            Self::Disabled => codex_protocol::protocol::ThreadMemoryMode::Disabled,
+            Self::Enabled => agent_core_protocol::protocol::ThreadMemoryMode::Enabled,
+            Self::Disabled => agent_core_protocol::protocol::ThreadMemoryMode::Disabled,
         }
     }
 }
@@ -1282,7 +1282,7 @@ pub struct ThreadShellCommandResponse {}
 #[ts(export_to = "v2/")]
 pub struct ThreadApproveGuardianDeniedActionParams {
     pub thread_id: String,
-    /// Serialized `codex_protocol::protocol::GuardianAssessmentEvent`.
+    /// Serialized `agent_core_protocol::protocol::GuardianAssessmentEvent`.
     pub event: JsonValue,
 }
 
@@ -1918,7 +1918,7 @@ pub struct ThreadGuardianReviewResponse {
 #[serde(rename_all = "camelCase")]
 #[ts(export_to = "v2/")]
 pub struct ThreadGuardianAssessment {
-    pub outcome: codex_protocol::protocol::GuardianAssessmentOutcome,
+    pub outcome: agent_core_protocol::protocol::GuardianAssessmentOutcome,
     pub risk_level: super::GuardianRiskLevel,
     pub user_authorization: super::GuardianUserAuthorization,
     pub rationale: String,
@@ -2239,8 +2239,8 @@ pub struct ResponseUsageMetadata {
     pub metadata: Option<JsonValue>,
 }
 
-impl From<codex_protocol::ResponseUsageMetadata> for ResponseUsageMetadata {
-    fn from(value: codex_protocol::ResponseUsageMetadata) -> Self {
+impl From<agent_core_protocol::ResponseUsageMetadata> for ResponseUsageMetadata {
+    fn from(value: agent_core_protocol::ResponseUsageMetadata) -> Self {
         Self {
             amount: value.amount,
             metadata: value.metadata,

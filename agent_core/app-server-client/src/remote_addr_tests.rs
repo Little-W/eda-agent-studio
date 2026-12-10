@@ -28,11 +28,11 @@ fn resolve_remote_addr_accepts_secure_websocket_url() {
 
 #[test]
 fn resolve_remote_addr_accepts_default_socket() -> color_eyre::Result<()> {
-    let codex_home = find_codex_home().wrap_err("failed to resolve CODEX_HOME")?;
+    let agent_core_home = find_agent_core_home().wrap_err("failed to resolve CODEX_HOME")?;
     assert_eq!(
         resolve_remote_addr("unix://")?,
         RemoteAppServerEndpoint::UnixSocket {
-            socket_path: crate::app_server_control_socket_path(&codex_home)?,
+            socket_path: crate::app_server_control_socket_path(&agent_core_home)?,
         }
     );
     Ok(())

@@ -6,7 +6,7 @@ use super::McpServerName;
 use super::ProviderLookupError;
 use super::StatuslineProvider;
 use super::inventory;
-use codex_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::AppServerRequestHandle;
 use futures::StreamExt;
 use futures::TryStreamExt;
 use futures::stream;

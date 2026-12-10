@@ -4,15 +4,15 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_exec_server::Environment;
-use codex_network_proxy::CUSTOM_CA_ENV_KEYS;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::ExecutorStdioServerLauncher;
-use codex_rmcp_client::LocalStdioServerLauncher;
-use codex_rmcp_client::McpProtocolMode;
-use codex_rmcp_client::RmcpClient;
-use codex_rmcp_client::StdioServerLauncher;
+use agent_core_exec_server::Environment;
+use agent_core_network_proxy::CUSTOM_CA_ENV_KEYS;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::ExecutorStdioServerLauncher;
+use agent_core_rmcp_client::LocalStdioServerLauncher;
+use agent_core_rmcp_client::McpProtocolMode;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::StdioServerLauncher;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use rmcp::model::ClientCapabilities;
@@ -69,7 +69,7 @@ fn local_stdio_inherits_ca_certificate_variables() -> anyhow::Result<()> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "child process for local_stdio_inherits_ca_certificate_variables"]
 async fn local_stdio_inherits_ca_certificate_variables_child() -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_stdio_server")?;
     let source_dir = std::env::current_dir()?;
     let server_dir = std::env::var("CODEX_MCP_TEST_SERVER_CWD")?;
     let expected = source_dir.join("certs").join("custom-ca.pem");
@@ -147,7 +147,7 @@ async fn local_stdio_inherits_ca_certificate_variables_child() -> anyhow::Result
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn modern_local_and_executor_stdio_discover_metadata_identity_and_catalogs()
 -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_mcp_2026_discovery_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_mcp_2026_discovery_stdio_server")?;
 
     for executor in [false, true] {
         let launcher: Arc<dyn StdioServerLauncher> = if executor {
@@ -213,7 +213,7 @@ async fn modern_local_and_executor_stdio_discover_metadata_identity_and_catalogs
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn legacy_stdio_preserves_existing_protocol_marker_environment() -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_stdio_server")?;
 
     for executor in [false, true] {
         for version in ["2026-07-28", "1999-01-01"] {

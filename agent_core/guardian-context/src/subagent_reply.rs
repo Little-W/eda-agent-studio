@@ -1,11 +1,11 @@
 //! Present delivered replies as tool evidence without changing the reviewed agent's history.
 
-use codex_protocol::AgentPath;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseItem;
 
 pub fn is_encrypted_subagent_reply(
     author: &str,

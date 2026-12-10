@@ -2,10 +2,10 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use crate::rollout::SESSIONS_SUBDIR;
-use codex_protocol::error::CodexErr;
-use codex_thread_store::ThreadStoreError;
+use agent_core_protocol::error::CodexErr;
+use agent_core_thread_store::ThreadStoreError;
 
-pub(crate) fn map_session_init_error(err: &anyhow::Error, codex_home: &Path) -> CodexErr {
+pub(crate) fn map_session_init_error(err: &anyhow::Error, agent_core_home: &Path) -> CodexErr {
     if let Some(store_error) = err
         .chain()
         .find_map(|cause| cause.downcast_ref::<ThreadStoreError>())
@@ -28,7 +28,7 @@ pub(crate) fn map_session_init_error(err: &anyhow::Error, codex_home: &Path) -> 
     if let Some(mapped) = err
         .chain()
         .filter_map(|cause| cause.downcast_ref::<std::io::Error>())
-        .find_map(|io_err| map_rollout_io_error(io_err, codex_home))
+        .find_map(|io_err| map_rollout_io_error(io_err, agent_core_home))
     {
         return mapped;
     }
@@ -36,13 +36,13 @@ pub(crate) fn map_session_init_error(err: &anyhow::Error, codex_home: &Path) -> 
     CodexErr::Fatal(format!("Failed to initialize session: {err:#}"))
 }
 
-fn map_rollout_io_error(io_err: &std::io::Error, codex_home: &Path) -> Option<CodexErr> {
-    let sessions_dir = codex_home.join(SESSIONS_SUBDIR);
+fn map_rollout_io_error(io_err: &std::io::Error, agent_core_home: &Path) -> Option<CodexErr> {
+    let sessions_dir = agent_core_home.join(SESSIONS_SUBDIR);
     let hint = match io_err.kind() {
         ErrorKind::PermissionDenied => format!(
             "Codex cannot access session files at {} (permission denied). If sessions were created using sudo, fix ownership: sudo chown -R $(whoami) {}",
             sessions_dir.display(),
-            codex_home.display()
+            agent_core_home.display()
         ),
         ErrorKind::NotFound => format!(
             "Session storage missing at {}. Create the directory or choose a different Codex home.",

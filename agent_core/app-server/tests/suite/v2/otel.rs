@@ -6,9 +6,9 @@ use app_test_support::TestAppServer;
 use app_test_support::encode_id_token;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 use std::time::Duration;
@@ -40,15 +40,15 @@ async fn account_switch_reloads_telemetry_collectors_and_preserves_trace_context
         .mount(&collector)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let initial_endpoint = format!("{}/initial", collector.uri());
     write_otel_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &initial_endpoint,
         TraceExporterSetting::Collector,
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("initial-access-token")
             .account_id(INITIAL_ACCOUNT_ID)
             .chatgpt_account_id(INITIAL_ACCOUNT_ID)
@@ -57,12 +57,12 @@ async fn account_switch_reloads_telemetry_collectors_and_preserves_trace_context
             .email(INITIAL_EMAIL),
         AuthCredentialsStoreMode::File,
     )?;
-    write_models_cache(codex_home.path()).await?;
+    write_models_cache(agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("TRACEPARENT", Some(PARENT_TRACEPARENT))])
-        .with_json_logging("codex_app_server::otel_reloader=info")
+        .with_json_logging("agent_core_app_server::otel_reloader=info")
         .build_initialized_with_timeout(TEST_TIMEOUT)
         .await?;
     app_server
@@ -91,7 +91,7 @@ async fn account_switch_reloads_telemetry_collectors_and_preserves_trace_context
 
     let next_endpoint = format!("{}/next", collector.uri());
     write_otel_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &next_endpoint,
         TraceExporterSetting::Collector,
     )?;
@@ -205,20 +205,20 @@ async fn account_switch_enables_trace_exporter_after_startup_without_tracing() -
         .mount(&collector)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let initial_endpoint = format!("{}/initial", collector.uri());
     write_otel_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &initial_endpoint,
         TraceExporterSetting::Disabled,
     )?;
     write_trace_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         &initial_endpoint,
         TraceExporterSetting::Disabled,
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("initial-access-token")
             .account_id(INITIAL_ACCOUNT_ID)
             .chatgpt_account_id(INITIAL_ACCOUNT_ID)
@@ -227,12 +227,12 @@ async fn account_switch_enables_trace_exporter_after_startup_without_tracing() -
             .email(INITIAL_EMAIL),
         AuthCredentialsStoreMode::File,
     )?;
-    write_models_cache(codex_home.path()).await?;
+    write_models_cache(agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("TRACEPARENT", Some(PARENT_TRACEPARENT))])
-        .with_json_logging("codex_app_server::otel_reloader=info")
+        .with_json_logging("agent_core_app_server::otel_reloader=info")
         .build_initialized_with_timeout(TEST_TIMEOUT)
         .await?;
     app_server
@@ -241,7 +241,7 @@ async fn account_switch_enables_trace_exporter_after_startup_without_tracing() -
 
     let next_endpoint = format!("{}/next", collector.uri());
     write_trace_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         &next_endpoint,
         TraceExporterSetting::Collector,
     )?;
@@ -305,7 +305,7 @@ async fn account_switch_enables_trace_exporter_after_startup_without_tracing() -
 }
 
 fn write_otel_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     collector_endpoint: &str,
     trace_exporter_setting: TraceExporterSetting,
 ) -> Result<()> {
@@ -316,7 +316,7 @@ fn write_otel_config(
         ),
     };
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"model = "mock-model"
 model_provider = "mock_provider"
@@ -341,7 +341,7 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{collector_endpoint}/metrics", 
 }
 
 fn write_trace_requirements(
-    codex_home: &Path,
+    agent_core_home: &Path,
     collector_endpoint: &str,
     trace_exporter_setting: TraceExporterSetting,
 ) -> Result<()> {
@@ -352,7 +352,7 @@ fn write_trace_requirements(
         ),
     };
     std::fs::write(
-        codex_home.join("requirements.toml"),
+        agent_core_home.join("requirements.toml"),
         format!(
             r#"[otel]
 {trace_exporter}

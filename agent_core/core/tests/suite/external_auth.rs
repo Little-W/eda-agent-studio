@@ -1,20 +1,20 @@
-use codex_core::TurnInputRequest;
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::auth::BedrockAccessKeysAuth;
-use codex_model_provider_info::AwsAuthRefreshConfig;
-use codex_model_provider_info::AwsCredentialExportConfig;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::WireApi;
-use codex_model_provider_info::create_oss_provider_with_base_url;
-use codex_protocol::protocol::AuthRecoveryEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::user_input::UserInput;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_core::TurnInputRequest;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::auth::BedrockAccessKeysAuth;
+use agent_core_model_provider_info::AwsAuthRefreshConfig;
+use agent_core_model_provider_info::AwsCredentialExportConfig;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::WireApi;
+use agent_core_model_provider_info::create_oss_provider_with_base_url;
+use agent_core_protocol::protocol::AuthRecoveryEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_redacted_string::RedactedString;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
 use core_test_support::responses::mount_response_sequence;
@@ -245,7 +245,7 @@ fn bedrock_credential_export_config(
     #[cfg(unix)]
     let (command, args) = {
         let script_path = credentials_path.with_extension("sh");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &script_path,
             "#!/bin/sh\nprintf 'invoked\\n' >> \"$1\"\ncat \"$2\"\n",
         )?;
@@ -434,7 +434,7 @@ async fn amazon_bedrock_aws_auth_refresh_resigns() -> anyhow::Result<()> {
             .path()
             .join(format!("aws{}", std::env::consts::EXE_SUFFIX));
         std::fs::hard_link(&test_executable, &aws_executable).or_else(|_| {
-            codex_utils_cargo_bin::copy_executable(&test_executable, &aws_executable)
+            agent_core_utils_cargo_bin::copy_executable(&test_executable, &aws_executable)
         })?;
         let inherited_path = std::env::var_os("PATH").unwrap_or_default();
         let mut paths = std::env::split_paths(&inherited_path).collect::<Vec<_>>();

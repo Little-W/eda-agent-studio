@@ -5,7 +5,7 @@ use std::fmt;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use codex_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionMetrics;
 
 const DEFAULT_BOARD_LIMIT_MIB: u32 = 32;
 

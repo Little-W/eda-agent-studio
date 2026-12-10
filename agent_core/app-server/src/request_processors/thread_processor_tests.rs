@@ -1,5 +1,5 @@
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_thread_store::ThreadStoreError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_thread_store::ThreadStoreError;
 use pretty_assertions::assert_eq;
 
 #[cfg(unix)]
@@ -8,7 +8,7 @@ fn thread_cwd_rejects_invalid_utf8() {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
-    let cwd = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(OsStr::from_bytes(
+    let cwd = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(OsStr::from_bytes(
         b"/workspace-\xFF",
     ))
     .expect("absolute native path");
@@ -24,8 +24,8 @@ fn thread_cwd_rejects_invalid_utf8() {
 
 #[test]
 fn runtime_workspace_roots_reject_home_relative_paths() {
-    use codex_utils_absolute_path::AbsolutePathBufGuard;
-    use codex_utils_path_uri::LegacyAppPathString;
+    use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+    use agent_core_utils_path_uri::LegacyAppPathString;
 
     let home = std::env::current_dir().expect("current directory");
     let result = AbsolutePathBufGuard::with_home_directory(&home, || {
@@ -80,8 +80,8 @@ fn storage_failure_classification_does_not_change_mutation_error_policy() {
 
 mod thread_list_cwd_filter_tests {
     use super::super::normalize_thread_list_cwd_filters;
-    use codex_app_server_protocol::ThreadListCwdFilter;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_app_server_protocol::ThreadListCwdFilter;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
 
@@ -118,8 +118,8 @@ mod thread_list_cwd_filter_tests {
 
 mod background_terminal_pagination_tests {
     use super::super::paginate_background_terminals;
-    use codex_app_server_protocol::ThreadBackgroundTerminal;
-    use codex_utils_path_uri::LegacyAppPathString;
+    use agent_core_app_server_protocol::ThreadBackgroundTerminal;
+    use agent_core_utils_path_uri::LegacyAppPathString;
     use pretty_assertions::assert_eq;
 
     fn terminal(process_id: &str) -> ThreadBackgroundTerminal {
@@ -177,7 +177,7 @@ mod background_terminal_pagination_tests {
 
 mod thread_processor_behavior_tests {
     async fn forked_from_id_from_rollout(path: &Path) -> Option<String> {
-        codex_core::read_session_meta_line(path)
+        agent_core_core::read_session_meta_line(path)
             .await
             .ok()
             .and_then(|meta_line| meta_line.meta.forked_from_id)
@@ -190,31 +190,31 @@ mod thread_processor_behavior_tests {
     use anyhow::Result;
     use chrono::DateTime;
     use chrono::Utc;
-    use codex_app_server_protocol::ServerRequestPayload;
-    use codex_app_server_protocol::ThreadItem;
-    use codex_app_server_protocol::ThreadItemPayload;
-    use codex_app_server_protocol::ToolRequestUserInputParams;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::LoaderOverrides;
-    use codex_config::SessionThreadConfig;
-    use codex_config::StaticThreadConfigLoader;
-    use codex_config::ThreadConfigSource;
-    use codex_model_provider_info::ModelProviderInfo;
-    use codex_model_provider_info::WireApi;
-    use codex_protocol::ThreadId;
-    use codex_protocol::config_types::CollaborationMode;
-    use codex_protocol::config_types::ModeKind;
-    use codex_protocol::config_types::Settings;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_protocol::protocol::AskForApproval;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::SubAgentSource;
-    use codex_protocol::protocol::TurnEnvironmentSelections;
-    use codex_state::ThreadMetadataBuilder;
-    use codex_thread_store::StoredThread;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_app_server_protocol::ServerRequestPayload;
+    use agent_core_app_server_protocol::ThreadItem;
+    use agent_core_app_server_protocol::ThreadItemPayload;
+    use agent_core_app_server_protocol::ToolRequestUserInputParams;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_config::SessionThreadConfig;
+    use agent_core_config::StaticThreadConfigLoader;
+    use agent_core_config::ThreadConfigSource;
+    use agent_core_model_provider_info::ModelProviderInfo;
+    use agent_core_model_provider_info::WireApi;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::config_types::CollaborationMode;
+    use agent_core_protocol::config_types::ModeKind;
+    use agent_core_protocol::config_types::Settings;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::protocol::AskForApproval;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::SubAgentSource;
+    use agent_core_protocol::protocol::TurnEnvironmentSelections;
+    use agent_core_state::ThreadMetadataBuilder;
+    use agent_core_thread_store::StoredThread;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
     use serde_json::Value;
     use serde_json::json;
@@ -225,7 +225,7 @@ mod thread_processor_behavior_tests {
 
     #[tokio::test]
     async fn full_resume_restores_only_recoverable_mcp_results() -> Result<()> {
-        use codex_protocol::protocol::HasLegacyEvent;
+        use agent_core_protocol::protocol::HasLegacyEvent;
         use core_test_support::responses;
 
         let server = responses::start_mock_server().await;
@@ -291,7 +291,7 @@ mod thread_processor_behavior_tests {
             }
         }
         store
-            .append_items(codex_thread_store::AppendThreadItemsParams {
+            .append_items(agent_core_thread_store::AppendThreadItemsParams {
                 thread_id,
                 items: saved,
             })
@@ -358,7 +358,7 @@ mod thread_processor_behavior_tests {
         };
         match namespace {
             Some(namespace) => {
-                DynamicToolSpec::Namespace(codex_app_server_protocol::DynamicToolNamespaceSpec {
+                DynamicToolSpec::Namespace(agent_core_app_server_protocol::DynamicToolNamespaceSpec {
                     name: namespace.to_string(),
                     description: "test namespace".to_string(),
                     tools: vec![DynamicToolNamespaceTool::Function(function)],
@@ -465,7 +465,7 @@ mod thread_processor_behavior_tests {
             defer_loading: true,
         };
         let tools = vec![DynamicToolSpec::Namespace(
-            codex_app_server_protocol::DynamicToolNamespaceSpec {
+            agent_core_app_server_protocol::DynamicToolNamespaceSpec {
                 name: "codex_app".to_string(),
                 description: "test namespace".to_string(),
                 tools: vec![
@@ -482,7 +482,7 @@ mod thread_processor_behavior_tests {
     #[test]
     fn thread_turns_list_merges_in_progress_active_turn_before_agent_status_running() {
         let persisted_items = vec![RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "persisted".to_string(),
                 images: None,
@@ -695,7 +695,7 @@ mod thread_processor_behavior_tests {
                 agent_role: None,
             }),
             history_mode: Default::default(),
-            thread_source: Some(codex_protocol::protocol::ThreadSource::Subagent),
+            thread_source: Some(agent_core_protocol::protocol::ThreadSource::Subagent),
             agent_nickname: Some("atlas".to_string()),
             agent_role: Some("explorer".to_string()),
             agent_path: None,
@@ -926,9 +926,9 @@ mod thread_processor_behavior_tests {
             model: "gpt-5".to_string(),
             model_provider_id: "openai".to_string(),
             service_tier: Some("flex".to_string()),
-            approval_policy: codex_protocol::protocol::AskForApproval::OnRequest,
-            approvals_reviewer: codex_protocol::config_types::ApprovalsReviewer::User,
-            permission_profile: codex_protocol::models::PermissionProfile::Disabled,
+            approval_policy: agent_core_protocol::protocol::AskForApproval::OnRequest,
+            approvals_reviewer: agent_core_protocol::config_types::ApprovalsReviewer::User,
+            permission_profile: agent_core_protocol::models::PermissionProfile::Disabled,
             full_access: false,
             active_permission_profile: None,
             environments: TurnEnvironmentSelections::new(cwd, Vec::new()),
@@ -974,7 +974,7 @@ mod thread_processor_behavior_tests {
             thread_id,
             PathBuf::from("/tmp/rollout.jsonl"),
             Utc::now(),
-            codex_protocol::protocol::SessionSource::default(),
+            agent_core_protocol::protocol::SessionSource::default(),
         )
         .with_model_provider(Some("mock_provider".to_string()));
         let mut metadata = builder.build("mock_provider");
@@ -1159,9 +1159,9 @@ mod thread_processor_behavior_tests {
 
     #[tokio::test]
     async fn read_summary_from_rollout_preserves_forked_from_id() -> Result<()> {
-        use codex_protocol::protocol::SessionMetaLine;
-        use codex_rollout::RolloutItem;
-        use codex_rollout::RolloutLine;
+        use agent_core_protocol::protocol::SessionMetaLine;
+        use agent_core_rollout::RolloutItem;
+        use agent_core_rollout::RolloutLine;
         use std::fs;
 
         let temp_dir = TempDir::new()?;
@@ -1205,7 +1205,7 @@ mod thread_processor_behavior_tests {
         let (outgoing_tx, mut outgoing_rx) = tokio::sync::mpsc::channel(8);
         let outgoing = Arc::new(OutgoingMessageSender::new(
             outgoing_tx,
-            codex_analytics::AnalyticsEventsClient::disabled(),
+            agent_core_analytics::AnalyticsEventsClient::disabled(),
         ));
         let thread_outgoing = ThreadScopedOutgoingMessageSender::new(
             outgoing.clone(),
@@ -1266,11 +1266,11 @@ mod thread_processor_behavior_tests {
     async fn late_turn_completion_keeps_the_next_command_approval_answerable() -> Result<()> {
         use crate::request_processors::thread_lifecycle::ListenerTaskContext;
         use crate::request_processors::thread_lifecycle::ensure_conversation_listener;
-        use codex_app_server_protocol::ThreadActiveFlag;
-        use codex_extension_api::ExtensionFuture;
-        use codex_extension_api::ExtensionRegistryBuilder;
-        use codex_extension_api::TurnLifecycleContributor;
-        use codex_extension_api::TurnStopInput;
+        use agent_core_app_server_protocol::ThreadActiveFlag;
+        use agent_core_extension_api::ExtensionFuture;
+        use agent_core_extension_api::ExtensionRegistryBuilder;
+        use agent_core_extension_api::TurnLifecycleContributor;
+        use agent_core_extension_api::TurnStopInput;
         use core_test_support::responses;
         use core_test_support::test_codex::test_codex;
 
@@ -1319,12 +1319,12 @@ mod thread_processor_behavior_tests {
             .with_extensions(Arc::new(extensions.build()))
             .with_config(|config| {
                 config.permissions.approval_policy =
-                    codex_config::Constrained::allow_any(AskForApproval::OnRequest);
+                    agent_core_config::Constrained::allow_any(AskForApproval::OnRequest);
                 config
                     .permissions
                     .set_permission_profile(PermissionProfile::workspace_write())
                     .expect("test allows workspace-write");
-                config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::User;
+                config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::User;
             })
             .build_with_auto_env(&server)
             .await?;
@@ -1333,7 +1333,7 @@ mod thread_processor_behavior_tests {
         let (tx, mut rx) = tokio::sync::mpsc::channel(crate::CHANNEL_CAPACITY);
         let outgoing = Arc::new(OutgoingMessageSender::new(
             tx,
-            codex_analytics::AnalyticsEventsClient::disabled(),
+            agent_core_analytics::AnalyticsEventsClient::disabled(),
         ));
         let thread_state_manager = ThreadStateManager::new();
         thread_state_manager
@@ -1341,7 +1341,7 @@ mod thread_processor_behavior_tests {
             .await;
         let skills_watcher = SkillsWatcher::new(
             test.thread_manager.skills_service(),
-            &test.config.codex_home,
+            &test.config.agent_core_home,
             outgoing.clone(),
         );
         let thread_watch_manager = ThreadWatchManager::new();
@@ -1354,7 +1354,7 @@ mod thread_processor_behavior_tests {
                 outgoing: outgoing.clone(),
                 pending_thread_unloads: Default::default(),
                 thread_watch_manager,
-                codex_home: test.config.codex_home.to_path_buf(),
+                agent_core_home: test.config.agent_core_home.to_path_buf(),
                 skills_watcher: skills_watcher.clone(),
                 turn_cost_worker: None,
             },
@@ -1496,7 +1496,7 @@ mod thread_processor_behavior_tests {
             state.cancel_tx = Some(cancel_tx);
             state.track_current_turn_event(
                 "turn-1",
-                &EventMsg::TurnStarted(codex_protocol::protocol::TurnStartedEvent {
+                &EventMsg::TurnStarted(agent_core_protocol::protocol::TurnStartedEvent {
                     turn_attribution: None,
                     turn_id: "turn-1".to_string(),
                     root_turn_id: None,
@@ -1740,8 +1740,8 @@ mod thread_processor_behavior_tests {
 
 #[test]
 fn preview_from_rollout_items_prefers_plain_user_messages() {
-    use codex_protocol::protocol::USER_MESSAGE_BEGIN;
-    use codex_rollout::RolloutItem;
+    use agent_core_protocol::protocol::USER_MESSAGE_BEGIN;
+    use agent_core_rollout::RolloutItem;
     use core_test_support::responses::user_message_item;
 
     let items = [

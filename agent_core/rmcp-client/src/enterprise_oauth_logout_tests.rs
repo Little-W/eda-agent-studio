@@ -3,10 +3,10 @@
 use std::fs;
 use std::path::PathBuf;
 
-use codex_exec_server::ExecServerError;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::HttpResponseBodyStream;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::HttpResponseBodyStream;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;

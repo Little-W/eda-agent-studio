@@ -1,5 +1,5 @@
 [package]
-name = "codex-direct-tool-timing"
+name = "agent-core-direct-tool-timing"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,7 @@ workspace = true
 doctest = false
 
 [dependencies]
-codex-utils-critical-path = { workspace = true }
+agent-core-utils-critical-path = { workspace = true }
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }

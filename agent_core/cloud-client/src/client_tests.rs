@@ -1,7 +1,7 @@
 //! Exercises native HTTP/2 framing, metadata, trailers and cancellation with synthetic data.
 use super::*;
 use bytes::Bytes;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_http_client::OutboundProxyPolicy;
 use http_body_util::StreamBody;
 use hyper::body::Frame;
 use hyper::service::service_fn;
@@ -752,8 +752,8 @@ fn rejects_unsafe_origins_and_redacts_credentials() {
 #[test]
 fn loopback_http_rejects_managed_and_endpoint_restricted_policies() {
     for policy in [
-        codex_http_client::NetworkPolicyController::default().policy(),
-        codex_http_client::NetworkPolicy::unmanaged().restrict_to_endpoints(Default::default()),
+        agent_core_http_client::NetworkPolicyController::default().policy(),
+        agent_core_http_client::NetworkPolicy::unmanaged().restrict_to_endpoints(Default::default()),
     ] {
         let factory = HttpClientFactory::new(OutboundProxyPolicy::RespectSystemProxy)
             .with_network_policy(policy);
@@ -803,7 +803,7 @@ async fn https_advertises_h2_in_tls_client_hello() {
 async fn https_enforces_unmanaged_endpoint_restrictions_before_connecting() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault).with_network_policy(
-        codex_http_client::NetworkPolicy::unmanaged().restrict_to_endpoints(Default::default()),
+        agent_core_http_client::NetworkPolicy::unmanaged().restrict_to_endpoints(Default::default()),
     );
     let client = Client::new(
         &factory,
@@ -844,7 +844,7 @@ async fn realtime_requires_a_valid_server_clock_sample() {
                 |_: &_, mut response: http::Response<()>| {
                     response.headers_mut().insert(
                         http::header::SEC_WEBSOCKET_PROTOCOL,
-                        http::HeaderValue::from_static("codex-app-server"),
+                        http::HeaderValue::from_static("agent-core-app-server"),
                     );
                     if let Some(date) = date {
                         response
@@ -867,11 +867,11 @@ mod discovery;
 
 #[test]
 fn model_catalog_delivery_rejects_a_revoked_account() {
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     assert!(controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     ));
     let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)
         .with_network_policy(policy.clone().for_current_account());
@@ -888,7 +888,7 @@ fn model_catalog_delivery_rejects_a_revoked_account() {
     policy.invalidate();
     assert!(controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     ));
     assert!(!client.model_catalog_is_current());
 }

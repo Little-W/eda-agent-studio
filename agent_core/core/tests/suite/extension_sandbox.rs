@@ -5,48 +5,48 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_attachment_store::UploadContent;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_items::ExtensionItem;
-use codex_extension_items::image_generation::GeneratedImageRef;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_image_generation_extension::install as install_image_generation_extension;
-use codex_login::CodexAuth;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_attachment_store::UploadContent;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_items::ExtensionItem;
+use agent_core_extension_items::image_generation::GeneratedImageRef;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_image_generation_extension::install as install_image_generation_extension;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_sandbox;
@@ -77,7 +77,7 @@ fn image_generation_extensions(
     auth: &CodexAuth,
     resolve_save_root: impl Fn(&Config) -> Option<AbsolutePathBuf> + Send + Sync + 'static,
 ) -> Arc<ExtensionRegistry<Config>> {
-    let auth_manager = codex_core::test_support::auth_manager_from_auth(auth.clone());
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth(auth.clone());
     let mut extension_builder = ExtensionRegistryBuilder::<Config>::new();
     install_image_generation_extension(&mut extension_builder, auth_manager, resolve_save_root);
     Arc::new(extension_builder.build())
@@ -116,11 +116,11 @@ async fn image_edits_read_each_reference_from_its_named_environment() -> Result<
     // The path is identical on both computers, but the image bytes are not.
     let path = test.config.cwd.join("logo.png");
     image::RgbaImage::new(1, 1).save(path.as_path())?;
-    let local_url = codex_utils_image::data_url_from_bytes("image/png", &std::fs::read(&path)?);
+    let local_url = agent_core_utils_image::data_url_from_bytes("image/png", &std::fs::read(&path)?);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let url = format!("ws://{}", listener.local_addr()?);
     let (shutdown, shutdown_rx) = tokio::sync::oneshot::channel();
-    let remote_path = codex_utils_path_uri::PathUri::from_abs_path(&path).to_string();
+    let remote_path = agent_core_utils_path_uri::PathUri::from_abs_path(&path).to_string();
     let executor = tokio::spawn(async move {
         let socket = super::remote_env::accept_initialized_exec_server(listener).await;
         super::remote_env::serve_instruction_file_requests(
@@ -308,7 +308,7 @@ async fn generated_image_ui_item_is_file_backed_in_rollout(
     let live_image =
         wait_for_event_match(&test.codex, |event| match event {
             EventMsg::ItemCompleted(event) => match &event.item {
-                codex_protocol::items::TurnItem::Extension(ExtensionItem::ImageGeneration(
+                agent_core_protocol::items::TurnItem::Extension(ExtensionItem::ImageGeneration(
                     image,
                 )) if image.id == image_call_id => Some(image.clone()),
                 _ => None,
@@ -366,7 +366,7 @@ async fn generated_image_ui_item_is_file_backed_in_rollout(
     let rollout_path = test.codex.rollout_path().context("rollout path")?;
     let rollout = std::fs::read_to_string(rollout_path)?
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .map(|line| line.item)
         .collect::<Vec<_>>();
     let image =
@@ -375,7 +375,7 @@ async fn generated_image_ui_item_is_file_backed_in_rollout(
                 event: EventMsg::ItemCompleted(event),
                 ..
             } => match &event.item {
-                codex_protocol::items::TurnItem::Extension(ExtensionItem::ImageGeneration(
+                agent_core_protocol::items::TurnItem::Extension(ExtensionItem::ImageGeneration(
                     image,
                 )) if image.id == image_call_id => Some(image),
                 _ => None,
@@ -420,7 +420,7 @@ async fn extension_tool_respects_restrictions(deny_network: bool) -> Result<()> 
     let server = responses::start_mock_server().await;
     let responses_url = format!("{}/v1/responses", server.uri()).parse()?;
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
-    let extensions = image_generation_extensions(&auth, |config| Some(config.codex_home.clone()));
+    let extensions = image_generation_extensions(&auth, |config| Some(config.agent_core_home.clone()));
     let mut builder = test_codex()
         .with_auth(auth)
         .with_extensions(extensions)
@@ -708,7 +708,7 @@ async fn extension_tool_uses_granted_turn_permissions_without_host_local_persist
             .is_some_and(|hint| hint.contains(&expected_path.display().to_string()))
     );
     assert_eq!(std::fs::read(expected_path.as_path())?, TINY_PNG_BYTES);
-    assert!(!test.config.codex_home.join("generated_images").exists());
+    assert!(!test.config.agent_core_home.join("generated_images").exists());
 
     Ok(())
 }

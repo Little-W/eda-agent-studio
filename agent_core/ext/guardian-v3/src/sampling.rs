@@ -1,9 +1,9 @@
 //! Encode a whole Guardian input within the model's context budget.
 
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_utils_string::to_json_string_bounded;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_utils_string::to_json_string_bounded;
 use serde::Serialize;
 
 pub(crate) fn context_input(

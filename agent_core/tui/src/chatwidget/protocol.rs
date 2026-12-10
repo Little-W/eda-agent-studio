@@ -104,7 +104,7 @@ impl ChatWidget {
             ServerNotification::ThreadStatusChanged(notification) => {
                 // Idle has no turn ID. Only retire activity restored from history;
                 // a newer live turn must finish through its own completion event.
-                if notification.status == codex_app_server_protocol::ThreadStatus::Idle
+                if notification.status == agent_core_app_server_protocol::ThreadStatus::Idle
                     && self.turn_lifecycle.agent_turn_running
                     && self.turn_lifecycle.running_from_history
                 {

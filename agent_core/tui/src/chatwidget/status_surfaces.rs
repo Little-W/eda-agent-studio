@@ -16,11 +16,11 @@ use crate::status::format_estimated_usd_micros;
 use crate::status::format_tokens_compact;
 use crate::terminal_program_status::ProgramStatus;
 use crate::thread_label::ThreadLabelStyle;
-use codex_config::ConfigLayerSource;
-use codex_config::os_host_name;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_sandbox_summary::summarize_permission_profile_category;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::os_host_name;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_sandbox_summary::summarize_permission_profile_category;
 
 /// Items shown in the terminal title when the user has not configured a
 /// custom selection. Unnamed threads omit the name until one is available.
@@ -627,7 +627,7 @@ impl ChatWidget {
         } else if permissions.permission_profile() == &PermissionProfile::Disabled {
             // Legacy Full Access, including --yolo, may have no named profile.
             PullRequestLookup::Profile(
-                codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS.to_owned(),
+                agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS.to_owned(),
             )
         } else {
             PullRequestLookup::DaemonDefault

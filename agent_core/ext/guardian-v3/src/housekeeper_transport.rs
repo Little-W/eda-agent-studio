@@ -6,38 +6,38 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::ensure;
-use codex_api::ApiError;
-use codex_api::ResponseInterrupt;
-use codex_api::ResponseStream;
-use codex_api::ResponsesApiRequest;
-use codex_api::ResponsesClient;
-use codex_api::ResponsesOptions;
-use codex_api::ResponsesWebsocketClient;
-use codex_api::ResponsesWebsocketConnection;
-use codex_api::ResponsesWsRequest;
-use codex_api::TransportError;
-use codex_api::build_session_headers;
-use codex_core::CodexThread;
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::RetryAfter;
-use codex_login::AgentIdentityAuthPolicy;
-use codex_login::AuthOwner;
-use codex_login::UnauthorizedRecovery;
-use codex_login::default_client::add_originator_header;
-use codex_login::default_client::default_headers;
-use codex_model_provider::ProviderAuthContext;
-use codex_model_provider::ProviderAuthScope;
-use codex_model_provider::ResponsesConnectionKey;
-use codex_model_provider::SharedModelProvider;
-use codex_model_provider::WorkspaceRoutingContext;
-use codex_model_provider::resolve_request;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_websocket_client::WebSocketConnector;
+use agent_core_api::ApiError;
+use agent_core_api::ResponseInterrupt;
+use agent_core_api::ResponseStream;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::ResponsesClient;
+use agent_core_api::ResponsesOptions;
+use agent_core_api::ResponsesWebsocketClient;
+use agent_core_api::ResponsesWebsocketConnection;
+use agent_core_api::ResponsesWsRequest;
+use agent_core_api::TransportError;
+use agent_core_api::build_session_headers;
+use agent_core_core::CodexThread;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::RetryAfter;
+use agent_core_login::AgentIdentityAuthPolicy;
+use agent_core_login::AuthOwner;
+use agent_core_login::UnauthorizedRecovery;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_login::default_client::default_headers;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_model_provider::ProviderAuthScope;
+use agent_core_model_provider::ResponsesConnectionKey;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_model_provider::WorkspaceRoutingContext;
+use agent_core_model_provider::resolve_request;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_websocket_client::WebSocketConnector;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::StatusCode;
@@ -100,7 +100,7 @@ impl Transport {
         let owner = if provider.info().auth.is_some() {
             None
         } else {
-            codex_model_provider::request_auth_owner(provider.as_ref())
+            agent_core_model_provider::request_auth_owner(provider.as_ref())
         };
         Ok(Self {
             provider,

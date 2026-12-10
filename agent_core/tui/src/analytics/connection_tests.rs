@@ -2,10 +2,10 @@
 
 use super::tests::live;
 use super::tests::sign_in;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::RemoteAppServerClient;
-use codex_app_server_client::RemoteAppServerConnectArgs;
-use codex_app_server_client::RemoteAppServerEndpoint;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::RemoteAppServerClient;
+use agent_core_app_server_client::RemoteAppServerConnectArgs;
+use agent_core_app_server_client::RemoteAppServerEndpoint;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -166,7 +166,7 @@ async fn local_reports_share_an_account_and_recover_profile_errors() {
     crate::analytics::test_support::settle(&mut view).await;
     assert_eq!(
         view.account.ready(),
-        Some(&codex_protocol::account::PlanType::Enterprise)
+        Some(&agent_core_protocol::account::PlanType::Enterprise)
     );
     for section in view.visible_sections() {
         if section.report().is_some() {
@@ -246,7 +246,7 @@ async fn account_lookup_failure_recovers_on_refresh_with_the_server_plan() {
     );
     assert_eq!(
         view.account.ready(),
-        Some(&codex_protocol::account::PlanType::Enterprise)
+        Some(&agent_core_protocol::account::PlanType::Enterprise)
     );
     for section in view.visible_sections() {
         if section.report().is_some() {

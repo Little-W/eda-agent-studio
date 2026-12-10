@@ -3,7 +3,7 @@ use crate::headers_helper::HeadersHelper;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use codex_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicy;
 use opentelemetry_http::HttpError;
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::error::OTelSdkError;
@@ -34,7 +34,7 @@ impl<E> PolicyExporter<E> {
         let Some(policy) = &self.unsupported_sdk_policy else {
             return export().await;
         };
-        let denied = |error: codex_http_client::NetworkPolicyDenied| {
+        let denied = |error: agent_core_http_client::NetworkPolicyDenied| {
             OTelSdkError::InternalFailure(error.to_string())
         };
         let permit = policy.acquire_for_unsupported_sdk().map_err(denied)?;
@@ -88,7 +88,7 @@ impl<E: PushMetricExporter> PushMetricExporter for PolicyExporter<E> {
 #[derive(Debug)]
 pub(crate) struct RuntimeHttpClient {
     pub(crate) headers_helper: Option<Arc<HeadersHelper>>,
-    pub(crate) client: codex_http_client::HttpClient,
+    pub(crate) client: agent_core_http_client::HttpClient,
     pub(crate) timeout: Duration,
     pub(crate) runtime: tokio::runtime::Handle,
 }

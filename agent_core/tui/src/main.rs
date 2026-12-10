@@ -3,13 +3,13 @@
 #![recursion_limit = "256"]
 
 use clap::Parser;
-use codex_arg0::Arg0DispatchPaths;
-use codex_arg0::arg0_dispatch_or_else;
-use codex_config::LoaderOverrides;
-use codex_tui::Cli;
-use codex_tui::ExitReason;
-use codex_tui::run_main;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_arg0::arg0_dispatch_or_else;
+use agent_core_config::LoaderOverrides;
+use agent_core_tui::Cli;
+use agent_core_tui::ExitReason;
+use agent_core_tui::run_main;
+use agent_core_utils_cli::CliConfigOverrides;
 use std::io::Write;
 
 #[derive(Parser, Debug)]
@@ -22,12 +22,12 @@ struct TopCli {
 }
 
 fn main() -> anyhow::Result<()> {
-    codex_build_info::initialize!();
+    agent_core_build_info::initialize!();
     arg0_dispatch_or_else(|arg0_paths: Arg0DispatchPaths| async move {
         let top_cli = TopCli::parse();
         let mut inner = top_cli.inner;
         inner.shared.override_usage =
-            codex_utils_cli::OverrideUsage::capture(&top_cli.config_overrides)
+            agent_core_utils_cli::OverrideUsage::capture(&top_cli.config_overrides)
                 .map_err(anyhow::Error::msg)?;
         inner
             .config_overrides

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::NoiseChannelPublicKey;
+use agent_core_exec_server::NoiseChannelPublicKey;
 use futures::SinkExt;
 use futures::StreamExt;
 use prost::Message as ProstMessage;

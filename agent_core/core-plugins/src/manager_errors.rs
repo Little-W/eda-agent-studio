@@ -4,7 +4,7 @@ use crate::marketplace::MarketplaceError;
 use crate::remote_legacy::RemotePluginMutationError;
 use crate::store::PluginStoreError;
 use crate::store::error_context_sub_error_type;
-use codex_plugin::PluginIdError;
+use agent_core_plugin::PluginIdError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PluginInstallError {

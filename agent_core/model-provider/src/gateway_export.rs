@@ -3,10 +3,10 @@
 use std::fmt;
 use std::sync::Arc;
 
-use codex_http_client::NetworkPolicy;
-use codex_model_provider_info::CredentialExportConfig;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_model_provider_info::CredentialExportConfig;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use tokio::sync::Mutex;
 
 pub(crate) struct GatewayExport {
@@ -48,7 +48,7 @@ impl GatewayExport {
             .acquire_for_unsupported_sdk()
             .map_err(|error| CodexErr::Fatal(error.to_string()))?;
         let output = permit
-            .run(codex_login::run_credential_export(&self.command, "Gateway"))
+            .run(agent_core_login::run_credential_export(&self.command, "Gateway"))
             .await
             .map_err(|error| CodexErr::Fatal(error.to_string()))?
             .map_err(|error| CodexErr::InvalidRequest(error.to_string()))?;

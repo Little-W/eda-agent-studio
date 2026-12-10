@@ -11,7 +11,7 @@ use crate::secret_substitution::BodySecretSubstitutionConfig;
 use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use globset::GlobBuilder;
 use globset::GlobMatcher;
 use rama_core::extensions::ExtensionsRef;

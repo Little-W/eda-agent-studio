@@ -10,33 +10,33 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RawResponseCompletedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ResponseUsageMetadata;
-use codex_app_server_protocol::ThreadCompactStartParams;
-use codex_app_server_protocol::ThreadCompactStartResponse;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TokenUsageBreakdown;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_utils_absolute_path::test_support::PathExt;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RawResponseCompletedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ResponseUsageMetadata;
+use agent_core_app_server_protocol::ThreadCompactStartParams;
+use agent_core_app_server_protocol::ThreadCompactStartResponse;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TokenUsageBreakdown;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -116,20 +116,20 @@ async fn prediction_forks_do_not_auto_compact(
         ],
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     compaction_config(&server.uri(), /*auto_compact_limit*/ 200_000)
         .with_root_config(&format!(
             "model_post_turn_compact_threshold_percent = {post_turn_percent}"
         ))
-        .write(codex_home.path())?;
-    let skill_dir = codex_home.path().join("skills/cache-test");
+        .write(agent_core_home.path())?;
+    let skill_dir = agent_core_home.path().join("skills/cache-test");
     std::fs::create_dir_all(&skill_dir)?;
     std::fs::write(
         skill_dir.join("SKILL.md"),
         "---\nname: cache-test\ndescription: Retain this skill metadata across prediction forks.\n---\nUse the original context.\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let parent = mcp
@@ -218,13 +218,13 @@ async fn prediction_context_failure_does_not_compact(reset_context: bool) -> Res
         ]));
     }
     let mock = responses::mount_sse_sequence(&server, mock_responses).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     compaction_config(&server.uri(), /*auto_compact_limit*/ 200_000)
         .with_root_config("model_post_turn_compact_threshold_percent = 0")
         .with_features(&BTreeMap::from([(Feature::TokenBudget, reset_context)]))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let parent = mcp.start_thread(ThreadStartParams::default()).await?;
@@ -308,7 +308,7 @@ async fn compaction_error_window_reaches_analytics(
         ],
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = compaction_config(&server.uri(), /*auto_compact_limit*/ 1_000_000)
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()));
     if let CompactionRoute::Remote = route {
@@ -316,11 +316,11 @@ async fn compaction_error_window_reaches_analytics(
             .with_provider_name("OpenAI")
             .with_provider_config("requires_openai_auth = true");
     }
-    config.write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+    config.write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -400,22 +400,22 @@ async fn auto_compaction_emits_started_and_completed_items(route: CompactionRout
     ]);
     let requests = responses::mount_sse_sequence(&server, vec![sse1, sse2, sse3, sse4]).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = compaction_config(&server.uri(), /*auto_compact_limit*/ 200_000);
     if let CompactionRoute::Remote = route {
         config = config
             .with_provider_name("OpenAI")
             .with_provider_config("requires_openai_auth = true");
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new("access-chatgpt").plan_type("pro"),
             AuthCredentialsStoreMode::File,
         )?;
     }
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -490,16 +490,16 @@ async fn thread_compact_start_triggers_compaction_and_returns_empty_response() -
     ]);
     let _responses = responses::mount_sse_sequence(&server, vec![seed, sse, followup]).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let initial_cwd = TempDir::new()?;
     let updated_cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
     let updated_roots = vec![updated_cwd.path().abs(), extra_root.path().abs()];
-    compaction_config(&server.uri(), /*auto_compact_limit*/ 1_000_000).write(codex_home.path())?;
+    compaction_config(&server.uri(), /*auto_compact_limit*/ 1_000_000).write(agent_core_home.path())?;
 
     // Top-level cwd restoration uses host-native paths, not a foreign executor's paths.
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -587,7 +587,7 @@ async fn thread_compact_start_triggers_compaction_and_returns_empty_response() -
     timeout(DEFAULT_READ_TIMEOUT, mcp.shutdown_gracefully()).await??;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -619,11 +619,11 @@ async fn thread_compact_start_rejects_invalid_thread_id() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
-    compaction_config(&server.uri(), AUTO_COMPACT_LIMIT).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    compaction_config(&server.uri(), AUTO_COMPACT_LIMIT).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -649,11 +649,11 @@ async fn thread_compact_start_rejects_unknown_thread_id() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
-    compaction_config(&server.uri(), AUTO_COMPACT_LIMIT).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    compaction_config(&server.uri(), AUTO_COMPACT_LIMIT).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 

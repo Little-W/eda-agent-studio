@@ -2,8 +2,8 @@
 //! Parent metadata is read without loading threads; only the resolved root is attached as a task.
 
 use super::*;
-use codex_app_server_protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 
 pub(super) async fn open_thread_link(
     app: &mut App,

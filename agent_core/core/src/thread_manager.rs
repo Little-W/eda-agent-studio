@@ -47,86 +47,86 @@ use crate::session::startup::SessionStartup;
 use crate::session::startup::SessionStartupGuard;
 use crate::tasks::InterruptedTurnHistoryMarker;
 use crate::thread_startup_metadata::ThreadStartupMetadata;
-use codex_agent_graph_store::AgentGraphStore;
-use codex_agent_graph_store::LocalAgentGraphStore;
-use codex_analytics::AnalyticsEventsClient;
-use codex_attachment_store::AttachmentStore;
-use codex_attachment_store::InlineAttachmentStore;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::DisabledCodeModeSessionProvider;
-use codex_core_plugins::PluginsManager;
-use codex_exec_server::EnvironmentManager;
-use codex_execpolicy::Policy;
-use codex_execpolicy::RequirementsExecPolicy;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::Instructions;
-use codex_extension_api::LoadInstructionsFuture;
-use codex_extension_api::LoadedUserInstructions;
-use codex_extension_api::SessionIsolation;
-use codex_extension_api::ThreadInstructionsProvider;
-use codex_extension_api::UserInstructionsProvider;
-use codex_extension_api::empty_extension_registry;
-use codex_features::Feature;
-use codex_history::HistoryInitialization;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_install_context::InstallContext;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::default_client::CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR;
-use codex_login::default_client::originator;
-use codex_mcp::ParentMcpBindings;
-use codex_model_provider::ModelCatalogFactory;
-use codex_model_provider::ProviderAuthContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionConfiguredEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_rollout::state_db::StateDbHandle;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_skills_extension::HostSkillsService;
-use codex_state::SessionModelIdMapping;
-use codex_thread_store::InheritedHistoryVisibility;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::MoveThreadToSectionParams;
-use codex_thread_store::PreparedFork;
-use codex_thread_store::ReadThreadByRolloutPathParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::StoredModelContext;
-use codex_thread_store::StoredThread;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreCreatePreparation;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreResumePreparation;
-use codex_thread_store::UpdateThreadMetadataParams;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_git_discovery::GitRootDiscovery;
+use agent_core_agent_graph_store::AgentGraphStore;
+use agent_core_agent_graph_store::LocalAgentGraphStore;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_attachment_store::InlineAttachmentStore;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::DisabledCodeModeSessionProvider;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::RequirementsExecPolicy;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::Instructions;
+use agent_core_extension_api::LoadInstructionsFuture;
+use agent_core_extension_api::LoadedUserInstructions;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_extension_api::ThreadInstructionsProvider;
+use agent_core_extension_api::UserInstructionsProvider;
+use agent_core_extension_api::empty_extension_registry;
+use agent_core_features::Feature;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_install_context::InstallContext;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR;
+use agent_core_login::default_client::originator;
+use agent_core_mcp::ParentMcpBindings;
+use agent_core_model_provider::ModelCatalogFactory;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionConfiguredEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_rollout::state_db::StateDbHandle;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_skills_extension::HostSkillsService;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_thread_store::InheritedHistoryVisibility;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::MoveThreadToSectionParams;
+use agent_core_thread_store::PreparedFork;
+use agent_core_thread_store::ReadThreadByRolloutPathParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::StoredModelContext;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreCreatePreparation;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreResumePreparation;
+use agent_core_thread_store::UpdateThreadMetadataParams;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_git_discovery::GitRootDiscovery;
 use futures::StreamExt;
 use futures::future::BoxFuture;
 use futures::stream::FuturesUnordered;
@@ -412,7 +412,7 @@ pub struct StartThreadOptions {
     /// Opt out of root enrollment unless managed policy requires propagation.
     pub prevent_daybreak_program_propagation_enrollment: bool,
     /// Trusted host country for the initial thread settings.
-    pub request_country: codex_protocol::RequestCountry,
+    pub request_country: agent_core_protocol::RequestCountry,
     /// Request-body cache key policy for this thread and its children. Hosts must reapply it on cold resume.
     pub prompt_cache_key: PromptCacheKey,
     /// Host-owned provider for this root thread's additional instructions.
@@ -441,7 +441,7 @@ pub struct StartThreadOptions {
     pub thread_source: Option<ThreadSource>,
     /// Creation metadata forwarded to storage; never inherited from a fork source.
     pub attached_thread: bool,
-    pub dynamic_tools: Vec<codex_protocol::dynamic_tools::DynamicToolSpec>,
+    pub dynamic_tools: Vec<agent_core_protocol::dynamic_tools::DynamicToolSpec>,
     pub metrics_service_name: Option<String>,
     pub parent_trace: Option<W3cTraceContext>,
     pub environments: Option<Vec<TurnEnvironmentRequest>>,
@@ -513,7 +513,7 @@ impl StartThreadOptions {
         Self {
             config,
             prevent_daybreak_program_propagation_enrollment: false,
-            request_country: codex_protocol::RequestCountry::default(),
+            request_country: agent_core_protocol::RequestCountry::default(),
             prompt_cache_key: PromptCacheKey::default(),
             thread_instructions_provider: None,
             allow_provider_model_fallback: false,
@@ -554,7 +554,7 @@ struct ThreadStartupContext {
     instructions: SessionInstructions,
     exec_policy: Option<Arc<crate::exec_policy::ExecPolicyManager>>,
     multi_agent_version: Option<MultiAgentVersion>,
-    parent_rollout_thread_trace: codex_rollout_trace::ThreadTraceContext,
+    parent_rollout_thread_trace: agent_core_rollout_trace::ThreadTraceContext,
     originator: String,
     attachment_source: Option<ThreadId>,
 }
@@ -649,7 +649,7 @@ pub(crate) struct RequiredResumeSessionId(pub SessionId);
 
 pub(crate) struct ResumeThreadWithHistoryOptions {
     pub(crate) config: Config,
-    pub(crate) request_country: codex_protocol::RequestCountry,
+    pub(crate) request_country: agent_core_protocol::RequestCountry,
     pub(crate) prompt_cache_key: Option<PromptCacheKey>,
     pub(crate) initial_history: InitialHistory,
     pub(crate) agent_control: LocalAgentControl,
@@ -741,16 +741,16 @@ impl ThreadManager {
             installation_id,
             catalog: model_catalog,
         } = startup;
-        let codex_home = config.codex_home.clone();
+        let agent_core_home = config.agent_core_home.clone();
         let restriction_product = session_source.restriction_product();
         let (thread_created_tx, _) = broadcast::channel(THREAD_CREATED_CHANNEL_CAPACITY);
         let skills_service = Arc::new(HostSkillsService::new_with_restriction_product(
-            codex_home.clone(),
+            agent_core_home.clone(),
             config.bundled_skills_enabled(),
             restriction_product,
         ));
         let plugins_manager = Arc::new(PluginsManager::new_with_options(
-            codex_home.to_path_buf(),
+            agent_core_home.to_path_buf(),
             restriction_product,
             Arc::clone(&auth_manager),
             Arc::clone(&runtime_auth),
@@ -879,7 +879,7 @@ impl ThreadManager {
     /// their transport's connection policy.
     pub async fn sample_code_mode_process_metrics(
         &self,
-    ) -> Result<codex_code_mode::CodeModeProcessMetricsSample, String> {
+    ) -> Result<agent_core_code_mode::CodeModeProcessMetricsSample, String> {
         self.state
             .code_mode_session_provider
             .sample_process_metrics()
@@ -935,19 +935,19 @@ impl ThreadManager {
         provider: ModelProviderInfo,
     ) -> Self {
         set_thread_manager_test_mode_for_tests(/*enabled*/ true);
-        let codex_home = std::env::temp_dir().join(format!(
+        let agent_core_home = std::env::temp_dir().join(format!(
             "codex-thread-manager-test-{}",
             uuid::Uuid::new_v4()
         ));
-        std::fs::create_dir_all(&codex_home)
+        std::fs::create_dir_all(&agent_core_home)
             .unwrap_or_else(|err| panic!("temp codex home dir create failed: {err}"));
         let mut manager = Self::with_models_provider_and_home_for_tests(
             auth,
             provider,
-            codex_home.clone(),
+            agent_core_home.clone(),
             Arc::new(EnvironmentManager::default_for_tests()),
         );
-        manager._test_codex_home_guard = Some(TempCodexHomeGuard { path: codex_home });
+        manager._test_codex_home_guard = Some(TempCodexHomeGuard { path: agent_core_home });
         manager
     }
 
@@ -956,13 +956,13 @@ impl ThreadManager {
     pub(crate) fn with_models_provider_and_home_for_tests(
         auth: CodexAuth,
         provider: ModelProviderInfo,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         environment_manager: Arc<EnvironmentManager>,
     ) -> Self {
         Self::with_models_provider_home_and_state_for_tests(
             auth,
             provider,
-            codex_home,
+            agent_core_home,
             environment_manager,
             /*state_db*/ None,
         )
@@ -971,16 +971,16 @@ impl ThreadManager {
     pub(crate) fn with_models_provider_home_and_state_for_tests(
         auth: CodexAuth,
         provider: ModelProviderInfo,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         environment_manager: Arc<EnvironmentManager>,
         state_db: Option<StateDbHandle>,
     ) -> Self {
         set_thread_manager_test_mode_for_tests(/*enabled*/ true);
         let auth_manager = AuthManager::from_auth_for_testing(auth);
         let installation_id = uuid::Uuid::new_v4().to_string();
-        let absolute_codex_home = match AbsolutePathBuf::from_absolute_path_checked(&codex_home) {
-            Ok(codex_home) => codex_home,
-            Err(err) => panic!("test codex_home should be absolute: {err}"),
+        let absolute_codex_home = match AbsolutePathBuf::from_absolute_path_checked(&agent_core_home) {
+            Ok(agent_core_home) => agent_core_home,
+            Err(err) => panic!("test agent_core_home should be absolute: {err}"),
         };
         let (thread_created_tx, _) = broadcast::channel(THREAD_CREATED_CHANNEL_CAPACITY);
         let restriction_product = SessionSource::Exec.restriction_product();
@@ -991,7 +991,7 @@ impl ThreadManager {
         ));
         let runtime_auth = crate::runtime_auth::RuntimeAuthSlot::default();
         let plugins_manager = Arc::new(PluginsManager::new_with_options(
-            codex_home.clone(),
+            agent_core_home.clone(),
             restriction_product,
             Arc::clone(&auth_manager),
             Arc::clone(&runtime_auth),
@@ -1002,8 +1002,8 @@ impl ThreadManager {
         // process store should construct ThreadManager::new with an explicit store.
         let thread_store: Arc<dyn ThreadStore> = Arc::new(LocalThreadStore::new(
             LocalThreadStoreConfig {
-                codex_home: codex_home.clone(),
-                sqlite: codex_state::SqliteConfig::new_for_testing(absolute_codex_home),
+                agent_core_home: agent_core_home.clone(),
+                sqlite: agent_core_state::SqliteConfig::new_for_testing(absolute_codex_home),
                 default_model_provider_id: OPENAI_PROVIDER_ID.to_string(),
             },
             state_db.clone(),
@@ -1022,11 +1022,11 @@ impl ThreadManager {
                 model_catalog: model_catalog::ThreadModelCatalog::new(
                     provider,
                     /*catalog*/ None,
-                    Arc::new(codex_models_manager::manager::ModelCatalogSettings::disk(
-                        codex_home,
+                    Arc::new(agent_core_models_manager::manager::ModelCatalogSettings::disk(
+                        agent_core_home,
                     )),
                     /*api_key_model_discovery_default*/ false,
-                    codex_model_provider::ProviderAuthContext {
+                    agent_core_model_provider::ProviderAuthContext {
                         credentials: Arc::clone(&auth_manager),
                         runtime_auth: None,
                     },
@@ -1075,15 +1075,15 @@ impl ThreadManager {
     pub fn runtime_auth_for_config(
         &self,
         config: &Config,
-    ) -> std::io::Result<Option<(Arc<RuntimeAuthManager>, codex_features::RuntimeAuthMode)>> {
+    ) -> std::io::Result<Option<(Arc<RuntimeAuthManager>, agent_core_features::RuntimeAuthMode)>> {
         if config
             .features
-            .enabled(codex_features::Feature::RuntimeAgentInstances)
+            .enabled(agent_core_features::Feature::RuntimeAgentInstances)
         {
-            codex_model_provider::validate_runtime_destination(Some(&config.chatgpt_base_url))
+            agent_core_model_provider::validate_runtime_destination(Some(&config.chatgpt_base_url))
                 .map_err(std::io::Error::other)?;
         }
-        if !codex_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url) {
+        if !agent_core_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url) {
             return Ok(None);
         }
         Ok(crate::runtime_auth::runtime_for_config(
@@ -1100,7 +1100,7 @@ impl ThreadManager {
         &self,
         config: &Config,
         mcp_manager: &McpManager,
-    ) -> std::io::Result<Option<(Arc<RuntimeAuthManager>, codex_features::RuntimeAuthMode)>> {
+    ) -> std::io::Result<Option<(Arc<RuntimeAuthManager>, agent_core_features::RuntimeAuthMode)>> {
         Ok(crate::runtime_auth::runtime_for_config(
             &mcp_manager.plugins_manager().runtime_auth_slot(),
             config,
@@ -1331,7 +1331,7 @@ impl ThreadManager {
     pub async fn list_models(
         &self,
         refresh_strategy: RefreshStrategy,
-        http_client_factory: codex_http_client::HttpClientFactory,
+        http_client_factory: agent_core_http_client::HttpClientFactory,
     ) -> Vec<ModelPreset> {
         self.state
             .model_catalog
@@ -2099,7 +2099,7 @@ impl ThreadManager {
                 && let Some(thread_id) = source_thread_id
             {
                 options.disabled_plugin_ids =
-                    codex_history::latest_disabled_plugin_ids(items, thread_id)
+                    agent_core_history::latest_disabled_plugin_ids(items, thread_id)
                         .map(<[String]>::to_vec);
             }
             *inherited_item_count = crate::agent::sanitize_agent_fork_prefix(
@@ -3042,7 +3042,7 @@ impl ThreadManagerState {
         };
         let (extensions, mcp_manager) = if isolation == SessionIsolation::Isolated {
             let extensions = thread_extension_init
-                .get::<codex_extension_api::IsolatedSessionExtensions<Config>>()
+                .get::<agent_core_extension_api::IsolatedSessionExtensions<Config>>()
                 .map(|extensions| Arc::clone(&extensions.0))
                 .unwrap_or_else(empty_extension_registry);
             let mcp_manager = McpManager::new_with_extensions(
@@ -3068,9 +3068,9 @@ impl ThreadManagerState {
             &session_source,
             SessionSource::Internal(InternalSessionSource::Guardian)
         ) {
-            codex_sandboxing::WindowsSandboxProxySettingsMode::Preserve
+            agent_core_sandboxing::WindowsSandboxProxySettingsMode::Preserve
         } else {
-            codex_sandboxing::WindowsSandboxProxySettingsMode::Reconcile
+            agent_core_sandboxing::WindowsSandboxProxySettingsMode::Reconcile
         };
         // A resumed actor and its descendants share an owner, not the harness default's credentials.
         let (runtime_auth, plugins_manager, analytics_events_client) = if Arc::ptr_eq(
@@ -3106,14 +3106,14 @@ impl ThreadManagerState {
                     .enabled(Feature::RuntimeAgentInstances)
                     .then(|| (Arc::clone(&runtime_auth), config.runtime_auth_mode));
                 let analytics = self.analytics_events_client.as_ref().map(|client| {
-                        let api_key_headers = if codex_model_provider::provider_uses_first_party_auth_path(
+                        let api_key_headers = if agent_core_model_provider::provider_uses_first_party_auth_path(
                             &config.model_provider,
                         ) {
                             match config.model_provider.build_header_map() {
                                 Ok(headers) => headers,
                                 Err(error) => {
                                     tracing::warn!(%error, "failed to resolve analytics resource selectors");
-                                    return codex_analytics::AnalyticsEventsClient::disabled();
+                                    return agent_core_analytics::AnalyticsEventsClient::disabled();
                                 }
                             }
                         } else {
@@ -3162,7 +3162,7 @@ impl ThreadManagerState {
                 if let Some(guardian_provider) = &config.guardian_model_provider {
                     let provider = provider_auth.model_provider(guardian_provider.info.clone());
                     // A trusted provider catalog must not read snapshots from the Actor's cache.
-                    let mut settings = codex_models_manager::manager::ModelCatalogSettings::default();
+                    let mut settings = agent_core_models_manager::manager::ModelCatalogSettings::default();
                     settings.skip_bundled_seed = guardian_provider.info.model_catalog_url.is_some();
                     settings.api_key_model_discovery_default = config
                         .config_layer_stack
@@ -3417,9 +3417,9 @@ impl ThreadManagerState {
                 let binding = (check_guardian && revision != 0)
                     .then(|| startup_config.config_layer_stack.guardian_policy_binding())
                     .flatten()
-                    .map(codex_config::CloudConfigBundleBinding::read);
+                    .map(agent_core_config::CloudConfigBundleBinding::read);
                 if binding.as_ref().is_some_and(|binding| {
-                    binding.status != codex_config::CloudConfigBundleBindingStatus::Current
+                    binding.status != agent_core_config::CloudConfigBundleBindingStatus::Current
                 }) {
                     break policy_changed.to_owned();
                 }

@@ -6,18 +6,18 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 
-use codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 /// Hide the composer when the default file-backed account cannot already be authenticated.
 pub(super) fn should_delay_startup_composer_for_first_login(
-    codex_home: &Path,
+    agent_core_home: &Path,
     system_config_path: io::Result<AbsolutePathBuf>,
     managed_configuration: impl FnOnce() -> io::Result<bool>,
     environment_variable: impl Fn(&str) -> Option<OsString>,
 ) -> bool {
-    if environment_variable(codex_login::CODEX_ACCESS_TOKEN_ENV_VAR).is_some_and(|credential| {
+    if environment_variable(agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR).is_some_and(|credential| {
         credential
             .to_str()
             .is_some_and(|value| !value.trim().is_empty())
@@ -34,7 +34,7 @@ pub(super) fn should_delay_startup_composer_for_first_login(
         return false;
     }
 
-    match std::fs::metadata(codex_home) {
+    match std::fs::metadata(agent_core_home) {
         Ok(metadata) if !metadata.is_dir() => return false,
         Ok(_) => {
             // With file auth as the default, auth.json is a hint of existing credentials.
@@ -42,13 +42,13 @@ pub(super) fn should_delay_startup_composer_for_first_login(
             // auth.json. Keep the composer visible when any of these files exists;
             // the normal account lookup decides whether sign-in is required.
             for state_file in ["auth.json", "config.toml", "environments.toml"] {
-                if !matches!(codex_home.join(state_file).try_exists(), Ok(false)) {
+                if !matches!(agent_core_home.join(state_file).try_exists(), Ok(false)) {
                     return false;
                 }
             }
 
             let Ok(daemon_socket) =
-                codex_app_server_client::app_server_control_socket_path(codex_home)
+                agent_core_app_server_client::app_server_control_socket_path(agent_core_home)
             else {
                 return false;
             };
@@ -58,7 +58,7 @@ pub(super) fn should_delay_startup_composer_for_first_login(
         }
         Err(error)
             if error.kind() == io::ErrorKind::NotFound
-                && matches!(codex_home.try_exists(), Ok(false)) => {}
+                && matches!(agent_core_home.try_exists(), Ok(false)) => {}
         Err(_) => return false,
     }
 

@@ -8,17 +8,17 @@
 //! API provider construction applies the process-wide managed residency policy also
 //! used by default HTTP headers.
 
-use codex_client::OPENAI_ORGANIZATION_HEADER;
-use codex_client::OPENAI_PROJECT_HEADER;
-use codex_client::Provider as ApiProvider;
-use codex_client::RetryConfig as ApiRetryConfig;
-pub use codex_client::is_azure_provider_name;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::EnvVarError;
-use codex_protocol::error::Result as CodexResult;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_client::OPENAI_ORGANIZATION_HEADER;
+use agent_core_client::OPENAI_PROJECT_HEADER;
+use agent_core_client::Provider as ApiProvider;
+use agent_core_client::RetryConfig as ApiRetryConfig;
+pub use agent_core_client::is_azure_provider_name;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::EnvVarError;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_utils_redacted_string::RedactedString;
 use http::HeaderMap;
 use http::header::HeaderName;
 use http::header::HeaderValue;
@@ -244,6 +244,11 @@ pub struct ModelProviderInfo {
     /// Optional maximum output tokens limit for custom providers (e.g. `max_tokens` in Chat Completions).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_output_tokens: Option<u64>,
+    /// Optional sampling controls for OpenAI-compatible providers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
     /// Optional custom context window size (in tokens) for custom providers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_context_window: Option<u64>,
@@ -379,7 +384,7 @@ other non-default provider fields are not supported"
             self.validate_gcp_credential_file()?;
         }
         if let Some(url) = &self.usage_url {
-            codex_http_client::validate_endpoint_url(url, "usage_url")?;
+            agent_core_http_client::validate_endpoint_url(url, "usage_url")?;
             if self.requires_openai_auth
                 || self.aws.is_some()
                 || self.is_amazon_bedrock()
@@ -643,6 +648,8 @@ other non-default provider fields are not supported"
             supports_websockets: true,
             supports_standalone_web_search: true,
             max_output_tokens: None,
+            temperature: None,
+            top_p: None,
             custom_context_window: None,
             supports_reasoning_content: None,
             capabilities: None,
@@ -690,6 +697,8 @@ other non-default provider fields are not supported"
             supports_websockets: false,
             supports_standalone_web_search: false,
             max_output_tokens: None,
+            temperature: None,
+            top_p: None,
             custom_context_window: None,
             supports_reasoning_content: None,
             capabilities: None,
@@ -734,6 +743,8 @@ other non-default provider fields are not supported"
             supports_websockets: false,
             supports_standalone_web_search: false,
             max_output_tokens: None,
+            temperature: None,
+            top_p: None,
             custom_context_window: None,
             supports_reasoning_content: None,
             project_id: None,
@@ -864,7 +875,7 @@ pub fn merge_configured_model_providers(
                 let allowed = catalog_url.parse::<http::Uri>().ok().is_some_and(|uri| {
                     uri.scheme_str() == Some("https")
                         && uri.host().is_some_and(|host| {
-                            codex_http_client::is_allowed_chatgpt_host(&host.to_ascii_lowercase())
+                            agent_core_http_client::is_allowed_chatgpt_host(&host.to_ascii_lowercase())
                         })
                         && uri
                             .authority()
@@ -994,6 +1005,8 @@ pub fn create_oss_provider_with_base_url(base_url: &str, wire_api: WireApi) -> M
         supports_websockets: false,
         supports_standalone_web_search: false,
         max_output_tokens: None,
+        temperature: None,
+        top_p: None,
         custom_context_window: None,
         supports_reasoning_content: None,
         capabilities: None,

@@ -8,7 +8,7 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_utils_home_dir::find_codex_home;
+use agent_core_utils_home_dir::find_agent_core_home;
 use sha2::Digest;
 use sha2::Sha256;
 use std::fs;
@@ -24,7 +24,7 @@ const REFRESH_LOCK_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 60);
 const REFRESH_LOCK_RETRY_SLEEP: Duration = Duration::from_millis(/*millis*/ 50);
 // Keep this internal target stable so diagnostics and cross-process tests can distinguish actual
 // WouldBlock contention from a contender that merely started late and observed persisted tokens.
-const LOCK_CONTENTION_EVENT_TARGET: &str = "codex_rmcp_client::oauth::refresh_lock::contention";
+const LOCK_CONTENTION_EVENT_TARGET: &str = "agent_core_rmcp_client::oauth::refresh_lock::contention";
 
 pub(crate) struct RefreshCredentialLock {
     _file: File,
@@ -33,14 +33,14 @@ pub(crate) struct RefreshCredentialLock {
 impl RefreshCredentialLock {
     pub(crate) async fn acquire_for_server(server_name: &str, url: &str) -> Result<Self> {
         let store_key = super::compute_store_key(server_name, url)?;
-        let codex_home = find_codex_home()?;
-        Self::acquire_in(&codex_home, &store_key, REFRESH_LOCK_ACQUIRE_TIMEOUT)
+        let agent_core_home = find_agent_core_home()?;
+        Self::acquire_in(&agent_core_home, &store_key, REFRESH_LOCK_ACQUIRE_TIMEOUT)
             .await
             .with_context(|| format!("failed to acquire OAuth credential lock for {server_name}"))
     }
 
     async fn acquire_in(
-        codex_home: &Path,
+        agent_core_home: &Path,
         store_key: &str,
         acquire_timeout: Duration,
     ) -> Result<Self> {
@@ -49,7 +49,7 @@ impl RefreshCredentialLock {
         // TODO(stevenlee): define that rendezvous before expanding this lock's scope.
         let mut hasher = Sha256::new();
         hasher.update(store_key.as_bytes());
-        let path = codex_home
+        let path = agent_core_home
             .join(REFRESH_LOCK_DIR)
             .join(format!("{:x}.lock", hasher.finalize()));
         if let Some(parent) = path.parent() {

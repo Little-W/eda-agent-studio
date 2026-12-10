@@ -2,13 +2,13 @@ use crate::agent::types::ResolvedMultiAgentV2UsageHints;
 use crate::config::MultiAgentV2Config;
 use crate::context::MultiAgentRoleInstructions;
 use crate::session::step_context::StepContext;
-use codex_prompts::ResolvedMessage;
-use codex_prompts::ResolvedModelMessages;
-use codex_prompts::ResolvedMultiAgentMessages;
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_prompts::ResolvedMessage;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_prompts::ResolvedMultiAgentMessages;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 
 const HOSTED_MULTI_AGENT_SKILL_GUIDANCE: &str = "Before calling any multi-agent tool, read the full multi-agent skill using its listed package locator. Skip the read only if the full skill text is already in your current context. If the read fails, make note of the blocker.";
 

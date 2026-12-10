@@ -1,21 +1,21 @@
-use codex_analytics::IncompleteReason;
-use codex_direct_tool_timing::ToolBatchTiming;
-use codex_direct_tool_timing::ToolTimingGuard;
-use codex_features::Feature;
-use codex_utils_critical_path::CriticalPath;
+use agent_core_analytics::IncompleteReason;
+use agent_core_direct_tool_timing::ToolBatchTiming;
+use agent_core_direct_tool_timing::ToolTimingGuard;
+use agent_core_features::Feature;
+use agent_core_utils_critical_path::CriticalPath;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
 use crate::tools::handlers::PreparedPermissionRequest;
-use codex_protocol::approvals::ExecApprovalKind;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputArgs;
-use codex_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::approvals::ExecApprovalKind;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::request_user_input::RequestUserInputArgs;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use tokio::sync::watch;
@@ -25,9 +25,9 @@ use super::command_approval::CommandApproval;
 use super::tests::make_session_and_context_with_rx;
 use crate::session::step_context::StepContext;
 use crate::state::ActiveTurn;
-use codex_protocol::items::CommandExecutionStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EventMsg;
+use agent_core_protocol::items::CommandExecutionStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EventMsg;
 
 fn start_timing(
     turn: &mut Arc<super::turn_context::TurnContext>,

@@ -1,19 +1,19 @@
 //! Exercises global operation buffering across shutdown and rejected configuration changes.
 
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_otel::CatalogLookupPurpose;
-use codex_otel::CatalogLookupResult;
-use codex_otel::CatalogLookupSource;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_otel::install_global_metrics;
-use codex_otel::record_global_operation;
-use codex_otel::record_model_catalog_lookup;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_otel::CatalogLookupPurpose;
+use agent_core_otel::CatalogLookupResult;
+use agent_core_otel::CatalogLookupSource;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::install_global_metrics;
+use agent_core_otel::record_global_operation;
+use agent_core_otel::record_model_catalog_lookup;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
 use pretty_assertions::assert_eq;
@@ -151,9 +151,9 @@ fn rejected_opt_out_preserves_recording_and_accepted_opt_out_survives_shutdown()
 
         // Only the owner can accept a transition to disabled. New observations stop at this
         // boundary, even for handles cached before it and before asynchronous shutdown.
-        let cached = codex_otel::global().unwrap();
+        let cached = agent_core_otel::global().unwrap();
         metrics.disable_global_recording();
-        assert!(codex_otel::global().is_none());
+        assert!(agent_core_otel::global().is_none());
         cached.counter("test.disabled", /*inc*/ 1, &[]).unwrap();
         record_model_catalog_lookup(
             CatalogLookupPurpose::Foreground,

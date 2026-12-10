@@ -10,19 +10,19 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_api::AuthError;
-use codex_api::AuthHeadersFuture;
-use codex_api::AuthProvider;
-use codex_api::SharedAuthProvider;
-use codex_aws_auth::AwsAuthConfig;
-use codex_aws_auth::AwsAuthContext;
-use codex_aws_auth::AwsAuthError;
-use codex_aws_auth::AwsRequestToSign;
-use codex_http_client::Request;
-use codex_http_client::RequestBody;
-use codex_http_client::RequestCompression;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
+use agent_core_api::AuthError;
+use agent_core_api::AuthHeadersFuture;
+use agent_core_api::AuthProvider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_aws_auth::AwsAuthConfig;
+use agent_core_aws_auth::AwsAuthContext;
+use agent_core_aws_auth::AwsAuthError;
+use agent_core_aws_auth::AwsRequestToSign;
+use agent_core_http_client::Request;
+use agent_core_http_client::RequestBody;
+use agent_core_http_client::RequestCompression;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
 use http::HeaderMap;
 use tokio::sync::Semaphore;
 
@@ -41,10 +41,10 @@ pub(super) fn chatgpt_auth_provider(
     let unidentified_headers = if identity_complete {
         None
     } else {
-        Some(codex_model_provider::auth_provider_from_auth(expected_auth).to_auth_headers()?)
+        Some(agent_core_model_provider::auth_provider_from_auth(expected_auth).to_auth_headers()?)
     };
     Ok(Arc::new(ReloadingChatgptAuthProvider {
-        managed: codex_model_provider::auth_provider_from_auth_manager(
+        managed: agent_core_model_provider::auth_provider_from_auth_manager(
             Arc::clone(&auth_manager),
             expected_auth,
         ),
@@ -103,7 +103,7 @@ impl ReloadingChatgptAuthProvider {
                     .to_string(),
             ));
         }
-        let headers = codex_model_provider::auth_provider_from_auth(&auth).to_auth_headers()?;
+        let headers = agent_core_model_provider::auth_provider_from_auth(&auth).to_auth_headers()?;
         if self
             .unidentified_headers
             .as_ref()
@@ -139,7 +139,7 @@ impl AuthProvider for ReloadingChatgptAuthProvider {
     fn refresh_after_unauthorized(
         &self,
         rejected_headers: HeaderMap,
-    ) -> codex_api::AuthRefreshFuture<'_> {
+    ) -> agent_core_api::AuthRefreshFuture<'_> {
         Box::pin(async move {
             self.resolve(Some(rejected_headers.clone()))
                 .await
@@ -228,7 +228,7 @@ impl ReloadingChatgptAuthProvider {
 /// Creates a SigV4 provider, preferring an explicit profile over the default credential chain.
 pub(super) async fn aws_sigv4_auth_provider(
     mut config: AwsAuthConfig,
-    http_client_factory: codex_http_client::HttpClientFactory,
+    http_client_factory: agent_core_http_client::HttpClientFactory,
 ) -> Result<SharedAuthProvider, AwsAuthError> {
     config.profile = config
         .profile
@@ -256,7 +256,7 @@ impl AuthProvider for AwsSigV4AuthProvider {
         Ok(())
     }
 
-    fn apply_auth(&self, mut request: Request) -> codex_api::AuthProviderFuture<'_> {
+    fn apply_auth(&self, mut request: Request) -> agent_core_api::AuthProviderFuture<'_> {
         Box::pin(async move {
             let prepared = request.prepare_body_for_send().map_err(AuthError::Build)?;
             let signed = self

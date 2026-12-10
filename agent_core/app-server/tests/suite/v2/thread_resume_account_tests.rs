@@ -3,7 +3,7 @@
 use super::*;
 use app_test_support::ChatGptIdTokenClaims;
 use app_test_support::encode_id_token;
-use codex_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::LoginAccountResponse;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 
@@ -19,15 +19,15 @@ enum ResumeOutcome {
     Denied,
 }
 
-#[test_case("codex-tui", AccountCheck::Enabled, Some(("other-user", "account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Denied; "different user")]
-#[test_case("codex_exec", AccountCheck::Enabled, Some(("user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Denied; "different workspace exec")]
-#[test_case("codex-tui", AccountCheck::Enabled, Some(("user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Paginated, ResumeOutcome::Denied; "paginated different workspace")]
-#[test_case("codex-tui", AccountCheck::Enabled, Some(("user", "account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "same owner")]
-#[test_case("codex-tui", AccountCheck::Enabled, Some(("user", "account")), Some(("user", "account")), ThreadHistoryMode::Paginated, ResumeOutcome::Allowed; "paginated same owner")]
-#[test_case("codex-tui", AccountCheck::Enabled, None, Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "untagged")]
-#[test_case("codex-tui", AccountCheck::Default, Some(("other-user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "disabled by default")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, Some(("other-user", "account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Denied; "different user")]
+#[test_case("agent_core_exec", AccountCheck::Enabled, Some(("user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Denied; "different workspace exec")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, Some(("user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Paginated, ResumeOutcome::Denied; "paginated different workspace")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, Some(("user", "account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "same owner")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, Some(("user", "account")), Some(("user", "account")), ThreadHistoryMode::Paginated, ResumeOutcome::Allowed; "paginated same owner")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, None, Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "untagged")]
+#[test_case("agent-core-tui", AccountCheck::Default, Some(("other-user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "disabled by default")]
 #[test_case("third-party-client", AccountCheck::Enabled, Some(("other-user", "other-account")), Some(("user", "account")), ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "third party")]
-#[test_case("codex-tui", AccountCheck::Enabled, Some(("user", "account")), None, ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "api key")]
+#[test_case("agent-core-tui", AccountCheck::Enabled, Some(("user", "account")), None, ThreadHistoryMode::Legacy, ResumeOutcome::Allowed; "api key")]
 #[tokio::test]
 async fn thread_resume_account_check(
     client_name: &str,
@@ -38,15 +38,15 @@ async fn thread_resume_account_check(
     expected: ResumeOutcome,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = mock_responses_config(&server.uri());
     if matches!(account_check, AccountCheck::Enabled) {
         config = config.enable_feature(Feature::CliResumeAccountCheck);
     }
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     if let Some((user, account)) = current_owner {
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new("test-token")
                 .chatgpt_user_id(user)
                 .chatgpt_account_id(account)
@@ -59,14 +59,14 @@ async fn thread_resume_account_check(
         ThreadHistoryMode::Paginated => create_fake_paginated_rollout,
     };
     let thread_id = create_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &thread_id);
+    let path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &thread_id);
     if let Some((user, account)) = creator {
         let contents = std::fs::read_to_string(&path)?;
         let (first, rest) = contents.split_once('\n').expect("rollout metadata");
@@ -86,7 +86,7 @@ async fn thread_resume_account_check(
     }
     let original_meta = serde_json::to_value(read_session_meta_line(&path).await?)?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[(
             "OPENAI_API_KEY",
             current_owner.is_none().then_some("test-api-key"),
@@ -148,12 +148,12 @@ async fn thread_resume_account_check(
 #[tokio::test]
 async fn thread_resume_account_check_loaded_thread_recovers_after_switching_back() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::CliResumeAccountCheck)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("test-token")
             .chatgpt_user_id("user")
             .chatgpt_account_id("account")
@@ -161,12 +161,12 @@ async fn thread_resume_account_check_loaded_thread_recovers_after_switching_back
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build()
         .await?;
     mcp.initialize_with_client_info(ClientInfo {
-        name: "codex-tui".to_string(),
+        name: "agent-core-tui".to_string(),
         title: None,
         version: "0.0.0".to_string(),
     })

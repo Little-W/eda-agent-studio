@@ -1,25 +1,25 @@
 use super::*;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::DynamicToolCallItem;
-use codex_protocol::items::DynamicToolCallStatus;
-use codex_protocol::items::ImageGenerationItem;
-use codex_protocol::items::McpToolCallItem;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::SubAgentActivityItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::AgentMessageContentDeltaEvent;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::RealtimeConversationClosedEvent;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeConversationStartedEvent;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::SubAgentActivityKind;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::DynamicToolCallItem;
+use agent_core_protocol::items::DynamicToolCallStatus;
+use agent_core_protocol::items::ImageGenerationItem;
+use agent_core_protocol::items::McpToolCallItem;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::SubAgentActivityItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::AgentMessageContentDeltaEvent;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::RealtimeConversationClosedEvent;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeConversationStartedEvent;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 use uuid::Uuid;
@@ -27,7 +27,7 @@ use uuid::Uuid;
 fn started_state() -> RealtimeHistoryState {
     let mut state = RealtimeHistoryState::default();
     state.observe(&EventMsg::TurnStarted(
-        codex_protocol::protocol::TurnStartedEvent {
+        agent_core_protocol::protocol::TurnStartedEvent {
             turn_attribution: None,
             turn_id: "turn-1".to_string(),
             root_turn_id: None,
@@ -131,7 +131,7 @@ fn interrupted_turn_is_not_associated_with_a_new_voice_session(
 ) {
     let mut state = RealtimeHistoryState::default();
     state.observe(&EventMsg::TurnStarted(
-        codex_protocol::protocol::TurnStartedEvent {
+        agent_core_protocol::protocol::TurnStartedEvent {
             turn_attribution: None,
             turn_id: "turn-1".to_string(),
             root_turn_id: None,
@@ -621,7 +621,7 @@ fn promotes_successful_dynamic_tools_and_splits_active_transcripts() {
 
 #[test]
 fn overlapping_committed_handoffs_seal_each_frame_once_and_rejection_releases_it() {
-    use codex_protocol::protocol::RealtimeHandoffRequested;
+    use agent_core_protocol::protocol::RealtimeHandoffRequested;
 
     let mut state = started_state();
     state.frame_enrollment = Some(true);
@@ -765,8 +765,8 @@ fn typed_input_seals_both_roles_but_realtime_delegation_does_not(
 #[test]
 fn recovered_v3_speech_excludes_exact_consumed_frames_and_precedes_new_chunks() {
     use super::handoff::RecoveredSessionStatus;
-    use codex_protocol::protocol::RealtimeTranscriptEntry;
-    use codex_protocol::realtime::SessionInputReason;
+    use agent_core_protocol::protocol::RealtimeTranscriptEntry;
+    use agent_core_protocol::realtime::SessionInputReason;
     let item = |id: &str, content| RealtimeItem {
         id: id.to_owned(),
         realtime_session_id: "call".to_owned(),
@@ -849,8 +849,8 @@ fn recovered_v3_speech_excludes_exact_consumed_frames_and_precedes_new_chunks() 
 }
 #[tokio::test]
 async fn handoff_settlement_releases_rejected_sources_but_preserves_uncertain_seals() {
-    use codex_protocol::models::ResponseItem;
-    use codex_protocol::protocol::RealtimeHandoffRequested;
+    use agent_core_protocol::models::ResponseItem;
+    use agent_core_protocol::protocol::RealtimeHandoffRequested;
     let mut state = started_state();
     state.frame_enrollment = Some(true);
     let source = observe_realtime(
@@ -905,7 +905,7 @@ async fn handoff_settlement_releases_rejected_sources_but_preserves_uncertain_se
 
 #[test]
 fn handoff_seals_stable_prefix_and_rejection_recomputes_sources() {
-    use codex_protocol::protocol::RealtimeHandoffRequested;
+    use agent_core_protocol::protocol::RealtimeHandoffRequested;
     let mut state = started_state();
     state.frame_enrollment = Some(true);
     let stream = observe_realtime(
@@ -966,7 +966,7 @@ fn handoff_fallback_is_retained_without_inventing_user_speech() {
     let mut state = started_state();
     state.frame_enrollment = Some(true);
     let prepared = state
-        .prepare_handoff(&codex_protocol::protocol::RealtimeHandoffRequested {
+        .prepare_handoff(&agent_core_protocol::protocol::RealtimeHandoffRequested {
             handoff_id: "fallback".into(),
             item_id: "upstream".into(),
             input_transcript: "only available in the handoff".into(),
@@ -1036,7 +1036,7 @@ fn final_transcript_after_handoff_seals_only_the_added_suffix() {
         }),
     );
     let first = state
-        .prepare_handoff(&codex_protocol::protocol::RealtimeHandoffRequested {
+        .prepare_handoff(&agent_core_protocol::protocol::RealtimeHandoffRequested {
             handoff_id: "first".into(),
             item_id: "first".into(),
             input_transcript: "first task".into(),
@@ -1075,8 +1075,8 @@ fn final_transcript_after_handoff_seals_only_the_added_suffix() {
 
 #[test]
 fn v3_completed_chunk_retires_only_its_own_frames() {
-    use codex_protocol::protocol::RealtimeHandoffRequested;
-    use codex_protocol::protocol::RealtimeTranscriptEntry;
+    use agent_core_protocol::protocol::RealtimeHandoffRequested;
+    use agent_core_protocol::protocol::RealtimeTranscriptEntry;
     let mut state = RealtimeHistoryState {
         frame_enrollment: Some(true),
         ..Default::default()

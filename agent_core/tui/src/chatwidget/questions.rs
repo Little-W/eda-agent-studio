@@ -4,7 +4,7 @@
 use super::*;
 use crate::bottom_pane::QuestionSubmission;
 use crate::tui::MouseCapture;
-use codex_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::AsyncUserInputQuestion;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RecoveredAnswers {
@@ -72,7 +72,7 @@ impl ChatWidget {
             .collect();
         if turns.iter().any(|turn| {
             Some(turn.id.as_str()) == self.last_turn_id()
-                && turn.status != codex_app_server_protocol::TurnStatus::InProgress
+                && turn.status != agent_core_app_server_protocol::TurnStatus::InProgress
         }) && let Some(drafts) = self.take_question_drafts()
         {
             self.bottom_pane.append_question_drafts(&drafts);

@@ -1,7 +1,7 @@
-use codex_history::CompactionCheckpoint;
-use codex_history::RetainedContext;
+use agent_core_history::CompactionCheckpoint;
+use agent_core_history::RetainedContext;
 
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ResponseItem;
 
 /// Read-only conversation-history snapshot supplied by the extension host.
 ///
@@ -60,7 +60,7 @@ pub trait ConversationHistorySnapshot: Send + Sync {
     /// Legacy providers cannot establish completeness from a message ID alone.
     fn review_items_with_sources(
         &self,
-    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&codex_history::RetainedSource>)> + Send + '_>
+    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&agent_core_history::RetainedSource>)> + Send + '_>
     {
         Box::new(self.review_items().map(|item| (item, None)))
     }

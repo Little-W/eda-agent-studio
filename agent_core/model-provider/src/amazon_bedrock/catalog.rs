@@ -1,20 +1,20 @@
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_TERRA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_1_SOL_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_1_TERRA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_2_ASTRA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_2_SOL_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_ASTRA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_LUNA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_6_SOL_MODEL_ID;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::WebSearchToolType;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_TERRA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_1_SOL_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_1_TERRA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_2_ASTRA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_2_SOL_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_ASTRA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_LUNA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_6_SOL_MODEL_ID;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::WebSearchToolType;
 
 use super::BedrockEndpoint;
 
@@ -213,8 +213,8 @@ fn bundled_openai_model(slug: &str) -> ModelInfo {
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-    use codex_protocol::protocol::MultiAgentVersion;
+    use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+    use agent_core_protocol::protocol::MultiAgentVersion;
     use pretty_assertions::assert_eq;
 
     use super::*;

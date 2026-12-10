@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { ToolCallDetail } from "../agent-sdk-types.js";
 import {
-  extractCodexShellOutput,
+  extractAgentCoreShellOutput,
   flattenReadContent as flattenToolReadContent,
   nonEmptyString,
   stripReadLineNumberGutter,
@@ -203,7 +203,7 @@ function resolveShellOutputExitCode(
 function transformShellOutputObject(value: z.infer<typeof ToolShellOutputObjectSchema>) {
   return {
     command: nonEmptyString(value.command) ?? nonEmptyString(value.result?.command),
-    output: extractCodexShellOutput(resolveShellOutputRawText(value)),
+    output: extractAgentCoreShellOutput(resolveShellOutputRawText(value)),
     exitCode: resolveShellOutputExitCode(value),
   };
 }
@@ -211,7 +211,7 @@ function transformShellOutputObject(value: z.infer<typeof ToolShellOutputObjectS
 export const ToolShellOutputSchema = z.union([
   z.string().transform((value) => ({
     command: undefined,
-    output: extractCodexShellOutput(value),
+    output: extractAgentCoreShellOutput(value),
     exitCode: undefined,
   })),
   ToolShellOutputObjectSchema.transform((value) => transformShellOutputObject(value)),

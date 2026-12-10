@@ -1,7 +1,7 @@
-use codex_features::Feature;
-use codex_features::Features;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::ModelOrigin;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::ModelOrigin;
 
 pub(super) fn unsupported_code_mode_warning(
     model_info: &CatalogModel,

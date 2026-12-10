@@ -8,19 +8,19 @@ use std::time::SystemTime;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::CodexThread;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PrepareForkParams;
+use agent_core_core::CodexThread;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PrepareForkParams;
 use core_test_support::responses::ResponseMock;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -88,9 +88,9 @@ async fn compressed_shared_fork_resume_preserves_checkpoint_and_frozen_history()
     let child = test
         .thread_manager
         .fork_prepared_thread(
-            codex_core::StartThreadOptions::new(test.config.clone()),
+            agent_core_core::StartThreadOptions::new(test.config.clone()),
             prepared,
-            codex_thread_store::InheritedHistoryVisibility::Full,
+            agent_core_thread_store::InheritedHistoryVisibility::Full,
         )
         .await?;
     turn(
@@ -113,7 +113,7 @@ async fn compressed_shared_fork_resume_preserves_checkpoint_and_frozen_history()
     test.codex.shutdown_and_wait().await?;
     child.thread.shutdown_and_wait().await?;
     assert_eq!(
-        codex_rollout::read_session_meta_line(&child_path)
+        agent_core_rollout::read_session_meta_line(&child_path)
             .await?
             .meta
             .history_base
@@ -138,9 +138,9 @@ async fn compressed_shared_fork_resume_preserves_checkpoint_and_frozen_history()
         .features
         .enable(Feature::LocalThreadStoreCompression)?;
     // Use production feature wiring, rather than manually writing zstd files or calling the worker.
-    let store = codex_core::ThreadStoreBuilder::from_config(
+    let store = agent_core_core::ThreadStoreBuilder::from_config(
         &config,
-        codex_core::init_state_db(&config).await,
+        agent_core_core::init_state_db(&config).await,
     )
     .build();
     tokio::time::timeout(Duration::from_secs(30), async {
@@ -178,7 +178,7 @@ async fn compressed_shared_fork_resume_preserves_checkpoint_and_frozen_history()
                 history: Arc::new(context.items),
                 rollout_path: Some(child_path),
             }),
-            codex_core::test_support::auth_manager_from_auth(codex_login::CodexAuth::from_api_key(
+            agent_core_core::test_support::auth_manager_from_auth(agent_core_login::CodexAuth::from_api_key(
                 "dummy",
             )),
             /*parent_trace*/ None,

@@ -50,7 +50,7 @@ const buildProfile = isFdroidBuild
           "expo-notifications",
           {
             icon: "./assets/images/notification-icon.png",
-            color: "#20744A",
+            color: "#67E6B5",
           },
         ],
       ],
@@ -162,9 +162,9 @@ export default {
           image: "./assets/images/splash-icon.png",
           imageWidth: 200,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#10181C",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#10181C",
           },
         },
       ],

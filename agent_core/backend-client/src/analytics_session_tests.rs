@@ -1,13 +1,13 @@
 //! Authentication recovery preserves actionable status without changing the account scope.
 
 use super::*;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::RefreshTokenError;
-use codex_protocol::auth::RefreshTokenFailedError;
-use codex_protocol::auth::RefreshTokenFailedReason;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::RefreshTokenError;
+use agent_core_protocol::auth::RefreshTokenFailedError;
+use agent_core_protocol::auth::RefreshTokenFailedReason;
 use pretty_assertions::assert_eq;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
@@ -84,7 +84,7 @@ async fn assert_unauthorized_after_recovery(outcome: RefreshOutcome, expected_re
         server.uri(),
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
     )
-    .with_auth_provider(codex_model_provider::auth_provider_from_auth_manager(
+    .with_auth_provider(agent_core_model_provider::auth_provider_from_auth_manager(
         Arc::clone(&auth_manager),
         &auth,
     ))

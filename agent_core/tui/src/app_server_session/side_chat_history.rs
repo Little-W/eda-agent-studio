@@ -2,15 +2,15 @@
 
 use super::*;
 use crate::chatwidget::ChatWidget;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_context_fragments::ContextualUserFragment;
-use codex_context_fragments::SIDE_BOUNDARY_TITLE;
-use codex_context_fragments::SideConversationPolicy;
-use codex_protocol::models::ContentItem;
-use codex_rollout::ResponseItemEnvelope;
-use codex_rollout::RolloutItem;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::SIDE_BOUNDARY_TITLE;
+use agent_core_context_fragments::SideConversationPolicy;
+use agent_core_protocol::models::ContentItem;
+use agent_core_rollout::ResponseItemEnvelope;
+use agent_core_rollout::RolloutItem;
 use futures::StreamExt;
 use itertools::Itertools;
 use std::io;
@@ -20,12 +20,12 @@ pub(super) async fn side_context_checkpoint(path: Option<&Path>) -> io::Result<O
     let Some(path) = path else {
         return Ok(None);
     };
-    let mut reader = codex_rollout::open_rollout_line_reader(path).await?;
+    let mut reader = agent_core_rollout::open_rollout_line_reader(path).await?;
     // The two bootstrap items are written before the first child turn. Inspect
     // only the child's own records, even when its parent has side context.
     let mut has_policy = false;
     while let Some(line) = reader.next_line().await? {
-        let record = codex_rollout::parse_rollout_line(&line)?;
+        let record = agent_core_rollout::parse_rollout_line(&line)?;
         match record.item {
             RolloutItem::SessionMeta(meta) if !meta.meta.attached_thread => return Ok(None),
             RolloutItem::ResponseItem(ResponseItemEnvelope {
@@ -44,7 +44,7 @@ pub(super) async fn side_context_checkpoint(path: Option<&Path>) -> io::Result<O
                 }
             }
             RolloutItem::EventMsg {
-                event: codex_protocol::protocol::EventMsg::TurnStarted(_),
+                event: agent_core_protocol::protocol::EventMsg::TurnStarted(_),
                 ..
             } => break,
             _ => {}
@@ -62,7 +62,7 @@ fn name_written_before_boundary(written: &str, checkpoint: &str) -> bool {
 
 /// Remove the name copied during fork while preserving any later explicit rename.
 async fn take_inherited_side_chat_name(
-    codex_home: &Path,
+    agent_core_home: &Path,
     id: ThreadId,
     thread: &mut Thread,
 ) -> Option<String> {
@@ -70,7 +70,7 @@ async fn take_inherited_side_chat_name(
     let checkpoint = side_context_checkpoint(thread.path.as_deref())
         .await
         .ok()??;
-    let entries = codex_rollout::find_thread_name_entries_by_ids(codex_home, &HashSet::from([id]))
+    let entries = agent_core_rollout::find_thread_name_entries_by_ids(agent_core_home, &HashSet::from([id]))
         .await
         .ok()?;
     let entry = entries.get(&id)?;
@@ -114,7 +114,7 @@ fn side_chat_prompt_parts(content: &[UserInput]) -> Option<impl Iterator<Item = 
         let UserInput::Text { text, .. } = input else {
             return None;
         };
-        let text = codex_protocol::protocol::strip_user_message_prefix(text);
+        let text = agent_core_protocol::protocol::strip_user_message_prefix(text);
         (!text.is_empty()).then_some(text)
     });
     let first = text.next().or_else(|| {
@@ -139,7 +139,7 @@ pub(super) fn is_attached_thread_store_unsupported(err: &color_eyre::Report) -> 
 impl AppServerSession {
     pub(crate) async fn restore_saved_chat_title(
         &mut self,
-        codex_home: &Path,
+        agent_core_home: &Path,
         id: ThreadId,
         thread: &mut Thread,
     ) {
@@ -148,7 +148,7 @@ impl AppServerSession {
         {
             return;
         }
-        let inherited = take_inherited_side_chat_name(codex_home, id, thread).await;
+        let inherited = take_inherited_side_chat_name(agent_core_home, id, thread).await;
         if thread.name.is_none() && thread.turns.is_empty() {
             self.side_chat_fork_names.insert(id, inherited);
         }
@@ -217,7 +217,7 @@ impl AppServerSession {
     pub(crate) async fn list_saved_side_chats(
         &mut self,
         parent: ThreadId,
-        codex_home: &Path,
+        agent_core_home: &Path,
     ) -> Result<Vec<SideChat>> {
         let Some(query) = self.attached_side_chat_query(parent).await? else {
             return Ok(Vec::new());
@@ -229,7 +229,7 @@ impl AppServerSession {
             .filter(|thread| thread.name.is_some())
             .filter_map(|thread| ThreadId::from_string(&thread.id).ok())
             .collect();
-        let indexed_names = codex_rollout::find_thread_name_entries_by_ids(codex_home, &named_ids)
+        let indexed_names = agent_core_rollout::find_thread_name_entries_by_ids(agent_core_home, &named_ids)
             .await
             .unwrap_or_else(|err| {
                 tracing::debug!(%err, "could not read side-chat name timestamps");

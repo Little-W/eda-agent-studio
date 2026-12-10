@@ -13,7 +13,7 @@ use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_palette::StdoutColorLevel;
 use crate::terminal_palette::effective_stdout_color_level;
 use crate::thread_color::thread_color;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 pub(crate) const STATUS_LINE_SEPARATOR: &str = " · ";
 const STATUS_LINE_COLOR_SATURATION_PERCENT: u16 = 85;
@@ -473,7 +473,7 @@ mod tests {
         };
         let theme = crate::render::highlight::resolve_theme_by_name(
             "coldark-dark",
-            /*codex_home*/ None,
+            /*agent_core_home*/ None,
         )
         .unwrap();
         crate::render::highlight::set_syntax_theme(theme);

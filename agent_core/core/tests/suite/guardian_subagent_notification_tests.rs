@@ -1,20 +1,20 @@
 //! Guardian circuit breakers notify the parent without changing the child's interrupted state.
 
 use super::*;
-use codex_config::config_toml::CircuitBreakAction;
-use codex_core::AgentTurnOutcome;
-use codex_core::AgentTurnOutcomeReporter;
-use codex_core::TurnInputSubmission;
-use codex_core::config::Constrained;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_config::config_toml::CircuitBreakAction;
+use agent_core_core::AgentTurnOutcome;
+use agent_core_core::AgentTurnOutcomeReporter;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::TurnAbortReason;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::received_responses_requests;
 use core_test_support::streaming_sse::StreamingSseChunk;

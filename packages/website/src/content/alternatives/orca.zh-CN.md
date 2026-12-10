@@ -39,13 +39,13 @@ Orca 的移动伴侣应用处于 beta 阶段，iOS 版在 App Store 上提供，
 
 Paseo 在桌面端、Web 和移动端的主界面都是与 Agent 的聊天。Paseo 通过结构化的 harness 运行受支持的 Provider，因此消息、工具调用、权限请求、模式、斜杠命令和文件附件都来自 Agent 自己的协议。
 
-Orca 的主界面是 Agent 的终端。它的 Chat UI 是在同一个终端会话之上的实验性视图，需要在 **Settings → Experimental** 中开启。它会解析 Claude、Codex、Grok 和 OMP 的聊天记录，而终端仍然是事实来源。
+Orca 的主界面是 Agent 的终端。它的 Chat UI 是在同一个终端会话之上的实验性视图，需要在 **Settings → Experimental** 中开启。它会解析 Claude、OpenAI Agent、Grok 和 OMP 的聊天记录，而终端仍然是事实来源。
 
 ## Provider {#providers}
 
 Orca 可以在终端中运行任何 CLI Agent，并列出了 30 多个受支持的 Agent。
 
-Paseo 通过原生的结构化 harness 运行 Claude Code、Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 通过原生的结构化 harness 运行 Claude Code、Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
 
 ## 应用插件 {#application-plugins}
 
@@ -72,7 +72,7 @@ Paseo 提供评论会发送给 Agent 的 diff 审查，并可以在 GitHub、Git
 Paseo 通过 CLI、TypeScript SDK 和 MCP 服务器提供工作区和 Agent 操作：
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo --host ssh://user@devbox run --cwd /srv/app "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -100,7 +100,7 @@ Paseo 不需要账号，也不收集遥测数据。
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | 是（beta，需要 Orca 账号）                     |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | 是（局域网、Tailscale）                        |
 | SSH 访问                       | 是                                                                                 | 是（SSH worktree）                             |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | 终端中的任意 CLI Agent，列出了 30 多个         |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | 终端中的任意 CLI Agent，列出了 30 多个         |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree）                             |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | 是（主界面，实验性 Chat UI）                   |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | 是（Agent 通过已安装的技能调用 Orca CLI）      |

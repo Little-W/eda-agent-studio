@@ -1,9 +1,9 @@
 use super::resolve_windows_deny_read_paths;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::HashSet;
 use std::path::Path;
@@ -98,7 +98,7 @@ fn protected_directory_does_not_discard_accessible_deny_matches() {
         // this fixture's ACL. Restrict a separate process,
         // rather than changing the shared test process's privileges. The parent
         // owns ACL setup and cleanup, which the restricted child cannot perform.
-        let codex_home = TempDir::new().expect("restricted codex home");
+        let agent_core_home = TempDir::new().expect("restricted codex home");
         let cwd = AbsolutePathBuf::from_absolute_path(temp.path()).expect("workspace");
         let mut env = std::collections::HashMap::from([
             (
@@ -114,9 +114,9 @@ fn protected_directory_does_not_discard_accessible_deny_matches() {
             }
         }
         let result = crate::run_windows_sandbox_capture(
-            &codex_protocol::models::PermissionProfile::workspace_write(),
+            &agent_core_protocol::models::PermissionProfile::workspace_write(),
             std::slice::from_ref(&cwd),
-            codex_home.path(),
+            agent_core_home.path(),
             vec![
                 std::env::current_exe()
                     .expect("test binary")

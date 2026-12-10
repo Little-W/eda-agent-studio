@@ -31,7 +31,7 @@ Claude Desktop 是由 Anthropic 控制的宿主应用。Claude Code 可以在本
 
 Claude Desktop 运行 Claude Code。
 
-Paseo 同样运行 Claude Code，还原生支持 Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 同样运行 Claude Code，还原生支持 Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
 
 ## 应用插件 {#application-plugins}
 
@@ -71,7 +71,7 @@ Paseo 的 CLI 控制的是与应用相同的 daemon：
 
 ```bash
 paseo run --provider claude "implement OAuth"
-paseo run --provider codex --worktree refactor-auth "refactor auth"
+paseo run --provider agent_core --worktree refactor-auth "refactor auth"
 paseo run --host devbox:6767 "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -105,7 +105,7 @@ Claude 在其自己的移动端和应用界面中支持语音。Claude Code 本�
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | Anthropic Remote                             |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | -                                            |
 | SSH 访问                       | 是                                                                                 | 是                                           |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | Claude Code                                  |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | Claude Code                                  |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree）                           |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | -                                            |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | 是（Code 标签页中的子 Agent 和跨会话消息）   |
@@ -121,4 +121,4 @@ Claude 在其自己的移动端和应用界面中支持语音。Claude Code 本�
 | 语音                           | 是（本地语音输入、实时语音）                                                       | 是（在 Claude 的移动端和应用界面中）         |
 | 遥测                           | 无                                                                                 | 使用 Claude API 时，Claude Code 指标默认开启 |
 
-另请参阅：[Paseo 与 Codex App 对比](/alternatives/codex-app)、[Paseo 与 OpenCode Desktop 对比](/alternatives/opencode-desktop)、[Paseo 与 Conductor 对比](/alternatives/conductor)。
+另请参阅：[Paseo 与 OpenCode Desktop 对比](/alternatives/opencode-desktop)、[Paseo 与 Conductor 对比](/alternatives/conductor)。

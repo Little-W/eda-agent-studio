@@ -4,8 +4,8 @@ use super::tools::McpHistory;
 use crate::history_cell::ComputerActivityCell;
 use crate::history_cell::HistoryCell;
 use crate::history_cell::McpToolCallCell;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::Turn;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::Turn;
 use std::sync::Arc;
 
 pub(super) fn append(group: &mut ComputerActivityCell, call: McpHistory) {
@@ -53,7 +53,7 @@ fn adjacent_items<'a>(
     older: &ComputerActivityCell,
     newer: &ComputerActivityCell,
     turns: &'a [Turn],
-) -> Option<&'a [codex_app_server_protocol::ThreadItem]> {
+) -> Option<&'a [agent_core_app_server_protocol::ThreadItem]> {
     let ids = older.call_ids().chain(newer.call_ids()).collect::<Vec<_>>();
     adjacent_activity_items(&ids, turns)
 }
@@ -62,7 +62,7 @@ fn adjacent_items<'a>(
 pub(super) fn adjacent_activity_items<'a>(
     ids: &[&str],
     turns: &'a [Turn],
-) -> Option<&'a [codex_app_server_protocol::ThreadItem]> {
+) -> Option<&'a [agent_core_app_server_protocol::ThreadItem]> {
     let first = *ids.first()?;
     let (turn, start) = turns.iter().find_map(|turn| {
         turn.items
@@ -87,7 +87,7 @@ pub(super) fn adjacent_activity_items<'a>(
 }
 
 pub(super) fn completed_group(
-    items: &[codex_app_server_protocol::ThreadItem],
+    items: &[agent_core_app_server_protocol::ThreadItem],
 ) -> Option<ComputerActivityCell> {
     let mut group = None;
     for entry in items {

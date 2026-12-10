@@ -2,15 +2,15 @@ use super::StateRuntime;
 use crate::runtime::test_support::test_thread_metadata;
 use crate::runtime::test_support::unique_temp_dir;
 use anyhow::Result;
-use codex_protocol::ThreadId;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn deleting_custom_section_preserves_threads_and_clears_section_ordering() -> Result<()> {
-    let codex_home = unique_temp_dir();
+    let agent_core_home = unique_temp_dir();
     let runtime = StateRuntime::init(
-        crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+        crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -37,9 +37,9 @@ async fn deleting_custom_section_preserves_threads_and_clears_section_ordering()
     ] {
         runtime
             .upsert_thread(&test_thread_metadata(
-                &codex_home,
+                &agent_core_home,
                 thread_id,
-                codex_home.clone(),
+                agent_core_home.clone(),
             ))
             .await?;
         runtime
@@ -79,9 +79,9 @@ async fn deleting_custom_section_preserves_threads_and_clears_section_ordering()
 #[tokio::test]
 async fn concurrent_section_deletion_and_membership_moves_preserve_thread_invariants() -> Result<()>
 {
-    let codex_home = unique_temp_dir();
+    let agent_core_home = unique_temp_dir();
     let runtime = StateRuntime::init(
-        crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+        crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -91,9 +91,9 @@ async fn concurrent_section_deletion_and_membership_moves_preserve_thread_invari
     let thread_id = ThreadId::new();
     runtime
         .upsert_thread(&test_thread_metadata(
-            &codex_home,
+            &agent_core_home,
             thread_id,
-            codex_home.clone(),
+            agent_core_home.clone(),
         ))
         .await?;
 

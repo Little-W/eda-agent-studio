@@ -16,25 +16,25 @@ use super::wrap_realtime_delegation_input;
 use crate::context::RealtimeDelegationSource;
 use async_channel::bounded;
 use base64::Engine;
-use codex_api::ApiError;
-use codex_api::RealtimeEventParser;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::protocol::CodexResponseHandoffMode;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::ConversationTextParams;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeHandoffRequested;
-use codex_protocol::protocol::RealtimeOutputModality;
-use codex_protocol::protocol::RealtimeTranscriptEntry;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_api::ApiError;
+use agent_core_api::RealtimeEventParser;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::protocol::CodexResponseHandoffMode;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::ConversationTextParams;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeHandoffRequested;
+use agent_core_protocol::protocol::RealtimeOutputModality;
+use agent_core_protocol::protocol::RealtimeTranscriptEntry;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -229,10 +229,10 @@ async fn natural_close_finishes_before_successor_and_ignores_old_identity() {
     use super::ConversationState;
     use super::RealtimeConversationEnd;
     use super::RealtimeHandoffAdmission;
-    use codex_protocol::protocol::Event;
-    use codex_protocol::protocol::EventMsg;
-    use codex_protocol::protocol::RealtimeConversationStartedEvent;
-    use codex_protocol::protocol::RealtimeConversationVersion;
+    use agent_core_protocol::protocol::Event;
+    use agent_core_protocol::protocol::EventMsg;
+    use agent_core_protocol::protocol::RealtimeConversationStartedEvent;
+    use agent_core_protocol::protocol::RealtimeConversationVersion;
     use std::sync::atomic::AtomicBool;
     use tokio::sync::oneshot;
     use tokio_util::sync::CancellationToken;
@@ -672,7 +672,7 @@ fn uses_frameless_alpha_header_for_realtime_v3() {
 
 #[test]
 fn realtime_headers_include_only_non_default_originator() {
-    let default_originator = codex_login::default_client::originator();
+    let default_originator = agent_core_login::default_client::originator();
     for (originator, expected_header) in [
         ("codex_work_desktop", Some("codex_work_desktop")),
         (default_originator.value.as_str(), None),

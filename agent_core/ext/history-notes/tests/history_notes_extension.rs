@@ -1,39 +1,39 @@
 use std::sync::Arc;
 
-use codex_config::LoaderOverrides;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::TokenBudgetConfig;
-use codex_extension_api::ContentItemKind;
-use codex_extension_api::ConversationHistory;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::NoopTurnItemEmitter;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::PromptSlot;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPayload;
-use codex_history_notes_extension::install;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_login::AuthHeaders;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::openai_models::NotesToolMessages;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_extension_api::ContentItemKind;
+use agent_core_extension_api::ConversationHistory;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::NoopTurnItemEmitter;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::PromptSlot;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPayload;
+use agent_core_history_notes_extension::install;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_login::AuthHeaders;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::openai_models::NotesToolMessages;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TruncationPolicy;
 use http::HeaderMap;
 use http::HeaderValue;
 use pretty_assertions::assert_eq;
@@ -66,10 +66,10 @@ async fn installed_extension_exposes_and_invokes_history_notes_tools() -> TestRe
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"text": THREAD_HINT})))
         .mount(&server)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     config.model_provider.base_url = Some(format!("{}/backend-api/codex", server.uri()));
@@ -427,10 +427,10 @@ async fn installed_extension_exposes_and_invokes_history_notes_tools() -> TestRe
 
 #[tokio::test]
 async fn history_notes_require_an_openai_provider_and_codex_backend_auth() -> TestResult {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     config.token_budget = Some(TokenBudgetConfig {
@@ -499,7 +499,7 @@ fn tool_call(tool_name: ToolName, arguments: serde_json::Value) -> ToolCall<'sta
         source: ToolCallSource::Direct,
         conversation_history: ConversationHistory::default(),
         turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-        attachment_store: codex_core::passthrough_image_store(),
+        attachment_store: agent_core_core::passthrough_image_store(),
         ephemeral: false,
         environments: Vec::new(),
         payload: ToolPayload::Function {

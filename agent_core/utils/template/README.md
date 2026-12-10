@@ -1,4 +1,4 @@
-# codex-utils-template
+# agent-core-utils-template
 
 Small, strict string templating for prompt and text assets.
 
@@ -18,8 +18,8 @@ The library is intentionally strict:
 ## Example
 
 ```rust
-use codex_utils_template::Template;
-use codex_utils_template::render;
+use agent_core_utils_template::Template;
+use agent_core_utils_template::render;
 
 let template = Template::parse(
     "Hello, {{ name }}.\nLiteral braces: {{{{ and }}}}.\nMode: {{ mode }}",

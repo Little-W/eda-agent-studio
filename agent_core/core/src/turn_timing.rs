@@ -6,23 +6,23 @@ use std::time::Instant;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
-use codex_analytics::IncompleteReason;
-use codex_analytics::TurnProfile;
-use codex_direct_tool_timing::DirectToolTimings;
-use codex_otel::SessionTelemetry;
-use codex_otel::TURN_PRE_SAMPLING_DURATION_METRIC;
-use codex_otel::TURN_TTFM_DURATION_METRIC;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseItem;
+use agent_core_analytics::IncompleteReason;
+use agent_core_analytics::TurnProfile;
+use agent_core_direct_tool_timing::DirectToolTimings;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TURN_PRE_SAMPLING_DURATION_METRIC;
+use agent_core_otel::TURN_TTFM_DURATION_METRIC;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseItem;
 use tokio::sync::Mutex;
 
 use crate::ResponseEvent;
 use crate::session::turn_context::TurnContext;
 use crate::stream_events_utils::raw_assistant_output_text_from_item;
-use codex_direct_tool_timing::ToolBatchTiming;
-use codex_utils_critical_path::CriticalPath;
-use codex_utils_critical_path::WorkKind;
+use agent_core_direct_tool_timing::ToolBatchTiming;
+use agent_core_utils_critical_path::CriticalPath;
+use agent_core_utils_critical_path::WorkKind;
 
 // Reuse the finalized analytics counters instead of counting sampled child spans.
 // Recovery can complete the same turn ID again, so consumers must retain the
@@ -34,7 +34,7 @@ pub(crate) fn record_terminal_turn_profile(
 ) {
     if !matches!(
         profile.critical_path,
-        codex_analytics::TurnCriticalPath::Disabled
+        agent_core_analytics::TurnCriticalPath::Disabled
     ) {
         turn.turn_timing_state
             .critical_path_metrics
@@ -46,7 +46,7 @@ pub(crate) fn record_terminal_turn_profile(
     let turn_id = turn.sub_id.as_str();
     tracing::event!(
         name: "codex.turn_profile",
-        target: "codex_otel.trace_safe",
+        target: "agent_core_otel.trace_safe",
         tracing::Level::INFO,
         event.name = "codex.turn_profile",
         conversation.id = %thread_id,
@@ -99,7 +99,7 @@ pub(crate) struct TurnTimingState {
 
 #[derive(Debug, Default)]
 struct TurnTimingStateInner {
-    review_execution: Option<codex_direct_tool_timing::ReviewExecution>,
+    review_execution: Option<agent_core_direct_tool_timing::ReviewExecution>,
     started_at: Option<Instant>,
     started_at_unix_secs: Option<i64>,
     completed_at: Option<(Instant, i64)>,
@@ -181,7 +181,7 @@ impl TurnTimingState {
 
     pub(crate) async fn observe_review_execution(
         &self,
-        execution: codex_direct_tool_timing::ReviewExecution,
+        execution: agent_core_direct_tool_timing::ReviewExecution,
     ) {
         self.state.lock().await.review_execution = Some(execution);
     }
@@ -600,13 +600,13 @@ fn response_item_records_turn_ttft(item: &ResponseItem) -> bool {
             summary, content, ..
         } => {
             summary.iter().any(|entry| match entry {
-                codex_protocol::models::ReasoningItemReasoningSummary::SummaryText { text } => {
+                agent_core_protocol::models::ReasoningItemReasoningSummary::SummaryText { text } => {
                     !text.is_empty()
                 }
             }) || content.as_ref().is_some_and(|entries| {
                 entries.iter().any(|entry| match entry {
-                    codex_protocol::models::ReasoningItemContent::ReasoningText { text }
-                    | codex_protocol::models::ReasoningItemContent::Text { text } => {
+                    agent_core_protocol::models::ReasoningItemContent::ReasoningText { text }
+                    | agent_core_protocol::models::ReasoningItemContent::Text { text } => {
                         !text.is_empty()
                     }
                 })

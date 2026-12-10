@@ -5,15 +5,15 @@ use app_test_support::TestAppServer;
 use app_test_support::encode_id_token;
 use app_test_support::to_response;
 use app_test_support::write_mock_responses_config_toml_with_chatgpt_base_url;
-use codex_app_server_protocol::AccountLoginCompletedNotification;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::AccountLoginCompletedNotification;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
@@ -79,15 +79,15 @@ async fn recommended_plugins_after_external_login(feature: RecommendationFeature
     ]);
     let responses_mock = responses::mount_sse_once(&server, response).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_mock_responses_config_toml_with_chatgpt_base_url(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         &apps_server.chatgpt_base_url,
     )?;
-    let sqlite_home = codex_home.path().to_string_lossy();
+    let sqlite_home = agent_core_home.path().to_string_lossy();
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .with_args(&["-c", "features.apps=true", "-c", "features.plugins=true"])
         .with_args(feature_args)

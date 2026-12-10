@@ -1,9 +1,9 @@
 use super::helpers::drain_insert_history_transcript;
 use super::*;
-use codex_app_server_protocol::AuthRecoveryNotification;
-use codex_app_server_protocol::ThreadItem;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
+use agent_core_app_server_protocol::AuthRecoveryNotification;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
 use pretty_assertions::assert_eq;
 
 const SAFETY_BUFFERING_HEADER_TEXT: &str = "Giving this request a little extra thought";
@@ -11,20 +11,20 @@ const SAFETY_BUFFERING_HEADER_TEXT: &str = "Giving this request a little extra t
 pub(super) fn thread_settings_for_test(
     model: &str,
     thread_id: ThreadId,
-) -> codex_app_server_protocol::ThreadSettingsUpdatedNotification {
-    codex_app_server_protocol::ThreadSettingsUpdatedNotification {
+) -> agent_core_app_server_protocol::ThreadSettingsUpdatedNotification {
+    agent_core_app_server_protocol::ThreadSettingsUpdatedNotification {
         thread_id: thread_id.to_string(),
-        thread_settings: codex_app_server_protocol::ThreadSettings {
+        thread_settings: agent_core_app_server_protocol::ThreadSettings {
             disabled_plugin_ids: Vec::new(),
             environments: None,
             cwd: test_path_buf("/tmp/thread-settings").abs().into(),
             approval_policy: AskForApproval::OnRequest,
-            approvals_reviewer: codex_app_server_protocol::ApprovalsReviewer::AutoReview,
-            sandbox_policy: codex_app_server_protocol::SandboxPolicy::ReadOnly {
+            approvals_reviewer: agent_core_app_server_protocol::ApprovalsReviewer::AutoReview,
+            sandbox_policy: agent_core_app_server_protocol::SandboxPolicy::ReadOnly {
                 network_access: false,
             },
             active_permission_profile: Some(
-                codex_app_server_protocol::ActivePermissionProfile::read_only(),
+                agent_core_app_server_protocol::ActivePermissionProfile::read_only(),
             ),
             model: model.to_string(),
             model_provider: "openai".to_string(),
@@ -33,7 +33,7 @@ pub(super) fn thread_settings_for_test(
             summary: None,
             collaboration_mode: CollaborationMode {
                 mode: ModeKind::Plan,
-                settings: codex_protocol::config_types::Settings {
+                settings: agent_core_protocol::config_types::Settings {
                     model: model.to_string(),
                     reasoning_effort: Some(ReasoningEffortConfig::High),
                     developer_instructions: None,
@@ -201,7 +201,7 @@ async fn session_and_settings_sync_server_provider_id() {
     });
     let mut provider = chat.config.model_provider.clone();
     provider.env_key = Some("CUSTOM_API_KEY".to_string());
-    provider.capabilities = Some(codex_model_provider_info::ModelProviderCapabilities {
+    provider.capabilities = Some(agent_core_model_provider_info::ModelProviderCapabilities {
         cyber_access_programs: Some(true),
         ..Default::default()
     });
@@ -238,7 +238,7 @@ async fn session_and_settings_sync_server_provider_id() {
         .config
         .config_layer_stack
         .with_user_config_profile(
-            &chat.config.codex_home.join("work.config.toml"),
+            &chat.config.agent_core_home.join("work.config.toml"),
             Some(&"work".parse().unwrap()),
             toml::Table::new().into(),
         )
@@ -286,7 +286,7 @@ fn start_safety_buffering_test_turn(
             turn: AppServerTurn {
                 id: turn_id.to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -646,13 +646,13 @@ async fn tool_suggestion_install_url_is_validated_before_opening() {
         let initial_popup = render_bottom_popup(&chat, /*width*/ 80);
 
         chat.handle_elicitation_request_now(
-            codex_app_server_protocol::RequestId::Integer(9),
-            codex_app_server_protocol::McpServerElicitationRequestParams {
+            agent_core_app_server_protocol::RequestId::Integer(9),
+            agent_core_app_server_protocol::McpServerElicitationRequestParams {
                 environment_id: None,
                 thread_id: request_thread_id.to_string(),
                 turn_id: Some("turn-install".to_string()),
                 server_name: "connector-server".to_string(),
-                request: codex_app_server_protocol::McpServerElicitationRequest::Form {
+                request: agent_core_app_server_protocol::McpServerElicitationRequest::Form {
                     meta: Some(serde_json::json!({
                         "codex_approval_kind": "tool_suggestion",
                         "tool_type": "connector",
@@ -685,8 +685,8 @@ async fn tool_suggestion_install_url_is_validated_before_opening() {
                     thread_id,
                     op: Op::ResolveElicitation {
                         server_name,
-                        request_id: codex_app_server_protocol::RequestId::Integer(9),
-                        decision: codex_app_server_protocol::McpServerElicitationAction::Decline,
+                        request_id: agent_core_app_server_protocol::RequestId::Integer(9),
+                        decision: agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                         content: None,
                         meta: None,
                     },
@@ -711,13 +711,13 @@ async fn invalid_url_elicitation_is_declined() {
     chat.thread_id = Some(visible_thread_id);
 
     chat.handle_elicitation_request_now(
-        codex_app_server_protocol::RequestId::Integer(9),
-        codex_app_server_protocol::McpServerElicitationRequestParams {
+        agent_core_app_server_protocol::RequestId::Integer(9),
+        agent_core_app_server_protocol::McpServerElicitationRequestParams {
             environment_id: Some("env-a".to_string()),
             thread_id: request_thread_id.to_string(),
             turn_id: Some("turn-auth".to_string()),
             server_name: "payments".to_string(),
-            request: codex_app_server_protocol::McpServerElicitationRequest::Url {
+            request: agent_core_app_server_protocol::McpServerElicitationRequest::Url {
                 meta: None,
                 message: "Review the payment details to continue.".to_string(),
                 url: "http://payments.example/checkout/123".to_string(),
@@ -732,8 +732,8 @@ async fn invalid_url_elicitation_is_declined() {
             thread_id: op_thread_id,
             op: Op::ResolveElicitation {
                 server_name,
-                request_id: codex_app_server_protocol::RequestId::Integer(9),
-                decision: codex_app_server_protocol::McpServerElicitationAction::Decline,
+                request_id: agent_core_app_server_protocol::RequestId::Integer(9),
+                decision: agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                 content: None,
                 meta: None,
             },
@@ -749,9 +749,9 @@ async fn statusline_workspace_follows_sole_executor_and_legacy_settings() {
     let mut update = thread_settings_for_test("gpt-5.2", id);
     let host = update.thread_settings.cwd.to_string();
     let remote = r"C:\executor\checkout";
-    let selection = codex_app_server_protocol::ThreadEnvironment {
+    let selection = agent_core_app_server_protocol::ThreadEnvironment {
         environment_id: "remote".into(),
-        cwd: codex_utils_path_uri::LegacyAppPathString::from_string(remote),
+        cwd: agent_core_utils_path_uri::LegacyAppPathString::from_string(remote),
         runtime_workspace_roots: Vec::new(),
     };
     for (environments, expected) in [
@@ -782,12 +782,12 @@ async fn statusline_and_title_abbreviate_only_the_local_workspace() {
     let local = format_directory_display(&path, /*max_width*/ None);
     for (environment_id, expected) in [
         ("remote", raw.as_str()),
-        (codex_exec_server::LOCAL_ENVIRONMENT_ID, local.as_str()),
+        (agent_core_exec_server::LOCAL_ENVIRONMENT_ID, local.as_str()),
     ] {
         update.thread_settings.environments =
-            Some(vec![codex_app_server_protocol::ThreadEnvironment {
+            Some(vec![agent_core_app_server_protocol::ThreadEnvironment {
                 environment_id: environment_id.into(),
-                cwd: codex_utils_path_uri::LegacyAppPathString::from_path(&path),
+                cwd: agent_core_utils_path_uri::LegacyAppPathString::from_path(&path),
                 runtime_workspace_roots: Vec::new(),
             }]);
         chat.handle_server_notification(
@@ -838,10 +838,10 @@ async fn thread_settings_updated_updates_visible_state_without_transcript() {
     };
     let mut notification = thread_settings_for_test("gpt-5.4", thread_id);
     notification.thread_settings.cwd =
-        codex_utils_path_uri::LegacyAppPathString::from_string(remote_cwd);
+        agent_core_utils_path_uri::LegacyAppPathString::from_string(remote_cwd);
     let root = test_path_buf("/tmp/primary-workspace").abs();
     notification.thread_settings.environments =
-        Some(vec![codex_app_server_protocol::ThreadEnvironment {
+        Some(vec![agent_core_app_server_protocol::ThreadEnvironment {
             environment_id: "primary".into(),
             cwd: root.clone().into(),
             runtime_workspace_roots: vec![root.clone().into()],
@@ -853,7 +853,7 @@ async fn thread_settings_updated_updates_visible_state_without_transcript() {
 
     assert_eq!(
         chat.confirmed_permissions.as_ref().unwrap().roots,
-        vec![codex_utils_path_uri::PathUri::from_abs_path(&root)]
+        vec![agent_core_utils_path_uri::PathUri::from_abs_path(&root)]
     );
     assert_eq!(chat.session_cwd().inferred_native_path_string(), remote_cwd);
     assert_eq!(
@@ -890,7 +890,7 @@ async fn thread_settings_updated_updates_visible_state_without_transcript() {
             .active_permission_profile()
             .expect("active profile")
             .id,
-        codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
+        agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
     );
     assert_eq!(chat.active_collaboration_mode_kind(), ModeKind::Plan);
     assert!(
@@ -1118,7 +1118,7 @@ async fn live_app_server_user_message_omits_unsupported_media() {
                         text_elements: Vec::new(),
                     },
                     AppServerUserInput::Audio {
-                        audio: codex_app_server_protocol::AudioReference::Inline {
+                        audio: agent_core_app_server_protocol::AudioReference::Inline {
                             url: "https://example.com/one.wav".to_string(),
                         },
                     },
@@ -1151,7 +1151,7 @@ async fn live_app_server_turn_completed_clears_working_status_after_answer_item(
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1201,7 +1201,7 @@ async fn live_app_server_turn_completed_clears_working_status_after_answer_item(
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Summary,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Summary,
                 items: vec![ThreadItem::untimed(item)],
                 status: AppServerTurnStatus::Completed,
                 error: None,
@@ -1239,7 +1239,7 @@ async fn live_app_server_turn_started_sets_feedback_turn_id() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1355,7 +1355,7 @@ async fn live_app_server_strict_review_required_notification_renders_message() {
 
     chat.handle_server_notification(
         ServerNotification::StrictReviewRequired(
-            codex_app_server_protocol::StrictReviewRequiredNotification {
+            agent_core_app_server_protocol::StrictReviewRequiredNotification {
                 thread_id: "thread-1".to_string(),
                 turn_id: "turn-1".to_string(),
                 started_at_ms: 1_000,
@@ -1626,7 +1626,7 @@ async fn live_app_server_command_output_delta_transcript_snapshot() {
     for delta in ["stdout\n", "stderr\n"] {
         chat.handle_server_notification(
             ServerNotification::CommandExecutionOutputDelta(
-                codex_app_server_protocol::CommandExecutionOutputDeltaNotification {
+                agent_core_app_server_protocol::CommandExecutionOutputDeltaNotification {
                     thread_id: "thread-1".to_string(),
                     turn_id: "turn-1".to_string(),
                     item_id: "cmd-1".to_string(),
@@ -1675,7 +1675,7 @@ async fn live_app_server_sub_agent_activity_renders_once() {
         model: None,
         reasoning_effort: None,
         id: "activity-1".to_string(),
-        kind: codex_app_server_protocol::SubAgentActivityKind::Completed,
+        kind: agent_core_app_server_protocol::SubAgentActivityKind::Completed,
         agent_thread_id: ThreadId::new().to_string(),
         agent_path: "/root/researcher".to_string(),
     };
@@ -1872,7 +1872,7 @@ async fn live_app_server_failed_turn_does_not_duplicate_error_history() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1908,7 +1908,7 @@ async fn live_app_server_failed_turn_does_not_duplicate_error_history() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::Failed,
                 error: Some(AppServerTurnError {
@@ -1981,7 +1981,7 @@ async fn live_app_server_turn_completion_repairs_dropped_message_deltas() {
         Some(1_000),
         /*error*/ None,
     );
-    completed_turn.items_view = codex_app_server_protocol::TurnItemsView::Summary;
+    completed_turn.items_view = agent_core_app_server_protocol::TurnItemsView::Summary;
     completed_turn.items = vec![ThreadItem::untimed(AppServerThreadItemPayload::AgentMessage {
         moderation: None,
         id: "msg-1".to_string(),
@@ -1993,7 +1993,7 @@ async fn live_app_server_turn_completion_repairs_dropped_message_deltas() {
         phase: Some(MessagePhase::FinalAnswer),
         memory_citation: None,
         delivery: None,
-        questions: Some(vec![codex_protocol::items::AsyncUserInputQuestion {
+        questions: Some(vec![agent_core_protocol::items::AsyncUserInputQuestion {
             title: "Which way?".into(),
             options: None,
         }]),
@@ -2093,7 +2093,7 @@ async fn live_app_server_stream_recovery_restores_previous_status_header() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -2131,7 +2131,7 @@ async fn live_app_server_stream_recovery_restores_previous_status_header() {
 
     chat.handle_server_notification(
         ServerNotification::AgentMessageDelta(
-            codex_app_server_protocol::AgentMessageDeltaNotification {
+            agent_core_app_server_protocol::AgentMessageDeltaNotification {
                 thread_id: "thread-1".to_string(),
                 turn_id: "turn-1".to_string(),
                 item_id: "item-1".to_string(),
@@ -2200,7 +2200,7 @@ async fn live_app_server_server_overloaded_error_renders_error() {
                 turn: AppServerTurn {
                     id: "turn-1".to_string(),
                     root_turn_id: None,
-                    items_view: codex_app_server_protocol::TurnItemsView::Full,
+                    items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                     items: Vec::new(),
                     status: AppServerTurnStatus::InProgress,
                     error: None,
@@ -2252,7 +2252,7 @@ async fn live_app_server_cyber_policy_error_renders_dedicated_notice() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -2363,7 +2363,7 @@ async fn live_app_server_invalid_thread_name_update_is_ignored() {
 
     chat.handle_server_notification(
         ServerNotification::ThreadNameUpdated(
-            codex_app_server_protocol::ThreadNameUpdatedNotification {
+            agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                 thread_id: "not-a-thread-id".to_string(),
                 thread_name: Some("bad update".to_string()),
             },
@@ -2386,7 +2386,7 @@ async fn live_app_server_manual_thread_name_updates_status_surfaces() {
 
     chat.handle_server_notification(
         ServerNotification::ThreadNameUpdated(
-            codex_app_server_protocol::ThreadNameUpdatedNotification {
+            agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                 thread_id: thread_id.to_string(),
                 thread_name: Some("review-fix".to_string()),
             },
@@ -2426,7 +2426,7 @@ async fn live_app_server_automatic_thread_name_update_is_silent() {
 
         chat.handle_server_notification(
             ServerNotification::ThreadNameUpdated(
-                codex_app_server_protocol::ThreadNameUpdatedNotification {
+                agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                     thread_id: thread_id.to_string(),
                     thread_name: Some("Generated title".to_string()),
                 },
@@ -2458,7 +2458,7 @@ async fn live_app_server_manual_thread_name_is_visible_before_notification() {
 
     chat.handle_server_notification(
         ServerNotification::ThreadNameUpdated(
-            codex_app_server_protocol::ThreadNameUpdatedNotification {
+            agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                 thread_id: thread_id.to_string(),
                 thread_name: Some("Manual title".to_string()),
             },

@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-cached-str"
+name = "agent-core-utils-cached-str"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

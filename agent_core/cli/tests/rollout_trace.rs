@@ -4,22 +4,22 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_sequence;
-use codex_app_server_protocol::AgentMessageDeltaNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_rollout_trace::ConversationRole;
-use codex_rollout_trace::ExecutionStatus;
-use codex_rollout_trace::ProducerRef;
-use codex_rollout_trace::RolloutTrace;
+use agent_core_app_server_protocol::AgentMessageDeltaNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_rollout_trace::ConversationRole;
+use agent_core_rollout_trace::ExecutionStatus;
+use agent_core_rollout_trace::ProducerRef;
+use agent_core_rollout_trace::RolloutTrace;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -31,7 +31,7 @@ use tokio::sync::oneshot;
 
 #[tokio::test]
 async fn enabled_recording_cannot_silently_fail_to_start() -> Result<()> {
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let home = TempDir::new()?;
     let server = create_mock_responses_server_sequence(Vec::new()).await;
     MockResponsesConfig::new(&server.uri())
@@ -87,11 +87,11 @@ async fn enabled_recording_cannot_silently_fail_to_start() -> Result<()> {
     let trace = reduce_with_recording_binary(&codex, home.path(), &bundle).await?;
     assert_eq!(
         trace.recording_status,
-        codex_rollout_trace::RecordingStatus::ClosedWithPartialPayloads
+        agent_core_rollout_trace::RecordingStatus::ClosedWithPartialPayloads
     );
     assert!(trace.raw_payloads.values().any(|p| matches!(
         p.capture,
-        codex_rollout_trace::PayloadCapture::Truncated {
+        agent_core_rollout_trace::PayloadCapture::Truncated {
             retained_bytes: 64,
             ..
         }
@@ -101,7 +101,7 @@ async fn enabled_recording_cannot_silently_fail_to_start() -> Result<()> {
 
 #[tokio::test]
 async fn accepted_output_survives_success_and_stream_failure() -> Result<()> {
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     for (source_id, terminal, status) in [
         (
             Some("msg-original"),
@@ -177,7 +177,7 @@ async fn accepted_output_survives_success_and_stream_failure() -> Result<()> {
         let rollout = reduce_with_recording_binary(&codex, home.path(), &bundle).await?;
         assert_eq!(
             rollout.recording_status,
-            codex_rollout_trace::RecordingStatus::Complete
+            agent_core_rollout_trace::RecordingStatus::Complete
         );
         let call = rollout.inference_calls.values().next().unwrap();
         let output_id = &call.response_item_ids[0];
@@ -207,7 +207,7 @@ async fn accepted_output_survives_success_and_stream_failure() -> Result<()> {
             .iter()
             .find(|request| request.url.path().ends_with("/responses"))
             .unwrap();
-        let mut reader = codex_rollout_trace::PayloadReader::new(&bundle);
+        let mut reader = agent_core_rollout_trace::PayloadReader::new(&bundle);
         assert_eq!(
             reader.read(&rollout.raw_payloads[&call.raw_request_payload_id])?,
             request.body.as_slice()
@@ -231,7 +231,7 @@ async fn accepted_output_survives_success_and_stream_failure() -> Result<()> {
 
 #[tokio::test]
 async fn accepted_output_survives_interruption_and_shutdown() -> Result<()> {
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let home = TempDir::new()?;
     let traces = TempDir::new()?;
     let (release_response, response_gate) = oneshot::channel();
@@ -301,7 +301,7 @@ async fn accepted_output_survives_interruption_and_shutdown() -> Result<()> {
     let rollout = reduce_with_recording_binary(&codex, home.path(), &bundle).await?;
     assert_eq!(
         rollout.recording_status,
-        codex_rollout_trace::RecordingStatus::Complete
+        agent_core_rollout_trace::RecordingStatus::Complete
     );
     assert_eq!(rollout.inference_calls.len(), 1);
     let call = rollout.inference_calls.values().next().unwrap();

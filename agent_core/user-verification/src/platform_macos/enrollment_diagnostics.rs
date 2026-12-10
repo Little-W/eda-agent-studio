@@ -38,7 +38,7 @@ pub(super) fn log_enrollment_failure(stage: &'static str, error: Option<Enrollme
         .as_ref()
         .map(|error| error.domain().to_string());
     tracing::warn!(
-        target: "codex_user_verification::enrollment",
+        target: "agent_core_user_verification::enrollment",
         stage,
         native_domain = native_error.map(|(domain, _)| domain),
         native_code = native_error.map(|(_, code)| code),

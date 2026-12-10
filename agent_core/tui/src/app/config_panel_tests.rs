@@ -8,7 +8,7 @@ use crate::chatwidget::tests::make_chatwidget_manual_with_sender;
 use crate::chatwidget::tests::render_bottom_popup;
 use crate::config_panel::ConfigEditor;
 use crate::config_panel::ConfigEditorHandoff;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::TrustLevel;
 use pretty_assertions::assert_eq;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -26,7 +26,7 @@ fn open_effects_editor(app: &mut App) {
 
 #[tokio::test]
 async fn reasoning_summary_saves_explicit_auto_for_new_chats() -> Result<()> {
-    use codex_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::ReasoningSummary;
 
     let mut app = Box::pin(make_test_app()).await;
     let profile = tempfile::tempdir()?;
@@ -115,7 +115,7 @@ async fn config_toggle_save_uses_host_config_and_applies_live_while_offline() ->
         .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?;
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = ConfigBuilder::default()
-        .codex_home(home)
+        .agent_core_home(home)
         .harness_overrides(ConfigOverrides {
             cwd: Some(local_cwd.to_path_buf()),
             ..Default::default()
@@ -360,8 +360,8 @@ async fn notification_test_delay_rejects_cancelled_and_rescheduled_timers() -> R
         _ => panic!("expected notification preview timer"),
     };
     tui.set_notification_settings(
-        codex_config::types::NotificationMethod::Bel,
-        codex_config::types::NotificationCondition::Unfocused,
+        agent_core_config::types::NotificationMethod::Bel,
+        agent_core_config::types::NotificationCondition::Unfocused,
     );
     app.chat_widget.open_config_panel();
     app.chat_widget.handle_key_event(KeyCode::Right.into());

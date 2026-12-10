@@ -2,9 +2,9 @@
 //! This optionally overridden fragment is installed outside the parent transcript.
 
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 pub(crate) struct GuardianConversationHistory<'a> {
     pub prompt: Option<&'a str>,
@@ -30,7 +30,7 @@ impl ContextualUserFragment for GuardianConversationHistory<'_> {
     fn body(&self) -> ContentItem {
         input_text(
             self.prompt
-                .unwrap_or(codex_guardian_reviewer::GUARDIAN_CONVERSATION_HISTORY_PROMPT)
+                .unwrap_or(agent_core_guardian_reviewer::GUARDIAN_CONVERSATION_HISTORY_PROMPT)
                 .to_owned(),
         )
     }

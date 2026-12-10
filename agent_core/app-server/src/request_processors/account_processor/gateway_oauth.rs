@@ -4,12 +4,12 @@
 use super::*;
 use crate::gateway_oauth_notifications::status_fields;
 use crate::transport::ConnectionId;
-use codex_app_server_protocol::GatewayOAuthCancelResponse;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthReadResponse;
-use codex_login::OAuthSessionError;
-use codex_login::OAuthSessionManager;
-use codex_model_provider::GatewayAuthManager;
+use agent_core_app_server_protocol::GatewayOAuthCancelResponse;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthReadResponse;
+use agent_core_login::OAuthSessionError;
+use agent_core_login::OAuthSessionManager;
+use agent_core_model_provider::GatewayAuthManager;
 use std::sync::PoisonError;
 
 pub(super) struct ActiveGatewayLogin {
@@ -50,7 +50,7 @@ impl AccountRequestProcessor {
                     .map_err(|err| config_load_error(&err))?,
             ),
         };
-        let manager = codex_model_provider::create_model_provider(
+        let manager = agent_core_model_provider::create_model_provider(
             config.model_provider.clone(),
             Some(Arc::clone(&self.auth_manager)),
         )
@@ -71,7 +71,7 @@ impl AccountRequestProcessor {
 
     pub(crate) async fn gateway_oauth_read(
         &self,
-        params: codex_app_server_protocol::GatewayOAuthReadParams,
+        params: agent_core_app_server_protocol::GatewayOAuthReadParams,
     ) -> Result<GatewayOAuthReadResponse, JSONRPCErrorError> {
         let (config, client) = self.gateway_client(params.model_provider).await?;
         let supports_device_auth = client
@@ -98,7 +98,7 @@ impl AccountRequestProcessor {
 
     pub(crate) async fn gateway_oauth_login(
         &self,
-        params: codex_app_server_protocol::GatewayOAuthLoginParams,
+        params: agent_core_app_server_protocol::GatewayOAuthLoginParams,
         owner: ConnectionId,
         connection_gate: &crate::connection_rpc_gate::ConnectionRpcGate,
     ) -> Result<GatewayOAuthLoginResponse, JSONRPCErrorError> {
@@ -167,7 +167,7 @@ impl AccountRequestProcessor {
             let login = tokio::spawn(async move {
                 let result = client
                     .login_with_device_code(cancel.cancelled(), |prompt| {
-                        let _ = prompt_tx.send(codex_app_server_protocol::GatewayOAuthPrompt {
+                        let _ = prompt_tx.send(agent_core_app_server_protocol::GatewayOAuthPrompt {
                             login_id: login_id.clone(),
                             verification_url: prompt.verification_uri.to_string(),
                             user_code: prompt.user_code.clone(),
@@ -176,15 +176,15 @@ impl AccountRequestProcessor {
                     .await;
                 drop(guard);
                 let status = if result.is_ok() {
-                    codex_app_server_protocol::GatewayOAuthStatus::Succeeded
+                    agent_core_app_server_protocol::GatewayOAuthStatus::Succeeded
                 } else {
-                    codex_app_server_protocol::GatewayOAuthStatus::Failed
+                    agent_core_app_server_protocol::GatewayOAuthStatus::Failed
                 };
                 outgoing
                     .send_server_notification_to_connections(
                         &[owner],
                         ServerNotification::GatewayOAuthChanged(
-                            codex_app_server_protocol::GatewayOAuthChangedNotification {
+                            agent_core_app_server_protocol::GatewayOAuthChangedNotification {
                                 login_id: Some(login_id),
                                 auth_url: None,
                                 provider_id,
@@ -218,9 +218,9 @@ impl AccountRequestProcessor {
             result = &mut login => result,
             url = url_rx => {
                 if let Ok(url) = url {
-                    self.outgoing.send_server_notification_to_connections(&[owner], ServerNotification::GatewayOAuthChanged(codex_app_server_protocol::GatewayOAuthChangedNotification {
+                    self.outgoing.send_server_notification_to_connections(&[owner], ServerNotification::GatewayOAuthChanged(agent_core_app_server_protocol::GatewayOAuthChangedNotification {
                         login_id: None, auth_url: Some(url), provider_id: config.model_provider_id.clone(),
-                        status: codex_app_server_protocol::GatewayOAuthStatus::Started, error: None,
+                        status: agent_core_app_server_protocol::GatewayOAuthStatus::Started, error: None,
                     })).await;
                 }
                 login.await

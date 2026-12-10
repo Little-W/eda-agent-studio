@@ -1,7 +1,7 @@
 //! Tracks the prefix included in normal inference, independently of later history appends.
 //! These checkpoints are harness metadata; compaction and replay never acknowledge new input.
 
-use codex_history::ResponseItemEnvelope;
+use agent_core_history::ResponseItemEnvelope;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct SamplingProgress {

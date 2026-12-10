@@ -8,8 +8,8 @@ use crate::ipc_framed::SpawnRequest;
 use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
 use crate::runner_client::RunnerLogonError;
 use crate::runner_client::RunnerStartupError;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use std::cell::Cell;
@@ -24,7 +24,7 @@ use windows_sys::Win32::Foundation::ERROR_SERVICE_ALREADY_RUNNING;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct SpawnObservation {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     cwd: PathBuf,
     username: String,
     password: String,
@@ -37,7 +37,7 @@ struct RefreshObservation {
     permissions: ResolvedWindowsSandboxPermissions,
     cwd: PathBuf,
     env_map: HashMap<String, String>,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     read_roots_override: Option<Vec<PathBuf>>,
     read_roots_include_platform_defaults: bool,
     write_roots_override: Option<Vec<PathBuf>>,
@@ -66,7 +66,7 @@ fn runner_transport_request() -> RunnerTransportRequest {
     ]);
     RunnerTransportRequest {
         permissions,
-        codex_home: PathBuf::from(r"C:\Users\codex"),
+        agent_core_home: PathBuf::from(r"C:\Users\codex"),
         cwd: PathBuf::from(r"C:\workspace"),
         env_map: env_map.clone(),
         logs_base_dir: Some(PathBuf::from(r"C:\Users\codex\.sandbox")),
@@ -76,7 +76,7 @@ fn runner_transport_request() -> RunnerTransportRequest {
             env: env_map,
             permission_profile,
             workspace_roots: vec![workspace_root],
-            codex_home: PathBuf::from(r"C:\Users\codex\.sandbox"),
+            agent_core_home: PathBuf::from(r"C:\Users\codex\.sandbox"),
             real_codex_home: PathBuf::from(r"C:\Users\codex"),
             cap_sids: vec!["S-1-15-3-1024-1".to_string()],
             network_proxy_restricting_sid: Some("S-1-5-21-100-200-300-400".to_string()),
@@ -104,7 +104,7 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
         permissions: request.permissions.clone(),
         cwd: request.cwd.clone(),
         env_map: request.env_map.clone(),
-        codex_home: request.codex_home.clone(),
+        agent_core_home: request.agent_core_home.clone(),
         read_roots_override: request.read_roots_override.clone(),
         read_roots_include_platform_defaults: true,
         write_roots_override: request.write_roots_override.clone(),
@@ -123,9 +123,9 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
             password: "old".to_string(),
         },
         &request,
-        |codex_home, cwd, sandbox_creds, logs_base_dir, spawn_request| {
+        |agent_core_home, cwd, sandbox_creds, logs_base_dir, spawn_request| {
             spawn_observations.borrow_mut().push(SpawnObservation {
-                codex_home: codex_home.to_path_buf(),
+                agent_core_home: agent_core_home.to_path_buf(),
                 cwd: cwd.to_path_buf(),
                 username: sandbox_creds.username.clone(),
                 password: sandbox_creds.password.clone(),
@@ -143,7 +143,7 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
         |permissions,
          cwd,
          env_map,
-         codex_home,
+         agent_core_home,
          read_roots_override,
          read_roots_include_platform_defaults,
          write_roots_override,
@@ -155,7 +155,7 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
                 permissions: permissions.clone(),
                 cwd: cwd.to_path_buf(),
                 env_map: env_map.clone(),
-                codex_home: codex_home.to_path_buf(),
+                agent_core_home: agent_core_home.to_path_buf(),
                 read_roots_override: read_roots_override.map(<[PathBuf]>::to_vec),
                 read_roots_include_platform_defaults,
                 write_roots_override: write_roots_override.map(<[PathBuf]>::to_vec),
@@ -179,7 +179,7 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
     assert_eq!(
         vec![
             SpawnObservation {
-                codex_home: request.codex_home.clone(),
+                agent_core_home: request.agent_core_home.clone(),
                 cwd: request.cwd.clone(),
                 username: "stale".to_string(),
                 password: "old".to_string(),
@@ -187,7 +187,7 @@ fn retry_uses_original_unified_exec_request_and_stops_after_second_failure() {
                 spawn_request: expected_spawn_request.clone(),
             },
             SpawnObservation {
-                codex_home: request.codex_home.clone(),
+                agent_core_home: request.agent_core_home.clone(),
                 cwd: request.cwd.clone(),
                 username: "refreshed".to_string(),
                 password: "new".to_string(),
@@ -213,7 +213,7 @@ fn unified_exec_logon_1056_retries_original_request_and_runs_command_once() {
         "echo launched>>command-launches.txt".into(),
     ];
     let expected = SpawnObservation {
-        codex_home: request.codex_home.clone(),
+        agent_core_home: request.agent_core_home.clone(),
         cwd: request.cwd.clone(),
         username: "sandbox".into(),
         password: "unchanged-test-password".into(),
@@ -227,9 +227,9 @@ fn unified_exec_logon_1056_retries_original_request_and_runs_command_once() {
             password: expected.password.clone(),
         },
         &request,
-        |codex_home, cwd, creds, logs_base_dir, spawn_request| {
+        |agent_core_home, cwd, creds, logs_base_dir, spawn_request| {
             attempts.push(SpawnObservation {
-                codex_home: codex_home.to_path_buf(),
+                agent_core_home: agent_core_home.to_path_buf(),
                 cwd: cwd.to_path_buf(),
                 username: creds.username.clone(),
                 password: creds.password.clone(),

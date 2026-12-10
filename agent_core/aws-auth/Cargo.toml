@@ -1,19 +1,19 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-aws-auth"
+name = "agent-core-aws-auth"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_aws_auth"
+name = "agent_core_aws_auth"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-http-client = { workspace = true }
+agent-core-http-client = { workspace = true }
 aws-config = { workspace = true, features = ["credentials-login"] }
 aws-credential-types = { workspace = true }
 aws-sigv4 = { workspace = true }
@@ -33,5 +33,5 @@ rcgen = { workspace = true }
 rustls = { workspace = true }
 tempfile = { workspace = true }
 tokio-rustls = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }

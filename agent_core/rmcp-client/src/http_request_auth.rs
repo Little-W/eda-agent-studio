@@ -1,5 +1,5 @@
-use codex_api::AuthError;
-use codex_api::SharedAuthProvider;
+use agent_core_api::AuthError;
+use agent_core_api::SharedAuthProvider;
 use futures::future::BoxFuture;
 use http::HeaderMap;
 

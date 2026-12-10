@@ -6,7 +6,7 @@ use clap::Args;
 
 #[derive(Args, Clone, Debug, Default)]
 pub struct CloudOptions {
-    /// Open the session on Codex Cloud.
+    /// Open the session in Agent Core Cloud.
     #[arg(id = "cloud", long = "cloud")]
     pub enabled: bool,
 

@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::terminal_size_telemetry::LaunchTags;
-use codex_app_server_daemon::LifecycleOutput;
-use codex_app_server_daemon::LifecycleStatus;
-use codex_app_server_daemon::telemetry::StartError;
+use agent_core_app_server_daemon::LifecycleOutput;
+use agent_core_app_server_daemon::LifecycleStatus;
+use agent_core_app_server_daemon::telemetry::StartError;
 
 /// Record the connection mode or update handoff once. Other early exits are unconfirmed.
 pub(super) struct Launch<F: FnOnce(&'static str) -> LaunchTags>(pub(super) Option<F>);
@@ -27,8 +27,8 @@ impl<F: FnOnce(&'static str) -> LaunchTags> Drop for Launch<F> {
 }
 
 pub(super) async fn record_attempt(
-    metrics: &codex_otel::MetricsClient,
-    codex_home: &std::path::Path,
+    metrics: &agent_core_otel::MetricsClient,
+    agent_core_home: &std::path::Path,
     result: &Result<LifecycleOutput, StartError>,
 ) {
     let outcome = match result {
@@ -42,7 +42,7 @@ pub(super) async fn record_attempt(
         },
         Err(_) => "failed",
     };
-    let mut tags = codex_app_server_daemon::telemetry::settings_tags(codex_home)
+    let mut tags = agent_core_app_server_daemon::telemetry::settings_tags(agent_core_home)
         .await
         .to_vec();
     tags.extend([
@@ -59,7 +59,7 @@ pub(super) async fn record_start(config: &Config, result: &Result<LifecycleOutpu
     // Failure can happen before normal TUI telemetry is initialized. This short-lived
     // provider uses exactly the same consent and identity construction as TUI startup.
     let Ok(Ok(Some(otel))) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        codex_app_server_client::build_otel_provider(
+        agent_core_app_server_client::build_otel_provider(
             config,
             env!("CARGO_PKG_VERSION"),
             /*service_name_override*/ None,
@@ -69,7 +69,7 @@ pub(super) async fn record_start(config: &Config, result: &Result<LifecycleOutpu
         return;
     };
     if let Some(metrics) = otel.metrics() {
-        record_attempt(metrics, &config.codex_home, result).await;
+        record_attempt(metrics, &config.agent_core_home, result).await;
     }
     let _ = otel
         .shutdown_with_timeout(INTERACTIVE_OTEL_SHUTDOWN_TIMEOUT)

@@ -1,20 +1,20 @@
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::openai_models::CollaborationModeMessages;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::protocol::COLLABORATION_MODE_CLOSE_TAG;
-use codex_protocol::protocol::COLLABORATION_MODE_OPEN_TAG;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::openai_models::CollaborationModeMessages;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::protocol::COLLABORATION_MODE_CLOSE_TAG;
+use agent_core_protocol::protocol::COLLABORATION_MODE_OPEN_TAG;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -71,7 +71,7 @@ fn model_with_collaboration_messages(
     slug: &str,
     default: Option<&str>,
     plan: Option<&str>,
-) -> codex_protocol::openai_models::ModelInfo {
+) -> agent_core_protocol::openai_models::ModelInfo {
     let mut model = model_info_from_slug(slug);
     let model_messages = model.model_messages.get_or_insert(ModelMessages {
         apps: None,
@@ -574,7 +574,7 @@ async fn collaboration_instructions_added_on_user_turn() -> Result<()> {
                 summary: Some(
                     test.config
                         .model_reasoning_summary
-                        .unwrap_or(codex_protocol::config_types::ReasoningSummary::Auto),
+                        .unwrap_or(agent_core_protocol::config_types::ReasoningSummary::Auto),
                 ),
                 collaboration_mode: Some(collaboration_mode),
                 ..Default::default()
@@ -621,7 +621,7 @@ async fn collaboration_instructions_omitted_when_disabled() -> Result<()> {
                 summary: Some(
                     test.config
                         .model_reasoning_summary
-                        .unwrap_or(codex_protocol::config_types::ReasoningSummary::Auto),
+                        .unwrap_or(agent_core_protocol::config_types::ReasoningSummary::Auto),
                 ),
                 collaboration_mode: Some(collaboration_mode),
                 ..Default::default()
@@ -679,7 +679,7 @@ async fn user_turn_overrides_collaboration_instructions_after_override() -> Resu
                 summary: Some(
                     test.config
                         .model_reasoning_summary
-                        .unwrap_or(codex_protocol::config_types::ReasoningSummary::Auto),
+                        .unwrap_or(agent_core_protocol::config_types::ReasoningSummary::Auto),
                 ),
                 collaboration_mode: Some(turn_mode),
                 ..Default::default()
@@ -1083,7 +1083,7 @@ async fn cold_resume_refreshes_legacy_collaboration_snapshot_once(
     let legacy_rollout = std::fs::read_to_string(&rollout_path)?
         .lines()
         .map(|original_line| {
-            let mut line = codex_rollout::parse_rollout_line(original_line)?;
+            let mut line = agent_core_rollout::parse_rollout_line(original_line)?;
             if let RolloutItem::TurnContext(context) = &mut line.item {
                 context.collaboration_mode = Some(collab_mode_for_model(
                     ModeKind::Default,

@@ -1,8 +1,8 @@
 use super::*;
 use crate::context::world_state::WorldState;
-use codex_config::RequirementSource;
-use codex_protocol::models::ResponseItem;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_config::RequirementSource;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 #[test]

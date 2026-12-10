@@ -1,8 +1,8 @@
 //! Decodes, extracts, and serializes a batch of item facts off the async runtime.
 
 use anyhow::Result;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_thread_store::TurnItem;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_thread_store::TurnItem;
 
 use super::Contribution;
 use crate::turn_metadata_extractors::extract;

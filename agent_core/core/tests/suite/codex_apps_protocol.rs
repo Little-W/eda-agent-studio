@@ -5,20 +5,20 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpSnapshotDetail;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ElicitationAction;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpSnapshotDetail;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ElicitationAction;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::PathExt;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
@@ -104,7 +104,7 @@ async fn apps_call_survives_catalog_restoration_while_awaiting_approval() -> any
             config.config_layer_stack = config
                 .config_layer_stack
                 .with_user_config(
-                    &config.codex_home.join("config.toml").abs(),
+                    &config.agent_core_home.join("config.toml").abs(),
                     toml::from_str("[apps.calendar]\ndefault_tools_approval_mode = 'prompt'")
                         .expect("Apps approval config"),
                 )

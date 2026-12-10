@@ -12,27 +12,27 @@ use crate::config::config_fixture::stdio_mcp;
 use crate::config::config_fixture::stdio_mcp_with_args;
 use crate::config::set_project_trust_level;
 use crate::plugins::plugins_manager_for_config;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::McpServerCommandMatcher;
-use codex_config::McpServerDisabledReason;
-use codex_config::McpServerIdentity;
-use codex_config::McpServerRequirement;
-use codex_config::McpServerValueMatcher;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::config_toml::ConfigToml;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::McpServerTransportConfig;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::McpServerCommandMatcher;
+use agent_core_config::McpServerDisabledReason;
+use agent_core_config::McpServerIdentity;
+use agent_core_config::McpServerRequirement;
+use agent_core_config::McpServerValueMatcher;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::TempDirExt;
 use pretty_assertions::assert_eq;
 use rmcp::model::ElicitationCapability;
@@ -47,8 +47,8 @@ use toml::Value as TomlValue;
 
 #[tokio::test]
 async fn load_config_applies_optional_mcp_startup_grace() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
-    let config = load_base_toml(codex_home.abs(), "mcp_optional_startup_grace_ms = 2500").await?;
+    let agent_core_home = tempdir()?;
+    let config = load_base_toml(agent_core_home.abs(), "mcp_optional_startup_grace_ms = 2500").await?;
 
     assert_eq!(
         config.mcp_optional_startup_grace,
@@ -93,8 +93,8 @@ async fn load_config_resolves_non_prefixed_mcp_tool_servers() -> std::io::Result
     ];
 
     for (config_contents, expected_servers, expected_prefix) in cases {
-        let codex_home = tempdir()?;
-        let config = load_base_toml(codex_home.abs(), config_contents).await?;
+        let agent_core_home = tempdir()?;
+        let config = load_base_toml(agent_core_home.abs(), config_contents).await?;
 
         assert_eq!(config.non_prefixed_mcp_tool_servers, expected_servers);
         assert_eq!(config.prefix_mcp_tool_names(), expected_prefix);
@@ -374,7 +374,7 @@ fn filter_plugin_mcp_servers_without_allowlists_does_not_filter_any_plugin() {
     let requirements = Sourced::new(
         BTreeMap::from([(
             "sites@openai-bundled".to_string(),
-            codex_config::PluginRequirementsToml { mcp_servers: None },
+            agent_core_config::PluginRequirementsToml { mcp_servers: None },
         )]),
         RequirementSource::LegacyManagedConfigTomlFromMdm,
     );
@@ -397,7 +397,7 @@ fn filter_plugin_mcp_servers_by_empty_allowlist_blocks_all() {
     let requirements = Sourced::new(
         BTreeMap::from([(
             "sample@test".to_string(),
-            codex_config::PluginRequirementsToml {
+            agent_core_config::PluginRequirementsToml {
                 mcp_servers: Some(BTreeMap::new()),
             },
         )]),
@@ -441,7 +441,7 @@ fn filter_plugin_mcp_servers_by_allowlist_enforces_plugin_and_identity_rules() {
     let requirements = Sourced::new(
         BTreeMap::from([(
             "sample@test".to_string(),
-            codex_config::PluginRequirementsToml {
+            agent_core_config::PluginRequirementsToml {
                 mcp_servers: Some(BTreeMap::from([
                     (
                         MATCHED_SERVER.to_string(),
@@ -491,7 +491,7 @@ fn filter_plugin_mcp_servers_by_allowlist_blocks_unlisted_plugin() {
     let requirements = Sourced::new(
         BTreeMap::from([(
             "other@test".to_string(),
-            codex_config::PluginRequirementsToml {
+            agent_core_config::PluginRequirementsToml {
                 mcp_servers: Some(BTreeMap::from([(
                     "server-a".to_string(),
                     McpServerRequirement::Identity {
@@ -555,7 +555,7 @@ fn filter_plugin_mcp_servers_by_matchers_enforces_name_and_invocation() {
     let requirements = Sourced::new(
         BTreeMap::from([(
             "sample@test".to_string(),
-            codex_config::PluginRequirementsToml {
+            agent_core_config::PluginRequirementsToml {
                 mcp_servers: Some(BTreeMap::from([
                     (MATCHED_SERVER.to_string(), requirement.clone()),
                     (MISMATCHED_SERVER.to_string(), requirement),
@@ -586,14 +586,14 @@ fn filter_plugin_mcp_servers_by_matchers_enforces_name_and_invocation() {
 
 #[tokio::test]
 async fn rebuild_with_session_layers_refreshes_requirements() -> std::io::Result<()> {
-    let service_config = codex_config::ConfigServer {
+    let service_config = agent_core_config::ConfigServer {
         base_url: "https://policy.example/settings".into(),
         oauth: None,
     };
-    let codex_home = TempDir::new()?;
-    let user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, codex_home.path());
+    let agent_core_home = TempDir::new()?;
+    let user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, agent_core_home.path());
     let project_dot_codex =
-        AbsolutePathBuf::resolve_path_against_base("project/.codex", codex_home.path());
+        AbsolutePathBuf::resolve_path_against_base("project/.codex", agent_core_home.path());
     let mcp_requirements = BTreeMap::from([
         (
             "session_overrides_user".to_string(),
@@ -628,12 +628,12 @@ async fn rebuild_with_session_layers_refreshes_requirements() -> std::io::Result
             },
         ),
     ]);
-    let requirements_toml = codex_config::ConfigRequirementsToml {
+    let requirements_toml = agent_core_config::ConfigRequirementsToml {
         config_server: Some(service_config.clone()),
         mcp_servers: Some(mcp_requirements.clone()),
         ..Default::default()
     };
-    let requirements = codex_config::ConfigRequirements {
+    let requirements = agent_core_config::ConfigRequirements {
         mcp_servers: Some(Sourced::new(mcp_requirements, RequirementSource::Unknown)),
         ..Default::default()
     };
@@ -738,10 +738,10 @@ async fn rebuild_with_session_layers_refreshes_requirements() -> std::io::Result
         LOCAL_FS.as_ref(),
         thread_toml,
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         thread_layer_stack,
     )
     .await?;
@@ -749,7 +749,7 @@ async fn rebuild_with_session_layers_refreshes_requirements() -> std::io::Result
         &thread_config.config_layer_stack,
         thread_config.cwd.to_path_buf(),
         &refreshed_layer_stack,
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
     assert_eq!(
@@ -810,14 +810,14 @@ async fn rebuild_with_session_layers_refreshes_requirements() -> std::io::Result
 
 #[tokio::test]
 async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new()?;
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(
@@ -832,7 +832,7 @@ async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> an
 }"#,
     )?;
 
-    let user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, codex_home.path());
+    let user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, agent_core_home.path());
     let refreshed_layer_stack = ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
             ConfigLayerSource::User {
@@ -873,10 +873,10 @@ async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> an
         LOCAL_FS.as_ref(),
         thread_layer_stack.effective_config().try_into()?,
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         thread_layer_stack,
     )
     .await?;
@@ -884,7 +884,7 @@ async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> an
         &thread_config.config_layer_stack,
         thread_config.cwd.to_path_buf(),
         &refreshed_layer_stack,
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
     let plugins_manager =
@@ -901,8 +901,8 @@ async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> an
             .mcp_server_catalog
             .plugin_attributions_by_server(),
         HashMap::from([(
-            codex_mcp::McpServerKey::in_environment(
-                codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
+            agent_core_mcp::McpServerKey::in_environment(
+                agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
                 "sample",
             ),
             McpPluginAttribution::new("sample@test".to_string(), "sample".to_string())
@@ -915,11 +915,11 @@ async fn rebuild_with_session_layers_refreshes_plugin_derived_mcp_config() -> an
 
 #[tokio::test]
 async fn mcp_launch_cwds_follow_the_runtime_feature() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let plugin_root = codex_home.path().join("plugins/cache/test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    let agent_core_home = TempDir::new()?;
+    let plugin_root = agent_core_home.path().join("plugins/cache/test/sample/local");
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(
@@ -944,25 +944,25 @@ async fn mcp_launch_cwds_follow_the_runtime_feature() -> anyhow::Result<()> {
         command = "custom-repl"
     };
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         toml::to_string(&user_config)?,
     )?;
 
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     config.mcp_launch_cwds = Arc::new(McpLaunchCwds {
         plugins: HashMap::from([(
             "sample@test".to_string(),
-            HashMap::from([("sample".to_string(), config.codex_home.clone())]),
+            HashMap::from([("sample".to_string(), config.agent_core_home.clone())]),
         )]),
         configured: ["node_repl", "artifact_session", "other_repl"]
             .into_iter()
             .map(|name| {
                 (
                     name.to_string(),
-                    ("test-repl".to_string(), config.codex_home.clone()),
+                    ("test-repl".to_string(), config.agent_core_home.clone()),
                 )
             })
             .collect(),
@@ -988,7 +988,7 @@ async fn mcp_launch_cwds_follow_the_runtime_feature() -> anyhow::Result<()> {
             let McpServerTransportConfig::Stdio { cwd, .. } = &mut expected.transport else {
                 unreachable!();
             };
-            *cwd = enabled.then(|| LegacyAppPathString::from_abs_path(&config.codex_home));
+            *cwd = enabled.then(|| LegacyAppPathString::from_abs_path(&config.agent_core_home));
             assert_eq!(configured_servers[name], expected);
         }
         assert_eq!(configured_servers["other"], stdio_mcp("other"));
@@ -999,14 +999,14 @@ async fn mcp_launch_cwds_follow_the_runtime_feature() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn to_mcp_config_omits_plugin_id_when_user_server_shadows_plugin_mcp() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new()?;
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(
@@ -1021,7 +1021,7 @@ async fn to_mcp_config_omits_plugin_id_when_user_server_shadows_plugin_mcp() -> 
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 plugins = true
@@ -1035,7 +1035,7 @@ enabled = true
     )?;
 
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     let plugins_manager =
@@ -1059,14 +1059,14 @@ enabled = true
 
 #[tokio::test]
 async fn selected_plugin_wins_after_discovered_plugin_requirements() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new()?;
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(
@@ -1085,7 +1085,7 @@ async fn selected_plugin_wins_after_discovered_plugin_requirements() -> anyhow::
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 plugins = true
@@ -1096,7 +1096,7 @@ enabled = true
     )?;
 
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -1144,7 +1144,7 @@ url = "https://sample.example/mcp"
                     "Selected Plugin".to_string(),
                 ),
                 /*selection_order*/ 0,
-                codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
+                agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
                 selected.clone(),
             )],
         )
@@ -1153,13 +1153,13 @@ url = "https://sample.example/mcp"
     assert_eq!(
         mcp_config
             .mcp_server_catalog
-            .server(&codex_mcp::McpServerKey::in_environment(
-                codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
+            .server(&agent_core_mcp::McpServerKey::in_environment(
+                agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
                 "unlisted",
             ))
             .map(|server| (server.source().clone(), server.config().clone())),
         Some((
-            codex_mcp::McpServerSource::SelectedPlugin(McpPluginAttribution::new(
+            agent_core_mcp::McpServerSource::SelectedPlugin(McpPluginAttribution::new(
                 "selected-root".to_string(),
                 "Selected Plugin".to_string(),
             )),
@@ -1171,14 +1171,14 @@ url = "https://sample.example/mcp"
 
 #[tokio::test]
 async fn to_mcp_config_empty_mcp_requirements_disable_plugin_mcps() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new()?;
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(
@@ -1193,7 +1193,7 @@ async fn to_mcp_config_empty_mcp_requirements_disable_plugin_mcps() -> anyhow::R
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 plugins = true
@@ -1204,7 +1204,7 @@ enabled = true
     )?;
 
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -1238,9 +1238,9 @@ enabled = true
 
 #[tokio::test]
 async fn load_global_mcp_servers_returns_empty_if_missing() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.is_empty());
 
     Ok(())
@@ -1248,8 +1248,8 @@ async fn load_global_mcp_servers_returns_empty_if_missing() -> anyhow::Result<()
 
 #[tokio::test]
 async fn load_global_mcp_servers_accepts_legacy_ms_field() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
 
     std::fs::write(
         &config_path,
@@ -1261,7 +1261,7 @@ startup_timeout_ms = 2500
 "#,
     )?;
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     let docs = servers.get("docs").expect("docs entry");
     assert_eq!(docs.startup_timeout_sec, Some(Duration::from_millis(2500)));
 
@@ -1270,8 +1270,8 @@ startup_timeout_ms = 2500
 
 #[tokio::test]
 async fn to_mcp_config_preserves_apps_feature_from_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut config = load_base_config(codex_home.abs(), ConfigToml::default()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut config = load_base_config(agent_core_home.abs(), ConfigToml::default()).await?;
     let plugins_manager =
         plugins_manager_for_config(&config, auth_manager_from_optional_auth(/*auth*/ None));
 
@@ -1293,8 +1293,8 @@ async fn to_mcp_config_preserves_apps_feature_from_config() -> std::io::Result<(
 
 #[tokio::test]
 async fn to_mcp_config_flows_mcp_tool_prefix_from_feature() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut config = load_base_config(codex_home.abs(), ConfigToml::default()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut config = load_base_config(agent_core_home.abs(), ConfigToml::default()).await?;
     let plugins_manager =
         plugins_manager_for_config(&config, auth_manager_from_optional_auth(/*auth*/ None));
 
@@ -1325,8 +1325,8 @@ async fn to_mcp_config_flows_mcp_tool_prefix_from_feature() -> std::io::Result<(
 
 #[tokio::test]
 async fn to_mcp_config_flows_independent_mcp_2026_features() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut config = load_base_config(codex_home.abs(), ConfigToml::default()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut config = load_base_config(agent_core_home.abs(), ConfigToml::default()).await?;
     let plugins_manager =
         plugins_manager_for_config(&config, auth_manager_from_optional_auth(/*auth*/ None));
 
@@ -1337,8 +1337,8 @@ async fn to_mcp_config_flows_independent_mcp_2026_features() -> std::io::Result<
             mcp_config.host_owned_apps_protocol_mode,
         ),
         (
-            codex_mcp::McpProtocolMode::Legacy,
-            codex_mcp::McpProtocolMode::Legacy,
+            agent_core_mcp::McpProtocolMode::Legacy,
+            agent_core_mcp::McpProtocolMode::Legacy,
         )
     );
 
@@ -1350,8 +1350,8 @@ async fn to_mcp_config_flows_independent_mcp_2026_features() -> std::io::Result<
             mcp_config.host_owned_apps_protocol_mode,
         ),
         (
-            codex_mcp::McpProtocolMode::V20260728,
-            codex_mcp::McpProtocolMode::Legacy,
+            agent_core_mcp::McpProtocolMode::V20260728,
+            agent_core_mcp::McpProtocolMode::Legacy,
         )
     );
 
@@ -1364,8 +1364,8 @@ async fn to_mcp_config_flows_independent_mcp_2026_features() -> std::io::Result<
             mcp_config.host_owned_apps_protocol_mode,
         ),
         (
-            codex_mcp::McpProtocolMode::Legacy,
-            codex_mcp::McpProtocolMode::V20260728,
+            agent_core_mcp::McpProtocolMode::Legacy,
+            agent_core_mcp::McpProtocolMode::V20260728,
         )
     );
 
@@ -1374,8 +1374,8 @@ async fn to_mcp_config_flows_independent_mcp_2026_features() -> std::io::Result<
 
 #[tokio::test]
 async fn to_mcp_config_preserves_auth_elicitation_feature_from_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut config = load_base_config(codex_home.abs(), ConfigToml::default()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut config = load_base_config(agent_core_home.abs(), ConfigToml::default()).await?;
     let plugins_manager =
         plugins_manager_for_config(&config, auth_manager_from_optional_auth(/*auth*/ None));
 
@@ -1399,8 +1399,8 @@ async fn to_mcp_config_preserves_auth_elicitation_feature_from_config() -> std::
 
 #[tokio::test]
 async fn load_global_mcp_servers_rejects_inline_bearer_token() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
 
     std::fs::write(
         &config_path,
@@ -1411,7 +1411,7 @@ bearer_token = "secret"
 "#,
     )?;
 
-    let err = load_global_mcp_servers(codex_home.path())
+    let err = load_global_mcp_servers(agent_core_home.path())
         .await
         .expect_err("bearer_token entries should be rejected");
 
@@ -1427,8 +1427,8 @@ async fn config_loads_mcp_oauth_callback_port_from_toml() -> std::io::Result<()>
     let cfg: ConfigToml = toml::from_str("mcp_oauth_callback_port = 4321").expect("valid port");
     assert_eq!(cfg.mcp_oauth_callback_port, Some(4321));
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
     assert_eq!(config.mcp_oauth_callback_port, Some(4321));
     Ok(())
 }
@@ -1441,20 +1441,20 @@ async fn config_loads_mcp_oauth_callback_url_from_toml() -> std::io::Result<()> 
     let expected = Some("https://example.com/callback");
     assert_eq!(cfg.mcp_oauth_callback_url.as_deref(), expected);
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
     assert_eq!(config.mcp_oauth_callback_url.as_deref(), expected);
     Ok(())
 }
 
 #[tokio::test]
 async fn config_loads_apps_mcp_product_sku_from_toml() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let toml = r#"
 model = "gpt-5.4"
 apps_mcp_product_sku = "tpp"
 "#;
-    let config = load_base_toml(codex_home.abs(), toml).await?;
+    let config = load_base_toml(agent_core_home.abs(), toml).await?;
 
     assert_eq!(config.apps_mcp_product_sku.as_deref(), Some("tpp"));
     Ok(())
@@ -1467,10 +1467,10 @@ async fn cli_override_can_update_project_local_mcp_server_when_project_is_truste
     let project_root = tmp.path().join("project");
     let nested = project_root.join("child");
     let dot_codex = project_root.join(".codex");
-    let codex_home = tmp.path().join("home");
+    let agent_core_home = tmp.path().join("home");
     tokio::fs::create_dir_all(&nested).await?;
     tokio::fs::create_dir_all(&dot_codex).await?;
-    tokio::fs::create_dir_all(&codex_home).await?;
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(project_root.join(".git"), "gitdir: here").await?;
     tokio::fs::write(
         dot_codex.join(CONFIG_TOML_FILE),
@@ -1481,10 +1481,10 @@ enabled = false
 "#,
     )
     .await?;
-    set_project_trust_level(&codex_home, &project_root, TrustLevel::Trusted)?;
+    set_project_trust_level(&agent_core_home, &project_root, TrustLevel::Trusted)?;
 
     let config = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .cli_overrides(vec![(
             "mcp_servers.sentry.enabled".to_string(),
             TomlValue::Boolean(true),
@@ -1510,10 +1510,10 @@ async fn cli_override_for_disabled_project_local_mcp_server_returns_invalid_tran
     let project_root = tmp.path().join("project");
     let nested = project_root.join("child");
     let dot_codex = project_root.join(".codex");
-    let codex_home = tmp.path().join("home");
+    let agent_core_home = tmp.path().join("home");
     tokio::fs::create_dir_all(&nested).await?;
     tokio::fs::create_dir_all(&dot_codex).await?;
-    tokio::fs::create_dir_all(&codex_home).await?;
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(project_root.join(".git"), "gitdir: here").await?;
     tokio::fs::write(
         dot_codex.join(CONFIG_TOML_FILE),
@@ -1526,7 +1526,7 @@ enabled = false
     .await?;
 
     let err = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .cli_overrides(vec![(
             "mcp_servers.sentry.enabled".to_string(),
             TomlValue::Boolean(true),

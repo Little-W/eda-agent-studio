@@ -27,7 +27,7 @@ struct State {
 pub struct ReviewBlockingTurn {
     id: String,
     tracker: Weak<ReviewBlocking>,
-    telemetry: Arc<codex_otel::SessionTelemetry>,
+    telemetry: Arc<agent_core_otel::SessionTelemetry>,
 }
 
 impl State {
@@ -89,7 +89,7 @@ impl ReviewBlocking {
     pub fn start_turn(
         self: &Arc<Self>,
         turn_id: &str,
-        telemetry: Arc<codex_otel::SessionTelemetry>,
+        telemetry: Arc<agent_core_otel::SessionTelemetry>,
     ) -> ReviewBlockingTurn {
         self.state
             .lock()

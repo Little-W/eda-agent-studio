@@ -7,7 +7,7 @@ order: 53
 
 # Paseo vs Happy Coder
 
-Happy Coder connects Claude Code and Codex sessions across its macOS, web, iOS, and Android apps. It wraps the agent CLI on your laptop and syncs sessions over an end-to-end encrypted relay. Open source under MIT.
+Happy Coder connects Claude Code and OpenAI agent sessions across its macOS, web, iOS, and Android apps. It wraps the agent CLI on your laptop and syncs sessions over an end-to-end encrypted relay. Open source under MIT.
 
 Paseo is an open source agentic development environment. Run parallel agents in separate worktrees, edit files, review diffs and pull requests, and test your app with terminals and a built-in desktop browser. Available on desktop, mobile, web, and CLI under Apache-2.0.
 
@@ -15,7 +15,7 @@ Paseo is an open source agentic development environment. Run parallel agents in 
 
 ## The main difference
 
-Happy Coder focuses on connecting Claude Code and Codex sessions to its mobile, web, and macOS clients through an end-to-end encrypted relay.
+Happy Coder focuses on connecting Claude Code and OpenAI agent sessions to its mobile, web, and macOS clients through an end-to-end encrypted relay.
 
 Paseo supports the same two providers alongside OpenCode, Pi, ACP agents, and custom providers. It also manages workspaces, worktrees, services, pull-request review, and application plugins through the same daemon.
 
@@ -41,9 +41,9 @@ The mobile app is the full app, native on iOS and Android, with full feature par
 
 ## Providers
 
-Paseo runs Claude Code, Codex, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
+Paseo runs Claude Code, Agent Core, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
 
-Happy Coder runs Claude Code and Codex.
+Happy Coder runs Claude Code and OpenAI's agent.
 
 ## Application plugins
 
@@ -62,7 +62,7 @@ Happy Coder can start an agent in a selected machine path, including an existing
 Paseo has a CLI that mirrors the app:
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo run --host devbox:6767 "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -90,7 +90,7 @@ Both products support voice interaction. Paseo can run speech-to-text and text-t
 | Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | Yes (end-to-end encrypted)                      |
 | Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | -                                               |
 | SSH access                   | Yes                                                                                                | -                                               |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | Claude Code, Codex                              |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | Claude Code, OpenAI agent                       |
 | Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Existing worktree paths, no worktree management |
 | Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | Yes (wraps the agent CLI)                       |
 | Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | -                                               |

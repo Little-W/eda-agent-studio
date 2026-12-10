@@ -3,7 +3,7 @@
 mod evaluations;
 mod telemetry;
 
-pub use codex_backend_client::StatsigBootstrapContext;
+pub use agent_core_backend_client::StatsigBootstrapContext;
 pub use evaluations::DynamicConfig;
 pub use evaluations::Gate;
 pub use evaluations::StatsigIdentity;
@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use bytes::BytesMut;
-use codex_http_client::HttpError;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::RouteAwareClientPool;
 use http::HeaderValue;
 use http::Request;
 use http::header::ACCEPT_ENCODING;

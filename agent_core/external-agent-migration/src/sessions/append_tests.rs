@@ -3,11 +3,11 @@ use super::super::MessageRole;
 use super::super::export::EXTERNAL_SESSION_IMPORTED_MARKER;
 use super::super::export::rollout_items_from_messages;
 use super::*;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::ContextCompactedEvent;
-use codex_protocol::protocol::ThreadRolledBackEvent;
-use codex_protocol::security_risk::SecurityRiskScore;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::ContextCompactedEvent;
+use agent_core_protocol::protocol::ThreadRolledBackEvent;
+use agent_core_protocol::security_risk::SecurityRiskScore;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 

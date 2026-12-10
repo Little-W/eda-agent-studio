@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 use super::super::LocalThreadStore;
 use super::super::thread_history::RolloutProjectionStep;

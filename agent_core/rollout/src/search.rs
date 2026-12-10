@@ -4,10 +4,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Stdio;
 
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::strip_user_message_prefix;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::strip_user_message_prefix;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::future::pending;
@@ -44,22 +44,22 @@ pub struct RolloutSearchCandidate {
 
 pub async fn search_rollout_paths(
     rg_command: &Path,
-    codex_home: &Path,
+    agent_core_home: &Path,
     archived: bool,
     search_term: &str,
 ) -> io::Result<HashSet<PathBuf>> {
-    search_rollout_matches(rg_command, codex_home, archived, search_term).await
+    search_rollout_matches(rg_command, agent_core_home, archived, search_term).await
 }
 
 pub async fn search_rollout_matches(
     rg_command: &Path,
-    codex_home: &Path,
+    agent_core_home: &Path,
     archived: bool,
     search_term: &str,
 ) -> io::Result<RolloutSearchMatches> {
     search_rollout_matches_with_progress(
         rg_command,
-        codex_home,
+        agent_core_home,
         archived,
         search_term,
         /*progress*/ None,
@@ -71,13 +71,13 @@ pub async fn search_rollout_matches(
 /// Search plain rollouts, then compressed rollouts, reporting candidates without blocking.
 pub async fn search_rollout_matches_with_progress(
     rg_command: &Path,
-    codex_home: &Path,
+    agent_core_home: &Path,
     archived: bool,
     search_term: &str,
     progress: Option<mpsc::Sender<RolloutSearchCandidate>>,
     cancelled: BoxFuture<'_, ()>,
 ) -> io::Result<RolloutSearchMatches> {
-    let root = codex_home.join(if archived {
+    let root = agent_core_home.join(if archived {
         ARCHIVED_SESSIONS_SUBDIR
     } else {
         SESSIONS_SUBDIR
@@ -132,7 +132,7 @@ async fn ripgrep_rollout_paths(
         return Ok(Some(HashSet::new()));
     }
 
-    let mut command = Command::from(codex_utils_process::background_command(rg_command));
+    let mut command = Command::from(agent_core_utils_process::background_command(rg_command));
     // A NUL-only file listing does not flush through ripgrep's line buffer. A one-match
     // count adds a newline after each NUL-delimited path and still stops at the first hit.
     command.args(["--count", "--max-count", "1", "--null"]);

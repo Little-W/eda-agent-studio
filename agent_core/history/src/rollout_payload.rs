@@ -18,15 +18,15 @@ use super::TurnContextItem;
 use super::WorldStateItem;
 use crate::RetainedContextEvent;
 use crate::RetainedUserMessage;
-use codex_protocol::ContextWindowId;
-use codex_protocol::ResponseItemId;
-use codex_protocol::ResponseItemIdAllocation;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::RawFileSystemSandboxPolicy;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::ResponseItemIdAllocation;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::RawFileSystemSandboxPolicy;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Deserializer;
@@ -254,8 +254,8 @@ where
 
 #[derive(Serialize, Deserialize, JsonSchema)]
 pub(super) struct DynamicToolsUpdatedPayload<'a> {
-    thread_id: codex_protocol::ThreadId,
-    tools: Cow<'a, [codex_protocol::dynamic_tools::DynamicToolSpec]>,
+    thread_id: agent_core_protocol::ThreadId,
+    tools: Cow<'a, [agent_core_protocol::dynamic_tools::DynamicToolSpec]>,
 }
 
 /// The protocol item keeps its wire ID. The optional allocation lets replay resume the sequence.

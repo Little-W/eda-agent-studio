@@ -1,30 +1,30 @@
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::ReasoningItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::items::WebSearchItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ReasoningItemContent;
-use codex_protocol::models::ReasoningItemReasoningSummary;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::WebSearchAction;
-use codex_protocol::models::is_closing_media_label;
-use codex_protocol::models::is_opening_media_label;
-use codex_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::COLLABORATION_MODE_OPEN_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
-use codex_protocol::protocol::ENVIRONMENTS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
-use codex_protocol::protocol::PLUGINS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::REALTIME_CONVERSATION_OPEN_TAG;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::TOOLS_OPEN_TAG;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::ReasoningItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::items::WebSearchItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ReasoningItemContent;
+use agent_core_protocol::models::ReasoningItemReasoningSummary;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::WebSearchAction;
+use agent_core_protocol::models::is_closing_media_label;
+use agent_core_protocol::models::is_opening_media_label;
+use agent_core_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::COLLABORATION_MODE_OPEN_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
+use agent_core_protocol::protocol::ENVIRONMENTS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
+use agent_core_protocol::protocol::PLUGINS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::REALTIME_CONVERSATION_OPEN_TAG;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::TOOLS_OPEN_TAG;
+use agent_core_protocol::user_input::UserInput;
 use tracing::warn;
 use uuid::Uuid;
 
@@ -248,7 +248,7 @@ pub fn parse_turn_item(item: &ResponseItem) -> Option<TurnItem> {
             result,
             ..
         } => Some(TurnItem::ImageGeneration(
-            codex_protocol::items::ImageGenerationItem {
+            agent_core_protocol::items::ImageGenerationItem {
                 id: id.as_deref()?.to_string(),
                 status: status.clone(),
                 revised_prompt: revised_prompt.clone(),

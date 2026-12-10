@@ -15,8 +15,8 @@ use crate::migrations::run_migrations;
 use crate::runtime::recovery::RuntimeDbInitError;
 use crate::telemetry;
 use crate::telemetry::DbKind;
-use codex_file_system::LocalLogsDir;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_file_system::LocalLogsDir;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use log::LevelFilter;
 use sqlx::ConnectOptions;
 use sqlx::Error;
@@ -631,7 +631,7 @@ async fn probe_nfs(home: &Path, probe: &OnceCell<bool>) -> anyhow::Result<bool> 
     probe
         .get_or_try_init(|| async {
             let home = home.to_path_buf();
-            Ok(tokio::task::spawn_blocking(move || codex_file_system::is_nfs(&home)).await??)
+            Ok(tokio::task::spawn_blocking(move || agent_core_file_system::is_nfs(&home)).await??)
         })
         .await
         .copied()

@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use anyhow::ensure;
-use codex_utils_cargo_bin::copy_executable;
+use agent_core_utils_cargo_bin::copy_executable;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use sha2::Digest;
@@ -12,7 +12,7 @@ use std::process::Command;
 
 #[test]
 fn winget_package_starts_and_reselects_daemon() -> Result<()> {
-    if codex_app_server_daemon::is_elevated()? {
+    if agent_core_app_server_daemon::is_elevated()? {
         eprintln!("requires a non-elevated Windows runner");
         return Ok(());
     }
@@ -25,12 +25,12 @@ fn winget_package_starts_and_reselects_daemon() -> Result<()> {
     for directory in ["bin", "codex-path", "codex-resources/voice"] {
         std::fs::create_dir_all(package.join(directory))?;
     }
-    copy_executable(&codex_utils_cargo_bin::cargo_bin("codex")?, &codex)?;
+    copy_executable(&agent_core_utils_cargo_bin::cargo_bin("agent_core")?, &codex)?;
     for helper in [
-        "codex-code-mode-host.exe",
+        "agent-core-code-mode-host.exe",
         "codex-path/rg.exe",
-        "codex-resources/codex-command-runner.exe",
-        "codex-resources/codex-windows-sandbox-setup.exe",
+        "codex-resources/agent-core-command-runner.exe",
+        "codex-resources/agent-core-windows-sandbox-setup.exe",
     ] {
         std::fs::write(package.join(helper), b"runtime fixture")?;
     }
@@ -94,11 +94,11 @@ fn winget_package_starts_and_reselects_daemon() -> Result<()> {
         })
     );
     assert_eq!(
-        std::fs::read(current.join("bin/codex-code-mode-host.exe"))?,
+        std::fs::read(current.join("bin/agent-core-code-mode-host.exe"))?,
         b"runtime fixture"
     );
     let selected = current.canonicalize()?;
-    std::fs::remove_file(package.join("codex-code-mode-host.exe"))?;
+    std::fs::remove_file(package.join("agent-core-code-mode-host.exe"))?;
     let invalid = Command::new(&codex)
         .env("CODEX_HOME", &home)
         .args(["app-server", "daemon", "update", "--from-cli", "--yes"])

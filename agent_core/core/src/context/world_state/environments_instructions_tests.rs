@@ -1,7 +1,7 @@
 use super::*;
 use crate::context::ContextualUserFragment;
 use crate::context::world_state::test_support::render_section_cases;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 
 #[test]

@@ -1,5 +1,5 @@
-use codex_aws_auth::AwsAuthConfig;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_aws_auth::AwsAuthConfig;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
 use pretty_assertions::assert_eq;
 
 use super::aws_auth_config;

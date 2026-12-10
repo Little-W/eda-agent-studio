@@ -2,7 +2,7 @@ use super::ChatWidget;
 use crate::app_event::AppEvent;
 use crate::bottom_pane::HooksBrowserView;
 use crate::hooks_rpc::HooksListTarget;
-use codex_app_server_protocol::HooksListEntry;
+use agent_core_app_server_protocol::HooksListEntry;
 
 impl ChatWidget {
     pub(crate) fn add_hooks_output(&mut self) {

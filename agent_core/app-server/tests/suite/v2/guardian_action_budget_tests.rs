@@ -94,8 +94,8 @@ async fn oversized_async_action_requires_sync_review_and_later_scores_recover() 
         let _ = axum::serve(listener, router).await;
     });
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
-    let hook_path = codex_home.path().join("approval-barrier.py");
+    let agent_core_home = TempDir::new()?;
+    let hook_path = agent_core_home.path().join("approval-barrier.py");
     let endpoint = format!("{responses_url}/approval-barrier");
     std::fs::write(
         &hook_path,
@@ -116,9 +116,9 @@ with urllib.request.urlopen(request, timeout=30) as response:
                 "[[hooks.{event}]]\nmatcher = '^mcp__'\n[[hooks.{event}.hooks]]\ntype = 'command'\ncommand = {command}\n"
         ))
         .join("\n");
-    std::fs::write(codex_home.path().join("requirements.toml"), hooks)?;
+    std::fs::write(agent_core_home.path().join("requirements.toml"), hooks)?;
     let analytics_server = responses::start_mock_server().await;
-    mount_analytics_capture(&analytics_server, codex_home.path()).await?;
+    mount_analytics_capture(&analytics_server, agent_core_home.path()).await?;
     MockResponsesConfig::new(&responses_url)
         .with_model(MODEL)
         .with_provider_config("supports_websockets = false")
@@ -128,22 +128,22 @@ with urllib.request.urlopen(request, timeout=30) as response:
             "[mcp_servers.{TEST_SERVER_NAME}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"prompt\"\n\n[analytics]\nenabled = true\n\n[features.guardianv2]\nenabled = true\nmax_action_tokens = 128\n\n[features.guardianv2.review_scope]\ncomputer_use_only = false"
         ))
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     // The permission hooks run on the host and call back to its loopback server.
     // Their working directory must exist on that host even in remote-executor CI.
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
-        .with_env_overrides(&[(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR, None)])
+        .with_env_overrides(&[(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR, None)])
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let start = app_server
         .send_thread_start_request(ThreadStartParams {
-            cwd: Some(codex_home.path().display().to_string()),
+            cwd: Some(agent_core_home.path().display().to_string()),
             ..Default::default()
         })
         .await?;
-    let thread: codex_app_server_protocol::ThreadStartResponse =
+    let thread: agent_core_app_server_protocol::ThreadStartResponse =
         timeout(TIMEOUT, app_server.read_response(start)).await??;
     state.allow_guardian_review.notify_one();
     let id = app_server

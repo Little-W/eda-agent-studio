@@ -26,13 +26,13 @@ async fn tmux_split_preserves_fresh_session_composer_row_after_resize_reflow() -
         return Ok(());
     }
 
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     let codex = codex_binary(&repo_root)?;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let server = MockServer::start().await;
     let _response_mock = mount_resize_response(&server).await;
-    write_config(codex_home.path(), &repo_root, &server.uri())?;
-    write_auth(codex_home.path())?;
+    write_config(agent_core_home.path(), &repo_root, &server.uri())?;
+    write_auth(agent_core_home.path())?;
 
     let session_name = format!("codex-resize-reflow-smoke-{}", std::process::id());
     let _session = TmuxSession {
@@ -55,7 +55,7 @@ async fn tmux_split_preserves_fresh_session_composer_row_after_resize_reflow() -
             .arg(&session_name)
             .arg("--")
             .arg("env")
-            .arg(format!("CODEX_HOME={}", codex_home.path().display()))
+            .arg(format!("CODEX_HOME={}", agent_core_home.path().display()))
             .arg("OPENAI_API_KEY=dummy")
             .arg(codex)
             .arg("-c")
@@ -190,13 +190,13 @@ async fn tmux_width_resize_restore_keeps_visible_content_anchored() -> Result<()
         return Ok(());
     }
 
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     let codex = codex_binary(&repo_root)?;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let server = MockServer::start().await;
     let _response_mock = mount_resize_response(&server).await;
-    write_config(codex_home.path(), &repo_root, &server.uri())?;
-    write_auth(codex_home.path())?;
+    write_config(agent_core_home.path(), &repo_root, &server.uri())?;
+    write_auth(agent_core_home.path())?;
 
     let session_name = format!("codex-resize-width-{}", std::process::id());
     let _session = TmuxSession {
@@ -219,7 +219,7 @@ async fn tmux_width_resize_restore_keeps_visible_content_anchored() -> Result<()
             .arg(&session_name)
             .arg("--")
             .arg("env")
-            .arg(format!("CODEX_HOME={}", codex_home.path().display()))
+            .arg(format!("CODEX_HOME={}", agent_core_home.path().display()))
             .arg("OPENAI_API_KEY=dummy")
             .arg(codex)
             .arg("-c")
@@ -318,12 +318,12 @@ async fn tmux_scrolled_composer_resize_preserves_visible_draft_text() -> Result<
         return Ok(());
     }
 
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     let codex = codex_binary(&repo_root)?;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let server = MockServer::start().await;
-    write_config(codex_home.path(), &repo_root, &server.uri())?;
-    write_auth(codex_home.path())?;
+    write_config(agent_core_home.path(), &repo_root, &server.uri())?;
+    write_auth(agent_core_home.path())?;
 
     let session_name = format!("codex-resize-scrolled-composer-{}", std::process::id());
     let _session = TmuxSession {
@@ -345,7 +345,7 @@ async fn tmux_scrolled_composer_resize_preserves_visible_draft_text() -> Result<
             .arg(&session_name)
             .arg("--")
             .arg("env")
-            .arg(format!("CODEX_HOME={}", codex_home.path().display()))
+            .arg(format!("CODEX_HOME={}", agent_core_home.path().display()))
             .arg("OPENAI_API_KEY=dummy")
             .arg(codex)
             .arg("--model")
@@ -441,13 +441,13 @@ async fn tmux_scrolled_composer_resize_preserves_visible_draft_text() -> Result<
 }
 
 async fn run_repeated_resize_smoke() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     let codex = codex_binary(&repo_root)?;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let server = MockServer::start().await;
     let _response_mock = mount_resize_response(&server).await;
-    write_config(codex_home.path(), &repo_root, &server.uri())?;
-    write_auth(codex_home.path())?;
+    write_config(agent_core_home.path(), &repo_root, &server.uri())?;
+    write_auth(agent_core_home.path())?;
 
     let session_name = format!("codex-resize-repeat-{}", std::process::id());
     let _session = TmuxSession {
@@ -470,7 +470,7 @@ async fn run_repeated_resize_smoke() -> Result<()> {
             .arg(&session_name)
             .arg("--")
             .arg("env")
-            .arg(format!("CODEX_HOME={}", codex_home.path().display()))
+            .arg(format!("CODEX_HOME={}", agent_core_home.path().display()))
             .arg("OPENAI_API_KEY=dummy")
             .arg(codex)
             .arg("-c")
@@ -575,19 +575,19 @@ impl Drop for TmuxSession {
 }
 
 fn codex_binary(repo_root: &Path) -> Result<PathBuf> {
-    if let Ok(path) = codex_utils_cargo_bin::cargo_bin("codex") {
+    if let Ok(path) = agent_core_utils_cargo_bin::cargo_bin("agent_core") {
         return Ok(path);
     }
 
-    let fallback = repo_root.join("codex-rs/target/debug/codex");
+    let fallback = repo_root.join("target/debug/agent_core");
     anyhow::ensure!(
         fallback.is_file(),
-        "codex binary is unavailable; run `cargo build -p codex-cli` first"
+        "agent_core binary is unavailable; run `cargo build -p agent-core-cli --bin agent_core` first"
     );
     Ok(fallback)
 }
 
-fn write_config(codex_home: &Path, repo_root: &Path, server_url: &str) -> Result<()> {
+fn write_config(agent_core_home: &Path, repo_root: &Path, server_url: &str) -> Result<()> {
     let repo_root_display = repo_root.display();
     let config = format!(
         r#"model = "gpt-5.4"
@@ -609,13 +609,13 @@ supports_websockets = false
 trust_level = "trusted"
 "#
     );
-    std::fs::write(codex_home.join("config.toml"), config)?;
+    std::fs::write(agent_core_home.join("config.toml"), config)?;
     Ok(())
 }
 
-fn write_auth(codex_home: &Path) -> Result<()> {
+fn write_auth(agent_core_home: &Path) -> Result<()> {
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         r#"{"OPENAI_API_KEY":"dummy","tokens":null,"last_refresh":null}"#,
     )?;
     Ok(())

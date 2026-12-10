@@ -7,10 +7,10 @@ use std::time::Duration;
 use crate::workspace_command::WorkspaceCommand;
 use crate::workspace_command::WorkspaceCommandExecutor;
 use crate::workspace_command::WorkspaceCommandOutput;
-use codex_git_utils::FsmonitorOverride;
-use codex_git_utils::FsmonitorProbeRunner;
-use codex_git_utils::decode_git_path;
-use codex_git_utils::detect_fsmonitor_override;
+use agent_core_git_utils::FsmonitorOverride;
+use agent_core_git_utils::FsmonitorProbeRunner;
+use agent_core_git_utils::decode_git_path;
+use agent_core_git_utils::detect_fsmonitor_override;
 
 const DIFF_ARGS: &[&str] = &[
     "diff",
@@ -69,7 +69,7 @@ impl DiffCommands<'_> {
 
 impl FsmonitorProbeRunner for DiffCommands<'_> {
     async fn run_probe(&mut self, args: &[&str]) -> Option<Vec<u8>> {
-        let argv = ["git", "-c", codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG]
+        let argv = ["git", "-c", agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG]
             .into_iter()
             .chain(args.iter().copied());
         let command = self.command(argv);
@@ -310,7 +310,7 @@ async fn run_git_command(
     let argv = [
         "git",
         "-c",
-        codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG,
+        agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG,
         "-c",
         fsmonitor.git_config_arg(),
         "-c",
@@ -383,7 +383,7 @@ mod tests {
         )?;
         let config = || {
             ConfigBuilder::default()
-                .codex_home(home.path().into())
+                .agent_core_home(home.path().into())
                 .fallback_cwd(Some(cwd.clone()))
         };
         let disk_config = config().build().await?;
@@ -658,7 +658,7 @@ mod tests {
             .await
             .expect("show remaining patches");
         assert!(is_repo);
-        insta::assert_snapshot!(codex_ansi_escape::ansi_escape(&diff).to_string(), @r#"
+        insta::assert_snapshot!(agent_core_ansi_escape::ansi_escape(&diff).to_string(), @r#"
         Warning: incomplete diff. Could not compare "gone.txt".
         Warning: incomplete diff. Unsupported untracked path "bad-\351".
         Staged
@@ -809,7 +809,7 @@ mod tests {
             let (_, text) = get_git_diff(&LOCAL_RUNNER, repo, /*permission_profile*/ None)
                 .await
                 .unwrap();
-            codex_ansi_escape::ansi_escape(text.trim_end()).to_string()
+            agent_core_ansi_escape::ansi_escape(text.trim_end()).to_string()
         };
 
         fs::write(repo.join("tracked.txt"), "before\n").unwrap();
@@ -875,7 +875,7 @@ mod tests {
         let headers = from_src
             .1
             .lines()
-            .map(|line| codex_ansi_escape::ansi_escape_line(line).to_string())
+            .map(|line| agent_core_ansi_escape::ansi_escape_line(line).to_string())
             .filter(|line| {
                 line.starts_with("diff --git")
                     || line == "Staged"
@@ -1075,7 +1075,7 @@ mod tests {
         [
             "git",
             "-c",
-            codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG,
+            agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG,
             "-c",
             fsmonitor.git_config_arg(),
             "-c",
@@ -1088,7 +1088,7 @@ mod tests {
     }
 
     fn git_probe_command(args: &[&str]) -> Vec<String> {
-        ["git", "-c", codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG]
+        ["git", "-c", agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG]
             .into_iter()
             .chain(args.iter().copied())
             .map(str::to_string)
@@ -1147,7 +1147,7 @@ mod tests {
 
     #[cfg(unix)]
     fn write_marker_helper(path: &Path) {
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             path,
             "#!/bin/sh\nprintf ran >> \"$0.ran\"\nexit 1\n",
         )

@@ -2,15 +2,15 @@
 
 use super::App;
 use crate::app_server_session::AppServerSession;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SubAgentSource;
 use std::time::Duration;
 
 async fn read_mcp_subagent_parent_thread_id(

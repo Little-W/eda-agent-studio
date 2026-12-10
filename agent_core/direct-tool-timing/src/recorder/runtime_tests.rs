@@ -4,10 +4,10 @@
 use super::super::DirectToolTimings;
 use super::super::ToolBatchTiming;
 use super::*;
-use codex_utils_critical_path::CriticalPath;
-use codex_utils_critical_path::PathDurations;
-use codex_utils_critical_path::ReviewExecution;
-use codex_utils_critical_path::WorkKind;
+use agent_core_utils_critical_path::CriticalPath;
+use agent_core_utils_critical_path::PathDurations;
+use agent_core_utils_critical_path::ReviewExecution;
+use agent_core_utils_critical_path::WorkKind;
 use pretty_assertions::assert_eq;
 use std::future::Future;
 use std::task::Context;

@@ -64,7 +64,7 @@ pub(super) async fn run_main_inner(
     #[cfg(windows)]
     let elevated_warning = if explicit_remote_endpoint.is_none()
         && !cli.no_daemon
-        && codex_app_server_daemon::is_elevated().map_err(std::io::Error::other)?
+        && agent_core_app_server_daemon::is_elevated().map_err(std::io::Error::other)?
     {
         cli.no_daemon = true;
         Some(daemon_startup::ELEVATED_LAUNCH_WARNING)
@@ -119,8 +119,8 @@ pub(super) async fn run_main_inner(
 
     // we load config.toml here to determine project state.
     #[allow(clippy::print_stderr)]
-    let codex_home = match find_codex_home() {
-        Ok(codex_home) => codex_home.to_path_buf(),
+    let agent_core_home = match find_agent_core_home() {
+        Ok(agent_core_home) => agent_core_home.to_path_buf(),
         Err(err) => {
             eprintln!("Error finding codex home: {err}");
             std::process::exit(1);
@@ -131,7 +131,7 @@ pub(super) async fn run_main_inner(
     // endpoint so replacing the advertised alias cannot redirect local config.
     let explicit_local_daemon_socket = match &explicit_remote_endpoint {
         Some(RemoteAppServerEndpoint::UnixSocket { socket_path })
-            if codex_app_server_client::app_server_control_socket_path(&codex_home)
+            if agent_core_app_server_client::app_server_control_socket_path(&agent_core_home)
                 .is_ok_and(|default_socket| default_socket == *socket_path) =>
         {
             // An explicit attachment requires the server to be present. Do not
@@ -142,7 +142,7 @@ pub(super) async fn run_main_inner(
                     "the requested app-server socket is not available",
                 ));
             }
-            codex_app_server_client::verified_local_daemon_socket(socket_path.as_path())
+            agent_core_app_server_client::verified_local_daemon_socket(socket_path.as_path())
                 .ok()
                 .flatten()
         }
@@ -156,12 +156,12 @@ pub(super) async fn run_main_inner(
 
     let mut launch_loader_overrides = loader_overrides.clone();
     if let Some(profile_v2) = cli.config_profile_v2.as_ref() {
-        let user_config_path = resolve_profile_v2_config_path(&codex_home, profile_v2);
+        let user_config_path = resolve_profile_v2_config_path(&agent_core_home, profile_v2);
         launch_loader_overrides.user_config_path = Some(user_config_path);
         launch_loader_overrides.user_config_profile = Some(profile_v2.clone());
     }
     let embedded_network_policy =
-        codex_app_server_client::EmbeddedNetworkPolicy::load(&launch_loader_overrides).await;
+        agent_core_app_server_client::EmbeddedNetworkPolicy::load(&launch_loader_overrides).await;
     let workload_identity_selected = is_workload_identity_selected();
 
     let override_usage = std::mem::take(&mut cli.shared.override_usage);
@@ -217,11 +217,11 @@ pub(super) async fn run_main_inner(
             explicit_local_daemon_socket.clone(),
             /*can_reuse_implicit_local_daemon*/ false,
             workload_identity_selected,
-            std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
+            std::env::var_os(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
         )?;
         let validation_environment_manager =
             if should_load_configured_environments(&loader_overrides, &validation_target) {
-                EnvironmentManager::prepare_from_codex_home(&codex_home).await
+                EnvironmentManager::prepare_from_codex_home(&agent_core_home).await
             } else {
                 EnvironmentManager::prepare_from_env().await
             }
@@ -235,7 +235,7 @@ pub(super) async fn run_main_inner(
         validation_loader_overrides.ignore_login_requirements =
             matches!(validation_target, AppServerTarget::Remote { .. });
         let validation_bootstrap = load_bootstrap_config_or_exit(
-            &codex_home,
+            &agent_core_home,
             validation_cwd.as_ref(),
             cli_kv_overrides.clone(),
             validation_loader_overrides.clone(),
@@ -247,7 +247,7 @@ pub(super) async fn run_main_inner(
             cloud_config_bundle_for_app_server_target(
                 &validation_target,
                 &validation_bootstrap,
-                &codex_home,
+                &agent_core_home,
                 &embedded_network_policy,
                 /*resolution*/ None,
             )
@@ -291,9 +291,9 @@ pub(super) async fn run_main_inner(
         && (reuse_implicit_local_daemon || embedded_search_preflight)
         && launch_loader_overrides.packaged_defaults_path.is_none()
         && startup_preflight::should_delay_startup_composer_for_first_login(
-            &codex_home,
-            codex_config::loader::system_config_toml_file(),
-            || codex_config::loader::has_local_managed_configuration(&codex_home),
+            &agent_core_home,
+            agent_core_config::loader::system_config_toml_file(),
+            || agent_core_config::loader::has_local_managed_configuration(&agent_core_home),
             |name| std::env::var_os(name),
         )
     {
@@ -316,11 +316,11 @@ pub(super) async fn run_main_inner(
         explicit_local_daemon_socket.clone(),
         reuse_implicit_local_daemon,
         workload_identity_selected,
-        std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
+        std::env::var_os(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
     )?;
     let prepared_environment_manager =
         if should_load_configured_environments(&launch_loader_overrides, &presentation_target) {
-            EnvironmentManager::prepare_from_codex_home(&codex_home).await
+            EnvironmentManager::prepare_from_codex_home(&agent_core_home).await
         } else {
             EnvironmentManager::prepare_from_env().await
         }
@@ -345,7 +345,7 @@ pub(super) async fn run_main_inner(
         matches!(presentation_target, AppServerTarget::Remote { .. });
     let presentation = startup_presentation::load(
         &cli,
-        &codex_home,
+        &agent_core_home,
         loader_overrides.clone(),
         cli_kv_overrides.clone(),
         config_cwd,
@@ -365,16 +365,16 @@ pub(super) async fn run_main_inner(
         }
     })?;
     let resolution = if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
-        codex_cloud_config::ensure_config_server_login(
+        agent_core_cloud_config::ensure_config_server_login(
             embedded_network_policy.bind_bootstrap_auth(bootstrap_auth_config(
-                &codex_home,
+                &agent_core_home,
                 &presentation.bootstrap_config,
             )?),
             presentation
                 .bootstrap_config
                 .config_layer_stack
                 .requirements_toml(),
-            codex_cloud_config::ConfigServerLoginMethod::Browser,
+            agent_core_cloud_config::ConfigServerLoginMethod::Browser,
         )
         .await?
     } else {
@@ -416,7 +416,7 @@ pub(super) async fn run_main_inner(
     let implicit_connection = !cli.cloud.enabled && explicit_remote_endpoint.is_none();
     let default_daemon = if implicit_connection && reuse_implicit_local_daemon {
         startup_draft
-            .run_until(maybe_probe_default_daemon_socket(&codex_home))
+            .run_until(maybe_probe_default_daemon_socket(&agent_core_home))
             .await?
     } else {
         explicit_local_daemon_socket
@@ -427,7 +427,7 @@ pub(super) async fn run_main_inner(
         default_daemon,
         reuse_implicit_local_daemon,
         workload_identity_selected,
-        std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
+        std::env::var_os(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
     )?;
     let cloud_preview_available = app_server_target.uses_embedded_network_policy();
     let remote_cwd_override = cli
@@ -454,7 +454,7 @@ pub(super) async fn run_main_inner(
         .run_until(cloud_config_bundle_for_app_server_target(
             &app_server_target,
             &bootstrap_config,
-            &codex_home,
+            &agent_core_home,
             &embedded_network_policy,
             resolution.as_ref(),
         ))
@@ -476,7 +476,7 @@ pub(super) async fn run_main_inner(
             // needs a default provider from config, reload with the bundle.
             bootstrap_config_with_cloud_config = startup_draft
                 .run_until(load_bootstrap_config_or_exit(
-                    &codex_home,
+                    &agent_core_home,
                     config_cwd.as_ref(),
                     cli_kv_overrides.clone(),
                     loader_overrides.clone(),
@@ -593,7 +593,7 @@ pub(super) async fn run_main_inner(
         embedded_network_policy.activate(&mut config);
     }
     let mut local_settings =
-        LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+        LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
     startup_draft.apply_settings(&local_settings, config.cwd.as_path());
 
     let mut cloud_config_bundle = if workload_identity_selected {
@@ -632,7 +632,7 @@ pub(super) async fn run_main_inner(
             embedded_network_policy.activate(&mut config);
         }
         local_settings =
-            LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+            LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
         startup_draft.apply_settings(&local_settings, config.cwd.as_path());
         Some(worktree)
     } else {
@@ -663,7 +663,7 @@ pub(super) async fn run_main_inner(
         overrides_block_discovery,
         overrides_may_block_auto_start: auto_start_daemon
             && overrides_block_discovery
-            && !daemon_startup::uses_wsl_drvfs(&config.codex_home),
+            && !daemon_startup::uses_wsl_drvfs(&config.agent_core_home),
         wizard_possible,
     };
     if eligibility.needs_wizard_auth()
@@ -690,7 +690,7 @@ pub(super) async fn run_main_inner(
     if auto_start_daemon
         && daemon_exclusion.is_none()
         && matches!(&app_server_target, AppServerTarget::Embedded)
-        && daemon_startup::uses_wsl_drvfs(&codex_home)
+        && daemon_startup::uses_wsl_drvfs(&agent_core_home)
     {
         daemon_exclusion = Some(daemon_startup::WSL_DRVFS_EXCLUSION);
     }
@@ -702,13 +702,13 @@ pub(super) async fn run_main_inner(
                 // responsive while it checks the running server or prepares an installation.
                 // Preserve saved daemon settings until any mismatch is confirmed in recovery.
                 let result =
-                    codex_app_server_daemon::start_with_features_classified(&Default::default())
+                    agent_core_app_server_daemon::start_with_features_classified(&Default::default())
                         .await;
                 daemon_telemetry::record_start(&config, &result).await;
                 match result.map_err(|err| err.error) {
                     Ok(output) => Ok(Some(output)),
                     #[cfg(windows)]
-                    Err(err) if err.is::<codex_app_server_daemon::DetachedLaunchRestricted>() => {
+                    Err(err) if err.is::<agent_core_app_server_daemon::DetachedLaunchRestricted>() => {
                         Ok(None)
                     }
                     Err(err) => Err(std::io::Error::other(format!(
@@ -760,7 +760,7 @@ pub(super) async fn run_main_inner(
         });
     #[cfg(target_os = "macos")]
     let local_runtime_paths = local_runtime_paths.with_allowed_symlinked_codex_home(
-        codex_config::allowed_symlinked_codex_home(&config.config_layer_stack, &config.codex_home),
+        agent_core_config::allowed_symlinked_codex_home(&config.config_layer_stack, &config.agent_core_home),
     );
     let environment_manager = Arc::new(
         prepared_environment_manager
@@ -772,11 +772,11 @@ pub(super) async fn run_main_inner(
             .map_err(std::io::Error::other)?,
     );
 
-    remove_legacy_tui_log_file(config.codex_home.as_path());
+    remove_legacy_tui_log_file(config.agent_core_home.as_path());
 
     let otel_originator = originator().value;
     let otel = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        codex_app_server_client::build_otel_provider(
+        agent_core_app_server_client::build_otel_provider(
             &config,
             env!("CARGO_PKG_VERSION"),
             /*service_name_override*/ None,
@@ -809,7 +809,7 @@ pub(super) async fn run_main_inner(
     };
     let metrics = otel
         .as_ref()
-        .and_then(codex_otel::OtelProvider::metrics)
+        .and_then(agent_core_otel::OtelProvider::metrics)
         .cloned();
     let statusline_metrics = crate::statusline_metrics::StatuslineMetrics::new(
         &config,
@@ -817,10 +817,10 @@ pub(super) async fn run_main_inner(
         &otel_originator,
     );
     if let Some(metrics) = &metrics {
-        let _ = codex_otel::record_process_start_once(metrics, otel_originator.as_str());
+        let _ = agent_core_otel::record_process_start_once(metrics, otel_originator.as_str());
         let telemetry =
-            codex_rollout::sqlite_telemetry_recorder(metrics.clone(), otel_originator.as_str());
-        let _ = codex_state::install_process_db_telemetry(telemetry);
+            agent_core_rollout::sqlite_telemetry_recorder(metrics.clone(), otel_originator.as_str());
+        let _ = agent_core_state::install_process_db_telemetry(telemetry);
     }
     let selection_reason = match (&app_server_target, daemon_exclusion) {
         (AppServerTarget::Remote { .. }, _) => "explicit_remote",
@@ -834,7 +834,7 @@ pub(super) async fn run_main_inner(
         (AppServerTarget::Embedded, None) => "auto_start_disabled",
     };
     let daemon_settings = if metrics.is_some() {
-        codex_app_server_daemon::telemetry::settings_tags(&config.codex_home)
+        agent_core_app_server_daemon::telemetry::settings_tags(&config.agent_core_home)
             .await
             .to_vec()
     } else {
@@ -900,7 +900,7 @@ pub(super) async fn run_main_inner(
                 Some(daemon_startup::GATEWAY_SIGN_IN_EXCLUSION) => "gateway_sign_in",
                 Some(daemon_startup::WSL_DRVFS_EXCLUSION) => "wsl_drvfs",
                 Some("this Windows launcher") => {
-                    codex_app_server_daemon::telemetry::WINDOWS_DETACH_RESTRICTED
+                    agent_core_app_server_daemon::telemetry::WINDOWS_DETACH_RESTRICTED
                 }
                 Some("daemon feature settings") => "daemon_compatibility",
                 None if selection_reason == "auto_start_disabled" => {
@@ -1004,7 +1004,7 @@ pub(super) async fn run_main_inner(
         let (non_blocking, guard) = non_blocking(log_file);
         let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
             EnvFilter::new(
-                "codex_core=info,codex_tui=info,codex_rmcp_client=info,codex_realtime_webrtc=warn",
+                "agent_core_core=info,agent_core_tui=info,agent_core_rmcp_client=info,agent_core_realtime_webrtc=warn",
             )
         });
         let file_layer = tracing_subscriber::fmt::layer()
@@ -1021,7 +1021,7 @@ pub(super) async fn run_main_inner(
         (None, None)
     };
 
-    let feedback = codex_feedback::CodexFeedback::new();
+    let feedback = agent_core_feedback::CodexFeedback::new();
     let feedback_layer = feedback.logger_layer();
     let feedback_metadata_layer = feedback.metadata_layer();
 
@@ -1127,7 +1127,7 @@ pub(super) async fn run_main_inner(
     // The TUI owns this request's consent. The child is silent; installation remains unconfirmed.
     if let Ok(exit) = &app_result
         && let Some(UpdateAction::Daemon(source)) = exit.update_action
-        && let Some(metrics) = otel.as_ref().and_then(codex_otel::OtelProvider::metrics)
+        && let Some(metrics) = otel.as_ref().and_then(agent_core_otel::OtelProvider::metrics)
     {
         let mut tags = daemon_settings.to_vec();
         tags.extend([

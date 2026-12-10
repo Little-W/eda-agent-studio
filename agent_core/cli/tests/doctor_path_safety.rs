@@ -8,11 +8,11 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::RequestId;
-use codex_config::loader::project_trust_key;
-use codex_state::SqliteConfig;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cargo_bin::copy_executable;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::loader::project_trust_key;
+use agent_core_state::SqliteConfig;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cargo_bin::copy_executable;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -42,7 +42,7 @@ impl Fixture {
         let program = root
             .path()
             .join(format!("codex{}", std::env::consts::EXE_SUFFIX));
-        let source = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let source = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         // Hard-link setup and teardown invalidate other tests' Rosetta translations.
         #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
         {
@@ -87,7 +87,7 @@ wire_api = "responses"
             #[cfg(unix)]
             {
                 let executable = bin.join(name);
-                codex_utils_cargo_bin::write_executable(
+                agent_core_utils_cargo_bin::write_executable(
                     &executable,
                     "#!/bin/sh\nprintf 'helper ran\\n' >> \"$CODEX_TEST_HELPER_MARKER\"\nexit 0\n",
                 )?;
@@ -536,17 +536,17 @@ async fn interactive_tmux_startup_does_not_execute_workspace_helpers() -> Result
         "GHOSTTY_RESOURCES_DIR".to_string(),
         "/test/ghostty".to_string(),
     );
-    let spawned = codex_utils_pty::spawn_pty_process(
+    let spawned = agent_core_utils_pty::spawn_pty_process(
         fixture.program.to_str().unwrap(),
         &["--no-daemon".to_string()],
         &fixture.workspace,
         &env,
         /*arg0*/ &None,
-        codex_utils_pty::TerminalSize {
+        agent_core_utils_pty::TerminalSize {
             rows: 40,
             cols: 120,
         },
-        codex_utils_pty::ChildFds::Inherited(&[]),
+        agent_core_utils_pty::ChildFds::Inherited(&[]),
     )
     .await?;
     let session = spawned.session;

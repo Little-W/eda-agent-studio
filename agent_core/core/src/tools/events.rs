@@ -3,33 +3,33 @@ use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
 use crate::tools::context::SharedTurnDiffTracker;
 use crate::tools::sandboxing::ToolError;
-use codex_analytics::ArtifactOperation;
-use codex_analytics::ArtifactOperationLifecycle;
-use codex_analytics::build_track_events_context;
-use codex_apply_patch::AppliedPatchDelta;
-use codex_core_plugins::PluginCommandAttribution;
-use codex_core_plugins::recognize_artifact_operation;
-use codex_otel::ARTIFACT_OPERATION_EXPECTED_OUTPUT_COUNT_METRIC;
-use codex_otel::ARTIFACT_OPERATION_STARTED_METRIC;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::SandboxErr;
-use codex_protocol::exec_output::ExecToolCallOutput;
-use codex_protocol::items::CommandExecutionItem;
-use codex_protocol::items::CommandExecutionStatus;
-use codex_protocol::items::FileChangeItem;
-use codex_protocol::items::ModelInvocationContext;
-use codex_protocol::items::TurnItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::parse_command::ParsedCommand;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ExecCommandStatus;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::PatchApplyStatus;
-use codex_protocol::protocol::TurnDiffEvent;
-use codex_shell_command::parse_command::parse_command;
-use codex_utils_path_uri::PathUri;
-use codex_utils_string::truncate_middle_with_token_budget;
+use agent_core_analytics::ArtifactOperation;
+use agent_core_analytics::ArtifactOperationLifecycle;
+use agent_core_analytics::build_track_events_context;
+use agent_core_apply_patch::AppliedPatchDelta;
+use agent_core_core_plugins::PluginCommandAttribution;
+use agent_core_core_plugins::recognize_artifact_operation;
+use agent_core_otel::ARTIFACT_OPERATION_EXPECTED_OUTPUT_COUNT_METRIC;
+use agent_core_otel::ARTIFACT_OPERATION_STARTED_METRIC;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::SandboxErr;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
+use agent_core_protocol::items::CommandExecutionItem;
+use agent_core_protocol::items::CommandExecutionStatus;
+use agent_core_protocol::items::FileChangeItem;
+use agent_core_protocol::items::ModelInvocationContext;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::parse_command::ParsedCommand;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecCommandStatus;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::PatchApplyStatus;
+use agent_core_protocol::protocol::TurnDiffEvent;
+use agent_core_shell_command::parse_command::parse_command;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_string::truncate_middle_with_token_budget;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -43,7 +43,7 @@ pub(super) fn truncate_rejection_message(message: &str) -> String {
 #[derive(Clone, Copy)]
 pub(crate) struct ToolEventCtx<'a> {
     pub proposal_started_at_ms: Option<i64>,
-    pub sandbox_type: Option<codex_protocol::sandbox::SandboxType>,
+    pub sandbox_type: Option<agent_core_protocol::sandbox::SandboxType>,
     pub model_context: Option<&'a ModelInvocationContext>,
     pub session: &'a Session,
     pub turn: &'a TurnContext,
@@ -156,7 +156,7 @@ async fn emit_exec_command_begin(ctx: ToolEventCtx<'_>, exec_input: &ExecCommand
                 ArtifactOperation {
                     item_id: ctx.call_id.to_string(),
                     lifecycle: ArtifactOperationLifecycle::Started,
-                    occurred_at_ms: codex_analytics::now_unix_millis(),
+                    occurred_at_ms: agent_core_analytics::now_unix_millis(),
                     plugin_id: attribution.plugin_id.as_key(),
                     script_path: operation.script_path.to_string(),
                     skill: operation.plugin_name.to_string(),
@@ -664,13 +664,13 @@ mod tests {
     use super::*;
     use crate::session::tests::make_session_and_context_with_dynamic_tools_and_rx;
     use crate::turn_diff_tracker::TurnDiffTracker;
-    use codex_exec_server::LOCAL_FS;
-    use codex_protocol::error::CodexErr;
-    use codex_protocol::error::SandboxErr;
-    use codex_protocol::exec_output::ExecToolCallOutput;
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::protocol::PatchApplyStatus;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_exec_server::LOCAL_FS;
+    use agent_core_protocol::error::CodexErr;
+    use agent_core_protocol::error::SandboxErr;
+    use agent_core_protocol::exec_output::ExecToolCallOutput;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::protocol::PatchApplyStatus;
+    use agent_core_utils_path_uri::PathUri;
     use std::sync::Arc;
     use tempfile::tempdir;
     use tokio::sync::Mutex;
@@ -686,7 +686,7 @@ mod tests {
         let cwd = PathUri::from_host_native_path(dir.path()).expect("absolute cwd");
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
-        let delta = codex_apply_patch::apply_patch(
+        let delta = agent_core_apply_patch::apply_patch(
             "*** Begin Patch\n*** Add File: out/dest.txt\n+after\n*** End Patch",
             &cwd,
             &mut stdout,
@@ -781,7 +781,7 @@ mod tests {
         ] {
             let mut stdout = Vec::new();
             let mut stderr = Vec::new();
-            let delta = codex_apply_patch::apply_patch(
+            let delta = agent_core_apply_patch::apply_patch(
                 patch,
                 &cwd,
                 &mut stdout,
@@ -835,7 +835,7 @@ mod tests {
         let cwd = PathUri::from_host_native_path(dir.path()).expect("absolute cwd");
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
-        let delta = codex_apply_patch::apply_patch(
+        let delta = agent_core_apply_patch::apply_patch(
             "*** Begin Patch\n*** Add File: a.txt\n+one\n*** End Patch",
             &cwd,
             &mut stdout,

@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::ResponsesApiNamespaceTool;
-use codex_code_mode::CodeModeToolKind;
-use codex_protocol::openai_models::IndirectDescriptionPrefixes;
-use codex_protocol::openai_models::ToolMessages;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_protocol::openai_models::IndirectDescriptionPrefixes;
+use agent_core_protocol::openai_models::ToolMessages;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -33,17 +33,17 @@ fn plain_tools_join_an_existing_functions_group_only_with_a_prefix() {
     )]);
     let render = |tools: &[ToolDefinition],
                   namespaces: &BTreeMap<String, ToolNamespaceDescription>| {
-        codex_code_mode::build_exec_tool_description_and_definitions(
+        agent_core_code_mode::build_exec_tool_description_and_definitions(
             tools,
             &[],
             namespaces,
-            codex_code_mode::DEFAULT_EXEC_YIELD_TIME_MS,
+            agent_core_code_mode::DEFAULT_EXEC_YIELD_TIME_MS,
             /*code_mode_only*/ true,
-            codex_code_mode::ImageDetailVisibility::Visible,
-            codex_code_mode::DeferredToolDiscovery::Catalog,
+            agent_core_code_mode::ImageDetailVisibility::Visible,
+            agent_core_code_mode::DeferredToolDiscovery::Catalog,
             /*incremental_exec_enabled*/ false,
-            codex_code_mode::ToolCatalogFormat::Legacy,
-            codex_code_mode::SchemaComposition::Legacy,
+            agent_core_code_mode::ToolCatalogFormat::Legacy,
+            agent_core_code_mode::SchemaComposition::Legacy,
             /*messages*/ None,
         )
         .0

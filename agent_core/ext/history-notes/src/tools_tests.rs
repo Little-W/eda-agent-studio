@@ -1,14 +1,14 @@
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseInputItem;
-use codex_tools::ToolOutput;
-use codex_tools::ToolPayload;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_tools::ToolOutput;
+use agent_core_tools::ToolPayload;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;
@@ -155,7 +155,7 @@ fn rejects_malformed_attachments_instead_of_silently_dropping_them() {
         let result = HistoryNotesToolOutput::new(
             json!({"encrypted_output": "enc_payload", "images": images}),
         );
-        let Err(codex_extension_api::FunctionCallError::RespondToModel(message)) = result else {
+        let Err(agent_core_extension_api::FunctionCallError::RespondToModel(message)) = result else {
             panic!("expected a model-facing image error");
         };
         assert_eq!(message, "History backend returned invalid image content.");
@@ -166,17 +166,17 @@ fn rejects_malformed_attachments_instead_of_silently_dropping_them() {
 fn sparse_catalog_messages_preserve_defaults_and_explicit_empty_descriptions() {
     let spec = super::tool_spec::<crate::requests::NotesReadFile, serde_json::Value>;
     let mut expected = spec(/*namespace_description*/ None, /*message*/ None);
-    let codex_tools::ToolSpec::Namespace(namespace) = &mut expected else {
+    let agent_core_tools::ToolSpec::Namespace(namespace) = &mut expected else {
         panic!("expected namespace");
     };
     namespace.description.clear();
-    let codex_tools::ResponsesApiNamespaceTool::Function(tool) = &mut namespace.tools[0] else {
+    let agent_core_tools::ResponsesApiNamespaceTool::Function(tool) = &mut namespace.tools[0] else {
         panic!("expected function");
     };
     tool.description.clear();
-    let messages = codex_protocol::openai_models::NotesToolMessages {
+    let messages = agent_core_protocol::openai_models::NotesToolMessages {
         namespace_description: Some("".into()),
-        read_file: Some(codex_protocol::openai_models::ToolMessage {
+        read_file: Some(agent_core_protocol::openai_models::ToolMessage {
             description: Some("".into()),
             parameters: Some("".into()),
         }),

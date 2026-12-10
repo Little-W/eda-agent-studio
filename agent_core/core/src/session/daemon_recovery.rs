@@ -2,8 +2,8 @@
 //! Callers must flush the rollout after capturing a live turn before persisting its snapshot.
 
 use super::Session;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 
 /// Turn input and turn-start injections have entered the rollout writer.
 pub(super) struct RecordedTurnInput;
@@ -46,7 +46,7 @@ impl Session {
             crate::TurnStartOptions {
                 final_output_json_schema: context.final_output_json_schema.clone(),
                 service_tier: Some(settings.service_tier.clone().unwrap_or_else(|| {
-                    codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE.to_string()
+                    agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE.to_string()
                 })),
                 prompt_cache_ttl: context.prompt_cache_ttl,
                 cyber_access_program: context.cyber_access_program,

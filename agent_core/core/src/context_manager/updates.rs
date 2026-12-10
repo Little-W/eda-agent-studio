@@ -2,9 +2,9 @@
 
 use crate::context::world_state::Placement;
 use crate::context::world_state::WorldStateUpdate;
-use codex_context_fragments::RenderedFragment;
-use codex_context_fragments::message_from_parts;
-use codex_protocol::models::ResponseItem;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_protocol::models::ResponseItem;
 
 pub(crate) fn build_rendered_message(fragments: Vec<RenderedFragment>) -> Option<ResponseItem> {
     let role = fragments.first()?.role();

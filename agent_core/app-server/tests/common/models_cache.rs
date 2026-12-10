@@ -1,12 +1,12 @@
-use codex_core::test_support::all_model_presets;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::openai_models::default_input_modalities;
+use agent_core_core::test_support::all_model_presets;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::default_input_modalities;
 use std::path::Path;
 
 /// Convert a ModelPreset to ModelInfo for cache storage.
@@ -86,7 +86,7 @@ fn preset_to_info(preset: &ModelPreset, priority: i32) -> ModelInfo {
 /// This prevents ModelsManager from making network requests to refresh models.
 /// The cache will be treated as fresh (within TTL) and used instead of fetching from the network.
 /// Uses bundled-catalog-derived presets, converted to ModelInfo format.
-pub async fn write_models_cache(codex_home: &Path) -> std::io::Result<()> {
+pub async fn write_models_cache(agent_core_home: &Path) -> std::io::Result<()> {
     // Get a stable bundled-catalog-derived preset list and filter for picker-visible entries.
     let presets: Vec<&ModelPreset> = all_model_presets()
         .iter()
@@ -104,33 +104,33 @@ pub async fn write_models_cache(codex_home: &Path) -> std::io::Result<()> {
         })
         .collect();
 
-    write_models_cache_with_models(codex_home, models).await
+    write_models_cache_with_models(agent_core_home, models).await
 }
 
 /// Write a models_cache.json file with specific models.
 /// Useful when tests need specific models to be available.
 pub async fn write_models_cache_with_models(
-    codex_home: &Path,
+    agent_core_home: &Path,
     models: Vec<ModelInfo>,
 ) -> std::io::Result<()> {
-    let config = codex_core::config::ConfigBuilder::default()
-        .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home.to_path_buf())
+    let config = agent_core_core::config::ConfigBuilder::default()
+        .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
+        .agent_core_home(agent_core_home.to_path_buf())
         .build()
         .await?;
-    let auth = codex_login::CodexAuth::from_auth_storage(
-        codex_home,
+    let auth = agent_core_login::CodexAuth::from_auth_storage(
+        agent_core_home,
         config.cli_auth_credentials_store_mode,
         Some(&config.chatgpt_base_url),
         config.auth_keyring_backend_kind(),
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await?;
-    let cache = codex_model_provider::test_support::models_cache_entry(
+    let cache = agent_core_model_provider::test_support::models_cache_entry(
         &config.model_provider,
         auth.as_ref(),
         models,
     );
-    let cache_path = codex_home.join("models_cache.json");
+    let cache_path = agent_core_home.join("models_cache.json");
     std::fs::write(cache_path, serde_json::to_string_pretty(&cache)?)
 }

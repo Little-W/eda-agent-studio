@@ -24,7 +24,7 @@ Paseo 在你的机器上运行。它不会向我们发送分析数据、遥测�
 
 打包的桌面应用会检查 GitHub Releases 以获取更新。GitHub 会依据其自身的隐私政策，接收响应该请求所需的常规网络信息。
 
-Claude Code、Codex 和 OpenCode 等 Agent 使用你机器上的凭据与各自的 Provider 通信。Paseo 不管理也不拦截这些 Provider API 调用。
+Agent Core、Claude Code 和 OpenCode 等 Agent 使用你机器上的凭据与各自的 Provider 通信。Paseo 不管理也不拦截这些 Provider API 调用。
 
 ## 官方中继
 

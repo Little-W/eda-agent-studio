@@ -23,12 +23,12 @@ export const goalHandoff = z.object({
   seconds: z.number().int().nonnegative().optional(),
 });
 
-export function supportsCodexHandoff(provider: string | undefined) {
+export function supportsAgentCoreHandoff(provider: string | undefined) {
   return provider === "claude" || provider === "antigravity";
 }
 
 const goalProviderNames = new Map([
-  ["codex", "EDA Agent Core"],
+  ["agent_core", "Agent Core"],
   ["opencode", "OpenCode"],
   ["claude", "Claude Code"],
   ["antigravity", "Antigravity"],
@@ -52,7 +52,9 @@ export const goalProgress = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("blocked"),
     reason: progressText.describe("The concrete condition preventing further work."),
-    userAction: progressText.optional().describe("What the user needs to do, when they can resolve the blocker."),
+    userAction: progressText
+      .optional()
+      .describe("What the user needs to do, when they can resolve the blocker."),
   }),
 ]);
 
@@ -67,15 +69,34 @@ export const snapshotSchema = z.object({
 });
 
 const goalError = z.enum([
-  "unavailable", "read", "busy", "unsupported", "goalChanged", "noGoal", "sessionChanged", "unconfirmed",
-  "progressStatus", "progressWrite", "goalWrite", "objectiveLength", "antigravityTurnActive",
-  "openCodeConnection", "openCodeObjective", "claudeObjective", "claudeVersion", "claudeTurnActive", "codexHandoff",
+  "unavailable",
+  "read",
+  "busy",
+  "unsupported",
+  "goalChanged",
+  "noGoal",
+  "sessionChanged",
+  "unconfirmed",
+  "progressStatus",
+  "progressWrite",
+  "goalWrite",
+  "objectiveLength",
+  "antigravityTurnActive",
+  "openCodeConnection",
+  "openCodeObjective",
+  "claudeObjective",
+  "claudeVersion",
+  "claudeTurnActive",
+  "agentCoreHandoff",
 ]);
 const goalResult = z.union([snapshotSchema, z.object({ error: goalError })]);
 
 export class GoalError extends Error {
-  constructor(readonly code: z.infer<typeof goalError>) {
+  readonly code: z.infer<typeof goalError>;
+
+  constructor(code: z.infer<typeof goalError>) {
     super(code);
+    this.code = code;
   }
 }
 
@@ -85,7 +106,12 @@ export async function unwrapGoal(result: Promise<z.infer<typeof goalResult>>) {
   return value;
 }
 
-export function estimateGoalSeconds(seconds: number, updatedAtMs: number, turnStartedAt: string, now: number) {
+export function estimateGoalSeconds(
+  seconds: number,
+  updatedAtMs: number,
+  turnStartedAt: string,
+  now: number,
+) {
   const turnStart = Date.parse(turnStartedAt);
   if (!Number.isFinite(turnStart)) return null;
   const baseline = Math.max(turnStart, updatedAtMs);
@@ -104,10 +130,14 @@ export function isClaudeGoalObjective(objective: string) {
   return objective.length <= 4000 && !/^(clear|stop|off|reset|none|cancel)$/i.test(objective);
 }
 
-export const goalObjective = z.string().trim().min(1).refine(
-  (objective) => !reservedObjectives.test(objective),
-  "The goal cannot be pause, resume, or clear.",
-);
+export const goalObjective = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(
+    (objective) => !reservedObjectives.test(objective),
+    "The goal cannot be pause, resume, or clear.",
+  );
 
 export const changeGoal = defineRpc({
   name: "goal.change",
@@ -141,8 +171,12 @@ export function matchesExpectedGoal(
   expected: z.infer<typeof goalIdentity> | null,
 ) {
   const goal = snapshot.goal;
-  return (threadId === snapshot.threadId || (threadId === null && goal === null)) &&
-    expected?.id === goal?.id && expected?.objective === goal?.objective && expected?.status === goal?.status;
+  return (
+    (threadId === snapshot.threadId || (threadId === null && goal === null)) &&
+    expected?.id === goal?.id &&
+    expected?.objective === goal?.objective &&
+    expected?.status === goal?.status
+  );
 }
 
 export function formatDuration(seconds: number) {

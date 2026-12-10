@@ -3,21 +3,21 @@ use std::path::Path;
 #[cfg(any(windows, test))]
 use std::time::Duration;
 
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_sandboxing::SandboxCommand;
-use codex_sandboxing::SandboxExecRequest;
-use codex_sandboxing::SandboxExecutables;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxTransformRequest;
-use codex_utils_path_uri::PathUri;
-use codex_utils_pty::Child;
-use codex_utils_pty::ChildStdin;
-use codex_utils_pty::Command;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_sandboxing::SandboxCommand;
+use agent_core_sandboxing::SandboxExecRequest;
+use agent_core_sandboxing::SandboxExecutables;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxTransformRequest;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_pty::Child;
+use agent_core_utils_pty::ChildStdin;
+use agent_core_utils_pty::Command;
 #[cfg(target_os = "macos")]
-use codex_utils_pty::DescriptorPolicy;
-use codex_utils_pty::SpawnFallback;
+use agent_core_utils_pty::DescriptorPolicy;
+use agent_core_utils_pty::SpawnFallback;
 #[cfg(any(windows, test))]
 use tokio::io::AsyncBufReadExt;
 #[cfg(any(windows, test))]
@@ -170,10 +170,10 @@ impl FileSystemSandboxRunner {
                 windows_sandbox_level,
             })
             .map_err(|err| match err {
-                codex_sandboxing::SandboxTransformError::SandboxUnavailable => invalid_request(
+                agent_core_sandboxing::SandboxTransformError::SandboxUnavailable => invalid_request(
                     "filesystem sandbox cannot be enforced on this executor".to_string(),
                 ),
-                codex_sandboxing::SandboxTransformError::InvalidPolicy(err) => {
+                agent_core_sandboxing::SandboxTransformError::InvalidPolicy(err) => {
                     invalid_request(err.to_string())
                 }
                 err => invalid_request(format!("failed to prepare fs sandbox: {err}")),
@@ -373,7 +373,7 @@ pub(crate) fn spawn_command(
     let cwd = request.cwd.to_abs_path().map_err(io_error)?;
     command.current_dir(cwd.as_path());
     let mut env = request.env;
-    env.retain(|name, _| !codex_protocol::shell_environment::is_non_inheritable_env_var(name));
+    env.retain(|name, _| !agent_core_protocol::shell_environment::is_non_inheritable_env_var(name));
     command.envs(env);
     command.stdin(stdin);
     // A helper is a known executable: native launch errors must not retry through fork.
@@ -400,19 +400,19 @@ mod windows_tests;
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::sandbox::SandboxOverride;
+    use agent_core_protocol::sandbox::SandboxOverride;
     use std::collections::HashMap;
     use std::ffi::OsString;
 
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
 
     use crate::ExecServerRuntimeOptions;
@@ -546,7 +546,7 @@ mod tests {
             );
             crate::FileSystemSandboxContext {
                 windows_sandbox_selection:
-                    codex_file_system::WindowsSandboxSelection::RestrictedToken,
+                    agent_core_file_system::WindowsSandboxSelection::RestrictedToken,
                 ..sandbox_context
             }
         };
@@ -604,7 +604,7 @@ mod tests {
         sandbox_context.sandbox_override = SandboxOverride::EscalatedSandboxWithRestrictions;
         #[cfg(windows)]
         let sandbox_context = crate::FileSystemSandboxContext {
-            windows_sandbox_selection: codex_file_system::WindowsSandboxSelection::RestrictedToken,
+            windows_sandbox_selection: agent_core_file_system::WindowsSandboxSelection::RestrictedToken,
             ..sandbox_context
         };
         selected.close().expect("remove selected directory");
@@ -654,7 +654,7 @@ mod tests {
             ),
         ]);
         let sandbox_context = crate::FileSystemSandboxContext {
-            windows_sandbox_selection: codex_file_system::WindowsSandboxSelection::RestrictedToken,
+            windows_sandbox_selection: agent_core_file_system::WindowsSandboxSelection::RestrictedToken,
             ..sandbox_context_with_cwd(&policy, cwd_uri)
         };
         selected.close().expect("remove selected directory");
@@ -663,7 +663,7 @@ mod tests {
             .sandbox_command(&sandbox_context)
             .expect("sandbox command");
 
-        assert_eq!(request.sandbox, codex_sandboxing::SandboxType::None);
+        assert_eq!(request.sandbox, agent_core_sandboxing::SandboxType::None);
         assert_eq!(request.command[1], "--run-as-windows-sandbox");
         assert!(
             request
@@ -772,7 +772,7 @@ mod tests {
             let sandbox = crate::FileSystemSandboxContext {
                 workspace_roots: grants.iter().map(PathUri::from_abs_path).collect(),
                 windows_sandbox_selection:
-                    codex_file_system::WindowsSandboxSelection::RestrictedToken,
+                    agent_core_file_system::WindowsSandboxSelection::RestrictedToken,
                 ..sandbox_context_with_cwd(&policy, PathUri::from_abs_path(policy_cwd))
             };
             let request = runner
@@ -820,7 +820,7 @@ mod tests {
         let cwd = AbsolutePathBuf::from_absolute_path(temp.path().canonicalize().expect("cwd"))
             .expect("absolute cwd");
         let helper = cwd.join("bin/codex");
-        let linux_helper = cwd.join("aliases/codex-linux-sandbox");
+        let linux_helper = cwd.join("aliases/agent-core-linux-sandbox");
         let paths =
             ExecServerRuntimeOptions::new(helper.to_path_buf(), Some(linux_helper.to_path_buf()))
                 .expect("runtime paths");
@@ -867,7 +867,7 @@ mod tests {
         policy: &FileSystemSandboxPolicy,
         cwd: PathUri,
     ) -> crate::FileSystemSandboxContext {
-        codex_file_system::FileSystemSandboxContext::from_permission_profile(
+        agent_core_file_system::FileSystemSandboxContext::from_permission_profile(
             PermissionProfile::from_runtime_permissions(policy, NetworkSandboxPolicy::Restricted),
             cwd,
         )

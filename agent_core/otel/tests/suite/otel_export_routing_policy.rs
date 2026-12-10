@@ -2,18 +2,18 @@ use crate::harness::attributes_to_map;
 use crate::harness::build_metrics_with_defaults;
 use crate::harness::find_metric;
 use crate::harness::latest_metrics;
-use codex_api::AgentIdentityTelemetry;
-use codex_otel::AuthEnvTelemetryMetadata;
-use codex_otel::MULTI_AGENT_SPAWNED_METRIC;
-use codex_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC;
-use codex_otel::MULTI_AGENT_TURN_LIFECYCLE_METRIC;
-use codex_otel::OtelProvider;
-use codex_otel::SSE_EVENT_COUNT_METRIC;
-use codex_otel::SSE_EVENT_DURATION_METRIC;
-use codex_otel::SessionTelemetry;
-use codex_otel::SubagentStopAction;
-use codex_otel::SubagentTurnStatus;
-use codex_otel::TelemetryAuthMode;
+use agent_core_api::AgentIdentityTelemetry;
+use agent_core_otel::AuthEnvTelemetryMetadata;
+use agent_core_otel::MULTI_AGENT_SPAWNED_METRIC;
+use agent_core_otel::MULTI_AGENT_STOP_ACCEPTED_METRIC;
+use agent_core_otel::MULTI_AGENT_TURN_LIFECYCLE_METRIC;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::SSE_EVENT_COUNT_METRIC;
+use agent_core_otel::SSE_EVENT_DURATION_METRIC;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::SubagentStopAction;
+use agent_core_otel::SubagentTurnStatus;
+use agent_core_otel::TelemetryAuthMode;
 use opentelemetry::KeyValue;
 use opentelemetry::logs::AnyValue;
 use opentelemetry::trace::TracerProvider as _;
@@ -34,29 +34,29 @@ use tracing_subscriber::Layer;
 use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::layer::SubscriberExt;
 
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::ToolName;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ToolResultLogConfig;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ToolResultLogConfig;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use eventsource_stream::Event as StreamEvent;
 
 fn log_attributes(record: &SdkLogRecord) -> BTreeMap<String, String> {
@@ -124,7 +124,7 @@ fn subagent_lifecycle_links_every_spawn_and_accepted_stop_across_workers() {
     let subscriber = tracing_subscriber::registry().with(
         opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge::new(&provider)
             .with_filter(filter_fn(|metadata| {
-                metadata.target() == "codex_otel.trace_safe"
+                metadata.target() == "agent_core_otel.trace_safe"
             })),
     );
     let root = ThreadId::from_u128(/*value*/ 1);
@@ -248,7 +248,7 @@ fn auth_env_metadata() -> AuthEnvTelemetryMetadata {
 }
 
 #[test]
-fn suppressing_sse_delta_logs_preserves_errors_completions_and_metrics() -> codex_otel::Result<()> {
+fn suppressing_sse_delta_logs_preserves_errors_completions_and_metrics() -> agent_core_otel::Result<()> {
     for log_sse_deltas in [true, false] {
         let log_exporter = InMemoryLogExporter::default();
         let logger_provider = SdkLoggerProvider::builder()
@@ -429,7 +429,7 @@ fn otel_export_routing_policy_routes_prompt_and_guardian_payloads() {
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::ApiKey),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             SessionSource::Cli,
@@ -491,7 +491,7 @@ fn otel_export_routing_policy_routes_prompt_and_guardian_payloads() {
     let logs = log_exporter.get_emitted_logs().expect("log export");
     assert!(
         logs.iter()
-            .all(|log| { log.record.target().map(Cow::as_ref) == Some("codex_otel.log_only") })
+            .all(|log| { log.record.target().map(Cow::as_ref) == Some("agent_core_otel.log_only") })
     );
 
     let prompt_log = find_log_by_event_name(&logs, "codex.user_prompt");
@@ -594,7 +594,7 @@ fn otel_export_routing_policy_routes_tool_result_log_and_trace_events() {
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::ApiKey),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             source,
@@ -700,7 +700,7 @@ fn otel_export_routing_policy_routes_tool_result_log_and_trace_events() {
     let logs = log_exporter.get_emitted_logs().expect("log export");
     assert!(
         logs.iter()
-            .all(|log| { log.record.target().map(Cow::as_ref) == Some("codex_otel.log_only") })
+            .all(|log| { log.record.target().map(Cow::as_ref) == Some("agent_core_otel.log_only") })
     );
 
     let tool_log = find_log_by_event_name(&logs, "codex.tool_result");
@@ -856,7 +856,7 @@ fn otel_export_routing_policy_routes_auth_recovery_log_and_trace_events() {
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::Chatgpt),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             SessionSource::Cli,
@@ -1002,7 +1002,7 @@ fn otel_export_routing_policy_routes_api_request_auth_observability() {
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::Chatgpt),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             SessionSource::Cli,
@@ -1323,7 +1323,7 @@ fn otel_export_routing_policy_routes_websocket_connect_auth_observability() {
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::Chatgpt),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             SessionSource::Cli,
@@ -1363,7 +1363,7 @@ fn otel_export_routing_policy_routes_websocket_connect_auth_observability() {
         ("reauth".to_string(), "true".to_string()),
         ("success".to_string(), "false".to_string()),
     ]);
-    let counter = find_metric(&exported, codex_otel::WEBSOCKET_CONNECT_COUNT_METRIC).unwrap();
+    let counter = find_metric(&exported, agent_core_otel::WEBSOCKET_CONNECT_COUNT_METRIC).unwrap();
     let AggregatedMetrics::U64(MetricData::Sum(sum)) = counter.data() else {
         panic!("expected connect counter");
     };
@@ -1371,7 +1371,7 @@ fn otel_export_routing_policy_routes_websocket_connect_auth_observability() {
     assert_eq!(point.value(), 1);
     assert_eq!(attributes_to_map(point.attributes()), expected_labels);
 
-    let duration = find_metric(&exported, codex_otel::WEBSOCKET_CONNECT_DURATION_METRIC).unwrap();
+    let duration = find_metric(&exported, agent_core_otel::WEBSOCKET_CONNECT_DURATION_METRIC).unwrap();
     let AggregatedMetrics::F64(MetricData::Histogram(histogram)) = duration.data() else {
         panic!("expected connect duration histogram");
     };
@@ -1486,7 +1486,7 @@ fn otel_export_routing_policy_routes_websocket_request_transport_observability()
             Some("account-id".to_string()),
             Some("engineer@example.com".to_string()),
             Some(TelemetryAuthMode::Chatgpt),
-            "codex_exec".to_string(),
+            "agent_core_exec".to_string(),
             /*log_user_prompts*/ true,
             "tty".to_string(),
             SessionSource::Cli,

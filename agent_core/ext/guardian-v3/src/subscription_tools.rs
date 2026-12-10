@@ -1,21 +1,21 @@
 //! Reviewer tools for listing and changing the caller's live channel subscriptions.
 
 use crate::LiveRetrievalBinding;
-use codex_message_board::MAX_TOOL_ARGUMENT_KIB;
-use codex_message_board::MAX_TOOL_RESPONSE_BYTES;
-use codex_message_board::MessageBoardTool;
-use codex_message_board::Page;
-use codex_message_board::PageRequest;
-use codex_message_board::SubscriptionChange;
-use codex_tools::FunctionCallError;
-use codex_tools::JsonToolOutput;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolCall;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExecutorFuture;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_message_board::MAX_TOOL_ARGUMENT_KIB;
+use agent_core_message_board::MAX_TOOL_RESPONSE_BYTES;
+use agent_core_message_board::MessageBoardTool;
+use agent_core_message_board::Page;
+use agent_core_message_board::PageRequest;
+use agent_core_message_board::SubscriptionChange;
+use agent_core_tools::FunctionCallError;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolCall;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExecutorFuture;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
@@ -140,7 +140,7 @@ impl ToolExecutor for SubscriptionTool {
             };
             Ok(
                 Box::new(JsonToolOutput::new(response).with_external_context())
-                    as Box<dyn codex_tools::ToolOutput>,
+                    as Box<dyn agent_core_tools::ToolOutput>,
             )
         })
     }

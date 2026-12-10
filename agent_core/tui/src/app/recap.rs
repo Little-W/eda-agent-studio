@@ -19,11 +19,11 @@ use crate::temporary_structured_request::TemporaryThreadKind;
 use crate::temporary_structured_request::run_temporary_structured_turn;
 use crate::temporary_structured_request::start_temporary_thread;
 use crate::temporary_structured_request::unsubscribe_temporary_thread;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStatus;
-use codex_context_fragments::ContextualUserFragment;
-use codex_context_fragments::RecapPrompt;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::RecapPrompt;
+use agent_core_protocol::ThreadId;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
@@ -275,7 +275,7 @@ impl App {
     pub(super) fn handle_recap_started(
         &mut self,
         app_server: &AppServerSession,
-        request_handle: codex_app_server_client::AppServerRequestHandle,
+        request_handle: agent_core_app_server_client::AppServerRequestHandle,
         request: RecapRequest,
         history: String,
         result: Result<String, String>,

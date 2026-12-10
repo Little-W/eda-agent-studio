@@ -1,7 +1,7 @@
 //! Exercise compact streaming and source-backed completion without list-specific holdback.
 
 use super::*;
-use codex_config::types::AltScreenMode;
+use agent_core_config::types::AltScreenMode;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

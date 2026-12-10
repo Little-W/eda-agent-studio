@@ -9,10 +9,10 @@ use std::sync::Arc;
 use anyhow::Result;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_config::McpEmaTokenEndpointAuthMethod;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::HttpClient;
+use agent_core_config::McpEmaTokenEndpointAuthMethod;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::HttpClient;
 use http::Method;
 use http::header::CONTENT_LENGTH;
 use http::header::CONTENT_TYPE;
@@ -234,7 +234,7 @@ pub async fn perform_enterprise_oauth_login_return_url(
             redirect_mode: request.redirect_mode,
         },
         &["openid".to_string(), "offline_access".to_string()],
-        Some(&codex_config::McpServerOAuthConfig {
+        Some(&agent_core_config::McpServerOAuthConfig {
             client_id: Some(request.client_id.to_string()),
             client_secret: request.client_secret.map(Into::into),
             token_endpoint_auth_method: request.token_endpoint_auth_method,

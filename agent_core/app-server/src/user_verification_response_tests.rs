@@ -73,7 +73,7 @@ async fn runtime_failures_keep_their_reason_without_error_text() {
         (Some(json!({"reason": "turnTransition"})), "interrupted"),
         (None, "responseError"),
     ] {
-        let response = from_client_result(Ok(Err(codex_app_server_protocol::JSONRPCErrorError {
+        let response = from_client_result(Ok(Err(agent_core_app_server_protocol::JSONRPCErrorError {
             code: -1,
             message: "private error details".into(),
             data,

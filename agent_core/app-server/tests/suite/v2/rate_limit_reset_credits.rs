@@ -4,14 +4,14 @@ use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditOutcome;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditOutcome;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -34,8 +34,8 @@ const INTERNAL_ERROR_CODE: i64 = -32603;
 
 #[tokio::test]
 async fn consume_rate_limit_reset_credit_requires_chatgpt_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
 
     let consume_id = mcp
         .send_consume_account_rate_limit_reset_credit_request(
@@ -65,7 +65,7 @@ async fn consume_rate_limit_reset_credit_requires_chatgpt_auth() -> Result<()> {
 
 #[tokio::test]
 async fn consume_account_rate_limit_reset_credit_maps_backend_outcomes() -> Result<()> {
-    let (codex_home, server) = chatgpt_test_context().await?;
+    let (agent_core_home, server) = chatgpt_test_context().await?;
     let cases = [
         (
             "request-reset",
@@ -106,7 +106,7 @@ async fn consume_account_rate_limit_reset_credit_maps_backend_outcomes() -> Resu
             .await;
     }
 
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
     for (idempotency_key, _, expected_outcome, _) in cases {
         assert_eq!(
             consume_reset_credit(&mut mcp, idempotency_key).await?,
@@ -120,7 +120,7 @@ async fn consume_account_rate_limit_reset_credit_maps_backend_outcomes() -> Resu
 
 #[tokio::test]
 async fn consume_account_rate_limit_reset_credit_forwards_selected_credit_id() -> Result<()> {
-    let (codex_home, server) = chatgpt_test_context().await?;
+    let (agent_core_home, server) = chatgpt_test_context().await?;
     Mock::given(method("POST"))
         .and(path("/api/codex/rate-limit-reset-credits/consume"))
         .and(header("authorization", "Bearer chatgpt-token"))
@@ -137,7 +137,7 @@ async fn consume_account_rate_limit_reset_credit_forwards_selected_credit_id() -
         .mount(&server)
         .await;
 
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
     let request_id = mcp
         .send_consume_account_rate_limit_reset_credit_request(
             ConsumeAccountRateLimitResetCreditParams {
@@ -162,8 +162,8 @@ async fn consume_account_rate_limit_reset_credit_forwards_selected_credit_id() -
 
 #[tokio::test]
 async fn consume_account_rate_limit_reset_credit_rejects_empty_idempotency_key() -> Result<()> {
-    let (codex_home, _server) = chatgpt_test_context().await?;
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let (agent_core_home, _server) = chatgpt_test_context().await?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
 
     let request_id = mcp
         .send_consume_account_rate_limit_reset_credit_request(
@@ -182,8 +182,8 @@ async fn consume_account_rate_limit_reset_credit_rejects_empty_idempotency_key()
 
 #[tokio::test]
 async fn consume_account_rate_limit_reset_credit_rejects_empty_credit_id() -> Result<()> {
-    let (codex_home, _server) = chatgpt_test_context().await?;
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let (agent_core_home, _server) = chatgpt_test_context().await?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
 
     let request_id = mcp
         .send_consume_account_rate_limit_reset_credit_request(
@@ -202,14 +202,14 @@ async fn consume_account_rate_limit_reset_credit_rejects_empty_credit_id() -> Re
 
 #[tokio::test]
 async fn consume_account_rate_limit_reset_credit_surfaces_backend_failure() -> Result<()> {
-    let (codex_home, server) = chatgpt_test_context().await?;
+    let (agent_core_home, server) = chatgpt_test_context().await?;
     Mock::given(method("POST"))
         .and(path("/api/codex/rate-limit-reset-credits/consume"))
         .respond_with(ResponseTemplate::new(500).set_body_string("boom"))
         .mount(&server)
         .await;
 
-    let mut mcp = initialized_app_server(codex_home.path()).await?;
+    let mut mcp = initialized_app_server(agent_core_home.path()).await?;
     let request_id = send_consume_reset_credit(&mut mcp, "request-1").await?;
     let error = read_error_response(&mut mcp, request_id).await?;
 
@@ -227,7 +227,7 @@ async fn consume_account_rate_limit_reset_credit_surfaces_backend_failure() -> R
 
 #[tokio::test]
 async fn consume_timeout_releases_account_auth_queue() -> Result<()> {
-    let (codex_home, server) = chatgpt_test_context().await?;
+    let (agent_core_home, server) = chatgpt_test_context().await?;
     Mock::given(method("GET"))
         .and(path("/api/codex/accounts/check"))
         .respond_with(
@@ -249,7 +249,7 @@ async fn consume_timeout_releases_account_auth_queue() -> Result<()> {
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[
             ("OPENAI_API_KEY", None),
@@ -284,22 +284,22 @@ async fn consume_timeout_releases_account_auth_queue() -> Result<()> {
 }
 
 async fn chatgpt_test_context() -> Result<(TempDir, MockServer)> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .plan_type("pro"),
         AuthCredentialsStoreMode::File,
     )?;
     let server = MockServer::start().await;
-    write_chatgpt_base_url(codex_home.path(), &server.uri())?;
-    Ok((codex_home, server))
+    write_chatgpt_base_url(agent_core_home.path(), &server.uri())?;
+    Ok((agent_core_home, server))
 }
 
-async fn initialized_app_server(codex_home: &Path) -> Result<TestAppServer> {
+async fn initialized_app_server(agent_core_home: &Path) -> Result<TestAppServer> {
     TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -346,9 +346,9 @@ async fn login_with_api_key(mcp: &mut TestAppServer, api_key: &str) -> Result<()
     Ok(())
 }
 
-fn write_chatgpt_base_url(codex_home: &Path, base_url: &str) -> std::io::Result<()> {
+fn write_chatgpt_base_url(agent_core_home: &Path, base_url: &str) -> std::io::Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!("chatgpt_base_url = \"{base_url}\"\n"),
     )
 }

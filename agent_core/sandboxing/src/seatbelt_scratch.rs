@@ -3,13 +3,13 @@
 
 use super::SeatbeltAccessRoot;
 use super::SeatbeltPreparationError;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::PROTECTED_METADATA_PATH_NAMES;
-use codex_protocol::permissions::ResolvedFileSystemPermissions;
-use codex_protocol::protocol::WritableRoot;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::PROTECTED_METADATA_PATH_NAMES;
+use agent_core_protocol::permissions::ResolvedFileSystemPermissions;
+use agent_core_protocol::protocol::WritableRoot;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::path::Path;
 
 pub(super) fn scratch_access_roots(

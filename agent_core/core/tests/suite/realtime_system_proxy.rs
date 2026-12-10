@@ -1,19 +1,19 @@
 //! Verifies that Voice uses the configured system proxy for its realtime sideband.
 
 use anyhow::Result;
-use codex_features::Feature;
-use codex_http_client::cache_system_proxy_route_for_test;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::protocol::CodexResponseHandoffMode;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::ConversationStartTransport;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::protocol::RealtimeOutputModality;
+use agent_core_features::Feature;
+use agent_core_http_client::cache_system_proxy_route_for_test;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::protocol::CodexResponseHandoffMode;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::ConversationStartTransport;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::protocol::RealtimeOutputModality;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -48,7 +48,7 @@ async fn webrtc_sideband_honors_configured_system_proxy() -> Result<()> {
     if std::env::var_os(SUBPROCESS_ENV_VAR).is_none() {
         let mut command = Command::new(std::env::current_exe()?);
         command.arg("--exact").arg(TEST_NAME);
-        for &key in codex_network_proxy::PROXY_ENV_KEYS {
+        for &key in agent_core_network_proxy::PROXY_ENV_KEYS {
             command.env_remove(key);
         }
         let output = command.env(SUBPROCESS_ENV_VAR, "1").output().await?;

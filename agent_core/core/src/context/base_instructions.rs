@@ -1,10 +1,10 @@
 //! Initial base instructions, recorded in history for incremental-tools windows.
 
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct BaseInstructionsFragment(pub(crate) String);

@@ -20,7 +20,7 @@ pub use auth_fixtures::ChatGptIdTokenClaims;
 pub use auth_fixtures::encode_id_token;
 pub use auth_fixtures::mount_workspace_routing;
 pub use auth_fixtures::write_chatgpt_auth;
-use codex_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::JSONRPCResponse;
 pub use config::MockResponsesConfig;
 pub use config::write_mock_responses_config_toml;
 pub use config::write_mock_responses_config_toml_with_chatgpt_base_url;
@@ -62,31 +62,31 @@ pub use test_app_server::TestAppServer;
 pub use test_app_server::TestAppServerBuilder;
 
 pub const CLEARED_OPENAI_AUTH_ENV: &[(&str, Option<&str>)] = &[
-    (codex_login::OPENAI_API_KEY_ENV_VAR, None),
-    (codex_login::CODEX_API_KEY_ENV_VAR, None),
-    (codex_login::CODEX_ACCESS_TOKEN_ENV_VAR, None),
+    (agent_core_login::OPENAI_API_KEY_ENV_VAR, None),
+    (agent_core_login::CODEX_API_KEY_ENV_VAR, None),
+    (agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR, None),
     (
-        codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR,
         None,
     ),
     (
-        codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR,
         None,
     ),
     (
-        codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_SOURCE_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_SOURCE_ENV_VAR,
         None,
     ),
     (
-        codex_protocol::shell_environment::OPENAI_SPIFFE_AUDIENCE_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_SPIFFE_AUDIENCE_ENV_VAR,
         None,
     ),
     (
-        codex_protocol::shell_environment::OPENAI_SPIFFE_ID_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_SPIFFE_ID_ENV_VAR,
         None,
     ),
     (
-        codex_protocol::shell_environment::OPENAI_WORKLOAD_IDENTITY_CONTEXT_ENV_VAR,
+        agent_core_protocol::shell_environment::OPENAI_WORKLOAD_IDENTITY_CONTEXT_ENV_VAR,
         None,
     ),
 ];

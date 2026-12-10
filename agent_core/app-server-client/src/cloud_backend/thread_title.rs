@@ -1,26 +1,26 @@
 //! Generates Cloud titles with the Cloud account's routing and no agent tools.
 
-use codex_api::Compression;
-use codex_api::ReqwestTransport;
-use codex_api::ResponseEvent;
-use codex_api::ResponsesClient;
-use codex_api::SharedAuthProvider;
-use codex_api::create_text_param_for_request;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
-use codex_http_client::is_allowed_chatgpt_host;
-use codex_login::CodexAuth;
-use codex_login::default_client::add_originator_header;
-use codex_login::default_client::get_codex_user_agent;
-use codex_login::default_client::originator;
-use codex_model_provider::ACCOUNT_ROUTING_HEADER;
-use codex_model_provider::ChatgptBaseUrl;
-use codex_model_provider::auth_provider_from_auth;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_api::Compression;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::ResponseEvent;
+use agent_core_api::ResponsesClient;
+use agent_core_api::SharedAuthProvider;
+use agent_core_api::create_text_param_for_request;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_http_client::is_allowed_chatgpt_host;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_login::default_client::get_codex_user_agent;
+use agent_core_login::default_client::originator;
+use agent_core_model_provider::ACCOUNT_ROUTING_HEADER;
+use agent_core_model_provider::ChatgptBaseUrl;
+use agent_core_model_provider::auth_provider_from_auth;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::bail;
 use color_eyre::eyre::ensure;
@@ -74,7 +74,7 @@ impl CloudTitleClient {
         schema: Value,
     ) -> Result<String> {
         tokio::time::timeout(Duration::from_secs(/*secs*/ 30), async {
-            let accounts = codex_backend_client::Client::new_without_redirects(
+            let accounts = agent_core_backend_client::Client::new_without_redirects(
                 self.bootstrap.as_str(),
                 self.factory.clone(),
             )
@@ -116,7 +116,7 @@ impl CloudTitleClient {
                 }
                 None => return Err(eyre!("Cloud title backend origin is unavailable")),
             };
-            let path = Url::parse(codex_model_provider::CHATGPT_CODEX_BASE_URL)?;
+            let path = Url::parse(agent_core_model_provider::CHATGPT_CODEX_BASE_URL)?;
             let base_url = format!("{}{}", origin.ascii_serialization(), path.path());
             let routing_header = match account.account_routing_override.as_deref() {
                 Some("NO_CONSTRAINT") => None,
@@ -124,12 +124,12 @@ impl CloudTitleClient {
                 Some("us_cr") => Some("us_cr"),
                 _ => return Err(eyre!("invalid Cloud title routing override")),
             };
-            let mut provider = codex_api::Provider {
+            let mut provider = agent_core_api::Provider {
                 name: "OpenAI".to_string(),
                 base_url,
                 query_params: None,
                 headers: Default::default(),
-                retry: codex_api::RetryConfig {
+                retry: agent_core_api::RetryConfig {
                     max_attempts: 0,
                     base_delay: Duration::ZERO,
                     retry_429: false,

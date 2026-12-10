@@ -2,22 +2,22 @@ use std::fs;
 use std::time::Duration;
 
 use chrono::Utc;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::ThreadTimelineEntry;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::realtime::BemItemPresentation;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_protocol::realtime::RealtimeSessionOutcome;
-use codex_protocol::realtime::RealtimeTranscriptRole;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::ThreadTimelineEntry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::realtime::BemItemPresentation;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::realtime::RealtimeSessionOutcome;
+use agent_core_protocol::realtime::RealtimeTranscriptRole;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -1857,13 +1857,13 @@ async fn store_with_mode(history_mode: ThreadHistoryMode) -> (TempDir, LocalThre
             /*history_base*/ None,
         );
     }
-    let runtime = codex_state::StateRuntime::init(
+    let runtime = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
     .await
     .expect("state runtime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         rollout_path,
         Utc::now(),
@@ -1955,7 +1955,7 @@ fn rollout_end_byte_offset(path: &std::path::Path, end_ordinal_exclusive: u64) -
     let end_byte_offset = bytes
         .split_inclusive(|byte| *byte == b'\n')
         .take_while(|line| {
-            codex_rollout::parse_rollout_line_bytes(line)
+            agent_core_rollout::parse_rollout_line_bytes(line)
                 .expect("parse rollout fixture")
                 .ordinal
                 .expect("paginated rollout ordinal")

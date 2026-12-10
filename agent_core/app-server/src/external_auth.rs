@@ -1,15 +1,15 @@
 use std::sync::Arc;
 use std::sync::RwLock;
 
-use codex_app_server_protocol::ChatgptAuthTokensRefreshParams;
-use codex_app_server_protocol::ChatgptAuthTokensRefreshReason;
-use codex_app_server_protocol::ChatgptAuthTokensRefreshResponse;
-use codex_app_server_protocol::ServerRequestPayload;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::auth::ExternalAuth;
-use codex_login::auth::ExternalAuthRefreshContext;
-use codex_login::auth::ExternalAuthRefreshReason;
+use agent_core_app_server_protocol::ChatgptAuthTokensRefreshParams;
+use agent_core_app_server_protocol::ChatgptAuthTokensRefreshReason;
+use agent_core_app_server_protocol::ChatgptAuthTokensRefreshResponse;
+use agent_core_app_server_protocol::ServerRequestPayload;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::auth::ExternalAuth;
+use agent_core_login::auth::ExternalAuthRefreshContext;
+use agent_core_login::auth::ExternalAuthRefreshReason;
 use tokio::time::Duration;
 use tokio::time::timeout;
 

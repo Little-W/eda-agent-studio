@@ -1,18 +1,18 @@
 mod common;
 
 use anyhow::Context;
-use codex_build_info::BuildInfo;
-use codex_build_info::build_id;
-use codex_exec_server::CAPABILITIES_DISCOVER_V2_METHOD;
-use codex_exec_server::DiscoverV2CapabilitiesRequest;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::EnvironmentInfo;
-use codex_exec_server::InitializeParams;
-use codex_exec_server::InitializeResponse;
-use codex_exec_server_protocol::JSONRPCError;
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCResponse;
+use agent_core_build_info::BuildInfo;
+use agent_core_build_info::build_id;
+use agent_core_exec_server::CAPABILITIES_DISCOVER_V2_METHOD;
+use agent_core_exec_server::DiscoverV2CapabilitiesRequest;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::EnvironmentInfo;
+use agent_core_exec_server::InitializeParams;
+use agent_core_exec_server::InitializeResponse;
+use agent_core_exec_server_protocol::JSONRPCError;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCResponse;
 use common::TEST_BUILD_COMMIT;
 use common::exec_server::ExecServerHarness;
 use common::exec_server::exec_server_with_env;
@@ -30,7 +30,7 @@ async fn exec_server_accepts_initialize(version: Option<&str>) -> anyhow::Result
     std::fs::create_dir(&bin_dir)?;
     let executable = bin_dir.join(format!("codex{}", std::env::consts::EXE_SUFFIX));
     let (helper, _) = common::current_test_binary_helper_paths()?;
-    codex_utils_cargo_bin::copy_executable(&helper, &executable)?;
+    agent_core_utils_cargo_bin::copy_executable(&helper, &executable)?;
     let manifest = package.path().join("codex-package.json");
     if let Some(version) = version {
         std::fs::write(
@@ -108,20 +108,20 @@ async fn exec_server_accepts_initialize(version: Option<&str>) -> anyhow::Result
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn discovery_prewarms_before_initialize_and_recovers_without_client_opt_in()
 -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     #[cfg(not(windows))]
     let discovery_home = {
         // Fail the scan before startup, without racing the background task.
-        std::fs::write(codex_home.path().join("plugins"), "not a directory")?;
-        codex_home.path().to_path_buf()
+        std::fs::write(agent_core_home.path().join("plugins"), "not a directory")?;
+        agent_core_home.path().to_path_buf()
     };
     // Windows treats the file-parent fixture as NotFound, which discovery skips.
     // A missing explicit home instead makes home resolution fail deterministically.
     #[cfg(windows)]
-    let discovery_home = codex_home.path().join("missing");
-    let user_home = codex_home.path().join("home");
+    let discovery_home = agent_core_home.path().join("missing");
+    let user_home = agent_core_home.path().join("home");
     std::fs::create_dir_all(user_home.join(".agents/skills"))?;
-    let stderr_path = codex_home.path().join("executor.log");
+    let stderr_path = agent_core_home.path().join("executor.log");
     let stderr = std::fs::File::create(&stderr_path)?;
     let helper_paths = common::exec_server::test_codex_helper_paths()?;
     let mut command = Command::new(helper_paths.codex_exe);
@@ -129,7 +129,7 @@ async fn discovery_prewarms_before_initialize_and_recovers_without_client_opt_in
     command.env("CODEX_HOME", &discovery_home);
     command.env("HOME", &user_home);
     command.env("USERPROFILE", &user_home);
-    command.env("RUST_LOG", "codex_exec_server=warn");
+    command.env("RUST_LOG", "agent_core_exec_server=warn");
     let mut server = ExecServerHarness::start_with_stderr(command, stderr.into()).await?;
     // No initialize or discovery request has been sent: the scan must run at startup.
     let observed_failure = tokio::time::timeout(std::time::Duration::from_secs(5), async {

@@ -41,7 +41,7 @@ async fn discovery_preserves_config_scope_and_bounds_server_requests() {
             Vec::new()
         };
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .cli_overrides(overrides)
             .build()
             .await
@@ -187,15 +187,15 @@ async fn discovery_preserves_config_scope_and_bounds_server_requests() {
 async fn cloud_discovery_reports_server_selected_permissions_without_sending_requests() {
     let home = tempfile::tempdir().unwrap();
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await
         .unwrap();
     let (client, mut commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let session = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         ThreadParamsMode::Cloud,
     );
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

@@ -10,29 +10,29 @@ use crate::transport::AppServerTransport;
 use anyhow::Result;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::write_mock_responses_config_toml;
-use codex_analytics::AppServerRpcTransport;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::InitializeResponse;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::EnvironmentManager;
-use codex_feedback::CodexFeedback;
-use codex_login::AuthManager;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_analytics::AppServerRpcTransport;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::InitializeResponse;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_feedback::CodexFeedback;
+use agent_core_login::AuthManager;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::W3cTraceContext;
 use opentelemetry::global;
 use opentelemetry::trace::SpanId;
 use opentelemetry::trace::SpanKind;
@@ -119,8 +119,8 @@ struct TracingHarness {
 impl TracingHarness {
     async fn new() -> Result<Self> {
         let server = create_mock_responses_server_repeating_assistant("Done").await;
-        let codex_home = TempDir::new()?;
-        let config = Arc::new(build_test_config(codex_home.path(), &server.uri()).await?);
+        let agent_core_home = TempDir::new()?;
+        let config = Arc::new(build_test_config(agent_core_home.path(), &server.uri()).await?);
         let auth_manager = AuthManager::shared_from_config(
             config.as_ref(),
             /*enable_codex_api_key_env*/ false,
@@ -132,7 +132,7 @@ impl TracingHarness {
         tracing::callsite::rebuild_interest_cache();
         let mut harness = Self {
             _server: server,
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
             processor,
             outgoing_rx,
             session: Arc::new(ConnectionSessionState::new(
@@ -218,9 +218,9 @@ impl TracingHarness {
     }
 }
 
-async fn build_test_config(codex_home: &Path, server_uri: &str) -> Result<Config> {
+async fn build_test_config(agent_core_home: &Path, server_uri: &str) -> Result<Config> {
     write_mock_responses_config_toml(
-        codex_home,
+        agent_core_home,
         server_uri,
         &BTreeMap::new(),
         /*auto_compact_limit*/ 8_192,
@@ -230,7 +230,7 @@ async fn build_test_config(codex_home: &Path, server_uri: &str) -> Result<Config
     )?;
 
     Ok(ConfigBuilder::default()
-        .codex_home(codex_home.to_path_buf())
+        .agent_core_home(agent_core_home.to_path_buf())
         .build()
         .await?)
 }
@@ -244,15 +244,15 @@ pub(super) async fn build_test_processor(
 ) {
     let (outgoing_tx, outgoing_rx) = mpsc::channel(16);
     let config_manager = ConfigManager::new(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Vec::new(),
         LoaderOverrides::with_managed_config_path_for_tests(
-            config.codex_home.join("managed_config.toml").to_path_buf(),
+            config.agent_core_home.join("managed_config.toml").to_path_buf(),
         ),
         /*strict_config*/ false,
         CloudConfigBundleLoader::default(),
         Arg0DispatchPaths::default(),
-        Arc::new(codex_config::NoopThreadConfigLoader),
+        Arc::new(agent_core_config::NoopThreadConfigLoader),
     );
     let analytics_events_client = analytics_events_client_from_config(
         Arc::clone(&auth_manager),
@@ -509,7 +509,7 @@ async fn read_thread_started_notification(
                 };
                 if matches!(
                     notification.notification,
-                    codex_app_server_protocol::ServerNotification::ThreadStarted(_)
+                    agent_core_app_server_protocol::ServerNotification::ThreadStarted(_)
                 ) {
                     return;
                 }
@@ -522,7 +522,7 @@ async fn read_thread_started_notification(
                 };
                 if matches!(
                     notification.notification,
-                    codex_app_server_protocol::ServerNotification::ThreadStarted(_)
+                    agent_core_app_server_protocol::ServerNotification::ThreadStarted(_)
                 ) {
                     return;
                 }

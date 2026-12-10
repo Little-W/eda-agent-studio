@@ -4,10 +4,10 @@ use crate::PluginCatalog;
 use crate::PluginCatalogEntry;
 use crate::PluginIdentity;
 use crate::PluginSourceLocation;
-use codex_connectors::parse_plugin_app_config;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::ExecutorPlugin;
-use codex_mcp::parse_plugin_mcp_declarations;
+use agent_core_connectors::parse_plugin_app_config;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::ExecutorPlugin;
+use agent_core_mcp::parse_plugin_mcp_declarations;
 
 /// Projects V2 inventories into a plugin catalog without additional filesystem access.
 pub fn catalog_from_snapshots(

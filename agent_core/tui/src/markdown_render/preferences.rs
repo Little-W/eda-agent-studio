@@ -3,7 +3,7 @@
 //! Seed before startup previews, then refresh when resolved session settings become active.
 //! Tests isolate preferences per thread so parallel renderer tests cannot affect one another.
 
-use codex_config::types::TuiRendering;
+use agent_core_config::types::TuiRendering;
 
 #[cfg(not(test))]
 static RENDERING: std::sync::LazyLock<std::sync::RwLock<TuiRendering>> =

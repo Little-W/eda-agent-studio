@@ -10,7 +10,7 @@ use std::time::Instant;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_utils_cargo_bin::copy_executable;
+use agent_core_utils_cargo_bin::copy_executable;
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -23,7 +23,7 @@ pub(super) struct TestDaemon {
 impl TestDaemon {
     pub(super) fn new() -> Result<Self> {
         let home = tempfile::Builder::new().tempdir_in("/tmp")?;
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         let codex_source = std::fs::canonicalize(&codex)?;
         let target = if cfg!(target_os = "macos") {
             format!("{}-apple-darwin", std::env::consts::ARCH)

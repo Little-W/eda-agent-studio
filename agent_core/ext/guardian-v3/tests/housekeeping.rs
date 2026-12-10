@@ -4,62 +4,62 @@
 #![recursion_limit = "256"]
 
 use chrono::Utc;
-use codex_core::CodexThread;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::config::GuardianInferenceProvider;
-use codex_core::context::GuardianReviewEvidence;
-use codex_core::guardian_review::AttachedReviewer;
-use codex_core::guardian_review::PreserveReviewWrites;
-use codex_core::guardian_review::ReviewPreparationError;
-use codex_core::guardian_review::prepare_review_prewarm;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadReadyInput;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStopInput;
-use codex_features::Feature;
-use codex_features::GuardianV3HousekeeperBatchLimit;
-use codex_features::GuardianV3HousekeeperConfigToml;
-use codex_guardian_reviewer::GUARDIAN_FOLLOWUP_REVIEW_REMINDER;
-use codex_guardian_reviewer::SessionDisposition;
-use codex_guardian_v3::ActorReviewer;
-use codex_guardian_v3::EvidenceCursor;
-use codex_guardian_v3::Housekeeper;
-use codex_guardian_v3::LiveDelivery;
-use codex_guardian_v3::LiveRetrievalBinding;
-use codex_guardian_v3::PreparedReviewer;
-use codex_guardian_v3::local_board;
-use codex_history::CodexHarnessMetadata;
-use codex_history::HistoryInitialization;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_message_board::AgentMessageBoard;
-use codex_message_board::ChannelQuery;
-use codex_message_board::PageRequest;
-use codex_message_board::PostQuery;
-use codex_message_board::ReadPostRequest;
-use codex_message_board::SortDirection;
-use codex_message_board::UpsertChannelRequest;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::user_input::UserInput;
-use codex_state::SqliteConfig;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::PersistContext;
+use agent_core_core::CodexThread;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::GuardianInferenceProvider;
+use agent_core_core::context::GuardianReviewEvidence;
+use agent_core_core::guardian_review::AttachedReviewer;
+use agent_core_core::guardian_review::PreserveReviewWrites;
+use agent_core_core::guardian_review::ReviewPreparationError;
+use agent_core_core::guardian_review::prepare_review_prewarm;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadReadyInput;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_features::Feature;
+use agent_core_features::GuardianV3HousekeeperBatchLimit;
+use agent_core_features::GuardianV3HousekeeperConfigToml;
+use agent_core_guardian_reviewer::GUARDIAN_FOLLOWUP_REVIEW_REMINDER;
+use agent_core_guardian_reviewer::SessionDisposition;
+use agent_core_guardian_v3::ActorReviewer;
+use agent_core_guardian_v3::EvidenceCursor;
+use agent_core_guardian_v3::Housekeeper;
+use agent_core_guardian_v3::LiveDelivery;
+use agent_core_guardian_v3::LiveRetrievalBinding;
+use agent_core_guardian_v3::PreparedReviewer;
+use agent_core_guardian_v3::local_board;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_message_board::ChannelQuery;
+use agent_core_message_board::PageRequest;
+use agent_core_message_board::PostQuery;
+use agent_core_message_board::ReadPostRequest;
+use agent_core_message_board::SortDirection;
+use agent_core_message_board::UpsertChannelRequest;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_state::SqliteConfig;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::PersistContext;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses::*;
@@ -696,8 +696,8 @@ async fn routes_captured_originals_and_updates_descriptions(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn root_shutdown_waits_for_the_accepted_evidence_append() -> anyhow::Result<()> {
-    use codex_extension_api::TurnAbortInput;
-    use codex_protocol::protocol::TurnAbortReason;
+    use agent_core_extension_api::TurnAbortInput;
+    use agent_core_protocol::protocol::TurnAbortReason;
 
     core_test_support::skip_if_no_network!(Ok(()));
     let home = Arc::new(tempfile::tempdir()?);
@@ -716,14 +716,14 @@ async fn root_shutdown_waits_for_the_accepted_evidence_append() -> anyhow::Resul
         std::fs::write(home.path().join("auth.json"), auth.to_string())
     };
     write_credential("old-token")?;
-    let auth = codex_login::AuthManager::shared(
+    let auth = agent_core_login::AuthManager::shared(
         home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
-        codex_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
-        codex_login::AuthKeyringBackendKind::default(),
-        codex_login::test_support::transport_default_auth_route_config(),
+        agent_core_login::AuthKeyringBackendKind::default(),
+        agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await;
     // The root prewarms first. The housekeeper's initial credential is then rejected.
@@ -785,7 +785,7 @@ async fn root_shutdown_waits_for_the_accepted_evidence_append() -> anyhow::Resul
         release: Notify::new(),
     });
     let mut registry = ExtensionRegistryBuilder::default();
-    codex_guardian_v3::install(
+    agent_core_guardian_v3::install(
         &mut registry,
         Arc::downgrade(&test.thread_manager),
         &test.config,
@@ -802,7 +802,7 @@ async fn root_shutdown_waits_for_the_accepted_evidence_append() -> anyhow::Resul
         .on_thread_ready(ThreadReadyInput {
             config: &test.config,
             session_source: &SessionSource::Exec,
-            history_initialization: codex_history::HistoryInitialization::New,
+            history_initialization: agent_core_history::HistoryInitialization::New,
             history_mode: ThreadHistoryMode::Paginated,
             session_store: &session,
             thread_store: thread,
@@ -892,7 +892,7 @@ async fn root_shutdown_waits_for_the_accepted_evidence_append() -> anyhow::Resul
             .any(|row| row.channel_name == "release" && row.message_count == 1)
     );
     assert_eq!(
-        codex_core::find_thread_path_by_id_str(
+        agent_core_core::find_thread_path_by_id_str(
             test.home.path(),
             &housekeeper_id.to_string(),
             /*state_db_ctx*/ None
@@ -1057,7 +1057,7 @@ retrieval_instructions = "{RETRIEVAL}"
         .with_model_info_override("gpt-5.6-luna", move |model| {
             if named {
                 model.auto_review_model_override = Some(model.slug.clone());
-                model.tool_mode = Some(codex_protocol::openai_models::ToolMode::Direct);
+                model.tool_mode = Some(agent_core_protocol::openai_models::ToolMode::Direct);
             }
         })
         .with_config(move |config| {
@@ -1105,7 +1105,7 @@ retrieval_instructions = "{RETRIEVAL}"
         release: Notify::new(),
     });
     let mut registry = ExtensionRegistryBuilder::default();
-    codex_guardian_v3::install(&mut registry, Arc::downgrade(manager), &test.config, {
+    agent_core_guardian_v3::install(&mut registry, Arc::downgrade(manager), &test.config, {
         let host = Arc::clone(&host);
         move |_| host.clone()
     });
@@ -1179,13 +1179,13 @@ impl ReviewerFixture {
             .expect("unload root");
         let history = test
             .thread_store
-            .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+            .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
                 thread_id: root,
                 include_archived: false,
             })
             .await?;
         resume.initial_history =
-            codex_history::InitialHistory::Resumed(codex_history::ResumedHistory {
+            agent_core_history::InitialHistory::Resumed(agent_core_history::ResumedHistory {
                 history_revision: None,
                 conversation_id: root,
                 history: Arc::new(history.items),
@@ -1311,7 +1311,7 @@ async fn subscription_returns_a_marked_summary_when_the_description_exceeds_the_
     });
     fixture.mock_reply("seed", &seed.to_string()).await;
     fixture.record(/*order*/ 1, &original).await?;
-    codex_guardian_v3::route_pending_history(Arc::clone(&fixture.root)).await?;
+    agent_core_guardian_v3::route_pending_history(Arc::clone(&fixture.root)).await?;
 
     let review = reserve(&fixture.root).await?;
     let (_, binding) = fixture.load_reviewer(review.thread_id()).await?;

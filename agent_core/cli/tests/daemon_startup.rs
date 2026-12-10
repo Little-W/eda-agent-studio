@@ -3,7 +3,7 @@
 use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_protocol::config_types::WebSearchMode;
+use agent_core_protocol::config_types::WebSearchMode;
 use pretty_assertions::assert_eq;
 use std::collections::VecDeque;
 use std::fs;
@@ -112,14 +112,14 @@ async fn daemon_auto_start_preserves_bedrock_onboarding() -> Result<()> {
 #[tokio::test]
 #[cfg(windows)]
 async fn elevated_local_tui_uses_embedded_without_starting_daemon() -> Result<()> {
-    if !codex_app_server_daemon::is_elevated()? {
+    if !agent_core_app_server_daemon::is_elevated()? {
         eprintln!("requires an elevated Windows runner");
         return Ok(());
     }
     for command in ["elevated", "elevated-resume", "elevated-fork"] {
         daemon_startup(command).await?;
     }
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let home = tempfile::tempdir()?;
     for operation in ["start", "restart"] {
         let output = Command::new(&codex)
@@ -147,8 +147,8 @@ async fn restrictive_launcher_uses_embedded_if_daemon_cannot_start() -> Result<(
     if std::env::var_os(CHILD).is_some() {
         // The PTY creates its own breakaway-permitted job. Add Cargo's
         // restriction *inside* the PTY so it is the CLI's innermost job.
-        let job = codex_utils_pty::JobObject::create_without_breakaway()?;
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let job = agent_core_utils_pty::JobObject::create_without_breakaway()?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         let mut command = tokio::process::Command::new(codex);
         command
             .arg("--no-alt-screen")
@@ -180,12 +180,12 @@ async fn bedrock_onboarding_starts_runtime_thread_with_running_daemon_credential
 
 async fn daemon_startup(command: &str) -> Result<()> {
     #[cfg(windows)]
-    let elevated = codex_app_server_daemon::is_elevated()?;
+    let elevated = agent_core_app_server_daemon::is_elevated()?;
     #[cfg(not(windows))]
     let elevated = false;
     let elevated_launch = command.starts_with("elevated");
     let custom_oss = command.starts_with("oss-custom-");
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?.canonicalize()?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?.canonicalize()?;
     let workspace = tempfile::tempdir()?;
     let workspace_path = workspace.path().canonicalize()?;
     #[cfg(unix)]
@@ -337,9 +337,9 @@ model_providers.local = {{ name = "local", base_url = "{}/v1", wire_api = "respo
         std::os::unix::fs::symlink(&codex, &managed)?;
         #[cfg(not(unix))]
         fs::hard_link(&codex, &managed)
-            .or_else(|_| codex_utils_cargo_bin::copy_executable(&codex, &managed))?;
+            .or_else(|_| agent_core_utils_cargo_bin::copy_executable(&codex, &managed))?;
         if command != "restrictive-job" {
-            codex_uds::prepare_private_socket_directory(&home.path().join("app-server-daemon"))
+            agent_core_uds::prepare_private_socket_directory(&home.path().join("app-server-daemon"))
                 .await?;
             fs::write(
                 home.path().join("app-server-daemon/settings.json"),
@@ -519,17 +519,17 @@ model_providers.local = {{ name = "local", base_url = "{}/v1", wire_api = "respo
         } else {
             codex.clone()
         };
-        let spawned = codex_utils_pty::spawn_pty_process(
+        let spawned = agent_core_utils_pty::spawn_pty_process(
             program.as_os_str(),
             &args,
             &workspace_path,
             &env,
             /*arg0*/ &None,
-            codex_utils_pty::TerminalSize {
+            agent_core_utils_pty::TerminalSize {
                 rows: 40,
                 cols: 120,
             },
-            codex_utils_pty::ChildFds::Inherited(&[]),
+            agent_core_utils_pty::ChildFds::Inherited(&[]),
         )
         .await?;
         let exit = spawned.exit_rx;
@@ -602,7 +602,7 @@ model_providers.local = {{ name = "local", base_url = "{}/v1", wire_api = "respo
                             // The header renders before thread/start completes. Wait for the
                             // live status line to confirm there is a session to reconnect.
                             if !screen.screen().contents().split_whitespace().any(|part| {
-                                codex_protocol::ThreadId::from_string(part).is_ok()
+                                agent_core_protocol::ThreadId::from_string(part).is_ok()
                             }) {
                                 continue;
                             }
@@ -660,7 +660,7 @@ model_providers.local = {{ name = "local", base_url = "{}/v1", wire_api = "respo
                         .replace(&*home.path().to_string_lossy(), "[CODEX_HOME]")
                         .replace("     tab/⇧tab filter", "tab/shift+tab filter");
                         let transition = transition.lines().map(str::trim_end).collect::<Vec<_>>().join("\n");
-                        let snapshot = codex_utils_cargo_bin::find_resource!(
+                        let snapshot = agent_core_utils_cargo_bin::find_resource!(
                             "tests/snapshots/daemon_startup__agents_overview_before_folder_consent.snap"
                         )?;
                         insta::with_settings!({snapshot_path => snapshot.parent().context("snapshot has no parent")?}, {
@@ -762,8 +762,8 @@ model_providers.local = {{ name = "local", base_url = "{}/v1", wire_api = "respo
                 .any(|text| text == "first prompt")
         );
         // A host policy can restrict --search to cached or disabled.
-        let mode = codex_core::config::ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+        let mode = agent_core_core::config::ConfigBuilder::default()
+            .agent_core_home(home.path().to_path_buf())
             .cli_overrides(vec![("web_search".into(), "live".into())])
             .build()
             .await?

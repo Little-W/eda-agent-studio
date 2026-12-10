@@ -1,11 +1,11 @@
 //! Text retained for one unified exec output stream and the bytes omitted by its collection cap.
 
-use codex_utils_head_tail_buffer::HeadTailBuffer;
-use codex_utils_head_tail_buffer::format_output_omission_marker;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_output_truncation::formatted_truncate_text;
-use codex_utils_output_truncation::truncate_text;
+use agent_core_utils_head_tail_buffer::HeadTailBuffer;
+use agent_core_utils_head_tail_buffer::format_output_omission_marker;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_output_truncation::formatted_truncate_text;
+use agent_core_utils_output_truncation::truncate_text;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct CapturedStream {

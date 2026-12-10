@@ -5,7 +5,7 @@ use pretty_assertions::assert_eq;
 use serde_json::json;
 
 const TRACE_REQUESTS: &str =
-    "codex_app_server::message_processor=trace,codex_app_server::outgoing_message=trace";
+    "agent_core_app_server::message_processor=trace,agent_core_app_server::outgoing_message=trace";
 
 const PARENT_PROMPT: &str = "spawn a child and wait for it";
 const CHILD_PROMPT: &str = "child: finish first";

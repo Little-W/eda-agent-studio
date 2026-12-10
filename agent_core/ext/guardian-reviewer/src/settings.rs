@@ -3,24 +3,24 @@
 
 use std::collections::HashMap;
 
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPolicy;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_protocol::user_input::UserInput;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPolicy;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_protocol::user_input::UserInput;
 use serde_json::Value;
 
 /// Guardian's configuration function for the host's concrete config type.
@@ -60,7 +60,7 @@ pub fn reviewer_permission_profile(profile: &PermissionProfile) -> PermissionPro
     profile
         .intersect_with_read_only()
         .unwrap_or(PermissionProfile::External {
-            network: codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+            network: agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
         })
 }
 

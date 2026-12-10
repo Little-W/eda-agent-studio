@@ -2,10 +2,10 @@
 
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::PluginListMarketplaceKind;
-use codex_app_server_protocol::PluginListParams;
-use codex_app_server_protocol::PluginListResponse;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::PluginListMarketplaceKind;
+use agent_core_app_server_protocol::PluginListParams;
+use agent_core_app_server_protocol::PluginListResponse;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::time::Duration;
@@ -14,14 +14,14 @@ use tokio::time::timeout;
 
 #[tokio::test]
 async fn plugin_list_observes_manifest_and_overlay_revisions_in_one_server() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repository = TempDir::new()?;
     let root = repository.path();
-    for directory in [".git", ".agents/plugins", "sample/.codex-plugin"] {
+    for directory in [".git", ".agents/plugins", "sample/.agent-core-plugin"] {
         std::fs::create_dir_all(root.join(directory))?;
     }
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[features]\nplugins = true\nremote_plugin = false\n",
     )?;
     std::fs::write(
@@ -31,10 +31,10 @@ async fn plugin_list_observes_manifest_and_overlay_revisions_in_one_server() -> 
         }))?,
     )?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(Duration::from_secs(30))
         .await?;
-    let overlay_path = root.join("sample/.codex-plugin/plugin.json");
+    let overlay_path = root.join("sample/.agent-core-plugin/plugin.json");
     for (version, overlay_name, expected_name) in [
         ("1.0.0", Some("First"), "First"),
         ("2.0.0", Some("First"), "First"),

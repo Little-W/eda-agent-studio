@@ -155,7 +155,7 @@ async fn thread_stop_waits_for_interrupted_classifier_usage() -> Result<()> {
         tokio::time::timeout(
             ASYNC_TEST_TIMEOUT,
             fixture.registry.thread_lifecycle_contributors()[0].on_thread_stop(
-                codex_extension_api::ThreadStopInput {
+                agent_core_extension_api::ThreadStopInput {
                     session_store: &fixture.session_store,
                     thread_store: store,
                 },

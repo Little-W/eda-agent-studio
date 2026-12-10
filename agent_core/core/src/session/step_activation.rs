@@ -13,17 +13,17 @@ use crate::config::Config;
 use crate::config::ConstraintResult;
 use crate::environment_selection::validate_environment_ids_and_cwds;
 use crate::exec_policy::AllowPrefixRules;
-use codex_features::Feature;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::GuardianV2TranscriptModelConfig;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelOrigin;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_features::Feature;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::GuardianV2TranscriptModelConfig;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
 use std::sync::Arc;
 
 /// Temporary restrictions while approvals and Guardian still read the admitted

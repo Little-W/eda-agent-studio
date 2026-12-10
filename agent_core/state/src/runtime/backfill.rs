@@ -113,15 +113,15 @@ mod tests {
     use super::StateRuntime;
     use super::test_support::unique_temp_dir;
     use chrono::Utc;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use sqlx::Connection;
 
     #[tokio::test]
     async fn backfill_state_persists_progress_and_completion() {
-        let codex_home = unique_temp_dir();
+        let agent_core_home = unique_temp_dir();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -170,13 +170,13 @@ mod tests {
         );
         assert!(completed.last_success_at.is_some());
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn get_backfill_state_succeeds_while_another_connection_holds_writer_slot() {
-        let codex_home = unique_temp_dir();
-        let sqlite = crate::SqliteConfig::new_for_testing(codex_home.as_path().abs());
+        let agent_core_home = unique_temp_dir();
+        let sqlite = crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs());
         let runtime = StateRuntime::init(sqlite.clone(), "test-provider".to_string())
             .await
             .expect("initialize runtime");
@@ -200,14 +200,14 @@ mod tests {
             .rollback()
             .await
             .expect("release write lock");
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn get_backfill_state_repairs_a_missing_singleton_row() {
-        let codex_home = unique_temp_dir();
+        let agent_core_home = unique_temp_dir();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -229,14 +229,14 @@ mod tests {
                 .expect("count repaired backfill state rows");
         assert_eq!(row_count, 1);
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn backfill_claim_is_singleton_until_stale_and_blocked_when_complete() {
-        let codex_home = unique_temp_dir();
+        let agent_core_home = unique_temp_dir();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -284,6 +284,6 @@ WHERE id = 1
             .expect("claim after complete");
         assert_eq!(claim_after_complete, false);
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 }

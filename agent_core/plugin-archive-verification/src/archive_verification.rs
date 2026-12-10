@@ -16,7 +16,7 @@ use serde_json::Value;
 use std::fmt;
 use std::time::Instant;
 
-use codex_http_client::RequestBuilder;
+use agent_core_http_client::RequestBuilder;
 use http::HeaderMap;
 use std::future::Future;
 
@@ -279,7 +279,7 @@ impl RemotePluginArchiveDownload {
                 reason
             }
         };
-        if let Some(metrics) = codex_otel::global() {
+        if let Some(metrics) = agent_core_otel::global() {
             let tags = [("outcome", outcome), ("archive_kind", archive_kind)];
             let _ = metrics.counter(ARCHIVE_VERIFICATION_EVENT, /*inc*/ 1, &tags);
             let _ = metrics.record_duration(
@@ -290,7 +290,7 @@ impl RemotePluginArchiveDownload {
         }
         tracing::event!(
             name: ARCHIVE_VERIFICATION_EVENT,
-            target: "codex_otel.log_only",
+            target: "agent_core_otel.log_only",
             tracing::Level::INFO,
             event.name = ARCHIVE_VERIFICATION_EVENT,
             outcome,

@@ -16,30 +16,30 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codex_exec_server::EnvironmentConnectionState;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::EnvironmentObservedStatus;
-use codex_exec_server::EnvironmentReadyInfo;
-use codex_exec_server::ExecParams;
-use codex_exec_server::ExecResponse;
-use codex_exec_server::ExecServerClient;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_exec_server::FsReadFileParams;
-use codex_exec_server::NoiseChannelIdentity;
-use codex_exec_server::NoiseChannelPublicKey;
-use codex_exec_server::NoiseRendezvousConnectArgs;
-use codex_exec_server::NoiseRendezvousConnectBundle;
-use codex_exec_server::NoiseRendezvousConnectProvider;
-use codex_exec_server::ProcessId;
-use codex_exec_server::RemoteEnvironmentConfig;
-use codex_exec_server_protocol::ProcessSandboxType;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::cache_system_proxy_route_for_test;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::EnvironmentConnectionState;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::EnvironmentObservedStatus;
+use agent_core_exec_server::EnvironmentReadyInfo;
+use agent_core_exec_server::ExecParams;
+use agent_core_exec_server::ExecResponse;
+use agent_core_exec_server::ExecServerClient;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_exec_server::FsReadFileParams;
+use agent_core_exec_server::NoiseChannelIdentity;
+use agent_core_exec_server::NoiseChannelPublicKey;
+use agent_core_exec_server::NoiseRendezvousConnectArgs;
+use agent_core_exec_server::NoiseRendezvousConnectBundle;
+use agent_core_exec_server::NoiseRendezvousConnectProvider;
+use agent_core_exec_server::ProcessId;
+use agent_core_exec_server::RemoteEnvironmentConfig;
+use agent_core_exec_server_protocol::ProcessSandboxType;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::cache_system_proxy_route_for_test;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;
 use relay_support::ENVIRONMENT_ID;
@@ -184,7 +184,7 @@ async fn failed_noise_environment_recovers_and_reconnects_after_ready_report() -
     )?;
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
     let remote_environment = AbortOnDropHandle::new(tokio::spawn(
-        codex_exec_server::run_remote_environment_until_shutdown(
+        agent_core_exec_server::run_remote_environment_until_shutdown(
             config,
             runtime_paths,
             async move {
@@ -408,7 +408,7 @@ async fn remote_environment_routes_encrypted_exec_server_rpc() -> Result<()> {
     let runtime_paths = ExecServerRuntimeOptions::new(codex_exe, codex_linux_sandbox_exe)?;
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
     let remote_environment = AbortOnDropHandle::new(tokio::spawn(
-        codex_exec_server::run_remote_environment_until_shutdown(
+        agent_core_exec_server::run_remote_environment_until_shutdown(
             relay.config()?,
             runtime_paths,
             async move {
@@ -469,7 +469,7 @@ async fn remote_environment_routes_encrypted_exec_server_rpc() -> Result<()> {
 /// An inbound executor serves encrypted RPCs directly and rejects a registry-denied harness.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn inbound_noise_executes_only_after_registry_authorization() -> Result<()> {
-    use codex_exec_server::RemoteEnvironmentTransport;
+    use agent_core_exec_server::RemoteEnvironmentTransport;
     use futures::SinkExt;
     use futures::StreamExt;
     use tokio_tungstenite::tungstenite::Message;
@@ -501,7 +501,7 @@ async fn inbound_noise_executes_only_after_registry_authorization() -> Result<()
     let runtime = ExecServerRuntimeOptions::new(codex_exe, sandbox_exe)?;
     let (stop, stopped) = tokio::sync::oneshot::channel();
     let server = AbortOnDropHandle::new(tokio::spawn(
-        codex_exec_server::run_remote_environment_until_shutdown(config, runtime, async move {
+        agent_core_exec_server::run_remote_environment_until_shutdown(config, runtime, async move {
             let _ = stopped.await;
         }),
     ));

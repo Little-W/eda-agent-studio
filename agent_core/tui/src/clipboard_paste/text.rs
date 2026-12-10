@@ -1,7 +1,7 @@
 //! Local clipboard text reads, executed only by the shared clipboard worker.
 //! WSL reads the Windows clipboard; it never falls back to a separate Linux clipboard.
 
-use codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
+use agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
 use std::time::Instant;
 
 /// Constructed on the clipboard worker, never on the UI thread.
@@ -113,7 +113,7 @@ fn start_windows_reader(
     use std::process::Stdio;
 
     let _guard = runtime.enter();
-    let executable = codex_utils_path::system_executable("powershell.exe")
+    let executable = agent_core_utils_path::system_executable("powershell.exe")
         .ok_or("Windows clipboard reader is unavailable")?;
     let mut command = tokio::process::Command::new(executable);
     // Length-framed UTF-8 preserves every newline and whitespace, including empty text.

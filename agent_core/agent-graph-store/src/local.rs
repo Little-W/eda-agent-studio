@@ -1,5 +1,5 @@
-use codex_protocol::ThreadId;
-use codex_state::StateRuntime;
+use agent_core_protocol::ThreadId;
+use agent_core_state::StateRuntime;
 use std::sync::Arc;
 
 use crate::AgentGraphStore;
@@ -109,10 +109,10 @@ impl AgentGraphStore for LocalAgentGraphStore {
     }
 }
 
-fn to_state_status(status: ThreadSpawnEdgeStatus) -> codex_state::DirectionalThreadSpawnEdgeStatus {
+fn to_state_status(status: ThreadSpawnEdgeStatus) -> agent_core_state::DirectionalThreadSpawnEdgeStatus {
     match status {
-        ThreadSpawnEdgeStatus::Open => codex_state::DirectionalThreadSpawnEdgeStatus::Open,
-        ThreadSpawnEdgeStatus::Closed => codex_state::DirectionalThreadSpawnEdgeStatus::Closed,
+        ThreadSpawnEdgeStatus::Open => agent_core_state::DirectionalThreadSpawnEdgeStatus::Open,
+        ThreadSpawnEdgeStatus::Closed => agent_core_state::DirectionalThreadSpawnEdgeStatus::Closed,
     }
 }
 
@@ -125,8 +125,8 @@ fn internal_error(err: impl std::fmt::Display) -> AgentGraphStoreError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_state::DirectionalThreadSpawnEdgeStatus;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_state::DirectionalThreadSpawnEdgeStatus;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
 
@@ -141,16 +141,16 @@ mod tests {
     }
 
     async fn state_runtime() -> TestRuntime {
-        let codex_home = TempDir::new().expect("tempdir should be created");
+        let agent_core_home = TempDir::new().expect("tempdir should be created");
         let state_db = StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+            agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
             "test-provider".to_string(),
         )
         .await
         .expect("state db should initialize");
         TestRuntime {
             state_db,
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
         }
     }
 

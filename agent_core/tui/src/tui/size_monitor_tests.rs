@@ -1,12 +1,12 @@
 use super::*;
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalInfo;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalInfo;
 use std::pin::Pin;
 use std::sync::atomic::AtomicBool;
 use std::task::Context;
 use std::task::Poll;
 
-use codex_terminal_detection::TerminalName;
+use agent_core_terminal_detection::TerminalName;
 use crossterm::event::Event;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;

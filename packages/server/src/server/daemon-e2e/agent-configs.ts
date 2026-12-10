@@ -1,10 +1,11 @@
 /**
  * Shared agent configurations for e2e tests.
- * Enables running the same tests against Claude, Codex, and OpenCode providers.
+ * Enables running the same tests against Agent Core, Claude, and OpenCode providers.
  */
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
+import { isCommandAvailable } from "../executable-resolution/executable-resolution.js";
 
 const serverRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 dotenv.config({ path: resolve(serverRoot, ".env.test"), override: true });
@@ -28,8 +29,8 @@ export const agentConfigs = {
       ask: "default",
     },
   },
-  codex: {
-    provider: "codex",
+  agent_core: {
+    provider: "agent_core",
     model: "gpt-5.4-mini",
     thinkingOptionId: "low",
     modes: {
@@ -101,4 +102,10 @@ export function getAskModeConfig(provider: AgentProvider) {
 /**
  * Helper to run a test for each provider.
  */
-export const allProviders: AgentProvider[] = ["claude", "codex", "opencode", "pi", "omp"];
+export const allProviders: AgentProvider[] = ["claude", "agent_core", "opencode", "pi", "omp"];
+
+export async function isProviderAvailable(provider: AgentProvider): Promise<boolean> {
+  const command =
+    provider === "agent_core" ? process.env.DFT_AGENT_CORE_BIN?.trim() || "agent_core" : provider;
+  return isCommandAvailable(command);
+}

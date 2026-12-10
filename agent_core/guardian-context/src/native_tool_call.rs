@@ -6,8 +6,8 @@ use crate::ComposedContext;
 use crate::action::APPROVAL_REQUEST_START;
 use crate::composition::SectionDelivery;
 use crate::composition::SectionOutput;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseItem;
 
 impl ComposedContext {
     /// Deduplicated calls keep their ID reference. Only frame calls we will deliver.

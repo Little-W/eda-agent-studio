@@ -1,16 +1,16 @@
 //! Exercise production OTLP exporters against a local TLS receiver and a denied listener.
 
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_otel::OtelTlsConfig;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::OtelTlsConfig;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::io;
 use std::io::Write as _;
@@ -158,7 +158,7 @@ async fn emit_and_shutdown(provider: OtelProvider) -> Result<(), Box<dyn std::er
         .with(provider.tracing_layer().expect("traces enabled"));
     tracing::subscriber::with_default(subscriber, || {
         let _span = tracing::info_span!("managed_otlp_test", otel.name = SAMPLE).entered();
-        tracing::event!(target: "codex_otel.log_only", tracing::Level::INFO, event.name = SAMPLE, "synthetic OTLP log");
+        tracing::event!(target: "agent_core_otel.log_only", tracing::Level::INFO, event.name = SAMPLE, "synthetic OTLP log");
     });
     provider
         .metrics()

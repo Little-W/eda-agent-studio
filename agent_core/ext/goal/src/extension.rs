@@ -1,38 +1,38 @@
 use std::sync::Arc;
 use std::sync::Weak;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::ThreadManager;
-use codex_core::TurnStartOptions;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadIdleInput;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadResumeInput;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TokenUsageContributor;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::TurnAbortInput;
-use codex_extension_api::TurnErrorInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_otel::MetricsClient;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadGoalStatus;
-use codex_protocol::protocol::TokenUsageInfo;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::ThreadManager;
+use agent_core_core::TurnStartOptions;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadIdleInput;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadResumeInput;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TokenUsageContributor;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::TurnAbortInput;
+use agent_core_extension_api::TurnErrorInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_otel::MetricsClient;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadGoalStatus;
+use agent_core_protocol::protocol::TokenUsageInfo;
 
 use crate::accounting::BudgetLimitedGoalDisposition;
 use crate::accounting::GoalAccountingState;
@@ -56,7 +56,7 @@ pub struct GoalExtensionConfig {
 
 #[derive(Clone)]
 pub struct GoalExtension<C> {
-    state_dbs: Arc<codex_state::StateRuntime>,
+    state_dbs: Arc<agent_core_state::StateRuntime>,
     analytics: GoalAnalytics,
     event_emitter: GoalEventEmitter,
     metrics: GoalMetrics,
@@ -73,7 +73,7 @@ impl<C> std::fmt::Debug for GoalExtension<C> {
 
 impl<C> GoalExtension<C> {
     pub(crate) fn new_with_host_capabilities(
-        state_dbs: Arc<codex_state::StateRuntime>,
+        state_dbs: Arc<agent_core_state::StateRuntime>,
         analytics_events_client: AnalyticsEventsClient,
         event_sink: Arc<dyn ExtensionEventSink>,
         metrics_client: Option<MetricsClient>,
@@ -267,7 +267,7 @@ where
             );
             if matches!(
                 input.collaboration_mode.mode,
-                codex_protocol::config_types::ModeKind::Plan
+                agent_core_protocol::config_types::ModeKind::Plan
             ) {
                 accounting.clear_current_turn_goal();
                 return;
@@ -283,8 +283,8 @@ where
             if let Some(goal) = goal
                 && matches!(
                     goal.status,
-                    codex_state::ThreadGoalStatus::Active
-                        | codex_state::ThreadGoalStatus::BudgetLimited
+                    agent_core_state::ThreadGoalStatus::Active
+                        | agent_core_state::ThreadGoalStatus::BudgetLimited
                 )
             {
                 accounting.mark_turn_goal_active(input.turn_id, goal.goal_id);
@@ -346,7 +346,7 @@ where
                 .account_active_goal_progress(
                     turn_id,
                     &format!("{turn_id}:turn-stop"),
-                    codex_state::GoalAccountingMode::ActiveOnly,
+                    agent_core_state::GoalAccountingMode::ActiveOnly,
                     BudgetLimitedGoalDisposition::ClearActive,
                 )
                 .await
@@ -387,14 +387,14 @@ where
 
             let turn_id = input.turn_store.level_id();
             input.thread_store.remove::<TurnStartOptions>();
-            if input.reason != codex_protocol::protocol::TurnAbortReason::Interrupted {
+            if input.reason != agent_core_protocol::protocol::TurnAbortReason::Interrupted {
                 runtime.accounting_state().reset_empty_responses();
             }
             if let Err(err) = runtime
                 .account_active_goal_progress(
                     turn_id,
                     &format!("{turn_id}:turn-abort"),
-                    codex_state::GoalAccountingMode::ActiveOnly,
+                    agent_core_state::GoalAccountingMode::ActiveOnly,
                     BudgetLimitedGoalDisposition::ClearActive,
                 )
                 .await
@@ -406,12 +406,12 @@ where
             }
             let accounting = runtime.accounting_state();
             match input.reason {
-                codex_protocol::protocol::TurnAbortReason::Interrupted => {
+                agent_core_protocol::protocol::TurnAbortReason::Interrupted => {
                     accounting.interrupt_turn(turn_id);
                 }
-                codex_protocol::protocol::TurnAbortReason::Replaced
-                | codex_protocol::protocol::TurnAbortReason::ReviewEnded
-                | codex_protocol::protocol::TurnAbortReason::BudgetLimited => {
+                agent_core_protocol::protocol::TurnAbortReason::Replaced
+                | agent_core_protocol::protocol::TurnAbortReason::ReviewEnded
+                | agent_core_protocol::protocol::TurnAbortReason::BudgetLimited => {
                     accounting.finish_turn(turn_id);
                 }
             }
@@ -521,7 +521,7 @@ where
                 .account_active_goal_progress(
                     turn_id,
                     input.call_id,
-                    codex_state::GoalAccountingMode::ActiveOnly,
+                    agent_core_state::GoalAccountingMode::ActiveOnly,
                     BudgetLimitedGoalDisposition::KeepActive,
                 )
                 .await
@@ -608,7 +608,7 @@ where
 
 pub fn install_with_backend<C>(
     registry: &mut ExtensionRegistryBuilder<C>,
-    state_dbs: Arc<codex_state::StateRuntime>,
+    state_dbs: Arc<agent_core_state::StateRuntime>,
     analytics_events_client: AnalyticsEventsClient,
     metrics_client: Option<MetricsClient>,
     thread_manager: Weak<ThreadManager>,

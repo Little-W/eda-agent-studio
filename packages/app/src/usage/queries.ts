@@ -149,7 +149,7 @@ async function getReport(
 }
 
 /**
- * Applies the reports a host updates on its own (from live Claude or Codex rate-limit telemetry)
+ * Applies the reports a host updates on its own (from live Claude or Agent Core rate-limit telemetry)
  * to every usage list of that host showing the account, so they move without a poll.
  */
 function useLiveUsageReports(serverId: string | null, enabled: boolean): void {

@@ -2,6 +2,7 @@ import {
   type PluginButtonContentProps,
   type PluginButtonIconProps,
   type PluginHostProps,
+  type PluginTranslations,
   useHosts,
   useRpc,
   useSettings,
@@ -11,7 +12,15 @@ import { Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
-  Animated, AppState, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View,
+  Animated,
+  AppState,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import {
   changeGoal,
@@ -22,7 +31,7 @@ import {
   matchesExpectedGoal,
   readGoal,
   reservedObjectives,
-  supportsCodexHandoff,
+  supportsAgentCoreHandoff,
   unwrapGoal,
   type Goal,
   type GoalAction,
@@ -50,8 +59,8 @@ function useGoal(hostId: string, agentId: string, provider: GoalProvider) {
     staleTime: 1000,
     retry: 1,
     retryDelay: 750,
-    refetchInterval: ({ state }) =>
-      state.status === "error" || state.data?.goal?.status === "active" ? 3000 : 10000,
+    refetchInterval: ({ state: queryState }) =>
+      queryState.status === "error" || queryState.data?.goal?.status === "active" ? 3000 : 10000,
   });
 
   const { isError, errorUpdatedAt, dataUpdatedAt, refetch } = state;
@@ -68,7 +77,7 @@ function useGoal(hostId: string, agentId: string, provider: GoalProvider) {
 }
 
 function useGoalTime(snapshot: GoalSnapshot | undefined, receivedAt: number, stale: boolean) {
-  const liveSeconds = stale ? null : snapshot?.liveSeconds ?? null;
+  const liveSeconds = stale ? null : (snapshot?.liveSeconds ?? null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (liveSeconds === null) return;
@@ -79,13 +88,16 @@ function useGoalTime(snapshot: GoalSnapshot | undefined, receivedAt: number, sta
 
   return {
     estimated: liveSeconds !== null,
-    seconds: liveSeconds === null
-      ? snapshot?.goal?.seconds ?? undefined
-      : liveSeconds + Math.floor(Math.max(0, now - receivedAt) / 1000),
+    seconds:
+      liveSeconds === null
+        ? (snapshot?.goal?.seconds ?? undefined)
+        : liveSeconds + Math.floor(Math.max(0, now - receivedAt) / 1000),
   };
 }
 
 export type GoalSubscriptionStatus = "ready" | "failed" | "retrying";
+type GoalResource = typeof messages extends PluginTranslations<infer Resource> ? Resource : never;
+type GoalTranslator = ReturnType<typeof useTranslation<GoalResource>>["t"];
 
 const goalStatusIcons = {
   unset: { name: "Target", color: "#6d7988" },
@@ -103,12 +115,82 @@ function GoalStatusIcon({ status, size }: { status: keyof typeof goalStatusIcons
   return <Icon name={name} color={color} size={size} />;
 }
 
-function GoalPillIcon({ status, chineseLabel = false }: { status: keyof typeof goalStatusIcons; chineseLabel?: boolean }) {
+function GoalPillIcon({
+  status,
+  chineseLabel = false,
+}: {
+  status: keyof typeof goalStatusIcons;
+  chineseLabel?: boolean;
+}) {
   return (
     <View style={{ transform: [{ translateY: chineseLabel ? 0.5 : -0.5 }] }}>
       <GoalStatusIcon status={status} size={16} />
     </View>
   );
+}
+
+function goalIndicatorStatus(
+  failed: boolean,
+  goal: Goal | undefined,
+  t: GoalTranslator,
+): string | null {
+  if (failed) return t("readFailed");
+  if (goal) return t(`status.${goal.status}`);
+  return null;
+}
+
+function goalIndicatorUnavailable(error: unknown): boolean {
+  return (
+    error instanceof GoalError &&
+    ["openCodeConnection", "unsupported", "claudeVersion"].includes(error.code)
+  );
+}
+
+function goalIndicatorLabel({
+  provider,
+  unavailable,
+  showReadFailure,
+  elapsed,
+  rounds,
+  t,
+}: {
+  provider: GoalProvider;
+  unavailable: boolean;
+  showReadFailure: boolean;
+  elapsed: string | null;
+  rounds: string | null;
+  t: GoalTranslator;
+}): string {
+  if (unavailable) {
+    return t("pillUnsupportedProvider", {
+      provider: provider === "claude" ? "Claude" : goalProviderName(provider),
+    });
+  }
+  if (elapsed) return elapsed;
+  if (rounds) return rounds;
+  return showReadFailure ? t("pillReadFailed") : "Goal";
+}
+
+function goalIndicatorTitle({
+  compact,
+  pluginSource,
+  status,
+  elapsed,
+  rounds,
+  t,
+}: {
+  compact: boolean;
+  pluginSource: boolean;
+  status: string | null;
+  elapsed: string | null;
+  rounds: string | null;
+  t: GoalTranslator;
+}): string {
+  if (compact) return "Goal";
+  const titleParts = [pluginSource ? t("pluginGoal") : "Agent Goal", status];
+  if (elapsed) titleParts.push(t("elapsed", { time: elapsed }));
+  else if (rounds) titleParts.push(rounds);
+  return titleParts.filter(Boolean).join(" · ");
 }
 
 const panelStatusIconSize = 22;
@@ -138,55 +220,77 @@ export function createGoalIcon(
     if (unavailable) {
       return <GoalPillIcon status="unavailable" />;
     }
-    return props.context === "agent" ? <GoalIndicator {...props} provider={provider} updateButton={updateButton} /> : null;
+    return props.context === "agent" ? (
+      <GoalIndicator {...props} provider={provider} updateButton={updateButton} />
+    ) : null;
   };
 }
 
 function GoalIndicator({
-  host, agentId, layout, provider, updateButton,
+  host,
+  agentId,
+  layout,
+  provider,
+  updateButton,
 }: Extract<PluginButtonIconProps, { context: "agent" }> & {
   provider: GoalProvider;
   updateButton: (label: string, title: string) => void;
 }) {
-  const { state: { data, dataUpdatedAt, error }, readFailed } = useGoal(host.id, agentId, provider);
+  const {
+    state: { data, dataUpdatedAt, error },
+    readFailed,
+  } = useGoal(host.id, agentId, provider);
   const { t, locale } = useTranslation(messages);
-  const goal = data?.goal;
-  const failed = readFailed || data?.unconfirmed;
-  const status = failed ? t("readFailed") : goal ? t(`status.${goal.status}`) : null;
+  const goal = data?.goal ?? undefined;
+  const failed = readFailed || Boolean(data?.unconfirmed);
+  const status = goalIndicatorStatus(failed, goal, t);
   const { seconds } = useGoalTime(data, dataUpdatedAt, readFailed);
   const elapsed = seconds === undefined ? null : formatDuration(seconds);
   const rounds = goal?.rounds === undefined ? null : t("rounds", { count: goal.rounds });
-  const unavailable = error instanceof GoalError && ["openCodeConnection", "unsupported", "claudeVersion"].includes(error.code);
+  const unavailable = goalIndicatorUnavailable(error);
   const showReadFailure = failed && !unavailable && elapsed === null && rounds === null;
-  const label = unavailable ? t("pillUnsupportedProvider", { provider: provider === "claude" ? "Claude" : goalProviderName(provider) }) :
-    elapsed ?? rounds ?? (showReadFailure ? t("pillReadFailed") : "Goal");
-  const title = layout.compact ? "Goal" :
-    [data?.source === "plugin" ? t("pluginGoal") : "Agent Goal", status, elapsed ? t("elapsed", { time: elapsed }) : rounds]
-      .filter(Boolean).join(" · ");
+  const label = goalIndicatorLabel({ provider, unavailable, showReadFailure, elapsed, rounds, t });
+  const title = goalIndicatorTitle({
+    compact: layout.compact,
+    pluginSource: data?.source === "plugin",
+    status,
+    elapsed,
+    rounds,
+    t,
+  });
   useEffect(() => updateButton(label, title), [label, title, updateButton]);
   return (
     <GoalPillIcon
-      status={failed ? "unavailable" : goal?.status ?? "unset"}
+      status={failed ? "unavailable" : (goal?.status ?? "unset")}
       chineseLabel={showReadFailure && locale.startsWith("zh")}
     />
   );
 }
 
-type SubscriptionRetry = { retrying: boolean; onRetry: () => void };
+interface SubscriptionRetry {
+  retrying: boolean;
+  onRetry: () => void;
+}
 
-export function GoalPopover(props: PluginButtonContentProps & { provider: GoalProvider; sync?: SubscriptionRetry }) {
+export function GoalPopover(
+  props: PluginButtonContentProps & { provider: GoalProvider; sync?: SubscriptionRetry },
+) {
   const { width, height } = useWindowDimensions();
   const settings = useSettings(shortcutSettings);
   const [compactContentHeight, setCompactContentHeight] = useState(0);
   if (props.context !== "agent") return null;
 
-  const bindings = Platform.OS === "web" && settings.status === "ready" ? settings.values : undefined;
+  const bindings =
+    Platform.OS === "web" && settings.status === "ready" ? settings.values : undefined;
   const { compact } = props.layout;
   const maxObjectiveHeight = compact ? undefined : Math.min(300, Math.max(112, height - 168));
   const contents = (
     <>
       {props.sync && (
-        <GoalKeyboardScope bindings={bindings} actions={{ retry: props.sync.retrying ? undefined : props.sync.onRetry }}>
+        <GoalKeyboardScope
+          bindings={bindings}
+          actions={{ retry: props.sync.retrying ? undefined : props.sync.onRetry }}
+        >
           <GoalSubscriptionNotice theme={props.theme} {...props.sync} shortcut={bindings?.retry} />
         </GoalKeyboardScope>
       )}
@@ -202,11 +306,14 @@ export function GoalPopover(props: PluginButtonContentProps & { provider: GoalPr
   );
   if (compact) {
     const availableHeight = Math.floor(height * 0.64);
-    const panelHeight = compactContentHeight > 0 ? Math.min(compactContentHeight, availableHeight) : availableHeight;
+    const panelHeight =
+      compactContentHeight > 0 ? Math.min(compactContentHeight, availableHeight) : availableHeight;
     return (
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={(_, contentHeight) => setCompactContentHeight(Math.ceil(contentHeight))}
+        onContentSizeChange={(_, contentHeight) =>
+          setCompactContentHeight(Math.ceil(contentHeight))
+        }
         style={{ flexGrow: 0, flexShrink: 0, height: panelHeight }}
         contentContainerStyle={{ paddingBottom: 8 }}
       >
@@ -214,15 +321,14 @@ export function GoalPopover(props: PluginButtonContentProps & { provider: GoalPr
       </ScrollView>
     );
   }
-  return (
-    <View style={{ width: Math.min(394, Math.max(0, width - 56)) }}>
-      {contents}
-    </View>
-  );
+  return <View style={{ width: Math.min(394, Math.max(0, width - 56)) }}>{contents}</View>;
 }
 
 export function GoalSubscriptionNotice({
-  theme, retrying, onRetry, shortcut,
+  theme,
+  retrying,
+  onRetry,
+  shortcut,
 }: Pick<PluginHostProps, "theme"> & SubscriptionRetry & { shortcut?: string }) {
   const { colors } = theme;
   const { t } = useTranslation(messages);
@@ -230,7 +336,9 @@ export function GoalSubscriptionNotice({
     <View style={{ gap: 10, paddingVertical: 4 }}>
       <View style={styles.statusRow}>
         <GoalWarningIcon />
-        <Text style={[styles.statusLabel, { color: colors.foreground, fontWeight: "600" }]}>{t("syncFailed")}</Text>
+        <Text style={[styles.statusLabel, { color: colors.foreground, fontWeight: "600" }]}>
+          {t("syncFailed")}
+        </Text>
       </View>
       <Text accessibilityLiveRegion="polite" style={{ color: colors.foregroundMuted }}>
         {t(retrying ? "syncing" : "syncFailedDetail")}
@@ -251,25 +359,61 @@ export function GoalSubscriptionNotice({
           opacity: retrying ? 0.55 : 1,
         })}
       >
-        <Text style={{ color: colors.foreground }}>{t(retrying ? "retrying" : "action.retry")}</Text>
+        <Text style={{ color: colors.foreground }}>
+          {t(retrying ? "retrying" : "action.retry")}
+        </Text>
       </Pressable>
     </View>
   );
+}
+
+function goalSaveActionMessage({
+  hasGoal,
+  hasHandoff,
+  pluginGoal,
+  replacesGoal,
+  active,
+}: {
+  hasGoal: boolean;
+  hasHandoff: boolean;
+  pluginGoal: boolean;
+  replacesGoal: boolean;
+  active: boolean;
+}) {
+  if (!hasGoal) {
+    if (hasHandoff) return "action.adopt";
+    if (pluginGoal) return "action.save";
+    return "action.start";
+  }
+  if (replacesGoal) return "action.replace";
+  if (active) return "action.save";
+  return "action.saveAndResume";
 }
 
 function GoalReadError({ theme, message }: Pick<PluginHostProps, "theme"> & { message: string }) {
   return (
     <View style={styles.statusRow}>
       <GoalWarningIcon />
-      <Text accessibilityLiveRegion="polite" style={[styles.statusLabel, { color: theme.colors.foreground }]}>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={[styles.statusLabel, { color: theme.colors.foreground }]}
+      >
         {message}
       </Text>
     </View>
   );
 }
 
+// This component keeps edits, confirmations, and stale-snapshot checks on one goal snapshot.
+// eslint-disable-next-line complexity
 function GoalControls({
-  theme, host, agentId, layout, provider, maxObjectiveHeight, bindings,
+  theme,
+  host,
+  agentId,
+  layout,
+  provider,
+  maxObjectiveHeight,
+  bindings,
 }: Extract<PluginButtonContentProps, { context: "agent" }> & {
   provider: GoalProvider;
   maxObjectiveHeight?: number;
@@ -284,10 +428,17 @@ function GoalControls({
   const [confirmClear, setConfirmClear] = useState<GoalSnapshot | null>(null);
   const [objectiveEditorHeight, setObjectiveEditorHeight] = useState(objectiveEditorMinHeight);
   const mutation = useMutation({
-    mutationFn: ({ action, base }: { action: GoalAction; base: GoalSnapshot }) => unwrapGoal(change({
-      agentId, provider, action, threadId: base.threadId, expected: base.goal,
-      handoff: action.kind === "set" && provider === "codex" ? base.handoff : undefined,
-    })),
+    mutationFn: ({ action, base }: { action: GoalAction; base: GoalSnapshot }) =>
+      unwrapGoal(
+        change({
+          agentId,
+          provider,
+          action,
+          threadId: base.threadId,
+          expected: base.goal,
+          handoff: action.kind === "set" && provider === "agent_core" ? base.handoff : undefined,
+        }),
+      ),
     onSuccess: async (snapshot) => {
       await cache.cancelQueries({ queryKey: key });
       cache.setQueryData(key, snapshot);
@@ -302,13 +453,24 @@ function GoalControls({
   const { colors } = theme;
   const actionProps = { theme, compact: layout.compact };
   const snapshot = state.data;
-  const readError = state.error instanceof GoalError ? t(`error.${state.error.code}`) :
-    readFailed ? t("error.readRequest") : null;
-  const changeError = mutation.error instanceof GoalError ? t(`error.${mutation.error.code}`) :
-    mutation.error ? t("error.changeRequest") : null;
-  const retry = readFailed && !state.isFetching ? () => void state.refetch({ cancelRefetch: false }) : undefined;
+  let readError: string | null = null;
+  if (state.error instanceof GoalError) readError = t(`error.${state.error.code}`);
+  else if (readFailed) readError = t("error.readRequest");
+  let changeError: string | null = null;
+  if (mutation.error instanceof GoalError) changeError = t(`error.${mutation.error.code}`);
+  else if (mutation.error) changeError = t("error.changeRequest");
+  const retry =
+    readFailed && !state.isFetching
+      ? () => void state.refetch({ cancelRefetch: false })
+      : undefined;
   const retryAction = readFailed && (
-    <Action {...actionProps} icon="RotateCw" label={t("action.retry")} shortcut={bindings?.retry} onPress={retry} />
+    <Action
+      {...actionProps}
+      icon="RotateCw"
+      label={t("action.retry")}
+      shortcut={bindings?.retry}
+      onPress={retry}
+    />
   );
   if (!snapshot) {
     return (
@@ -316,7 +478,9 @@ function GoalControls({
         {readError ? (
           <GoalReadError theme={theme} message={readError} />
         ) : (
-          <Text style={{ color: colors.foreground }} accessibilityLiveRegion="polite">{t("loading")}</Text>
+          <Text style={{ color: colors.foreground }} accessibilityLiveRegion="polite">
+            {t("loading")}
+          </Text>
         )}
         {retryAction}
       </GoalKeyboardScope>
@@ -327,18 +491,25 @@ function GoalControls({
   const busy = mutation.isPending || readFailed;
   const editing = !confirmClear && (Boolean(draft) || !goal);
   const staleDraft = draft && !matchesExpectedGoal(snapshot, draft.base.threadId, draft.base.goal);
-  const staleConfirmation = confirmClear && !matchesExpectedGoal(snapshot, confirmClear.threadId, confirmClear.goal);
+  const staleConfirmation =
+    confirmClear && !matchesExpectedGoal(snapshot, confirmClear.threadId, confirmClear.goal);
   const handoff = !goal && !readFailed ? snapshot.handoff : undefined;
   const selectedHandoff = draft ? draft.base.handoff : handoff;
-  const codexHandoff = provider === "codex" && supportsCodexHandoff(selectedHandoff?.provider) ? selectedHandoff : undefined;
-  const displayedHandoff = codexHandoff ?? (!draft ? handoff : undefined);
+  const agentCoreHandoff =
+    provider === "agent_core" && supportsAgentCoreHandoff(selectedHandoff?.provider)
+      ? selectedHandoff
+      : undefined;
+  const displayedHandoff = agentCoreHandoff ?? (!draft ? handoff : undefined);
   const objective = draft?.objective ?? handoff?.objective ?? "";
   const normalized = objective.trim();
-  const invalidObjective = provider === "claude" && !isClaudeGoalObjective(normalized)
-    ? t("error.claudeObjective")
-    : reservedObjectives.test(normalized) ? t("error.invalidObjective") : null;
-  const actionError = staleDraft || staleConfirmation ? t("error.staleAction") :
-    invalidObjective ?? changeError;
+  let invalidObjective: string | null = null;
+  if (provider === "claude" && !isClaudeGoalObjective(normalized)) {
+    invalidObjective = t("error.claudeObjective");
+  } else if (reservedObjectives.test(normalized)) {
+    invalidObjective = t("error.invalidObjective");
+  }
+  const actionError =
+    staleDraft || staleConfirmation ? t("error.staleAction") : (invalidObjective ?? changeError);
   const submit = (action: GoalAction, base = snapshot) => mutation.mutate({ action, base });
   const dismiss = () => {
     setDraft(null);
@@ -347,20 +518,41 @@ function GoalControls({
   };
   const pluginGoal = snapshot.source === "plugin";
   const canPause = goal?.status === "active";
-  const canResume = goal && (goal.status === "paused" ||
-    (provider !== "claude" && provider !== "antigravity" && ["blocked", "usage_limited"].includes(goal.status)));
-  const canClear = goal && (provider !== "claude" || goal.status === "active" || goal.status === "paused");
-  const replacesGoal = !pluginGoal && provider !== "codex";
+  const canResume =
+    goal &&
+    (goal.status === "paused" ||
+      (provider !== "claude" &&
+        provider !== "antigravity" &&
+        ["blocked", "usage_limited"].includes(goal.status)));
+  const canClear =
+    goal && (provider !== "claude" || goal.status === "active" || goal.status === "paused");
+  const replacesGoal = !pluginGoal && provider !== "agent_core";
   const viewing = !editing && !confirmClear;
-  const save = !busy && editing && !staleDraft && normalized && !invalidObjective && normalized !== goal?.objective
-    ? () => submit({ kind: "set", objective: normalized }, draft?.base) : undefined;
-  const edit = !busy && viewing && goal ? () => setDraft({ objective: goal.objective, base: snapshot }) : undefined;
+  const save =
+    !busy &&
+    editing &&
+    !staleDraft &&
+    normalized &&
+    !invalidObjective &&
+    normalized !== goal?.objective
+      ? () => submit({ kind: "set", objective: normalized }, draft?.base)
+      : undefined;
+  const edit =
+    !busy && viewing && goal
+      ? () => setDraft({ objective: goal.objective, base: snapshot })
+      : undefined;
   const clear = !busy && viewing && canClear ? () => setConfirmClear(snapshot) : undefined;
-  const pauseResume = !busy && viewing && (canPause || canResume)
-    ? () => submit({ kind: canPause ? "pause" : "resume" }) : undefined;
+  const pauseResume =
+    !busy && viewing && (canPause || canResume)
+      ? () => submit({ kind: canPause ? "pause" : "resume" })
+      : undefined;
   const progress = readFailed ? null : snapshot.progress;
-  const sizingText = objective === "" || objective.endsWith("\n") ? `${objective}\u200B` : objective;
+  const sizingText =
+    objective === "" || objective.endsWith("\n") ? `${objective}\u200B` : objective;
   const objectiveEditorMaxHeight = maxObjectiveHeight ?? 180;
+  let actionMode: "confirm" | "edit" | "view" = "view";
+  if (confirmClear) actionMode = "confirm";
+  else if (editing) actionMode = "edit";
 
   return (
     <GoalKeyboardScope bindings={bindings} actions={{ save, edit, clear, pauseResume, retry }}>
@@ -368,15 +560,28 @@ function GoalControls({
         <View style={styles.statusRow}>
           <View
             aria-hidden
-            style={[styles.statusTile, { backgroundColor: colors.surface1, borderColor: colors.border }]}
+            style={[
+              styles.statusTile,
+              { backgroundColor: colors.surface1, borderColor: colors.border },
+            ]}
           >
-            <GoalStatusIcon status={snapshot.unconfirmed ? "unavailable" : goal?.status ?? "unset"} size={panelStatusIconSize} />
+            <GoalStatusIcon
+              status={snapshot.unconfirmed ? "unavailable" : (goal?.status ?? "unset")}
+              size={panelStatusIconSize}
+            />
           </View>
           <View style={styles.statusText}>
-            <Text style={[styles.statusLabel, { color: colors.foreground, fontWeight: "600" }]}>{goal ? t(`status.${goal.status}`) : t("setup")}</Text>
+            <Text style={[styles.statusLabel, { color: colors.foreground, fontWeight: "600" }]}>
+              {goal ? t(`status.${goal.status}`) : t("setup")}
+            </Text>
             {pluginGoal && <Text style={{ color: colors.foregroundMuted }}>{t("pluginGoal")}</Text>}
             {goal && (
-              <GoalTime theme={theme} snapshot={snapshot} receivedAt={state.dataUpdatedAt} stale={readFailed} />
+              <GoalTime
+                theme={theme}
+                snapshot={snapshot}
+                receivedAt={state.dataUpdatedAt}
+                stale={readFailed}
+              />
             )}
           </View>
         </View>
@@ -386,9 +591,12 @@ function GoalControls({
         <View>
           {displayedHandoff && (
             <Text style={{ color: colors.foregroundMuted, marginBottom: 8 }}>
-              {codexHandoff?.status ? t("goalFromStatus", {
-                provider: goalProviderName(codexHandoff.provider), status: t(`status.${codexHandoff.status}`),
-              }) : t("goalFrom", { provider: goalProviderName(displayedHandoff.provider) })}
+              {agentCoreHandoff?.status
+                ? t("goalFromStatus", {
+                    provider: goalProviderName(agentCoreHandoff.provider),
+                    status: t(`status.${agentCoreHandoff.status}`),
+                  })
+                : t("goalFrom", { provider: goalProviderName(displayedHandoff.provider) })}
               {displayedHandoff.seconds !== undefined &&
                 ` · ${t("elapsed", { time: formatDuration(displayedHandoff.seconds) }).replace(/ /g, " ")}`}
             </Text>
@@ -400,8 +608,13 @@ function GoalControls({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               pointerEvents="none"
-              onLayout={({ nativeEvent: { layout: measured } }) => setObjectiveEditorHeight(Math.ceil(measured.height))}
-              style={[styles.editorMeasure, { minHeight: objectiveEditorMinHeight, maxHeight: objectiveEditorMaxHeight }]}
+              onLayout={({ nativeEvent: { layout: measured } }) =>
+                setObjectiveEditorHeight(Math.ceil(measured.height))
+              }
+              style={[
+                styles.editorMeasure,
+                { minHeight: objectiveEditorMinHeight, maxHeight: objectiveEditorMaxHeight },
+              ]}
             >
               <Text style={[styles.bodyText, { padding: 11 }]}>{sizingText}</Text>
             </View>
@@ -428,76 +641,140 @@ function GoalControls({
             />
           </View>
         </View>
-      ) : goal && (
-        <GoalOverview
-          key={goal.id}
-          {...actionProps}
-          goal={goal}
-          progress={progress}
-          maxHeight={maxObjectiveHeight}
-        />
+      ) : (
+        goal && (
+          <GoalOverview
+            key={goal.id}
+            {...actionProps}
+            goal={goal}
+            progress={progress}
+            maxHeight={maxObjectiveHeight}
+          />
+        )
       )}
 
-      {(readError || snapshot.unconfirmed) && <GoalReadError theme={theme} message={readError ?? t("error.unconfirmed")} />}
+      {(readError || snapshot.unconfirmed) && (
+        <GoalReadError theme={theme} message={readError ?? t("error.unconfirmed")} />
+      )}
       {actionError && (
         <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground }}>
           {actionError}
         </Text>
       )}
 
-      {confirmClear && (
-        <Text style={{ color: colors.foreground }}>{t("confirmClear")}</Text>
-      )}
+      {confirmClear && <Text style={{ color: colors.foreground }}>{t("confirmClear")}</Text>}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {confirmClear ? (
-          <>
-            <Action {...actionProps} key="confirm-clear" icon="Trash2" label={t("action.confirmClear")} destructive
-              onPress={busy || staleConfirmation ? undefined : () => submit({ kind: "clear" }, confirmClear)} />
-            <Action {...actionProps} key="cancel-clear" icon="X" label={t("action.cancel")} focusOnMount
-              onPress={mutation.isPending ? undefined : dismiss} />
-          </>
-        ) : editing ? (
+        {actionMode === "confirm" && confirmClear ? (
           <>
             <Action
               {...actionProps}
-              icon={goal || codexHandoff ? "Check" : "Play"}
-              label={t(!goal ? codexHandoff ? "action.adopt" : pluginGoal ? "action.save" : "action.start" : replacesGoal ? "action.replace" :
-                goal.status === "active" ? "action.save" : "action.saveAndResume")}
+              key="confirm-clear"
+              icon="Trash2"
+              label={t("action.confirmClear")}
+              destructive
+              onPress={
+                busy || staleConfirmation
+                  ? undefined
+                  : () => submit({ kind: "clear" }, confirmClear)
+              }
+            />
+            <Action
+              {...actionProps}
+              key="cancel-clear"
+              icon="X"
+              label={t("action.cancel")}
+              focusOnMount
+              onPress={mutation.isPending ? undefined : dismiss}
+            />
+          </>
+        ) : null}
+        {actionMode === "edit" ? (
+          <>
+            <Action
+              {...actionProps}
+              icon={goal || agentCoreHandoff ? "Check" : "Play"}
+              label={t(
+                goalSaveActionMessage({
+                  hasGoal: Boolean(goal),
+                  hasHandoff: Boolean(agentCoreHandoff),
+                  pluginGoal,
+                  replacesGoal,
+                  active: goal?.status === "active",
+                }),
+              )}
               shortcut={bindings?.save}
               onPress={save}
             />
             {(goal || staleDraft) && (
-              <Action {...actionProps} icon="X" label={t("action.cancel")} onPress={mutation.isPending ? undefined : dismiss} />
+              <Action
+                {...actionProps}
+                icon="X"
+                label={t("action.cancel")}
+                onPress={mutation.isPending ? undefined : dismiss}
+              />
             )}
           </>
-        ) : (
+        ) : null}
+        {actionMode === "view" ? (
           <>
             {canPause && (
-              <Action {...actionProps} icon="Pause" label={t("action.pause")} shortcut={bindings?.pauseResume} onPress={pauseResume} />
+              <Action
+                {...actionProps}
+                icon="Pause"
+                label={t("action.pause")}
+                shortcut={bindings?.pauseResume}
+                onPress={pauseResume}
+              />
             )}
             {canResume && (
-              <Action {...actionProps} icon="Play" label={t("action.resume")} shortcut={bindings?.pauseResume} onPress={pauseResume} />
+              <Action
+                {...actionProps}
+                icon="Play"
+                label={t("action.resume")}
+                shortcut={bindings?.pauseResume}
+                onPress={pauseResume}
+              />
             )}
             {goal && (
-              <Action {...actionProps} icon="Pencil" label={t(replacesGoal ? "action.replace" : "action.edit")}
-                shortcut={bindings?.edit} onPress={edit} />
+              <Action
+                {...actionProps}
+                icon="Pencil"
+                label={t(replacesGoal ? "action.replace" : "action.edit")}
+                shortcut={bindings?.edit}
+                onPress={edit}
+              />
             )}
             {canClear && (
-              <Action {...actionProps} icon="Trash2" label={t("action.clear")} shortcut={bindings?.clear} destructive onPress={clear} />
+              <Action
+                {...actionProps}
+                icon="Trash2"
+                label={t("action.clear")}
+                shortcut={bindings?.clear}
+                destructive
+                onPress={clear}
+              />
             )}
           </>
-        )}
+        ) : null}
         {retryAction}
       </View>
       {mutation.isPending && (
-        <Text accessibilityLiveRegion="polite" style={{ color: colors.foregroundMuted }}>{t("updating")}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.foregroundMuted }}>
+          {t("updating")}
+        </Text>
       )}
     </GoalKeyboardScope>
   );
 }
 
-function GoalOverview({ theme, compact, goal, progress, maxHeight }: Pick<PluginHostProps, "theme"> & {
+function GoalOverview({
+  theme,
+  compact,
+  goal,
+  progress,
+  maxHeight,
+}: Pick<PluginHostProps, "theme"> & {
   compact: boolean;
   goal: Goal;
   progress?: GoalProgress | null;
@@ -505,7 +782,11 @@ function GoalOverview({ theme, compact, goal, progress, maxHeight }: Pick<Plugin
 }) {
   const { t } = useTranslation(messages);
   const { colors } = theme;
-  const objective = <Text selectable style={[styles.bodyText, { color: colors.foreground }]}>{goal.objective}</Text>;
+  const objective = (
+    <Text selectable style={[styles.bodyText, { color: colors.foreground }]}>
+      {goal.objective}
+    </Text>
+  );
   const body = (
     <View style={styles.overviewBody}>
       {progress?.kind === "task" && (
@@ -514,16 +795,22 @@ function GoalOverview({ theme, compact, goal, progress, maxHeight }: Pick<Plugin
       {progress?.kind === "blocked" && (
         <>
           <GoalNote theme={theme} label={t("blocker")} text={progress.reason} />
-          {progress.userAction && <GoalNote theme={theme} label={t("userAction")} text={progress.userAction} />}
+          {progress.userAction && (
+            <GoalNote theme={theme} label={t("userAction")} text={progress.userAction} />
+          )}
         </>
       )}
       {!progress && goal.status === "blocked" && goal.reason && (
         <GoalNote theme={theme} label={t("blocker")} text={goal.reason} />
       )}
       {!progress && goal.status === "blocked" && !goal.reason && goal.seconds !== null && (
-        <Text style={[styles.bodyText, { color: colors.foregroundMuted }]}>{t("blockedDetail")}</Text>
+        <Text style={[styles.bodyText, { color: colors.foregroundMuted }]}>
+          {t("blockedDetail")}
+        </Text>
       )}
-      {goal.status === "paused" && goal.reason && <GoalNote theme={theme} label={t("pauseReason")} text={goal.reason} />}
+      {goal.status === "paused" && goal.reason && (
+        <GoalNote theme={theme} label={t("pauseReason")} text={goal.reason} />
+      )}
       {!progress && objective}
     </View>
   );
@@ -539,12 +826,18 @@ function GoalOverview({ theme, compact, goal, progress, maxHeight }: Pick<Plugin
     </>
   );
   const style = [styles.overview, { backgroundColor: colors.surface1, borderColor: colors.border }];
-  return compact ? <View style={style}>{content}</View> : (
+  return compact ? (
+    <View style={style}>{content}</View>
+  ) : (
     <ScrollView style={[style, { maxHeight }]}>{content}</ScrollView>
   );
 }
 
-function GoalObjectiveDisclosure({ theme, compact, children }: Pick<PluginHostProps, "theme"> & {
+function GoalObjectiveDisclosure({
+  theme,
+  compact,
+  children,
+}: Pick<PluginHostProps, "theme"> & {
   compact: boolean;
   children: ReactNode;
 }) {
@@ -620,12 +913,18 @@ function GoalObjectiveDisclosure({ theme, compact, children }: Pick<PluginHostPr
   );
 }
 
-function GoalNote({ theme, label, text }: Pick<PluginHostProps, "theme"> & { label: string; text: string }) {
+function GoalNote({
+  theme,
+  label,
+  text,
+}: Pick<PluginHostProps, "theme"> & { label: string; text: string }) {
   const { colors } = theme;
   return (
     <View style={{ gap: 4 }}>
       <Text style={[styles.noteLabel, { color: colors.foregroundMuted }]}>{label}</Text>
-      <Text selectable style={[styles.bodyText, { color: colors.foreground }]}>{text}</Text>
+      <Text selectable style={[styles.bodyText, { color: colors.foreground }]}>
+        {text}
+      </Text>
     </View>
   );
 }
@@ -690,18 +989,32 @@ const styles = StyleSheet.create({
 });
 
 function GoalTime({
-  theme, snapshot, receivedAt, stale,
-}: Pick<PluginHostProps, "theme"> & { snapshot: GoalSnapshot; receivedAt: number; stale: boolean }) {
+  theme,
+  snapshot,
+  receivedAt,
+  stale,
+}: Pick<PluginHostProps, "theme"> & {
+  snapshot: GoalSnapshot;
+  receivedAt: number;
+  stale: boolean;
+}) {
   const { seconds } = useGoalTime(snapshot, receivedAt, stale);
   const { t } = useTranslation(messages);
   const rounds = snapshot.goal?.rounds;
   if (seconds === undefined && rounds === undefined) return null;
   return (
-    <Text style={[styles.statusLabel, { color: theme.colors.foregroundMuted, fontVariant: ["tabular-nums"] }]}>
+    <Text
+      style={[
+        styles.statusLabel,
+        { color: theme.colors.foregroundMuted, fontVariant: ["tabular-nums"] },
+      ]}
+    >
       {[
         seconds === undefined ? undefined : t("elapsed", { time: formatDuration(seconds) }),
         rounds === undefined ? undefined : t("rounds", { count: rounds }),
-      ].filter(Boolean).join(" · ")}
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     </Text>
   );
 }
@@ -712,7 +1025,14 @@ function webShortcutProps(shortcut: string | undefined) {
 }
 
 function Action({
-  theme, compact, icon, label, destructive, onPress, shortcut, focusOnMount,
+  theme,
+  compact,
+  icon,
+  label,
+  destructive,
+  onPress,
+  shortcut,
+  focusOnMount,
 }: Pick<PluginHostProps, "theme"> & {
   compact: boolean;
   icon: string;

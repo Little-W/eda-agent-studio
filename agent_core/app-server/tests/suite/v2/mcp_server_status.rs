@@ -19,28 +19,28 @@ use axum::body::Bytes;
 use axum::http::HeaderMap;
 use axum::routing::get;
 use axum::routing::post;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::ListMcpServerStatusParams;
-use codex_app_server_protocol::ListMcpServerStatusResponse;
-use codex_app_server_protocol::McpAuthStatus;
-use codex_app_server_protocol::McpServerConnectionStatus;
-use codex_app_server_protocol::McpServerOauthLoginCompletedNotification;
-use codex_app_server_protocol::McpServerOauthLoginResponse;
-use codex_app_server_protocol::McpServerStatusDetail;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnEnvironmentParams;
-use codex_core::config::set_project_trust_level;
-use codex_features::Feature;
-use codex_http_client::HttpClientBuilder;
-use codex_protocol::config_types::TrustLevel;
-use codex_rmcp_client::McpOAuthCallbackMode;
-use codex_rmcp_client::resolve_mcp_oauth_callback_url;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::ListMcpServerStatusParams;
+use agent_core_app_server_protocol::ListMcpServerStatusResponse;
+use agent_core_app_server_protocol::McpAuthStatus;
+use agent_core_app_server_protocol::McpServerConnectionStatus;
+use agent_core_app_server_protocol::McpServerOauthLoginCompletedNotification;
+use agent_core_app_server_protocol::McpServerOauthLoginResponse;
+use agent_core_app_server_protocol::McpServerStatusDetail;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnEnvironmentParams;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_rmcp_client::McpOAuthCallbackMode;
+use agent_core_rmcp_client::resolve_mcp_oauth_callback_url;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::skip_if_remote;
 use core_test_support::stdio_server_bin;
@@ -98,7 +98,7 @@ async fn desktop_socket_mcp_startup(
 ) -> Result<()> {
     let id = uuid::Uuid::now_v7();
     let path =
-        codex_uds::prepare_shared_daemon_socket_directory()?.join(format!("desktop-{id}.sock"));
+        agent_core_uds::prepare_shared_daemon_socket_directory()?.join(format!("desktop-{id}.sock"));
     let listener = tokio::net::UnixListener::bind(&path)?;
     let _socket = tempfile::TempPath::try_from_path(path)?;
     let (seen, mut requests) = mpsc::unbounded_channel();
@@ -198,7 +198,7 @@ async fn required_mcp_servers_report_independent_startup_durations() -> Result<(
     const DELAY_MS: u64 = 500;
     let (fast, _) = recording_widget_server(Duration::ZERO).await;
     let (slow, _) = recording_widget_server(Duration::from_millis(DELAY_MS)).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&fast.uri())
         .with_root_config("mcp_oauth_credentials_store = \"file\"")
         .with_extra_config(&format!(
@@ -212,9 +212,9 @@ required = true"#,
             fast.uri(),
             slow.uri()
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -252,16 +252,16 @@ async fn mcp_server_status_discovers_thread_inventory(
     expected_lightweight_initializations: usize,
 ) -> Result<()> {
     let (server, tool) = recording_widget_server(Duration::ZERO).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_root_config("mcp_oauth_credentials_store = \"file\"")
         .with_extra_config(&format!(
             "[mcp_servers.widget]\nurl = \"{}/mcp\"\n{headers}",
             server.uri()
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -356,15 +356,15 @@ async fn mcp_server_status_discovers_thread_inventory(
 #[tokio::test]
 async fn mcp_server_status_list_discovers_only_the_requested_page() -> Result<()> {
     let (server, _) = recording_widget_server(Duration::ZERO).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.first]\nurl = \"{0}/mcp\"\n[mcp_servers.last]\nurl = \"{0}/mcp\"",
             server.uri()
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     for (cursor, expected_name, next, initialize_count) in [
@@ -659,7 +659,7 @@ async fn oauth_login_validates_callback_issuer_and_uses_http_headers_helper(
         .mount(&oauth)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let helper_command = if cfg!(windows) {
         r#"echo {"X-Gateway":"gateway-token"}"#
     } else {
@@ -675,7 +675,7 @@ async fn oauth_login_validates_callback_issuer_and_uses_http_headers_helper(
         .map(|callback| format!("mcp_oauth_callback_url = \"{callback}\"\n"))
         .unwrap_or_default();
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "mcp_oauth_credentials_store = \"file\"\n\
              {global_callback_config}\
@@ -691,7 +691,7 @@ async fn oauth_login_validates_callback_issuer_and_uses_http_headers_helper(
         ),
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -764,7 +764,7 @@ async fn oauth_login_validates_callback_issuer_and_uses_http_headers_helper(
     );
     if let Some(client_secret) = client_secret {
         assert!(!response.authorization_url.contains(client_secret));
-        let credentials = std::fs::read_to_string(codex_home.path().join(".credentials.json"))?;
+        let credentials = std::fs::read_to_string(agent_core_home.path().join(".credentials.json"))?;
         assert!(!credentials.contains(client_secret));
     }
     oauth.verify().await;
@@ -777,23 +777,23 @@ async fn oauth_login_validates_callback_issuer_and_uses_http_headers_helper(
 async fn oauth_login_rejects_servers_disabled_by_managed_requirements(
     with_headers_helper: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let marker = codex_home.path().join("helper-ran");
+    let agent_core_home = TempDir::new()?;
+    let marker = agent_core_home.path().join("helper-ran");
     let helper = with_headers_helper
         .then(|| toml::Value::String(format!("echo invoked > \"{}\"", marker.display())))
         .map_or_else(String::new, |command| {
             format!("http_headers_helper = {command}\n")
         });
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("[mcp_servers.blocked]\nurl = \"https://example.com/mcp\"\n{helper}"),
     )?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "[mcp_servers.blocked.identity]\nurl = \"https://allowed.example.com/mcp\"\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -947,14 +947,14 @@ async fn oauth_login_automatically_selects_callback_specific_cimd_without_metada
         let _ = axum::serve(listener, oauth_server).await;
     });
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&responses_server.uri())
         .with_extra_config(&format!(
             "mcp_oauth_credentials_store = \"file\"\n[mcp_servers.cimd]\nurl = \"{base_url}/mcp\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1075,7 +1075,7 @@ async fn mcp_server_status_list_returns_raw_server_and_tool_names(plugin: bool) 
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
     let (mcp_server_url, mcp_server_handle) =
         start_mcp_server("look-up.raw", /*tools_error*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let endpoint = format!("{mcp_server_url}/mcp?secret=not-for-clients");
     let http_config = if plugin {
         "[features]\nplugins = true\n".to_string()
@@ -1086,17 +1086,17 @@ async fn mcp_server_status_list_returns_raw_server_and_tool_names(plugin: bool) 
         .with_extra_config(&format!(
             "{http_config}[mcp_servers.broken-server]\ncommand = {}",
             toml::Value::String(
-                codex_home
+                agent_core_home
                     .path()
                     .join("missing-mcp-server")
                     .display()
                     .to_string()
             )
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1104,9 +1104,9 @@ async fn mcp_server_status_list_returns_raw_server_and_tool_names(plugin: bool) 
     if plugin {
         std::fs::create_dir_all(plugin_root.path().join(".git"))?;
         std::fs::create_dir_all(plugin_root.path().join(".agents/plugins"))?;
-        std::fs::create_dir_all(plugin_root.path().join("sample/.codex-plugin"))?;
+        std::fs::create_dir_all(plugin_root.path().join("sample/.agent-core-plugin"))?;
         std::fs::write(
-            plugin_root.path().join("sample/.codex-plugin/plugin.json"),
+            plugin_root.path().join("sample/.agent-core-plugin/plugin.json"),
             serde_json::to_vec(&json!({"name": "sample"}))?,
         )?;
         std::fs::write(
@@ -1215,9 +1215,9 @@ async fn mcp_server_status_list_returns_raw_server_and_tool_names(plugin: bool) 
 async fn mcp_server_status_list_waits_for_live_stdio_metadata_before_using_cached_tools()
 -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    let barrier_file = codex_home.path().join("allow-initialize");
-    let pid_file = codex_home.path().join("mcp.pid");
+    let agent_core_home = TempDir::new()?;
+    let barrier_file = agent_core_home.path().join("allow-initialize");
+    let pid_file = agent_core_home.path().join("mcp.pid");
     std::fs::write(&barrier_file, "ready")?;
     mock_responses_config(&server.uri())
         .disable_feature(Feature::McpConnectionSharing)
@@ -1236,10 +1236,10 @@ MCP_TEST_PID_FILE = {}
             toml::Value::String(barrier_file.to_string_lossy().into_owned()),
             toml::Value::String(pid_file.to_string_lossy().into_owned()),
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1294,7 +1294,7 @@ MCP_TEST_PID_FILE = {}
 #[tokio::test]
 async fn dormant_thread_status_returns_live_inventory_without_waking_the_thread() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .disable_feature(Feature::McpConnectionSharing)
         .enable_feature(Feature::McpLazyStdioStartup)
@@ -1302,9 +1302,9 @@ async fn dormant_thread_status_returns_live_inventory_without_waking_the_thread(
             "[mcp_servers.memo]\ncommand = {}\nenabled_tools = [\"echo\"]",
             toml::Value::String(stdio_server_bin()?),
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1374,14 +1374,14 @@ async fn mcp_server_status_list_uses_thread_project_local_config() -> Result<()>
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
     let (mcp_server_url, mcp_server_handle) =
         start_mcp_server("project_lookup", /*tools_error*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     std::fs::create_dir_all(workspace.path().join(".git"))?;
-    set_project_trust_level(codex_home.path(), workspace.path(), TrustLevel::Trusted)?;
+    set_project_trust_level(agent_core_home.path(), workspace.path(), TrustLevel::Trusted)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = mcp
@@ -1455,16 +1455,16 @@ async fn mcp_server_status_list_reports_thread_runtime_connections() -> Result<(
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
     let (mcp_server_url, mcp_server_handle) =
         start_mcp_server("lookup", /*tools_error*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.connected]\nurl = \"{mcp_server_url}/mcp\"\n\
              http_headers = {{ Authorization = \"Bearer fixed-test-token\" }}\n\
              [mcp_servers.disabled]\nurl = \"{mcp_server_url}/mcp\"\nenabled = false\n"
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = mcp.start_thread(ThreadStartParams::default()).await?;
@@ -1519,7 +1519,7 @@ async fn mcp_server_status_list_reports_thread_runtime_connections() -> Result<(
              http_headers = {{ Authorization = \"Bearer fixed-test-token\" }}\n\
              [mcp_servers.disabled]\nurl = \"{mcp_server_url}/mcp\"\nenabled = false\n"
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let response: ListMcpServerStatusResponse = mcp
         .request(|request_id| ClientRequest::McpServerStatusList {
             request_id,
@@ -1571,8 +1571,8 @@ async fn mcp_server_status_list_reports_disconnected_stdio_transport() -> Result
         "the stdio executable and shutdown marker are host-local"
     );
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    let codex_home = TempDir::new()?;
-    let exit_file = codex_home.path().join("exit-mcp-server");
+    let agent_core_home = TempDir::new()?;
+    let exit_file = agent_core_home.path().join("exit-mcp-server");
     mock_responses_config(&server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.stdio]\ncommand = {}\nstartup_timeout_sec = 2\n\
@@ -1580,9 +1580,9 @@ async fn mcp_server_status_list_reports_disconnected_stdio_transport() -> Result
             toml::Value::String(stdio_server_bin()?),
             toml::Value::String(exit_file.to_string_lossy().into_owned()),
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = mcp.start_thread(ThreadStartParams::default()).await?;
@@ -1647,12 +1647,12 @@ async fn mcp_server_status_retains_capabilities_when_tool_discovery_fails() -> R
         )),
     )
     .await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_extra_config(&format!("[mcp_servers.degraded]\nurl = \"{url}/mcp\""))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     for detail in [None, Some(McpServerStatusDetail::ToolsAndAuthOnly)] {
@@ -1832,15 +1832,15 @@ impl ServerHandler for SlowInventoryServer {
 async fn mcp_server_status_list_tools_and_auth_only_skips_slow_inventory_calls() -> Result<()> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
     let (mcp_server_url, mcp_server_handle) = start_slow_inventory_mcp_server("lookup").await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.some-server]\nurl = \"{mcp_server_url}/mcp\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1883,7 +1883,7 @@ async fn mcp_server_status_list_keeps_tools_for_sanitized_name_collisions() -> R
         start_mcp_server("dash_lookup", /*tools_error*/ None).await?;
     let (underscore_server_url, underscore_server_handle) =
         start_mcp_server("underscore_lookup", /*tools_error*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_extra_config(&format!(
             r#"[mcp_servers.some-server]
@@ -1893,10 +1893,10 @@ url = "{dash_server_url}/mcp"
 url = "{underscore_server_url}/mcp"
 "#
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1951,17 +1951,17 @@ async fn mcp_server_status_keeps_same_named_environment_inventory_separate() -> 
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
     let (first_url, first_handle) = start_mcp_server("lookup", /*tools_error*/ None).await?;
     let (second_url, second_handle) = start_mcp_server("lookup", /*tools_error*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::MultiEnvironmentMcp)
         .enable_feature(Feature::ExecutorCapabilityDiscovery)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let executors = [
         ("env-a", TempDir::new()?, &first_url),
         ("env-b", TempDir::new()?, &second_url),
     ];
     let program = toml::Value::String(
-        codex_utils_cargo_bin::cargo_bin("codex")?
+        agent_core_utils_cargo_bin::cargo_bin("codex")?
             .to_string_lossy()
             .into_owned(),
     );
@@ -1988,11 +1988,11 @@ async fn mcp_server_status_keeps_same_named_environment_inventory_separate() -> 
         });
     }
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         environment_config,
     )?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // This test owns both executor environments and their configurations.
         .without_auto_env()
         .build_initialized()

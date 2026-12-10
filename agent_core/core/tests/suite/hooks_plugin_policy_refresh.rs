@@ -5,17 +5,17 @@ use std::fs;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_core::ConfigRefreshOutcome;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
 use core_test_support::responses::ev_assistant_message;
@@ -75,9 +75,9 @@ async fn native_stop_hook_uses_plugin_policy_refreshed_during_turn(
         .await;
     let home = Arc::new(TempDir::new()?);
     let plugin_root = home.path().join("plugins/cache/test/example/local");
-    fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         serde_json::to_vec(&json!({
             "name": "example",
             "hooks": { "hooks": { "Stop": [{ "hooks": [{
@@ -185,7 +185,7 @@ async fn native_stop_hook_uses_plugin_policy_refreshed_during_turn(
             .collect::<Vec<_>>();
         layers.push(ConfigLayerEntry::new(
             ConfigLayerSource::System {
-                file: current_config.codex_home.join("system-config.toml"),
+                file: current_config.agent_core_home.join("system-config.toml"),
             },
             toml::from_str("[plugins._default]\nenabled = false")?,
         ));

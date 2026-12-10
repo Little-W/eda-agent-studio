@@ -1,27 +1,27 @@
 #![allow(clippy::unwrap_used)]
 
 use anyhow::Result;
-use codex_config::McpServerTransportConfig;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::Constrained;
-use codex_core::plugins_manager_for_config;
-use codex_exec_server_test_support::environment_manager_without_environments;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::CodexAppsToolsCache;
-use codex_mcp::EffectiveMcpServer;
-use codex_mcp::McpRuntime;
-use codex_mcp::McpRuntimeContext;
-use codex_mcp::McpRuntimeInput;
-use codex_mcp::McpStartupPolicy;
-use codex_mcp::McpToolCatalogCache;
-use codex_mcp::McpToolStartup;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::protocol::AskForApproval;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::Constrained;
+use agent_core_core::plugins_manager_for_config;
+use agent_core_exec_server_test_support::environment_manager_without_environments;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::CodexAppsToolsCache;
+use agent_core_mcp::EffectiveMcpServer;
+use agent_core_mcp::McpRuntime;
+use agent_core_mcp::McpRuntimeContext;
+use agent_core_mcp::McpRuntimeInput;
+use agent_core_mcp::McpStartupPolicy;
+use agent_core_mcp::McpToolCatalogCache;
+use agent_core_mcp::McpToolStartup;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::protocol::AskForApproval;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;
@@ -65,7 +65,7 @@ async fn hosted_plugin_runtime_ps_mcp_tool_calls_use_current_auth_manager_token(
     // Build the hosted-plugin config directly so the local test origin can
     // exercise the connection-manager auth path. Effective server resolution
     // correctly strips ChatGPT auth from untrusted localhost origins.
-    let mut hosted_plugin_runtime_config = codex_mcp::hosted_plugin_runtime_mcp_server_config(
+    let mut hosted_plugin_runtime_config = agent_core_mcp::hosted_plugin_runtime_mcp_server_config(
         &apps_server.chatgpt_base_url,
         /*apps_mcp_product_sku*/ None,
         /*originator*/ None,
@@ -81,11 +81,11 @@ async fn hosted_plugin_runtime_ps_mcp_tool_calls_use_current_auth_manager_token(
     // debug bearer override in their environment.
     *bearer_token_env_var = None;
     let mcp_servers = HashMap::from([(
-        codex_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME),
+        agent_core_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME),
         EffectiveMcpServer::from_host_config(hosted_plugin_runtime_config),
     )]);
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     config.permissions.approval_policy = Constrained::allow_any(AskForApproval::Never);
@@ -108,7 +108,7 @@ async fn hosted_plugin_runtime_ps_mcp_tool_calls_use_current_auth_manager_token(
         ),
         codex_apps_tools_cache: CodexAppsToolsCache::default(),
         tool_catalog_cache: McpToolCatalogCache::default(),
-        codex_apps_tools_cache_key: codex_mcp::codex_apps_tools_cache_key(Some(&expected_auth)),
+        codex_apps_tools_cache_key: agent_core_mcp::codex_apps_tools_cache_key(Some(&expected_auth)),
         client_mcp_extensions: ClientMcpExtensions::default(),
         auth: Some(expected_auth.clone()),
         auth_manager: Some(Arc::clone(&auth_manager)),

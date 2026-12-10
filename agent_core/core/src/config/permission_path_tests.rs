@@ -4,27 +4,27 @@ use super::super::permissions::CompiledPermissionProfile;
 use super::super::permissions::WorkspaceWriteSettings;
 use super::super::permissions::compile_permission_profile;
 use super::relative_subpath;
-use codex_config::ConfigPathContext;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_config::permissions_toml::FilesystemPermissionToml::Access;
-use codex_config::permissions_toml::FilesystemPermissionsToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::permissions_toml::WorkspaceRootsToml;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemAccessMode::Deny;
-use codex_protocol::permissions::FileSystemAccessMode::Read;
-use codex_protocol::permissions::FileSystemAccessMode::Write;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::ReadDenyMatcher;
-use codex_protocol::permissions::project_roots_glob_pattern;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_config::permissions_toml::FilesystemPermissionToml::Access;
+use agent_core_config::permissions_toml::FilesystemPermissionsToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::permissions_toml::WorkspaceRootsToml;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemAccessMode::Deny;
+use agent_core_protocol::permissions::FileSystemAccessMode::Read;
+use agent_core_protocol::permissions::FileSystemAccessMode::Write;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::ReadDenyMatcher;
+use agent_core_protocol::permissions::project_roots_glob_pattern;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -318,7 +318,7 @@ fn interior_dot_workspace_glob_fails_closed_for_every_path_convention() {
         FileSystemSandboxPolicy::restricted(vec![
             FileSystemSandboxEntry::new(
                 FileSystemPath::Special {
-                    value: codex_protocol::permissions::FileSystemSpecialPath::project_roots(
+                    value: agent_core_protocol::permissions::FileSystemSpecialPath::project_roots(
                         /*subpath*/ None,
                     ),
                 },

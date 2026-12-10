@@ -1,8 +1,8 @@
 use super::ExecPolicyManager;
-use codex_execpolicy::Decision;
-use codex_execpolicy::Policy;
-use codex_execpolicy::PrefixRule;
-use codex_execpolicy::RequirementsExecPolicy;
+use agent_core_execpolicy::Decision;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::PrefixRule;
+use agent_core_execpolicy::RequirementsExecPolicy;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

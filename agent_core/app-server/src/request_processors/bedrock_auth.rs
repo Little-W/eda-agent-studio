@@ -3,16 +3,16 @@ use crate::config_manager::ConfigManager;
 use crate::config_manager_service::PreparedProviderWrite;
 use crate::error_code::internal_error;
 use crate::error_code::invalid_request;
-use codex_app_server_protocol::BedrockProviderId;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::ConfigWriteErrorCode;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::MergeStrategy;
-use codex_core::config::Config;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_model_provider::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_app_server_protocol::BedrockProviderId;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::ConfigWriteErrorCode;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_core::config::Config;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_model_provider::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
 
 pub(super) struct BedrockProviderConfig<'a> {
     pub(super) provider_id: BedrockProviderId,

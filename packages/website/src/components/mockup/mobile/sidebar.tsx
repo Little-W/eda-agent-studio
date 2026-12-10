@@ -198,7 +198,7 @@ const DONE: RowData[] = [
   {
     key: "diagnose",
     icon: <WorkspaceGlyph />,
-    title: "Diagnose cloud/Codex issue re…",
+    title: "Diagnose cloud agent issue re…",
     time: "4d",
   },
   {

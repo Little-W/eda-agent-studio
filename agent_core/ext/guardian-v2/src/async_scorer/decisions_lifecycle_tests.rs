@@ -4,8 +4,8 @@ use super::*;
 use crate::async_scorer::conversation::ConversationBackend;
 use crate::async_scorer::decisions::DecisionsCredential;
 use crate::async_scorer::decisions::DecisionsSampler;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -94,7 +94,7 @@ async fn decisions_disagreement_failures_and_disabled_flag_preserve_baseline() -
         }
         if case == "cannot_escalate" {
             store
-                .get_or_init(codex_core::context::GuardianReviewEvidence::default)
+                .get_or_init(agent_core_core::context::GuardianReviewEvidence::default)
                 .record_trusted_skill("turn-1", trusted_skill_path.into());
         }
         metrics.0.lock().unwrap().clear();
@@ -286,15 +286,15 @@ async fn guardian_budget_rejects_both_backends_before_sending() -> Result<()> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn decisions_startup_uses_thread_runtime_and_staging_destination() -> anyhow::Result<()> {
     use base64::Engine;
-    use codex_features::RuntimeAuthMode;
-    use codex_history::ResponseItemEnvelope;
-    use codex_login::AuthManager;
-    use codex_login::CodexAuth;
-    use codex_model_provider::ProviderAuthContext;
-    use codex_runtime_agent_instance::AgentHostAuthorization;
-    use codex_runtime_agent_instance::RuntimeAuthManager;
-    use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-    use codex_runtime_agent_instance::RuntimeRole;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_history::ResponseItemEnvelope;
+    use agent_core_login::AuthManager;
+    use agent_core_login::CodexAuth;
+    use agent_core_model_provider::ProviderAuthContext;
+    use agent_core_runtime_agent_instance::AgentHostAuthorization;
+    use agent_core_runtime_agent_instance::RuntimeAuthManager;
+    use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+    use agent_core_runtime_agent_instance::RuntimeRole;
     use core_test_support::runtime_auth::PROBE_SERVER;
     use core_test_support::runtime_auth::run_harness_through_proxy;
     use std::collections::BTreeSet;

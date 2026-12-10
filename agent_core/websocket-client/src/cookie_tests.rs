@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::OutboundProxyRoute;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::OutboundProxyRoute;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
 use pretty_assertions::assert_eq;
 use rcgen::CertifiedKey;
 use rcgen::generate_simple_self_signed;
@@ -175,7 +175,7 @@ async fn websocket_handshakes_share_routing_cookies_and_respect_cookie_scope() {
     });
 
     let mut actual_statuses = Vec::new();
-    let mut parent_affinity: Option<codex_http_client::ChatGptRoutingAffinity> = None;
+    let mut parent_affinity: Option<agent_core_http_client::ChatGptRoutingAffinity> = None;
     let last_request = requests.len() - 1;
     for (index, (url, explicit_cookie)) in requests.into_iter().enumerate() {
         // Separate connector/factory instances must still see the shared routing cookie.

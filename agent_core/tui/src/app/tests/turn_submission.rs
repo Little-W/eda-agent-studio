@@ -1,14 +1,14 @@
 use super::*;
 use crate::chatwidget::UserMessage;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::ErrorNotification;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::ErrorNotification;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -81,7 +81,7 @@ async fn worktree_creation_rejects_untrusted_source_before_allocation() -> Resul
 
     let (mut app, mut events, _op_rx) = make_test_app_with_channels().await;
     app.config.active_project.trust_level =
-        Some(codex_protocol::config_types::TrustLevel::Untrusted);
+        Some(agent_core_protocol::config_types::TrustLevel::Untrusted);
     let thread_id = ThreadId::new();
     app.primary_thread_id = Some(thread_id);
     app.chat_widget
@@ -91,11 +91,11 @@ async fn worktree_creation_rejects_untrusted_source_before_allocation() -> Resul
     for mode in [ManagedWorktreeMode::New, ManagedWorktreeMode::Fork] {
         if mode == ManagedWorktreeMode::Fork {
             app.config.active_project.trust_level =
-                Some(codex_protocol::config_types::TrustLevel::Trusted);
+                Some(agent_core_protocol::config_types::TrustLevel::Trusted);
             crate::legacy_core::config::set_project_trust_level(
-                &app.config.codex_home,
+                &app.config.agent_core_home,
                 app.config.cwd.as_path(),
-                codex_protocol::config_types::TrustLevel::Untrusted,
+                agent_core_protocol::config_types::TrustLevel::Untrusted,
             )
             .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?;
         }
@@ -118,7 +118,7 @@ async fn worktree_creation_rejects_untrusted_source_before_allocation() -> Resul
         insta::allow_duplicates! {
             insta::assert_snapshot!(message, @"■ Cannot create a worktree from an explicitly untrusted source.");
         }
-        assert!(!app.config.codex_home.join("worktrees").exists());
+        assert!(!app.config.agent_core_home.join("worktrees").exists());
     }
     app_server.shutdown().await?;
     Ok(())
@@ -128,8 +128,8 @@ async fn worktree_creation_rejects_untrusted_source_before_allocation() -> Resul
 async fn worktree_creation_rejects_running_agent_before_allocation() -> Result<()> {
     let (mut app, mut events, _op_rx) = make_test_app_with_channels().await;
     let home = tempfile::tempdir()?;
-    app.config.codex_home = home.path().to_path_buf().abs();
-    app.config.active_project.trust_level = Some(codex_protocol::config_types::TrustLevel::Trusted);
+    app.config.agent_core_home = home.path().to_path_buf().abs();
+    app.config.active_project.trust_level = Some(agent_core_protocol::config_types::TrustLevel::Trusted);
     let primary = ThreadId::new();
     app.primary_thread_id = Some(primary);
     app.chat_widget
@@ -296,7 +296,7 @@ async fn misalignment_policy_blocks_queued_turns_and_goal_resumption() -> Result
         AppEvent::CodexOp(crate::app_command::AppCommand::ExecApproval {
             id: "queued-approval".to_string(),
             turn_id: None,
-            decision: codex_app_server_protocol::CommandExecutionApprovalDecision::Accept,
+            decision: agent_core_app_server_protocol::CommandExecutionApprovalDecision::Accept,
         }),
         AppEvent::SetThreadGoalStatus {
             thread_id,
@@ -326,7 +326,7 @@ async fn misalignment_policy_blocks_queued_turns_and_goal_resumption() -> Result
         app.handle_event(&mut tui, &mut app_server, event).await?;
     }
 
-    assert!(!app.config.codex_home.join("worktrees").exists());
+    assert!(!app.config.agent_core_home.join("worktrees").exists());
     assert_eq!(
         app_server.next_request_id(),
         AppServerRequestId::Integer(next_request_id + 1)
@@ -399,7 +399,7 @@ async fn misalignment_policy_in_parent_stops_active_side_conversation() -> Resul
 async fn launch_permissions_preserve_server_owned_constrained_profile() -> Result<()> {
     let (mut app, _events, _ops) = make_test_app_with_channels().await;
     app.harness_overrides.sandbox_mode =
-        Some(codex_protocol::config_types::SandboxMode::DangerFullAccess);
+        Some(agent_core_protocol::config_types::SandboxMode::DangerFullAccess);
     app.config
         .permissions
         .set_permission_profile(PermissionProfile::Disabled)?;
@@ -421,7 +421,7 @@ async fn launch_permissions_preserve_server_owned_constrained_profile() -> Resul
     });
     app.config.permissions.set_permission_profile(profile)?;
     app.harness_overrides.sandbox_mode =
-        Some(codex_protocol::config_types::SandboxMode::WorkspaceWrite);
+        Some(agent_core_protocol::config_types::SandboxMode::WorkspaceWrite);
     app.remember_launch_permissions();
     assert_eq!(app.runtime_permission_profile_override, None);
     Ok(())
@@ -437,7 +437,7 @@ async fn unsupported_legacy_permissions_are_shown_without_exiting() -> Result<()
     app.chat_widget
         .handle_thread_session(test_thread_session(thread_id, app.config.cwd.to_path_buf()));
 
-    let extra_root = codex_utils_absolute_path::AbsolutePathBuf::resolve_path_against_base(
+    let extra_root = agent_core_utils_absolute_path::AbsolutePathBuf::resolve_path_against_base(
         "extra",
         app.config.cwd.as_path(),
     );
@@ -572,7 +572,7 @@ async fn interrupt_after_steer_commit_follows_the_displayed_preview() -> Result<
                 .expect("submitted steer");
             if prepare_image {
                 app.chat_widget.snapshot_local_images = true;
-                let path = app.config.codex_home.join("image.png");
+                let path = app.config.agent_core_home.join("image.png");
                 image::RgbImage::new(/*width*/ 2, /*height*/ 2).save(&path)?;
                 app.chat_widget
                     .attach_image(path.into(), ClipboardPasteContext::Composer);
@@ -583,7 +583,7 @@ async fn interrupt_after_steer_commit_follows_the_displayed_preview() -> Result<
             }
             app.chat_widget.handle_server_notification(
                 ServerNotification::ItemCompleted(
-                    codex_app_server_protocol::ItemCompletedNotification::new(
+                    agent_core_app_server_protocol::ItemCompletedNotification::new(
                         id.to_string(),
                         "turn".into(),
                         ThreadItemPayload::UserMessage {

@@ -1,33 +1,33 @@
-use codex_exec_server::CopyOptions;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::ExecutorFileSystemFuture;
-use codex_exec_server::FileMetadata;
-use codex_exec_server::FileSystemReadStream;
-use codex_exec_server::FileSystemResult;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::ReadDirectoryEntry;
-use codex_exec_server::ReadFileOptions;
-use codex_exec_server::RemoveOptions;
-use codex_exec_server::WalkOptions;
-use codex_exec_server::WalkOutcome;
-use codex_exec_server::WriteFileOptions;
-use codex_git_utils::GitInfo;
-use codex_git_utils::GitSha;
-use codex_git_utils::SanitizedGitUrl;
-use codex_git_utils::collect_git_info;
-use codex_git_utils::get_git_repo_root;
-use codex_git_utils::get_has_changes_in_repo;
-use codex_git_utils::git_diff_to_remote;
-use codex_git_utils::recent_commits;
-use codex_git_utils::resolve_root_git_project_uri_for_trust;
+use agent_core_exec_server::CopyOptions;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::ExecutorFileSystemFuture;
+use agent_core_exec_server::FileMetadata;
+use agent_core_exec_server::FileSystemReadStream;
+use agent_core_exec_server::FileSystemResult;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::ReadDirectoryEntry;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_exec_server::WalkOptions;
+use agent_core_exec_server::WalkOutcome;
+use agent_core_exec_server::WriteFileOptions;
+use agent_core_git_utils::GitInfo;
+use agent_core_git_utils::GitSha;
+use agent_core_git_utils::SanitizedGitUrl;
+use agent_core_git_utils::collect_git_info;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_git_utils::get_has_changes_in_repo;
+use agent_core_git_utils::git_diff_to_remote;
+use agent_core_git_utils::recent_commits;
+use agent_core_git_utils::resolve_root_git_project_uri_for_trust;
 // Existing trust fixtures check both entry points through this shared wrapper.
 use self::resolve_native_and_portable_trust_roots as resolve_root_git_project_for_trust;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path::normalize_for_path_comparison;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path::normalize_for_path_comparison;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use core_test_support::skip_if_sandbox;
@@ -223,7 +223,7 @@ async fn resolve_native_and_portable_trust_roots(
     fs: &dyn ExecutorFileSystem,
     cwd: &AbsolutePathBuf,
 ) -> Option<AbsolutePathBuf> {
-    let native = codex_git_utils::resolve_root_git_project_for_trust(fs, cwd).await;
+    let native = agent_core_git_utils::resolve_root_git_project_for_trust(fs, cwd).await;
     let cwd_uri = PathUri::from_abs_path(cwd);
     let portable = resolve_root_git_project_uri_for_trust(fs, &cwd_uri).await;
     if cwd_uri.is_opaque() {
@@ -587,7 +587,7 @@ async fn test_get_has_changes_ignores_configured_hooks_path() {
     let marker_path = repo_path.join("hook-ran");
 
     fs::create_dir_all(&hooks_dir).expect("create hook dir");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &hook_path,
         &format!(
             "#!/bin/sh\nprintf ran > \"{}\"\n",

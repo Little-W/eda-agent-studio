@@ -2,7 +2,7 @@
 //!
 //! This crate owns the trace schema. Hot-path Codex code should depend on the
 //! small writer API here; semantic replay and viewer projections stay outside
-//! `codex-core`.
+//! `agent-core-core`.
 //!
 //! Only the recording executable replays raw events. Consumers read the reduced
 //! `state.json` and use manifest metadata for bundle discovery. See `README.md`.

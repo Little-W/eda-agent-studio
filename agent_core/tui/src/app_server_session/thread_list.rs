@@ -1,7 +1,7 @@
 //! Session listing and the TUI's hosted discovery scope.
 
 use super::*;
-use codex_app_server_protocol::ThreadListCwdFilter;
+use agent_core_app_server_protocol::ThreadListCwdFilter;
 
 pub(crate) fn discovery_originators(handle: &AppServerRequestHandle) -> Option<Vec<String>> {
     // Match desktop's hosted app-server discovery allowlist.

@@ -5,8 +5,8 @@ use crate::app::app_server_requests::AppServerRequestResolution;
 use crate::app::owned_transcript::tests::buffer_text;
 use crate::chatwidget::tests::helpers::normalize_snapshot_paths;
 use crate::custom_terminal::test_support::last_rendered_buffer;
-use codex_app_server_protocol::FileChangeApprovalDecision;
-use codex_app_server_protocol::PatchApplyStatus;
+use agent_core_app_server_protocol::FileChangeApprovalDecision;
+use agent_core_app_server_protocol::PatchApplyStatus;
 use crossterm::event::MouseButton;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind;
@@ -341,7 +341,7 @@ async fn active_patch_approval_preserves_deferred_startup_protection() -> Result
 
     app.chat_widget.handle_server_notification(
         ServerNotification::ItemCompleted(
-            codex_app_server_protocol::ItemCompletedNotification::new(
+            agent_core_app_server_protocol::ItemCompletedNotification::new(
                 thread_id.to_string(),
                 TURN_ID.to_string(),
                 ThreadItemPayload::AgentMessage {

@@ -7,13 +7,13 @@ use crate::app_server_session::ThreadSettingsOwner;
 use crate::bottom_pane::slash_commands::ServiceTierCommand;
 use crate::service_tier_resolution;
 use crate::status::StatusAccountDisplay;
-use codex_features::Feature;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::SPEED_TIER_FAST;
+use agent_core_features::Feature;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::SPEED_TIER_FAST;
 
 impl ChatWidget {
     pub(crate) fn set_service_tier(&mut self, service_tier: Option<String>) {

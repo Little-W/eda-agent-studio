@@ -33,12 +33,12 @@ impl App {
         {
             Ok(thread) if !thread.ephemeral => {
                 let request_id = app_server.next_request_id();
-                let response: Result<codex_app_server_protocol::ThreadMetadataUpdateResponse, _> =
+                let response: Result<agent_core_app_server_protocol::ThreadMetadataUpdateResponse, _> =
                     app_server
                         .request_handle()
                         .request_typed(ClientRequest::ThreadMetadataUpdate {
                             request_id,
-                            params: codex_app_server_protocol::ThreadMetadataUpdateParams {
+                            params: agent_core_app_server_protocol::ThreadMetadataUpdateParams {
                                 thread_id: thread_id.to_string(),
                                 daybreak_enabled: Some(enabled),
                                 project_id: None,

@@ -12,41 +12,41 @@ use crate::PluginsConfigInput;
 use crate::PluginsManager;
 use crate::http_client_selector::HttpClientSelector;
 use crate::remote::RemotePluginServiceConfig;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_config::loader::load_config_layers_state;
-use codex_exec_server::LOCAL_FS;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RequestBuilder;
-use codex_http_client::RouteAwareClientPool;
-use codex_login::AuthHeaders;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::auth::BedrockAccessKeysAuth;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::Product;
-use codex_protocol::protocol::SkillScope;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
-use codex_skills::LoadedSkillRoot;
-use codex_skills::LoadedSkills;
-use codex_skills::SkillError;
-use codex_skills::SkillLoadFuture;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillRootLoadRequest;
-use codex_skills::SkillRootLoader;
-use codex_skills::parse_skill_frontmatter_metadata;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginSkillRoot;
-use codex_utils_plugins::SkillDiscoveryMode;
-use codex_utils_plugins::migrated_command_skills_root;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_config::loader::load_config_layers_state;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RequestBuilder;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_login::AuthHeaders;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::auth::BedrockAccessKeysAuth;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::Product;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_skills::LoadedSkillRoot;
+use agent_core_skills::LoadedSkills;
+use agent_core_skills::SkillError;
+use agent_core_skills::SkillLoadFuture;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillRootLoadRequest;
+use agent_core_skills::SkillRootLoader;
+use agent_core_skills::parse_skill_frontmatter_metadata;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginSkillRoot;
+use agent_core_utils_plugins::SkillDiscoveryMode;
+use agent_core_utils_plugins::migrated_command_skills_root;
 use http::Method;
 use toml::Value;
 
@@ -56,7 +56,7 @@ pub(crate) const TEST_CURATED_PLUGIN_CACHE_VERSION: &str = "01234567";
 #[cfg(windows)]
 /// Model redirected directories without requiring Windows symlink privileges.
 pub(crate) fn create_directory_junction(target: &Path, alias: &Path) {
-    let output = codex_utils_process::background_command("cmd")
+    let output = agent_core_utils_process::background_command("cmd")
         .args(["/D", "/C", "mklink", "/J"])
         .arg(alias)
         .arg(target)
@@ -65,21 +65,21 @@ pub(crate) fn create_directory_junction(target: &Path, alias: &Path) {
     assert!(output.status.success(), "mklink /J failed: {output:?}");
 }
 
-pub(crate) fn test_plugins_manager(codex_home: PathBuf) -> PluginsManager {
+pub(crate) fn test_plugins_manager(agent_core_home: PathBuf) -> PluginsManager {
     PluginsManager::new(
-        codex_home,
+        agent_core_home,
         test_auth_manager(/*auth_mode*/ None),
         test_skill_root_loader(),
     )
 }
 
 pub(crate) fn test_plugins_manager_with_options(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     restriction_product: Option<Product>,
     auth_mode: Option<AuthMode>,
 ) -> PluginsManager {
     PluginsManager::new_with_options(
-        codex_home,
+        agent_core_home,
         restriction_product,
         test_auth_manager(auth_mode),
         RuntimeAuthSlot::default(),
@@ -88,12 +88,12 @@ pub(crate) fn test_plugins_manager_with_options(
 }
 
 pub(crate) fn test_plugins_manager_with_auth_manager(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     restriction_product: Option<Product>,
     auth_manager: Arc<AuthManager>,
 ) -> PluginsManager {
     PluginsManager::new_with_options(
-        codex_home,
+        agent_core_home,
         restriction_product,
         auth_manager,
         RuntimeAuthSlot::default(),
@@ -370,7 +370,7 @@ impl HttpClientSelector for RecordingHttpClientSelector {
         &self,
         method: Method,
         url: &str,
-        binding: &codex_http_client::NetworkPolicy,
+        binding: &agent_core_http_client::NetworkPolicy,
     ) -> Option<RequestBuilder> {
         self.record_url(url);
         self.delegate.request_for_account(method, url, binding)
@@ -430,7 +430,7 @@ pub(crate) fn write_file(path: &Path, contents: &str) {
 pub(crate) fn write_curated_plugin(root: &Path, plugin_name: &str) {
     let plugin_root = root.join("plugins").join(plugin_name);
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         &format!(
             r#"{{
   "name": "{plugin_name}",
@@ -533,16 +533,16 @@ fn write_curated_marketplace(
     }
 }
 
-pub(crate) fn write_curated_plugin_sha_with(codex_home: &Path, sha: &str) {
-    write_file(&codex_home.join(".tmp/plugins.sha"), &format!("{sha}\n"));
+pub(crate) fn write_curated_plugin_sha_with(agent_core_home: &Path, sha: &str) {
+    write_file(&agent_core_home.join(".tmp/plugins.sha"), &format!("{sha}\n"));
 }
 
-pub(crate) async fn load_plugins_config(codex_home: &Path, cwd: &Path) -> PluginsConfigInput {
-    let codex_home = AbsolutePathBuf::try_from(codex_home).expect("codex home should be absolute");
+pub(crate) async fn load_plugins_config(agent_core_home: &Path, cwd: &Path) -> PluginsConfigInput {
+    let agent_core_home = AbsolutePathBuf::try_from(agent_core_home).expect("codex home should be absolute");
     let cwd = AbsolutePathBuf::try_from(cwd).expect("cwd should be absolute");
     let config_layer_stack = load_config_layers_state(
         LOCAL_FS.as_ref(),
-        codex_home.as_path(),
+        agent_core_home.as_path(),
         Some(cwd),
         &[],
         LoaderOverrides::without_managed_config_for_tests(),
@@ -560,7 +560,7 @@ pub(crate) async fn load_plugins_config(codex_home: &Path, cwd: &Path) -> Plugin
         config_layer_stack,
         effective_config
             .clone()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins,
         model_provider_id,

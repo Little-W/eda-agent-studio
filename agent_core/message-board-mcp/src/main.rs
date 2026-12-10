@@ -3,14 +3,14 @@
 mod persisted;
 
 use clap::Parser;
-use codex_message_board::LocalAgentMessageBoard;
-use codex_message_board::LocalBoardOptions;
-use codex_message_board::MessageBoardHost;
-use codex_message_board::MessageBoardTool;
-use codex_message_board_mcp::AppServerNotifications;
-use codex_message_board_mcp::MessageBoardMcpServer;
-use codex_state::SqliteConfig;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_message_board::LocalAgentMessageBoard;
+use agent_core_message_board::LocalBoardOptions;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_message_board::MessageBoardTool;
+use agent_core_message_board_mcp::AppServerNotifications;
+use agent_core_message_board_mcp::MessageBoardMcpServer;
+use agent_core_state::SqliteConfig;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use rmcp::ErrorData;
 use rmcp::transport::StreamableHttpServerConfig;
 use std::sync::Arc;
@@ -64,7 +64,7 @@ async fn main() -> anyhow::Result<()> {
     // weak pool registry reuses its connections instead of initializing again.
     let pool_owner = Arc::new(Mutex::new(None));
     let serving =
-        codex_message_board_mcp::serve_http(listener, token, http, move |caller, session_id| {
+        agent_core_message_board_mcp::serve_http(listener, token, http, move |caller, session_id| {
             let pool_owner = Arc::clone(&pool_owner);
             let sqlite = sqlite.clone();
             let host = Arc::new(persisted::PersistedHost {

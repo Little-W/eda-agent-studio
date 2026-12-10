@@ -1,7 +1,7 @@
 //! Exercises workspace switching through the app-server's public account API.
 
 use super::*;
-use codex_app_server_protocol::AccountSessionsResponse;
+use agent_core_app_server_protocol::AccountSessionsResponse;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 use wiremock::matchers::body_json;
@@ -188,7 +188,7 @@ async fn workspace_switch_validates_and_preserves_managed_login(
         .with_env_overrides(&[
             ("OPENAI_API_KEY", None),
             (
-                codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR,
+                agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR,
                 Some(refresh_url.as_str()),
             ),
             (LOGIN_ISSUER_ENV_VAR, Some(issuer.as_str())),
@@ -233,15 +233,15 @@ async fn workspace_switch_validates_and_preserves_managed_login(
     };
     let thread_id = if scenario == SwitchScenario::Success {
         let id = app
-            .send_thread_start_request_with_auto_env(codex_app_server_protocol::ThreadStartParams {
+            .send_thread_start_request_with_auto_env(agent_core_app_server_protocol::ThreadStartParams {
                 model: Some("mock-model".into()),
-                approval_policy: Some(codex_app_server_protocol::AskForApproval::OnRequest),
-                approvals_reviewer: Some(codex_app_server_protocol::ApprovalsReviewer::User),
-                sandbox: Some(codex_app_server_protocol::SandboxMode::WorkspaceWrite),
+                approval_policy: Some(agent_core_app_server_protocol::AskForApproval::OnRequest),
+                approvals_reviewer: Some(agent_core_app_server_protocol::ApprovalsReviewer::User),
+                sandbox: Some(agent_core_app_server_protocol::SandboxMode::WorkspaceWrite),
                 ..Default::default()
             })
             .await?;
-        let thread: codex_app_server_protocol::ThreadStartResponse = app.read_response(id).await?;
+        let thread: agent_core_app_server_protocol::ThreadStartResponse = app.read_response(id).await?;
         let id = app
             .send_request(
                 "turn/start",
@@ -251,7 +251,7 @@ async fn workspace_switch_validates_and_preserves_managed_login(
                 })),
             )
             .await?;
-        let _: codex_app_server_protocol::TurnStartResponse = app.read_response(id).await?;
+        let _: agent_core_app_server_protocol::TurnStartResponse = app.read_response(id).await?;
         let request = timeout(
             DEFAULT_READ_TIMEOUT,
             app.read_stream_until_request_message(),
@@ -282,7 +282,7 @@ async fn workspace_switch_validates_and_preserves_managed_login(
         let id = app
             .send_request("thread/loaded/list", Some(json!({})))
             .await?;
-        let loaded: codex_app_server_protocol::ThreadLoadedListResponse =
+        let loaded: agent_core_app_server_protocol::ThreadLoadedListResponse =
             app.read_response(id).await?;
         assert_eq!(loaded.data, vec![thread.thread.id.clone()]);
         assert_eq!(load_file_auth(home.path())?, Some(original.clone()));
@@ -300,9 +300,9 @@ async fn workspace_switch_validates_and_preserves_managed_login(
         )
         .await?;
     if scenario == SwitchScenario::BrowserSignIn {
-        let response: codex_app_server_protocol::AccountSessionsSwitchResponse =
+        let response: agent_core_app_server_protocol::AccountSessionsSwitchResponse =
             app.read_response(id).await?;
-        let codex_app_server_protocol::AccountSessionsSwitchResponse::BrowserLogin {
+        let agent_core_app_server_protocol::AccountSessionsSwitchResponse::BrowserLogin {
             login_id,
             auth_url,
         } = response
@@ -422,13 +422,13 @@ async fn workspace_switch_validates_and_preserves_managed_login(
     expected.last_refresh = refreshed.last_refresh;
     assert_eq!(refreshed, expected);
     let id = app
-        .send_thread_resume_request(codex_app_server_protocol::ThreadResumeParams {
+        .send_thread_resume_request(agent_core_app_server_protocol::ThreadResumeParams {
             thread_id: thread_id.clone(),
             exclude_turns: true,
             ..Default::default()
         })
         .await?;
-    let _: codex_app_server_protocol::ThreadResumeResponse = app.read_response(id).await?;
+    let _: agent_core_app_server_protocol::ThreadResumeResponse = app.read_response(id).await?;
     let id = app
         .send_request(
             "accountSession/switch",
@@ -446,7 +446,7 @@ async fn workspace_switch_validates_and_preserves_managed_login(
     let id = app
         .send_request("thread/loaded/list", Some(json!({})))
         .await?;
-    let loaded: codex_app_server_protocol::ThreadLoadedListResponse = app.read_response(id).await?;
+    let loaded: agent_core_app_server_protocol::ThreadLoadedListResponse = app.read_response(id).await?;
     assert_eq!(loaded.data, vec![thread_id]);
     let id = app
         .send_request(
@@ -457,7 +457,7 @@ async fn workspace_switch_validates_and_preserves_managed_login(
             })),
         )
         .await?;
-    let _: codex_app_server_protocol::TurnStartResponse = app.read_response(id).await?;
+    let _: agent_core_app_server_protocol::TurnStartResponse = app.read_response(id).await?;
     let completed: TurnCompletedNotification = timeout(
         DEFAULT_READ_TIMEOUT,
         app.read_notification("turn/completed"),

@@ -6,9 +6,9 @@ use clap::Parser;
 use clap::builder::NonEmptyStringValueParser;
 use clap::error::ErrorKind;
 use clap::parser::ValueSource;
-use codex_arg0::Arg0DispatchPaths;
-use codex_tui::Cli as TuiCli;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_tui::Cli as TuiCli;
+use agent_core_utils_cli::CliConfigOverrides;
 
 use crate::InteractiveRemoteOptions;
 use crate::SessionArchiveConfigOverrides;
@@ -138,11 +138,11 @@ pub(crate) async fn run_queue_command(
         remote.remote.or(root_remote),
         remote.remote_auth_token_env.or(root_remote_auth_token_env),
     )?;
-    codex_tui::run_session_queue_command(
+    agent_core_tui::run_session_queue_command(
         thread,
         message,
         resume,
-        codex_tui::SessionArchiveCommandOptions {
+        agent_core_tui::SessionArchiveCommandOptions {
             cli,
             arg0_paths,
             explicit_remote_endpoint,

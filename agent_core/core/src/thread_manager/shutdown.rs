@@ -5,14 +5,14 @@ use super::ThreadManagerState;
 use crate::CodexThread;
 use crate::agent::control::AgentTreeShutdownState;
 use crate::state::TaskKind;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_thread_store::LiveThread;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::ThreadStoreError;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_thread_store::LiveThread;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::ThreadStoreError;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
@@ -266,9 +266,9 @@ impl ThreadManagerState {
         &self,
         parent: ThreadId,
         config: &crate::config::Config,
-        history_mode: codex_protocol::protocol::ThreadHistoryMode,
+        history_mode: agent_core_protocol::protocol::ThreadHistoryMode,
         results: &[crate::PendingAgentMessage],
-    ) -> codex_thread_store::ThreadStoreResult<()> {
+    ) -> agent_core_thread_store::ThreadStoreResult<()> {
         let params = ResumeThreadParams {
             thread_id: parent,
             rollout_path: None,

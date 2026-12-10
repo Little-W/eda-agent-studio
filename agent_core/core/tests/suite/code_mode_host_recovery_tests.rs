@@ -1,7 +1,7 @@
 //! Host loss must reach the model without replaying completed external effects.
 
 use super::*;
-use codex_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolCallSource;
 use core_test_support::test_codex::TestCodexHarness;
 use pretty_assertions::assert_eq;
 

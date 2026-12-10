@@ -51,7 +51,7 @@ pub(super) async fn run_startup_for_test(
         Vec::new(),
         selection,
         /*initial_permission_config*/ None,
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*is_first_run*/ false,
         /*should_prompt_windows_sandbox_nux_at_startup*/ false,
         app_server_target,
@@ -77,7 +77,7 @@ async fn agents_overview_startup_restores_saved_grouping() -> Result<()> {
         "[tui]\nagents_overview_grouping = \"status\"\nanimations = false\n",
     )?;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
@@ -87,7 +87,7 @@ async fn agents_overview_startup_restores_saved_grouping() -> Result<()> {
     tui.pause_events();
     let endpoint = crate::resolve_remote_addr("ws://127.0.0.1:4500")?;
     // The saved client preference should win over the resolved core field.
-    config.tui_agents_overview_grouping = codex_config::types::AgentsOverviewGrouping::Project;
+    config.tui_agents_overview_grouping = agent_core_config::types::AgentsOverviewGrouping::Project;
     let run = run_startup_for_test(
         &mut tui,
         InitialBackendSessions::singleton(server),
@@ -140,7 +140,7 @@ async fn cli_fork_omits_implicit_model_and_effort() -> Result<()> {
         "model = \"gpt-5.5\"\nmodel_reasoning_effort = \"low\"\nservice_tier = \"flex\"\nfeatures.fast_mode = true\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
@@ -172,7 +172,7 @@ async fn cli_fork_omits_implicit_model_and_effort() -> Result<()> {
         .iter_mut()
         .find(|preset| preset.model == "gpt-5.5")
         .expect("client model in catalog");
-    client_preset.upgrade = Some(codex_protocol::openai_models::ModelUpgrade {
+    client_preset.upgrade = Some(agent_core_protocol::openai_models::ModelUpgrade {
         id: "server-model".into(),
         migration_config_key: "test-fork-migration".into(),
         model_link: None,
@@ -459,7 +459,7 @@ requires_openai_auth = false
             &loader_overrides,
         );
         let mut config = ConfigBuilder::default()
-            .codex_home(client_home.path().to_path_buf())
+            .agent_core_home(client_home.path().to_path_buf())
             .loader_overrides(loader_overrides.clone())
             .cli_overrides(cli_kv_overrides.clone())
             .harness_overrides(harness_overrides.clone())
@@ -472,7 +472,7 @@ requires_openai_auth = false
             &config.config_layer_stack,
         );
         let mut server_config = config.clone();
-        server_config.codex_home = server_home.path().to_path_buf().abs();
+        server_config.agent_core_home = server_home.path().to_path_buf().abs();
         server_config.sqlite = SqliteConfig::new_for_testing(server_home.path().abs());
         server_config.model_catalog = Some(Default::default());
         let (mut server, requests, proxy) = start_recording_app_server_with_history(
@@ -533,7 +533,7 @@ requires_openai_auth = false
         }
         if choice == "managed_preset" {
             let preset = ConfigBuilder::default()
-                .codex_home(client_home.path().to_path_buf())
+                .agent_core_home(client_home.path().to_path_buf())
                 .loader_overrides(LoaderOverrides {
                     system_requirements_path: Some(server_home.path().join("requirements.toml")),
                     ..loader_overrides.clone()
@@ -691,7 +691,7 @@ requires_openai_auth = false
             let (mut app, _events, mut ops) = make_test_app_with_channels().await;
             app.app_server_target = target;
             app.config.permissions.approval_policy =
-                codex_config::Constrained::allow_only(AskForApproval::Never.to_core());
+                agent_core_config::Constrained::allow_only(AskForApproval::Never.to_core());
             app.set_approvals_reviewer_in_app_and_widget(ApprovalsReviewer::AutoReview);
             app.pending_startup_thread_start = true;
             let thread_id = started.session.thread_id;
@@ -723,14 +723,14 @@ requires_openai_auth = false
 
 #[tokio::test]
 async fn first_prompt_uses_the_workspace_selected_after_startup() -> Result<()> {
-    use codex_app_server_protocol::ThreadSettingsUpdateParams;
-    use codex_app_server_protocol::TurnEnvironmentParams;
+    use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+    use agent_core_app_server_protocol::TurnEnvironmentParams;
     use core_test_support::responses;
 
     let (mut app, _events, mut ops) = make_test_app_with_channels().await;
     let model = responses::start_mock_server().await;
     let sent = responses::mount_sse_once(&model, responses::sse_completed("ok")).await;
-    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.codex_home)?;
+    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -749,7 +749,7 @@ async fn first_prompt_uses_the_workspace_selected_after_startup() -> Result<()> 
             .thread_settings_update(ThreadSettingsUpdateParams {
                 thread_id: thread_id.to_string(),
                 environments: Some(vec![TurnEnvironmentParams {
-                    environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+                    environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
                     cwd: selected.clone().abs().into(),
                     runtime_workspace_roots: None,
                 }]),
@@ -787,7 +787,7 @@ async fn fresh_startup_reads_destination_and_cleared_model_uses_catalog() -> Res
             "model_reasoning_effort = \"high\"\nsandbox_mode = \"read-only\"\nmodel_reasoning_summary = \"concise\"\n[model_providers.server-only]\nname = \"OpenAI\"\nwire_api = \"responses\"\n",
         )?;
         let mut config = ConfigBuilder::default()
-            .codex_home(client_home.path().to_path_buf())
+            .agent_core_home(client_home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(destination.path().to_path_buf()),
@@ -796,7 +796,7 @@ async fn fresh_startup_reads_destination_and_cleared_model_uses_catalog() -> Res
             .build()
             .await?;
         let mut server_config = config.clone();
-        server_config.codex_home = server_home.path().to_path_buf().abs();
+        server_config.agent_core_home = server_home.path().to_path_buf().abs();
         server_config.sqlite = SqliteConfig::new_for_testing(server_home.path().abs());
         let mode = if remote {
             crate::app_server_session::ThreadParamsMode::Remote
@@ -862,7 +862,7 @@ async fn fresh_startup_reads_destination_and_cleared_model_uses_catalog() -> Res
         assert!(!defaults_read.prompt_windows_sandbox);
         assert_eq!(
             config.model_reasoning_summary,
-            Some(codex_protocol::config_types::ReasoningSummary::Concise)
+            Some(agent_core_protocol::config_types::ReasoningSummary::Concise)
         );
         assert!(config.model_providers["server-only"].is_openai());
         assert_eq!(config.model, None);
@@ -954,7 +954,7 @@ async fn startup_after_directory_trust() -> Result<()> {
     };
     write_tier("priority")?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .harness_overrides(ConfigOverrides {
             cwd: Some(destination.path().to_path_buf()),
@@ -1017,7 +1017,7 @@ async fn startup_with_server_defaults() -> Result<()> {
         "model = \"server-model\"\nmodel_reasoning_effort = \"high\"\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(client_home.path().to_path_buf())
+        .agent_core_home(client_home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .harness_overrides(ConfigOverrides {
             cwd: Some(projectless_cwd.path().to_path_buf()),
@@ -1026,7 +1026,7 @@ async fn startup_with_server_defaults() -> Result<()> {
         .build()
         .await?;
     let mut server_config = config.clone();
-    server_config.codex_home = server_home.path().to_path_buf().abs();
+    server_config.agent_core_home = server_home.path().to_path_buf().abs();
     server_config.sqlite = SqliteConfig::new_for_testing(server_home.path().abs());
     let (mut server, requests, proxy) = start_recording_app_server_with_history(
         &server_config,
@@ -1074,15 +1074,15 @@ fn cloud_startup_sends_the_initial_prompt_to_the_new_thread() -> Result<()> {
 }
 
 async fn cloud_startup_with_prompt() -> Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ClientRequest;
-    use codex_app_server_protocol::UserInput;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ClientRequest;
+    use agent_core_app_server_protocol::UserInput;
 
     let home = tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(home.path().to_path_buf()),
             ..Default::default()
@@ -1159,7 +1159,7 @@ async fn startup_read_failure_exits_before_thread_creation() -> Result<()> {
     let (app, _, _) = make_test_app_with_channels().await;
     let home = tempdir()?;
     let mut config = app.config.clone();
-    config.codex_home = home.path().to_path_buf().abs();
+    config.agent_core_home = home.path().to_path_buf().abs();
     config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
     let (mut server, requests, proxy) = start_recording_app_server_with_history(
         &config,
@@ -1191,9 +1191,9 @@ async fn startup_read_failure_exits_before_thread_creation() -> Result<()> {
 
 #[tokio::test]
 async fn startup_failure_shuts_down_every_initial_backend() -> Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     let app = make_test_app().await;
     let (first, mut first_commands, _first_events) = CloudClient::channel(/*capacity*/ 1);
@@ -1228,7 +1228,7 @@ async fn startup_failure_shuts_down_every_initial_backend() -> Result<()> {
             assert!(matches!(
                 request.operation,
                 CloudOperation::Request(request)
-                    if matches!(*request, codex_app_server_protocol::ClientRequest::ConfigRead { .. })
+                    if matches!(*request, agent_core_app_server_protocol::ClientRequest::ConfigRead { .. })
             ));
             request
                 .response

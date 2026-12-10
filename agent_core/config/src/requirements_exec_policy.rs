@@ -1,10 +1,10 @@
-use codex_execpolicy_rules::Decision;
-use codex_execpolicy_rules::PatternToken;
-use codex_execpolicy_rules::Policy;
-use codex_execpolicy_rules::PrefixPattern;
-use codex_execpolicy_rules::PrefixRule;
-use codex_execpolicy_rules::RequirementsExecPolicy;
-use codex_execpolicy_rules::RuleRef;
+use agent_core_execpolicy_rules::Decision;
+use agent_core_execpolicy_rules::PatternToken;
+use agent_core_execpolicy_rules::Policy;
+use agent_core_execpolicy_rules::PrefixPattern;
+use agent_core_execpolicy_rules::PrefixRule;
+use agent_core_execpolicy_rules::RequirementsExecPolicy;
+use agent_core_execpolicy_rules::RuleRef;
 use multimap::MultiMap;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -90,7 +90,7 @@ pub enum RequirementsExecPolicyParseError {
 
 impl RequirementsExecPolicyToml {
     /// Convert requirements TOML rules into the internal `.rules`
-    /// representation used by `codex-execpolicy`.
+    /// representation used by `agent-core-execpolicy`.
     pub fn to_policy(&self) -> Result<Policy, RequirementsExecPolicyParseError> {
         if self.prefix_rules.is_empty() {
             return Err(RequirementsExecPolicyParseError::EmptyPrefixRules);

@@ -2,8 +2,8 @@ use std::future::Future;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_protocol::protocol::W3cTraceContext;
 use tokio::sync::mpsc;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -55,7 +55,7 @@ impl NoiseStreamHandler for ConnectionProcessor {
             // payload-free receipt marker now so a stalled executor is distinguishable
             // from a request that never arrived, without waiting for that span to close.
             drop(tracing::info_span!(
-                target: "codex_otel.trace_safe",
+                target: "agent_core_otel.trace_safe",
                 parent: request_span,
                 "codex.exec_server.noise_request_received",
             ));

@@ -1,11 +1,11 @@
 [package]
-name = "codex-app-server-remote-client"
+name = "agent-core-app-server-remote-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_app_server_remote_client"
+name = "agent_core_app_server_remote_client"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,10 +13,10 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-app-server-protocol = { workspace = true }
-codex-uds = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-uds = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
 futures = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -10,15 +10,15 @@ use std::os::unix::fs::OpenOptionsExt;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use tokio::fs;
 use uuid::Uuid;
 
 const INSTALLATION_ID_FILENAME: &str = "installation_id";
 
-pub async fn resolve_installation_id(codex_home: &AbsolutePathBuf) -> Result<String> {
-    let path = codex_home.join(INSTALLATION_ID_FILENAME);
-    fs::create_dir_all(codex_home).await?;
+pub async fn resolve_installation_id(agent_core_home: &AbsolutePathBuf) -> Result<String> {
+    let path = agent_core_home.join(INSTALLATION_ID_FILENAME);
+    fs::create_dir_all(agent_core_home).await?;
     tokio::task::spawn_blocking(move || {
         let mut options = OpenOptions::new();
         options.read(true).write(true).create(true);
@@ -76,7 +76,7 @@ pub async fn resolve_installation_id(codex_home: &AbsolutePathBuf) -> Result<Str
 mod tests {
     use super::INSTALLATION_ID_FILENAME;
     use super::resolve_installation_id;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
     use uuid::Uuid;
@@ -86,10 +86,10 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_installation_id_generates_and_persists_uuid() {
-        let codex_home = TempDir::new().expect("create temp dir");
-        let codex_home_abs = AbsolutePathBuf::from_absolute_path(codex_home.path())
+        let agent_core_home = TempDir::new().expect("create temp dir");
+        let codex_home_abs = AbsolutePathBuf::from_absolute_path(agent_core_home.path())
             .expect("absolute temporary directory");
-        let persisted_path = codex_home.path().join(INSTALLATION_ID_FILENAME);
+        let persisted_path = agent_core_home.path().join(INSTALLATION_ID_FILENAME);
 
         let installation_id = resolve_installation_id(&codex_home_abs)
             .await
@@ -114,12 +114,12 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_installation_id_reuses_existing_uuid() {
-        let codex_home = TempDir::new().expect("create temp dir");
-        let codex_home_abs = AbsolutePathBuf::from_absolute_path(codex_home.path())
+        let agent_core_home = TempDir::new().expect("create temp dir");
+        let codex_home_abs = AbsolutePathBuf::from_absolute_path(agent_core_home.path())
             .expect("absolute temporary directory");
         let existing = Uuid::new_v4().to_string().to_uppercase();
         std::fs::write(
-            codex_home.path().join(INSTALLATION_ID_FILENAME),
+            agent_core_home.path().join(INSTALLATION_ID_FILENAME),
             existing.clone(),
         )
         .expect("write installation id");
@@ -129,7 +129,7 @@ mod tests {
             let file = std::fs::OpenOptions::new()
                 .read(true)
                 .write(true)
-                .open(codex_home.path().join(INSTALLATION_ID_FILENAME))
+                .open(agent_core_home.path().join(INSTALLATION_ID_FILENAME))
                 .expect("open existing ID");
             file.set_permissions(std::fs::Permissions::from_mode(0o600))
                 .expect("set existing permissions");
@@ -164,11 +164,11 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_installation_id_rewrites_invalid_file_contents() {
-        let codex_home = TempDir::new().expect("create temp dir");
-        let codex_home_abs = AbsolutePathBuf::from_absolute_path(codex_home.path())
+        let agent_core_home = TempDir::new().expect("create temp dir");
+        let codex_home_abs = AbsolutePathBuf::from_absolute_path(agent_core_home.path())
             .expect("absolute temporary directory");
         std::fs::write(
-            codex_home.path().join(INSTALLATION_ID_FILENAME),
+            agent_core_home.path().join(INSTALLATION_ID_FILENAME),
             "not-a-uuid",
         )
         .expect("write invalid installation id");
@@ -179,7 +179,7 @@ mod tests {
 
         assert!(Uuid::parse_str(&resolved).is_ok());
         assert_eq!(
-            std::fs::read_to_string(codex_home.path().join(INSTALLATION_ID_FILENAME))
+            std::fs::read_to_string(agent_core_home.path().join(INSTALLATION_ID_FILENAME))
                 .expect("read rewritten installation id"),
             resolved
         );

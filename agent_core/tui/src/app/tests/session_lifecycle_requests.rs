@@ -13,32 +13,32 @@ use app_test_support::create_fake_paginated_rollout;
 use app_test_support::create_fake_parented_rollout_with_source;
 use app_test_support::create_fake_rollout;
 use app_test_support::rollout_path;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ClientNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemsListCursor;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_context_fragments::side_conversation_boundary;
-use codex_protocol::AgentPath;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::EnteredReviewModeItem;
-use codex_protocol::items::ExitedReviewModeItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ReviewTarget;
-use codex_protocol::user_input::UserInput as CoreUserInput;
-use codex_state::SqliteConfig;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ClientNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemsListCursor;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_context_fragments::side_conversation_boundary;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::EnteredReviewModeItem;
+use agent_core_protocol::items::ExitedReviewModeItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ReviewTarget;
+use agent_core_protocol::user_input::UserInput as CoreUserInput;
+use agent_core_state::SqliteConfig;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -53,15 +53,15 @@ use tokio_tungstenite::tungstenite::error::ProtocolError;
 
 #[tokio::test]
 async fn diff_result_matches_the_server_session_thread_and_cwd() -> Result<()> {
-    use codex_utils_path_uri::LegacyAppPathString;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_utils_path_uri::LegacyAppPathString;
+    use agent_core_utils_path_uri::PathUri;
 
     let mut app = make_test_app().await;
     let (client, _commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::ThreadParamsMode::Cloud,
     );
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -99,7 +99,7 @@ async fn late_startup_skills_do_not_overwrite_a_notification_refresh() -> Result
     let (mut app, _events, mut ops) = make_test_app_with_channels().await;
     let mut tui = crate::tui::test_support::make_test_tui()?;
     let mut server = start_config_write_test_app_server(&app).await?;
-    let cwd = app.config.codex_home.to_path_buf();
+    let cwd = app.config.agent_core_home.to_path_buf();
     app.enqueue_primary_thread_session(test_thread_session(ThreadId::new(), cwd), Vec::new())
         .await?;
     while ops.try_recv().is_ok() {}
@@ -110,7 +110,7 @@ async fn late_startup_skills_do_not_overwrite_a_notification_refresh() -> Result
 
     app.chat_widget.insert_str("$skill-creator");
     app.chat_widget.handle_server_notification(
-        ServerNotification::SkillsChanged(codex_app_server_protocol::SkillsChangedNotification {}),
+        ServerNotification::SkillsChanged(agent_core_app_server_protocol::SkillsChangedNotification {}),
         /*replay_kind*/ None,
     );
     app.submit_active_thread_op(&mut server, ops.try_recv()?)
@@ -145,10 +145,10 @@ async fn cloud_skips_skills_refresh_and_ignores_stale_local_result() -> Result<(
         .expect("session configuration queues a skills refresh");
 
     let (client, mut commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::ThreadParamsMode::Cloud,
     );
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -171,10 +171,10 @@ async fn cloud_skips_skills_refresh_and_ignores_stale_local_result() -> Result<(
 
 #[tokio::test]
 async fn cloud_enter_recovers_drafts_from_server_receipts() -> Result<()> {
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_client::CloudUserMessageReceipt::Duplicate;
-    use codex_app_server_client::CloudUserMessageReceipt::Started;
-    use codex_app_server_client::CloudUserMessageReceipt::Steered;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_client::CloudUserMessageReceipt::Duplicate;
+    use agent_core_app_server_client::CloudUserMessageReceipt::Started;
+    use agent_core_app_server_client::CloudUserMessageReceipt::Steered;
 
     let turn = test_turn("actual", TurnStatus::InProgress, Vec::new());
     let mut rendered_receipts = Vec::new();
@@ -224,10 +224,10 @@ async fn cloud_enter_recovers_drafts_from_server_receipts() -> Result<()> {
         let expected = (Some(client_user_message_id.clone()), items.clone());
 
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::ThreadParamsMode::Cloud,
         );
         let rejected = matches!(receipt, Some(Err(_)));
@@ -289,14 +289,14 @@ async fn cloud_enter_recovers_drafts_from_server_receipts() -> Result<()> {
 
 async fn drive_automatic_recovery<F: std::future::Future>(
     future: F,
-    commands: &mut tokio::sync::mpsc::Receiver<codex_app_server_client::CloudCommand>,
+    commands: &mut tokio::sync::mpsc::Receiver<agent_core_app_server_client::CloudCommand>,
 ) -> F::Output {
     tokio::pin!(future);
     loop {
         tokio::select! {
             value = &mut future => return value,
             Some(command) = commands.recv() => {
-                let codex_app_server_client::CloudOperation::Request(request) = command.operation else {
+                let agent_core_app_server_client::CloudOperation::Request(request) = command.operation else {
                     panic!("unexpected submission during automatic recovery");
                 };
                 let value = match *request {
@@ -323,7 +323,7 @@ async fn disconnect_cloud_stream(app: &mut App, server: &AppServerSession, id: T
 }
 
 fn completed_item(id: ThreadId, turn: &str, item: ThreadItemPayload) -> ServerNotification {
-    use codex_app_server_protocol::ItemCompletedNotification;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
     ServerNotification::ItemCompleted(ItemCompletedNotification::new(
         id.to_string(),
         turn.into(),
@@ -348,10 +348,10 @@ async fn passive_native_correction_preserves_rendered_markdown() -> Result<()> {
     ] {
         let mut app = make_test_app().await;
         let (client, _commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::ThreadParamsMode::Cloud,
         );
         let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -390,8 +390,8 @@ async fn passive_native_correction_preserves_rendered_markdown() -> Result<()> {
     reason = "Exercise the recovery timeout while the history store is locked."
 )]
 async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
-    use codex_app_server_client::CLOUD_RECOVERY_NETWORK_BLOCKED;
-    use codex_app_server_client::CloudRecoverySignInChanged;
+    use agent_core_app_server_client::CLOUD_RECOVERY_NETWORK_BLOCKED;
+    use agent_core_app_server_client::CloudRecoverySignInChanged;
     #[derive(Clone, Copy, PartialEq)]
     enum HistoryCase {
         Unchanged,
@@ -483,10 +483,10 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
         )
         .await?;
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::ThreadParamsMode::Cloud,
         );
         let old_reply = test_agent_message("before-resize", "Before the visible window");
@@ -606,7 +606,7 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
         assert!(app.reconnect.cloud_resume.is_some());
         assert!(app.chat_widget.thread_stream_disconnected);
         let command = commands.recv().await.unwrap();
-        let codex_app_server_client::CloudOperation::ResumeDisconnectedThread {
+        let agent_core_app_server_client::CloudOperation::ResumeDisconnectedThread {
             release,
             require_history,
             ..
@@ -632,7 +632,7 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
             tokio::select! {
                 outcome = &mut attempt.task => break outcome?,
                 Some(read) = commands.recv() => {
-                    let codex_app_server_client::CloudOperation::Request(request) = read.operation else {
+                    let agent_core_app_server_client::CloudOperation::Request(request) = read.operation else {
                         panic!("expected paginated recovery history");
                     };
                     // The remote turn becomes visible between the first two reads.
@@ -709,7 +709,7 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
                     };
                     // Each page arrives promptly, but the full read takes over 15 seconds.
                     tokio::time::advance(Duration::from_secs(/*secs*/ 10)).await;
-                    let server_error = |code, message| Ok(Err(codex_app_server_protocol::JSONRPCErrorError {
+                    let server_error = |code, message| Ok(Err(agent_core_app_server_protocol::JSONRPCErrorError {
                         code,
                         message,
                         data: None,
@@ -803,7 +803,7 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
             }
             if case == Changed {
                 let status = ServerNotification::ThreadStatusChanged(
-                    codex_app_server_protocol::ThreadStatusChangedNotification {
+                    agent_core_app_server_protocol::ThreadStatusChangedNotification {
                         thread_id: id.to_string(),
                         status: ThreadStatus::Active {
                             active_flags: Vec::new(),
@@ -998,13 +998,13 @@ async fn quiet_cloud_recovery_keeps_the_draft() -> Result<()> {
 
 #[tokio::test]
 async fn cloud_async_question_reply_uses_cloud_admission() -> Result<()> {
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_client::CloudUserMessageReceipt;
-    use codex_app_server_protocol::AsyncUserInputQuestion;
-    use codex_app_server_protocol::ItemCompletedNotification;
-    use codex_context_fragments::AnsweredQuestion;
-    use codex_context_fragments::ContextualUserFragment;
-    use codex_protocol_test_support::ContentItemTestExt;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_client::CloudUserMessageReceipt;
+    use agent_core_app_server_protocol::AsyncUserInputQuestion;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
+    use agent_core_context_fragments::AnsweredQuestion;
+    use agent_core_context_fragments::ContextualUserFragment;
+    use agent_core_protocol_test_support::ContentItemTestExt;
 
     let title = "Which region?";
     let answer = "Europe";
@@ -1129,10 +1129,10 @@ async fn cloud_async_question_reply_uses_cloud_admission() -> Result<()> {
             /*replay_kind*/ None,
         );
         let (client, mut commands, backend_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::ThreadParamsMode::Cloud,
         );
         let Some(rejected) = admission_rejected else {
@@ -1417,7 +1417,7 @@ async fn cloud_async_question_reply_uses_cloud_admission() -> Result<()> {
                 let store = app.ensure_thread_channel(id).store.lock().await;
                 let mut expected = prior.clone();
                 if pages != Legacy {
-                    expected.items_view = codex_app_server_protocol::TurnItemsView::Summary;
+                    expected.items_view = agent_core_app_server_protocol::TurnItemsView::Summary;
                 }
                 assert_eq!(store.turns[0], expected);
                 let title = &store.session.as_ref().unwrap().fork_parent_title;
@@ -1524,9 +1524,9 @@ async fn cloud_async_question_reply_uses_cloud_admission() -> Result<()> {
 async fn cloud_resume_picker_reconciles_admitted_steers() -> Result<()> {
     use crate::app::agents_overview::tests::overview_thread;
     use crate::app_server_session::user_message_submission::UserMessageAdmission;
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ItemCompletedNotification;
-    use codex_protocol::models::MessagePhase;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
+    use agent_core_protocol::models::MessagePhase;
 
     let (mut app, mut events, mut ops) = make_test_app_with_channels().await;
     app.local_settings.tui.show_tooltips = false;
@@ -1623,10 +1623,10 @@ async fn cloud_resume_picker_reconciles_admitted_steers() -> Result<()> {
     other_thread.turns = vec![ongoing_turn];
 
     let (client, mut commands, _server_events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::ThreadParamsMode::Cloud,
     );
     let backend_id = server.backend_id();
@@ -2054,9 +2054,9 @@ async fn cloud_resume_picker_reconciles_admitted_steers() -> Result<()> {
 
 #[tokio::test]
 async fn conventional_steer_defers_review_and_holds_a_lost_reply() -> Result<()> {
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ItemCompletedNotification;
-    use codex_app_server_protocol::NonSteerableTurnKind;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
+    use agent_core_app_server_protocol::NonSteerableTurnKind;
 
     for review_active in [true, false] {
         let (mut app, _events, mut ops) = make_test_app_with_channels().await;
@@ -2094,10 +2094,10 @@ async fn conventional_steer_defers_review_and_holds_a_lost_reply() -> Result<()>
         }
 
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::ThreadParamsMode::Embedded,
         );
         let (result, ()) = tokio::join!(app.submit_thread_op(&mut server, id, op), async {
@@ -2180,7 +2180,7 @@ async fn conventional_steer_defers_review_and_holds_a_lost_reply() -> Result<()>
 #[tokio::test]
 async fn queued_start_rejection_restores_the_draft() -> Result<()> {
     use crate::ThreadParamsMode;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::CloudOperation;
 
     for (mode, code, message) in [
         (ThreadParamsMode::Embedded, -32600, "input was rejected"),
@@ -2220,10 +2220,10 @@ async fn queued_start_rejection_restores_the_draft() -> Result<()> {
         };
         let expected = (Some(client_user_message_id.clone()), items.clone());
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             mode,
         );
         let (result, ()) = tokio::join!(app.submit_thread_op(&mut server, id, op), async {
@@ -2270,8 +2270,8 @@ fn is_recording_client_disconnect(error: &WebSocketError) -> bool {
 
 #[tokio::test]
 async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
-    use codex_protocol::openai_models::ModelAccessPrograms;
-    use codex_protocol::turn_input::CyberAccessProgram;
+    use agent_core_protocol::openai_models::ModelAccessPrograms;
+    use agent_core_protocol::turn_input::CyberAccessProgram;
 
     let (mut app, mut events, mut ops) = make_test_app_with_channels().await;
     let (mut server, requests, proxy) = start_recording_app_server(
@@ -2622,10 +2622,10 @@ async fn returning_from_side_chat_reads_parent_only_when_reattaching() -> Result
 
 #[tokio::test]
 async fn same_thread_retry_keeps_subscription_and_restores_draft() -> Result<()> {
-    let (mut app, codex_home) = make_history_test_app().await?;
+    let (mut app, agent_core_home) = make_history_test_app().await?;
     let thread_id = ThreadId::from_string(
         &create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2026-01-01T00-00-00",
             "2026-01-01T00:00:00Z",
             "Saved user message",
@@ -2635,7 +2635,7 @@ async fn same_thread_retry_keeps_subscription_and_restores_draft() -> Result<()>
         .expect("create rollout"),
     )?;
     let path = Some(rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-01T00-00-00",
         &thread_id.to_string(),
     ));
@@ -2655,9 +2655,9 @@ async fn same_thread_retry_keeps_subscription_and_restores_draft() -> Result<()>
     app.chat_widget.insert_str("Retained draft");
     app.chat_widget.show_external_writer_thread();
     crate::legacy_core::config::set_project_trust_level(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         app.config.cwd.as_path(),
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(std::io::Error::other)?;
     app.harness_overrides.cwd = Some(app.config.cwd.to_path_buf());
@@ -2816,20 +2816,20 @@ pub(super) async fn start_recording_app_server_with_realtime_speech(
         crate::init_state_db_for_app_server_target(config, &crate::AppServerTarget::Embedded)
             .await?;
     let mut embedded = crate::start_embedded_app_server(
-        codex_arg0::Arg0DispatchPaths::default(),
+        agent_core_arg0::Arg0DispatchPaths::default(),
         config.clone(),
         Vec::new(),
         loader_overrides,
         /*strict_config*/ false,
-        codex_config::CloudConfigBundleLoader::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_config::CloudConfigBundleLoader::default(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         state_db,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         Default::default(),
     )
     .await?;
-    let codex_home = config.codex_home.display().to_string();
+    let agent_core_home = config.agent_core_home.display().to_string();
     let requests = Arc::new(Mutex::new(Vec::new()));
     let request_sink = Arc::clone(&requests);
     let listener = TcpListener::bind("127.0.0.1:0").await?;
@@ -2845,7 +2845,7 @@ pub(super) async fn start_recording_app_server_with_realtime_speech(
                 frame = websocket.next() => frame,
                 event = embedded.next_event() => {
                     let Some(event) = event else { break };
-                    if let codex_app_server_client::InProcessServerEvent::ServerNotification(notification) = event
+                    if let agent_core_app_server_client::InProcessServerEvent::ServerNotification(notification) = event
                         && matches!(*notification, ServerNotification::ThreadSettingsUpdated(_) | ServerNotification::ConfigWarning(_))
                     {
                         let result = websocket.send(Message::Text(serde_json::to_string(&notification)?.into())).await;
@@ -2874,7 +2874,7 @@ pub(super) async fn start_recording_app_server_with_realtime_speech(
                                 id: request.id,
                                 result: serde_json::json!({
                                     "userAgent": "codex-tui-test",
-                                    "codexHome": codex_home,
+                                    "codexHome": agent_core_home,
                                 }),
                             }))?
                             .into(),
@@ -3228,7 +3228,7 @@ pub(super) async fn start_recording_app_server_with_realtime_speech(
             app_server,
             thread_params_mode,
         )
-        .with_local_codex_home(&config.codex_home),
+        .with_local_codex_home(&config.agent_core_home),
         requests,
         proxy,
     ))
@@ -3244,7 +3244,7 @@ fn create_history_rollout(
         ThreadHistoryMode::Paginated => create_fake_paginated_rollout,
     };
     let thread_id = create_rollout(
-        config.codex_home.as_path(),
+        config.agent_core_home.as_path(),
         "2026-01-02T00-00-00",
         "2026-01-02T00:00:00Z",
         preview,
@@ -3267,10 +3267,10 @@ pub(super) fn recorded_params(requests: &RecordedRequests, method: &str) -> Vec<
 
 async fn make_history_test_app() -> Result<(Box<App>, tempfile::TempDir)> {
     let mut app = make_test_app().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
-    Ok((app, codex_home))
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
+    Ok((app, agent_core_home))
 }
 
 #[tokio::test]
@@ -3340,7 +3340,7 @@ async fn approve_for_me_updates_only_the_initially_resumed_thread() -> Result<()
     use crate::resume_permissions::ResumePermissions;
 
     let (mut app, _home) = make_history_test_app().await?;
-    let home = app.config.codex_home.clone();
+    let home = app.config.agent_core_home.clone();
     let cwd = app.config.cwd.clone();
     let requirements = home.join("requirements.toml");
     let loader = LoaderOverrides {
@@ -3374,14 +3374,14 @@ async fn approve_for_me_updates_only_the_initially_resumed_thread() -> Result<()
     };
     let defaults = permissions(&loaded.session);
 
-    let mut preset = codex_utils_cli::CliConfigOverrides::default();
-    codex_utils_cli::SharedCliOptions {
+    let mut preset = agent_core_utils_cli::CliConfigOverrides::default();
+    agent_core_utils_cli::SharedCliOptions {
         auto_review: true,
         ..Default::default()
     }
     .take_auto_review_config_overrides(&mut preset);
     let builder = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.to_path_buf())
+        .agent_core_home(home.to_path_buf())
         .fallback_cwd(Some(cwd.to_path_buf()))
         .loader_overrides(loader.clone())
         .cli_overrides(preset.parse_overrides().unwrap());
@@ -3484,7 +3484,7 @@ async fn first_prompt_counts_once_before_and_after_resume() -> Result<()> {
 
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let model = responses::start_mock_server().await;
-    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.codex_home)?;
+    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -3604,21 +3604,21 @@ async fn read_only_history_hides_the_statusline_until_interactive_resume() -> Re
 
 #[tokio::test]
 async fn cloud_resume_with_current_directory_needs_no_cwd_override() -> Result<()> {
-    use codex_config::types::ResumeCwdMode;
+    use agent_core_config::types::ResumeCwdMode;
 
-    let (mut app, codex_home) = make_history_test_app().await?;
+    let (mut app, agent_core_home) = make_history_test_app().await?;
     std::fs::write(
         &app.local_settings.user_config_path,
         "[tui]\nresume_cwd = 'current'\n",
     )?;
-    app.launch_cwd = codex_home.path().to_path_buf();
+    app.launch_cwd = agent_core_home.path().to_path_buf();
     let mut backend_settings = app.backend_settings();
     backend_settings.target = AppServerTarget::Cloud;
     let (client, _commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Cloud,
     );
     let session = SessionTarget {
@@ -3838,7 +3838,7 @@ fn spawn_approved_task_tool_call(
     app: &App,
     app_server: &AppServerSession,
     request_id: AppServerRequestId,
-    params: codex_app_server_protocol::DynamicToolCallParams,
+    params: agent_core_app_server_protocol::DynamicToolCallParams,
 ) {
     let request_handle = app_server.request_handle();
     let backend_id = app_server.backend_id();
@@ -3907,7 +3907,7 @@ async fn external_transport_registers_dynamic_tools_and_finds_task_mentions() ->
     assert_eq!(starts.len(), 2);
     for params in starts {
         assert_eq!(params["dynamicTools"][0]["type"], "namespace");
-        assert_eq!(params["dynamicTools"][0]["name"], "codex_tui");
+        assert_eq!(params["dynamicTools"][0]["name"], "agent_core_tui");
         assert_eq!(
             params["dynamicTools"][0]["tools"].as_array().map(Vec::len),
             Some(6)
@@ -4011,9 +4011,9 @@ async fn embedded_archive_completes_after_opening_command_center() -> Result<()>
 #[tokio::test]
 async fn archive_opens_command_center_before_the_server_replies() -> Result<()> {
     use crate::app::agents_overview::tests::overview_thread;
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
     use futures::FutureExt;
 
     for (mode, succeeded) in [
@@ -4160,9 +4160,9 @@ async fn fullscreen_archive_progress_handles_terminal_shrink() -> Result<()> {
 }
 
 async fn archive_progress_scenario(owned_screen: bool) -> Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     let (mut app, _events, _ops) = make_test_app_with_channels().await;
     let (client, mut commands, _server_events) = CloudClient::channel(/*capacity*/ 1);
@@ -4391,11 +4391,11 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
 -> Result<()> {
     let (mut app, events, _ops) = Box::pin(make_test_app_with_channels()).await;
     // Invalid optional worktree settings must preserve both daemon start paths.
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "web_search = \"disabled\"\n[desktop]\ngit-worktree-root = 'relative'\n",
     )?;
     // Keep the large lifecycle futures off the Windows test thread's stack.
@@ -4429,17 +4429,17 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
     .await?;
     assert!(startup.task_tools_available);
 
-    let inventory: codex_app_server_protocol::ListMcpServerStatusResponse = app_server
+    let inventory: agent_core_app_server_protocol::ListMcpServerStatusResponse = app_server
         .request_handle()
         .request_typed(ClientRequest::McpServerStatusList {
             request_id: AppServerRequestId::String("tui-tool-inventory".to_string()),
-            params: codex_app_server_protocol::ListMcpServerStatusParams {
+            params: agent_core_app_server_protocol::ListMcpServerStatusParams {
                 connector_id: None,
                 environment_id: None,
                 server_name: None,
                 cursor: None,
                 limit: None,
-                detail: Some(codex_app_server_protocol::McpServerStatusDetail::ToolsAndAuthOnly),
+                detail: Some(agent_core_app_server_protocol::McpServerStatusDetail::ToolsAndAuthOnly),
                 thread_id: Some(thread_id.to_string()),
             },
         })
@@ -4447,7 +4447,7 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
     let tools = &inventory
         .data
         .iter()
-        .find(|server| server.name == "codex_tui")
+        .find(|server| server.name == "agent_core_tui")
         .expect("local daemon must connect to the TUI MCP server")
         .tools;
     assert_eq!(tools.len(), 9);
@@ -4467,7 +4467,7 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
     for params in &starts {
         assert_eq!(params["dynamicTools"], serde_json::Value::Null);
         assert_eq!(params["config"].get("web_search"), None);
-        let server = &params["config"]["mcp_servers.codex_tui"];
+        let server = &params["config"]["mcp_servers.agent_core_tui"];
         assert!(
             server["url"]
                 .as_str()
@@ -4484,10 +4484,10 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
         }
     }
 
-    let mcp_url = starts[0]["config"]["mcp_servers.codex_tui"]["url"]
+    let mcp_url = starts[0]["config"]["mcp_servers.agent_core_tui"]["url"]
         .as_str()
         .expect("MCP server URL");
-    let unauthorized = codex_http_client::HttpClientBuilder::new()
+    let unauthorized = agent_core_http_client::HttpClientBuilder::new()
         .build_direct()?
         .post(mcp_url)
         .send()
@@ -4496,7 +4496,7 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
 
     app.config
         .web_search_mode
-        .set(codex_protocol::config_types::WebSearchMode::Disabled)?;
+        .set(agent_core_protocol::config_types::WebSearchMode::Disabled)?;
     let delegation_source = create_history_rollout(
         &app.config,
         ThreadHistoryMode::Legacy,
@@ -4513,8 +4513,8 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
         .pop()
         .expect("resumed task request");
     assert_eq!(
-        resumed["config"]["mcp_servers.codex_tui"],
-        starts[0]["config"]["mcp_servers.codex_tui"]
+        resumed["config"]["mcp_servers.agent_core_tui"],
+        starts[0]["config"]["mcp_servers.agent_core_tui"]
     );
     let mut attachment = app_server.attachment_view(delegation_source);
     Box::pin(attachment.resume_thread(
@@ -4528,8 +4528,8 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
         .pop()
         .expect("reattached task request");
     assert_eq!(
-        reattached["config"]["mcp_servers.codex_tui"],
-        starts[0]["config"]["mcp_servers.codex_tui"]
+        reattached["config"]["mcp_servers.agent_core_tui"],
+        starts[0]["config"]["mcp_servers.agent_core_tui"]
     );
     Box::pin(app_server.fork_thread(&app.local_settings, app.config.clone(), delegation_source))
         .await?;
@@ -4537,14 +4537,14 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
         .pop()
         .expect("forked task request");
     assert_eq!(
-        forked["config"]["mcp_servers.codex_tui"],
-        starts[0]["config"]["mcp_servers.codex_tui"]
+        forked["config"]["mcp_servers.agent_core_tui"],
+        starts[0]["config"]["mcp_servers.agent_core_tui"]
     );
     let authorization =
-        starts[0]["config"]["mcp_servers.codex_tui"]["http_headers"]["Authorization"]
+        starts[0]["config"]["mcp_servers.agent_core_tui"]["http_headers"]["Authorization"]
             .as_str()
             .expect("MCP bearer token");
-    let client = codex_http_client::HttpClientBuilder::new().build_direct()?;
+    let client = agent_core_http_client::HttpClientBuilder::new().build_direct()?;
     let call_tool = |id: u32, tool: &'static str, arguments: serde_json::Value| {
         client
             .post(mcp_url)
@@ -4651,8 +4651,8 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
     assert_eq!(child["dynamicTools"], serde_json::Value::Null);
     assert!(child["config"]["web_search"].is_null());
     assert_eq!(
-        child["config"]["mcp_servers.codex_tui"],
-        starts[0]["config"]["mcp_servers.codex_tui"]
+        child["config"]["mcp_servers.agent_core_tui"],
+        starts[0]["config"]["mcp_servers.agent_core_tui"]
     );
     // Fork another task: this synthetic MCP call has no active turn to cut before.
     let fork_source =
@@ -4695,8 +4695,8 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
         .pop()
         .expect("MCP-created fork request");
     assert_eq!(
-        forked["config"]["mcp_servers.codex_tui"],
-        starts[0]["config"]["mcp_servers.codex_tui"]
+        forked["config"]["mcp_servers.agent_core_tui"],
+        starts[0]["config"]["mcp_servers.agent_core_tui"]
     );
 
     app_server.shutdown().await?;
@@ -4707,14 +4707,14 @@ async fn local_daemon_registers_approval_gated_mcp_tools_for_both_start_paths_sc
 #[tokio::test]
 async fn local_mcp_respects_configured_servers_and_managed_requirements() -> Result<()> {
     for name_taken in [false, true] {
-        let (app, codex_home) = make_history_test_app().await?;
+        let (app, agent_core_home) = make_history_test_app().await?;
         if name_taken {
             std::fs::write(
-                codex_home.path().join("config.toml"),
-                "[mcp_servers.codex_tui]\ncommand = 'user-helper'\nenabled = false",
+                agent_core_home.path().join("config.toml"),
+                "[mcp_servers.agent_core_tui]\ncommand = 'user-helper'\nenabled = false",
             )?;
         }
-        let requirements_path = codex_home.path().join("requirements.toml");
+        let requirements_path = agent_core_home.path().join("requirements.toml");
         std::fs::write(&requirements_path, "[mcp_servers]")?;
         let (mut app_server, requests, proxy) = start_recording_app_server_with_history(
             &app.config,
@@ -4746,24 +4746,24 @@ async fn local_mcp_respects_configured_servers_and_managed_requirements() -> Res
             .expect("task start");
         if !name_taken {
             assert!(start["dynamicTools"].is_null());
-            assert!(start["config"]["mcp_servers.codex_tui"].is_object());
+            assert!(start["config"]["mcp_servers.agent_core_tui"].is_object());
         } else {
             assert_eq!(
                 start["dynamicTools"][0]["tools"].as_array().map(Vec::len),
                 Some(6)
             );
-            assert!(start["config"]["mcp_servers.codex_tui"].is_null());
+            assert!(start["config"]["mcp_servers.agent_core_tui"].is_null());
         }
         let inventory = crate::app::background_requests::fetch_all_mcp_server_statuses(
             app_server.request_handle(),
-            codex_app_server_protocol::McpServerStatusDetail::ToolsAndAuthOnly,
+            agent_core_app_server_protocol::McpServerStatusDetail::ToolsAndAuthOnly,
             Some(started.session.thread_id),
         )
         .await?;
         assert!(
             !inventory
                 .iter()
-                .any(|server| server.name == "codex_tui" && !server.tools.is_empty())
+                .any(|server| server.name == "agent_core_tui" && !server.tools.is_empty())
         );
         app_server.shutdown().await?;
         proxy.await??;
@@ -4819,17 +4819,17 @@ async fn older_external_server_starts_without_unsupported_dynamic_tools_or_histo
 #[tokio::test]
 async fn embedded_server_dispatches_only_its_own_dynamic_tools() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     let app_server = crate::start_embedded_app_server_for_picker(&app.config).await?;
-    for (id, namespace, expected_success) in [(100, "codex_app", false), (101, "codex_tui", true)] {
+    for (id, namespace, expected_success) in [(100, "codex_app", false), (101, "agent_core_tui", true)] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerRequest(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(
                 ServerRequest::DynamicToolCall {
                     request_id: AppServerRequestId::Integer(id),
-                    params: codex_app_server_protocol::DynamicToolCallParams {
+                    params: agent_core_app_server_protocol::DynamicToolCallParams {
                         supported_result_format: None,
                         thread_id: "thread-1".to_string(),
                         turn_id: "turn-1".to_string(),
@@ -4864,8 +4864,8 @@ async fn embedded_server_dispatches_only_its_own_dynamic_tools() -> Result<()> {
 async fn dynamic_tool_requests_ignore_other_namespaces_and_dispatch_tui_namespace() -> Result<()> {
     use HistoryCapabilities::ConfigReadUnsupported;
     use HistoryCapabilities::Current;
-    use codex_app_server_protocol::AuthMode::ApiKey;
-    use codex_app_server_protocol::AuthMode::Chatgpt;
+    use agent_core_app_server_protocol::AuthMode::ApiKey;
+    use agent_core_app_server_protocol::AuthMode::Chatgpt;
 
     for (
         rollout_enabled,
@@ -4895,7 +4895,7 @@ async fn dynamic_tool_requests_ignore_other_namespaces_and_dispatch_tui_namespac
 
 async fn check_dynamic_tool_requests(
     rollout_enabled: bool,
-    auth_mode: codex_app_server_protocol::AuthMode,
+    auth_mode: agent_core_app_server_protocol::AuthMode,
     api_key_cyber_access_programs: bool,
     history_capabilities: HistoryCapabilities,
     expected_program: Option<&str>,
@@ -4905,26 +4905,26 @@ async fn check_dynamic_tool_requests(
     app.config
         .features
         .set_enabled(Feature::CliDaybreak, rollout_enabled)?;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let backend = wiremock::MockServer::start().await;
     let backend_url = format!("{}/backend-api", backend.uri());
     let api_url = format!("{}/v1", backend.uri());
     app.config.model_provider.base_url = Some(api_url.clone());
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
-    let mut catalog = codex_models_manager::bundled_models_response()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
+    let mut catalog = agent_core_models_manager::bundled_models_response()?;
     for model in &mut catalog.models {
         model.available_access_programs =
-            Some(codex_protocol::openai_models::ModelAccessPrograms {
+            Some(agent_core_protocol::openai_models::ModelAccessPrograms {
                 daybreak_availability: Default::default(),
-                cyber: vec![codex_protocol::turn_input::CyberAccessProgram::DaybreakBlue],
+                cyber: vec![agent_core_protocol::turn_input::CyberAccessProgram::DaybreakBlue],
             });
     }
-    let catalog_path = codex_home.path().join("models.json");
+    let catalog_path = agent_core_home.path().join("models.json");
     std::fs::write(&catalog_path, serde_json::to_vec(&catalog)?)?;
     // The server's target-thread config may differ from the launching TUI's defaults.
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "daybreak = true\nmodel_catalog_json = {:?}\nchatgpt_base_url = {backend_url:?}\ncli_auth_credentials_store = \"file\"\nopenai_base_url = {api_url:?}\nfeatures.cli_daybreak = {rollout_enabled}\nfeatures.api_key_cyber_access_programs = {api_key_cyber_access_programs}\n",
             catalog_path.display().to_string()
@@ -4932,28 +4932,28 @@ async fn check_dynamic_tool_requests(
     )?;
     app.config.chatgpt_base_url = backend_url;
     app.config.model_catalog = Some(catalog);
-    app.config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    app.config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     app_test_support::write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         app_test_support::ChatGptAuthFixture::new("test-token")
             .chatgpt_user_id("test-user")
             .plan_type("plus"),
-        codex_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthCredentialsStoreMode::File,
     )
     .expect("write fixture auth");
-    if auth_mode == codex_app_server_protocol::AuthMode::ApiKey {
-        codex_login::login_with_api_key(
-            codex_home.path(),
+    if auth_mode == agent_core_app_server_protocol::AuthMode::ApiKey {
+        agent_core_login::login_with_api_key(
+            agent_core_home.path(),
             "test-key",
-            codex_login::AuthCredentialsStoreMode::File,
-            codex_login::AuthKeyringBackendKind::default(),
+            agent_core_login::AuthCredentialsStoreMode::File,
+            agent_core_login::AuthKeyringBackendKind::default(),
         )?;
     }
     app.config
         .permissions
         .set_permission_profile(PermissionProfile::workspace_write_with(
             &[app.config.cwd.clone()],
-            codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+            agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
             /*exclude_tmpdir_env_var*/ true,
             /*exclude_slash_tmp*/ true,
         ))?;
@@ -4976,10 +4976,10 @@ async fn check_dynamic_tool_requests(
     for namespace in [Some("codex_app"), None] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerRequest(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(
                 ServerRequest::DynamicToolCall {
                     request_id: AppServerRequestId::Integer(100),
-                    params: codex_app_server_protocol::DynamicToolCallParams {
+                    params: agent_core_app_server_protocol::DynamicToolCallParams {
                         supported_result_format: None,
                         thread_id: thread_id.clone(),
                         turn_id: "turn-1".to_string(),
@@ -4997,15 +4997,15 @@ async fn check_dynamic_tool_requests(
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(
             ServerRequest::DynamicToolCall {
                 request_id: AppServerRequestId::Integer(101),
-                params: codex_app_server_protocol::DynamicToolCallParams {
+                params: agent_core_app_server_protocol::DynamicToolCallParams {
                     supported_result_format: None,
                     thread_id: thread_id.clone(),
                     turn_id: "turn-1".to_string(),
                     call_id: "call-2".to_string(),
-                    namespace: Some("codex_tui".to_string()),
+                    namespace: Some("agent_core_tui".to_string()),
                     tool: "list_threads".to_string(),
                     arguments: serde_json::json!({}),
                 },
@@ -5059,15 +5059,15 @@ async fn check_dynamic_tool_requests(
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(
             ServerRequest::DynamicToolCall {
                 request_id: AppServerRequestId::Integer(102),
-                params: codex_app_server_protocol::DynamicToolCallParams {
+                params: agent_core_app_server_protocol::DynamicToolCallParams {
                     supported_result_format: None,
                     thread_id: thread_id.clone(),
                     turn_id: "turn-1".to_string(),
                     call_id: "call-3".to_string(),
-                    namespace: Some("codex_tui".to_string()),
+                    namespace: Some("agent_core_tui".to_string()),
                     tool: "set_thread_title".to_string(),
                     arguments: serde_json::json!({"threadId": thread_id, "title": "Renamed"}),
                 },
@@ -5094,15 +5094,15 @@ async fn check_dynamic_tool_requests(
     {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerRequest(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(
                 ServerRequest::DynamicToolCall {
                     request_id: AppServerRequestId::String(format!("rejected-{index}")),
-                    params: codex_app_server_protocol::DynamicToolCallParams {
+                    params: agent_core_app_server_protocol::DynamicToolCallParams {
                         supported_result_format: None,
                         thread_id: thread_id.clone(),
                         turn_id: "turn-1".to_string(),
                         call_id: format!("rejected-{index}"),
-                        namespace: Some("codex_tui".to_string()),
+                        namespace: Some("agent_core_tui".to_string()),
                         tool: tool.to_string(),
                         arguments: serde_json::json!({}),
                     },
@@ -5132,13 +5132,13 @@ async fn check_dynamic_tool_requests(
             crate::app_server_session::ResumeModelSettings::RestoreFromThread,
         )
         .await?;
-    let project: codex_app_server_protocol::ProjectCreateResponse = app_server
+    let project: agent_core_app_server_protocol::ProjectCreateResponse = app_server
         .request_handle()
         .request_typed(ClientRequest::ProjectCreate {
             request_id: AppServerRequestId::String("create-source-project".to_string()),
-            params: codex_app_server_protocol::ProjectCreateParams {
+            params: agent_core_app_server_protocol::ProjectCreateParams {
                 name: "Source project".to_string(),
-                roots: vec![codex_app_server_protocol::ProjectRoot {
+                roots: vec![agent_core_app_server_protocol::ProjectRoot {
                     path: app.config.cwd.clone(),
                 }],
                 metadata: None,
@@ -5146,11 +5146,11 @@ async fn check_dynamic_tool_requests(
             },
         })
         .await?;
-    let _: codex_app_server_protocol::ThreadMetadataUpdateResponse = app_server
+    let _: agent_core_app_server_protocol::ThreadMetadataUpdateResponse = app_server
         .request_handle()
         .request_typed(ClientRequest::ThreadMetadataUpdate {
             request_id: AppServerRequestId::String("assign-source-project".to_string()),
-            params: codex_app_server_protocol::ThreadMetadataUpdateParams {
+            params: agent_core_app_server_protocol::ThreadMetadataUpdateParams {
                 thread_id: creation_source.to_string(),
                 project_id: Some(project.project.id.clone()),
                 daybreak_enabled: Some(false),
@@ -5158,13 +5158,13 @@ async fn check_dynamic_tool_requests(
             },
         })
         .await?;
-    let source_settings: codex_app_server_protocol::ThreadResumeResponse = app_server
+    let source_settings: agent_core_app_server_protocol::ThreadResumeResponse = app_server
         .request_handle()
         .request_typed(ClientRequest::ThreadResume {
             request_id: AppServerRequestId::String("read-source-sandbox".to_string()),
-            params: codex_app_server_protocol::ThreadResumeParams {
+            params: agent_core_app_server_protocol::ThreadResumeParams {
                 thread_id: creation_source.to_string(),
-                ..codex_app_server_protocol::ThreadResumeParams::default()
+                ..agent_core_app_server_protocol::ThreadResumeParams::default()
             },
         })
         .await?;
@@ -5177,12 +5177,12 @@ async fn check_dynamic_tool_requests(
         &app,
         &app_server,
         AppServerRequestId::Integer(103),
-        codex_app_server_protocol::DynamicToolCallParams {
+        agent_core_app_server_protocol::DynamicToolCallParams {
             supported_result_format: None,
             thread_id: creation_source.to_string(),
             turn_id: "turn-1".to_string(),
             call_id: "call-4".to_string(),
-            namespace: Some("codex_tui".to_string()),
+            namespace: Some("agent_core_tui".to_string()),
             tool: "create_thread".to_string(),
             arguments: serde_json::json!({
                 "prompt": "Check <main> & report",
@@ -5283,7 +5283,7 @@ async fn check_dynamic_tool_requests(
         turn["toolOutput"],
         serde_json::json!({
             "name": "create_thread",
-            "namespace": "codex_tui",
+            "namespace": "agent_core_tui",
             "retain": true,
             "output": format!(
                 "<codex_delegation>\n  <source_thread_id>{creation_source}</source_thread_id>\n  <input>Check &lt;main&gt; &amp; report</input>\n</codex_delegation>"
@@ -5293,7 +5293,7 @@ async fn check_dynamic_tool_requests(
     assert_eq!(turn["sandboxPolicy"], source_sandbox);
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(exec_approval_request(
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(exec_approval_request(
             created_thread_id,
             "turn-2",
             "item-1",
@@ -5306,7 +5306,7 @@ async fn check_dynamic_tool_requests(
         1
     );
 
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         &config_path,
@@ -5317,12 +5317,12 @@ async fn check_dynamic_tool_requests(
         &app,
         &app_server,
         AppServerRequestId::Integer(104),
-        codex_app_server_protocol::DynamicToolCallParams {
+        agent_core_app_server_protocol::DynamicToolCallParams {
             supported_result_format: None,
             thread_id: thread_id.clone(),
             turn_id: "turn-1".to_string(),
             call_id: "call-5".to_string(),
-            namespace: Some("codex_tui".to_string()),
+            namespace: Some("agent_core_tui".to_string()),
             tool: "send_message_to_thread".to_string(),
             arguments: serde_json::json!({
                 "threadId": created_thread_id,
@@ -5372,7 +5372,7 @@ async fn check_dynamic_tool_requests(
         turn["toolOutput"],
         serde_json::json!({
             "name": "send_message_to_thread",
-            "namespace": "codex_tui",
+            "namespace": "agent_core_tui",
             "retain": true,
             "output": format!(
                 "<codex_delegation>\n  <source_thread_id>{thread_id}</source_thread_id>\n  <input>Follow &lt;up&gt; &amp; report</input>\n</codex_delegation>"
@@ -5418,13 +5418,13 @@ async fn check_dynamic_tool_requests(
 
 #[tokio::test]
 async fn older_pagination_reconciles_review_prompts_across_page_boundaries() -> Result<()> {
-    let (mut app, codex_home) = make_history_test_app().await?;
+    let (mut app, agent_core_home) = make_history_test_app().await?;
     // The inline scrollback row cap fixes the page boundary around the review marker.
     app.local_settings.transcript_mode = crate::transcript_mode::TranscriptMode::Terminal;
-    app.local_settings.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
+    app.local_settings.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
     app.local_settings.tui.terminal_resize_reflow_max_rows = Some(100);
     let thread_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         "2026-01-02T00:00:00Z",
         "older visible prompt",
@@ -5434,7 +5434,7 @@ async fn older_pagination_reconciles_review_prompts_across_page_boundaries() -> 
     .map_err(|error| color_eyre::eyre::eyre!("failed to create paginated rollout: {error}"))?;
     let thread_id = ThreadId::from_string(&thread_id)?;
     let path = rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         &thread_id.to_string(),
     );
@@ -5624,12 +5624,12 @@ async fn older_pagination_reconciles_review_prompts_across_page_boundaries() -> 
 #[tokio::test]
 async fn transcript_alt_beginning_loads_every_older_history_page() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.local_settings.tui.terminal_resize_reflow_max_rows = Some(2);
     let thread_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         "2026-01-02T00:00:00Z",
         "multi-page transcript",
@@ -5639,7 +5639,7 @@ async fn transcript_alt_beginning_loads_every_older_history_page() -> Result<()>
     .map_err(|error| color_eyre::eyre::eyre!("failed to create paginated rollout: {error}"))?;
     let thread_id = ThreadId::from_string(&thread_id)?;
     let path = rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         &thread_id.to_string(),
     );
@@ -5718,7 +5718,7 @@ async fn transcript_alt_beginning_loads_every_older_history_page() -> Result<()>
     while app_event_rx.try_recv().is_ok() {}
     let initial_turn_requests = recorded_params(&requests, "thread/turns/list").len();
     let initial_item_requests = recorded_params(&requests, "thread/items/list").len();
-    let export_path = codex_home.path().join("complete-export.md");
+    let export_path = agent_core_home.path().join("complete-export.md");
     app.chat_widget
         .set_queue_autosend_suppressed(/*suppressed*/ true);
     app.chat_widget.insert_str("queued after export");
@@ -5873,7 +5873,7 @@ async fn remote_legacy_history_start_negotiates_once_for_resume_and_fork() -> Re
     let (_status_sender, status_updates) = tokio::sync::broadcast::channel(/*capacity*/ 1);
     let response = crate::dynamic_tools::execute(
         app_server.request_handle(),
-        codex_app_server_protocol::DynamicToolCallParams {
+        agent_core_app_server_protocol::DynamicToolCallParams {
             supported_result_format: None,
             thread_id: started.session.thread_id.to_string(),
             turn_id: "source-turn".to_string(),
@@ -5885,7 +5885,7 @@ async fn remote_legacy_history_start_negotiates_once_for_resume_and_fork() -> Re
                 "timeoutMs": 0
             }),
         },
-        codex_app_server_protocol::ThreadStartParams::default(),
+        agent_core_app_server_protocol::ThreadStartParams::default(),
         app.config.features.get().clone(),
         status_updates,
         /*app_event_tx*/ None,
@@ -6045,12 +6045,12 @@ async fn paginated_fork_survives_post_response_hydration_failure() -> Result<()>
 #[tokio::test]
 async fn underfilled_scrollback_fetches_older_pages_without_opening_the_transcript() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     // Keep initial hydration within the inline scrollback budget so refill has work to do.
     app.local_settings.transcript_mode = crate::transcript_mode::TranscriptMode::Terminal;
-    app.local_settings.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
+    app.local_settings.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
     app.local_settings.tui.terminal_resize_reflow_max_rows = Some(8);
     let thread_id = create_history_rollout(
         &app.config,
@@ -6058,7 +6058,7 @@ async fn underfilled_scrollback_fetches_older_pages_without_opening_the_transcri
         "scrollback pagination",
     )?;
     let path = rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         &thread_id.to_string(),
     );
@@ -6510,9 +6510,9 @@ async fn agents_overview_seeds_loaded_threads_when_recent_listing_is_unavailable
                     &app_server,
                     AppServerEvent::ServerNotification(Box::new(
                         ServerNotification::ThreadStatusChanged(
-                            codex_app_server_protocol::ThreadStatusChangedNotification {
+                            agent_core_app_server_protocol::ThreadStatusChangedNotification {
                                 thread_id: started.session.thread_id.to_string(),
-                                status: codex_app_server_protocol::ThreadStatus::Idle,
+                                status: agent_core_app_server_protocol::ThreadStatus::Idle,
                             },
                         ),
                     )),
@@ -6571,7 +6571,7 @@ async fn agents_overview_stop_uses_full_history_after_legacy_negotiation() -> Re
 
 #[tokio::test]
 async fn cold_paginated_subagent_transcript_excludes_inherited_parent_history() -> Result<()> {
-    let (app, codex_home) = make_history_test_app().await?;
+    let (app, agent_core_home) = make_history_test_app().await?;
     let parent_thread_id = create_history_rollout(
         &app.config,
         ThreadHistoryMode::Paginated,
@@ -6580,7 +6580,7 @@ async fn cold_paginated_subagent_transcript_excludes_inherited_parent_history() 
     let child_timestamp = "2026-01-02T00-00-01";
     let child_thread_id = ThreadId::from_string(
         &create_fake_parented_rollout_with_source(
-            codex_home.path(),
+            agent_core_home.path(),
             child_timestamp,
             "2026-01-02T00:00:01Z",
             "child-only paginated history",
@@ -6601,7 +6601,7 @@ async fn cold_paginated_subagent_transcript_excludes_inherited_parent_history() 
         .map_err(|err| color_eyre::eyre::eyre!("failed to create subagent rollout: {err}"))?,
     )?;
     let child_rollout_path = rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         child_timestamp,
         &child_thread_id.to_string(),
     );
@@ -6779,7 +6779,7 @@ async fn managed_worktree_transitions_bind_owner_and_preserve_only_fork_history(
     crate::legacy_core::config::set_project_trust_level(
         &home,
         &source,
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?;
     let destination = format!(
@@ -6822,7 +6822,7 @@ model_reasoning_effort = "low"
 "#,
     )?;
     fs::write(source.join("AGENTS.md"), "dirty source instructions")?;
-    app.config.codex_home = home.clone().abs();
+    app.config.agent_core_home = home.clone().abs();
     app.config.sqlite = SqliteConfig::new_for_testing(home.clone().abs());
     app.config.cwd = source.clone().abs();
     app.harness_overrides.permission_profile = Some(PermissionProfile::workspace_write());
@@ -6863,8 +6863,8 @@ model_reasoning_effort = "low"
     server.thread_inject_items(original, vec![serde_json::from_value(serde_json::json!({
         "type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "managed fork history"}]
     }))?]).await?;
-    let manager = codex_worktree::WorktreeManager::new(
-        codex_worktree::WorktreeSettings::for_cli(&home, /*desktop*/ None)
+    let manager = agent_core_worktree::WorktreeManager::new(
+        agent_core_worktree::WorktreeSettings::for_cli(&home, /*desktop*/ None)
             .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?,
     );
     let mut browser_entries = Vec::new();
@@ -7105,7 +7105,7 @@ terminal_visualization_instructions = true
         }))?]).await?;
         let rollout = app.chat_widget.rollout_path().expect("replacement rollout");
         let mut history = fs::read(&rollout)?;
-        let metadata = codex_rollout::read_session_meta_line(&rollout).await?;
+        let metadata = agent_core_rollout::read_session_meta_line(&rollout).await?;
         assert_eq!(metadata.meta.history_base.is_some(), fork);
         if let Some(base) = metadata.meta.history_base {
             assert!(fork, "New must not inherit history");
@@ -7137,7 +7137,7 @@ terminal_visualization_instructions = true
         browser_entries
     );
     let unowned = manager
-        .create(&codex_worktree::CreateWorktree {
+        .create(&agent_core_worktree::CreateWorktree {
             source_cwd: source.clone(),
             base: None,
         })
@@ -7163,7 +7163,7 @@ terminal_visualization_instructions = true
     }
     let missing_owner = ThreadId::new();
     let missing_checkout = manager
-        .create(&codex_worktree::CreateWorktree {
+        .create(&agent_core_worktree::CreateWorktree {
             source_cwd: source.clone(),
             base: None,
         })
@@ -7274,9 +7274,9 @@ terminal_visualization_instructions = true
         .set_times(std::fs::FileTimes::new().set_modified(
             std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 60 * 60),
         ))?;
-    codex_rollout::spawn_rollout_compression_worker(
+    agent_core_rollout::spawn_rollout_compression_worker(
         home.clone(),
-        codex_rollout::RolloutCompressionTrigger::Startup,
+        agent_core_rollout::RolloutCompressionTrigger::Startup,
     );
     tokio::time::timeout(std::time::Duration::from_secs(10), async {
         while saved_path.exists() || !saved_path.with_extension("jsonl.zst").is_file() {
@@ -7363,18 +7363,18 @@ fn run_embedded_tui_scenario(
 }
 
 async fn change_directory_scenario() -> Result<()> {
-    use codex_protocol::config_types::TrustLevel as T;
+    use agent_core_protocol::config_types::TrustLevel as T;
     use serde_json::json;
     use std::fs;
 
     let (mut app, mut events, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.harness_overrides.permission_profile = Some(PermissionProfile::workspace_write());
     let names = ["root", "trusted", "unknown", "untrusted", "p", "failure"];
     let [current, trusted, unknown, untrusted, mismatch, failed] =
-        names.map(|name| codex_home.path().join(name));
+        names.map(|name| agent_core_home.path().join(name));
     fs::create_dir_all(&current)?;
     for directory in [&trusted, &unknown, &untrusted, &mismatch, &failed] {
         fs::create_dir_all(directory.join(".codex"))?;
@@ -7388,13 +7388,13 @@ async fn change_directory_scenario() -> Result<()> {
     fs::write(trusted.join(".codex/hooks.json"), hooks)?;
     let contents = "default_permissions = \"dev\"\n[permissions.dev.filesystem]\n\":root\" = \"write\"\n[tui.keymap.global]\nopen_transcript = \"ctrl-l\"";
     fs::write(mismatch.join(".codex/config.toml"), contents)?;
-    let requirements = codex_home.path().join("requirements.toml");
+    let requirements = agent_core_home.path().join("requirements.toml");
     let rules = "allowed_approval_policies=[\"untrusted\"]\nallowed_sandbox_modes=[\"read-only\"]";
     fs::write(&requirements, rules)?;
     fs::create_dir_all(unknown.join(".codex"))?;
     for dir in [&trusted, &untrusted, &mismatch, &failed] {
         let trust = [T::Trusted, T::Untrusted][usize::from(dir == &untrusted)];
-        crate::legacy_core::config::set_project_trust_level(codex_home.path(), dir, trust)
+        crate::legacy_core::config::set_project_trust_level(agent_core_home.path(), dir, trust)
             .map_err(|error| color_eyre::eyre::eyre!(error.to_string()))?;
     }
     app.config.cwd = current.clone().abs();
@@ -7426,7 +7426,7 @@ async fn change_directory_scenario() -> Result<()> {
         .agent_navigation
         .upsert(child, nick, role, /*is_closed*/ false);
     let store = app.threads.thread_event_channels[&child].store.clone();
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let original_user_config = fs::read_to_string(&config_path).ok();
     let (local, url) = (app.environment_manager.clone(), Some("ws://[::1]".into()));
     let remote = Arc::new(EnvironmentManager::create_for_tests(url, runtime).await);
@@ -7518,7 +7518,7 @@ async fn change_directory_scenario() -> Result<()> {
         if kind == "restored" {
             profile.permission_profile = PermissionProfile::workspace_write_with(
                 &[failed.clone().abs()],
-                codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+                agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
                 /*exclude_tmpdir_env_var*/ false,
                 /*exclude_slash_tmp*/ false,
             );
@@ -7648,12 +7648,12 @@ async fn change_directory_scenario() -> Result<()> {
     let forked_rollout = app.chat_widget.rollout_path().expect("forked rollout");
     assert!(fs::read_to_string(&rollout)?.contains("saved history"));
     let copied = fs::read_to_string(&forked_rollout)?;
-    let meta = codex_rollout::read_session_meta_line(&forked_rollout).await?;
+    let meta = agent_core_rollout::read_session_meta_line(&forked_rollout).await?;
     let base = meta.meta.history_base;
     assert!(copied.contains("saved history") || base.is_some_and(|h| h.thread_id == original));
     assert_eq!(app.config.cwd, trusted.clone().abs());
     let configured = app.primary_session_configured.as_ref().expect("session");
-    let source = codex_utils_path_uri::PathUri::from_abs_path(&agents.abs());
+    let source = agent_core_utils_path_uri::PathUri::from_abs_path(&agents.abs());
     assert!(configured.instruction_source_paths.contains(&source));
     assert_eq!(configured.approvals_reviewer, ApprovalsReviewer::AutoReview);
     let earlier_skills_requests = recorded_params(&requests, "skills/list");
@@ -7798,11 +7798,11 @@ fn fresh_session_keeps_its_name_and_draft_when_cycling_backends() -> Result<()> 
                 .build()?;
             runtime.block_on(async {
                 let mut app = make_test_app().await;
-                let codex_home = tempdir()?;
-                app.config.codex_home = codex_home.path().to_path_buf().abs();
-                app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
-                app.config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
-                app.local_settings.user_config_path = codex_home.path().join("config.toml").abs();
+                let agent_core_home = tempdir()?;
+                app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+                app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
+                app.config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
+                app.local_settings.user_config_path = agent_core_home.path().join("config.toml").abs();
                 let local_project = tempdir()?;
                 std::fs::create_dir(local_project.path().join(".git"))?;
                 std::fs::write(local_project.path().join(".git/HEAD"), "ref: refs/heads/main\n")?;
@@ -7812,16 +7812,16 @@ fn fresh_session_keeps_its_name_and_draft_when_cycling_backends() -> Result<()> 
                     super::super::backend_selection::BackendPreferenceContext::new(&app.config, Some(app.launch_cwd.clone()));
                 let write_user = |user: &str| {
                     app_test_support::write_chatgpt_auth(
-                        codex_home.path(),
+                        agent_core_home.path(),
                         app_test_support::ChatGptAuthFixture::new("test-token")
                             .chatgpt_user_id(user)
                             .plan_type("plus"),
-                        codex_login::AuthCredentialsStoreMode::File,
+                        agent_core_login::AuthCredentialsStoreMode::File,
                     )
                     .expect("write preference user")
                 };
                 write_user("user-a");
-                let project_key = codex_config::loader::project_trust_key(local_project.path());
+                let project_key = agent_core_config::loader::project_trust_key(local_project.path());
                 let mut expected_defaults = std::collections::BTreeMap::from([
                     (project_key.clone(), std::collections::BTreeMap::from([
                         ("chatgpt:user-b".to_string(), "local".to_string()),
@@ -7879,7 +7879,7 @@ fn fresh_session_keeps_its_name_and_draft_when_cycling_backends() -> Result<()> 
                 assert_eq!(thread.name.as_deref(), Some("Add User"));
                 // Deliver the metadata notification that populates Command Center.
                 app.track_agents_overview_notification(&ServerNotification::ThreadStarted(
-                    codex_app_server_protocol::ThreadStartedNotification { thread: thread.clone() },
+                    agent_core_app_server_protocol::ThreadStartedNotification { thread: thread.clone() },
                 ));
                 let retained_thread = ThreadId::new();
                 let mut retained = thread;
@@ -8026,14 +8026,14 @@ fn session_lifecycle_avoids_redundant_subagent_metadata_reads() -> Result<()> {
                 .build()?;
             runtime.block_on(async {
                 let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-                let codex_home = tempdir()?;
-                app.config.codex_home = codex_home.path().to_path_buf().abs();
+                let agent_core_home = tempdir()?;
+                app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
                 app.config.sqlite =
-                    codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+                    agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
                 let root_timestamp = "2026-01-01T00-00-00";
                 let root_thread_id = ThreadId::from_string(
                     &create_fake_rollout(
-                        codex_home.path(),
+                        agent_core_home.path(),
                         root_timestamp,
                         "2026-01-01T00:00:00Z",
                         "Saved user message",
@@ -8044,7 +8044,7 @@ fn session_lifecycle_avoids_redundant_subagent_metadata_reads() -> Result<()> {
                 )?;
                 let child_thread_id = ThreadId::from_string(
                     &create_fake_parented_rollout_with_source(
-                        codex_home.path(),
+                        agent_core_home.path(),
                         "2026-01-01T00-00-01",
                         "2026-01-01T00:00:01Z",
                         "Saved child message",
@@ -8065,7 +8065,7 @@ fn session_lifecycle_avoids_redundant_subagent_metadata_reads() -> Result<()> {
                     .expect("create child rollout"),
                 )?;
                 let root_rollout_path = rollout_path(
-                    codex_home.path(),
+                    agent_core_home.path(),
                     root_timestamp,
                     &root_thread_id.to_string(),
                 );
@@ -8182,9 +8182,9 @@ fn session_lifecycle_avoids_redundant_subagent_metadata_reads() -> Result<()> {
                 assert!(loaded_threads.contains(&child_thread_id.to_string()));
                 take_backfill_counts(&requests);
                 crate::legacy_core::config::set_project_trust_level(
-                    app.config.codex_home.as_path(),
+                    app.config.agent_core_home.as_path(),
                     app.config.cwd.as_path(),
-                    codex_protocol::config_types::TrustLevel::Trusted,
+                    agent_core_protocol::config_types::TrustLevel::Trusted,
                 )
                 .map_err(std::io::Error::other)?;
                 app.harness_overrides.cwd = Some(app.config.cwd.to_path_buf());
@@ -8436,14 +8436,14 @@ async fn command_center_read_only_open_requests_and_failure_preservation() -> Re
     ] {
         let (mut app, _codex_home) = Box::pin(make_history_test_app()).await?;
         std::fs::write(
-            app.config.codex_home.join("config.toml"),
+            app.config.agent_core_home.join("config.toml"),
             "[tui]\nresume_cwd = \"current\"\n",
         )?;
         for cwd in [test_path_buf("/"), app.config.cwd.to_path_buf()] {
             crate::legacy_core::config::set_project_trust_level(
-                app.config.codex_home.as_path(),
+                app.config.agent_core_home.as_path(),
                 &cwd,
-                codex_protocol::config_types::TrustLevel::Trusted,
+                agent_core_protocol::config_types::TrustLevel::Trusted,
             )
             .map_err(std::io::Error::other)?;
         }
@@ -8458,7 +8458,7 @@ async fn command_center_read_only_open_requests_and_failure_preservation() -> Re
         let thread_id = create_history_rollout(&app.config, history_mode, "Locked task")?;
         if history_mode == ThreadHistoryMode::Paginated {
             let path = rollout_path(
-                app.config.codex_home.as_path(),
+                app.config.agent_core_home.as_path(),
                 "2026-01-02T00-00-00",
                 &thread_id.to_string(),
             );
@@ -8496,7 +8496,7 @@ async fn command_center_read_only_open_requests_and_failure_preservation() -> Re
                             content: vec![AgentMessageContent::Text {
                                 text: "Saved final answer".to_string(),
                             }],
-                            phase: Some(codex_protocol::models::MessagePhase::FinalAnswer),
+                            phase: Some(agent_core_protocol::models::MessagePhase::FinalAnswer),
                             memory_citation: None,
                             delivery: None,
                             questions: None,
@@ -8658,14 +8658,14 @@ async fn provider_error_preserves_partial_history_notice() -> Result<()> {
     for reopen_via_overview in [false, true] {
         let (mut app, _home) = Box::pin(make_history_test_app()).await?;
         std::fs::write(
-            app.config.codex_home.join("config.toml"),
+            app.config.agent_core_home.join("config.toml"),
             "[tui]\nresume_cwd = 'current'\n",
         )?;
         for cwd in [test_path_buf("/"), app.config.cwd.to_path_buf()] {
             crate::legacy_core::config::set_project_trust_level(
-                app.config.codex_home.as_path(),
+                app.config.agent_core_home.as_path(),
                 &cwd,
-                codex_protocol::config_types::TrustLevel::Trusted,
+                agent_core_protocol::config_types::TrustLevel::Trusted,
             )
             .map_err(std::io::Error::other)?;
         }

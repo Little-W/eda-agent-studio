@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::RemoteEnvironmentOptions;
-use codex_config::ScopedSkillsConfig;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_config::ScopedSkillsConfig;
+use agent_core_utils_redacted_string::RedactedString;
 use serde::Deserialize;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 
@@ -232,16 +232,16 @@ fn normalize_stdio_cwd(
 }
 
 pub(crate) fn environment_provider_from_codex_home(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<Box<dyn EnvironmentProvider>, ExecServerError> {
-    let path = codex_home.join(ENVIRONMENTS_TOML_FILE);
+    let path = agent_core_home.join(ENVIRONMENTS_TOML_FILE);
     let Some(environments) = load_environments_toml(&path)? else {
         return Ok(Box::new(DefaultEnvironmentProvider::from_env()));
     };
 
     Ok(Box::new(TomlEnvironmentProvider::new_with_config_dir(
         environments,
-        Some(codex_home),
+        Some(agent_core_home),
     )?))
 }
 
@@ -370,8 +370,8 @@ mod option_duration_secs {
 #[cfg(test)]
 mod tests {
     use crate::EnvironmentManager;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use pretty_assertions::assert_eq;
     use tempfile::tempdir;
 
@@ -817,9 +817,9 @@ mod tests {
     /// Requirements from a TOML entry reach that environment without affecting other entries.
     #[tokio::test]
     async fn required_skills_from_toml_reach_their_environment() {
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         std::fs::write(
-            codex_home.path().join(ENVIRONMENTS_TOML_FILE),
+            agent_core_home.path().join(ENVIRONMENTS_TOML_FILE),
             r#"
 include_local = false
 [[environments]]
@@ -835,7 +835,7 @@ url = "ws://127.0.0.1:4513"
         )
         .expect("write environments.toml");
         let provider =
-            environment_provider_from_codex_home(codex_home.path()).expect("environment provider");
+            environment_provider_from_codex_home(agent_core_home.path()).expect("environment provider");
         let manager = EnvironmentManager::from_snapshot(
             provider.snapshot().await.expect("environment snapshot"),
             /*local_runtime_paths*/ None,
@@ -854,8 +854,8 @@ url = "ws://127.0.0.1:4513"
 
     #[test]
     fn load_environments_toml_reads_root_environment_list() {
-        let codex_home = tempdir().expect("tempdir");
-        let path = codex_home.path().join(ENVIRONMENTS_TOML_FILE);
+        let agent_core_home = tempdir().expect("tempdir");
+        let path = agent_core_home.path().join(ENVIRONMENTS_TOML_FILE);
         std::fs::write(
             &path,
             r#"
@@ -917,7 +917,7 @@ CODEX_LOG = "debug"
 
     #[test]
     fn load_environments_toml_rejects_unknown_fields() {
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         let cases = [
             ("unknown = true\n", "unknown field `unknown`"),
             (
@@ -932,7 +932,7 @@ unknown = true
         ];
 
         for (index, (contents, expected)) in cases.into_iter().enumerate() {
-            let path = codex_home.path().join(format!("environments-{index}.toml"));
+            let path = agent_core_home.path().join(format!("environments-{index}.toml"));
             std::fs::write(&path, contents).expect("write environments.toml");
 
             let err = load_environments_toml(&path).expect_err("unknown field should fail");
@@ -966,9 +966,9 @@ unknown = true
 
     #[tokio::test]
     async fn environment_provider_from_codex_home_uses_present_environments_file() {
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         std::fs::write(
-            codex_home.path().join(ENVIRONMENTS_TOML_FILE),
+            agent_core_home.path().join(ENVIRONMENTS_TOML_FILE),
             r#"
 default = "none"
 include_local = false
@@ -977,7 +977,7 @@ include_local = false
         .expect("write environments.toml");
 
         let provider =
-            environment_provider_from_codex_home(codex_home.path()).expect("environment provider");
+            environment_provider_from_codex_home(agent_core_home.path()).expect("environment provider");
 
         let snapshot = provider.snapshot().await.expect("environments");
         let environment_ids: Vec<_> = snapshot
@@ -993,10 +993,10 @@ include_local = false
 
     #[tokio::test]
     async fn environment_provider_from_codex_home_falls_back_when_file_is_missing() {
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
 
         let provider =
-            environment_provider_from_codex_home(codex_home.path()).expect("environment provider");
+            environment_provider_from_codex_home(agent_core_home.path()).expect("environment provider");
 
         let snapshot = provider.snapshot().await.expect("environments");
         let environment_ids: Vec<_> = snapshot

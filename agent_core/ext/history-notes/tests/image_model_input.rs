@@ -3,13 +3,13 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use codex_core::config::Config;
-use codex_core::config::TokenBudgetConfig;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_history_notes_extension::install;
-use codex_login::AuthHeaders;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
+use agent_core_core::config::Config;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_history_notes_extension::install;
+use agent_core_login::AuthHeaders;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;

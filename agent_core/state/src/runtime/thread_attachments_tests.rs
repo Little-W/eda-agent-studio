@@ -14,17 +14,17 @@ use crate::runtime::test_support::test_thread_metadata;
 use crate::runtime::test_support::unique_temp_dir;
 use anyhow::Result;
 use chrono::Utc;
-use codex_protocol::ThreadId;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 async fn runtime_with_threads(count: usize) -> Result<(Arc<StateRuntime>, PathBuf, Vec<ThreadId>)> {
-    let codex_home = unique_temp_dir();
+    let agent_core_home = unique_temp_dir();
     let runtime = StateRuntime::init(
-        crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+        crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -33,14 +33,14 @@ async fn runtime_with_threads(count: usize) -> Result<(Arc<StateRuntime>, PathBu
         let thread_id = ThreadId::new();
         runtime
             .upsert_thread(&test_thread_metadata(
-                &codex_home,
+                &agent_core_home,
                 thread_id,
-                codex_home.clone(),
+                agent_core_home.clone(),
             ))
             .await?;
         thread_ids.push(thread_id);
     }
-    Ok((runtime, codex_home, thread_ids))
+    Ok((runtime, agent_core_home, thread_ids))
 }
 
 #[tokio::test]
@@ -312,7 +312,7 @@ async fn active_attachment_limit_is_freed_by_removal() -> Result<()> {
 
 #[tokio::test]
 async fn attachments_survive_restart_and_archive_but_cascade_on_thread_deletion() -> Result<()> {
-    let (runtime, codex_home, thread_ids) = runtime_with_threads(/*count*/ 1).await?;
+    let (runtime, agent_core_home, thread_ids) = runtime_with_threads(/*count*/ 1).await?;
     let thread_id = thread_ids[0];
     let AddThreadAttachmentOutcome::Created(attachment) = runtime
         .add_thread_attachment(
@@ -327,7 +327,7 @@ async fn attachments_survive_restart_and_archive_but_cascade_on_thread_deletion(
     };
 
     let reopened = StateRuntime::init(
-        crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+        crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -339,7 +339,7 @@ async fn attachments_survive_restart_and_archive_but_cascade_on_thread_deletion(
         vec![attachment.clone()]
     );
 
-    let rollout_path = codex_home.join("archived.jsonl");
+    let rollout_path = agent_core_home.join("archived.jsonl");
     reopened
         .mark_archived(thread_id, &rollout_path, Utc::now())
         .await?;
@@ -460,7 +460,7 @@ async fn concurrent_attachment_attachments_preserve_one_deterministic_identity()
 
 #[tokio::test]
 async fn attachment_reverse_lookup_filters_pages_and_tracks_membership() -> Result<()> {
-    let (runtime, codex_home, mut thread_ids) = runtime_with_threads(/*count*/ 3).await?;
+    let (runtime, agent_core_home, mut thread_ids) = runtime_with_threads(/*count*/ 3).await?;
     thread_ids.sort_by_key(ThreadId::to_string);
     // Reference-backed forks may have attachments before their own first user message.
     sqlx::query("UPDATE threads SET preview = '', first_user_message = ''")
@@ -480,7 +480,7 @@ async fn attachment_reverse_lookup_filters_pages_and_tracks_membership() -> Resu
     runtime
         .mark_archived(
             thread_ids[0],
-            &codex_home.join("archived.jsonl"),
+            &agent_core_home.join("archived.jsonl"),
             Utc::now(),
         )
         .await?;

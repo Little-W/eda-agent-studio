@@ -3,15 +3,15 @@
 use super::guardian_direct_review::assess_with_transcript_reviewer;
 use super::guardian_direct_review::model_input;
 use anyhow::Result;
-use codex_config::types::AppToolApproval;
-use codex_core::config::Constrained;
-use codex_core::guardian_review::GuardianReviewResult;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::AskForApproval;
+use agent_core_config::types::AppToolApproval;
+use agent_core_core::config::Constrained;
+use agent_core_core::guardian_review::GuardianReviewResult;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::AskForApproval;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_NAMESPACE;
@@ -137,7 +137,7 @@ async fn direct_mcp_review_without_dispatch() -> Result<()> {
 }
 
 pub(in crate::suite) async fn recorded_mcp_items(
-    thread: &codex_core::CodexThread,
+    thread: &agent_core_core::CodexThread,
     prompt: &str,
 ) -> Result<Vec<ResponseItem>> {
     thread.flush_rollout().await?;

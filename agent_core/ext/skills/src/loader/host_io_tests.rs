@@ -2,14 +2,14 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::sync::Arc;
 
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_FS;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillPolicy;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillPolicy;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use tokio::sync::Semaphore;
@@ -24,7 +24,7 @@ use crate::loader::load_and_merge_host_skill_roots;
 async fn host_loading_reuses_walk_inventory_for_symlinked_skill_pack() {
     let root = tempdir().expect("tempdir");
     let shared_plugin_root = tempdir().expect("tempdir");
-    let manifest_path = shared_plugin_root.path().join(".codex-plugin/plugin.json");
+    let manifest_path = shared_plugin_root.path().join(".agent-core-plugin/plugin.json");
     fs::create_dir_all(manifest_path.parent().expect("manifest parent")).expect("manifest dir");
     fs::write(&manifest_path, r#"{"name":"linked"}"#).expect("manifest");
 

@@ -4,8 +4,8 @@ use super::*;
 pub(super) const WORKSPACE_NUDGE_VIEW_ID: &str = "workspace-usage-nudge";
 use crate::bottom_pane::ActionableBanner;
 use crate::model_catalog::LUNA_RESERVE_MODEL;
-use codex_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
 use uuid::Uuid;
 
 pub(super) struct PendingCreditsNudge {
@@ -517,7 +517,7 @@ impl ChatWidget {
         self.config
             .model_providers
             .get(self.quota_provider_id())
-            .is_some_and(codex_model_provider::provider_uses_first_party_auth_path)
+            .is_some_and(agent_core_model_provider::provider_uses_first_party_auth_path)
     }
 
     pub(crate) fn should_prefetch_rate_limits(&self) -> bool {

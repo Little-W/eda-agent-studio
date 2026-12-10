@@ -23,29 +23,29 @@ use crate::tools::sandboxing::ExecApprovalRequirement;
 use crate::tools::sandboxing::PermissionRequestPayload;
 use crate::tools::sandboxing::ToolError;
 use crate::tools::sandboxing::with_cached_approval;
-use codex_analytics::GuardianApprovalRequestSource;
-use codex_config::types::AppToolApproval;
-use codex_hooks::PermissionRequestDecision;
-use codex_otel::ToolDecisionSource;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::approvals::ExecApprovalKind;
-use codex_protocol::approvals::ExecPolicyAmendment;
-use codex_protocol::approvals::NetworkApprovalContext;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::error::CodexErr;
-use codex_protocol::mcp_approval_meta::McpApprovalCancellationReason;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::NetworkPolicyRuleAction;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_tools::ToolName;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_analytics::GuardianApprovalRequestSource;
+use agent_core_config::types::AppToolApproval;
+use agent_core_hooks::PermissionRequestDecision;
+use agent_core_otel::ToolDecisionSource;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::approvals::ExecApprovalKind;
+use agent_core_protocol::approvals::ExecPolicyAmendment;
+use agent_core_protocol::approvals::NetworkApprovalContext;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::mcp_approval_meta::McpApprovalCancellationReason;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::NetworkPolicyRuleAction;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_tools::ToolName;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -122,7 +122,7 @@ pub(crate) enum ApprovalAction {
         environment_id: String,
         server: String,
         #[serde(skip_serializing)]
-        server_key: codex_mcp::McpServerKey,
+        server_key: agent_core_mcp::McpServerKey,
         tool_name: String,
         arguments: Option<serde_json::Value>,
         connector_id: Option<String>,
@@ -140,7 +140,7 @@ pub(crate) enum ApprovalAction {
         allow_session_remember: bool,
         allow_persistent_approval: bool,
         #[serde(skip_serializing)]
-        prompt_permissions: Option<(String, Arc<codex_file_system::FileSystemSandboxContext>)>,
+        prompt_permissions: Option<(String, Arc<agent_core_file_system::FileSystemSandboxContext>)>,
     },
     NetworkAccess {
         id: String,
@@ -275,7 +275,7 @@ impl ApprovalAction {
             Self::ExecCommand { environment_id, .. }
                 | Self::WriteStdin { environment_id, .. }
                 | Self::NetworkAccess { environment_id, .. }
-                if environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+                if environment_id != agent_core_exec_server::LOCAL_ENVIRONMENT_ID
         ) {
             payload.tool_cwd = None;
         }
@@ -341,7 +341,7 @@ impl ApprovalAction {
                 id,
                 environment_id,
                 command,
-                guardian_cwd: codex_utils_path_uri::LegacyAppPathString::from_path_uri(
+                guardian_cwd: agent_core_utils_path_uri::LegacyAppPathString::from_path_uri(
                     &cwd,
                     exec_command_cwd_convention.ok_or_else(|| {
                         std::io::Error::other("missing exec command cwd convention")
@@ -861,7 +861,7 @@ impl Session {
                     let tool_name = "unified_exec";
                     let policy_fingerprint = environment
                         .and_then(|environment| environment.config().exec_policy.as_ref())
-                        .map(codex_execpolicy::RequirementsExecPolicy::fingerprint);
+                        .map(agent_core_execpolicy::RequirementsExecPolicy::fingerprint);
                     let cache_keys = action
                         .cache_keys()
                         .into_iter()

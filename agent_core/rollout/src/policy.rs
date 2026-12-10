@@ -2,16 +2,16 @@ use std::borrow::Cow;
 
 use crate::RolloutItem;
 use crate::protocol::EventMsg;
-use codex_extension_items::ExtensionItem;
-use codex_protocol::items::CommandExecutionItem;
-use codex_protocol::items::McpToolCallItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::SubAgentActivityKind;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_utils_output_truncation::truncate_mcp_tool_result;
-use codex_utils_string::truncate_middle_with_marker;
+use agent_core_extension_items::ExtensionItem;
+use agent_core_protocol::items::CommandExecutionItem;
+use agent_core_protocol::items::McpToolCallItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_utils_output_truncation::truncate_mcp_tool_result;
+use agent_core_utils_string::truncate_middle_with_marker;
 
 /// Maximum encoded size of an untruncated MCP result in durable history.
 pub const PERSISTED_MCP_RESULT_MAX_BYTES: usize = 64 * 1024;

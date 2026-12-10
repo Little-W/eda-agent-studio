@@ -7,95 +7,95 @@ use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::rollout_path;
 use app_test_support::test_absolute_path;
 use app_test_support::to_response;
-use codex_app_server::in_process;
-use codex_app_server::in_process::InProcessStartArgs;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::DeprecationNoticeNotification;
-use codex_app_server_protocol::ErrorNotification;
-use codex_app_server_protocol::ImageReference;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadItemEntry;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListAnchor;
-use codex_app_server_protocol::ThreadItemsListCursor;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadItemsReadParams;
-use codex_app_server_protocol::ThreadItemsReadResponse;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadNameUpdatedNotification;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeInitialTurnsPageParams;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSearchOccurrencesParams;
-use codex_app_server_protocol::ThreadSearchOccurrencesResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_core::ARCHIVED_SESSIONS_SUBDIR;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::EnvironmentManager;
-use codex_feedback::CodexFeedback;
-use codex_protocol::ContextWindowId;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::CommandExecutionItem;
-use codex_protocol::items::TurnItem as CoreTurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::protocol::AgentMessageEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::SessionSource as ProtocolSessionSource;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
-use codex_rollout::RolloutItem;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::UpdateThreadMetadataParams;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server::in_process;
+use agent_core_app_server::in_process::InProcessStartArgs;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::DeprecationNoticeNotification;
+use agent_core_app_server_protocol::ErrorNotification;
+use agent_core_app_server_protocol::ImageReference;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItemEntry;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListAnchor;
+use agent_core_app_server_protocol::ThreadItemsListCursor;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadItemsReadParams;
+use agent_core_app_server_protocol::ThreadItemsReadResponse;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadNameUpdatedNotification;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeInitialTurnsPageParams;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSearchOccurrencesParams;
+use agent_core_app_server_protocol::ThreadSearchOccurrencesResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_feedback::CodexFeedback;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::CommandExecutionItem;
+use agent_core_protocol::items::TurnItem as CoreTurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::protocol::AgentMessageEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::SessionSource as ProtocolSessionSource;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_rollout::RolloutItem;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::UpdateThreadMetadataParams;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -115,8 +115,8 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 #[tokio::test]
 async fn thread_read_returns_summary_without_turns() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let preview = "Saved user message";
     let text_elements = [TextElement::new(
@@ -124,7 +124,7 @@ async fn thread_read_returns_summary_without_turns() -> Result<()> {
         Some("<note>".into()),
     )];
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         preview,
@@ -137,7 +137,7 @@ async fn thread_read_returns_summary_without_turns() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -185,8 +185,8 @@ async fn thread_read_returns_summary_without_turns() -> Result<()> {
 #[tokio::test]
 async fn thread_read_can_include_turns() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let preview = "Saved user message";
     let text_elements = vec![TextElement::new(
@@ -194,7 +194,7 @@ async fn thread_read_can_include_turns() -> Result<()> {
         Some("<note>".into()),
     )];
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         preview,
@@ -207,7 +207,7 @@ async fn thread_read_can_include_turns() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -256,11 +256,11 @@ async fn thread_read_preserves_file_id_and_root_from_completed_turn(
     history_mode: ThreadHistoryMode,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let start_id = mcp
@@ -316,7 +316,7 @@ async fn thread_read_preserves_file_id_and_root_from_completed_turn(
     drop(mcp);
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let read_id = mcp
@@ -360,11 +360,11 @@ async fn thread_read_preserves_file_id_and_root_from_completed_turn(
 #[tokio::test]
 async fn paginated_stored_thread_routes_projected_turns() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -373,7 +373,7 @@ async fn paginated_stored_thread_routes_projected_turns() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -475,12 +475,12 @@ async fn paginated_stored_thread_routes_projected_turns() -> Result<()> {
 #[tokio::test]
 async fn thread_turns_list_can_page_backward_and_forward() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "first",
@@ -488,12 +488,12 @@ async fn thread_turns_list_can_page_backward_and_forward() -> Result<()> {
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     append_user_message(rollout_path.as_path(), "2025-01-05T12:01:00Z", "second")?;
     append_user_message(rollout_path.as_path(), "2025-01-05T12:02:00Z", "third")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -555,12 +555,12 @@ async fn thread_turns_list_can_page_backward_and_forward() -> Result<()> {
 #[tokio::test]
 async fn thread_turns_list_supports_requested_items_view() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "first",
@@ -568,12 +568,12 @@ async fn thread_turns_list_supports_requested_items_view() -> Result<()> {
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     append_agent_message(rollout_path.as_path(), "2025-01-05T12:01:00Z", "draft")?;
     append_agent_message(rollout_path.as_path(), "2025-01-05T12:02:00Z", "final")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -627,15 +627,15 @@ async fn thread_turns_list_supports_requested_items_view() -> Result<()> {
 async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
     let partial_answer = "😀 ΟΣ ß partial ꟒";
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
-    let thread_id = codex_protocol::ThreadId::default();
-    let sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
+    let thread_id = agent_core_protocol::ThreadId::default();
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     let state_db =
-        codex_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
+        agent_core_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
     let store = LocalThreadStore::new(
         LocalThreadStoreConfig {
-            codex_home: codex_home.path().to_path_buf(),
+            agent_core_home: agent_core_home.path().to_path_buf(),
             sqlite,
             default_model_provider_id: "mock_provider".to_string(),
         },
@@ -658,7 +658,7 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
             dynamic_tools: Vec::new(),
             selected_capability_roots: Vec::new(),
             multi_agent_version: None,
-            history_mode: codex_protocol::protocol::ThreadHistoryMode::Paginated,
+            history_mode: agent_core_protocol::protocol::ThreadHistoryMode::Paginated,
             history_base: None,
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
@@ -666,7 +666,7 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
             initial_window_id: ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
-                cwd: Some(codex_home.path().to_path_buf()),
+                cwd: Some(agent_core_home.path().to_path_buf()),
                 model_provider: "mock_provider".to_string(),
                 memory_mode: ThreadMemoryMode::Enabled,
             },
@@ -687,11 +687,11 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
                         id: "user-1".to_string(),
                         client_id: None,
                         content: vec![
-                            codex_protocol::user_input::UserInput::Text {
+                            agent_core_protocol::user_input::UserInput::Text {
                                 text: "Nee".to_string(),
                                 text_elements: Vec::new(),
                             },
-                            codex_protocol::user_input::UserInput::Text {
+                            agent_core_protocol::user_input::UserInput::Text {
                                 text: "dle needle needle [needle](https://example.com/needle)  end\n\n```\na  b\n```"
                                     .to_string(),
                                 text_elements: Vec::new(),
@@ -705,7 +705,7 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
                     CoreTurnItem::UserMessage(UserMessageItem {
                         id: "steer-1".to_string(),
                         client_id: None,
-                        content: vec![codex_protocol::user_input::UserInput::Text {
+                        content: vec![agent_core_protocol::user_input::UserInput::Text {
                             text: "steer [label](https://example.com/needle)".to_string(),
                             text_elements: vec![TextElement::new(ByteRange { start: 0, end: 5 }, /*placeholder*/ None)],
                         }],
@@ -763,7 +763,7 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
     store.shutdown_thread(thread_id).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -961,22 +961,22 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
 
 #[tokio::test]
 async fn thread_turns_list_reads_store_history_without_rollout_path() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let thread_id = codex_protocol::ThreadId::from_string("00000000-0000-4000-8000-000000000123")?;
+    let agent_core_home = TempDir::new()?;
+    let thread_id = agent_core_protocol::ThreadId::from_string("00000000-0000-4000-8000-000000000123")?;
     let store_id = Uuid::new_v4().to_string();
     MockResponsesConfig::new("http://127.0.0.1:1")
         .with_root_config(&format!(
             r#"experimental_thread_store = {{ type = "in_memory", id = "{store_id}" }}"#
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let store = InMemoryThreadStore::for_id(store_id.clone());
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     seed_pathless_store_thread(&store, thread_id).await?;
 
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .loader_overrides(loader_overrides.clone())
         .build()
         .await?;
@@ -988,7 +988,7 @@ async fn thread_turns_list_reads_store_history_without_rollout_path() -> Result<
         strict_config: false,
         cloud_config_bundle: CloudConfigBundleLoader::default(),
         embedded_network_policy: Default::default(),
-        thread_config_loader: Arc::new(codex_config::NoopThreadConfigLoader),
+        thread_config_loader: Arc::new(agent_core_config::NoopThreadConfigLoader),
         feedback: CodexFeedback::new(),
         log_db: None,
         state_db: None,
@@ -1035,20 +1035,20 @@ async fn thread_turns_list_reads_store_history_without_rollout_path() -> Result<
 #[tokio::test]
 async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rollout_path()
 -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
     MockResponsesConfig::new("http://127.0.0.1:1")
         .with_root_config(&format!(
             r#"experimental_thread_store = {{ type = "in_memory", id = "{store_id}" }}"#
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let store = InMemoryThreadStore::for_id(store_id.clone());
     let _in_memory_store = InMemoryThreadStoreId { store_id };
 
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .loader_overrides(loader_overrides.clone())
         .build()
         .await?;
@@ -1060,7 +1060,7 @@ async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rol
         strict_config: false,
         cloud_config_bundle: CloudConfigBundleLoader::default(),
         embedded_network_policy: Default::default(),
-        thread_config_loader: Arc::new(codex_config::NoopThreadConfigLoader),
+        thread_config_loader: Arc::new(agent_core_config::NoopThreadConfigLoader),
         feedback: CodexFeedback::new(),
         log_db: None,
         state_db: None,
@@ -1096,7 +1096,7 @@ async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rol
     let ThreadStartResponse { thread, .. } = serde_json::from_value(result)?;
     assert_eq!(thread.path, None);
 
-    let thread_id = codex_protocol::ThreadId::from_string(&thread.id)?;
+    let thread_id = agent_core_protocol::ThreadId::from_string(&thread.id)?;
     store
         .append_items(AppendThreadItemsParams {
             thread_id,
@@ -1146,7 +1146,7 @@ async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rol
     assert_eq!(thread.status, ThreadStatus::Idle);
     assert_eq!(turn_user_texts(&thread.turns), vec!["history from store"]);
     let [
-        codex_app_server_protocol::ThreadItem {
+        agent_core_app_server_protocol::ThreadItem {
             payload: ThreadItemPayload::UserMessage { content, .. },
             ..
         },
@@ -1162,7 +1162,7 @@ async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rol
                 text_elements: Vec::new(),
             },
             UserInput::Audio {
-                audio: codex_app_server_protocol::AudioReference::Inline {
+                audio: agent_core_app_server_protocol::AudioReference::Inline {
                     url: "https://example.com/recording.mp3".to_string()
                 }
             },
@@ -1178,22 +1178,22 @@ async fn thread_read_loaded_reads_stored_title_and_requested_history_without_rol
 
 #[tokio::test]
 async fn thread_list_includes_store_thread_without_rollout_path() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let thread_id = codex_protocol::ThreadId::from_string("00000000-0000-4000-8000-000000000124")?;
+    let agent_core_home = TempDir::new()?;
+    let thread_id = agent_core_protocol::ThreadId::from_string("00000000-0000-4000-8000-000000000124")?;
     let store_id = Uuid::new_v4().to_string();
     MockResponsesConfig::new("http://127.0.0.1:1")
         .with_root_config(&format!(
             r#"experimental_thread_store = {{ type = "in_memory", id = "{store_id}" }}"#
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let store = InMemoryThreadStore::for_id(store_id.clone());
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     seed_pathless_store_thread(&store, thread_id).await?;
 
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .loader_overrides(loader_overrides.clone())
         .build()
         .await?;
@@ -1205,7 +1205,7 @@ async fn thread_list_includes_store_thread_without_rollout_path() -> Result<()> 
         strict_config: false,
         cloud_config_bundle: CloudConfigBundleLoader::default(),
         embedded_network_policy: Default::default(),
-        thread_config_loader: Arc::new(codex_config::NoopThreadConfigLoader),
+        thread_config_loader: Arc::new(agent_core_config::NoopThreadConfigLoader),
         feedback: CodexFeedback::new(),
         log_db: None,
         state_db: None,
@@ -1272,13 +1272,13 @@ async fn thread_list_includes_store_thread_without_rollout_path() -> Result<()> 
 #[tokio::test]
 async fn thread_read_can_return_archived_threads_by_id() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let preview = "Archived saved user message";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         preview,
@@ -1286,15 +1286,15 @@ async fn thread_read_can_return_archived_threads_by_id() -> Result<()> {
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let active_rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
-    let archived_dir = codex_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
+    let active_rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
+    let archived_dir = agent_core_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
     std::fs::create_dir_all(&archived_dir)?;
     let archived_rollout_path =
         archived_dir.join(active_rollout_path.file_name().expect("rollout file name"));
     std::fs::rename(&active_rollout_path, &archived_rollout_path)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1319,22 +1319,22 @@ async fn thread_read_can_return_archived_threads_by_id() -> Result<()> {
 #[tokio::test]
 async fn cold_resume_pages_inherited_history_when_active_ancestor_is_short() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let filename_ts = "2025-01-05T12-00-00";
     let parent_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let active = rollout_path(codex_home.path(), filename_ts, &parent_id);
+    let active = rollout_path(agent_core_home.path(), filename_ts, &parent_id);
     for item in [
         paginated_turn_started("turn-1"),
         paginated_completed_item(
-            codex_protocol::ThreadId::from_string(&parent_id)?,
+            agent_core_protocol::ThreadId::from_string(&parent_id)?,
             "turn-1",
             CoreTurnItem::UserMessage(UserMessageItem {
                 id: "user-1".to_string(),
@@ -1344,11 +1344,11 @@ async fn cold_resume_pages_inherited_history_when_active_ancestor_is_short() -> 
         ),
         paginated_turn_completed("turn-1"),
     ] {
-        codex_rollout::append_rollout_item_to_path(&active, &item).await?;
+        agent_core_rollout::append_rollout_item_to_path(&active, &item).await?;
     }
 
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1364,7 +1364,7 @@ async fn cold_resume_pages_inherited_history_when_active_ancestor_is_short() -> 
     timeout(DEFAULT_READ_TIMEOUT, app.shutdown_gracefully()).await??;
 
     // Leave the preferred copy readable, but shorter than the child's inherited bookmark.
-    let archive = codex_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
+    let archive = agent_core_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
     std::fs::create_dir_all(&archive)?;
     let filename = active.file_name().expect("rollout filename");
     std::fs::copy(&active, archive.join(filename))?;
@@ -1373,11 +1373,11 @@ async fn cold_resume_pages_inherited_history_when_active_ancestor_is_short() -> 
     std::fs::write(&active, format!("{header}\n"))?;
 
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
-    let child_id = codex_protocol::ThreadId::from_string(&fork.thread.id)?;
+    let child_id = agent_core_protocol::ThreadId::from_string(&fork.thread.id)?;
     let resumed: ThreadResumeResponse = app
         .request(|request_id| ClientRequest::ThreadResume {
             request_id,
@@ -1418,12 +1418,12 @@ async fn cold_resume_pages_inherited_history_when_active_ancestor_is_short() -> 
 #[tokio::test]
 async fn thread_resume_initial_turns_page_matches_requested_turns_list_page() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "first",
@@ -1431,12 +1431,12 @@ async fn thread_resume_initial_turns_page_matches_requested_turns_list_page() ->
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     append_user_message(rollout_path.as_path(), "2025-01-05T12:01:00Z", "second")?;
     append_user_message(rollout_path.as_path(), "2025-01-05T12:02:00Z", "third")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1478,7 +1478,7 @@ async fn thread_resume_initial_turns_page_matches_requested_turns_list_page() ->
     assert!(thread.turns.is_empty());
     assert_eq!(
         initial_turns_page,
-        Some(codex_app_server_protocol::TurnsPage::from(expected_page))
+        Some(agent_core_app_server_protocol::TurnsPage::from(expected_page))
     );
 
     Ok(())
@@ -1487,12 +1487,12 @@ async fn thread_resume_initial_turns_page_matches_requested_turns_list_page() ->
 #[tokio::test]
 async fn thread_turns_list_rejects_cursor_when_anchor_turn_is_rolled_back() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "first",
@@ -1500,12 +1500,12 @@ async fn thread_turns_list_rejects_cursor_when_anchor_turn_is_rolled_back() -> R
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     append_user_message(rollout_path.as_path(), "2025-01-05T12:01:00Z", "second")?;
     append_user_message(rollout_path.as_path(), "2025-01-05T12:02:00Z", "third")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1556,11 +1556,11 @@ async fn thread_turns_list_rejects_cursor_when_anchor_turn_is_rolled_back() -> R
 #[tokio::test]
 async fn thread_read_returns_forked_from_id_for_forked_threads() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -1570,7 +1570,7 @@ async fn thread_read_returns_forked_from_id_for_forked_threads() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1601,11 +1601,11 @@ async fn thread_read_returns_forked_from_id_for_forked_threads() -> Result<()> {
 #[tokio::test]
 async fn thread_read_loaded_thread_returns_precomputed_path_before_materialization() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -1644,11 +1644,11 @@ async fn thread_read_loaded_thread_returns_precomputed_path_before_materializati
 #[tokio::test]
 async fn paginated_thread_name_set_is_reflected_in_read_list_and_metadata_resume() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -1657,7 +1657,7 @@ async fn paginated_thread_name_set_is_reflected_in_read_list_and_metadata_resume
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1810,11 +1810,11 @@ async fn paginated_thread_name_set_is_reflected_in_read_list_and_metadata_resume
 #[tokio::test]
 async fn thread_read_include_turns_rejects_unmaterialized_loaded_thread() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -1860,11 +1860,11 @@ async fn thread_read_include_turns_rejects_unmaterialized_loaded_thread() -> Res
 #[tokio::test]
 async fn thread_turns_list_rejects_unmaterialized_loaded_thread() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -1911,10 +1911,10 @@ async fn thread_turns_list_rejects_unmaterialized_loaded_thread() -> Result<()> 
 
 #[tokio::test]
 async fn thread_items_list_defers_requested_outputs() -> Result<()> {
-    use codex_protocol::items::CommandExecutionStatus::Completed;
-    use codex_protocol::items::CommandExecutionStatus::Declined;
-    use codex_protocol::items::CommandExecutionStatus::Failed;
-    use codex_protocol::items::CommandExecutionStatus::InProgress;
+    use agent_core_protocol::items::CommandExecutionStatus::Completed;
+    use agent_core_protocol::items::CommandExecutionStatus::Declined;
+    use agent_core_protocol::items::CommandExecutionStatus::Failed;
+    use agent_core_protocol::items::CommandExecutionStatus::InProgress;
 
     async fn list(server: &mut TestAppServer, mut params: Value) -> Result<Value> {
         // Compare all fixture items on one page.
@@ -1926,10 +1926,10 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
     }
 
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
-    let thread_id = codex_protocol::ThreadId::default();
-    let store = create_paginated_thread(codex_home.path(), thread_id).await?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
+    let thread_id = agent_core_protocol::ThreadId::default();
+    let store = create_paginated_thread(agent_core_home.path(), thread_id).await?;
     let large = "é".repeat(2048);
     let small = "x".to_owned();
     let empty = String::new();
@@ -1952,7 +1952,7 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
             CoreTurnItem::CommandExecution(CommandExecutionItem {
                 id: id.to_string(),
                 command: vec!["ls".to_string()],
-                cwd: codex_home.path().abs().into(),
+                cwd: agent_core_home.path().abs().into(),
                 parsed_cmd: Vec::new(),
                 source: ExecCommandSource::Agent,
                 status,
@@ -1977,7 +1977,7 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
     store.shutdown_thread(thread_id).await?;
 
     let mut stable = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -2049,7 +2049,7 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
     }
 
     let mut experimental = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -2125,7 +2125,7 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
     Ok(())
 }
 
-fn mcp_output_deferral_items(thread_id: codex_protocol::ThreadId) -> Result<Vec<RolloutItem>> {
+fn mcp_output_deferral_items(thread_id: agent_core_protocol::ThreadId) -> Result<Vec<RolloutItem>> {
     let text = |text: &str| json!({"type": "text", "text": text});
     let content = |blocks: Vec<Value>| json!({"result": {"content": blocks}});
     let oversized = "é".repeat(40 * 1024);
@@ -2224,10 +2224,10 @@ fn mcp_output_deferral_items(thread_id: codex_protocol::ThreadId) -> Result<Vec<
 #[tokio::test]
 async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
-    let thread_id = codex_protocol::ThreadId::default();
-    let store = create_paginated_thread(codex_home.path(), thread_id).await?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
+    let thread_id = agent_core_protocol::ThreadId::default();
+    let store = create_paginated_thread(agent_core_home.path(), thread_id).await?;
     store
         .append_items(AppendThreadItemsParams {
             thread_id,
@@ -2292,7 +2292,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
     store.shutdown_thread(thread_id).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -2322,7 +2322,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
             },
         ]
         .into_iter()
-        .map(|payload| codex_app_server_protocol::ThreadItem {
+        .map(|payload| agent_core_app_server_protocol::ThreadItem {
             payload,
             started_at_ms: Some(0),
             completed_at_ms: Some(1),
@@ -2344,7 +2344,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
             content: Vec::new(),
         }]
         .into_iter()
-        .map(|payload| codex_app_server_protocol::ThreadItem {
+        .map(|payload| agent_core_app_server_protocol::ThreadItem {
             payload,
             started_at_ms: Some(0),
             completed_at_ms: Some(1),
@@ -2527,7 +2527,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
                 },
             ]
             .into_iter()
-            .map(|payload| codex_app_server_protocol::ThreadItem {
+            .map(|payload| agent_core_app_server_protocol::ThreadItem {
                 payload,
                 started_at_ms: Some(0),
                 completed_at_ms: Some(1)
@@ -2609,7 +2609,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
         vec![ThreadItemEntry {
             turn_id: "turn-1".to_string(),
             output_deferred: false,
-            item: codex_app_server_protocol::ThreadItem {
+            item: agent_core_app_server_protocol::ThreadItem {
                 payload: ThreadItemPayload::UserMessage {
                     id: "user-1".to_string(),
                     client_id: None,
@@ -2747,7 +2747,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
             ThreadItemEntry {
                 turn_id: "turn-1".to_string(),
                 output_deferred: false,
-                item: codex_app_server_protocol::ThreadItem {
+                item: agent_core_app_server_protocol::ThreadItem {
                     payload: ThreadItemPayload::UserMessage {
                         id: "steer-1".to_string(),
                         client_id: Some("updated-steer".to_string()),
@@ -2762,7 +2762,7 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
             ThreadItemEntry {
                 turn_id: "turn-1".to_string(),
                 output_deferred: false,
-                item: codex_app_server_protocol::ThreadItem {
+                item: agent_core_app_server_protocol::ThreadItem {
                     payload: ThreadItemPayload::AgentMessage {
                         moderation: None,
                         id: "agent-1".to_string(),
@@ -2822,11 +2822,11 @@ async fn paginated_history_lists_and_legacy_reads_use_projected_turns_and_items(
 #[tokio::test]
 async fn thread_items_read_validates_ids_before_history_access() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -2911,11 +2911,11 @@ async fn thread_read_preserves_provider_error_after_failed_turn(
         responses::sse_failed("resp-1", code, provider_message),
     )
     .await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -3051,7 +3051,7 @@ async fn read_single_turn_items_view(
     mcp: &mut TestAppServer,
     thread_id: &str,
     items_view: Option<TurnItemsView>,
-) -> anyhow::Result<codex_app_server_protocol::Turn> {
+) -> anyhow::Result<agent_core_app_server_protocol::Turn> {
     let read_id = mcp
         .send_thread_turns_list_request(ThreadTurnsListParams {
             thread_id: thread_id.to_string(),
@@ -3074,7 +3074,7 @@ async fn read_single_turn_items_view(
 
 async fn read_turns_page(
     mcp: &mut TestAppServer,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
     cursor: Option<String>,
     limit: Option<u32>,
     sort_direction: SortDirection,
@@ -3099,7 +3099,7 @@ async fn read_turns_page(
 
 async fn read_items_page(
     mcp: &mut TestAppServer,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
     turn_id: Option<&str>,
     cursor: Option<String>,
     limit: Option<u32>,
@@ -3124,15 +3124,15 @@ async fn read_items_page(
 }
 
 async fn create_paginated_thread(
-    codex_home: &Path,
-    thread_id: codex_protocol::ThreadId,
+    agent_core_home: &Path,
+    thread_id: agent_core_protocol::ThreadId,
 ) -> Result<LocalThreadStore> {
-    let sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.abs());
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.abs());
     let state_db =
-        codex_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
+        agent_core_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
     let store = LocalThreadStore::new(
         LocalThreadStoreConfig {
-            codex_home: codex_home.to_path_buf(),
+            agent_core_home: agent_core_home.to_path_buf(),
             sqlite,
             default_model_provider_id: "mock_provider".to_string(),
         },
@@ -3155,7 +3155,7 @@ async fn create_paginated_thread(
             dynamic_tools: Vec::new(),
             selected_capability_roots: Vec::new(),
             multi_agent_version: None,
-            history_mode: codex_protocol::protocol::ThreadHistoryMode::Paginated,
+            history_mode: agent_core_protocol::protocol::ThreadHistoryMode::Paginated,
             history_base: None,
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
@@ -3163,7 +3163,7 @@ async fn create_paginated_thread(
             initial_window_id: ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
-                cwd: Some(codex_home.to_path_buf()),
+                cwd: Some(agent_core_home.to_path_buf()),
                 model_provider: "mock_provider".to_string(),
                 memory_mode: ThreadMemoryMode::Enabled,
             },
@@ -3201,7 +3201,7 @@ fn paginated_turn_completed(turn_id: &str) -> RolloutItem {
 }
 
 fn paginated_completed_item(
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
     turn_id: &str,
     item: CoreTurnItem,
 ) -> RolloutItem {
@@ -3215,7 +3215,7 @@ fn paginated_completed_item(
     }))
 }
 
-fn turn_user_texts(turns: &[codex_app_server_protocol::Turn]) -> Vec<&str> {
+fn turn_user_texts(turns: &[agent_core_app_server_protocol::Turn]) -> Vec<&str> {
     turns
         .iter()
         .filter_map(|turn| match &turn.items.first()?.payload {
@@ -3233,7 +3233,7 @@ fn turn_user_texts(turns: &[codex_app_server_protocol::Turn]) -> Vec<&str> {
         .collect()
 }
 
-fn turn_agent_texts(turns: &[codex_app_server_protocol::Turn]) -> Vec<&str> {
+fn turn_agent_texts(turns: &[agent_core_app_server_protocol::Turn]) -> Vec<&str> {
     turns
         .iter()
         .flat_map(Turn::item_payloads)
@@ -3256,7 +3256,7 @@ impl Drop for InMemoryThreadStoreId {
 
 async fn seed_pathless_store_thread(
     store: &InMemoryThreadStore,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
 ) -> Result<()> {
     store
         .create_thread(CreateThreadParams {

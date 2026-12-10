@@ -2,7 +2,7 @@
 use super::*;
 use crate::backend_id::BackendId;
 use crate::backend_id::ThreadKey;
-use codex_app_server_client::AppServerEvent;
+use agent_core_app_server_client::AppServerEvent;
 
 impl App {
     /// The native worker can see a turn start while the TUI awaits the destination.
@@ -102,7 +102,7 @@ pub(super) struct BackendThreads {
     pub(super) dynamic_tool_tasks: HashMap<
         (
             crate::backend_id::BackendId,
-            codex_app_server_protocol::RequestId,
+            agent_core_app_server_protocol::RequestId,
         ),
         dynamic_tool_tasks::DynamicToolTask,
     >,

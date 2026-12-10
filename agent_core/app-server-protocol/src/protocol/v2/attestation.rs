@@ -1,6 +1,6 @@
 use crate::JsonSchema;
 use crate::TS;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_utils_redacted_string::RedactedString;
 use serde::Deserialize;
 use serde::Serialize;
 

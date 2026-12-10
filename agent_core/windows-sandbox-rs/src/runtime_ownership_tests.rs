@@ -8,7 +8,7 @@ use std::path::PathBuf;
 fn record() -> InstallationRecord {
     InstallationRecord {
         user_sid: "S-1-5-21-1-2-3-1000".into(),
-        codex_home: PathBuf::from(r"C:\Users\owner\.codex"),
+        agent_core_home: PathBuf::from(r"C:\Users\owner\.codex"),
         session_id: 1,
         desktop_installation: Some(DesktopInstallation {
             created_codex_home: true,
@@ -113,7 +113,7 @@ fn admission_rejects_other_owner_home_and_family() {
     let expected = record.clone();
     for (home, sid, family) in [
         (
-            record.codex_home.as_path(),
+            record.agent_core_home.as_path(),
             "S-1-5-21-1-2-3-2000",
             record.runtime().unwrap().package_family.as_str(),
         ),
@@ -123,18 +123,18 @@ fn admission_rejects_other_owner_home_and_family() {
             record.runtime().unwrap().package_family.as_str(),
         ),
         (
-            record.codex_home.as_path(),
+            record.agent_core_home.as_path(),
             record.user_sid.as_str(),
             "OpenAI.CodexBeta_publisher",
         ),
         (
-            record.codex_home.as_path(),
+            record.agent_core_home.as_path(),
             record.user_sid.as_str(),
             "OpenAI.Codex_otherpublisher",
         ),
     ] {
         let mut requested = record.clone();
-        requested.codex_home = home.to_path_buf();
+        requested.agent_core_home = home.to_path_buf();
         requested.user_sid = sid.to_owned();
         assert!(record.admit_owner(&requested, family).is_err());
         assert_eq!(record, expected);
@@ -174,7 +174,7 @@ fn production_record_without_optional_core_or_desktop_fields_still_loads() {
     let mut expected = record();
     expected.runtime = None;
     expected.desktop_installation = None;
-    let json = r#"{"user_sid":"S-1-5-21-1-2-3-1000","codex_home":"C:\\Users\\owner\\.codex","session_id":1}"#;
+    let json = r#"{"user_sid":"S-1-5-21-1-2-3-1000","agent_core_home":"C:\\Users\\owner\\.codex","session_id":1}"#;
     assert_eq!(
         serde_json::from_str::<InstallationRecord>(json).unwrap(),
         expected

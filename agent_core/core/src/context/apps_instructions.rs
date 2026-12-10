@@ -1,16 +1,16 @@
 //! Renders bundled Apps guidance and catalog updates with the same developer provenance.
 //! Older clients recognize only the bundled markers when recovering from retained history.
 
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_protocol::protocol::APPS_INSTRUCTIONS_CLOSE_TAG;
-use codex_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_CLOSE_TAG;
-use codex_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_protocol::protocol::APPS_INSTRUCTIONS_CLOSE_TAG;
+use agent_core_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_CLOSE_TAG;
+use agent_core_protocol::protocol::CATALOG_APPS_INSTRUCTIONS_OPEN_TAG;
 
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct AppsInstructions(pub(crate) String);
@@ -18,7 +18,7 @@ pub(crate) struct AppsInstructions(pub(crate) String);
 impl Default for AppsInstructions {
     fn default() -> Self {
         Self(
-            codex_prompts::ResolvedModelMessages::bundled()
+            agent_core_prompts::ResolvedModelMessages::bundled()
                 .apps_usage_instructions(CODEX_APPS_MCP_SERVER_NAME)
                 .usage_instructions,
         )

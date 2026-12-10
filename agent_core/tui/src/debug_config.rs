@@ -2,21 +2,21 @@ use crate::history_cell::PlainHistoryCell;
 use crate::legacy_core::config::Config;
 use crate::legacy_core::config::Permissions;
 use crate::session_state::SessionNetworkProxyRuntime;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ManagedHooksRequirementsToml;
-use codex_config::NetworkConstraints;
-use codex_config::NetworkDomainPermissionToml;
-use codex_config::NetworkUnixSocketPermissionToml;
-use codex_config::RequirementSource;
-use codex_config::ResidencyRequirement;
-use codex_config::SandboxModeRequirement;
-use codex_config::WebSearchModeRequirement;
-use codex_config::format_config_layer_source;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ManagedHooksRequirementsToml;
+use agent_core_config::NetworkConstraints;
+use agent_core_config::NetworkDomainPermissionToml;
+use agent_core_config::NetworkUnixSocketPermissionToml;
+use agent_core_config::RequirementSource;
+use agent_core_config::ResidencyRequirement;
+use agent_core_config::SandboxModeRequirement;
+use agent_core_config::WebSearchModeRequirement;
+use agent_core_config::format_config_layer_source;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use toml::Value as TomlValue;
@@ -674,51 +674,51 @@ mod tests {
     use super::session_all_proxy_url;
     use crate::legacy_core::config::ConfigBuilder;
     use crate::legacy_core::config::Permissions;
-    use codex_app_server_protocol::AskForApproval;
-    use codex_config::ConfigLayerEntry;
-    use codex_config::ConfigLayerSource;
-    use codex_config::ConfigLayerStack;
-    use codex_config::ConfigRequirements;
-    use codex_config::ConfigRequirementsToml;
-    use codex_config::Constrained;
-    use codex_config::ConstrainedWithSource;
-    use codex_config::ConstraintError;
-    use codex_config::FeatureRequirementsToml;
-    use codex_config::FilesystemConstraints;
-    use codex_config::HookEventsToml;
-    use codex_config::HookHandlerConfig;
-    use codex_config::LoaderOverrides;
-    use codex_config::ManagedHooksRequirementsToml;
-    use codex_config::MatcherGroup;
-    use codex_config::NetworkConstraints;
-    use codex_config::NetworkDomainPermissionToml;
-    use codex_config::NetworkDomainPermissionsToml;
-    use codex_config::NetworkHeaderInjectionToml;
-    use codex_config::NetworkUnixSocketPermissionToml;
-    use codex_config::NetworkUnixSocketPermissionsToml;
-    use codex_config::RequirementSource;
-    use codex_config::RequirementsLayerEntry;
-    use codex_config::ResidencyRequirement;
-    use codex_config::SandboxModeRequirement;
-    use codex_config::Sourced;
-    use codex_config::WebSearchModeRequirement;
-    use codex_config::WindowsRequirementsToml;
-    use codex_config::compose_requirements;
-    use codex_config::sandbox_mode_requirement_for_permission_profile;
-    use codex_config::types::FeedbackConfigToml;
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::config_types::WebSearchMode;
-    use codex_protocol::models::PermissionProfile;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_app_server_protocol::AskForApproval;
+    use agent_core_config::ConfigLayerEntry;
+    use agent_core_config::ConfigLayerSource;
+    use agent_core_config::ConfigLayerStack;
+    use agent_core_config::ConfigRequirements;
+    use agent_core_config::ConfigRequirementsToml;
+    use agent_core_config::Constrained;
+    use agent_core_config::ConstrainedWithSource;
+    use agent_core_config::ConstraintError;
+    use agent_core_config::FeatureRequirementsToml;
+    use agent_core_config::FilesystemConstraints;
+    use agent_core_config::HookEventsToml;
+    use agent_core_config::HookHandlerConfig;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_config::ManagedHooksRequirementsToml;
+    use agent_core_config::MatcherGroup;
+    use agent_core_config::NetworkConstraints;
+    use agent_core_config::NetworkDomainPermissionToml;
+    use agent_core_config::NetworkDomainPermissionsToml;
+    use agent_core_config::NetworkHeaderInjectionToml;
+    use agent_core_config::NetworkUnixSocketPermissionToml;
+    use agent_core_config::NetworkUnixSocketPermissionsToml;
+    use agent_core_config::RequirementSource;
+    use agent_core_config::RequirementsLayerEntry;
+    use agent_core_config::ResidencyRequirement;
+    use agent_core_config::SandboxModeRequirement;
+    use agent_core_config::Sourced;
+    use agent_core_config::WebSearchModeRequirement;
+    use agent_core_config::WindowsRequirementsToml;
+    use agent_core_config::compose_requirements;
+    use agent_core_config::sandbox_mode_requirement_for_permission_profile;
+    use agent_core_config::types::FeedbackConfigToml;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::config_types::WebSearchMode;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use ratatui::text::Line;
     use std::collections::BTreeMap;
     use toml::Value as TomlValue;
 
     #[tokio::test]
     async fn debug_config_output_lists_agents_fields() {
-        let codex_home = tempfile::tempdir().expect("create temp dir");
+        let agent_core_home = tempfile::tempdir().expect("create temp dir");
         std::fs::write(
-            codex_home.path().join(codex_config::CONFIG_TOML_FILE),
+            agent_core_home.path().join(agent_core_config::CONFIG_TOML_FILE),
             r#"[agents]
 enabled = false
 max_concurrent_threads_per_session = 7
@@ -730,8 +730,8 @@ interrupt_message = false
         )
         .expect("write config");
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await

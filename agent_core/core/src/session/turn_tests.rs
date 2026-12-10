@@ -3,16 +3,16 @@ use crate::realtime_history::RealtimeHistoryState;
 use crate::session::InputOrigin;
 use crate::session::UserInputMetadata;
 use crate::session::tests::make_session_and_context;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::NativeRealtimeOrigin;
-use codex_extension_api::TurnItemContributor;
-use codex_protocol::ResponseItemId;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::RealtimeConversationStartedEvent;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeHandoffRequested;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::NativeRealtimeOrigin;
+use agent_core_extension_api::TurnItemContributor;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::RealtimeConversationStartedEvent;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeHandoffRequested;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use tracing_subscriber::prelude::*;
@@ -94,8 +94,8 @@ async fn failed_realtime_receipt_preserves_sibling_input_before_sampling() {
 
 #[tokio::test]
 async fn agent_mail_clears_native_realtime_origin() {
-    use codex_protocol::AgentPath;
-    use codex_protocol::protocol::InterAgentCommunication;
+    use agent_core_protocol::AgentPath;
+    use agent_core_protocol::protocol::InterAgentCommunication;
 
     let (session, turn) = make_session_and_context().await;
     InputOrigin::Accepted(NativeRealtimeOrigin::Voice {
@@ -170,7 +170,7 @@ async fn realtime_sampling_pairs_history_with_confirmed_input() {
             .record_input_item(
                 &turn,
                 turn.model_info(),
-                codex_history::ResponseItemEnvelope::new(item),
+                agent_core_history::ResponseItemEnvelope::new(item),
                 InputOrigin::transcript(Some(call)),
             )
             .await
@@ -245,10 +245,10 @@ impl TurnItemContributor for RewriteAgentMessageContributor {
         _thread_store: &'a ExtensionData,
         _turn_store: &'a ExtensionData,
         item: &'a mut TurnItem,
-    ) -> codex_extension_api::ExtensionFuture<'a, Result<(), String>> {
+    ) -> agent_core_extension_api::ExtensionFuture<'a, Result<(), String>> {
         Box::pin(async move {
             if let TurnItem::AgentMessage(agent_message) = item {
-                agent_message.phase = Some(codex_protocol::models::MessagePhase::Commentary);
+                agent_message.phase = Some(agent_core_protocol::models::MessagePhase::Commentary);
                 agent_message.content = vec![AgentMessageContent::Text {
                     text: "plan contributed assistant text".to_string(),
                 }];
@@ -276,10 +276,10 @@ fn assistant_output_text(text: &str) -> ResponseItem {
 
 #[test]
 fn post_sampling_token_estimate_is_disabled_by_always_on_sinks() {
-    let feedback = codex_feedback::CodexFeedback::new();
+    let feedback = agent_core_feedback::CodexFeedback::new();
     let subscriber = tracing_subscriber::registry()
         .with(feedback.logger_layer())
-        .with(tracing_subscriber::fmt::layer().with_filter(codex_state::log_db::default_filter()));
+        .with(tracing_subscriber::fmt::layer().with_filter(agent_core_state::log_db::default_filter()));
 
     static METADATA: tracing::Metadata<'static> = tracing::metadata! {
         name: "post sampling token estimate filter probe",
@@ -298,7 +298,7 @@ fn post_sampling_token_estimate_is_disabled_by_always_on_sinks() {
 #[tokio::test]
 async fn plan_mode_uses_contributed_turn_item_for_last_agent_message() {
     let (mut session, turn_context) = crate::session::tests::make_session_and_context().await;
-    let mut builder = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut builder = agent_core_extension_api::ExtensionRegistryBuilder::new();
     builder.turn_item_contributor(Arc::new(RewriteAgentMessageContributor));
     session.services.extensions = Arc::new(builder.build());
     let turn_store = ExtensionData::new(turn_context.sub_id.clone());
@@ -391,12 +391,12 @@ async fn plan_attempts_only_reuse_unfinished_item_ids() {
 
 #[test]
 fn realtime_user_verification_notice_excludes_request_payload() {
-    let event = EventMsg::ElicitationRequest(codex_protocol::approvals::ElicitationRequestEvent {
+    let event = EventMsg::ElicitationRequest(agent_core_protocol::approvals::ElicitationRequestEvent {
         turn_id: None,
         server_name: "private-server-name".to_string(),
         environment_id: None,
-        id: codex_protocol::mcp::RequestId::String("private-request-id".to_string()),
-        request: codex_protocol::approvals::ElicitationRequest::UserVerification {
+        id: agent_core_protocol::mcp::RequestId::String("private-request-id".to_string()),
+        request: agent_core_protocol::approvals::ElicitationRequest::UserVerification {
             meta: None,
             title: "private-title".to_string(),
             description: "private-description".to_string(),

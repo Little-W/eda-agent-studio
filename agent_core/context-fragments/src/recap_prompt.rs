@@ -2,10 +2,10 @@
 //! History selection belongs to the caller; this fragment caps the complete prompt.
 
 use crate::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_utils_string::approx_bytes_for_tokens;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_utils_string::approx_bytes_for_tokens;
 
 const PROMPT_PREFIX: &str = r#"Write a brief catch-up for a user returning to this task. Return JSON with summary and nullable next_action.
 

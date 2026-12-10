@@ -1,14 +1,14 @@
 //! Authentication for clients that reuse a connection across requests.
 
 use crate::ResolvedProviderAuth;
-use codex_api::AuthError;
-use codex_api::SharedAuthProvider;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_login::CodexAuth;
-use codex_protocol::error::Result as CodexResult;
-use codex_runtime_agent_instance::RuntimeAuthBinding;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_api::AuthError;
+use agent_core_api::SharedAuthProvider;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_runtime_agent_instance::RuntimeAuthBinding;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use http::HeaderMap;
 use std::sync::Arc;
 
@@ -102,7 +102,7 @@ impl ClientAuth {
             return Ok(());
         }
         crate::validate_runtime_destination(Some(url))?;
-        if codex_runtime_agent_instance::is_openai_api_url(url) {
+        if agent_core_runtime_agent_instance::is_openai_api_url(url) {
             return Ok(());
         }
         let origin = |value| {

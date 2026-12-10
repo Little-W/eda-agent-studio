@@ -3,9 +3,9 @@ use std::sync::atomic::AtomicUsize;
 use std::time::Duration;
 
 use base64::Engine as _;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_http_client::OutboundProxyPolicy;
-use codex_protocol::config_types::ForcedLoginMethod;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_protocol::config_types::ForcedLoginMethod;
 use pretty_assertions::assert_eq;
 use serial_test::serial;
 use wiremock::Mock;
@@ -763,7 +763,7 @@ async fn resolved_product_obeys_login_and_workspace_restrictions() {
         .expect("adapter");
         let manager = AuthManager::shared_from_auth_config(
             AuthConfig {
-                codex_home: temp_dir.path().to_path_buf(),
+                agent_core_home: temp_dir.path().to_path_buf(),
                 auth_credentials_store_mode: AuthCredentialsStoreMode::Ephemeral,
                 keyring_backend_kind: Default::default(),
                 forced_login_method: Some(login_method),

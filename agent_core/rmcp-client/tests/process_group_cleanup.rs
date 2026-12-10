@@ -9,10 +9,10 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::LocalStdioServerLauncher;
-use codex_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::LocalStdioServerLauncher;
+use agent_core_rmcp_client::RmcpClient;
 use futures::FutureExt as _;
 use rmcp::model::ClientCapabilities;
 use rmcp::model::Implementation;
@@ -21,7 +21,7 @@ use rmcp::model::ProtocolVersion;
 use serde_json::json;
 
 fn stdio_server_bin() -> Result<std::path::PathBuf> {
-    codex_utils_cargo_bin::cargo_bin("test_stdio_server").map_err(Into::into)
+    agent_core_utils_cargo_bin::cargo_bin("test_stdio_server").map_err(Into::into)
 }
 
 fn init_params() -> InitializeRequestParams {
@@ -86,7 +86,7 @@ async fn drop_kills_wrapper_process_group() -> Result<()> {
     let child_pid_file = temp_dir.path().join("child.pid");
     let child_pid_file_str = child_pid_file.to_string_lossy().into_owned();
     let wrapper = temp_dir.path().join("wrapper");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &wrapper,
         "#!/bin/sh\nsleep 300 & child_pid=$!; echo \"$child_pid\" > \"$CHILD_PID_FILE\"; cat >/dev/null\n",
     )?;

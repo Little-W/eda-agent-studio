@@ -533,7 +533,7 @@ impl SpanProcessor for SpanAttributesProcessor {
 fn build_logger(
     resource: &Resource,
     exporter: &OtelExporter,
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     headers_helper: Option<Arc<HeadersHelper>>,
 ) -> Result<SdkLoggerProvider, Box<dyn Error>> {
     let headers_helper =
@@ -612,7 +612,7 @@ fn build_tracer_provider<E: ExporterScope>(
     resource: &Resource,
     exporter: &OtelExporter,
     span_attributes: HashMap<String, String>,
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     headers_helper: Option<Arc<HeadersHelper>>,
 ) -> Result<SdkTracerProvider, Box<dyn Error>> {
     let headers_helper =
@@ -728,8 +728,8 @@ mod tests {
     use crate::metrics::TOOL_CALL_DURATION_METRIC;
     use crate::metrics::TURN_COST_MICROUSD_METRIC;
     use crate::metrics::TURN_TOKEN_USAGE_METRIC;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use opentelemetry::trace::Tracer as _;
     use opentelemetry_sdk::metrics::InMemoryMetricExporter;
     use pretty_assertions::assert_eq;
@@ -783,18 +783,18 @@ mod tests {
 
     #[test]
     fn log_export_target_excludes_trace_safe_events() {
-        assert!(is_log_export_target("codex_otel.log_only"));
-        assert!(is_log_export_target("codex_otel.network_proxy"));
-        assert!(!is_log_export_target("codex_otel.trace_safe"));
-        assert!(!is_log_export_target("codex_otel.trace_safe.debug"));
+        assert!(is_log_export_target("agent_core_otel.log_only"));
+        assert!(is_log_export_target("agent_core_otel.network_proxy"));
+        assert!(!is_log_export_target("agent_core_otel.trace_safe"));
+        assert!(!is_log_export_target("agent_core_otel.trace_safe.debug"));
     }
 
     #[test]
     fn trace_export_target_only_includes_trace_safe_prefix() {
-        assert!(is_trace_safe_target("codex_otel.trace_safe"));
-        assert!(is_trace_safe_target("codex_otel.trace_safe.summary"));
-        assert!(!is_trace_safe_target("codex_otel.log_only"));
-        assert!(!is_trace_safe_target("codex_otel.network_proxy"));
+        assert!(is_trace_safe_target("agent_core_otel.trace_safe"));
+        assert!(is_trace_safe_target("agent_core_otel.trace_safe.summary"));
+        assert!(!is_trace_safe_target("agent_core_otel.log_only"));
+        assert!(!is_trace_safe_target("agent_core_otel.network_proxy"));
     }
 
     #[test]
@@ -844,11 +844,11 @@ mod tests {
         ))?);
         assert!(crate::metrics::global_statsig_settings().is_none());
         custom.shutdown()?;
-        let controller = codex_http_client::NetworkPolicyController::default();
+        let controller = agent_core_http_client::NetworkPolicyController::default();
         let policy = controller.policy();
         controller.publish(
             policy.revision(),
-            codex_http_client::DestinationPolicy::Unrestricted,
+            agent_core_http_client::DestinationPolicy::Unrestricted,
         );
 
         let exporter = InMemoryMetricExporter::default();
@@ -883,7 +883,7 @@ mod tests {
         let exporter = InMemoryMetricExporter::default();
         let mut config = MetricsConfig::otlp(
             "test",
-            "codex-cli",
+            "agent-core-cli",
             env!("CARGO_PKG_VERSION"),
             OtelExporter::Statsig,
         );

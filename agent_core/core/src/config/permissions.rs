@@ -4,39 +4,39 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 
-use codex_config::ConfigPathContext;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_config::permissions_toml::FilesystemPermissionsToml;
-use codex_config::permissions_toml::NetworkDomainPermissionToml;
-use codex_config::permissions_toml::NetworkDomainPermissionsToml;
-use codex_config::permissions_toml::NetworkToml;
-use codex_config::permissions_toml::NetworkUnixSocketPermissionToml;
-use codex_config::permissions_toml::NetworkUnixSocketPermissionsToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::permissions_toml::WorkspaceRootsToml;
-use codex_features::NetworkProxyConfigToml;
-use codex_features::NetworkProxyDomainPermissionToml;
-use codex_features::NetworkProxyModeToml;
-use codex_features::NetworkProxyUnixSocketPermissionToml;
-use codex_network_proxy::NetworkMode;
-use codex_network_proxy::NetworkProxyConfig;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_config::permissions_toml::FilesystemPermissionsToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionsToml;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_config::permissions_toml::NetworkUnixSocketPermissionToml;
+use agent_core_config::permissions_toml::NetworkUnixSocketPermissionsToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::permissions_toml::WorkspaceRootsToml;
+use agent_core_features::NetworkProxyConfigToml;
+use agent_core_features::NetworkProxyDomainPermissionToml;
+use agent_core_features::NetworkProxyModeToml;
+use agent_core_features::NetworkProxyUnixSocketPermissionToml;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_network_proxy::NetworkProxyConfig;
 #[cfg(test)]
-use codex_network_proxy::NetworkUnixSocketPermission as ProxyNetworkUnixSocketPermission;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::project_roots_glob_pattern;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_network_proxy::NetworkUnixSocketPermission as ProxyNetworkUnixSocketPermission;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::project_roots_glob_pattern;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 
 use super::ProjectConfig;
 use super::permission_path;
@@ -51,20 +51,20 @@ pub(crate) const BUILT_IN_DANGER_FULL_ACCESS_PROFILE: &str =
 /// Keep the active apply_patch aliases readable without granting access to other
 /// sessions or the rest of CODEX_HOME. Preserve the alias directory, not its target.
 pub(super) fn active_arg0_helper_dir(
-    codex_home: &Path,
+    agent_core_home: &Path,
     path_env: &OsStr,
 ) -> Option<AbsolutePathBuf> {
-    let arg0_root = codex_home
+    let arg0_root = agent_core_home
         .join("tmp")
         .join(format!("arg0-{}", std::env::consts::OS));
-    let legacy_root = codex_home.join("tmp").join("arg0");
+    let legacy_root = agent_core_home.join("tmp").join("arg0");
     std::env::split_paths(path_env)
         .find(|path| {
             (path.parent() == Some(arg0_root.as_path())
                 || path.parent() == Some(legacy_root.as_path()))
                 && path
                     .file_name()
-                    .is_some_and(|name| name.to_string_lossy().starts_with("codex-arg0"))
+                    .is_some_and(|name| name.to_string_lossy().starts_with("agent-core-arg0"))
         })
         .and_then(|path| AbsolutePathBuf::from_absolute_path(path).ok())
 }

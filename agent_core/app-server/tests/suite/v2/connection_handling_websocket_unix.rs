@@ -15,16 +15,16 @@ use anyhow::Result;
 use anyhow::bail;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::to_response;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -419,7 +419,7 @@ async fn start_ctrl_c_restart_fixture(turn_delay: Duration) -> Result<GracefulCt
         .mount(&server)
         .await;
 
-    let (codex_home, process, mut ws) = start_ctrl_c_restart_client(&server.uri()).await?;
+    let (agent_core_home, process, mut ws) = start_ctrl_c_restart_client(&server.uri()).await?;
 
     send_thread_start_request(&mut ws, /*id*/ 2).await?;
     let thread_start_response = read_response_for_id(&mut ws, /*id*/ 2).await?;
@@ -432,7 +432,7 @@ async fn start_ctrl_c_restart_fixture(turn_delay: Duration) -> Result<GracefulCt
     wait_for_responses_post(&server, Duration::from_secs(5)).await?;
 
     Ok(GracefulCtrlCFixture {
-        _codex_home: codex_home,
+        _codex_home: agent_core_home,
         _server: server,
         process,
         ws,
@@ -442,10 +442,10 @@ async fn start_ctrl_c_restart_fixture(turn_delay: Duration) -> Result<GracefulCt
 }
 
 async fn start_ctrl_c_restart_client(server_uri: &str) -> Result<(TempDir, Child, WsClient)> {
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), server_uri, "never")?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), server_uri, "never")?;
 
-    let (process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut ws = connect_websocket(bind_addr).await?;
 
     send_request(
@@ -468,7 +468,7 @@ async fn start_ctrl_c_restart_client(server_uri: &str) -> Result<(TempDir, Child
     let init_response = read_response_for_id(&mut ws, /*id*/ 1).await?;
     assert_eq!(init_response.id, RequestId::Integer(1));
 
-    Ok((codex_home, process, ws))
+    Ok((agent_core_home, process, ws))
 }
 
 async fn send_thread_start_request(stream: &mut WsClient, id: i64) -> Result<()> {

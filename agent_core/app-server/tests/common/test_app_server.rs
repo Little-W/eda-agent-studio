@@ -15,121 +15,121 @@ use tokio::process::ChildStdout;
 
 use anyhow::Context;
 use anyhow::ensure;
-use codex_app_server_protocol::AppsInstalledParams;
-use codex_app_server_protocol::AppsListParams;
-use codex_app_server_protocol::AppsReadParams;
-use codex_app_server_protocol::CancelLoginAccountParams;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CollaborationModeListParams;
-use codex_app_server_protocol::CommandExecParams;
-use codex_app_server_protocol::CommandExecResizeParams;
-use codex_app_server_protocol::CommandExecTerminateParams;
-use codex_app_server_protocol::CommandExecWriteParams;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_app_server_protocol::ConfigValueWriteParams;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
-use codex_app_server_protocol::ExperimentalFeatureListParams;
-use codex_app_server_protocol::FsCopyParams;
-use codex_app_server_protocol::FsCreateDirectoryParams;
-use codex_app_server_protocol::FsGetMetadataParams;
-use codex_app_server_protocol::FsReadDirectoryParams;
-use codex_app_server_protocol::FsReadFileParams;
-use codex_app_server_protocol::FsRemoveParams;
-use codex_app_server_protocol::FsUnwatchParams;
-use codex_app_server_protocol::FsWatchParams;
-use codex_app_server_protocol::FsWriteFileParams;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAuthStatusParams;
-use codex_app_server_protocol::GetConversationSummaryParams;
-use codex_app_server_protocol::HooksListParams;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCNotification;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::ListMcpServerStatusParams;
-use codex_app_server_protocol::LoginAccountParams;
-use codex_app_server_protocol::MarketplaceAddParams;
-use codex_app_server_protocol::MarketplaceRemoveParams;
-use codex_app_server_protocol::MarketplaceUpgradeParams;
-use codex_app_server_protocol::McpResourceReadParams;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::MockExperimentalMethodParams;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::ModelProviderCapabilitiesReadParams;
-use codex_app_server_protocol::PermissionProfileListParams;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstalledParams;
-use codex_app_server_protocol::PluginListParams;
-use codex_app_server_protocol::PluginReadParams;
-use codex_app_server_protocol::PluginSearchParams;
-use codex_app_server_protocol::PluginSkillReadParams;
-use codex_app_server_protocol::PluginUninstallParams;
-use codex_app_server_protocol::ProcessKillParams;
-use codex_app_server_protocol::ProcessSpawnParams;
-use codex_app_server_protocol::ProjectImportParams;
-use codex_app_server_protocol::ProjectListParams;
-use codex_app_server_protocol::ProjectReadParams;
-use codex_app_server_protocol::RemoteControlClientsListParams;
-use codex_app_server_protocol::RemoteControlClientsRevokeParams;
-use codex_app_server_protocol::RemoteControlPairingStartParams;
-use codex_app_server_protocol::RemoteControlPairingStatusParams;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ReviewStartParams;
-use codex_app_server_protocol::SendAddCreditsNudgeEmailParams;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SkillsExtraRootsSetParams;
-use codex_app_server_protocol::SkillsListParams;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadCompactStartParams;
-use codex_app_server_protocol::ThreadDeleteParams;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadInjectItemsParams;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsReadParams;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadMemoryModeSetParams;
-use codex_app_server_protocol::ThreadMetadataUpdateParams;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadRealtimeAppendAudioParams;
-use codex_app_server_protocol::ThreadRealtimeAppendSpeechParams;
-use codex_app_server_protocol::ThreadRealtimeAppendTextParams;
-use codex_app_server_protocol::ThreadRealtimeListVoicesParams;
-use codex_app_server_protocol::ThreadRealtimeStartParams;
-use codex_app_server_protocol::ThreadRealtimeStopParams;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadSearchOccurrencesParams;
-use codex_app_server_protocol::ThreadSearchParams;
-use codex_app_server_protocol::ThreadSectionMoveParams;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadShellCommandParams;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadTimelineListParams;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnEnvironmentParams;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::WindowsSandboxSetupStartParams;
-use codex_exec_server::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
-use codex_exec_server::CODEX_EXEC_SERVER_NOISE_CHATGPT_ACCOUNT_ID_ENV_VAR;
-use codex_exec_server::CODEX_EXEC_SERVER_NOISE_ENVIRONMENT_ID_ENV_VAR;
-use codex_exec_server::CODEX_EXEC_SERVER_NOISE_REGISTRY_URL_ENV_VAR;
-use codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
-use codex_login::default_client::CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR;
+use agent_core_app_server_protocol::AppsInstalledParams;
+use agent_core_app_server_protocol::AppsListParams;
+use agent_core_app_server_protocol::AppsReadParams;
+use agent_core_app_server_protocol::CancelLoginAccountParams;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CollaborationModeListParams;
+use agent_core_app_server_protocol::CommandExecParams;
+use agent_core_app_server_protocol::CommandExecResizeParams;
+use agent_core_app_server_protocol::CommandExecTerminateParams;
+use agent_core_app_server_protocol::CommandExecWriteParams;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_app_server_protocol::ConfigValueWriteParams;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
+use agent_core_app_server_protocol::ExperimentalFeatureListParams;
+use agent_core_app_server_protocol::FsCopyParams;
+use agent_core_app_server_protocol::FsCreateDirectoryParams;
+use agent_core_app_server_protocol::FsGetMetadataParams;
+use agent_core_app_server_protocol::FsReadDirectoryParams;
+use agent_core_app_server_protocol::FsReadFileParams;
+use agent_core_app_server_protocol::FsRemoveParams;
+use agent_core_app_server_protocol::FsUnwatchParams;
+use agent_core_app_server_protocol::FsWatchParams;
+use agent_core_app_server_protocol::FsWriteFileParams;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAuthStatusParams;
+use agent_core_app_server_protocol::GetConversationSummaryParams;
+use agent_core_app_server_protocol::HooksListParams;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCNotification;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::ListMcpServerStatusParams;
+use agent_core_app_server_protocol::LoginAccountParams;
+use agent_core_app_server_protocol::MarketplaceAddParams;
+use agent_core_app_server_protocol::MarketplaceRemoveParams;
+use agent_core_app_server_protocol::MarketplaceUpgradeParams;
+use agent_core_app_server_protocol::McpResourceReadParams;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::MockExperimentalMethodParams;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::ModelProviderCapabilitiesReadParams;
+use agent_core_app_server_protocol::PermissionProfileListParams;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstalledParams;
+use agent_core_app_server_protocol::PluginListParams;
+use agent_core_app_server_protocol::PluginReadParams;
+use agent_core_app_server_protocol::PluginSearchParams;
+use agent_core_app_server_protocol::PluginSkillReadParams;
+use agent_core_app_server_protocol::PluginUninstallParams;
+use agent_core_app_server_protocol::ProcessKillParams;
+use agent_core_app_server_protocol::ProcessSpawnParams;
+use agent_core_app_server_protocol::ProjectImportParams;
+use agent_core_app_server_protocol::ProjectListParams;
+use agent_core_app_server_protocol::ProjectReadParams;
+use agent_core_app_server_protocol::RemoteControlClientsListParams;
+use agent_core_app_server_protocol::RemoteControlClientsRevokeParams;
+use agent_core_app_server_protocol::RemoteControlPairingStartParams;
+use agent_core_app_server_protocol::RemoteControlPairingStatusParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ReviewStartParams;
+use agent_core_app_server_protocol::SendAddCreditsNudgeEmailParams;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SkillsExtraRootsSetParams;
+use agent_core_app_server_protocol::SkillsListParams;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadCompactStartParams;
+use agent_core_app_server_protocol::ThreadDeleteParams;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadInjectItemsParams;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsReadParams;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadMemoryModeSetParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateParams;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendAudioParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendSpeechParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendTextParams;
+use agent_core_app_server_protocol::ThreadRealtimeListVoicesParams;
+use agent_core_app_server_protocol::ThreadRealtimeStartParams;
+use agent_core_app_server_protocol::ThreadRealtimeStopParams;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadSearchOccurrencesParams;
+use agent_core_app_server_protocol::ThreadSearchParams;
+use agent_core_app_server_protocol::ThreadSectionMoveParams;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadShellCommandParams;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadTimelineListParams;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnEnvironmentParams;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::WindowsSandboxSetupStartParams;
+use agent_core_exec_server::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
+use agent_core_exec_server::CODEX_EXEC_SERVER_NOISE_CHATGPT_ACCOUNT_ID_ENV_VAR;
+use agent_core_exec_server::CODEX_EXEC_SERVER_NOISE_ENVIRONMENT_ID_ENV_VAR;
+use agent_core_exec_server::CODEX_EXEC_SERVER_NOISE_REGISTRY_URL_ENV_VAR;
+use agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
+use agent_core_login::default_client::CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR;
 use core_test_support::is_remote_test_environment;
 use core_test_support::test_codex::TestEnv;
 use core_test_support::test_codex::test_env;
@@ -186,7 +186,7 @@ impl TestAppServer {
     /// automatic test environment.
     pub fn builder() -> TestAppServerBuilder {
         TestAppServerBuilder {
-            codex_home: None,
+            agent_core_home: None,
             environment: TestAppServerEnvironment::Auto,
             program: None,
             env_overrides: Vec::new(),
@@ -283,7 +283,7 @@ impl TestAppServer {
     }
 
     async fn new_with_program_env_and_args(
-        codex_home: &Path,
+        agent_core_home: &Path,
         program: &Path,
         env_overrides: &[(&str, Option<&str>)],
         args: &[&str],
@@ -293,13 +293,13 @@ impl TestAppServer {
         cmd.stdin(Stdio::piped());
         cmd.stdout(Stdio::piped());
         cmd.stderr(Stdio::piped());
-        cmd.current_dir(codex_home);
-        cmd.env("CODEX_HOME", codex_home);
+        cmd.current_dir(agent_core_home);
+        cmd.env("CODEX_HOME", agent_core_home);
         cmd.env("RUST_LOG", "warn");
         // Keep integration tests isolated from host managed configuration.
         cmd.env(
             "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
-            codex_home.join("managed_config.toml"),
+            agent_core_home.join("managed_config.toml"),
         );
         cmd.env_remove(CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR);
         cmd.args(args);
@@ -802,7 +802,7 @@ impl TestAppServer {
     /// Send an `experimentalFeature/enablement/set` JSON-RPC request.
     pub async fn send_experimental_feature_enablement_set_request(
         &mut self,
-        params: codex_app_server_protocol::ExperimentalFeatureEnablementSetParams,
+        params: agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams,
     ) -> anyhow::Result<i64> {
         let params = Some(serde_json::to_value(params)?);
         self.send_request("experimentalFeature/enablement/set", params)
@@ -1891,7 +1891,7 @@ impl TestAppServer {
 
 /// Builder for TestAppServer.
 pub struct TestAppServerBuilder {
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
     environment: TestAppServerEnvironment,
     program: Option<PathBuf>,
     env_overrides: Vec<(String, Option<String>)>,
@@ -1912,8 +1912,8 @@ impl TestAppServerBuilder {
     }
 
     /// Uses this existing CODEX_HOME instead of a temporary one.
-    pub fn with_codex_home(mut self, codex_home: &Path) -> Self {
-        self.codex_home = Some(codex_home.to_path_buf());
+    pub fn with_codex_home(mut self, agent_core_home: &Path) -> Self {
+        self.agent_core_home = Some(agent_core_home.to_path_buf());
         self
     }
 
@@ -2000,7 +2000,7 @@ impl TestAppServerBuilder {
     /// by default.
     pub async fn build(self) -> anyhow::Result<TestAppServer> {
         let Self {
-            codex_home,
+            agent_core_home,
             environment,
             program,
             mut env_overrides,
@@ -2008,8 +2008,8 @@ impl TestAppServerBuilder {
             exec_server_delay,
             mock_chatgpt_backend,
         } = self;
-        let (codex_home, owned_codex_home) = match codex_home {
-            Some(codex_home) => (codex_home, None),
+        let (agent_core_home, owned_codex_home) = match agent_core_home {
+            Some(agent_core_home) => (agent_core_home, None),
             None => {
                 let owned_codex_home = TempDir::new()?;
                 (
@@ -2019,9 +2019,9 @@ impl TestAppServerBuilder {
             }
         };
         let attribution_settings_server = if mock_chatgpt_backend
-            || codex_home.join("auth.json").is_file()
+            || agent_core_home.join("auth.json").is_file()
         {
-            let config_path = codex_home.join("config.toml");
+            let config_path = agent_core_home.join("config.toml");
             let config = std::fs::read_to_string(&config_path)?;
             if config
                 .lines()
@@ -2057,7 +2057,7 @@ impl TestAppServerBuilder {
         };
         let (auto_env, delayed_exec_server) = match environment {
             TestAppServerEnvironment::Auto => {
-                let environments_toml = codex_home.join("environments.toml");
+                let environments_toml = agent_core_home.join("environments.toml");
                 ensure!(
                     !environments_toml.try_exists().with_context(|| format!(
                         "check whether {} exists",
@@ -2073,13 +2073,13 @@ impl TestAppServerBuilder {
                             "TestAppServer exec-server delay only supports the local test environment"
                         );
                         let exec_server_program =
-                            codex_utils_cargo_bin::cargo_bin("exec-server")
+                            agent_core_utils_cargo_bin::cargo_bin("exec-server")
                                 .context("should find binary for delayed exec-server fixture")?;
                         // Local auto environments normally use stdio. Start a
                         // host-local WebSocket fixture so the delay interposer has a
                         // socket stream to wrap.
                         let local_websocket_exec_server =
-                            LocalWebsocketExecServer::start(&codex_home, &exec_server_program)
+                            LocalWebsocketExecServer::start(&agent_core_home, &exec_server_program)
                                 .await?;
                         let interposer = WebsocketDelayInterposer::start(
                             local_websocket_exec_server.websocket_url(),
@@ -2130,14 +2130,14 @@ impl TestAppServerBuilder {
         let custom_program = program.is_some();
         let mut program = match program {
             Some(program) => program,
-            None => codex_utils_cargo_bin::cargo_bin("codex-app-server")
-                .context("should find binary for codex-app-server")?,
+            None => agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")
+                .context("should find binary for agent-core-app-server")?,
         };
         let mut owned_install_dir = None;
         if !custom_program
-            && codex_utils_cargo_bin::runfiles_available()
+            && agent_core_utils_cargo_bin::runfiles_available()
             && let Ok(code_mode_host_program) =
-                codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")
+                agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")
         {
             // Bazel keeps binary targets in separate package directories.
             // Recreate the installed sibling layout without a path override.
@@ -2162,7 +2162,7 @@ impl TestAppServerBuilder {
                 (&code_mode_host_program, &staged_host),
             ] {
                 std::fs::hard_link(source, destination)
-                    .or_else(|_| codex_utils_cargo_bin::copy_executable(source, destination))
+                    .or_else(|_| agent_core_utils_cargo_bin::copy_executable(source, destination))
                     .with_context(|| format!("stage executable {}", source.display()))?;
             }
             program = staged_program;
@@ -2174,7 +2174,7 @@ impl TestAppServerBuilder {
             .collect::<Vec<_>>();
         let args = args.iter().map(String::as_str).collect::<Vec<_>>();
         let mut app_server = TestAppServer::new_with_program_env_and_args(
-            &codex_home,
+            &agent_core_home,
             &program,
             &env_overrides,
             &args,
@@ -2191,7 +2191,7 @@ impl TestAppServerBuilder {
 
 impl Drop for TestAppServer {
     fn drop(&mut self) {
-        // These tests spawn a `codex-app-server` child process.
+        // These tests spawn a `agent-core-app-server` child process.
         //
         // We keep that child alive for the test and rely on Tokio's `kill_on_drop(true)` when this
         // helper is dropped. Tokio documents kill-on-drop as best-effort: dropping requests

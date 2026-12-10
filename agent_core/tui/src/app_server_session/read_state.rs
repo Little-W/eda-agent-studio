@@ -1,7 +1,7 @@
 //! A focused conversation acknowledges only the receipt revision it observed from this backend.
 
 use super::*;
-use codex_app_server_protocol::ThreadReadState;
+use agent_core_app_server_protocol::ThreadReadState;
 
 pub(crate) fn unread_revision(state: Option<ThreadReadState>) -> Option<String> {
     state.and_then(|s| s.first_unread.map(|_| s.revision))
@@ -47,9 +47,9 @@ impl AppServerSession {
         thread_id: ThreadId,
         expected_revision: String,
     ) -> impl Future<Output = Result<ThreadReadState>> + use<> {
-        use codex_app_server_protocol::ThreadReadStateOperation;
-        use codex_app_server_protocol::ThreadReadStateUpdateParams;
-        use codex_app_server_protocol::ThreadReadStateUpdateResponse;
+        use agent_core_app_server_protocol::ThreadReadStateOperation;
+        use agent_core_app_server_protocol::ThreadReadStateUpdateParams;
+        use agent_core_app_server_protocol::ThreadReadStateUpdateResponse;
         let handle = self.request_handle();
         let params = ThreadReadStateUpdateParams {
             thread_id: thread_id.to_string(),

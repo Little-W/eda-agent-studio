@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::*;
-use codex_tui::DaemonUpdateSource;
+use agent_core_tui::DaemonUpdateSource;
 use pretty_assertions::assert_eq;
 use std::os::unix::fs::PermissionsExt;
 
@@ -14,7 +14,7 @@ fn package_update_runs_outside_the_project() -> anyhow::Result<()> {
 
     let project = tempfile::tempdir()?;
     let bin = tempfile::tempdir()?;
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &bin.path().join("pnpm"),
         "#!/bin/sh\npwd -P > \"$0.cwd\"\n",
     )?;
@@ -40,7 +40,7 @@ fn daemon_handoff_uses_selected_executable_and_propagates_failure() -> anyhow::R
     let dir = tempfile::tempdir()?;
     let executable = dir.path().join("launching CLI");
     let receipt = dir.path().join("launching CLI.args");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &executable,
         "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n",
     )?;
@@ -58,7 +58,7 @@ fn daemon_handoff_uses_selected_executable_and_propagates_failure() -> anyhow::R
         run_update_action(UpdateAction::Daemon(source), Some(&executable))?;
         assert_eq!(std::fs::read_to_string(&receipt)?, expected);
     }
-    codex_utils_cargo_bin::write_executable(&executable, "#!/bin/sh\nexit 7\n")?;
+    agent_core_utils_cargo_bin::write_executable(&executable, "#!/bin/sh\nexit 7\n")?;
     let error = run_update_action(
         UpdateAction::Daemon(DaemonUpdateSource::ThisCli),
         Some(&executable),

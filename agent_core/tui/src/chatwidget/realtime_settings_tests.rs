@@ -3,7 +3,7 @@
 use super::*;
 use crate::chatwidget::tests::make_chatwidget_manual_with_sender;
 use crate::chatwidget::tests::render_bottom_popup;
-use codex_app_server_protocol::AccountVoiceOption;
+use agent_core_app_server_protocol::AccountVoiceOption;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;
@@ -60,7 +60,7 @@ async fn microphone_channel_picker_routes_selection_without_starting_audio() {
         .as_mut()
         .unwrap()
         .microphone_channel = std::num::NonZeroU16::new(/*n*/ 1)
-        .map(codex_config::config_toml::MicrophoneChannels::Single);
+        .map(agent_core_config::config_toml::MicrophoneChannels::Single);
     chat.open_realtime_settings();
     chat.bottom_pane
         .handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
@@ -113,7 +113,7 @@ async fn microphone_channel_picker_routes_selection_without_starting_audio() {
     assert_eq!(
         selected,
         Some(Some(
-            codex_config::config_toml::MicrophoneChannels::Multiple(vec![
+            agent_core_config::config_toml::MicrophoneChannels::Multiple(vec![
                 std::num::NonZeroU16::new(/*n*/ 1).unwrap(),
                 std::num::NonZeroU16::new(/*n*/ 2).unwrap()
             ])

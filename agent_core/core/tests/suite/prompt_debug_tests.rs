@@ -1,20 +1,20 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_core::build_prompt_input;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_extension_api::input_text;
-use codex_home::CodexHomeUserInstructionsProvider;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::build_prompt_input;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_extension_api::input_text;
+use agent_core_home::AgentCoreHomeUserInstructionsProvider;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::strip_metadata;
 use core_test_support::responses::strip_response_item_id;
 use core_test_support::responses::user_message_item;
@@ -49,11 +49,11 @@ impl ContextContributor for StepReminder {
 
 #[tokio::test]
 async fn build_prompt_input_includes_context_and_user_message() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
-    std::fs::write(codex_home.path().join("AGENTS.md"), TEST_INSTRUCTIONS)?;
+    std::fs::write(agent_core_home.path().join("AGENTS.md"), TEST_INSTRUCTIONS)?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(cwd.path().to_path_buf()),
             codex_self_exe: Some(std::env::current_exe()?),
@@ -61,8 +61,8 @@ async fn build_prompt_input_includes_context_and_user_message() -> Result<()> {
         })
         .build()
         .await?;
-    let user_instructions_provider = Arc::new(CodexHomeUserInstructionsProvider::new(
-        config.codex_home.clone(),
+    let user_instructions_provider = Arc::new(AgentCoreHomeUserInstructionsProvider::new(
+        config.agent_core_home.clone(),
     ));
     let mut extensions = ExtensionRegistryBuilder::new();
     extensions.prompt_contributor(Arc::new(StepReminder));

@@ -20,77 +20,77 @@ use crate::session::step_settings::StepSettingsUpdate;
 use crate::thread_startup_metadata::ThreadStartupMetadata;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_diagnostics::Gauge;
-use codex_diagnostics::GaugeGuard;
-use codex_exec_server::SelectedCapabilityRootsStatus;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_extension_api::ThreadIdleCause;
-use codex_features::Feature;
-use codex_history::HistoryInitialization;
-use codex_history::RolloutItem;
-use codex_models_manager::ModelsManagerConfig;
-use codex_otel::SessionTelemetry;
-use codex_otel::current_span_w3c_trace_context;
-use codex_protocol::RequestCountry;
-use codex_protocol::ThreadId;
-use codex_protocol::ToolName;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ProfileWorkspaceRoot;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsageInfo;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::turn_input::InjectedResponseItem;
-use codex_protocol::turn_input::ItemRetention;
-use codex_protocol::turn_input::RecoverTurnRequest;
-use codex_protocol::turn_input::StartIfIdleSubmission;
-use codex_protocol::turn_input::SteerSubmission;
-use codex_protocol::turn_input::SuspendTurnOutcome;
-use codex_protocol::turn_input::TurnInput;
-use codex_protocol::turn_input::TurnInputMode;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnInputSubmission;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::PersistContext;
-use codex_thread_store::StoredThread;
-use codex_thread_store::StoredThreadHistory;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreResult;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_diagnostics::Gauge;
+use agent_core_diagnostics::GaugeGuard;
+use agent_core_exec_server::SelectedCapabilityRootsStatus;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_extension_api::ThreadIdleCause;
+use agent_core_features::Feature;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::RolloutItem;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_protocol::RequestCountry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ProfileWorkspaceRoot;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsageInfo;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::turn_input::InjectedResponseItem;
+use agent_core_protocol::turn_input::ItemRetention;
+use agent_core_protocol::turn_input::RecoverTurnRequest;
+use agent_core_protocol::turn_input::StartIfIdleSubmission;
+use agent_core_protocol::turn_input::SteerSubmission;
+use agent_core_protocol::turn_input::SuspendTurnOutcome;
+use agent_core_protocol::turn_input::TurnInput;
+use agent_core_protocol::turn_input::TurnInputMode;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnInputSubmission;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::StoredThreadHistory;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreResult;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use rmcp::model::ReadResourceRequestParams;
 use std::any::Any;
@@ -103,7 +103,7 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use codex_rollout::state_db::StateDbHandle;
+use agent_core_rollout::state_db::StateDbHandle;
 
 static LIVE_THREADS: Gauge = Gauge::new("core.threads.live");
 
@@ -139,7 +139,7 @@ pub struct ThreadConfigSnapshot {
     /// Trusted host country inherited by future turns.
     pub request_country: RequestCountry,
     /// Host data inherited by future turns; not included in persisted settings.
-    pub turn_extension_init: codex_extension_api::ExtensionDataInit,
+    pub turn_extension_init: agent_core_extension_api::ExtensionDataInit,
     pub model: String,
     pub model_provider_id: String,
     pub service_tier: Option<String>,
@@ -186,7 +186,7 @@ impl ThreadConfigSnapshot {
     }
 
     pub fn sandbox_policy(&self) -> SandboxPolicy {
-        codex_sandboxing::compatibility_sandbox_policy_for_permission_profile(
+        agent_core_sandboxing::compatibility_sandbox_policy_for_permission_profile(
             &self.permission_profile,
             self.cwd().as_path(),
         )
@@ -199,7 +199,7 @@ pub struct CodexThreadSettingsOverrides {
     /// Omission preserves the runtime country.
     pub request_country: Option<RequestCountry>,
     /// Replaces the data captured by future turns. Omission preserves it.
-    pub turn_extension_init: Option<codex_extension_api::ExtensionDataInit>,
+    pub turn_extension_init: Option<agent_core_extension_api::ExtensionDataInit>,
     pub environments: Option<TurnEnvironmentRequests>,
     pub runtime_workspace_roots: Option<Vec<AbsolutePathBuf>>,
     pub profile_workspace_roots: Option<Vec<ProfileWorkspaceRoot>>,
@@ -232,10 +232,10 @@ pub enum ConfigRefreshOutcome {
     Rejected,
 }
 
-pub use codex_guardian_context::GuardianRootMessage;
+pub use agent_core_guardian_context::GuardianRootMessage;
 
-pub use codex_guardian_reviewer::GuardianAuthorizationVersion;
-pub use codex_guardian_reviewer::GuardianRootSnapshot;
+pub use agent_core_guardian_reviewer::GuardianAuthorizationVersion;
+pub use agent_core_guardian_reviewer::GuardianRootSnapshot;
 
 /// An atomic snapshot of admission for the thread's current turn slot.
 ///
@@ -463,19 +463,19 @@ impl CodexThread {
     }
 
     /// Returns extension-owned data attached to this thread runtime.
-    pub fn thread_extension_data(&self) -> &codex_extension_api::ExtensionData {
+    pub fn thread_extension_data(&self) -> &agent_core_extension_api::ExtensionData {
         &self.session.services.thread_extension_data
     }
 
     /// Allocates context IDs on behalf of this thread.
-    pub fn context_ids(&self) -> &codex_thread_context_ids::ThreadContextIds {
+    pub fn context_ids(&self) -> &agent_core_thread_context_ids::ThreadContextIds {
         &self.session.context_ids
     }
 
     /// Returns tools from this thread’s ready, unshared Apps MCP client.
     /// Returns an empty list if the client is absent, still starting, or uses
     /// a shared catalog. Does not start or wait for discovery.
-    pub async fn apps_tools_from_mcp_client(&self) -> Vec<codex_mcp::ToolInfo> {
+    pub async fn apps_tools_from_mcp_client(&self) -> Vec<agent_core_mcp::ToolInfo> {
         self.session
             .services
             .mcp_runtime
@@ -554,7 +554,7 @@ impl CodexThread {
             self.session.thread_ready_config().await;
         for contributor in contributors {
             contributor
-                .on_thread_ready(codex_extension_api::ThreadReadyInput {
+                .on_thread_ready(agent_core_extension_api::ThreadReadyInput {
                     config: config.as_ref(),
                     session_source: &self.session_source,
                     history_initialization,
@@ -574,7 +574,7 @@ impl CodexThread {
             .thread_lifecycle_contributors()
         {
             contributor
-                .on_thread_resume(codex_extension_api::ThreadResumeInput {
+                .on_thread_resume(agent_core_extension_api::ThreadResumeInput {
                     session_store: &self.session.services.session_extension_data,
                     thread_store: &self.session.services.thread_extension_data,
                 })
@@ -712,7 +712,7 @@ impl CodexThread {
         else {
             return self.start_turn_if_idle(request).await;
         };
-        let mut data = codex_extension_api::ExtensionDataInit::new();
+        let mut data = agent_core_extension_api::ExtensionDataInit::new();
         data.insert(crate::agent::helper_daybreak::goal::GoalDaybreakAdmission(
             snapshot,
         ));
@@ -1111,7 +1111,7 @@ impl CodexThread {
     /// before continuing.
     pub async fn replace_dynamic_tools(
         &self,
-        tools: Vec<codex_protocol::dynamic_tools::DynamicToolSpec>,
+        tools: Vec<agent_core_protocol::dynamic_tools::DynamicToolSpec>,
     ) -> CodexResult<()> {
         let (reply, result) = oneshot::channel();
         self.io
@@ -1608,7 +1608,7 @@ impl CodexThread {
     }
 
     /// List the thread's current hook declarations, including its selected, ready environments.
-    pub fn list_hooks(&self) -> codex_hooks::HookListOutcome {
+    pub fn list_hooks(&self) -> agent_core_hooks::HookListOutcome {
         let environments = self.session.services.turn_environments.snapshot_now();
         let sources = crate::hook_environment_executor::environment_hook_sources(
             &environments,
@@ -1626,10 +1626,10 @@ impl CodexThread {
     /// Observes this thread's published MCP connections that match the requested config.
     pub async fn mcp_connection_statuses(
         &self,
-        config: &codex_mcp::McpConfig,
+        config: &agent_core_mcp::McpConfig,
     ) -> std::collections::HashMap<
-        codex_mcp::McpServerKey,
-        codex_protocol::mcp::McpServerConnectionStatus,
+        agent_core_mcp::McpServerKey,
+        agent_core_protocol::mcp::McpServerConnectionStatus,
     > {
         self.session
             .services
@@ -1642,7 +1642,7 @@ impl CodexThread {
     pub async fn runtime_mcp_config_and_context(
         &self,
         config: &crate::config::Config,
-    ) -> (codex_mcp::McpConfig, codex_mcp::McpRuntimeContext) {
+    ) -> (agent_core_mcp::McpConfig, agent_core_mcp::McpRuntimeContext) {
         self.session.runtime_mcp_config_and_context(config).await
     }
 
@@ -1650,14 +1650,14 @@ impl CodexThread {
     pub async fn mcp_status_config_and_context(
         &self,
         config: &crate::config::Config,
-    ) -> (codex_mcp::McpConfig, codex_mcp::McpRuntimeContext) {
+    ) -> (agent_core_mcp::McpConfig, agent_core_mcp::McpRuntimeContext) {
         self.session.mcp_status_config_and_context(config).await
     }
 
     /// Captures the exact MCP config and environment bindings for the current thread state.
     pub async fn current_mcp_config_and_runtime_context(
         &self,
-    ) -> (Arc<codex_mcp::McpConfig>, codex_mcp::McpRuntimeContext) {
+    ) -> (Arc<agent_core_mcp::McpConfig>, agent_core_mcp::McpRuntimeContext) {
         let config = self.session.get_config().await;
         let (mcp_config, runtime_context) = self.runtime_mcp_config_and_context(&config).await;
         (Arc::new(mcp_config), runtime_context)
@@ -1725,7 +1725,7 @@ impl CodexThread {
     /// Session and user policy fallbacks remain pinned until their own reload.
     pub async fn refresh_guardian_policy(
         &self,
-        snapshot: &codex_config::GuardianPolicySnapshot,
+        snapshot: &agent_core_config::GuardianPolicySnapshot,
     ) -> ConfigRefreshOutcome {
         self.session.refresh_guardian_policy(snapshot).await
     }
@@ -1755,7 +1755,7 @@ impl CodexThread {
     /// Refreshes this thread's Apps tools before returning their runtime state.
     pub async fn refresh_codex_apps_tools(
         &self,
-    ) -> anyhow::Result<codex_mcp::CodexAppsToolSnapshot> {
+    ) -> anyhow::Result<agent_core_mcp::CodexAppsToolSnapshot> {
         self.session.refresh_codex_apps_tools().await
     }
 
@@ -1816,11 +1816,11 @@ impl CodexThread {
         &self,
         server: &str,
         environment_id: Option<&str>,
-        detail: codex_mcp::McpSnapshotDetail,
-        expected_registration: Option<&codex_mcp::ResolvedMcpServer>,
+        detail: agent_core_mcp::McpSnapshotDetail,
+        expected_registration: Option<&agent_core_mcp::ResolvedMcpServer>,
     ) -> anyhow::Result<(
-        Arc<codex_mcp::McpConfig>,
-        codex_mcp::McpServerStatusSnapshot,
+        Arc<agent_core_mcp::McpConfig>,
+        agent_core_mcp::McpServerStatusSnapshot,
     )> {
         self.session.refresh_mcp_if_dirty().await;
         let runtime_context = self.session.current_mcp_runtime_context().await;
@@ -1840,11 +1840,11 @@ impl CodexThread {
     /// Returns tool inventories from eligible connections on the requested page.
     pub async fn matching_mcp_status_snapshot(
         &self,
-        config: &codex_mcp::McpConfig,
-        auth: Option<&codex_login::CodexAuth>,
-        keys: &std::collections::HashSet<codex_mcp::McpServerKey>,
-        context: &codex_mcp::McpRuntimeContext,
-    ) -> codex_mcp::McpServerStatusSnapshot {
+        config: &agent_core_mcp::McpConfig,
+        auth: Option<&agent_core_login::CodexAuth>,
+        keys: &std::collections::HashSet<agent_core_mcp::McpServerKey>,
+        context: &agent_core_mcp::McpRuntimeContext,
+    ) -> agent_core_mcp::McpServerStatusSnapshot {
         self.session
             .services
             .mcp_runtime
@@ -1874,7 +1874,7 @@ impl CodexThread {
         name: &str,
         arguments: serde_json::Value,
         meta: Option<serde_json::Value>,
-    ) -> anyhow::Result<codex_mcp::McpEventStream> {
+    ) -> anyhow::Result<agent_core_mcp::McpEventStream> {
         let meta = match meta.as_ref() {
             Some(serde_json::Value::Object(meta)) => Some(meta),
             Some(other) => {
@@ -1884,7 +1884,7 @@ impl CodexThread {
         };
         let _ = self.session.services.auth_manager.auth().await;
         self.session.refresh_mcp_if_dirty().await;
-        codex_mcp::McpResourceClient::new(Arc::clone(&self.session.services.mcp_runtime))
+        agent_core_mcp::McpResourceClient::new(Arc::clone(&self.session.services.mcp_runtime))
             .open_event_stream(name, &arguments, meta)
             .await
     }

@@ -2,14 +2,11 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "FuzzyFileSearchMatchType": {
-      "enum": [
-        "file",
-        "directory"
-      ],
+      "enum": ["file", "directory"],
       "type": "string"
     },
     "FuzzyFileSearchResult": {
-      "description": "Superset of [`codex_file_search::FileMatch`]",
+      "description": "Superset of [`agent_core_file_search::FileMatch`]",
       "properties": {
         "file_name": {
           "type": "string"
@@ -20,10 +17,7 @@
             "minimum": 0.0,
             "type": "integer"
           },
-          "type": [
-            "array",
-            "null"
-          ]
+          "type": ["array", "null"]
         },
         "match_type": {
           "$ref": "#/definitions/FuzzyFileSearchMatchType"
@@ -40,13 +34,7 @@
           "type": "integer"
         }
       },
-      "required": [
-        "file_name",
-        "match_type",
-        "path",
-        "root",
-        "score"
-      ],
+      "required": ["file_name", "match_type", "path", "root", "score"],
       "type": "object"
     }
   },
@@ -58,9 +46,7 @@
       "type": "array"
     }
   },
-  "required": [
-    "files"
-  ],
+  "required": ["files"],
   "title": "FuzzyFileSearchResponse",
   "type": "object"
 }

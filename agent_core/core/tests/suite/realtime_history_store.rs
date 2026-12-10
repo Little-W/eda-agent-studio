@@ -1,29 +1,29 @@
 //! Hosted realtime test store with a durable clock floor and optional seal failures.
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::ArchiveThreadParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::DeleteThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::ListThreadsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadByRolloutPathParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::StoredModelContext;
-use codex_thread_store::StoredThread;
-use codex_thread_store::StoredThreadHistory;
-use codex_thread_store::ThreadPage;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreFuture;
-use codex_thread_store::ThreadStoreResult;
-use codex_thread_store::UpdateThreadMetadataParams;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::ArchiveThreadParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::DeleteThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::ListThreadsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadByRolloutPathParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::StoredModelContext;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::StoredThreadHistory;
+use agent_core_thread_store::ThreadPage;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreFuture;
+use agent_core_thread_store::ThreadStoreResult;
+use agent_core_thread_store::UpdateThreadMetadataParams;
 use std::any::Any;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -105,7 +105,7 @@ macro_rules! delegate_store_methods {
 }
 
 impl ThreadStore for HostedClockStore {
-    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn codex_state::SessionModelIdStore>> {
+    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn agent_core_state::SessionModelIdStore>> {
         self.inner.model_ids()
     }
 

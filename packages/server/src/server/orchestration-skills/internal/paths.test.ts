@@ -50,7 +50,7 @@ describe("orchestration skill paths", () => {
         path.join(home, ".claude", "skills"),
         path.join(home, ".gemini", "config", "skills"),
       ],
-      codexDir: path.join(home, ".codex", "skills"),
+      agentCoreDir: path.join(home, ".eda-agent-studio", "agent_core", "skills"),
     });
   });
 });

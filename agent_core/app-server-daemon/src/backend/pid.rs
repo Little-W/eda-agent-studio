@@ -17,7 +17,7 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
 #[cfg(any(unix, windows))]
-use codex_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR;
+use agent_core_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR;
 use serde::Deserialize;
 use serde::Serialize;
 use tokio::fs;
@@ -198,13 +198,13 @@ impl PidBackend {
                 }
                 match self.command_kind {
                     PidCommandKind::AppServer { .. } => {
-                        let codex_home = self
+                        let agent_core_home = self
                             .pid_file
                             .parent()
                             .and_then(Path::parent)
                             .context("daemon pid path has no Codex home")?;
                         let socket_path =
-                            codex_app_server_transport::app_server_control_socket_path(codex_home)?;
+                            agent_core_app_server_transport::app_server_control_socket_path(agent_core_home)?;
                         if let Err(err) =
                             crate::client::request_shutdown(socket_path.as_path(), pid).await
                         {

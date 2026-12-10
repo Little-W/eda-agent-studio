@@ -66,7 +66,7 @@ pub(super) fn endpoint_check(inspection: EndpointInspection) -> DoctorCheck {
     }
 
     let targets = if cfg!(target_os = "windows") {
-        "signed Codex app; codex.exe; codex-windows-sandbox-setup.exe; codex-command-runner.exe; codex-code-mode-host.exe"
+        "signed Codex app; codex.exe; agent-core-windows-sandbox-setup.exe; agent-core-command-runner.exe; agent-core-code-mode-host.exe"
     } else if cfg!(target_os = "macos") {
         "signing team 2DC432GLL2 plus the installed Codex app identity, signed codex agent, and required helpers"
     } else {
@@ -236,7 +236,7 @@ async fn endpoint_products() -> EndpointInspection {
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 async fn product_command(program: impl AsRef<OsStr>, args: &[&str]) -> Option<Output> {
-    let mut command = Command::from(codex_utils_process::background_command(program));
+    let mut command = Command::from(agent_core_utils_process::background_command(program));
     command
         .args(args)
         .stdin(Stdio::null())

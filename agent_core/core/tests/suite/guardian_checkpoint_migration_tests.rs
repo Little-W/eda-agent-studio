@@ -1,34 +1,34 @@
 //! Checkpoint replay preserves retained evidence across migration and independent review rollback.
 //! A retired managed opt-out cannot disable capture or later checkpoint promotion.
 
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::CodexThread;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::context::GuardianContextMode;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_history::VerifiedAnswer;
-use codex_history::VerifiedQuestionAnswer;
-use codex_login::CodexAuth;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadRolledBackEvent;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::LoadThreadHistoryParams;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::CodexThread;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_history::VerifiedAnswer;
+use agent_core_history::VerifiedQuestionAnswer;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadRolledBackEvent;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::LoadThreadHistoryParams;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::TestCodex;
@@ -400,7 +400,7 @@ pub(super) async fn migration_scenario() -> Result<Vec<responses::ResponsesReque
             .expect("retained context")
             .ordered_entries()
             .any(|(_, entry)| {
-                matches!(entry, codex_history::RetainedContextEntry::AssistantMessage(message)
+                matches!(entry, agent_core_history::RetainedContextEntry::AssistantMessage(message)
             if message.message_id.as_deref() == Some("ordinary-question")
                 && message.text == "May I publish after these checks?")
             })

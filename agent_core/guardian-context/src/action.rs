@@ -13,8 +13,8 @@ use crate::budget::ByteCount;
 use crate::budget::content_framing_tokens;
 use crate::budget::content_tokens;
 use crate::composition::SectionContent;
-use codex_protocol::models::ContentItem;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::protocol::TruncationPolicy;
 
 /// Projects an approval action onto the exact JSON reviewed and measured by Guardian.
 /// Host descriptions are optional; nested tool arguments must remain complete.
@@ -51,7 +51,7 @@ impl std::fmt::Debug for PlannedAction {
 
 #[derive(Clone, PartialEq)]
 pub enum PlannedActionKind {
-    ToolCall(Box<codex_protocol::models::ResponseItem>),
+    ToolCall(Box<agent_core_protocol::models::ResponseItem>),
     Command {
         json: String,
     },
@@ -197,7 +197,7 @@ impl PlannedAction {
         presentation: ActionPresentation,
     ) -> Vec<Budgeted<SectionContent>> {
         if let PlannedActionKind::ToolCall(call) = &self.kind
-            && let codex_protocol::models::ResponseItem::FunctionCall { call_id, .. } =
+            && let agent_core_protocol::models::ResponseItem::FunctionCall { call_id, .. } =
                 call.as_ref()
         {
             return vec![Budgeted::protected(format!(
@@ -305,7 +305,7 @@ impl SectionContributor for PlannedActionSection {
         if let PlannedActionKind::ToolCall(call) = &action.kind
             && !matches!(
                 call.as_ref(),
-                codex_protocol::models::ResponseItem::FunctionCall { .. }
+                agent_core_protocol::models::ResponseItem::FunctionCall { .. }
             )
         {
             return Err(SectionError::UnsupportedDelivery {

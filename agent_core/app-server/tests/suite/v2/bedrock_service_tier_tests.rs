@@ -1,10 +1,10 @@
 //! Verifies Bedrock service-tier discovery through the public model/list API.
 
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::ModelListResponse;
-use codex_app_server_protocol::ModelServiceTier;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::ModelListResponse;
+use agent_core_app_server_protocol::ModelServiceTier;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -77,14 +77,14 @@ async fn bedrock_model_list_preserves_custom_service_tiers(
     model_id: &str,
 ) -> anyhow::Result<()> {
     let home = TempDir::new()?;
-    let mut model = codex_models_manager::bundled_models_response()?
+    let mut model = agent_core_models_manager::bundled_models_response()?
         .models
         .into_iter()
         .find(|model| model.slug == "gpt-6-astra")
         .expect("bundled Astra model");
     model.slug = model_id.to_string();
     model.additional_speed_tiers = vec!["fast".to_string()];
-    model.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+    model.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
         id: "ultrafast".to_string(),
         name: "Express".to_string(),
         description: "My custom Bedrock tier.".to_string(),
@@ -93,7 +93,7 @@ async fn bedrock_model_list_preserves_custom_service_tiers(
     let catalog_path = home.path().join("models.json");
     std::fs::write(
         &catalog_path,
-        serde_json::to_vec(&codex_protocol::openai_models::ModelsResponse {
+        serde_json::to_vec(&agent_core_protocol::openai_models::ModelsResponse {
             models: vec![model],
         })?,
     )?;

@@ -3,8 +3,8 @@
 #[test]
 fn requires_an_existing_registry_without_creating_databases() -> anyhow::Result<()> {
     let directory = tempfile::tempdir()?;
-    let output = codex_utils_process::background_command(codex_utils_cargo_bin::cargo_bin(
-        "codex-message-board-mcp",
+    let output = agent_core_utils_process::background_command(agent_core_utils_cargo_bin::cargo_bin(
+        "agent-core-message-board-mcp",
     )?)
     .env("CODEX_MESSAGE_BOARD_TOKEN", "startup-test-only-token")
     .arg("--sqlite-home")

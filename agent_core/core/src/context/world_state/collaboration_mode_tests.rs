@@ -3,16 +3,16 @@ use super::super::test_support::render_section_cases;
 use super::*;
 use crate::context::world_state::WorldState;
 use crate::context::world_state::test_support::FragmentSectionTestExt as _;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_prompts::ResolvedCollaborationModeMessages;
-use codex_prompts::ResolvedMessage;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::CollaborationModeMessages;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_prompts::ResolvedCollaborationModeMessages;
+use agent_core_prompts::ResolvedMessage;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::CollaborationModeMessages;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 #[test]

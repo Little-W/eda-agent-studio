@@ -2,16 +2,16 @@ use super::*;
 use crate::token_data::IdTokenInfo;
 use anyhow::Context;
 use base64::Engine;
-use codex_secrets::LocalSecretsNamespace;
-use codex_secrets::SecretScope;
-use codex_secrets::SecretsBackendKind;
-use codex_secrets::SecretsManager;
-use codex_secrets::compute_keyring_account;
+use agent_core_secrets::LocalSecretsNamespace;
+use agent_core_secrets::SecretScope;
+use agent_core_secrets::SecretsBackendKind;
+use agent_core_secrets::SecretsManager;
+use agent_core_secrets::compute_keyring_account;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::tempdir;
 
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use keyring::Error as KeyringError;
 
 #[cfg(unix)]
@@ -93,8 +93,8 @@ fn refresh_commit_does_not_overwrite_another_writer() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn file_storage_load_returns_auth_dot_json() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let auth_dot_json = AuthDotJson {
         auth_mode: Some(AuthMode::ApiKey),
         openai_api_key: Some("test-key".to_string()),
@@ -117,8 +117,8 @@ async fn file_storage_load_returns_auth_dot_json() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn file_storage_save_persists_auth_dot_json() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let auth_dot_json = AuthDotJson {
         auth_mode: Some(AuthMode::ApiKey),
         openai_api_key: Some("test-key".to_string()),
@@ -130,7 +130,7 @@ async fn file_storage_save_persists_auth_dot_json() -> anyhow::Result<()> {
         bedrock_access_keys: None,
     };
 
-    let file = get_auth_file(codex_home.path());
+    let file = get_auth_file(agent_core_home.path());
     storage
         .save(&auth_dot_json)
         .context("failed to save auth file")?;
@@ -192,8 +192,8 @@ fn file_storage_failed_replacement_cleans_up_temporary_file() -> anyhow::Result<
 
 #[tokio::test]
 async fn file_storage_round_trips_agent_identity_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let agent_identity = jwt_with_payload(json!({
         "agent_runtime_id": "agent-runtime-id",
         "agent_private_key": "private-key",
@@ -223,8 +223,8 @@ async fn file_storage_round_trips_agent_identity_auth() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn file_storage_round_trips_registered_agent_identity_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let record = AgentIdentityAuthRecord {
         agent_runtime_id: "agent-runtime-id".to_string(),
         agent_private_key: "private-key".to_string(),
@@ -255,9 +255,9 @@ async fn file_storage_round_trips_registered_agent_identity_auth() -> anyhow::Re
 
 #[tokio::test]
 async fn file_storage_loads_empty_agent_identity_email_as_none() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
-    let auth_file = get_auth_file(codex_home.path());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
+    let auth_file = get_auth_file(agent_core_home.path());
     std::fs::write(
         &auth_file,
         serde_json::to_string_pretty(&json!({
@@ -303,8 +303,8 @@ async fn file_storage_loads_empty_agent_identity_email_as_none() -> anyhow::Resu
 
 #[tokio::test]
 async fn file_storage_writes_missing_agent_identity_email_as_empty_string() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let auth_dot_json = AuthDotJson {
         auth_mode: Some(AuthMode::Chatgpt),
         openai_api_key: None,
@@ -327,7 +327,7 @@ async fn file_storage_writes_missing_agent_identity_email_as_empty_string() -> a
 
     storage.save(&auth_dot_json)?;
 
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(auth_file)?)?;
     assert_eq!(saved["agent_identity"]["email"], "");
     assert_eq!(storage.load()?, Some(auth_dot_json));
@@ -336,8 +336,8 @@ async fn file_storage_writes_missing_agent_identity_email_as_empty_string() -> a
 
 #[tokio::test]
 async fn file_storage_round_trips_personal_access_token_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let auth_dot_json = AuthDotJson {
         auth_mode: Some(AuthMode::PersonalAccessToken),
         openai_api_key: None,
@@ -358,8 +358,8 @@ async fn file_storage_round_trips_personal_access_token_auth() -> anyhow::Result
 
 #[tokio::test]
 async fn file_storage_loads_agent_identity_as_jwt() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     let agent_identity_jwt = jwt_with_payload(json!({
         "agent_runtime_id": "agent-runtime-id",
         "agent_private_key": "private-key",
@@ -369,7 +369,7 @@ async fn file_storage_loads_agent_identity_as_jwt() -> anyhow::Result<()> {
         "plan_type": "pro",
         "chatgpt_account_is_fedramp": false,
     }));
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     std::fs::write(
         &auth_file,
         serde_json::to_string_pretty(&json!({
@@ -447,11 +447,11 @@ fn ephemeral_storage_save_load_delete_is_in_memory_only() -> anyhow::Result<()> 
 
 fn seed_secrets_backend_and_fallback_auth_file_for_delete(
     mock_keyring: &MockKeyringStore,
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth: &AuthDotJson,
 ) -> anyhow::Result<PathBuf> {
     let manager = SecretsManager::new_with_keyring_store_and_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         SecretsBackendKind::Local,
         Arc::new(mock_keyring.clone()),
         LocalSecretsNamespace::CodexAuth,
@@ -461,18 +461,18 @@ fn seed_secrets_backend_and_fallback_auth_file_for_delete(
         &CODEX_AUTH_SECRET_NAME,
         &serde_json::to_string(auth)?,
     )?;
-    let auth_file = get_auth_file(codex_home);
+    let auth_file = get_auth_file(agent_core_home);
     std::fs::write(&auth_file, "stale")?;
     Ok(auth_file)
 }
 
 fn seed_secrets_backend_with_auth(
     mock_keyring: &MockKeyringStore,
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth: &AuthDotJson,
 ) -> anyhow::Result<()> {
     let manager = SecretsManager::new_with_keyring_store_and_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         SecretsBackendKind::Local,
         Arc::new(mock_keyring.clone()),
         LocalSecretsNamespace::CodexAuth,
@@ -487,11 +487,11 @@ fn seed_secrets_backend_with_auth(
 
 fn assert_keyring_saved_auth_and_removed_fallback(
     mock_keyring: &MockKeyringStore,
-    codex_home: &Path,
+    agent_core_home: &Path,
     expected: &AuthDotJson,
 ) -> anyhow::Result<()> {
     let manager = SecretsManager::new_with_keyring_store_and_namespace(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         SecretsBackendKind::Local,
         Arc::new(mock_keyring.clone()),
         LocalSecretsNamespace::CodexAuth,
@@ -501,18 +501,18 @@ fn assert_keyring_saved_auth_and_removed_fallback(
         .context("encrypted auth entry should exist")?;
     let expected_serialized = serde_json::to_string(expected)?;
     assert_eq!(saved_value, expected_serialized);
-    let old_key = compute_store_key(codex_home)?;
+    let old_key = compute_store_key(agent_core_home)?;
     assert!(
         mock_keyring.saved_value(&old_key).is_none(),
         "legacy keyring auth entry should not be used"
     );
-    let secrets_key = compute_keyring_account(codex_home, LocalSecretsNamespace::CodexAuth);
+    let secrets_key = compute_keyring_account(agent_core_home, LocalSecretsNamespace::CodexAuth);
     assert!(
         mock_keyring.saved_value(&secrets_key).is_some(),
         "secrets backend should persist an encryption passphrase in the keyring"
     );
-    assert!(encrypted_auth_file(codex_home).exists());
-    let auth_file = get_auth_file(codex_home);
+    assert!(encrypted_auth_file(agent_core_home).exists());
+    let auth_file = get_auth_file(agent_core_home);
     assert!(
         !auth_file.exists(),
         "fallback auth.json should be removed after keyring save"
@@ -520,8 +520,8 @@ fn assert_keyring_saved_auth_and_removed_fallback(
     Ok(())
 }
 
-fn encrypted_auth_file(codex_home: &Path) -> PathBuf {
-    codex_home.join("secrets").join("codex_auth.age")
+fn encrypted_auth_file(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join("secrets").join("codex_auth.age")
 }
 
 fn id_token_with_prefix(prefix: &str) -> IdTokenInfo {
@@ -580,10 +580,10 @@ fn jwt_with_payload(payload: serde_json::Value) -> String {
 
 #[test]
 fn secrets_keyring_auth_storage_load_returns_deserialized_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = SecretsKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
@@ -597,7 +597,7 @@ fn secrets_keyring_auth_storage_load_returns_deserialized_auth() -> anyhow::Resu
         bedrock_api_key: None,
         bedrock_access_keys: None,
     };
-    seed_secrets_backend_with_auth(&mock_keyring, codex_home.path(), &expected)?;
+    seed_secrets_backend_with_auth(&mock_keyring, agent_core_home.path(), &expected)?;
 
     let loaded = storage.load()?;
     assert_eq!(Some(expected), loaded);
@@ -606,9 +606,9 @@ fn secrets_keyring_auth_storage_load_returns_deserialized_auth() -> anyhow::Resu
 
 #[test]
 fn keyring_auth_storage_compute_store_key_for_home_directory() -> anyhow::Result<()> {
-    let codex_home = PathBuf::from("~/.codex");
+    let agent_core_home = PathBuf::from("~/.codex");
 
-    let key = compute_store_key(codex_home.as_path())?;
+    let key = compute_store_key(agent_core_home.as_path())?;
 
     assert_eq!(key, "cli|940db7b1d0e4eb40");
     Ok(())
@@ -616,16 +616,16 @@ fn keyring_auth_storage_compute_store_key_for_home_directory() -> anyhow::Result
 
 #[test]
 fn direct_keyring_auth_storage_delete_removes_keyring_and_file() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = DirectKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
     let auth = auth_with_prefix("direct-delete");
     storage.save(&auth)?;
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     std::fs::write(&auth_file, "stale")?;
 
     let removed = storage.delete()?;
@@ -634,7 +634,7 @@ fn direct_keyring_auth_storage_delete_removes_keyring_and_file() -> anyhow::Resu
     assert_eq!(storage.load()?, None, "keyring auth should be removed");
     assert!(
         mock_keyring
-            .saved_value(&compute_store_key(codex_home.path())?)
+            .saved_value(&compute_store_key(agent_core_home.path())?)
             .is_none(),
         "legacy keyring auth entry should be removed"
     );
@@ -642,7 +642,7 @@ fn direct_keyring_auth_storage_delete_removes_keyring_and_file() -> anyhow::Resu
         !auth_file.exists(),
         "fallback auth.json should be removed after keyring delete"
     );
-    assert!(!encrypted_auth_file(codex_home.path()).exists());
+    assert!(!encrypted_auth_file(agent_core_home.path()).exists());
     Ok(())
 }
 
@@ -689,17 +689,17 @@ fn factory_uses_secrets_backend_only_when_requested() -> anyhow::Result<()> {
 
 #[test]
 fn secrets_keyring_auth_storage_delete_removes_keyring_and_file() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = SecretsKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
     let auth = auth_with_prefix("to-delete");
     let auth_file = seed_secrets_backend_and_fallback_auth_file_for_delete(
         &mock_keyring,
-        codex_home.path(),
+        agent_core_home.path(),
         &auth,
     )?;
 
@@ -716,23 +716,23 @@ fn secrets_keyring_auth_storage_delete_removes_keyring_and_file() -> anyhow::Res
 
 #[test]
 fn secrets_keyring_auth_storage_delete_removes_legacy_direct_keyring_entry() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let direct_storage = DirectKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
     direct_storage.save(&auth_with_prefix("legacy-direct"))?;
     let storage = SecretsKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
     let auth = auth_with_prefix("to-delete");
     let auth_file = seed_secrets_backend_and_fallback_auth_file_for_delete(
         &mock_keyring,
-        codex_home.path(),
+        agent_core_home.path(),
         &auth,
     )?;
 

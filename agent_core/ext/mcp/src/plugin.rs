@@ -1,25 +1,25 @@
-use codex_config::types::PluginsConfigToml;
-use codex_connectors_extension::PluginAppProvider;
-use codex_core::config::Config;
-use codex_core_plugins::ExecutorPluginProviderError;
-use codex_core_plugins::PluginCatalogConfig;
-use codex_core_plugins::PluginIdentity;
-use codex_core_plugins::PluginRootOwnership;
-use codex_core_plugins::loader::apply_configured_plugin_mcp_server_policies;
-use codex_core_plugins::merge_catalogs;
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::PluginEnablement;
-use codex_extension_api::SelectedPlugin;
-use codex_extension_api::SelectedPluginContribution;
-use codex_features::Feature;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::EnvironmentConfigState;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_connectors_extension::PluginAppProvider;
+use agent_core_core::config::Config;
+use agent_core_core_plugins::ExecutorPluginProviderError;
+use agent_core_core_plugins::PluginCatalogConfig;
+use agent_core_core_plugins::PluginIdentity;
+use agent_core_core_plugins::PluginRootOwnership;
+use agent_core_core_plugins::loader::apply_configured_plugin_mcp_server_policies;
+use agent_core_core_plugins::merge_catalogs;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::PluginEnablement;
+use agent_core_extension_api::SelectedPlugin;
+use agent_core_extension_api::SelectedPluginContribution;
+use agent_core_features::Feature;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -222,7 +222,7 @@ impl McpServerContributor<Config> for PluginContributor {
         }
         let Some(state) = context
             .thread_store()
-            .and_then(codex_extension_api::ExtensionData::get::<PluginsThreadState>)
+            .and_then(agent_core_extension_api::ExtensionData::get::<PluginsThreadState>)
         else {
             return Vec::new();
         };
@@ -286,7 +286,7 @@ impl McpServerContributor<Config> for PluginContributor {
                 });
                 let catalog_config = PluginCatalogConfig::from_thread_and_executors(
                     &context.config().config_layer_stack,
-                    context.config().codex_home.as_path(),
+                    context.config().agent_core_home.as_path(),
                     executor_plugin_configs,
                 );
                 for mut entry in merged.entries {

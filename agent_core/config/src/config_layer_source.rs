@@ -1,5 +1,5 @@
 use crate::types::StatusLineSelection;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Value as JsonValue;
 use std::borrow::Cow;
 use toml::Value as TomlValue;

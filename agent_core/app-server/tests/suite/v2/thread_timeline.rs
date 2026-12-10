@@ -2,54 +2,54 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadRealtimeItemContent;
-use codex_app_server_protocol::ThreadTimelineEntry;
-use codex_app_server_protocol::ThreadTimelineListParams;
-use codex_app_server_protocol::ThreadTimelineListResponse;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_protocol::realtime::RealtimeTranscriptRole;
-use codex_protocol::user_input::UserInput;
-use codex_rollout::RolloutItem;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::LiveThread;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::PersistContext;
-use codex_thread_store::PrepareForkParams;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadRealtimeItemContent;
+use agent_core_app_server_protocol::ThreadTimelineEntry;
+use agent_core_app_server_protocol::ThreadTimelineListParams;
+use agent_core_app_server_protocol::ThreadTimelineListResponse;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::realtime::RealtimeTranscriptRole;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout::RolloutItem;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::LiveThread;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::PrepareForkParams;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 use std::sync::Arc;
 use tempfile::TempDir;
 
-async fn local_store(codex_home: &Path) -> Result<LocalThreadStore> {
-    let sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.abs());
+async fn local_store(agent_core_home: &Path) -> Result<LocalThreadStore> {
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.abs());
     let state_db =
-        codex_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
+        agent_core_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
     Ok(LocalThreadStore::new(
         LocalThreadStoreConfig {
-            codex_home: codex_home.to_path_buf(),
+            agent_core_home: agent_core_home.to_path_buf(),
             sqlite,
             default_model_provider_id: "mock_provider".to_string(),
         },
@@ -57,7 +57,7 @@ async fn local_store(codex_home: &Path) -> Result<LocalThreadStore> {
     ))
 }
 
-fn create_params(codex_home: &Path, thread_id: ThreadId) -> CreateThreadParams {
+fn create_params(agent_core_home: &Path, thread_id: ThreadId) -> CreateThreadParams {
     CreateThreadParams {
         attached_thread: false,
         creator_user_id: None,
@@ -79,10 +79,10 @@ fn create_params(codex_home: &Path, thread_id: ThreadId) -> CreateThreadParams {
         last_inherited_turn_id: None,
         inherited_history_visibility: Default::default(),
         subagent_history_start_ordinal: None,
-        initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
+        initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
         runtime_workspace_roots: None,
         metadata: ThreadPersistenceMetadata {
-            cwd: Some(codex_home.to_path_buf()),
+            cwd: Some(agent_core_home.to_path_buf()),
             model_provider: "mock_provider".to_string(),
             memory_mode: ThreadMemoryMode::Enabled,
         },
@@ -92,13 +92,13 @@ fn create_params(codex_home: &Path, thread_id: ThreadId) -> CreateThreadParams {
 #[tokio::test]
 async fn timeline_pages_mix_items_and_resolve_the_opening_realtime_session() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let thread_id = ThreadId::default();
-    let store = local_store(codex_home.path()).await?;
+    let store = local_store(agent_core_home.path()).await?;
     store
-        .create_thread(create_params(codex_home.path(), thread_id))
+        .create_thread(create_params(agent_core_home.path(), thread_id))
         .await?;
     store
         .persist_thread(thread_id, PersistContext::Standard)
@@ -142,8 +142,8 @@ async fn timeline_pages_mix_items_and_resolve_the_opening_realtime_session() -> 
                     realtime_session_id: "voice-1".to_string(),
                     observed_at_ms: Some(2_100),
                     content: RealtimeItemContent::Frame {
-                        channels: codex_protocol::realtime::RealtimeFrameChannels {
-                            voice_transcript: codex_protocol::realtime::RealtimeVoiceTranscript {
+                        channels: agent_core_protocol::realtime::RealtimeFrameChannels {
+                            voice_transcript: agent_core_protocol::realtime::RealtimeVoiceTranscript {
                                 role: RealtimeTranscriptRole::Assistant,
                                 text: "Checking staging".to_string(),
                             },
@@ -166,14 +166,14 @@ async fn timeline_pages_mix_items_and_resolve_the_opening_realtime_session() -> 
     store.shutdown_thread(thread_id).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
-    let realtime: codex_app_server_protocol::ThreadRealtimeListResponse = app_server
+    let realtime: agent_core_app_server_protocol::ThreadRealtimeListResponse = app_server
         .request(|request_id| ClientRequest::ThreadRealtimeList {
             request_id,
-            params: codex_app_server_protocol::ThreadRealtimeListParams {
+            params: agent_core_app_server_protocol::ThreadRealtimeListParams {
                 thread_id: thread_id.to_string(),
                 session_id: Some("voice-1".into()),
                 from_observed_at_ms: Some(1_000),
@@ -190,16 +190,16 @@ async fn timeline_pages_mix_items_and_resolve_the_opening_realtime_session() -> 
         .await?;
     assert_eq!(
         realtime.coverage,
-        codex_app_server_protocol::ThreadRealtimeCoverage::Ready
+        agent_core_app_server_protocol::ThreadRealtimeCoverage::Ready
     );
     assert_eq!(realtime.data.len(), 1);
     assert_eq!(realtime.data[0].item.id, "voice-1:started");
     assert_eq!(realtime.data[0].item.observed_at_ms, Some(1_000));
 
-    let by_id: codex_app_server_protocol::ThreadRealtimeListResponse = app_server
+    let by_id: agent_core_app_server_protocol::ThreadRealtimeListResponse = app_server
         .request(|request_id| ClientRequest::ThreadRealtimeList {
             request_id,
-            params: codex_app_server_protocol::ThreadRealtimeListParams {
+            params: agent_core_app_server_protocol::ThreadRealtimeListParams {
                 thread_id: thread_id.to_string(),
                 event_id: Some("voice-1:transcript-1".into()),
                 ..Default::default()
@@ -303,9 +303,9 @@ async fn timeline_pages_mix_items_and_resolve_the_opening_realtime_session() -> 
 #[tokio::test]
 async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
-    let store = Arc::new(local_store(codex_home.path()).await?);
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
+    let store = Arc::new(local_store(agent_core_home.path()).await?);
     let parent_id = ThreadId::default();
     let child_id = ThreadId::default();
     let frame = |id: &str, session: &str| RealtimeItem {
@@ -313,8 +313,8 @@ async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Resul
         realtime_session_id: session.to_owned(),
         observed_at_ms: Some(1_000),
         content: RealtimeItemContent::Frame {
-            channels: codex_protocol::realtime::RealtimeFrameChannels {
-                voice_transcript: codex_protocol::realtime::RealtimeVoiceTranscript {
+            channels: agent_core_protocol::realtime::RealtimeFrameChannels {
+                voice_transcript: agent_core_protocol::realtime::RealtimeVoiceTranscript {
                     role: RealtimeTranscriptRole::User,
                     text: session.to_owned(),
                 },
@@ -322,7 +322,7 @@ async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Resul
         },
     };
     let parent =
-        LiveThread::create(store.clone(), create_params(codex_home.path(), parent_id)).await?;
+        LiveThread::create(store.clone(), create_params(agent_core_home.path(), parent_id)).await?;
     parent.persist(PersistContext::Standard).await?;
     parent
         .append_items(&[RolloutItem::RealtimeItem(frame(
@@ -344,7 +344,7 @@ async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Resul
         CreateThreadParams {
             forked_from_id: Some(fork.source_thread_id),
             history_base: fork.history_base,
-            ..create_params(codex_home.path(), child_id)
+            ..create_params(agent_core_home.path(), child_id)
         },
     )
     .await?;
@@ -360,15 +360,15 @@ async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Resul
     drop(fork);
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
     for event_id in [None, Some("child-frame".to_owned())] {
-        let page: codex_app_server_protocol::ThreadRealtimeListResponse = app_server
+        let page: agent_core_app_server_protocol::ThreadRealtimeListResponse = app_server
             .request(|request_id| ClientRequest::ThreadRealtimeList {
                 request_id,
-                params: codex_app_server_protocol::ThreadRealtimeListParams {
+                params: agent_core_app_server_protocol::ThreadRealtimeListParams {
                     thread_id: child_id.to_string(),
                     event_id,
                     ..Default::default()
@@ -377,7 +377,7 @@ async fn realtime_list_reads_only_frames_sealed_on_the_paginated_fork() -> Resul
             .await?;
         assert_eq!(
             page.coverage,
-            codex_app_server_protocol::ThreadRealtimeCoverage::Ready
+            agent_core_app_server_protocol::ThreadRealtimeCoverage::Ready
         );
         assert_eq!(
             page.data

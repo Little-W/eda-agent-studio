@@ -5,10 +5,10 @@ use crate::CodexThread;
 use crate::agent::helper_daybreak::Enrollment;
 use crate::cyber_access_program;
 use crate::session::session::Session;
-use codex_features::Feature;
-use codex_login::AuthOwner;
-use codex_model_provider::request_auth_owner;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_features::Feature;
+use agent_core_login::AuthOwner;
+use agent_core_model_provider::request_auth_owner;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 
 /// An explicit program captured for a live continuation on the same account and model.
 pub struct ContinuationCyberAccessProgram {

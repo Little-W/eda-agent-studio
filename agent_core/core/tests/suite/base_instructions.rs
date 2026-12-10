@@ -1,21 +1,21 @@
 //! Base instructions stay fixed within a context window and refresh when a new window opens.
 
 use anyhow::Result;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::protocol::EventMsg::TurnComplete;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::protocol::EventMsg::TurnComplete;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ResponsesRequest as Request;
 use core_test_support::skip_if_no_network;
@@ -50,7 +50,7 @@ async fn refresh_catalog(test: &TestCodex, server: &MockServer, model: &str, ins
     let etag = format!("\"{model}-{}\"", instructions.len());
     let models = vec![managed_model(model, instructions)];
     responses::mount_models_once_with_etag(server, ModelsResponse { models }, &etag).await;
-    let client_factory = codex_core::test_support::default_http_client_factory();
+    let client_factory = agent_core_core::test_support::default_http_client_factory();
     test.thread_manager
         .get_models_manager()
         .list_models(RefreshStrategy::Online, client_factory)

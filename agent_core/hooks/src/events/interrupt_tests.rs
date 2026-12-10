@@ -1,9 +1,9 @@
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 
 use super::InterruptHandlerData;
@@ -107,7 +107,7 @@ fn handler() -> ConfiguredHandler {
         on_failure: Default::default(),
         additional_context_limit: Default::default(),
         source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-        source: codex_protocol::protocol::HookSource::User,
+        source: agent_core_protocol::protocol::HookSource::User,
         display_order: 0,
         kind: ConfiguredHandlerKind::Command {
             command: "echo hook".to_string(),
@@ -121,7 +121,7 @@ fn run_result(exit_code: Option<i32>, stdout: &str, stderr: &str) -> HandlerRunR
     HandlerRunResult {
         encrypted_context: Vec::new(),
         structured_content: None,
-        context_metadata: codex_protocol::models::ContentItemMetadata::harness(),
+        context_metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
         started_at: 1,
         completed_at: 2,
         duration_ms: 1,

@@ -4,8 +4,8 @@
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_features::Feature;
-use codex_otel::SessionTelemetry;
+use agent_core_features::Feature;
+use agent_core_otel::SessionTelemetry;
 
 use super::UnifiedExecRequest;
 use crate::config::Config;

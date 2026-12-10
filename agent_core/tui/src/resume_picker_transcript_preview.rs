@@ -16,13 +16,13 @@ use crate::app_server_session::ThreadParamsMode;
 use crate::git_action_directives::parse_assistant_markdown;
 use crate::inline_visualization::InlineVisualizationContext;
 use crate::legacy_core::config::Config;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_rollout::ReverseJsonlScanner;
-use codex_rollout::RolloutItem;
-use codex_rollout::ScanOutcome;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_rollout::ReverseJsonlScanner;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::ScanOutcome;
 
 const MAX_TRANSCRIPT_PREVIEW_LINES: usize = 6;
 const TRANSCRIPT_PREVIEW_ITEMS_PAGE_SIZE: u32 = 6;
@@ -247,7 +247,7 @@ fn append_transcript_preview_lines<'a>(
                 let text = content
                     .iter()
                     .filter_map(|input| match input {
-                        codex_app_server_protocol::UserInput::Text { text, .. } => {
+                        agent_core_app_server_protocol::UserInput::Text { text, .. } => {
                             Some(text.as_str())
                         }
                         _ => None,

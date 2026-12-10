@@ -3,12 +3,12 @@ use std::collections::HashMap;
 use std::num::NonZeroU64;
 use std::time::Duration;
 
-use codex_model_provider_info::ModelProviderCapabilities;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::WireApi;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_model_provider_info::ModelProviderCapabilities;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::WireApi;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_redacted_string::RedactedString;
 
 use super::SessionThreadConfig;
 use super::ThreadConfigContext;
@@ -190,6 +190,8 @@ fn model_provider_from_proto(
         query_params: provider.query_params.map(redacted_string_map),
         http_headers: provider.http_headers.map(redacted_string_map),
         env_http_headers: provider.env_http_headers.map(|map| map.values),
+        temperature: provider.temperature,
+        top_p: provider.top_p,
         request_max_retries: provider.request_max_retries,
         stream_max_retries: provider.stream_max_retries,
         stream_idle_timeout_ms: provider.stream_idle_timeout_ms,
@@ -236,6 +238,8 @@ fn model_provider_to_proto(
         query_params,
         http_headers,
         env_http_headers,
+        temperature,
+        top_p,
         request_max_retries,
         stream_max_retries,
         stream_idle_timeout_ms,
@@ -278,6 +282,8 @@ fn model_provider_to_proto(
         supports_standalone_web_search,
         project_id,
         location,
+        temperature,
+        top_p,
     }
 }
 
@@ -360,11 +366,11 @@ mod tests {
     use std::collections::HashMap;
     use std::num::NonZeroU64;
 
-    use codex_model_provider_info::ModelProviderCapabilities;
-    use codex_model_provider_info::ModelProviderInfo;
-    use codex_model_provider_info::WireApi;
-    use codex_protocol::config_types::ModelProviderAuthInfo;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_model_provider_info::ModelProviderCapabilities;
+    use agent_core_model_provider_info::ModelProviderInfo;
+    use agent_core_model_provider_info::WireApi;
+    use agent_core_protocol::config_types::ModelProviderAuthInfo;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use tonic::Request;
     use tonic::Response;
@@ -531,6 +537,8 @@ mod tests {
                                 "http://127.0.0.1:8061/api/codex/models".to_string(),
                             ),
                             usage_url: Some("http://127.0.0.1:8061/api/codex/usage/me".to_string()),
+                            temperature: Some(0.65),
+                            top_p: Some(0.9),
                             capabilities: Some(proto::ModelProviderCapabilities {
                                 cyber_access_programs: Some(true),
                             }),
@@ -609,6 +617,8 @@ mod tests {
             base_url: Some("http://127.0.0.1:8061/api/codex".to_string()),
             model_catalog_url: Some("http://127.0.0.1:8061/api/codex/models".into()),
             usage_url: Some("http://127.0.0.1:8061/api/codex/usage/me".into()),
+            temperature: Some(0.65),
+            top_p: Some(0.9),
             env_key: None,
             env_key_instructions: None,
             experimental_bearer_token: None,

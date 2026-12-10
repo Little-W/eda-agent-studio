@@ -3,39 +3,39 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_fake_parented_rollout_with_source;
 use app_test_support::create_fake_rollout;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ProjectCreateParams;
-use codex_app_server_protocol::ProjectCreateResponse;
-use codex_app_server_protocol::RawResponseCompletedNotification;
-use codex_app_server_protocol::ReviewDelivery;
-use codex_app_server_protocol::ReviewStartParams;
-use codex_app_server_protocol::ReviewStartResponse;
-use codex_app_server_protocol::ReviewTarget;
-use codex_app_server_protocol::SessionSource as ApiSessionSource;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadMetadataUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_features::Feature;
-use codex_protocol::ThreadId as CoreThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ProjectCreateParams;
+use agent_core_app_server_protocol::ProjectCreateResponse;
+use agent_core_app_server_protocol::RawResponseCompletedNotification;
+use agent_core_app_server_protocol::ReviewDelivery;
+use agent_core_app_server_protocol::ReviewStartParams;
+use agent_core_app_server_protocol::ReviewStartResponse;
+use agent_core_app_server_protocol::ReviewTarget;
+use agent_core_app_server_protocol::SessionSource as ApiSessionSource;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadMetadataUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_features::Feature;
+use agent_core_protocol::ThreadId as CoreThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -58,17 +58,17 @@ async fn tui_reports_the_current_project_assignment_on_each_turn() -> Result<()>
     skip_if_no_network!(Ok(()));
 
     let model = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&model.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", model.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&model, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&model, agent_core_home.path()).await?;
     let mut tui = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     tui.initialize_with_client_info(ClientInfo {
-        name: "codex-tui".into(),
+        name: "agent-core-tui".into(),
         version: "1".into(),
         title: None,
     })
@@ -148,13 +148,13 @@ async fn turn_start_forwards_client_metadata_to_responses_request_v2() -> Result
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -262,13 +262,13 @@ async fn turn_start_sends_fork_lineage_in_turn_metadata_for_thread_fork_v2() -> 
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let source_thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -277,7 +277,7 @@ async fn turn_start_sends_fork_lineage_in_turn_metadata_for_thread_fork_v2() -> 
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -344,13 +344,13 @@ async fn review_start_sends_parent_lineage_in_turn_metadata_for_thread_fork_v2()
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let source_thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -359,7 +359,7 @@ async fn review_start_sends_parent_lineage_in_turn_metadata_for_thread_fork_v2()
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -435,19 +435,19 @@ async fn turn_start_sends_nested_subagent_lineage_after_cold_thread_resume_v2() 
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()))
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let root_thread_id = CoreThreadId::new();
     let root_thread_id_str = root_thread_id.to_string();
     let parent_thread_id = CoreThreadId::new();
     let parent_thread_id_str = parent_thread_id.to_string();
     let subagent_thread_id = create_fake_parented_rollout_with_source(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved subagent message",
@@ -459,7 +459,7 @@ async fn turn_start_sends_nested_subagent_lineage_after_cold_thread_resume_v2() 
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -556,7 +556,7 @@ async fn turn_steer_updates_client_metadata_on_follow_up_responses_request_v2(
 ) -> Result<()> {
     skip_if_no_network!(Ok(()));
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let server = responses::start_mock_server().await;
     let first_response = responses::sse_response(responses::sse(vec![
@@ -576,11 +576,11 @@ async fn turn_steer_updates_client_metadata_on_follow_up_responses_request_v2(
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()))
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -726,14 +726,14 @@ async fn resumed_closed_subagent_retains_raw_usage_attribution() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.6-luna")
         .with_root_config("thread_unload_delay_secs = 0")
         .with_extra_config("[features.multi_agent_v2]\nenabled = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let parent = app
@@ -893,7 +893,7 @@ async fn subagents_inherit_spawn_metadata_without_live_parent_updates(
     .await;
     let _hold_parent = server.gate_response_event(&parent_wait);
     let release_child = server.gate_response_event(&child_wait);
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri().replacen("ws://", "http://", 1))
         .with_model(if multi_agent_v2 {
             "gpt-5.6-sol"
@@ -907,9 +907,9 @@ async fn subagents_inherit_spawn_metadata_without_live_parent_updates(
         .with_extra_config(&format!(
             "[agents]\nmax_depth = 3\n[features.multi_agent_v2]\nenabled = {multi_agent_v2}"
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -1058,13 +1058,13 @@ async fn turn_start_forwards_client_metadata_to_responses_websocket_request_body
     ]])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&websocket_server.uri().replacen("ws://", "http://", 1))
         .with_provider_config("supports_websockets = true")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 

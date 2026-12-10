@@ -4,10 +4,10 @@ use crate::AppServerTarget;
 use crate::app::test_support::make_test_app;
 use crate::chatwidget::tests::render_bottom_popup;
 use crate::statusline_metrics::tests::Collector;
-use codex_config::types::BuiltinStatusLine;
-use codex_config::types::StatusLineProviderId;
-use codex_config::types::StatusLineSelection;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::types::BuiltinStatusLine;
+use agent_core_config::types::StatusLineProviderId;
+use agent_core_config::types::StatusLineSelection;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -16,7 +16,7 @@ async fn remote_session_saves_to_the_active_local_profile() -> anyhow::Result<()
     let base = app.local_settings.user_config_path.clone();
     let base_text = "[tui]\nstatus_line_provider = { server = 'personal', tool = 'usage' }\n";
     std::fs::write(&base, base_text)?;
-    let profile = app.local_settings.codex_home.join("work.config.toml");
+    let profile = app.local_settings.agent_core_home.join("work.config.toml");
     std::fs::write(&profile, "[tui]\ntheme = 'nord'\n")?;
     app.loader_overrides.user_config_path = Some(profile.clone());
     app.loader_overrides.user_config_profile = Some("work".parse()?);
@@ -34,8 +34,8 @@ async fn remote_session_saves_to_the_active_local_profile() -> anyhow::Result<()
     let remote = tempfile::tempdir()?;
     let remote_file = remote.path().join("config.toml");
     std::fs::write(&remote_file, "[tui]\ntheme = 'remote'\n")?;
-    app.config.codex_home = AbsolutePathBuf::from_absolute_path(remote.path())?;
-    app.config.cwd = app.config.codex_home.clone();
+    app.config.agent_core_home = AbsolutePathBuf::from_absolute_path(remote.path())?;
+    app.config.cwd = app.config.agent_core_home.clone();
     app.app_server_target = AppServerTarget::Remote {
         endpoint: crate::resolve_remote_addr("ws://127.0.0.1:8765").expect("test endpoint"),
     };

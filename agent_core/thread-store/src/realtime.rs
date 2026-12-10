@@ -1,11 +1,11 @@
 //! Shared query contract for the independent, immutable realtime history stream.
 
-use codex_app_server_protocol::ThreadRealtimeOrder;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ThreadRealtimeOrder;
+use agent_core_protocol::ThreadId;
 use serde::Deserialize;
 use serde::Serialize;
 
-pub use codex_app_server_protocol::ThreadRealtimeListResponse as RealtimePage;
+pub use agent_core_app_server_protocol::ThreadRealtimeListResponse as RealtimePage;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ListRealtimeParams {

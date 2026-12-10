@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TokenUsage;
 use http::HeaderMap;
 use http::HeaderValue;
 use serde::Serialize;
@@ -252,7 +252,7 @@ impl InferenceTraceAttempt {
     /// Records successful provider completion and serializes the observed output items.
     ///
     /// Callers pass protocol-native response items so this crate owns the
-    /// trace-specific serialization rules. That keeps codex-core focused on
+    /// trace-specific serialization rules. That keeps agent-core-core focused on
     /// transport behavior while preserving trace evidence that normal request
     /// serialization intentionally omits.
     pub fn record_completed(
@@ -412,9 +412,9 @@ fn record_partial_response(
 mod tests {
     use std::sync::Arc;
 
-    use codex_protocol::ResponseItemId;
-    use codex_protocol::models::ReasoningItemContent;
-    use codex_protocol::models::ReasoningItemReasoningSummary;
+    use agent_core_protocol::ResponseItemId;
+    use agent_core_protocol::models::ReasoningItemContent;
+    use agent_core_protocol::models::ReasoningItemReasoningSummary;
     use pretty_assertions::assert_eq;
     use serde_json::json;
     use tempfile::TempDir;

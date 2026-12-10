@@ -3,15 +3,15 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_config::McpServerAuth;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::ConfigRefreshOutcome;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::set_project_trust_level;
-use codex_login::CodexAuth;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::protocol::EventMsg;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::McpServerAuth;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::protocol::EventMsg;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -48,7 +48,7 @@ async fn refresh_ema_denial_clears_authority_for_configured_servers() -> Result<
     let current_config = fixture.codex.config().await;
     let refreshed = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(fixture.config.cwd.to_path_buf()))
         .cloud_config_bundle(
             CloudConfigBundleFixture::enterprise_config(policy(2))
@@ -65,8 +65,8 @@ async fn refresh_ema_denial_clears_authority_for_configured_servers() -> Result<
         ConfigRefreshOutcome::Published
     );
     let (after, _) = fixture.codex.current_mcp_config_and_runtime_context().await;
-    let old_servers = codex_mcp::configured_mcp_servers(&before);
-    let new_servers = codex_mcp::configured_mcp_servers(&after);
+    let old_servers = agent_core_mcp::configured_mcp_servers(&before);
+    let new_servers = agent_core_mcp::configured_mcp_servers(&after);
     let old = old_servers["enterprise"]
         .ema_registration()
         .expect("original registration");
@@ -126,7 +126,7 @@ async fn enterprise_activation_respects_configuration(scenario: ActivationScenar
         ActivationScenario::OperatorEnabled => Some(true),
     };
     assert_eq!(
-        codex_mcp::configured_mcp_servers(&runtime_config)
+        agent_core_mcp::configured_mcp_servers(&runtime_config)
             .get("enterprise")
             .map(|server| server.enabled),
         expected_enabled,
@@ -191,7 +191,7 @@ client_id = "mcp-client"
 "#;
     let builder = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(workspace.path().to_path_buf()))
         .cloud_config_bundle(
             CloudConfigBundleFixture::enterprise_config(managed_config.to_string())

@@ -6,66 +6,66 @@ use std::task::Poll;
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::GuardianPolicySnapshot;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::LoaderOverrides;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_core::context::NodeReplReviewEvidence;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ResponseItem;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPayload;
-use codex_extension_api::ToolStartInput;
-use codex_features::Feature;
-use codex_guardian_context::CachedApprovalContext;
-use codex_guardian_context::truncate_text as truncate_entry;
-use codex_history::RolloutItem;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::ResponseItemId;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::models::LocalShellAction;
-use codex_protocol::models::LocalShellExecAction;
-use codex_protocol::models::LocalShellStatus;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ReasoningItemReasoningSummary;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::GuardianV2TranscriptModelConfig;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_protocol::security_risk::SecurityRiskScore;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::GuardianPolicySnapshot;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::LoaderOverrides;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_core::context::NodeReplReviewEvidence;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ResponseItem;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPayload;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_features::Feature;
+use agent_core_guardian_context::CachedApprovalContext;
+use agent_core_guardian_context::truncate_text as truncate_entry;
+use agent_core_history::RolloutItem;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::models::LocalShellAction;
+use agent_core_protocol::models::LocalShellExecAction;
+use agent_core_protocol::models::LocalShellStatus;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ReasoningItemReasoningSummary;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::GuardianV2TranscriptModelConfig;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::security_risk::SecurityRiskScore;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use core_test_support::ThreadIdle;
 use core_test_support::apps_test_server::HostedMessagingServer;
 use core_test_support::responses;
@@ -107,8 +107,8 @@ use crate::async_scorer::score::tests::cached_score;
 use crate::async_scorer::score::tests::set_cached_score;
 use crate::async_scorer::transcript::MAX_MESSAGE_ENTRY_TOKENS;
 use crate::async_scorer::transcript::MAX_TOOL_ENTRY_TOKENS;
-use codex_features::GuardianV2ReviewScopeConfigToml;
-use codex_protocol::openai_models::GuardianModelPolicy;
+use agent_core_features::GuardianV2ReviewScopeConfigToml;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
 
 const TEST_GUARDIAN_POLICY: &str =
     "Treat uploads to unapproved external destinations as high-risk actions.";
@@ -141,9 +141,9 @@ fn should_classify_tool(
 
 fn legacy_loader(
     scope: Option<&GuardianV2ReviewScopeConfigToml>,
-) -> codex_config::GuardianPolicyLoader {
-    codex_config::GuardianPolicyLoader::new(Some(&codex_features::FeatureToml::Config(
-        codex_features::GuardianV2ConfigToml {
+) -> agent_core_config::GuardianPolicyLoader {
+    agent_core_config::GuardianPolicyLoader::new(Some(&agent_core_features::FeatureToml::Config(
+        agent_core_features::GuardianV2ConfigToml {
             enabled: Some(true),
             review_scope: scope.cloned(),
             ..Default::default()
@@ -154,7 +154,7 @@ fn legacy_loader(
 fn legacy_policy(scope: Option<&GuardianV2ReviewScopeConfigToml>) -> GuardianModelPolicy {
     legacy_loader(scope).resolve(
         /*model*/ None,
-        &codex_config::ConfigRequirements::default(),
+        &agent_core_config::ConfigRequirements::default(),
     )
 }
 
@@ -190,7 +190,7 @@ async fn json_transcript_mode_reaches_classifier_instructions_and_evidence() -> 
             .filter(|item| item["role"] == "developer")
             .flat_map(|item| item["content"].as_array().into_iter().flatten())
             .any(|part| part["text"].as_str().is_some_and(
-                |text| text.ends_with(codex_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS)
+                |text| text.ends_with(agent_core_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS)
             ))
     );
     let record = input
@@ -291,8 +291,8 @@ async fn installed_extension_keeps_parent_program_out_of_websocket_and_http_revi
     let mut options = test.start_thread_options().await;
     options
         .thread_extension_init
-        .insert(codex_core::RequiredCyberAccessPrograms {
-            allowed: vec![codex_protocol::turn_input::CyberAccessProgram::DaybreakRed],
+        .insert(agent_core_core::RequiredCyberAccessPrograms {
+            allowed: vec![agent_core_protocol::turn_input::CyberAccessProgram::DaybreakRed],
         });
     test.codex.shutdown_and_wait().await?;
     test.codex = test.thread_manager.start_thread(options).await?.thread;
@@ -327,7 +327,7 @@ async fn installed_extension_keeps_parent_program_out_of_websocket_and_http_revi
     let session_store = ExtensionData::new("session-1");
     let thread_store = test.codex.thread_extension_data();
     // An earlier extension cannot erase Core's captured enrollment policy.
-    thread_store.remove::<codex_core::RequiredCyberAccessPrograms>();
+    thread_store.remove::<agent_core_core::RequiredCyberAccessPrograms>();
     let mut model = test
         .thread_manager
         .get_models_manager()
@@ -358,7 +358,7 @@ async fn installed_extension_keeps_parent_program_out_of_websocket_and_http_revi
         .expect("Guardian v2 should initialize");
     let turn_store = ExtensionData::new("turn-1");
     turn_store.insert_arc(thread_store.get::<Config>().expect("captured test config"));
-    turn_store.insert(codex_protocol::turn_input::CyberAccessProgram::DaybreakRed);
+    turn_store.insert(agent_core_protocol::turn_input::CyberAccessProgram::DaybreakRed);
     let tool_name = ToolName::namespaced("mcp__node_repl__", "js");
     let payload = ToolPayload::Function {
         arguments: r#"{"path":"README.md"}"#.to_owned(),
@@ -464,7 +464,7 @@ struct RecordingMetrics(Mutex<Vec<RecordedMetric>>);
 impl RecordingMetrics {
     fn classification_samples(&self) -> Vec<RecordedMetric> {
         self.0.lock().unwrap().iter().filter(|sample| {
-            !matches!(sample, RecordedMetric::Histogram(name, _, _) if name == codex_guardian_context::SECTION_COST_METRIC || name == codex_guardian_context::REQUEST_TOKENS_METRIC || name.starts_with("codex.guardian_v2.connection.") || name.starts_with("codex.guardian_v2.sampling.") || name == "codex.guardian_v2.score_age_ms")
+            !matches!(sample, RecordedMetric::Histogram(name, _, _) if name == agent_core_guardian_context::SECTION_COST_METRIC || name == agent_core_guardian_context::REQUEST_TOKENS_METRIC || name.starts_with("codex.guardian_v2.connection.") || name.starts_with("codex.guardian_v2.sampling.") || name == "codex.guardian_v2.score_age_ms")
                 && !matches!(sample, RecordedMetric::Counter(name, _, _) if name.starts_with("codex.guardian_v2.sampling.") || name == "codex.guardian_v2.adaptive_review" || name == "codex.guardian_v2.score_readiness" || name == "codex.guardian.review.route")
         }).cloned().collect()
     }
@@ -516,7 +516,7 @@ fn user_instruction(text: &str) -> ResponseItem {
         }],
         phase: None,
         internal_chat_message_metadata_passthrough: Some(InternalChatMessageMetadataPassthrough {
-            content_item_kinds: Some(vec![codex_protocol::models::ContentItemKind(
+            content_item_kinds: Some(vec![agent_core_protocol::models::ContentItemKind(
                 "user.text".to_owned(),
             )]),
             ..Default::default()
@@ -530,19 +530,19 @@ struct TestRetainedHistory {
     current: TestConversationHistory,
     retained: Vec<ResponseItem>,
     compaction_model_hash: Option<String>,
-    retained_context: Option<codex_history::RetainedContext>,
+    retained_context: Option<agent_core_history::RetainedContext>,
     review_context_revision: u64,
 }
 
 impl ConversationHistorySnapshot for TestRetainedHistory {
-    fn retained_context(&self) -> Option<&codex_history::RetainedContext> {
+    fn retained_context(&self) -> Option<&agent_core_history::RetainedContext> {
         self.retained_context.as_ref()
     }
 
-    fn latest_compaction(&self) -> Option<codex_history::CompactionCheckpoint<'_>> {
+    fn latest_compaction(&self) -> Option<agent_core_history::CompactionCheckpoint<'_>> {
         self.items()
             .filter_map(|item| {
-                codex_history::CompactionCheckpoint::from_item(
+                agent_core_history::CompactionCheckpoint::from_item(
                     item,
                     self.compaction_model_hash.as_deref(),
                 )
@@ -841,8 +841,8 @@ async fn computer_use_only_scores_cannot_approve_other_actions() -> Result<()> {
         .get_models_manager()
         .get_model_info("gpt-5.5", &fixture.test.config.to_models_manager_config())
         .await;
-    changed_model.guardian = Some(codex_protocol::openai_models::GuardianModelPolicy {
-        computer_use: Some(codex_protocol::openai_models::GuardianReviewMode::Adaptive),
+    changed_model.guardian = Some(agent_core_protocol::openai_models::GuardianModelPolicy {
+        computer_use: Some(agent_core_protocol::openai_models::GuardianReviewMode::Adaptive),
         ..Default::default()
     });
     thread_store.insert_arc(changed_model.model);
@@ -924,9 +924,9 @@ async fn computer_use_only_scores_cannot_approve_other_actions() -> Result<()> {
     old_config.guardian_policy_revision += 1;
     let mut requirements = old_config.config_layer_stack.requirements().clone();
     *requirements.approvals_reviewer =
-        codex_config::Constrained::allow_only(ApprovalsReviewer::AutoReview);
+        agent_core_config::Constrained::allow_only(ApprovalsReviewer::AutoReview);
     old_config.config_layer_stack =
-        codex_config::ConfigLayerStack::new(Vec::new(), requirements, Default::default())?;
+        agent_core_config::ConfigLayerStack::new(Vec::new(), requirements, Default::default())?;
     let old_turn = ExtensionData::new("restricted-turn");
     old_turn.insert(old_config);
     let old_backend = ConversationBackend::for_turn(thread_store, &old_turn).unwrap();
@@ -1166,7 +1166,7 @@ async fn sample_configured_conversation_history_with_delivery(
     };
     let mut builder = if code_mode {
         builder
-            .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+            .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
     } else {
         builder
     };
@@ -1321,22 +1321,22 @@ async fn unscored_tools_invalidate_cached_scores() -> Result<()> {
     let fixture = GuardianFailureFixture::new().await?;
     let thread_store = fixture.test.codex.thread_extension_data();
     let mut model = thread_store
-        .get::<codex_protocol::openai_models::ModelInfo>()
+        .get::<agent_core_protocol::openai_models::ModelInfo>()
         .expect("resolved model")
         .as_ref()
         .clone();
-    model.guardian = Some(codex_protocol::openai_models::GuardianModelPolicy {
-        computer_use: Some(codex_protocol::openai_models::GuardianReviewMode::Adaptive),
+    model.guardian = Some(agent_core_protocol::openai_models::GuardianModelPolicy {
+        computer_use: Some(agent_core_protocol::openai_models::GuardianReviewMode::Adaptive),
         ..Default::default()
     });
     let mut config = thread_store.get::<Config>().unwrap().as_ref().clone();
     let mut requirements = config.config_layer_stack.requirements().clone();
-    requirements.auto_review_required_models = Some(codex_config::Sourced::new(
+    requirements.auto_review_required_models = Some(agent_core_config::Sourced::new(
         [model.slug.clone()].into_iter().collect(),
-        codex_config::RequirementSource::Unknown,
+        agent_core_config::RequirementSource::Unknown,
     ));
     config.config_layer_stack =
-        codex_config::ConfigLayerStack::new(Vec::new(), requirements, Default::default())?;
+        agent_core_config::ConfigLayerStack::new(Vec::new(), requirements, Default::default())?;
     thread_store.insert(config);
     thread_store.insert(model);
     let turn_store = ExtensionData::new("approval-turn");
@@ -1829,7 +1829,7 @@ classifier_instructions = "Predict future violations.\n# Security Policy\n{{ ten
         RELAXED_REVISION
     );
     store.remove::<Vec<GuardianPolicySnapshot>>();
-    store.remove::<codex_core::CodexThread>();
+    store.remove::<agent_core_core::CodexThread>();
     Ok(())
 }
 
@@ -2011,7 +2011,7 @@ max_recent_non_user_entries = 8
     .await?;
     assert!(metrics.0.lock().unwrap().iter().any(|sample| {
         matches!(sample, RecordedMetric::Histogram(name, value, tags)
-        if name == codex_guardian_context::SECTION_COST_METRIC
+        if name == agent_core_guardian_context::SECTION_COST_METRIC
             && *value > 0
             && tags == &[
                 ("target".to_owned(), "async".to_owned()),
@@ -2350,7 +2350,7 @@ async fn contributor_uses_model_defaults_and_preserves_local_overrides() -> Resu
     skip_if_no_network!(Ok(()));
 
     let model_defaults = GuardianV2ModelConfig {
-        async_classifier_mode: Some(codex_protocol::openai_models::AsyncClassifierMode::Snapshot),
+        async_classifier_mode: Some(agent_core_protocol::openai_models::AsyncClassifierMode::Snapshot),
         async_classifier_conversation_token_limit: None,
         classifier_instructions: Some("Use the experimental model-owned prompt.".into()),
         review_threshold_basis_points: Some(6_000),
@@ -2724,11 +2724,11 @@ async fn contributor_samples_tool_calls_with_the_existing_luna_pool() -> Result<
         .map(|cache| Arc::clone(&cache.progress))
         .unwrap();
     for permissions in [
-        codex_guardian_context::PermissionContext {
+        agent_core_guardian_context::PermissionContext {
             environment_id: Some("other-computer".to_owned()),
             ..Default::default()
         },
-        codex_guardian_context::PermissionContext {
+        agent_core_guardian_context::PermissionContext {
             denied_paths: vec!["/private".to_owned()],
             ..Default::default()
         },
@@ -2792,7 +2792,7 @@ async fn contributor_samples_tool_calls_with_the_existing_luna_pool() -> Result<
     assert_eq!(attribution.parent_turn_id, "turn-1");
     assert_eq!(
         review.token_usage,
-        Some(codex_protocol::protocol::TokenUsage {
+        Some(agent_core_protocol::protocol::TokenUsage {
             input_tokens: 120,
             cached_input_tokens: 40,
             cache_write_input_tokens: 20,
@@ -2808,7 +2808,7 @@ async fn contributor_samples_tool_calls_with_the_existing_luna_pool() -> Result<
 fn classifier_response(
     items: Vec<RolloutItem>,
     response_id: &str,
-) -> codex_protocol::protocol::RawResponseCompletedEvent {
+) -> agent_core_protocol::protocol::RawResponseCompletedEvent {
     let mut responses = items.into_iter().filter_map(|item| match item {
         RolloutItem::EventMsg {
             event: EventMsg::RawResponseCompleted(event),
@@ -2885,7 +2885,7 @@ async fn contributor_skips_required_models_in_standard_scope() -> Result<()> {
         "[auto_review]\nrequired_on_models = [\"protected-model\"]\n",
     )?;
     let config_layer_stack = ConfigBuilder::default()
-        .codex_home(initial.home.path().to_path_buf())
+        .agent_core_home(initial.home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::with_managed_config_path_for_tests(
             initial.home.path().join("managed_config.toml"),
         ))
@@ -2956,9 +2956,9 @@ async fn contributor_skips_required_models_in_standard_scope() -> Result<()> {
     model_info.slug = "protected-model".to_owned();
     thread_store.insert_arc(model_info.model);
     // A late prewarm preview must leave the active model's review requirements intact.
-    let _ = codex_core::guardian_review::prepare_review_prewarm(
+    let _ = agent_core_core::guardian_review::prepare_review_prewarm(
         &test.codex,
-        codex_core::guardian_review::ReviewRetrieval::ConversationHistory,
+        agent_core_core::guardian_review::ReviewRetrieval::ConversationHistory,
     )
     .await?;
     let authorization = ScoreAuthorization::current(&test.codex, &Default::default())
@@ -3036,8 +3036,8 @@ async fn contributor_skips_required_models_in_standard_scope() -> Result<()> {
     thread_store.insert(captured);
     let mut model = thread_store.get::<ModelInfo>().unwrap().as_ref().clone();
     model.guardian = Some(GuardianModelPolicy {
-        computer_use: Some(codex_protocol::openai_models::GuardianReviewMode::Adaptive),
-        other_tools: codex_protocol::openai_models::GuardianReviewMode::Adaptive,
+        computer_use: Some(agent_core_protocol::openai_models::GuardianReviewMode::Adaptive),
+        other_tools: agent_core_protocol::openai_models::GuardianReviewMode::Adaptive,
         ..Default::default()
     });
     thread_store.insert(model);
@@ -3898,7 +3898,7 @@ async fn assert_parent_compaction_reuse(parent_context_for_review: bool) -> Resu
         retained,
         current: conversation_history,
         compaction_model_hash: parent_model.comp_hash.clone(),
-        retained_context: parent_context_for_review.then(codex_history::RetainedContext::default),
+        retained_context: parent_context_for_review.then(agent_core_history::RetainedContext::default),
         review_context_revision,
     };
     thread_store.insert_arc(parent_model.model);
@@ -4024,7 +4024,7 @@ async fn assert_parent_compaction_reuse(parent_context_for_review: bool) -> Resu
                     ]),
                     retained: Vec::new(),
                     retained_context: parent_context_for_review
-                        .then(codex_history::RetainedContext::default),
+                        .then(agent_core_history::RetainedContext::default),
                     compaction_model_hash: thread_store
                         .get::<ModelInfo>()
                         .and_then(|model| model.comp_hash.clone()),
@@ -4090,12 +4090,12 @@ async fn fresh_review_ignores_late_low_score() -> Result<()> {
         expected: Poll<CachedApprovalContext>,
     }
 
-    impl codex_extension_api::SynchronousApprovalReviewer for LateScoreReview<'_> {
+    impl agent_core_extension_api::SynchronousApprovalReviewer for LateScoreReview<'_> {
         fn review<'a>(
             &'a self,
             reason: GuardianReviewReason,
-            async_approval: Option<codex_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
-        ) -> codex_extension_api::ExtensionFuture<'a, Option<ReviewDecision>> {
+            async_approval: Option<agent_core_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
+        ) -> agent_core_extension_api::ExtensionFuture<'a, Option<ReviewDecision>> {
             Box::pin(async move {
                 assert_eq!(reason, self.expected_reason);
                 let mut pending = async_approval.expect("review should receive an approval future");
@@ -4150,7 +4150,7 @@ async fn fresh_review_ignores_late_low_score() -> Result<()> {
         let mut score = cached_score(store).unwrap();
         score.scores.insert("action_risk".to_owned(), 1.0);
         set_cached_score(store, score);
-        let input = codex_extension_api::ApprovalDecisionInput {
+        let input = agent_core_extension_api::ApprovalDecisionInput {
             serving_assessment: None,
             permissions: Some(&Default::default()),
             approval_id: "late-score-probe",
@@ -4160,7 +4160,7 @@ async fn fresh_review_ignores_late_low_score() -> Result<()> {
             thread_store: store,
             turn_store: &turn_store,
             category: GuardianScope::Shell,
-            approval_policy: codex_protocol::protocol::AskForApproval::OnRequest,
+            approval_policy: agent_core_protocol::protocol::AskForApproval::OnRequest,
             approvals_reviewer: ApprovalsReviewer::AutoReview,
             require_guardian: false,
             require_fresh_review,
@@ -4176,7 +4176,7 @@ async fn fresh_review_ignores_late_low_score() -> Result<()> {
         };
         assert_eq!(
             fixture.registry.decide_approval(&input).await,
-            Some(codex_extension_api::ApprovalDecision::Reviewed(
+            Some(agent_core_extension_api::ApprovalDecision::Reviewed(
                 ReviewDecision::denied("late score probe")
             ))
         );
@@ -4188,12 +4188,12 @@ struct CacheMiss<'a> {
     thread_store: &'a ExtensionData,
     turn_store: &'a ExtensionData,
 }
-impl codex_extension_api::SynchronousApprovalReviewer for CacheMiss<'_> {
+impl agent_core_extension_api::SynchronousApprovalReviewer for CacheMiss<'_> {
     fn review<'a>(
         &'a self,
-        _reason: codex_protocol::approvals::GuardianReviewReason,
-        async_approval: Option<codex_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
-    ) -> codex_extension_api::ExtensionFuture<'a, Option<ReviewDecision>> {
+        _reason: agent_core_protocol::approvals::GuardianReviewReason,
+        async_approval: Option<agent_core_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, Option<ReviewDecision>> {
         Box::pin(async move {
             if let Some(snapshots) = self.thread_store.get::<Vec<GuardianPolicySnapshot>>() {
                 let mut pending = async_approval.expect("adaptive review should be pending");
@@ -4202,7 +4202,7 @@ impl codex_extension_api::SynchronousApprovalReviewer for CacheMiss<'_> {
                         .await
                         .is_pending()
                 );
-                let thread = self.thread_store.get::<codex_core::CodexThread>().unwrap();
+                let thread = self.thread_store.get::<agent_core_core::CodexThread>().unwrap();
                 let cache =
                     ConversationBackend::for_turn(self.thread_store, self.turn_store).unwrap();
                 let progress = &cache.progress;
@@ -4217,7 +4217,7 @@ impl codex_extension_api::SynchronousApprovalReviewer for CacheMiss<'_> {
                 ]) {
                     assert_eq!(
                         thread.refresh_guardian_policy(snapshot).await,
-                        codex_core::ConfigRefreshOutcome::Published
+                        agent_core_core::ConfigRefreshOutcome::Published
                     );
                     let mut score = cached_score(self.turn_store).unwrap();
                     score.scores.insert("action_risk".to_owned(), 0.0);
@@ -4398,7 +4398,7 @@ async fn cached_approval_respects_action_order_and_wrapper_lag() -> Result<()> {
 
 /// Routes an approval using the thread and captured turn supplied by the test.
 async fn cached_approval(
-    registry: &codex_extension_api::ExtensionRegistry<Config>,
+    registry: &agent_core_extension_api::ExtensionRegistry<Config>,
     thread_store: &ExtensionData,
     turn_store: &ExtensionData,
     action: &str,
@@ -4415,9 +4415,9 @@ async fn cached_approval(
                 config.config_layer_stack.requirements(),
             )
             .other_tools
-            == codex_protocol::openai_models::GuardianReviewMode::Adaptive =>
+            == agent_core_protocol::openai_models::GuardianReviewMode::Adaptive =>
         {
-            codex_protocol::openai_models::GuardianScope::Shell
+            agent_core_protocol::openai_models::GuardianScope::Shell
         }
         None => {
             super::super::metrics::record_fast_decision(
@@ -4428,17 +4428,17 @@ async fn cached_approval(
             return None;
         }
     };
-    let input = codex_extension_api::ApprovalDecisionInput {
+    let input = agent_core_extension_api::ApprovalDecisionInput {
         serving_assessment: None,
         permissions: Some(&Default::default()),
         approval_id: "cache-probe",
         tool_call_id: action.get("id").and_then(serde_json::Value::as_str),
         action: &action,
-        thread_id: codex_protocol::ThreadId::from_string(thread_store.level_id()).unwrap(),
+        thread_id: agent_core_protocol::ThreadId::from_string(thread_store.level_id()).unwrap(),
         thread_store,
         turn_store,
         category,
-        approval_policy: codex_protocol::protocol::AskForApproval::OnRequest,
+        approval_policy: agent_core_protocol::protocol::AskForApproval::OnRequest,
         approvals_reviewer: ApprovalsReviewer::AutoReview,
         require_guardian: false,
         require_fresh_review: false,
@@ -4450,7 +4450,7 @@ async fn cached_approval(
         },
     };
     match registry.decide_approval(&input).await {
-        Some(codex_extension_api::ApprovalDecision::Allow) => Some(ReviewDecision::Approved),
+        Some(agent_core_extension_api::ApprovalDecision::Allow) => Some(ReviewDecision::Approved),
         _ => None,
     }
 }

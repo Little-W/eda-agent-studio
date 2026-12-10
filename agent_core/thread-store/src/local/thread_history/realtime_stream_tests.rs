@@ -3,14 +3,14 @@
 //! Verifies snapshot reads, late seals, and projection coverage against SQLite.
 
 use super::*;
-use codex_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::realtime::RealtimeItemContent;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
 async fn database() -> (TempDir, sqlx::SqlitePool) {
     let home = TempDir::new().unwrap();
     let config = crate::local::test_support::test_config(home.path());
-    let pool = codex_state::open_thread_history_db(&config.sqlite)
+    let pool = agent_core_state::open_thread_history_db(&config.sqlite)
         .await
         .unwrap();
     (home, pool)

@@ -3,11 +3,11 @@
 use crate::exec_server::ExecServerProcess;
 use crate::is_remote_test_environment;
 use anyhow::Context;
-use codex_config::types::McpServerConfig;
-use codex_exec_server::HttpHeader;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::REMOTE_ENVIRONMENT_ID;
+use agent_core_config::types::McpServerConfig;
+use agent_core_exec_server::HttpHeader;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::REMOTE_ENVIRONMENT_ID;
 use futures::SinkExt;
 use futures::StreamExt;
 use serde_json::Value;

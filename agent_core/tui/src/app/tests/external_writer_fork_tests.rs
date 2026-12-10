@@ -118,12 +118,12 @@ async fn external_writer_fork_shortcut_respects_input_ownership() -> Result<()> 
 #[tokio::test]
 async fn external_writer_fork_opens_editable_thread_without_taking_source_lease() -> Result<()> {
     let (mut app, mut events, _operations) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     let thread_id = ThreadId::from_string(
         &create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2026-01-01T00-00-00",
             "2026-01-01T00:00:00Z",
             "Saved user message",

@@ -5,75 +5,75 @@ use app_test_support::TestAppServer;
 use app_test_support::create_command_execution_sse_response;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadRealtimeAppendAudioParams;
-use codex_app_server_protocol::ThreadRealtimeAppendAudioResponse;
-use codex_app_server_protocol::ThreadRealtimeAppendSpeechParams;
-use codex_app_server_protocol::ThreadRealtimeAppendSpeechResponse;
-use codex_app_server_protocol::ThreadRealtimeAppendTextParams;
-use codex_app_server_protocol::ThreadRealtimeAppendTextResponse;
-use codex_app_server_protocol::ThreadRealtimeAudioChunk;
-use codex_app_server_protocol::ThreadRealtimeClosedNotification;
-use codex_app_server_protocol::ThreadRealtimeErrorNotification;
-use codex_app_server_protocol::ThreadRealtimeInitialItem;
-use codex_app_server_protocol::ThreadRealtimeItem;
-use codex_app_server_protocol::ThreadRealtimeItemAddedNotification;
-use codex_app_server_protocol::ThreadRealtimeItemCompletedNotification;
-use codex_app_server_protocol::ThreadRealtimeItemContent;
-use codex_app_server_protocol::ThreadRealtimeItemStartedNotification;
-use codex_app_server_protocol::ThreadRealtimeItemTranscriptDeltaNotification;
-use codex_app_server_protocol::ThreadRealtimeListVoicesParams;
-use codex_app_server_protocol::ThreadRealtimeListVoicesResponse;
-use codex_app_server_protocol::ThreadRealtimeOutputAudioDeltaNotification;
-use codex_app_server_protocol::ThreadRealtimeSdpNotification;
-use codex_app_server_protocol::ThreadRealtimeStartParams;
-use codex_app_server_protocol::ThreadRealtimeStartResponse;
-use codex_app_server_protocol::ThreadRealtimeStartTransport;
-use codex_app_server_protocol::ThreadRealtimeStartedNotification;
-use codex_app_server_protocol::ThreadRealtimeStopParams;
-use codex_app_server_protocol::ThreadRealtimeStopResponse;
-use codex_app_server_protocol::ThreadRealtimeTranscriptDeltaNotification;
-use codex_app_server_protocol::ThreadRealtimeTranscriptDoneNotification;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadTimelineEntry;
-use codex_app_server_protocol::ThreadTimelineListParams;
-use codex_app_server_protocol::ThreadTimelineListResponse;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_login::default_client::RESIDENCY_HEADER_NAME;
-use codex_protocol::protocol::CodexResponseHandoffMode;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeOutputModality;
-use codex_protocol::protocol::RealtimeVoice;
-use codex_protocol::protocol::RealtimeVoicesList;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadRealtimeAppendAudioParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendAudioResponse;
+use agent_core_app_server_protocol::ThreadRealtimeAppendSpeechParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendSpeechResponse;
+use agent_core_app_server_protocol::ThreadRealtimeAppendTextParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendTextResponse;
+use agent_core_app_server_protocol::ThreadRealtimeAudioChunk;
+use agent_core_app_server_protocol::ThreadRealtimeClosedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeErrorNotification;
+use agent_core_app_server_protocol::ThreadRealtimeInitialItem;
+use agent_core_app_server_protocol::ThreadRealtimeItem;
+use agent_core_app_server_protocol::ThreadRealtimeItemAddedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeItemCompletedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeItemContent;
+use agent_core_app_server_protocol::ThreadRealtimeItemStartedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeItemTranscriptDeltaNotification;
+use agent_core_app_server_protocol::ThreadRealtimeListVoicesParams;
+use agent_core_app_server_protocol::ThreadRealtimeListVoicesResponse;
+use agent_core_app_server_protocol::ThreadRealtimeOutputAudioDeltaNotification;
+use agent_core_app_server_protocol::ThreadRealtimeSdpNotification;
+use agent_core_app_server_protocol::ThreadRealtimeStartParams;
+use agent_core_app_server_protocol::ThreadRealtimeStartResponse;
+use agent_core_app_server_protocol::ThreadRealtimeStartTransport;
+use agent_core_app_server_protocol::ThreadRealtimeStartedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeStopParams;
+use agent_core_app_server_protocol::ThreadRealtimeStopResponse;
+use agent_core_app_server_protocol::ThreadRealtimeTranscriptDeltaNotification;
+use agent_core_app_server_protocol::ThreadRealtimeTranscriptDoneNotification;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadTimelineEntry;
+use agent_core_app_server_protocol::ThreadTimelineListParams;
+use agent_core_app_server_protocol::ThreadTimelineListResponse;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_login::default_client::RESIDENCY_HEADER_NAME;
+use agent_core_protocol::protocol::CodexResponseHandoffMode;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeOutputModality;
+use agent_core_protocol::protocol::RealtimeVoice;
+use agent_core_protocol::protocol::RealtimeVoicesList;
 use core_test_support::responses;
 use core_test_support::responses::WebSocketConnectionConfig;
 use core_test_support::responses::WebSocketRequest;
@@ -323,9 +323,9 @@ impl RealtimeE2eHarness {
 
         let realtime_server =
             start_websocket_server_with_headers(realtime_sideband.connections).await;
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         create_config_toml_with_realtime_version(
-            codex_home.path(),
+            agent_core_home.path(),
             &main_loop_responses_server.uri(),
             realtime_server.uri(),
             StartupContextConfig::Override("startup context"),
@@ -334,7 +334,7 @@ impl RealtimeE2eHarness {
         )?;
 
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized_with_timeout(DEFAULT_TIMEOUT)
             .await?;
         login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -347,7 +347,7 @@ impl RealtimeE2eHarness {
 
         Ok(Self {
             mcp,
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
             main_loop_responses_server,
             realtime_server,
             call_capture,
@@ -691,16 +691,16 @@ async fn realtime_conversation_streams_timeline_items() -> Result<()> {
         }),
     ]]])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     mcp.initialize().await?;
@@ -893,16 +893,16 @@ async fn realtime_conversation_streams_v2_notifications() -> Result<()> {
     ]])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -1489,16 +1489,16 @@ async fn realtime_start_can_skip_startup_context() -> Result<()> {
     })]]])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -1587,16 +1587,16 @@ async fn realtime_text_output_modality_requests_text_output_and_final_transcript
     ]]])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -1696,16 +1696,16 @@ async fn realtime_text_output_modality_requests_text_output_and_final_transcript
 
 #[tokio::test]
 async fn realtime_list_voices_returns_supported_names() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         "http://127.0.0.1:1",
         "ws://127.0.0.1:1",
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -1782,16 +1782,16 @@ async fn realtime_conversation_stop_emits_closed_notification(
     ]])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Generated,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -1906,7 +1906,7 @@ async fn realtime_conversation_stop_emits_closed_notification(
                 Some(serde_json::json!({"threadId": started.thread_id})),
             )
             .await?;
-        let history: codex_app_server_protocol::ThreadRealtimeListResponse =
+        let history: agent_core_app_server_protocol::ThreadRealtimeListResponse =
             timeout(DEFAULT_TIMEOUT, mcp.read_response(request)).await??;
         let start_id = "realtime-session-start:call:Voice/one";
         let request = mcp
@@ -1915,7 +1915,7 @@ async fn realtime_conversation_stop_emits_closed_notification(
                 Some(serde_json::json!({"threadId": started.thread_id, "eventId": start_id})),
             )
             .await?;
-        let start: codex_app_server_protocol::ThreadRealtimeListResponse =
+        let start: agent_core_app_server_protocol::ThreadRealtimeListResponse =
             timeout(DEFAULT_TIMEOUT, mcp.read_response(request)).await??;
         let [start] = start.data.as_slice() else {
             panic!("the known call ID should resolve its opening marker");
@@ -2172,7 +2172,7 @@ async fn realtime_respects_managed_residency(
     .await;
     let responses_uri = responses_server.uri();
     let realtime_uri = realtime_server.uri();
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = MockResponsesConfig::new(&responses_uri)
         .with_root_config(&format!(
             "experimental_realtime_ws_base_url = \"{realtime_uri}\"\n\
@@ -2195,11 +2195,11 @@ async fn realtime_respects_managed_residency(
             "eu-environment"
         }
     };
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     let expected_residency = match residency {
         ResidencyPolicy::Required => {
             std::fs::write(
-                codex_home.path().join("requirements.toml"),
+                agent_core_home.path().join("requirements.toml"),
                 "enforce_residency = \"us\"\n",
             )?;
             "us"
@@ -2208,7 +2208,7 @@ async fn realtime_respects_managed_residency(
     };
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[(PROVIDER_RESIDENCY_ENV_VAR, Some("eu-environment"))])
         .build()
         .await?;
@@ -2221,7 +2221,7 @@ async fn realtime_respects_managed_residency(
         timeout(DEFAULT_TIMEOUT, mcp.read_response(thread_request)).await??;
     let mut harness = RealtimeE2eHarness {
         mcp,
-        _codex_home: codex_home,
+        _codex_home: agent_core_home,
         main_loop_responses_server: responses_server,
         realtime_server,
         call_capture,
@@ -2298,16 +2298,16 @@ async fn realtime_webrtc_start_emits_sdp_notification() -> Result<()> {
     }])
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Override("startup context"),
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -4180,16 +4180,16 @@ async fn realtime_webrtc_start_surfaces_backend_error() -> Result<()> {
         .await;
     let realtime_server = start_websocket_server(vec![vec![]]).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &responses_server.uri(),
         realtime_server.uri(),
         StartupContextConfig::Override("startup context"),
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     login_with_api_key(&mut mcp, "sk-test-key").await?;
@@ -4614,13 +4614,13 @@ fn v1_session_create_json() -> &'static str {
 }
 
 fn create_config_toml(
-    codex_home: &Path,
+    agent_core_home: &Path,
     responses_server_uri: &str,
     realtime_server_uri: &str,
     startup_context: StartupContextConfig<'_>,
 ) -> std::io::Result<()> {
     create_config_toml_with_realtime_version(
-        codex_home,
+        agent_core_home,
         responses_server_uri,
         realtime_server_uri,
         startup_context,
@@ -4630,7 +4630,7 @@ fn create_config_toml(
 }
 
 fn create_config_toml_with_realtime_version(
-    codex_home: &Path,
+    agent_core_home: &Path,
     responses_server_uri: &str,
     realtime_server_uri: &str,
     startup_context: StartupContextConfig<'_>,
@@ -4653,7 +4653,7 @@ fn create_config_toml_with_realtime_version(
             "experimental_realtime_ws_startup_context = {context:?}"
         ));
     }
-    config.write(codex_home)
+    config.write(agent_core_home)
 }
 
 fn assert_invalid_request(error: JSONRPCError, message: String) {
@@ -4769,7 +4769,7 @@ async fn realtime_requests_use_runtime_auth(transport: &str, mode: &str) -> Resu
                 read_notification(&mut app, "thread/realtime/started").await?;
             if sideband {
                 // The parent acknowledges the second handshake, caused by a server disconnect.
-                let client = codex_login::default_client::create_client_without_request_logging();
+                let client = agent_core_login::default_client::create_client_without_request_logging();
                 timeout(DEFAULT_TIMEOUT, async {
                     loop {
                         if client

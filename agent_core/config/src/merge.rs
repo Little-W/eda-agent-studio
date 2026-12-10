@@ -1,6 +1,6 @@
 use crate::key_aliases::normalize_base_key_aliases;
 use crate::key_aliases::normalize_key_aliases;
-use codex_network_proxy::normalize_host;
+use agent_core_network_proxy::normalize_host;
 use toml::Value as TomlValue;
 
 /// The mutually exclusive shell-environment filter representations.
@@ -83,7 +83,7 @@ pub fn is_structured_feature_path<S: AsRef<str>>(path: &[S]) -> bool {
 /// Resolve the toggle field only at feature paths that support merging a boolean and a table.
 pub fn structured_feature_toggle_field<S: AsRef<str>>(path: &[S]) -> Option<&'static str> {
     let feature = path.last()?;
-    is_structured_feature_path(path).then(|| codex_features::feature_toggle_field(feature.as_ref()))
+    is_structured_feature_path(path).then(|| agent_core_features::feature_toggle_field(feature.as_ref()))
 }
 
 fn merge_toml_values_at_path(base: &mut TomlValue, overlay: TomlValue, path: &mut Vec<String>) {

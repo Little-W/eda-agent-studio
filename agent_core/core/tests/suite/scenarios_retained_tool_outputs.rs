@@ -1,9 +1,9 @@
 //! Client-marked function outputs survive compaction and a cold resume in their original role.
 
 use super::*;
-use codex_protocol::turn_input::AnnotatedResponseItem;
-use codex_protocol::turn_input::ResponseItemAnnotations;
-use codex_protocol::turn_input::TurnInput;
+use agent_core_protocol::turn_input::AnnotatedResponseItem;
+use agent_core_protocol::turn_input::ResponseItemAnnotations;
+use agent_core_protocol::turn_input::TurnInput;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -35,7 +35,7 @@ async fn retained_tool_output_survives_compaction_and_resume() -> Result<()> {
                 .iter_mut()
                 .find(|model| model.slug == "gpt-6-astra")
                 .unwrap()
-                .truncation_policy = codex_protocol::openai_models::TruncationPolicyConfig::tokens(
+                .truncation_policy = agent_core_protocol::openai_models::TruncationPolicyConfig::tokens(
                 /*limit*/ 100_000,
             );
         };

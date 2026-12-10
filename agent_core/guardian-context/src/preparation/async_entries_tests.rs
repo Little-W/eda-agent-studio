@@ -10,8 +10,8 @@ use crate::RequestBudget;
 use crate::TrustedSkills;
 use crate::TrustedTool;
 use crate::TrustedToolSource;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -126,7 +126,7 @@ fn classifier_entry_caps_preserve_whole_evidence_and_only_sent_review_ids() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    let expected_skill = codex_context_fragments::ContextualUserFragment::into(TrustedSkills {
+    let expected_skill = agent_core_context_fragments::ContextualUserFragment::into(TrustedSkills {
         paths: vec![skill.to_owned()],
     });
     assert_eq!(developers, vec![&expected_review.item, &expected_skill]);

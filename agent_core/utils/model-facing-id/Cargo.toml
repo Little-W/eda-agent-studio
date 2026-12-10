@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-model-facing-id"
+name = "agent-core-utils-model-facing-id"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

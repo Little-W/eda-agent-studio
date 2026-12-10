@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::mpsc as std_mpsc;
 use std::time::Duration;
 
-use codex_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::CodeModeToolResult;
 use pretty_assertions::assert_eq;
 use serde_json::Value as JsonValue;
 use tokio::sync::mpsc;

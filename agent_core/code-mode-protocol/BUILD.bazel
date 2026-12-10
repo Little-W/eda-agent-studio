@@ -18,7 +18,7 @@ rust_prost_library(
 codex_rust_crate(
     name = "code-mode-protocol",
     build_script_enabled = False,
-    crate_name = "codex_code_mode_protocol",
+    crate_name = "agent_core_code_mode_protocol",
     deps_extra = [":code-mode-rust-proto"],
     rustc_flags_extra = ["--cfg=codex_bazel"],
 )

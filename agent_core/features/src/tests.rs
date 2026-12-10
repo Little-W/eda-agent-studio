@@ -7,8 +7,8 @@ use crate::FeaturesToml;
 use crate::Stage;
 use crate::feature_for_key;
 use crate::unstable_features_warning_event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::WarningEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::WarningEvent;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use toml::Table;
@@ -410,7 +410,7 @@ max_recent_non_user_entries = 12
             classifier_instructions: Some("Review this action".to_owned()),
             review_threshold: Some(0.65),
             max_tool_call_lag: Some(2),
-            reasoning_effort: Some(codex_protocol::openai_models::ReasoningEffort::Minimal),
+            reasoning_effort: Some(agent_core_protocol::openai_models::ReasoningEffort::Minimal),
             max_action_tokens: Some(512),
             max_classifier_instruction_tokens: Some(256),
             reuse_parent_compaction: Some(false),
@@ -635,7 +635,7 @@ fn collab_is_legacy_alias_for_multi_agent() {
 #[test]
 fn codex_hooks_is_legacy_alias_for_hooks() {
     assert_eq!(feature_for_key("hooks"), Some(Feature::CodexHooks));
-    assert_eq!(feature_for_key("codex_hooks"), Some(Feature::CodexHooks));
+    assert_eq!(feature_for_key("agent_core_hooks"), Some(Feature::CodexHooks));
 }
 
 #[test]

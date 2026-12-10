@@ -39,37 +39,37 @@ use crate::tests::support::sample_thread_start_response;
 use crate::tests::support::sample_turn_start_request;
 use crate::tests::support::sample_turn_start_response;
 use crate::tests::support::sample_turn_token_usage_fact;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-use codex_app_server_protocol::CommandExecutionRequestApprovalResponse;
-use codex_app_server_protocol::GuardianApprovalReview;
-use codex_app_server_protocol::GuardianApprovalReviewAction;
-use codex_app_server_protocol::GuardianApprovalReviewStatus;
-use codex_app_server_protocol::GuardianCommandSource as AppServerGuardianCommandSource;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
-use codex_app_server_protocol::PermissionsRequestApprovalParams;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::RequestPermissionProfile;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerResponse;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_login::default_client::DEFAULT_ORIGINATOR;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::NetworkPermissions as CoreNetworkPermissions;
-use codex_protocol::models::SandboxPermissions;
-use codex_protocol::protocol::GuardianCommandSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse as CoreRequestPermissionsResponse;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalResponse;
+use agent_core_app_server_protocol::GuardianApprovalReview;
+use agent_core_app_server_protocol::GuardianApprovalReviewAction;
+use agent_core_app_server_protocol::GuardianApprovalReviewStatus;
+use agent_core_app_server_protocol::GuardianCommandSource as AppServerGuardianCommandSource;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
+use agent_core_app_server_protocol::PermissionsRequestApprovalParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RequestPermissionProfile;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerResponse;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_login::default_client::DEFAULT_ORIGINATOR;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::NetworkPermissions as CoreNetworkPermissions;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_protocol::protocol::GuardianCommandSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse as CoreRequestPermissionsResponse;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -119,7 +119,7 @@ fn sample_permissions_approval_request(request_id: i64) -> ServerRequest {
             cwd: test_path_buf("/tmp").abs().into(),
             reason: Some("need network".to_string()),
             permissions: RequestPermissionProfile {
-                network: Some(codex_app_server_protocol::AdditionalNetworkPermissions {
+                network: Some(agent_core_app_server_protocol::AdditionalNetworkPermissions {
                     enabled: Some(true),
                 }),
                 file_system: None,
@@ -153,7 +153,7 @@ fn sample_guardian_review_completed(
             completed_at_ms: 1_042,
             review_id: review_id.to_string(),
             target_item_id: target_item_id.map(str::to_string),
-            decision_source: codex_app_server_protocol::AutoReviewDecisionSource::Agent,
+            decision_source: agent_core_app_server_protocol::AutoReviewDecisionSource::Agent,
             review: GuardianApprovalReview {
                 status,
                 risk_level: None,
@@ -175,8 +175,8 @@ fn review_event_serializes_expected_shape() {
             item_id: None,
             review_id: "review-1".to_string(),
             app_server_client: CodexAppServerClientMetadata {
-                product_client_id: "codex_tui".to_string(),
-                client_name: Some("codex-tui".to_string()),
+                product_client_id: "agent_core_tui".to_string(),
+                client_name: Some("agent-core-tui".to_string()),
                 client_version: Some("1.2.3".to_string()),
                 rpc_transport: AppServerRpcTransport::Websocket,
                 experimental_api_enabled: Some(true),
@@ -213,8 +213,8 @@ fn review_event_serializes_expected_shape() {
                 "item_id": null,
                 "review_id": "review-1",
                 "app_server_client": {
-                    "product_client_id": "codex_tui",
-                    "client_name": "codex-tui",
+                    "product_client_id": "agent_core_tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.2.3",
                     "rpc_transport": "websocket",
                     "experimental_api_enabled": true
@@ -253,7 +253,7 @@ async fn guardian_review_event_ingests_custom_fact_with_optional_target_item() {
                 connection_id: 7,
                 params: InitializeParams {
                     client_info: ClientInfo {
-                        name: "codex-tui".to_string(),
+                        name: "agent-core-tui".to_string(),
                         title: None,
                         version: "1.0.0".to_string(),
                     },
@@ -807,7 +807,7 @@ async fn guardian_events_keep_thread_source_and_originator_with_explicit_turn_co
     let mut reducer = AnalyticsReducer::default();
     let mut events = Vec::new();
     let parent_thread_id =
-        codex_protocol::ThreadId::from_string("44444444-4444-4444-4444-444444444444")
+        agent_core_protocol::ThreadId::from_string("44444444-4444-4444-4444-444444444444")
             .expect("valid parent thread id");
     let parent_thread_id_string = parent_thread_id.to_string();
 
@@ -976,7 +976,7 @@ async fn guardian_events_keep_thread_source_and_originator_with_explicit_turn_co
     );
     assert_eq!(
         event.event_params.app_server_client.client_name.as_deref(),
-        Some("codex-tui")
+        Some("agent-core-tui")
     );
 }
 

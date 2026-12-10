@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-memories-write"
+name = "agent-core-memories-write"
 version.workspace = true
 
 [lib]
-name = "codex_memories_write"
+name = "agent_core_memories_write"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,26 +13,26 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-thread-context-ids = { workspace = true }
+agent-core-thread-context-ids = { workspace = true }
 anyhow = { workspace = true }
 chrono = { workspace = true }
-codex-backend-client = { workspace = true }
-codex-core = { workspace = true }
-codex-config = { workspace = true }
-codex-features = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rollout = { workspace = true }
-codex-rollout-trace = { workspace = true }
-codex-secrets = { workspace = true }
-codex-state = { workspace = true }
-codex-terminal-detection = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
-codex-utils-template = { workspace = true }
+agent-core-backend-client = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-rollout-trace = { workspace = true }
+agent-core-secrets = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-terminal-detection = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
+agent-core-utils-template = { workspace = true }
 futures = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -42,9 +42,9 @@ uuid = { workspace = true, features = ["v4", "v5"] }
 
 [dev-dependencies]
 base64 = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-models-manager = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-models-manager = { workspace = true }
 core_test_support = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }

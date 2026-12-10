@@ -7,7 +7,7 @@
 use super::permissions_menu::permission_preset_description;
 use super::*;
 use crate::style::accent_color;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
 
 impl ChatWidget {
     /// Open the permissions popup.

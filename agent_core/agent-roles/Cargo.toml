@@ -1,12 +1,12 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-agent-roles"
+name = "agent-core-agent-roles"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_agent_roles"
+name = "agent_core_agent_roles"
 path = "src/lib.rs"
 test = false
 
@@ -14,10 +14,10 @@ test = false
 workspace = true
 
 [dependencies]
-codex-config = { workspace = true }
-codex-file-system = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-file-system = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true, features = ["preserve_order"] }
 tracing = { workspace = true }

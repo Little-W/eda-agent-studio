@@ -4,18 +4,18 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::PatchApplyBeginEvent;
-use codex_protocol::protocol::PatchApplyEndEvent;
-use codex_protocol::protocol::PatchApplyStatus;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::PatchApplyBeginEvent;
+use agent_core_protocol::protocol::PatchApplyEndEvent;
+use agent_core_protocol::protocol::PatchApplyStatus;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -270,7 +270,7 @@ fn disabled_thread_context_accepts_trace_calls_without_writing() -> anyhow::Resu
         Vec::new(),
         || Ok(None),
     );
-    let token_usage: Option<codex_protocol::protocol::TokenUsage> = None;
+    let token_usage: Option<agent_core_protocol::protocol::TokenUsage> = None;
     inference_attempt.record_completed("response-1", Some("req-1"), &token_usage, &[]);
     inference_attempt.record_failed("inference failed", /*upstream_request_id*/ None, &[]);
 

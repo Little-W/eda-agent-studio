@@ -5,17 +5,17 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::protocol::FileSystemAccessMode;
-use codex_protocol::protocol::FileSystemPath;
-use codex_protocol::protocol::FileSystemSandboxEntry;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_protocol::protocol::FileSystemSpecialPath;
-use codex_protocol::protocol::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::protocol::FileSystemAccessMode;
+use agent_core_protocol::protocol::FileSystemPath;
+use agent_core_protocol::protocol::FileSystemSandboxEntry;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::FileSystemSpecialPath;
+use agent_core_protocol::protocol::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use mxc_sdk::v1::NetworkAction;
 use mxc_sdk::v1::NetworkEgressPolicy;
 use mxc_sdk::v1::NetworkIngressPolicy;
@@ -180,7 +180,7 @@ fn wrapper_preserves_exact_argv_and_separate_command_cwd() -> Result<()> {
         "quotes\" and slash\\".to_owned(),
     ];
     let mut env = HashMap::new();
-    codex_windows_sandbox::environment_transport::encode("stale", &mut env)?;
+    agent_core_windows_sandbox::environment_transport::encode("stale", &mut env)?;
     let wrapped = create_command_args(CreateMxcCommandArgsParams {
         command: argv.clone(),
         permission_profile: &profile,

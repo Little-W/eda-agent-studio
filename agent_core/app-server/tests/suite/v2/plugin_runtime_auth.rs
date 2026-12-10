@@ -3,8 +3,8 @@
 use super::*;
 use anyhow::Context;
 use base64::Engine;
-use codex_app_server_protocol::PluginUninstallParams;
-use codex_app_server_protocol::PluginUninstallResponse;
+use agent_core_app_server_protocol::PluginUninstallParams;
+use agent_core_app_server_protocol::PluginUninstallResponse;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy;
 use pretty_assertions::assert_eq;
@@ -84,12 +84,12 @@ async fn direct_mutation_initializes_runtime_after_config_reload(
                         apps_needing_auth: Vec::new(),
                     }
                 );
-                assert!(cache.join("1.2.3/.codex-plugin/plugin.json").is_file());
+                assert!(cache.join("1.2.3/.agent-core-plugin/plugin.json").is_file());
             }
             "uninstall" => {
-                std::fs::create_dir_all(cache.join("1.2.3/.codex-plugin"))?;
+                std::fs::create_dir_all(cache.join("1.2.3/.agent-core-plugin"))?;
                 std::fs::write(
-                    cache.join("1.2.3/.codex-plugin/plugin.json"),
+                    cache.join("1.2.3/.agent-core-plugin/plugin.json"),
                     r#"{"name":"linear","version":"1.2.3"}"#,
                 )?;
                 let id = app

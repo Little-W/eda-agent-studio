@@ -1,21 +1,21 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-features"
+name = "agent-core-features"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_features"
+name = "agent_core_features"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-network-policy-types = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
+agent-core-network-policy-types = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }

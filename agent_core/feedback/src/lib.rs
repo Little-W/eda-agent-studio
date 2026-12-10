@@ -15,13 +15,13 @@ use std::time::Instant;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
-use codex_login::AuthEnvTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_state::LogWriteFailureReporter;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_login::AuthEnvTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_state::LogWriteFailureReporter;
 use tracing::Event;
 use tracing::Level;
 use tracing::field::Visit;
@@ -256,15 +256,15 @@ impl CodexFeedback {
                 Targets::new()
                     .with_default(Level::TRACE)
                     // Opted-in content belongs to the configured OTLP destination, not feedback.
-                    .with_target("codex_otel.log_only", LevelFilter::OFF)
-                    .with_target("codex_http_client::transport", LevelFilter::DEBUG)
-                    .with_target("codex_api::sse", LevelFilter::DEBUG)
+                    .with_target("agent_core_otel.log_only", LevelFilter::OFF)
+                    .with_target("agent_core_http_client::transport", LevelFilter::DEBUG)
+                    .with_target("agent_core_api::sse", LevelFilter::DEBUG)
                     // `tracing-log` checks legacy log records against their original
                     // target before re-emitting them as `log`; tungstenite TRACE
                     // includes full websocket frames and authenticated handshakes.
                     .with_target("tungstenite", LevelFilter::DEBUG)
-                    .with_target("codex_api::responses_websocket_timing", LevelFilter::OFF)
-                    .with_target("codex_core::post_sampling_token_estimate", LevelFilter::OFF),
+                    .with_target("agent_core_api::responses_websocket_timing", LevelFilter::OFF)
+                    .with_target("agent_core_core::post_sampling_token_estimate", LevelFilter::OFF),
             )
     }
 
@@ -403,11 +403,11 @@ impl FeedbackAttachmentPath {
     /// Read a whole regular file within the caller's size limit.
     pub fn read_attachment(&self, max_bytes: usize) -> io::Result<Option<FeedbackAttachment>> {
         let mut attachment_path = self.path.clone();
-        let mut rollout_path = codex_rollout::rollout_id_from_path(&self.path)
-            .map(|_| codex_rollout::plain_rollout_path(&self.path));
+        let mut rollout_path = agent_core_rollout::rollout_id_from_path(&self.path)
+            .map(|_| agent_core_rollout::plain_rollout_path(&self.path));
         let mut raw_rollout = false;
         let decoded = if let Some(plain_path) = &rollout_path {
-            match codex_rollout::read_rollout_prefix(&self.path, max_bytes.saturating_add(1)) {
+            match agent_core_rollout::read_rollout_prefix(&self.path, max_bytes.saturating_add(1)) {
                 Ok(Some(buffer)) => Some(buffer),
                 Ok(None) => {
                     tracing::error!(
@@ -779,7 +779,7 @@ impl FeedbackSnapshot {
                 .await
                 .map_err(|error| {
                     // Transport error strings can contain credential-bearing URLs.
-                    if let Some(cause) = error.downcast_ref::<codex_http_client::RouteAwareRequestError>() {
+                    if let Some(cause) = error.downcast_ref::<agent_core_http_client::RouteAwareRequestError>() {
                         anyhow!(
                             "feedback transport failed: class={:?}, timeout={}, connect={}, request={}, body={}",
                             cause.failure_class(), cause.is_timeout(), cause.is_connect(), cause.is_request(), cause.is_body()
@@ -886,11 +886,11 @@ impl FeedbackSnapshot {
         // generated diagnostics first, then rollouts, then remaining files in caller order.
         let (rollouts, diagnostics_attachments): (Vec<_>, Vec<_>) =
             extra_attachments.into_iter().partition(|attachment| {
-                codex_rollout::rollout_id_from_path(Path::new(&attachment.filename)).is_some()
+                agent_core_rollout::rollout_id_from_path(Path::new(&attachment.filename)).is_some()
             });
         let (rollout_paths, diagnostic_paths): (Vec<_>, Vec<_>) =
             extra_attachment_paths.iter().partition(|attachment| {
-                codex_rollout::rollout_id_from_path(&attachment.path).is_some()
+                agent_core_rollout::rollout_id_from_path(&attachment.path).is_some()
             });
         let has_rollouts = !rollouts.is_empty() || !rollout_paths.is_empty();
         let archive = has_rollouts

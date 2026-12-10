@@ -1,15 +1,15 @@
 use super::session::Session;
 use crate::realtime_history::RealtimeEventEffects;
-use codex_history::RolloutItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::realtime::RealtimeItemContent;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::realtime::RealtimeItemContent;
 
-fn realtime_store_read_error(error: codex_thread_store::ThreadStoreError) -> std::io::Error {
+fn realtime_store_read_error(error: agent_core_thread_store::ThreadStoreError) -> std::io::Error {
     match error {
-        error @ codex_thread_store::ThreadStoreError::Retryable { .. } => {
+        error @ agent_core_thread_store::ThreadStoreError::Retryable { .. } => {
             std::io::Error::new(std::io::ErrorKind::WouldBlock, error)
         }
         error => std::io::Error::other(error),
@@ -62,7 +62,7 @@ impl Session {
         let floor = if enabled
             && matches!(
                 self.history_initialization,
-                codex_history::HistoryInitialization::ColdResume
+                agent_core_history::HistoryInitialization::ColdResume
             ) {
             self.services
                 .thread_store

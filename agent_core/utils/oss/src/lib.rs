@@ -1,16 +1,16 @@
 //! OSS provider utilities shared between TUI and exec.
 
-use codex_http_client::HttpClientFactory;
-use codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::OLLAMA_OSS_PROVIDER_ID;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::OLLAMA_OSS_PROVIDER_ID;
 use std::io;
 
 /// Returns the default model for a given OSS provider.
 pub fn get_default_model_for_oss_provider(provider_id: &str) -> Option<&'static str> {
     match provider_id {
-        LMSTUDIO_OSS_PROVIDER_ID => Some(codex_lmstudio::DEFAULT_OSS_MODEL),
-        OLLAMA_OSS_PROVIDER_ID => Some(codex_ollama::DEFAULT_OSS_MODEL),
+        LMSTUDIO_OSS_PROVIDER_ID => Some(agent_core_lmstudio::DEFAULT_OSS_MODEL),
+        OLLAMA_OSS_PROVIDER_ID => Some(agent_core_ollama::DEFAULT_OSS_MODEL),
         _ => None,
     }
 }
@@ -39,7 +39,7 @@ pub async fn ensure_oss_provider_ready(
     let setup_error = |err: io::Error| io::Error::other(format!("OSS setup failed: {err}"));
     match provider_id {
         LMSTUDIO_OSS_PROVIDER_ID => {
-            codex_lmstudio::ensure_oss_ready(
+            agent_core_lmstudio::ensure_oss_ready(
                 model,
                 base_url().map_err(setup_error)?,
                 http_client_factory,
@@ -49,9 +49,9 @@ pub async fn ensure_oss_provider_ready(
         OLLAMA_OSS_PROVIDER_ID => {
             // Ollama connection and version errors are reported before model setup.
             let client =
-                codex_ollama::OllamaClient::connect(base_url()?, http_client_factory).await?;
-            codex_ollama::ensure_responses_supported(&client).await?;
-            codex_ollama::ensure_oss_ready(model, &client).await
+                agent_core_ollama::OllamaClient::connect(base_url()?, http_client_factory).await?;
+            agent_core_ollama::ensure_responses_supported(&client).await?;
+            agent_core_ollama::ensure_oss_ready(model, &client).await
         }
         _ => Ok(()),
     }
@@ -61,7 +61,7 @@ pub async fn ensure_oss_provider_ready(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::OutboundProxyPolicy;
     use pretty_assertions::assert_eq;
 
     #[tokio::test]
@@ -97,13 +97,13 @@ mod tests {
     #[test]
     fn test_get_default_model_for_provider_lmstudio() {
         let result = get_default_model_for_oss_provider(LMSTUDIO_OSS_PROVIDER_ID);
-        assert_eq!(result, Some(codex_lmstudio::DEFAULT_OSS_MODEL));
+        assert_eq!(result, Some(agent_core_lmstudio::DEFAULT_OSS_MODEL));
     }
 
     #[test]
     fn test_get_default_model_for_provider_ollama() {
         let result = get_default_model_for_oss_provider(OLLAMA_OSS_PROVIDER_ID);
-        assert_eq!(result, Some(codex_ollama::DEFAULT_OSS_MODEL));
+        assert_eq!(result, Some(agent_core_ollama::DEFAULT_OSS_MODEL));
     }
 
     #[test]

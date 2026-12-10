@@ -7,10 +7,10 @@ use super::*;
 
 impl ChatWidget {
     pub(super) fn open_theme_picker(&mut self) {
-        let codex_home = codex_utils_home_dir::find_codex_home().ok();
+        let agent_core_home = agent_core_utils_home_dir::find_agent_core_home().ok();
         let params = crate::theme_picker::build_theme_picker_params(
             self.local_settings.tui.theme.as_deref(),
-            codex_home.as_deref(),
+            agent_core_home.as_deref(),
             self.last_rendered_width.get(),
         );
         self.bottom_pane.show_selection_view(params);

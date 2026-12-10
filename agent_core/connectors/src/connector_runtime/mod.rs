@@ -24,8 +24,8 @@ use std::time::SystemTime;
 
 use anyhow::Context;
 use arc_swap::ArcSwapOption;
-use codex_login::CodexAuth;
-use codex_protocol::mcp::McpServerInfo;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::mcp::McpServerInfo;
 use serde::Deserialize;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -95,9 +95,9 @@ pub fn connector_runtime_context_key(auth: Option<&CodexAuth>) -> ConnectorRunti
 }
 
 /// Returns the persisted connector runtime tools cache path for the active auth identity.
-pub fn connector_runtime_cache_path(codex_home: &Path, auth: Option<&CodexAuth>) -> PathBuf {
+pub fn connector_runtime_cache_path(agent_core_home: &Path, auth: Option<&CodexAuth>) -> PathBuf {
     let identity = ConnectorRuntimeIdentity {
-        codex_home: codex_home.to_path_buf(),
+        agent_core_home: agent_core_home.to_path_buf(),
         key: connector_runtime_context_key(auth),
     };
     tools_cache_path(&identity)
@@ -198,21 +198,21 @@ impl<T: ConnectorRuntimePayload> ConnectorRuntimeManager<T> {
 
     pub fn current_snapshot(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         key: ConnectorRuntimeContextKey,
     ) -> Option<Arc<ConnectorRuntimeSnapshot<T>>> {
         if !self.shares_snapshot() {
             return None;
         }
-        self.context(codex_home, key).current_snapshot()
+        self.context(agent_core_home, key).current_snapshot()
     }
 
     pub fn context(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         key: ConnectorRuntimeContextKey,
     ) -> ConnectorRuntimeContext<T> {
-        let identity = ConnectorRuntimeIdentity { codex_home, key };
+        let identity = ConnectorRuntimeIdentity { agent_core_home, key };
         let Some(entries) = &self.entries else {
             return ConnectorRuntimeContext {
                 entry: Arc::new(ConnectorRuntimeEntry::new(identity, self.disk_cache)),
@@ -541,16 +541,16 @@ enum ConnectorRuntimeDiskCache {
 
 /// Everything that decides whether two connector runtime clients can share a snapshot.
 ///
-/// The auth key says whose runtime catalog we are reading. `codex_home` keeps
+/// The auth key says whose runtime catalog we are reading. `agent_core_home` keeps
 /// the persisted cache under the right home directory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ConnectorRuntimeIdentity {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     key: ConnectorRuntimeContextKey,
 }
 
 fn emit_duration(metric: &str, duration: Duration, tags: &[(&str, &str)]) {
-    if let Some(metrics) = codex_otel::global() {
+    if let Some(metrics) = agent_core_otel::global() {
         let _ = metrics.record_duration(metric, duration, tags);
     }
 }

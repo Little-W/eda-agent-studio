@@ -1,9 +1,9 @@
-use codex_exec_server_protocol::EXEC_CLOSED_METHOD;
-use codex_exec_server_protocol::EXEC_EXITED_METHOD;
-use codex_exec_server_protocol::EXEC_OUTPUT_DELTA_METHOD;
-use codex_exec_server_protocol::HTTP_REQUEST_BODY_DELTA_METHOD;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::MAX_HTTP_BODY_DELTA_BYTES;
+use agent_core_exec_server_protocol::EXEC_CLOSED_METHOD;
+use agent_core_exec_server_protocol::EXEC_EXITED_METHOD;
+use agent_core_exec_server_protocol::EXEC_OUTPUT_DELTA_METHOD;
+use agent_core_exec_server_protocol::HTTP_REQUEST_BODY_DELTA_METHOD;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::MAX_HTTP_BODY_DELTA_BYTES;
 
 // A transport may materialize one larger frame before its JSON-RPC kind is known.
 pub(crate) const MAX_CLIENT_INBOUND_REQUEST_LEN: usize = 8 * 1024;

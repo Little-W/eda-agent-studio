@@ -8,14 +8,14 @@ use std::io::Read;
 use std::io::Seek;
 use std::io::SeekFrom;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::ReverseJsonlScanner;
-use codex_rollout::RolloutItem;
-use codex_rollout::ScanOutcome;
-use codex_rollout::open_rollout_seekable_reader;
-use codex_rollout::parse_rollout_line_bytes;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::ReverseJsonlScanner;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::ScanOutcome;
+use agent_core_rollout::open_rollout_seekable_reader;
+use agent_core_rollout::parse_rollout_line_bytes;
 
 use super::LocalThreadStore;
 use super::thread_rollout_resolver;

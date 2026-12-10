@@ -9,37 +9,37 @@ use crate::mcp::McpRuntimeProjection;
 use crate::mcp_tool_call::McpToolApprovalContext;
 use crate::mcp_tool_call::capture_environment_permissions;
 use anyhow::Context;
-use codex_exec_server::ExecutorCapabilityDiscoveryCache;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::MAX_SELECTED_CAPABILITY_ROOTS;
-use codex_exec_server::ResolvedSelectedCapabilityRoot;
-use codex_guardian_reviewer::GuardianElicitationReview;
-use codex_guardian_reviewer::guardian_elicitation_review_request;
-use codex_guardian_reviewer::mcp_elicitation_decline_without_message;
-use codex_guardian_reviewer::mcp_elicitation_response_from_guardian_decision;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::ElicitationReviewRequest;
-use codex_mcp::ElicitationReviewer;
-use codex_mcp::ElicitationReviewerHandle;
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_mcp::McpServerKey;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::is_node_repl_backed_connector;
-use codex_protocol::mcp::is_node_repl_backed_server;
-use codex_protocol::mcp_approval_meta::APPROVAL_KIND_KEY as MCP_ELICITATION_APPROVAL_KIND_KEY;
-use codex_protocol::mcp_approval_meta::APPROVAL_KIND_MCP_TOOL_CALL as MCP_ELICITATION_APPROVAL_KIND_MCP_TOOL_CALL;
-use codex_protocol::mcp_approval_meta::APPROVAL_KIND_TOOL_SUGGESTION as MCP_ELICITATION_APPROVAL_KIND_TOOL_SUGGESTION;
-use codex_protocol::mcp_approval_meta::CONNECTOR_ID_KEY as MCP_ELICITATION_CONNECTOR_ID_KEY;
-use codex_protocol::mcp_approval_meta::PERSIST_KEY as MCP_ELICITATION_PERSIST_KEY;
-use codex_protocol::mcp_approval_meta::SENSITIVE_ACTION_KEY as MCP_ELICITATION_SENSITIVE_ACTION_KEY;
-use codex_protocol::mcp_approval_meta::STRICT_AUTO_REVIEW_KEY as MCP_ELICITATION_STRICT_AUTO_REVIEW_KEY;
-use codex_protocol::mcp_approval_meta::TOOL_NAME_KEY as MCP_ELICITATION_TOOL_NAME_KEY;
-use codex_protocol::openai_models::GuardianScope;
-use codex_rmcp_client::Elicitation;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryCache;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::MAX_SELECTED_CAPABILITY_ROOTS;
+use agent_core_exec_server::ResolvedSelectedCapabilityRoot;
+use agent_core_guardian_reviewer::GuardianElicitationReview;
+use agent_core_guardian_reviewer::guardian_elicitation_review_request;
+use agent_core_guardian_reviewer::mcp_elicitation_decline_without_message;
+use agent_core_guardian_reviewer::mcp_elicitation_response_from_guardian_decision;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::ElicitationReviewRequest;
+use agent_core_mcp::ElicitationReviewer;
+use agent_core_mcp::ElicitationReviewerHandle;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_mcp::McpServerKey;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::is_node_repl_backed_connector;
+use agent_core_protocol::mcp::is_node_repl_backed_server;
+use agent_core_protocol::mcp_approval_meta::APPROVAL_KIND_KEY as MCP_ELICITATION_APPROVAL_KIND_KEY;
+use agent_core_protocol::mcp_approval_meta::APPROVAL_KIND_MCP_TOOL_CALL as MCP_ELICITATION_APPROVAL_KIND_MCP_TOOL_CALL;
+use agent_core_protocol::mcp_approval_meta::APPROVAL_KIND_TOOL_SUGGESTION as MCP_ELICITATION_APPROVAL_KIND_TOOL_SUGGESTION;
+use agent_core_protocol::mcp_approval_meta::CONNECTOR_ID_KEY as MCP_ELICITATION_CONNECTOR_ID_KEY;
+use agent_core_protocol::mcp_approval_meta::PERSIST_KEY as MCP_ELICITATION_PERSIST_KEY;
+use agent_core_protocol::mcp_approval_meta::SENSITIVE_ACTION_KEY as MCP_ELICITATION_SENSITIVE_ACTION_KEY;
+use agent_core_protocol::mcp_approval_meta::STRICT_AUTO_REVIEW_KEY as MCP_ELICITATION_STRICT_AUTO_REVIEW_KEY;
+use agent_core_protocol::mcp_approval_meta::TOOL_NAME_KEY as MCP_ELICITATION_TOOL_NAME_KEY;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_rmcp_client::Elicitation;
 use rmcp::model::ElicitationAction;
 use serde_json::Map;
 
@@ -223,7 +223,7 @@ impl Session {
         &self,
         config: &Config,
     ) -> HashMap<String, McpServerConfig> {
-        codex_mcp::configured_mcp_servers(&self.runtime_mcp_config(config).await)
+        agent_core_mcp::configured_mcp_servers(&self.runtime_mcp_config(config).await)
     }
 
     /// Publishes changed MCP state, waiting for any refresh already in progress.
@@ -380,7 +380,7 @@ impl Session {
     #[tracing::instrument(name = "mcp.runtime.apps_catalog_refresh", skip_all)]
     pub(crate) async fn refresh_codex_apps_tools(
         self: &Arc<Self>,
-    ) -> anyhow::Result<codex_mcp::CodexAppsToolSnapshot> {
+    ) -> anyhow::Result<agent_core_mcp::CodexAppsToolSnapshot> {
         let permit = self
             .mcp_refresh
             .acquire("apps_catalog")
@@ -407,7 +407,7 @@ impl Session {
     async fn fetch_apps_catalog(
         self: &Arc<Self>,
         permit: McpRefreshPermit<'_>,
-    ) -> anyhow::Result<Option<codex_mcp::CodexAppsToolSnapshot>> {
+    ) -> anyhow::Result<Option<agent_core_mcp::CodexAppsToolSnapshot>> {
         self.reconcile_mcp_runtime(/*captured_executor_discovery_v2*/ None)
             .await;
         let refresh = self.services.mcp_runtime.capture_apps_tool_refresh();
@@ -428,7 +428,7 @@ impl Session {
     /// Reconnects the runtime so refreshed Apps tools belong to their new exact client.
     pub(crate) async fn hard_refresh_latest_codex_apps_tools(
         self: &Arc<Self>,
-    ) -> anyhow::Result<Vec<codex_mcp::ToolInfo>> {
+    ) -> anyhow::Result<Vec<agent_core_mcp::ToolInfo>> {
         let _refresh = self
             .mcp_refresh
             .acquire("apps_hard_refresh")
@@ -458,7 +458,7 @@ impl Session {
         anyhow::ensure!(
             input
                 .mcp_servers
-                .contains_key(&codex_mcp::McpServerKey::unscoped(
+                .contains_key(&agent_core_mcp::McpServerKey::unscoped(
                     CODEX_APPS_MCP_SERVER_NAME
                 )),
             "unknown MCP server '{CODEX_APPS_MCP_SERVER_NAME}'"
@@ -499,7 +499,7 @@ impl Session {
         captured_executor_discovery_v2: Option<&[ExecutorCapabilityDiscoveryV2Snapshot]>,
         required_servers: &[String],
         required_plugins: &HashSet<String>,
-    ) -> CodexResult<Arc<codex_mcp::McpBinding>> {
+    ) -> CodexResult<Arc<agent_core_mcp::McpBinding>> {
         let ready_selected_capability_roots =
             Self::ready_selected_capability_roots(selected_capability_roots);
         if self
@@ -551,7 +551,7 @@ impl Session {
                     .iter()
                     .map(|contributor| async move {
                         if contributor
-                            .refresh_catalog_for_step(codex_extension_api::CatalogRefreshInput {
+                            .refresh_catalog_for_step(agent_core_extension_api::CatalogRefreshInput {
                                 turn_id: &turn_context.sub_id,
                                 session_store: &self.services.session_extension_data,
                                 thread_store: &self.services.thread_extension_data,
@@ -592,7 +592,7 @@ impl Session {
         &self,
         environment: &super::turn_context::TurnEnvironment,
         skill_turn: Option<&TurnContext>,
-    ) -> codex_exec_server::FileSystemSandboxContext {
+    ) -> agent_core_exec_server::FileSystemSandboxContext {
         let id = &environment.selection.environment_id;
         let grants = skill_turn.map_or_else(
             || self.services.granted_permissions(id),
@@ -773,11 +773,11 @@ impl Session {
         }
     }
 
-    pub(crate) fn mcp_elicitation_lifecycle(&self) -> codex_mcp::ElicitationLifecycle {
+    pub(crate) fn mcp_elicitation_lifecycle(&self) -> agent_core_mcp::ElicitationLifecycle {
         self.mcp_elicitation_lifecycle_handle
             .get_or_init(|| {
                 let elicitations = self.services.elicitations.clone();
-                codex_mcp::ElicitationLifecycle::new(move || elicitations.register())
+                agent_core_mcp::ElicitationLifecycle::new(move || elicitations.register())
             })
             .clone()
     }
@@ -828,10 +828,10 @@ impl Session {
         }
         let id = match request_id {
             rmcp::model::NumberOrString::String(value) => {
-                codex_protocol::mcp::RequestId::String(value.to_string())
+                agent_core_protocol::mcp::RequestId::String(value.to_string())
             }
             rmcp::model::NumberOrString::Number(value) => {
-                codex_protocol::mcp::RequestId::Integer(value)
+                agent_core_protocol::mcp::RequestId::Integer(value)
             }
         };
         let event = EventMsg::ElicitationRequest(ElicitationRequestEvent {
@@ -1050,7 +1050,7 @@ async fn review_guardian_mcp_elicitation(
             .map(|(_, sandbox)| &sandbox.permissions)
             .or_else(|| mcp_config.permission_profile_for_server(&request.server_key));
         permissions.is_some_and(|permissions| {
-            codex_protocol::protocol::has_full_access(policy, permissions, std::iter::empty())
+            agent_core_protocol::protocol::has_full_access(policy, permissions, std::iter::empty())
         })
     } else {
         turn_context.initial_environments.has_full_access(
@@ -1225,10 +1225,10 @@ async fn review_guardian_mcp_elicitation(
                 else {
                     return Ok(Some(mcp_elicitation_decline_without_message()));
                 };
-                if codex_mcp::mcp_permission_prompt_is_auto_approved(
+                if agent_core_mcp::mcp_permission_prompt_is_auto_approved(
                     approval_policy,
                     permission_profile,
-                    codex_mcp::McpPermissionPromptAutoApproveContext::default(),
+                    agent_core_mcp::McpPermissionPromptAutoApproveContext::default(),
                 ) && matches!(
                     &request.elicitation,
                     Elicitation::Mcp(
@@ -1329,7 +1329,7 @@ async fn review_guardian_mcp_elicitation(
         && let Some(parent) = invocation.verified_callback_parent(traceparent)
     {
         let span = info_span!("guardian.mcp.elicitation");
-        codex_otel::set_parent_from_context(&span, parent);
+        agent_core_otel::set_parent_from_context(&span, parent);
         span
     } else {
         tracing::Span::none()
@@ -1348,7 +1348,7 @@ async fn review_guardian_mcp_elicitation(
         crate::guardian::GuardianReviewOptions {
             require_guardian: strict_auto_review,
             plugin_attribution_override: None,
-            approval_request_source: codex_analytics::GuardianApprovalRequestSource::MainTurn,
+            approval_request_source: agent_core_analytics::GuardianApprovalRequestSource::MainTurn,
             external_cancel: Some(cancellation_token),
             require_synchronous_review,
         },
@@ -1389,7 +1389,7 @@ fn plugin_install_elicitation_telemetry_metadata(
     let EventMsg::ElicitationRequest(ElicitationRequestEvent { request, .. }) = event else {
         return None;
     };
-    let codex_protocol::approvals::ElicitationRequest::Form {
+    let agent_core_protocol::approvals::ElicitationRequest::Form {
         meta: Some(Value::Object(meta)),
         ..
     } = request

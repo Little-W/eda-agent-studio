@@ -12,7 +12,7 @@ use crate::state::SkillsSessionState;
 use crate::state::SkillsThreadState;
 use crate::step_state::CatalogStatus;
 use crate::step_state::SkillsStepState;
-use codex_extension_api::StepPreparationInput;
+use agent_core_extension_api::StepPreparationInput;
 
 pub(crate) async fn prepare_catalogs(
     thread_state: &SkillsThreadState,

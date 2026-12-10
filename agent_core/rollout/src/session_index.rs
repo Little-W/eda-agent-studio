@@ -14,9 +14,9 @@ use std::time::SystemTime;
 
 use crate::reverse_jsonl_scanner::ReverseJsonlScanner;
 use crate::reverse_jsonl_scanner::ScanOutcome;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -33,7 +33,7 @@ pub struct SessionIndexEntry {
 /// Append a thread name update to the session index.
 /// Name updates are append-only; the most recent entry wins when resolving names or ids.
 pub async fn append_thread_name(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_id: ThreadId,
     name: &str,
 ) -> std::io::Result<()> {
@@ -48,17 +48,17 @@ pub async fn append_thread_name(
         thread_name: name.to_string(),
         updated_at,
     };
-    append_session_index_entry(codex_home, entry).await
+    append_session_index_entry(agent_core_home, entry).await
 }
 
 /// Append a raw session index entry to `session_index.jsonl`.
 /// Consumers scan from the end to find the newest match.
 pub async fn append_session_index_entry(
-    codex_home: &Path,
+    agent_core_home: &Path,
     entry: SessionIndexEntry,
 ) -> std::io::Result<()> {
-    let path = session_index_path(codex_home);
-    with_session_index_lock(codex_home, move || {
+    let path = session_index_path(agent_core_home);
+    with_session_index_lock(agent_core_home, move || {
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -74,14 +74,14 @@ pub async fn append_session_index_entry(
 
 /// Remove all recorded names for a thread from the session index.
 pub async fn remove_thread_name_entries(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_id: ThreadId,
 ) -> std::io::Result<()> {
-    let path = session_index_path(codex_home);
+    let path = session_index_path(agent_core_home);
     if !path.try_exists()? {
         return Ok(());
     }
-    with_session_index_lock(codex_home, move || {
+    with_session_index_lock(agent_core_home, move || {
         let contents = match std::fs::read_to_string(&path) {
             Ok(contents) => contents,
             Err(err) if err.kind() == ErrorKind::NotFound => return Ok(()),
@@ -117,10 +117,10 @@ pub async fn remove_thread_name_entries(
 
 /// Serialize index mutations within and across processes, including cancelled updates.
 async fn with_session_index_lock(
-    codex_home: &Path,
+    agent_core_home: &Path,
     update: impl FnOnce() -> std::io::Result<()> + Send + 'static,
 ) -> std::io::Result<()> {
-    let lock_path = codex_home.join(SESSION_INDEX_LOCK_FILE);
+    let lock_path = agent_core_home.join(SESSION_INDEX_LOCK_FILE);
     tokio::task::spawn_blocking(move || {
         // Keep this file in place. If we replace it, another process can lock a new
         // file while this update still holds the old file's lock.
@@ -154,10 +154,10 @@ async fn with_session_index_lock(
 
 /// Find the latest thread name for a thread id, if any.
 pub async fn find_thread_name_by_id(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_id: &ThreadId,
 ) -> std::io::Result<Option<String>> {
-    let path = session_index_path(codex_home);
+    let path = session_index_path(agent_core_home);
     if !path.exists() {
         return Ok(None);
     }
@@ -170,10 +170,10 @@ pub async fn find_thread_name_by_id(
 
 /// Find the latest thread names for a batch of thread ids.
 pub async fn find_thread_names_by_ids(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_ids: &HashSet<ThreadId>,
 ) -> std::io::Result<HashMap<ThreadId, String>> {
-    Ok(find_thread_name_entries_by_ids(codex_home, thread_ids)
+    Ok(find_thread_name_entries_by_ids(agent_core_home, thread_ids)
         .await?
         .into_iter()
         .map(|(id, entry)| (id, entry.thread_name.trim().to_owned()))
@@ -182,13 +182,13 @@ pub async fn find_thread_names_by_ids(
 
 /// Returns each thread's latest indexed name and when it was written.
 pub async fn find_thread_name_entries_by_ids(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_ids: &HashSet<ThreadId>,
 ) -> std::io::Result<HashMap<ThreadId, SessionIndexEntry>> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let path = session_index_path(codex_home);
+    let path = session_index_path(agent_core_home);
     let mut remaining_ids = thread_ids.clone();
     tokio::task::spawn_blocking(move || {
         if !path.exists() {
@@ -217,12 +217,12 @@ pub async fn find_thread_name_entries_by_ids(
 
 /// Locate the readable rollout with the newest modification time for a recorded thread name.
 pub async fn find_thread_meta_by_name_str(
-    codex_home: &Path,
+    agent_core_home: &Path,
     name: &str,
-    state_db_ctx: Option<&codex_state::StateRuntime>,
+    state_db_ctx: Option<&agent_core_state::StateRuntime>,
 ) -> std::io::Result<Option<(PathBuf, SessionMetaLine)>> {
     Ok(find_thread_meta_candidates_by_name_str(
-        codex_home,
+        agent_core_home,
         name,
         state_db_ctx,
         /*allowed_sources*/ &[],
@@ -239,16 +239,16 @@ pub async fn find_thread_meta_by_name_str(
 /// mismatches because older rollouts omitted provider metadata. Filtering happens before ranking,
 /// so an ineligible newer duplicate cannot hide an older usable session.
 pub async fn find_thread_meta_candidates_by_name_str(
-    codex_home: &Path,
+    agent_core_home: &Path,
     name: &str,
-    state_db_ctx: Option<&codex_state::StateRuntime>,
+    state_db_ctx: Option<&agent_core_state::StateRuntime>,
     allowed_sources: &[SessionSource],
     allowed_model_providers: &[String],
 ) -> std::io::Result<Vec<(PathBuf, SessionMetaLine)>> {
     if name.trim().is_empty() {
         return Ok(Vec::new());
     }
-    let path = session_index_path(codex_home);
+    let path = session_index_path(agent_core_home);
     if !path.exists() {
         return Ok(Vec::new());
     }
@@ -264,7 +264,7 @@ pub async fn find_thread_meta_candidates_by_name_str(
         // Keep walking until a matching id resolves to a loadable rollout so an unsaved or partial
         // rename cannot shadow an older persisted session with the same name.
         if let Some(path) = super::list::find_thread_path_by_id_str(
-            codex_home,
+            agent_core_home,
             &thread_id.to_string(),
             state_db_ctx,
         )
@@ -296,8 +296,8 @@ pub async fn find_thread_meta_candidates_by_name_str(
         .collect())
 }
 
-fn session_index_path(codex_home: &Path) -> PathBuf {
-    codex_home.join(SESSION_INDEX_FILE)
+fn session_index_path(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(SESSION_INDEX_FILE)
 }
 
 fn scan_index_from_end_by_id(

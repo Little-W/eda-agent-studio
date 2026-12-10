@@ -1,11 +1,11 @@
 //! Code-mode tool analytics and tracing for handlers and queued nested dispatch.
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::CodeModeToolCallFact;
-use codex_analytics::CodeModeToolCallStatus;
-use codex_analytics::TurnAnalyticsMetadata;
-use codex_protocol::ThreadId;
-use codex_tool_call_id::ToolCallId;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::CodeModeToolCallFact;
+use agent_core_analytics::CodeModeToolCallStatus;
+use agent_core_analytics::TurnAnalyticsMetadata;
+use agent_core_protocol::ThreadId;
+use agent_core_tool_call_id::ToolCallId;
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::Span;
@@ -21,7 +21,7 @@ pub(super) struct CodeModeToolCallGuard {
     started_at_ms: u64,
     status: CodeModeToolCallStatus,
     handler_span: Span,
-    extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
+    extensions: Arc<agent_core_extension_api::ExtensionRegistry<crate::config::Config>>,
 }
 
 impl CodeModeToolCallGuard {
@@ -41,7 +41,7 @@ impl CodeModeToolCallGuard {
             call_id,
             cell_id: None,
             tool_name,
-            started_at_ms: codex_analytics::now_unix_millis(),
+            started_at_ms: agent_core_analytics::now_unix_millis(),
             status: CodeModeToolCallStatus::Interrupted,
             handler_span,
             extensions: Arc::clone(&session.services.extensions),
@@ -61,11 +61,11 @@ impl CodeModeToolCallGuard {
 
     pub(super) fn record_code_mode_host_duration(&self, duration: Duration) {
         for observer in self.extensions.tool_lifecycle_contributors() {
-            observer.on_tool_timing(codex_extension_api::ToolTimingInput {
+            observer.on_tool_timing(agent_core_extension_api::ToolTimingInput {
                 thread_id: &self.thread_id,
                 turn_id: &self.turn_id,
                 call_id: &self.call_id,
-                boundary: codex_extension_api::ToolTimingBoundary::HostOperation,
+                boundary: agent_core_extension_api::ToolTimingBoundary::HostOperation,
                 duration,
             });
         }
@@ -75,7 +75,7 @@ impl CodeModeToolCallGuard {
         // Bridge joins this record to the outer tool-completion event. Emit it
         // before the handler returns so consumers never need another timeout.
         tracing::info!(
-            target: "codex_code_mode::timing",
+            target: "agent_core_code_mode::timing",
             {
                 event.name = "codex.code_mode.host_timing",
                 conversation_id = %self.thread_id,
@@ -91,8 +91,8 @@ impl CodeModeToolCallGuard {
 
     pub(super) fn record_cell_timing(
         &self,
-        cell_id: &codex_code_mode::CellId,
-        timing: codex_extension_api::CodeModeCellTiming,
+        cell_id: &agent_core_code_mode::CellId,
+        timing: agent_core_extension_api::CodeModeCellTiming,
     ) {
         for observer in self.extensions.tool_lifecycle_contributors() {
             observer.on_code_mode_cell_timing(
@@ -116,7 +116,7 @@ impl Drop for CodeModeToolCallGuard {
                 cell_id: self.cell_id.clone(),
                 tool_name: self.tool_name.to_string(),
                 started_at_ms: self.started_at_ms,
-                completed_at_ms: codex_analytics::now_unix_millis(),
+                completed_at_ms: agent_core_analytics::now_unix_millis(),
                 status: self.status,
             });
     }
@@ -152,7 +152,7 @@ impl Drop for NestedToolDispatchTrace {
         };
         tracing::event!(
             name: "codex.code_mode.nested_tool_dispatch_interrupted",
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             parent: &self.span,
             tracing::Level::INFO,
             event.name = "codex.code_mode.nested_tool_dispatch_interrupted",

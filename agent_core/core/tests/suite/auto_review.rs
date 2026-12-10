@@ -1,39 +1,39 @@
-use codex_core::TurnInputRequest;
+use agent_core_core::TurnInputRequest;
 use core_test_support::test_codex::local_requests;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::config::Constrained;
-use codex_extension_api::ApprovalReviewContributor;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::openai_models::default_input_modalities;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ApprovalReviewContributor;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::default_input_modalities;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::TempDirExt;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
 use core_test_support::responses::ev_assistant_message;
@@ -69,14 +69,14 @@ struct ApprovedReviewContributor {
 impl ApprovalReviewContributor for ApprovedReviewContributor {
     fn decide<'a>(
         &'a self,
-        input: &'a codex_extension_api::ApprovalDecisionInput<'_>,
-    ) -> ExtensionFuture<'a, Option<codex_extension_api::ApprovalDecision>> {
+        input: &'a agent_core_extension_api::ApprovalDecisionInput<'_>,
+    ) -> ExtensionFuture<'a, Option<agent_core_extension_api::ApprovalDecision>> {
         Box::pin(async move {
             self.entered.notify_one();
             self.release.acquire().await.expect("review gate").forget();
             assert!(input.metrics.is_some());
             assert_eq!(input.action["tool"], "request_permissions");
-            Some(codex_extension_api::ApprovalDecision::Allow)
+            Some(agent_core_extension_api::ApprovalDecision::Allow)
         })
     }
 }
@@ -86,11 +86,11 @@ struct EscalationApprovingReviewContributor;
 impl ApprovalReviewContributor for EscalationApprovingReviewContributor {
     fn decide<'a>(
         &'a self,
-        input: &'a codex_extension_api::ApprovalDecisionInput<'_>,
-    ) -> ExtensionFuture<'a, Option<codex_extension_api::ApprovalDecision>> {
+        input: &'a agent_core_extension_api::ApprovalDecisionInput<'_>,
+    ) -> ExtensionFuture<'a, Option<agent_core_extension_api::ApprovalDecision>> {
         Box::pin(async move {
             assert_eq!(input.action["sandbox_permissions"], "require_escalated");
-            Some(codex_extension_api::ApprovalDecision::Allow)
+            Some(agent_core_extension_api::ApprovalDecision::Allow)
         })
     }
 }
@@ -159,7 +159,7 @@ async fn approval_review_contributor_skips_existing_guardian_model_call() -> Res
         .await?;
 
     reviewer.entered.notified().await;
-    let observe = codex_core::test_support::observe_turn_timing(&test.codex)
+    let observe = agent_core_core::test_support::observe_turn_timing(&test.codex)
         .await
         .expect("active turn");
     let review_start = std::time::Instant::now();
@@ -536,7 +536,7 @@ async fn remote_model_override_uses_catalog_model_for_strict_auto_review() -> Re
         Duration::from_secs(10),
         models_manager.list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         ),
     )
     .await?;
@@ -655,7 +655,7 @@ async fn remote_model_override_uses_catalog_model_for_strict_auto_review() -> Re
     assert_eq!(reviews[0].response_id, "resp-guardian");
     assert_eq!(
         reviews[0].token_usage,
-        Some(codex_protocol::protocol::TokenUsage {
+        Some(agent_core_protocol::protocol::TokenUsage {
             input_tokens: 7,
             total_tokens: 7,
             ..Default::default()

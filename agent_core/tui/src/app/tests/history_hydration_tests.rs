@@ -13,17 +13,17 @@ use crate::session_start::complete_session_start;
 use crate::transcript_mode::TranscriptMode;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::rollout_path;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::user_input::UserInput as CoreUserInput;
-use codex_state::SqliteConfig;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::user_input::UserInput as CoreUserInput;
+use agent_core_state::SqliteConfig;
 use pretty_assertions::assert_eq;
 use pretty_assertions::assert_ne;
 
@@ -31,13 +31,13 @@ async fn history_fixture(
     item_counts: &[usize],
 ) -> Result<(Box<App>, tempfile::TempDir, SessionTarget)> {
     let mut app = make_test_app().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     let filename_timestamp = "2026-01-02T00-00-00";
     let timestamp = "2026-01-02T00:00:00Z";
     let id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_timestamp,
         timestamp,
         "history hydration",
@@ -46,7 +46,7 @@ async fn history_fixture(
     )
     .map_err(|error| color_eyre::eyre::eyre!(error))?;
     let thread_id = ThreadId::from_string(&id)?;
-    let path = rollout_path(codex_home.path(), filename_timestamp, &id);
+    let path = rollout_path(agent_core_home.path(), filename_timestamp, &id);
     let mut records = std::fs::read_to_string(&path)?
         .lines()
         .take(/*n*/ 1)
@@ -108,9 +108,9 @@ async fn history_fixture(
         path: Some(path),
         thread_id,
         cwd: None,
-        history_mode: Some(codex_app_server_protocol::ThreadHistoryMode::Paginated),
+        history_mode: Some(agent_core_app_server_protocol::ThreadHistoryMode::Paginated),
     };
-    Ok((app, codex_home, target))
+    Ok((app, agent_core_home, target))
 }
 
 #[tokio::test]
@@ -157,7 +157,7 @@ async fn history_hydration_metadata_tracks_missing_turns_and_stale_completions_k
             .turns
             .iter()
             .flat_map(|turn| &turn.items)
-            .map(codex_app_server_protocol::ThreadItem::id)
+            .map(agent_core_app_server_protocol::ThreadItem::id)
             .collect::<Vec<_>>(),
         vec!["item-12-0"]
     );
@@ -184,7 +184,7 @@ async fn history_hydration_metadata_tracks_missing_turns_and_stale_completions_k
             .turns
             .iter()
             .flat_map(|turn| &turn.items)
-            .map(codex_app_server_protocol::ThreadItem::id)
+            .map(agent_core_app_server_protocol::ThreadItem::id)
             .collect::<Vec<_>>(),
         vec!["item-3-0", "item-5-0", "item-12-0"]
     );
@@ -253,14 +253,14 @@ async fn history_hydration_archived_retry_uses_first_attempt_runtime_settings() 
         SessionStartAction::Fork(crate::app_server_session::ForkPermissionMode::InheritSaved),
     ] {
         for mode in [TranscriptMode::Terminal, TranscriptMode::Owned] {
-            let (mut app, codex_home, mut target) = history_fixture(&[500]).await?;
+            let (mut app, agent_core_home, mut target) = history_fixture(&[500]).await?;
             app.config.tui_fullscreen_transcript = !mode.is_owned();
-            app.config.tui_alternate_screen = codex_config::types::AltScreenMode::Always;
+            app.config.tui_alternate_screen = agent_core_config::types::AltScreenMode::Always;
             app.config.terminal_resize_reflow.max_rows = TerminalResizeReflowMaxRows::Limit(1);
             app.local_settings.tui.terminal_resize_reflow_max_rows = Some(1);
             app.local_settings.transcript_mode = mode;
             let active_path = target.path.take().unwrap();
-            let archived = codex_home.path().join("archived_sessions");
+            let archived = agent_core_home.path().join("archived_sessions");
             std::fs::create_dir_all(&archived)?;
             let path = archived.join(active_path.file_name().unwrap());
             std::fs::rename(active_path, &path)?;
@@ -338,15 +338,15 @@ async fn cloud_complete_transcript_includes_error_from_an_older_zero_item_turn()
     use crate::app::transcript_export::load_export_transcript;
     use crate::thread_transcript::RawReasoningVisibility::Hidden;
     use crate::thread_transcript::load_session_transcript;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ThreadItemsListCursor::Opaque;
-    use codex_app_server_protocol::ThreadStatus::Idle;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ThreadItemsListCursor::Opaque;
+    use agent_core_app_server_protocol::ThreadStatus::Idle;
     use serde_json::json;
 
     let id = ThreadId::new();
     let mut thread = overview_thread(id, /*parent_thread_id*/ None, "Cloud", Idle);
-    thread.history_mode = codex_app_server_protocol::ThreadHistoryMode::Paginated;
+    thread.history_mode = agent_core_app_server_protocol::ThreadHistoryMode::Paginated;
     let failure = "offline failure with no items";
     let recent = json!({
         "id": "recent", "status": "failed", "itemsView": "notLoaded", "items": [],
@@ -362,7 +362,7 @@ async fn cloud_complete_transcript_includes_error_from_an_older_zero_item_turn()
     let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::ThreadParamsMode::Cloud,
     );
     let mut interactive_thread = thread.clone();
@@ -491,7 +491,7 @@ async fn cloud_complete_transcript_includes_error_from_an_older_zero_item_turn()
     ] {
         let payload: ThreadItemPayload =
             serde_json::from_value(json!({"type":"agentMessage","id":item_id,"text":text}))?;
-        let completed = codex_app_server_protocol::ItemCompletedNotification::new(
+        let completed = agent_core_app_server_protocol::ItemCompletedNotification::new(
             id.to_string(),
             "middle".into(),
             payload,

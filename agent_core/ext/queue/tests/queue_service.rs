@@ -1,4 +1,4 @@
-use codex_protocol::models::AudioReference;
+use agent_core_protocol::models::AudioReference;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -10,42 +10,42 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context;
-use codex_core::NotSubmittedReason;
-use codex_core::StartIfIdleSubmission;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::NoopExtensionEventSink;
-use codex_extension_api::ThreadIdleCause;
-use codex_extension_api::ThreadIdleInput;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadResumeInput;
-use codex_extension_api::TurnStartAdmission;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
-use codex_protocol::user_input::UserInput;
-use codex_queue_extension::EnqueueRequest;
-use codex_queue_extension::QueueServiceError;
-use codex_queue_extension::QueuedItemService;
-use codex_state::SqliteConfig;
-use codex_state::StateRuntime;
-use codex_thread_store::LocalQueueStore;
-use codex_thread_store::QueueStore;
-use codex_thread_store::ThreadStoreError;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_core::NotSubmittedReason;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::NoopExtensionEventSink;
+use agent_core_extension_api::ThreadIdleCause;
+use agent_core_extension_api::ThreadIdleInput;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadResumeInput;
+use agent_core_extension_api::TurnStartAdmission;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_queue_extension::EnqueueRequest;
+use agent_core_queue_extension::QueueServiceError;
+use agent_core_queue_extension::QueuedItemService;
+use agent_core_state::SqliteConfig;
+use agent_core_state::StateRuntime;
+use agent_core_thread_store::LocalQueueStore;
+use agent_core_thread_store::QueueStore;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses;
 use core_test_support::responses::start_mock_server;
@@ -101,11 +101,11 @@ struct InstalledQueue {
     skip_next_idle: Mutex<Option<ThreadId>>,
 }
 
-impl ThreadLifecycleContributor<codex_core::config::Config> for InstalledQueue {
+impl ThreadLifecycleContributor<agent_core_core::config::Config> for InstalledQueue {
     fn on_thread_resume<'a>(&'a self, input: ThreadResumeInput<'a>) -> ExtensionFuture<'a, ()> {
         match self.service.get() {
             Some(service) => <QueuedItemService as ThreadLifecycleContributor<
-                codex_core::config::Config,
+                agent_core_core::config::Config,
             >>::on_thread_resume(service.as_ref(), input),
             None => Box::pin(async {}),
         }
@@ -123,7 +123,7 @@ impl ThreadLifecycleContributor<codex_core::config::Config> for InstalledQueue {
         }
         match self.service.get() {
             Some(service) => <QueuedItemService as ThreadLifecycleContributor<
-                codex_core::config::Config,
+                agent_core_core::config::Config,
             >>::on_thread_idle(service.as_ref(), input),
             None => Box::pin(async {}),
         }
@@ -132,7 +132,7 @@ impl ThreadLifecycleContributor<codex_core::config::Config> for InstalledQueue {
 
 fn registered_queue_extensions() -> (
     Arc<InstalledQueue>,
-    Arc<ExtensionRegistry<codex_core::config::Config>>,
+    Arc<ExtensionRegistry<agent_core_core::config::Config>>,
 ) {
     let installed = Arc::new(InstalledQueue::default());
     let mut extensions = ExtensionRegistryBuilder::new();
@@ -756,8 +756,8 @@ async fn externally_changed_queues_dispatch_independently_and_retry_failed_wakes
         Weak::new(),
         Arc::new(NoopExtensionEventSink),
     );
-    let mut watcher_extensions = ExtensionRegistryBuilder::<codex_core::config::Config>::new();
-    codex_queue_extension::install(&mut watcher_extensions, Arc::clone(&queue));
+    let mut watcher_extensions = ExtensionRegistryBuilder::<agent_core_core::config::Config>::new();
+    agent_core_queue_extension::install(&mut watcher_extensions, Arc::clone(&queue));
 
     tokio::time::sleep(Duration::from_secs(/*secs*/ 1)).await;
     assert!(model_responses.requests().is_empty());

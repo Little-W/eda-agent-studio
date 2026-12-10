@@ -4,20 +4,20 @@ use std::time::Instant;
 use chrono::DateTime;
 use chrono::NaiveDateTime;
 use chrono::Utc;
-use codex_git_utils::collect_git_info;
-use codex_git_utils::get_git_repo_root;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GitInfo;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::protocol::strip_user_message_prefix;
-use codex_protocol::protocol::user_message_preview;
-use codex_rollout::RolloutItem;
-use codex_state::ThreadMetadata;
+use agent_core_git_utils::collect_git_info;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GitInfo;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::protocol::strip_user_message_prefix;
+use agent_core_protocol::protocol::user_message_preview;
+use agent_core_rollout::RolloutItem;
+use agent_core_state::ThreadMetadata;
 
 use crate::CreateThreadParams;
 use crate::GitInfoPatch;
@@ -70,12 +70,12 @@ impl ThreadMetadataSync {
         } else {
             None
         };
-        let guardian_review = codex_state::is_guardian_review_source(&params.source);
+        let guardian_review = agent_core_state::is_guardian_review_source(&params.source);
         let update = ThreadMetadataPatch {
             name: (guardian_review && params.history_mode == ThreadHistoryMode::Paginated)
-                .then(|| Some(codex_state::GUARDIAN_THREAD_TITLE.to_string())),
-            title: guardian_review.then(|| codex_state::GUARDIAN_THREAD_TITLE.to_string()),
-            preview: guardian_review.then(|| codex_state::GUARDIAN_THREAD_PREVIEW.to_string()),
+                .then(|| Some(agent_core_state::GUARDIAN_THREAD_TITLE.to_string())),
+            title: guardian_review.then(|| agent_core_state::GUARDIAN_THREAD_TITLE.to_string()),
+            preview: guardian_review.then(|| agent_core_state::GUARDIAN_THREAD_PREVIEW.to_string()),
             model_provider: Some(params.metadata.model_provider.clone()),
             created_at: Some(created_at),
             updated_at: Some(created_at),
@@ -115,7 +115,7 @@ impl ThreadMetadataSync {
         let guardian_review = metadata.is_some_and(|metadata| {
             serde_json::from_str::<SessionSource>(&metadata.source)
                 .as_ref()
-                .is_ok_and(codex_state::is_guardian_review_source)
+                .is_ok_and(agent_core_state::is_guardian_review_source)
         });
         let mut sync = Self {
             thread_id: params.thread_id,
@@ -188,7 +188,7 @@ impl ThreadMetadataSync {
         self.defer_resume_update_until_append = false;
         let affects_metadata = items
             .iter()
-            .any(codex_state::rollout_item_affects_thread_metadata);
+            .any(agent_core_state::rollout_item_affects_thread_metadata);
         let advances_recency = items.iter().any(|item| {
             matches!(
                 item,
@@ -257,11 +257,11 @@ impl ThreadMetadataSync {
             match item {
                 RolloutItem::SessionMeta(meta_line) if meta_line.meta.id == self.thread_id => {
                     // Never derive display metadata from the synthetic prompt.
-                    if codex_state::is_guardian_review_source(&meta_line.meta.source) {
+                    if agent_core_state::is_guardian_review_source(&meta_line.meta.source) {
                         self.preview_seen = true;
                         self.first_user_message_seen = true;
                         self.title_seen = true;
-                        update.preview = Some(codex_state::GUARDIAN_THREAD_PREVIEW.to_string());
+                        update.preview = Some(agent_core_state::GUARDIAN_THREAD_PREVIEW.to_string());
                     }
                     update.created_at = parse_session_timestamp(meta_line.meta.timestamp.as_str());
                     update.creator_user_id = meta_line.meta.creator_user_id.clone();
@@ -324,7 +324,7 @@ impl ThreadMetadataSync {
                         );
                     } else if let TurnItem::FunctionCallOutput(output) = &event.item
                         && !self.preview_seen
-                        && let Some(preview) = codex_state::delegated_output_preview(output)
+                        && let Some(preview) = agent_core_state::delegated_output_preview(output)
                     {
                         self.preview_seen = true;
                         update.preview = Some(preview);
@@ -478,29 +478,29 @@ fn git_info_patch_from_observation(git_info: GitInfo) -> GitInfoPatch {
 mod tests {
     use std::sync::Arc;
 
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::config_types::CollaborationMode;
-    use codex_protocol::config_types::ModeKind;
-    use codex_protocol::config_types::ReasoningSummary;
-    use codex_protocol::config_types::Settings;
-    use codex_protocol::items::UserMessageItem;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_protocol::protocol::AskForApproval;
-    use codex_protocol::protocol::ItemCompletedEvent;
-    use codex_protocol::protocol::SessionMeta;
-    use codex_protocol::protocol::SessionMetaLine;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::SubAgentSource;
-    use codex_protocol::protocol::ThreadGoal;
-    use codex_protocol::protocol::ThreadGoalStatus;
-    use codex_protocol::protocol::ThreadGoalUpdatedEvent;
-    use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-    use codex_protocol::protocol::ThreadSettingsSnapshot;
-    use codex_protocol::protocol::TurnStartedEvent;
-    use codex_protocol::protocol::UserMessageEvent;
-    use codex_protocol::user_input::UserInput;
-    use codex_rollout::CompactedItem;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::config_types::CollaborationMode;
+    use agent_core_protocol::config_types::ModeKind;
+    use agent_core_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::Settings;
+    use agent_core_protocol::items::UserMessageItem;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::protocol::AskForApproval;
+    use agent_core_protocol::protocol::ItemCompletedEvent;
+    use agent_core_protocol::protocol::SessionMeta;
+    use agent_core_protocol::protocol::SessionMetaLine;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::SubAgentSource;
+    use agent_core_protocol::protocol::ThreadGoal;
+    use agent_core_protocol::protocol::ThreadGoalStatus;
+    use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
+    use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+    use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+    use agent_core_protocol::protocol::TurnStartedEvent;
+    use agent_core_protocol::protocol::UserMessageEvent;
+    use agent_core_protocol::user_input::UserInput;
+    use agent_core_rollout::CompactedItem;
     use pretty_assertions::assert_eq;
 
     use super::*;
@@ -522,7 +522,7 @@ mod tests {
             source: SessionSource::Exec,
             thread_source: None,
             originator: "test_originator".to_string(),
-            base_instructions: codex_protocol::models::BaseInstructions::default(),
+            base_instructions: agent_core_protocol::models::BaseInstructions::default(),
             dynamic_tools: Vec::new(),
             selected_capability_roots: Vec::new(),
             multi_agent_version: None,
@@ -531,7 +531,7 @@ mod tests {
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
-            initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
+            initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
                 cwd: None,
@@ -551,7 +551,7 @@ mod tests {
     #[test]
     fn guardian_resume_without_session_meta_preserves_compact_metadata() {
         let thread_id = ThreadId::new();
-        let mut metadata = codex_state::ThreadMetadataBuilder::new(
+        let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             Default::default(),
             Utc::now(),
@@ -888,7 +888,7 @@ mod tests {
     #[test]
     fn resume_preserves_existing_display_metadata_and_initializes_missing_title() {
         let thread_id = ThreadId::new();
-        let mut metadata = codex_state::ThreadMetadataBuilder::new(
+        let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             Default::default(),
             Utc::now(),

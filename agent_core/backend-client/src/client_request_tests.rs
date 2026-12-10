@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::cache_system_proxy_route_for_test;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::cache_system_proxy_route_for_test;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -108,7 +108,7 @@ async fn statsig_bootstrap_uses_chatgpt_auth_and_unwraps_evaluations() -> Result
 
 #[tokio::test]
 async fn client_preserves_supplied_factory_and_typed_policy_denial() {
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let client = Client::new(
         "https://example.test",
         HttpClientFactory::new(OutboundProxyPolicy::RespectSystemProxy)
@@ -158,7 +158,7 @@ fn fallback_client(base_url: &str) -> Client {
         base_url,
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault).with_system_proxy_fallback(),
     )
-    .with_auth_provider(Arc::new(codex_model_provider::BearerAuthProvider::new(
+    .with_auth_provider(Arc::new(agent_core_model_provider::BearerAuthProvider::new(
         "bootstrap-token".to_string(),
     )))
     .unwrap()
@@ -276,7 +276,7 @@ async fn bootstrap_gets_preserve_network_policy_with_fallback_enabled() {
             proxy.uri(),
         );
     }
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let client = Client::new(
         issuer.uri(),
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)

@@ -17,9 +17,9 @@ async fn docked_replay_finishes_while_skills_refresh_is_pending() -> Result<()> 
     let mut tui = crate::tui::test_support::make_test_tui()?;
     tui.set_owned_screen(/*owned*/ true)?;
     let mut session = test_thread_session(parent, app.config.cwd.to_path_buf());
-    session.cwd = codex_utils_path_uri::PathUri::parse("file:///D:/Workspace")?;
+    session.cwd = agent_core_utils_path_uri::PathUri::parse("file:///D:/Workspace")?;
     app.chat_widget.handle_thread_session(session);
-    let cwd = codex_utils_path_uri::PathUri::parse("file:///D:/workspace")?;
+    let cwd = agent_core_utils_path_uri::PathUri::parse("file:///D:/workspace")?;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let endpoint = crate::resolve_remote_addr(&format!("ws://{}", listener.local_addr()?))?;
@@ -206,9 +206,9 @@ async fn saved_chat_retry_and_supersession_with_pending_requests() -> Result<()>
             // A delete from another client revokes the opener before its response is installed.
             app.handle_app_server_event(
                 &server,
-                codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+                agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                     ServerNotification::ThreadDeleted(
-                        codex_app_server_protocol::ThreadDeletedNotification {
+                        agent_core_app_server_protocol::ThreadDeletedNotification {
                             thread_id: expected.to_string(),
                         },
                     ),

@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_skills::LoadedSkillRoot;
-use codex_skills::SkillRootSnapshotCache;
-use codex_skills::SkillRootSnapshots;
-use codex_utils_plugins::PluginSkillRoot;
+use agent_core_skills::LoadedSkillRoot;
+use agent_core_skills::SkillRootSnapshotCache;
+use agent_core_skills::SkillRootSnapshots;
+use agent_core_utils_plugins::PluginSkillRoot;
 
 #[derive(Default)]
 struct PluginSkillSnapshotCache {

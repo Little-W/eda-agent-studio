@@ -1,11 +1,11 @@
-use codex_history::RolloutItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -670,7 +670,7 @@ async fn recorder_refreshes_without_changing_execution_features_or_claiming_miss
         ));
 
         let call = ToolCall {
-            tool_name: codex_tools::ToolName::plain("test_tool"),
+            tool_name: agent_core_tools::ToolName::plain("test_tool"),
             call_id: format!("call-{index}").into(),
             payload: ToolPayload::Function {
                 arguments: r#"{"value":7}"#.to_string(),
@@ -768,7 +768,7 @@ fn executed_tool_call_recorder_bounds_pending_calls_and_preserves_overflow() {
     for index in 0..MAX_PENDING_EXECUTED_TOOL_CALLS + 2 {
         recorder.record_call(
             &ToolCall {
-                tool_name: codex_tools::ToolName::plain(crate::tools::code_mode::PUBLIC_TOOL_NAME),
+                tool_name: agent_core_tools::ToolName::plain(crate::tools::code_mode::PUBLIC_TOOL_NAME),
                 call_id: format!("failed-wrapper-{index}").into(),
                 payload: ToolPayload::Custom {
                     input: "".to_string(),
@@ -1040,7 +1040,7 @@ fn tool_call_completeness_survives_waits_without_changing_deltas() {
             if index > 0 {
                 recorder.record_call(
                     &ToolCall {
-                        tool_name: codex_tools::ToolName::plain(
+                        tool_name: agent_core_tools::ToolName::plain(
                             crate::tools::code_mode::WAIT_TOOL_NAME,
                         ),
                         call_id: call_id.into(),
@@ -1310,7 +1310,7 @@ fn completeness_rejects_direct_id_collision_and_late_calls() {
     recorder.start_cell(&cell, "exec-collision");
     recorder.record_call(
         &ToolCall {
-            tool_name: codex_tools::ToolName::plain("direct_tool"),
+            tool_name: agent_core_tools::ToolName::plain("direct_tool"),
             call_id: "exec-collision".into(),
             payload: ToolPayload::Function {
                 arguments: "{}".to_string(),
@@ -1351,7 +1351,7 @@ fn large_wrapped_arguments_preserve_later_wait_completeness() {
         "padding": "x".repeat(40 * 1024),
     });
     let (call, original_bytes) = recorded_call(&ToolCall {
-        tool_name: codex_tools::ToolName::plain("nested_tool"),
+        tool_name: agent_core_tools::ToolName::plain("nested_tool"),
         call_id: "nested".into(),
         payload: ToolPayload::Function {
             arguments: arguments.to_string(),
@@ -1392,7 +1392,7 @@ fn captured_mcp_output(
         result_metadata_capture_allowed: true,
         wall_time: std::time::Duration::ZERO,
         original_image_detail_supported: false,
-        truncation_policy: codex_utils_output_truncation::TruncationPolicy::Bytes(1024),
+        truncation_policy: agent_core_utils_output_truncation::TruncationPolicy::Bytes(1024),
     }
 }
 
@@ -1925,7 +1925,7 @@ fn late_truncated_metadata_with_wrapped_arguments_rejects_ambiguous_outputs() {
     })
     .to_string();
     let (wrapped_call, original_bytes) = recorded_call(&ToolCall {
-        tool_name: codex_tools::ToolName::plain("other"),
+        tool_name: agent_core_tools::ToolName::plain("other"),
         call_id: "other".into(),
         payload: ToolPayload::Function { arguments },
         encrypted_function_args: None,

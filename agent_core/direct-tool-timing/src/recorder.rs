@@ -16,9 +16,9 @@ pub use runtime::AdmittedToolTiming;
 pub use runtime::ToolAdmission;
 pub use runtime::ToolGateTiming;
 
-use codex_utils_critical_path::CriticalPath;
-use codex_utils_critical_path::ReviewExecution;
-use codex_utils_critical_path::WorkKind;
+use agent_core_utils_critical_path::CriticalPath;
+use agent_core_utils_critical_path::ReviewExecution;
+use agent_core_utils_critical_path::WorkKind;
 
 /// Completion time and dependency history for one direct invocation.
 #[derive(Clone, Debug)]

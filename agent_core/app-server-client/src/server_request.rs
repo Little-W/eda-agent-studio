@@ -1,8 +1,8 @@
 //! Retained reply capability: a server request ID and the worker that emitted it.
 use crate::AppServerRequestHandle;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Result as JsonRpcResult;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Result as JsonRpcResult;
 use std::fmt;
 use std::io;
 use std::sync::Arc;

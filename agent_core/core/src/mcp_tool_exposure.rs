@@ -5,15 +5,15 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::Weak;
 
-use codex_connectors::AppToolPolicyEvaluator;
-use codex_connectors::AppToolPolicyInput;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpBinding;
-use codex_mcp::McpServerExposure;
-use codex_mcp::ToolInfo as McpToolInfo;
-use codex_mcp::tool_is_model_visible;
-use codex_tools::ToolExposure;
-use codex_tools::ToolName;
+use agent_core_connectors::AppToolPolicyEvaluator;
+use agent_core_connectors::AppToolPolicyInput;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpBinding;
+use agent_core_mcp::McpServerExposure;
+use agent_core_mcp::ToolInfo as McpToolInfo;
+use agent_core_mcp::tool_is_model_visible;
+use agent_core_tools::ToolExposure;
+use agent_core_tools::ToolName;
 use tracing::instrument;
 use tracing::warn;
 
@@ -106,7 +106,7 @@ impl McpHandlerCache {
         binding: &Arc<McpBinding>,
         config: &Config,
         apps_enabled: bool,
-        mcp_server_catalog: &codex_mcp::ResolvedMcpCatalog,
+        mcp_server_catalog: &agent_core_mcp::ResolvedMcpCatalog,
         search_tool_enabled: bool,
         shared_definitions: &SharedMcpDefinitions,
         registry: &mut ToolRegistry,
@@ -134,7 +134,7 @@ fn append_mcp_tools(
     all_mcp_tools: &[McpToolInfo],
     config: &Config,
     apps_enabled: bool,
-    mcp_server_catalog: &codex_mcp::ResolvedMcpCatalog,
+    mcp_server_catalog: &agent_core_mcp::ResolvedMcpCatalog,
     search_tool_enabled: bool,
     handlers: &mut HashMap<ToolName, Arc<McpHandler>>,
     shared_definitions: &SharedMcpDefinitions,

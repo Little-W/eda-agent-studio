@@ -7,13 +7,13 @@ mod tls_proxy;
 use std::ffi::OsString;
 use std::fs;
 
-use codex_exec_server::HttpRedirectPolicy;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::InitializeParams;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCResponse;
-use codex_exec_server_protocol::RequestId;
+use agent_core_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::InitializeParams;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCResponse;
+use agent_core_exec_server_protocol::RequestId;
 use common::exec_server::ExecServerHarness;
 use common::exec_server::exec_server_with_env;
 use pretty_assertions::assert_eq;
@@ -166,7 +166,7 @@ where
     let message = server
         .wait_for_event(|event| match event {
             JSONRPCMessage::Response(JSONRPCResponse { id, .. })
-            | JSONRPCMessage::Error(codex_exec_server_protocol::JSONRPCError { id, .. }) => {
+            | JSONRPCMessage::Error(agent_core_exec_server_protocol::JSONRPCError { id, .. }) => {
                 id == &request_id
             }
             _ => false,

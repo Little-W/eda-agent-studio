@@ -4,17 +4,17 @@
 #[path = "../src/steering.rs"]
 mod steering;
 
-use codex_core::TurnInput;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::ThreadGoal;
-use codex_protocol::protocol::ThreadGoalStatus;
-use codex_utils_template::Template;
+use agent_core_core::TurnInput;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::ThreadGoal;
+use agent_core_protocol::protocol::ThreadGoalStatus;
+use agent_core_utils_template::Template;
 use pretty_assertions::assert_eq;
 
 #[test]

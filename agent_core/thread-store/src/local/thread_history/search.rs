@@ -2,10 +2,10 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use caseless::Caseless;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::strip_user_message_prefix;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::strip_user_message_prefix;
 use futures::TryStreamExt;
 use pulldown_cmark::Event;
 use pulldown_cmark::LinkType;

@@ -3,27 +3,27 @@
 use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
-use codex_core::CodexThread;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::X_CODEX_INSTALLATION_ID_HEADER as INSTALLATION_HEADER;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_login::CodexAuth;
-use codex_model_provider::ProviderAuthContext;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewRequest;
-use codex_protocol::protocol::ReviewTarget;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::CodexThread;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::X_CODEX_INSTALLATION_ID_HEADER as INSTALLATION_HEADER;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewRequest;
+use agent_core_protocol::protocol::ReviewTarget;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy;
@@ -56,7 +56,7 @@ async fn responds_with_persisted_installation_id_on_oauth_requests() -> Result<(
     let server = MockServer::start().await;
     if std::env::var_os(PROBE_SERVER).is_some() {
         for (base_url, authenticated) in [
-            (codex_model_provider_info::CHATGPT_CODEX_BASE_URL, true),
+            (agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL, true),
             ("https://chatgpt.com/unauthenticated", false),
         ] {
             let builder = test_codex();
@@ -64,7 +64,7 @@ async fn responds_with_persisted_installation_id_on_oauth_requests() -> Result<(
                 builder.with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
             } else {
                 builder.with_auth_manager(
-                    codex_login::test_support::auth_manager_from_optional_auth(/*auth*/ None),
+                    agent_core_login::test_support::auth_manager_from_optional_auth(/*auth*/ None),
                 )
             };
             let test = builder
@@ -446,7 +446,7 @@ async fn exercise_harness(server_uri: String) -> Result<()> {
                 .disable(Feature::RuntimeAgentInstances)
                 .expect("test config should allow disabling runtime auth");
             config.model_catalog = Some(
-                codex_models_manager::bundled_models_response()
+                agent_core_models_manager::bundled_models_response()
                     .expect("bundled models should parse"),
             );
         })
@@ -532,9 +532,9 @@ async fn exercise_harness(server_uri: String) -> Result<()> {
     parent.thread.flush_rollout().await?;
     let prepared = test
         .thread_store
-        .prepare_fork(codex_thread_store::PrepareForkParams {
+        .prepare_fork(agent_core_thread_store::PrepareForkParams {
             thread_id: parent.thread_id,
-            boundary: codex_thread_store::ForkBoundary::Latest,
+            boundary: agent_core_thread_store::ForkBoundary::Latest,
         })
         .await?;
     let child = test
@@ -551,7 +551,7 @@ async fn exercise_harness(server_uri: String) -> Result<()> {
                 ..StartThreadOptions::new(child_config.clone())
             },
             prepared,
-            codex_thread_store::InheritedHistoryVisibility::Full,
+            agent_core_thread_store::InheritedHistoryVisibility::Full,
         )
         .await?;
     turn(&child.thread, "child-assertion").await?;
@@ -595,12 +595,12 @@ async fn exercise_harness(server_uri: String) -> Result<()> {
     test.thread_manager.remove_thread(&parent.thread_id).await;
     let context = test
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id: parent.thread_id,
             include_archived: false,
         })
         .await?;
-    let replacement = codex_core::test_support::auth_manager_from_auth_with_home(
+    let replacement = agent_core_core::test_support::auth_manager_from_auth_with_home(
         CodexAuth::from_api_key("key-b"),
         test.codex_home_path().to_path_buf(),
     );
@@ -669,8 +669,8 @@ async fn exercise_harness(server_uri: String) -> Result<()> {
     Ok(())
 }
 
-fn catalog_fixture() -> codex_protocol::openai_models::ModelsResponse {
-    let mut models = codex_models_manager::bundled_models_response()
+fn catalog_fixture() -> agent_core_protocol::openai_models::ModelsResponse {
+    let mut models = agent_core_models_manager::bundled_models_response()
         .expect("bundled catalog should provide a valid model fixture");
     models.models.truncate(1);
     models.models[0].slug = "catalog-isolation-model".into();
@@ -679,7 +679,7 @@ fn catalog_fixture() -> codex_protocol::openai_models::ModelsResponse {
 
 async fn exercise_provider_destinations(
     thread: &CodexThread,
-    config: &codex_core::config::Config,
+    config: &agent_core_core::config::Config,
 ) -> Result<()> {
     let external = MockServer::start().await;
     Mock::given(method("GET"))
@@ -705,14 +705,14 @@ async fn exercise_provider_destinations(
         info.base_url = Some(inference);
         info.model_catalog_url = Some(format!("{catalog}/catalog-isolation").into());
         let provider = auth.model_provider(info);
-        let setup = codex_model_provider::resolve_request(
+        let setup = agent_core_model_provider::resolve_request(
             provider.as_ref(),
             /*scope*/ None,
             /*routing*/ None,
             config.http_client_factory(),
         )
         .await?;
-        let client = codex_api::ResponsesClient::new(
+        let client = agent_core_api::ResponsesClient::new(
             setup.http_transport("responses")?,
             setup.api_provider,
             setup.api_auth,
@@ -721,7 +721,7 @@ async fn exercise_provider_destinations(
             .stream(
                 json!({"model": "test", "input": []}),
                 http::HeaderMap::new(),
-                codex_api::Compression::None,
+                agent_core_api::Compression::None,
                 /*turn_state*/ None,
             )
             .await?;
@@ -758,22 +758,22 @@ async fn turn(thread: &Arc<CodexThread>, label: &str) -> Result<()> {
 }
 
 async fn upload_with_harness(
-    manager: &codex_core::ThreadManager,
-    config: &codex_core::config::Config,
+    manager: &agent_core_core::ThreadManager,
+    config: &agent_core_core::config::Config,
 ) -> Result<()> {
     let (runtime, mode) = manager
         .runtime_auth_for_config(config)?
         .context("enabled harness runtime")?;
     let selected = runtime.auth().await?;
     let clients =
-        codex_http_client::RouteAwareClientPool::new_without_redirects_or_request_logging(
+        agent_core_http_client::RouteAwareClientPool::new_without_redirects_or_request_logging(
             config.http_client_factory(),
-            codex_http_client::ClientRouteClass::Api,
+            agent_core_http_client::ClientRouteClass::Api,
         )
         .with_account_binding(selected.http_client_factory().network_policy())
         .context("upload auth and transport share the application policy")?;
     let auth = selected.into_auth_provider(mode);
-    let uploaded = codex_api::upload_openai_file(
+    let uploaded = agent_core_api::upload_openai_file(
         &config.chatgpt_base_url,
         auth.as_ref(),
         &clients,
@@ -1076,14 +1076,14 @@ async fn exercise_mcp_uploads() -> Result<()> {
     test.thread_manager.remove_thread(&thread_id).await;
     let context = test
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id,
             include_archived: false,
         })
         .await?;
     let mut config = test.config.clone();
     config.runtime_auth_mode = RuntimeAuthMode::AssertionOnly;
-    let auth = codex_core::test_support::auth_manager_from_auth_with_home(
+    let auth = agent_core_core::test_support::auth_manager_from_auth_with_home(
         actor("user-b"),
         test.codex_home_path().to_path_buf(),
     );
@@ -1116,7 +1116,7 @@ async fn exercise_mcp_uploads() -> Result<()> {
     for mode in [RuntimeAuthMode::DualHeader, RuntimeAuthMode::AssertionOnly] {
         custom.runtime_auth_mode = mode;
         let apps =
-            codex_core::connectors::list_accessible_connectors_from_mcp_tools_with_mcp_manager(
+            agent_core_core::connectors::list_accessible_connectors_from_mcp_tools_with_mcp_manager(
                 &custom,
                 /*force_refetch*/ true,
                 test.thread_manager.environment_manager(),

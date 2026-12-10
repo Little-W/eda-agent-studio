@@ -34,7 +34,6 @@ describe("provider documentation", () => {
             children: [
               { href: "/docs/supported-providers/antigravity" },
               { href: "/docs/supported-providers/claude-code" },
-              { href: "/docs/supported-providers/codex" },
               { href: "/docs/supported-providers/fx" },
               { href: "/docs/supported-providers/github-copilot" },
               { href: "/docs/supported-providers/hoplite" },
@@ -60,7 +59,6 @@ describe("provider documentation", () => {
       const positions = [
         "supported-providers.md",
         "supported-providers/antigravity.md",
-        "supported-providers/codex.md",
         "supported-providers/pi.md",
         "custom-providers.md",
       ].map((page) => llms.indexOf(`(${docsUrl}/${page})`));
@@ -70,7 +68,7 @@ describe("provider documentation", () => {
     },
   );
 
-  it.each(["claude-code", "codex", "muse-code"])(
+  it.each(["claude-code", "muse-code"])(
     "redirects the old top-level %s link to the page under Supported providers",
     (slug) => {
       const target = `/docs/supported-providers/${slug}`;

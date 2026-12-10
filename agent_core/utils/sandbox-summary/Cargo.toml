@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-sandbox-summary"
+name = "agent-core-utils-sandbox-summary"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,11 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 
 [dev-dependencies]
-codex-utils-absolute-path = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 pretty_assertions = { workspace = true }
 
 [lib]

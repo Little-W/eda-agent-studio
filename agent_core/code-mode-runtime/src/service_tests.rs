@@ -1,4 +1,4 @@
-use codex_code_mode_protocol::NoopCodeModeSessionDelegate;
+use agent_core_code_mode_protocol::NoopCodeModeSessionDelegate;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,12 +16,12 @@ use crate::ExecuteRequest;
 use crate::ExecuteToPendingOutcome;
 use crate::FunctionCallOutputContentItem;
 use crate::ToolDefinition;
-use codex_code_mode_protocol::CodeModeSession;
-use codex_code_mode_protocol::CodeModeSessionCellExecutionLimits;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::NotificationFuture;
-use codex_code_mode_protocol::ToolInvocationFuture;
-use codex_protocol::ToolName;
+use agent_core_code_mode_protocol::CodeModeSession;
+use agent_core_code_mode_protocol::CodeModeSessionCellExecutionLimits;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::NotificationFuture;
+use agent_core_code_mode_protocol::ToolInvocationFuture;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::Value as JsonValue;
 use tokio::sync::Notify;

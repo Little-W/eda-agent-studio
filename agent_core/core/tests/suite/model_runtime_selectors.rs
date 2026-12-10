@@ -1,27 +1,27 @@
 use anyhow::Result;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::LoaderOverrides;
-use codex_config::loader::project_trust_key;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::project_trust_key;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -82,7 +82,7 @@ async fn wait_for_model_available(manager: &SharedModelsManager, slug: &str) -> 
         if let Some(model) = manager
             .list_models(
                 RefreshStrategy::Online,
-                codex_core::test_support::default_http_client_factory(),
+                agent_core_core::test_support::default_http_client_factory(),
             )
             .await
             .iter()
@@ -185,8 +185,8 @@ async fn remote_tool_mode_selector_overrides_feature_flags() -> Result<()> {
     assert!(
         direct_tools
             .iter()
-            .all(|name| name != codex_code_mode::PUBLIC_TOOL_NAME
-                && name != codex_code_mode::WAIT_TOOL_NAME),
+            .all(|name| name != agent_core_code_mode::PUBLIC_TOOL_NAME
+                && name != agent_core_code_mode::WAIT_TOOL_NAME),
         "direct mode should override enabled code mode flags: {direct_tools:?}"
     );
 
@@ -198,8 +198,8 @@ async fn remote_tool_mode_selector_overrides_feature_flags() -> Result<()> {
         tool_names(&code_mode_only_body),
         vec![
             // Code-mode entrypoints.
-            codex_code_mode::PUBLIC_TOOL_NAME.to_string(),
-            codex_code_mode::WAIT_TOOL_NAME.to_string(),
+            agent_core_code_mode::PUBLIC_TOOL_NAME.to_string(),
+            agent_core_code_mode::WAIT_TOOL_NAME.to_string(),
             "request_user_input".to_string(),
             // Hosted Responses tool.
             "web_search".to_string(),
@@ -217,7 +217,7 @@ async fn remote_tool_mode_selector_overrides_feature_flags() -> Result<()> {
     assert!(
         tool_names(&unsupported_response.body)
             .iter()
-            .any(|name| name == codex_code_mode::PUBLIC_TOOL_NAME)
+            .any(|name| name == agent_core_code_mode::PUBLIC_TOOL_NAME)
     );
     assert_eq!(
         unsupported_response
@@ -249,10 +249,10 @@ async fn remote_code_mode_only_selector_fails_closed_when_host_is_disabled() -> 
     assert!(
         tools
             .iter()
-            .any(|name| name == codex_code_mode::PUBLIC_TOOL_NAME)
+            .any(|name| name == agent_core_code_mode::PUBLIC_TOOL_NAME)
             && tools
                 .iter()
-                .any(|name| name == codex_code_mode::WAIT_TOOL_NAME),
+                .any(|name| name == agent_core_code_mode::WAIT_TOOL_NAME),
         "code-mode-only must retain code-mode tools: {tools:?}"
     );
     assert!(
@@ -430,7 +430,7 @@ async fn migrating_only_the_project_agent_setting_preserves_v1_tools() -> Result
     std::fs::create_dir(&project_dir)?;
     let config = || {
         ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(project.path().to_path_buf()),

@@ -6,29 +6,29 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use codex_app_server_protocol::CommandExecOutputDeltaNotification;
-use codex_app_server_protocol::CommandExecOutputStream;
-use codex_app_server_protocol::CommandExecResizeParams;
-use codex_app_server_protocol::CommandExecResizeResponse;
-use codex_app_server_protocol::CommandExecResponse;
-use codex_app_server_protocol::CommandExecTerminalSize;
-use codex_app_server_protocol::CommandExecTerminateParams;
-use codex_app_server_protocol::CommandExecTerminateResponse;
-use codex_app_server_protocol::CommandExecWriteParams;
-use codex_app_server_protocol::CommandExecWriteResponse;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::ServerNotification;
-use codex_core::config::StartedNetworkProxy;
-use codex_core::exec::ExecExpiration;
-use codex_core::exec::ExecExpirationOutcome;
-use codex_core::exec::IO_DRAIN_TIMEOUT_MS;
-use codex_core::sandboxing::PreparedLocalExecRequest;
-use codex_protocol::exec_output::bytes_to_string_smart;
-use codex_sandboxing::SandboxType;
-use codex_utils_pty::DEFAULT_OUTPUT_BYTES_CAP;
-use codex_utils_pty::ProcessHandle;
-use codex_utils_pty::SpawnedProcess;
-use codex_utils_pty::TerminalSize;
+use agent_core_app_server_protocol::CommandExecOutputDeltaNotification;
+use agent_core_app_server_protocol::CommandExecOutputStream;
+use agent_core_app_server_protocol::CommandExecResizeParams;
+use agent_core_app_server_protocol::CommandExecResizeResponse;
+use agent_core_app_server_protocol::CommandExecResponse;
+use agent_core_app_server_protocol::CommandExecTerminalSize;
+use agent_core_app_server_protocol::CommandExecTerminateParams;
+use agent_core_app_server_protocol::CommandExecTerminateResponse;
+use agent_core_app_server_protocol::CommandExecWriteParams;
+use agent_core_app_server_protocol::CommandExecWriteResponse;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_core::config::StartedNetworkProxy;
+use agent_core_core::exec::ExecExpiration;
+use agent_core_core::exec::ExecExpirationOutcome;
+use agent_core_core::exec::IO_DRAIN_TIMEOUT_MS;
+use agent_core_core::sandboxing::PreparedLocalExecRequest;
+use agent_core_protocol::exec_output::bytes_to_string_smart;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_pty::DEFAULT_OUTPUT_BYTES_CAP;
+use agent_core_utils_pty::ProcessHandle;
+use agent_core_utils_pty::SpawnedProcess;
+use agent_core_utils_pty::TerminalSize;
 use tokio::sync::Mutex;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
@@ -202,7 +202,7 @@ impl CommandExecManager {
             let sessions = Arc::clone(&self.sessions);
             tokio::spawn(async move {
                 let _started_network_proxy = started_network_proxy;
-                match codex_core::sandboxing::execute_env(
+                match agent_core_core::sandboxing::execute_env(
                     exec_request.into_exec_request(),
                     /*stdout_stream*/ None,
                 )
@@ -267,20 +267,20 @@ impl CommandExecManager {
             );
         }
         let spawned = if tty {
-            codex_utils_pty::spawn_pty_process(
+            agent_core_utils_pty::spawn_pty_process(
                 program,
                 args,
                 cwd.as_path(),
                 env,
                 arg0,
                 size.unwrap_or_default(),
-                codex_utils_pty::ChildFds::Inherited(&[]),
+                agent_core_utils_pty::ChildFds::Inherited(&[]),
             )
             .await
         } else if stream_stdin {
-            codex_utils_pty::spawn_pipe_process(program, args, cwd.as_path(), env, arg0, &[]).await
+            agent_core_utils_pty::spawn_pipe_process(program, args, cwd.as_path(), env, arg0, &[]).await
         } else {
-            codex_utils_pty::spawn_pipe_process_no_stdin(
+            agent_core_utils_pty::spawn_pipe_process_no_stdin(
                 program,
                 args,
                 cwd.as_path(),
@@ -687,17 +687,17 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::error_code::INVALID_REQUEST_ERROR_CODE;
-    use codex_core::exec::ExecCapturePolicy;
-    use codex_protocol::config_types::WindowsSandboxLevel;
-    use codex_protocol::models::PermissionProfile;
-    use codex_sandboxing::SandboxCommand;
-    use codex_sandboxing::SandboxExecutables;
-    use codex_sandboxing::SandboxManager;
-    use codex_sandboxing::SandboxNetwork;
-    use codex_sandboxing::SandboxSelection;
-    use codex_sandboxing::SandboxTransformRequest;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_core::exec::ExecCapturePolicy;
+    use agent_core_protocol::config_types::WindowsSandboxLevel;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_sandboxing::SandboxCommand;
+    use agent_core_sandboxing::SandboxExecutables;
+    use agent_core_sandboxing::SandboxManager;
+    use agent_core_sandboxing::SandboxNetwork;
+    use agent_core_sandboxing::SandboxSelection;
+    use agent_core_sandboxing::SandboxTransformRequest;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
     #[cfg(not(target_os = "windows"))]
     use tokio::time::Duration;
@@ -758,11 +758,11 @@ mod tests {
             .start(StartCommandExecParams {
                 outgoing: Arc::new(OutgoingMessageSender::new(
                     tx,
-                    codex_analytics::AnalyticsEventsClient::disabled(),
+                    agent_core_analytics::AnalyticsEventsClient::disabled(),
                 )),
                 request_id: ConnectionRequestId {
                     connection_id: ConnectionId(1),
-                    request_id: codex_app_server_protocol::RequestId::Integer(42),
+                    request_id: agent_core_app_server_protocol::RequestId::Integer(42),
                 },
                 process_id: Some("proc-42".to_string()),
                 exec_request: prepared_exec_request(
@@ -796,14 +796,14 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(7),
-            request_id: codex_app_server_protocol::RequestId::Integer(99),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(99),
         };
 
         manager
             .start(StartCommandExecParams {
                 outgoing: Arc::new(OutgoingMessageSender::new(
                     tx,
-                    codex_analytics::AnalyticsEventsClient::disabled(),
+                    agent_core_analytics::AnalyticsEventsClient::disabled(),
                 )),
                 request_id: request_id.clone(),
                 process_id: Some("proc-99".to_string()),
@@ -851,14 +851,14 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(8),
-            request_id: codex_app_server_protocol::RequestId::Integer(100),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(100),
         };
 
         manager
             .start(StartCommandExecParams {
                 outgoing: Arc::new(OutgoingMessageSender::new(
                     tx,
-                    codex_analytics::AnalyticsEventsClient::disabled(),
+                    agent_core_analytics::AnalyticsEventsClient::disabled(),
                 )),
                 request_id: request_id.clone(),
                 process_id: Some("proc-100".to_string()),
@@ -913,7 +913,7 @@ mod tests {
             panic!("expected execution response after termination");
         };
         assert_eq!(response.id, request_id.request_id);
-        let codex_app_server_protocol::ClientResponsePayload::OneOffCommandExec(response) =
+        let agent_core_app_server_protocol::ClientResponsePayload::OneOffCommandExec(response) =
             *response.result
         else {
             panic!("expected command/exec response");
@@ -931,7 +931,7 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(9),
-            request_id: codex_app_server_protocol::RequestId::Integer(101),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(101),
         };
         let cancellation = CancellationToken::new();
         let cancel = cancellation.clone();
@@ -940,7 +940,7 @@ mod tests {
             .start(StartCommandExecParams {
                 outgoing: Arc::new(OutgoingMessageSender::new(
                     tx,
-                    codex_analytics::AnalyticsEventsClient::disabled(),
+                    agent_core_analytics::AnalyticsEventsClient::disabled(),
                 )),
                 request_id: request_id.clone(),
                 process_id: Some("proc-101".to_string()),
@@ -983,7 +983,7 @@ mod tests {
             panic!("expected execution response after cancellation");
         };
         assert_eq!(response.id, request_id.request_id);
-        let codex_app_server_protocol::ClientResponsePayload::OneOffCommandExec(response) =
+        let agent_core_app_server_protocol::ClientResponsePayload::OneOffCommandExec(response) =
             *response.result
         else {
             panic!("expected command/exec response");
@@ -996,7 +996,7 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(11),
-            request_id: codex_app_server_protocol::RequestId::Integer(1),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(1),
         };
         let process_id = ConnectionProcessId {
             connection_id: request_id.connection_id,
@@ -1032,7 +1032,7 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(12),
-            request_id: codex_app_server_protocol::RequestId::Integer(2),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(2),
         };
         let process_id = ConnectionProcessId {
             connection_id: request_id.connection_id,
@@ -1066,7 +1066,7 @@ mod tests {
         let manager = CommandExecManager::default();
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(13),
-            request_id: codex_app_server_protocol::RequestId::Integer(3),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(3),
         };
         let process_id = InternalProcessId::Client("proc-13".to_string());
         let (control_tx, mut control_rx) = mpsc::channel(1);

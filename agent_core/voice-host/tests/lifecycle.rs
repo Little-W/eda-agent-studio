@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_realtime_webrtc::Message;
-use codex_realtime_webrtc::decode_frame;
-use codex_realtime_webrtc::encode_frame;
+use agent_core_realtime_webrtc::Message;
+use agent_core_realtime_webrtc::decode_frame;
+use agent_core_realtime_webrtc::encode_frame;
 use common::voice_host_command;
 use pretty_assertions::assert_eq;
 use tokio::io::AsyncReadExt;

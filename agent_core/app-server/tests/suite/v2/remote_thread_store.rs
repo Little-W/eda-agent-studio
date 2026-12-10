@@ -8,12 +8,12 @@
 //!
 //! The important failure mode is accidentally materializing local persistence
 //! while a non-local store is configured. After `thread/start` and a simple turn,
-//! the temporary `codex_home` must not contain rollout session files or sqlite
+//! the temporary `agent_core_home` must not contain rollout session files or sqlite
 //! state files. This does not observe read-only probes that leave no artifact; it
 //! is a stop-gap that prevents additional local persistence writes from slipping
 //! in unnoticed.
 
-use codex_protocol::ContextWindowId;
+use agent_core_protocol::ContextWindowId;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
@@ -22,53 +22,53 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server::in_process;
-use codex_app_server::in_process::InProcessClientHandle;
-use codex_app_server::in_process::InProcessServerEvent;
-use codex_app_server::in_process::InProcessStartArgs;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadAttachmentAddParams;
-use codex_app_server_protocol::ThreadAttachmentListParams;
-use codex_app_server_protocol::ThreadAttachmentRemoveParams;
-use codex_app_server_protocol::ThreadDeleteParams;
-use codex_app_server_protocol::ThreadDeleteResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadSectionCreateParams;
-use codex_app_server_protocol::ThreadSectionDeleteParams;
-use codex_app_server_protocol::ThreadSectionListParams;
-use codex_app_server_protocol::ThreadSectionUpdateParams;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::EnvironmentManager;
-use codex_features::Feature;
-use codex_feedback::CodexFeedback;
-use codex_protocol::ThreadId;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_state::PINNED_THREAD_SECTION_ID;
-use codex_thread_store::CreateThreadParams as StoreCreateThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server::in_process;
+use agent_core_app_server::in_process::InProcessClientHandle;
+use agent_core_app_server::in_process::InProcessServerEvent;
+use agent_core_app_server::in_process::InProcessStartArgs;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadAttachmentAddParams;
+use agent_core_app_server_protocol::ThreadAttachmentListParams;
+use agent_core_app_server_protocol::ThreadAttachmentRemoveParams;
+use agent_core_app_server_protocol::ThreadDeleteParams;
+use agent_core_app_server_protocol::ThreadDeleteResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadSectionCreateParams;
+use agent_core_app_server_protocol::ThreadSectionDeleteParams;
+use agent_core_app_server_protocol::ThreadSectionListParams;
+use agent_core_app_server_protocol::ThreadSectionUpdateParams;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_features::Feature;
+use agent_core_feedback::CodexFeedback;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_state::PINNED_THREAD_SECTION_ID;
+use agent_core_thread_store::CreateThreadParams as StoreCreateThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use tokio::time::timeout;
@@ -78,11 +78,11 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 
 #[tokio::test]
 async fn thread_section_operations_without_sqlite_return_method_not_found() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), "http://127.0.0.1:1", &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), "http://127.0.0.1:1", &store_id)?;
     let _in_memory_store = InMemoryThreadStoreId { store_id };
-    let client = start_in_process_server(codex_home.path()).await?;
+    let client = start_in_process_server(agent_core_home.path()).await?;
 
     let section_id = Uuid::now_v7().to_string();
 
@@ -168,7 +168,7 @@ async fn thread_section_operations_without_sqlite_return_method_not_found() -> R
     }
 
     client.shutdown().await?;
-    assert_no_local_persistence_artifacts(codex_home.path())?;
+    assert_no_local_persistence_artifacts(agent_core_home.path())?;
 
     Ok(())
 }
@@ -176,13 +176,13 @@ async fn thread_section_operations_without_sqlite_return_method_not_found() -> R
 #[tokio::test]
 async fn thread_start_defaults_to_legacy_without_history_list_support() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), &server.uri(), &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), &server.uri(), &store_id)?;
 
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -194,12 +194,12 @@ async fn thread_start_defaults_to_legacy_without_history_list_support() -> Resul
 
 #[tokio::test]
 async fn attached_threads_require_store_owned_persistence() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), "http://127.0.0.1:1", &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), "http://127.0.0.1:1", &store_id)?;
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     let client = start_in_process_server_with_capabilities(
-        codex_home.path(),
+        agent_core_home.path(),
         Some(InitializeCapabilities {
             experimental_api: true,
             ..Default::default()
@@ -210,7 +210,7 @@ async fn attached_threads_require_store_owned_persistence() -> Result<()> {
     for request in [
         ClientRequest::ThreadFork {
             request_id: RequestId::Integer(1),
-            params: codex_app_server_protocol::ThreadForkParams {
+            params: agent_core_app_server_protocol::ThreadForkParams {
                 thread_id: Uuid::new_v4().to_string(),
                 attach_to_source: true,
                 ..Default::default()
@@ -235,21 +235,21 @@ async fn attached_threads_require_store_owned_persistence() -> Result<()> {
         );
     }
     client.shutdown().await?;
-    assert_no_local_persistence_artifacts(codex_home.path())?;
+    assert_no_local_persistence_artifacts(agent_core_home.path())?;
     Ok(())
 }
 
 #[tokio::test]
 async fn thread_list_repeated_cursor_returns_internal_error() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), "http://127.0.0.1:1", &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), "http://127.0.0.1:1", &store_id)?;
     let thread_store = InMemoryThreadStore::for_id(store_id.clone());
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     thread_store
         .repeat_list_threads_cursor_for_testing("repeated-cursor")
         .await;
-    let client = start_in_process_server(codex_home.path()).await?;
+    let client = start_in_process_server(agent_core_home.path()).await?;
 
     let error = client
         .request(ClientRequest::ThreadList {
@@ -308,7 +308,7 @@ async fn thread_list_repeated_cursor_returns_internal_error() -> Result<()> {
             initial_window_id: ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
-                cwd: Some(codex_home.path().to_path_buf()),
+                cwd: Some(agent_core_home.path().to_path_buf()),
                 model_provider: "mock_provider".to_string(),
                 memory_mode: ThreadMemoryMode::Enabled,
             },
@@ -352,11 +352,11 @@ async fn thread_list_repeated_cursor_returns_internal_error() -> Result<()> {
 
 #[tokio::test]
 async fn thread_attachment_operations_without_sqlite_return_method_not_found() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), "http://127.0.0.1:1", &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), "http://127.0.0.1:1", &store_id)?;
     let _in_memory_store = InMemoryThreadStoreId { store_id };
-    let client = start_in_process_server(codex_home.path()).await?;
+    let client = start_in_process_server(agent_core_home.path()).await?;
 
     for request in [
         ClientRequest::ThreadAttachmentAdd {
@@ -398,20 +398,20 @@ async fn thread_attachment_operations_without_sqlite_return_method_not_found() -
     }
 
     client.shutdown().await?;
-    assert_no_local_persistence_artifacts(codex_home.path())?;
+    assert_no_local_persistence_artifacts(agent_core_home.path())?;
     Ok(())
 }
 
 #[tokio::test]
 async fn thread_start_rejects_paginated_history_without_list_support() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), &server.uri(), &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), &server.uri(), &store_id)?;
 
     let _in_memory_store = InMemoryThreadStoreId { store_id };
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     timeout(
@@ -448,16 +448,16 @@ async fn thread_start_rejects_paginated_history_without_list_support() -> Result
 async fn thread_delete_with_non_local_thread_store_does_not_create_local_persistence() -> Result<()>
 {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    // Plugin startup warmups may create `.tmp` under codex_home. Disable them
+    // Plugin startup warmups may create `.tmp` under agent_core_home. Disable them
     // here so this regression stays focused on thread persistence artifacts.
-    create_config_toml_with_thread_store(codex_home.path(), &server.uri(), &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), &server.uri(), &store_id)?;
 
     let thread_store = InMemoryThreadStore::for_id(store_id.clone());
     let _in_memory_store = InMemoryThreadStoreId { store_id };
 
-    let mut client = start_in_process_server(codex_home.path()).await?;
+    let mut client = start_in_process_server(agent_core_home.path()).await?;
 
     let response = client
         .request(ClientRequest::ThreadStart {
@@ -562,7 +562,7 @@ async fn thread_delete_with_non_local_thread_store_does_not_create_local_persist
             initial_window_id: ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
-                cwd: Some(codex_home.path().to_path_buf()),
+                cwd: Some(agent_core_home.path().to_path_buf()),
                 model_provider: "mock_provider".to_string(),
                 memory_mode: ThreadMemoryMode::Enabled,
             },
@@ -590,7 +590,7 @@ async fn thread_delete_with_non_local_thread_store_does_not_create_local_persist
         "turn completion should flush through the injected store"
     );
 
-    assert_no_local_persistence_artifacts(codex_home.path())?;
+    assert_no_local_persistence_artifacts(agent_core_home.path())?;
 
     Ok(())
 }
@@ -598,15 +598,15 @@ async fn thread_delete_with_non_local_thread_store_does_not_create_local_persist
 #[tokio::test]
 async fn cold_thread_resume_rechecks_non_local_history_after_config_load() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let store_id = Uuid::new_v4().to_string();
-    create_config_toml_with_thread_store(codex_home.path(), &server.uri(), &store_id)?;
+    create_config_toml_with_thread_store(agent_core_home.path(), &server.uri(), &store_id)?;
 
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .loader_overrides(loader_overrides.clone())
             .build()
             .await?,
@@ -681,19 +681,19 @@ async fn cold_thread_resume_rechecks_non_local_history_after_config_load() -> Re
     Ok(())
 }
 
-async fn start_in_process_server(codex_home: &Path) -> Result<InProcessClientHandle> {
-    start_in_process_server_with_capabilities(codex_home, /*capabilities*/ None).await
+async fn start_in_process_server(agent_core_home: &Path) -> Result<InProcessClientHandle> {
+    start_in_process_server_with_capabilities(agent_core_home, /*capabilities*/ None).await
 }
 
 async fn start_in_process_server_with_capabilities(
-    codex_home: &Path,
+    agent_core_home: &Path,
     capabilities: Option<InitializeCapabilities>,
 ) -> Result<InProcessClientHandle> {
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(codex_home.to_path_buf())
-            .fallback_cwd(Some(codex_home.to_path_buf()))
+            .agent_core_home(agent_core_home.to_path_buf())
+            .fallback_cwd(Some(agent_core_home.to_path_buf()))
             .loader_overrides(loader_overrides.clone())
             .build()
             .await?,
@@ -755,27 +755,27 @@ async fn delete_thread(
     Ok(())
 }
 
-fn assert_no_local_persistence_artifacts(codex_home: &Path) -> Result<()> {
+fn assert_no_local_persistence_artifacts(agent_core_home: &Path) -> Result<()> {
     // These are the observable tripwires for accidental local persistence. If a
     // future code path constructs a local rollout/session store or opens the
     // local thread sqlite database, it should leave one of these artifacts in
-    // the isolated test codex_home.
+    // the isolated test agent_core_home.
     assert!(
-        !codex_home.join("sessions").exists(),
+        !agent_core_home.join("sessions").exists(),
         "non-local thread persistence should not create local rollout sessions"
     );
     assert!(
-        !codex_home.join("archived_sessions").exists(),
+        !agent_core_home.join("archived_sessions").exists(),
         "non-local thread persistence should not create archived rollout sessions"
     );
     assert!(
-        !codex_state::SqliteConfig::new_for_testing(codex_home.abs())
+        !agent_core_state::SqliteConfig::new_for_testing(agent_core_home.abs())
             .state_db_path()
             .exists(),
         "non-local thread persistence should not create local thread sqlite"
     );
 
-    let sqlite_artifacts = std::fs::read_dir(codex_home)?
+    let sqlite_artifacts = std::fs::read_dir(agent_core_home)?
         .filter_map(std::result::Result::ok)
         .map(|entry| entry.path())
         .filter(|path| {
@@ -793,7 +793,7 @@ fn assert_no_local_persistence_artifacts(codex_home: &Path) -> Result<()> {
         sqlite_artifacts.is_empty(),
         "non-local thread persistence should not create sqlite artifacts: {sqlite_artifacts:?}"
     );
-    let mut entries = codex_home_entries(codex_home)?;
+    let mut entries = codex_home_entries(agent_core_home)?;
     // Host startup may leave sandbox migration markers or Windows sandbox logs,
     // and Bazel test runs may initialize shell snapshot storage. None is thread
     // persistence.
@@ -808,14 +808,14 @@ fn assert_no_local_persistence_artifacts(codex_home: &Path) -> Result<()> {
             "installation_id".to_string(),
             "skills".to_string(),
         ]),
-        "non-local thread persistence should not create unexpected files in codex_home"
+        "non-local thread persistence should not create unexpected files in agent_core_home"
     );
 
     Ok(())
 }
 
-fn codex_home_entries(codex_home: &Path) -> Result<BTreeSet<String>> {
-    Ok(std::fs::read_dir(codex_home)?
+fn codex_home_entries(agent_core_home: &Path) -> Result<BTreeSet<String>> {
+    Ok(std::fs::read_dir(agent_core_home)?
         .filter_map(|entry| {
             let entry = entry.ok()?;
             Some(entry.file_name().to_string_lossy().into_owned())
@@ -834,7 +834,7 @@ impl Drop for InMemoryThreadStoreId {
 }
 
 fn create_config_toml_with_thread_store(
-    codex_home: &Path,
+    agent_core_home: &Path,
     server_uri: &str,
     store_id: &str,
 ) -> std::io::Result<()> {
@@ -843,5 +843,5 @@ fn create_config_toml_with_thread_store(
             "experimental_thread_store = {{ type = \"in_memory\", id = \"{store_id}\" }}"
         ))
         .disable_feature(Feature::Plugins)
-        .write(codex_home)
+        .write(agent_core_home)
 }

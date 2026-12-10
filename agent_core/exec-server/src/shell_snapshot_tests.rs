@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::config_types::ShellEnvironmentPolicyInherit;
-use codex_sandboxing::WrappedSandboxCommand;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::config_types::ShellEnvironmentPolicyInherit;
+use agent_core_sandboxing::WrappedSandboxCommand;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -52,7 +52,7 @@ async fn snapshot_failure_retries_are_bounded_and_single_flight(
             "-lc".to_string(),
             "true".to_string(),
         ],
-        cwd: codex_utils_path_uri::PathUri::from_host_native_path(home.path())?,
+        cwd: agent_core_utils_path_uri::PathUri::from_host_native_path(home.path())?,
         env: HashMap::from([
             (
                 "HOME".to_string(),
@@ -80,7 +80,7 @@ async fn snapshot_failure_retries_are_bounded_and_single_flight(
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-exec-server",
+            "agent-core-exec-server",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -102,7 +102,7 @@ async fn snapshot_failure_retries_are_bounded_and_single_flight(
             /*runtime_paths*/ None,
             /*network_policy_decider*/ None,
             /*network_policy_audit_observer*/ None,
-            &codex_network_proxy::RemoteCredentialBrokerCache::default(),
+            &agent_core_network_proxy::RemoteCredentialBrokerCache::default(),
             &ProcessTelemetry::default(),
         )
         .await
@@ -113,7 +113,7 @@ async fn snapshot_failure_retries_are_bounded_and_single_flight(
             /*runtime_paths*/ None,
             /*network_policy_decider*/ None,
             /*network_policy_audit_observer*/ None,
-            &codex_network_proxy::RemoteCredentialBrokerCache::default(),
+            &agent_core_network_proxy::RemoteCredentialBrokerCache::default(),
             &ProcessTelemetry::default(),
         )
         .await
@@ -124,7 +124,7 @@ async fn snapshot_failure_retries_are_bounded_and_single_flight(
         } else {
             CapturePurpose::Execution
         };
-        let credential_brokers = codex_network_proxy::RemoteCredentialBrokerCache::default();
+        let credential_brokers = agent_core_network_proxy::RemoteCredentialBrokerCache::default();
         let (first, second) = tokio::join!(
             biased;
             cache.prepare(&params, &mut prepared, /*proxy*/ None, &telemetry, purpose, &credential_brokers),
@@ -407,7 +407,7 @@ fn snapshot_caches_only_unmanaged_proxy_state() {
     }
 }
 
-use codex_shell_command::shell_detect::ShellType;
+use agent_core_shell_command::shell_detect::ShellType;
 
 #[test_case(SnapshotReplay::File, 1024 * 1024, 0, None; "file_accepts_large_state")]
 #[test_case(SnapshotReplay::Environment, 1024 * 1024, 0, Some("state_too_large"); "fallback_rejects_large_state")]

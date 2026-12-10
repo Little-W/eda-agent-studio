@@ -9,10 +9,10 @@ use crate::history_cell::HistoryCell;
 use crate::history_cell::UserHistoryCell;
 use crate::session_state::ThreadSessionState;
 use crate::test_support::test_path_buf;
-use codex_app_server_protocol::AskForApproval;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::CopyOnSelect;
-use codex_protocol::models::PermissionProfile;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::CopyOnSelect;
+use agent_core_protocol::models::PermissionProfile;
 use crossterm::event::MouseButton::Left;
 use crossterm::event::MouseButton::Right;
 use crossterm::event::MouseEvent;
@@ -453,7 +453,7 @@ async fn owned_transcript_reserves_a_row_above_the_composer() -> Result<()> {
         if label == "Detailed" {
             app.transcript_cells = vec![Arc::new(crate::history_cell::new_view_image_tool_call(
                 "detail-image".to_string(),
-                codex_utils_path_uri::LegacyAppPathString::from_string("assets/detail-image.png"),
+                agent_core_utils_path_uri::LegacyAppPathString::from_string("assets/detail-image.png"),
             ))];
             app.open_transcript_overlay(&mut tui);
             assert!(app.overlay.is_none() && app.transcript_view.is_detailed());
@@ -925,14 +925,14 @@ async fn owned_details_escape_interrupts_work_without_starting_backtrack() -> Re
     tui.set_owned_screen(/*owned*/ true)?;
     app.open_transcript_overlay(&mut tui);
     app.chat_widget.handle_server_notification(
-        ServerNotification::TurnStarted(codex_app_server_protocol::TurnStartedNotification {
+        ServerNotification::TurnStarted(agent_core_app_server_protocol::TurnStartedNotification {
             thread_id: thread_id.to_string(),
-            turn: codex_app_server_protocol::Turn {
+            turn: agent_core_app_server_protocol::Turn {
                 id: "active-turn".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
-                status: codex_app_server_protocol::TurnStatus::InProgress,
+                status: agent_core_app_server_protocol::TurnStatus::InProgress,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -1864,7 +1864,7 @@ async fn find_refreshes_live_details_before_searching_the_first_query() -> Resul
             "live".into(),
             vec!["printf visible\nprintf needle".into()],
             Vec::new(),
-            codex_app_server_protocol::CommandExecutionSource::Agent,
+            agent_core_app_server_protocol::CommandExecutionSource::Agent,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )),
@@ -2504,7 +2504,7 @@ async fn clickable_transcript_foreground_follows_mouse_motion() -> Result<()> {
             "hover".into(),
             vec!["printf sample".into()],
             Vec::new(),
-            codex_app_server_protocol::CommandExecutionSource::Agent,
+            agent_core_app_server_protocol::CommandExecutionSource::Agent,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )),

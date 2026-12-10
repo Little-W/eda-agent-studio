@@ -1,9 +1,9 @@
 //! Measures bytes shed by existing metadata budgets without changing their policy.
 //! Samples describe budget applications, not unique tool calls or full request sizes.
 
-use codex_otel::MetricsClient;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::executed_tool_call_metadata_bytes;
+use agent_core_otel::MetricsClient;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::executed_tool_call_metadata_bytes;
 
 const SHED_BYTES_METRIC: &str = "codex.tool_metadata.shed_bytes";
 const BYTE_BUCKETS: &[f64] = &[

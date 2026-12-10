@@ -1,52 +1,52 @@
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_config::LoaderOverrides;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::ConfigRefreshOutcome;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::compact::SUMMARIZATION_PROMPT;
-use codex_core::compact::SUMMARY_PREFIX;
-use codex_core::config::Config;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::built_in_model_providers;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::compact::SUMMARIZATION_PROMPT;
+use agent_core_core::compact::SUMMARY_PREFIX;
+use agent_core_core::config::Config;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
@@ -378,7 +378,7 @@ fn replacement_history_from_rollout(path: &Path) -> Result<Vec<Value>> {
         .map(str::trim)
         .filter(|line| !line.is_empty())
     {
-        let entry = codex_rollout::parse_rollout_line(line)?;
+        let entry = agent_core_rollout::parse_rollout_line(line)?;
         if let RolloutItem::Compacted(compacted) = entry.item
             && let Some(items) = compacted.replacement_history
         {
@@ -461,7 +461,7 @@ fn assert_pre_sampling_switch_compaction_requests(
     );
 }
 
-async fn assert_compaction_uses_turn_lifecycle_id(codex: &std::sync::Arc<codex_core::CodexThread>) {
+async fn assert_compaction_uses_turn_lifecycle_id(codex: &std::sync::Arc<agent_core_core::CodexThread>) {
     let mut turn_started_id = None;
     let mut turn_completed_id = None;
     let mut compact_started_id = None;
@@ -750,7 +750,7 @@ async fn summarize_context_three_requests_and_instructions(
         if trimmed.is_empty() {
             continue;
         }
-        let Ok(entry) = codex_rollout::parse_rollout_line(trimmed) else {
+        let Ok(entry) = agent_core_rollout::parse_rollout_line(trimmed) else {
             continue;
         };
         match entry.item {
@@ -953,7 +953,7 @@ async fn guardian_rejected_compaction_leaves_the_active_turn_running() -> Result
     ));
     let policy = load_guardian_policy_snapshot(
         LOCAL_FS.as_ref(),
-        test.config.codex_home.as_path(),
+        test.config.agent_core_home.as_path(),
         &LoaderOverrides::without_managed_config_for_tests(),
         &requirements,
         /*revision*/ 1,
@@ -1317,7 +1317,7 @@ async fn additional_context_survives_compaction(remote: bool) -> Result<()> {
 async fn reasoning_effort_override_remote_v2_compaction_resets_pinned_effort(
     fail_compaction: bool,
 ) -> Result<()> {
-    use codex_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::openai_models::ReasoningEffort;
 
     skip_if_no_network!(Ok(()));
 
@@ -1861,7 +1861,7 @@ async fn foreground_compaction_only_installs_and_bills_after_its_post_hook() -> 
     let url = format!("{}/repl", hook_server.uri());
     let provider = non_openai_model_provider(&server);
     let accounting = Arc::new(super::rollout_budget::HostAccounting::default());
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     extensions.thread_lifecycle_contributor(accounting.clone());
     let test = test_codex()
         .with_pre_build_hook(move |home| {
@@ -1890,7 +1890,7 @@ async fn foreground_compaction_only_installs_and_bills_after_its_post_hook() -> 
         })
         .with_config(move |config| {
             config.response_process_mode =
-                codex_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
+                agent_core_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
             config.model_provider = provider;
             set_test_compact_prompt(config);
             trust_discovered_hooks(config);
@@ -2040,7 +2040,7 @@ async fn manual_compact_records_durable_and_local_token_usage() {
     let rollout_items = fs::read_to_string(rollout_path)
         .expect("read rollout")
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .map(|line| line.item)
         .collect::<Vec<_>>();
     let records = rollout_items
@@ -2165,7 +2165,7 @@ async fn manual_compact_emits_context_compaction_items() {
     let persisted_output = rollout
         .lines()
         .map(|line| {
-            codex_rollout::parse_rollout_line(line)
+            agent_core_rollout::parse_rollout_line(line)
                 .expect("rollout item")
                 .item
         })
@@ -4694,7 +4694,7 @@ async fn pre_sampling_compact_recovers_comp_hash_after_resume() {
     let rollout = fs::read_to_string(&rollout_path).expect("read rollout");
     let persisted_comp_hash = rollout
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .find_map(|line| match line.item {
             RolloutItem::TurnContext(context) => context.comp_hash,
             _ => None,
@@ -4977,7 +4977,7 @@ async fn auto_compact_persists_rollout_entries() {
         if trimmed.is_empty() {
             continue;
         }
-        let Ok(entry) = codex_rollout::parse_rollout_line(trimmed) else {
+        let Ok(entry) = agent_core_rollout::parse_rollout_line(trimmed) else {
             continue;
         };
         match entry.item {
@@ -5563,9 +5563,9 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
     let provider = non_openai_model_provider(&server);
     let test = test_codex()
         .with_model_info_override("gpt-5.4", |model| {
-            model.multi_agent_version = Some(codex_protocol::protocol::MultiAgentVersion::V2);
+            model.multi_agent_version = Some(agent_core_protocol::protocol::MultiAgentVersion::V2);
         })
-        .with_history_mode(codex_protocol::protocol::ThreadHistoryMode::Paginated)
+        .with_history_mode(agent_core_protocol::protocol::ThreadHistoryMode::Paginated)
         .with_config(move |config| {
             config
                 .features
@@ -5599,7 +5599,7 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
     .await?;
     // The resumed turn retains its frozen settings, even after an in-flight update.
     let expected_settings = test.codex.thread_settings_snapshot().await;
-    let codex_core::TurnInputSubmission::Started { turn_id, .. } = test
+    let agent_core_core::TurnInputSubmission::Started { turn_id, .. } = test
         .codex
         .start_or_steer_turn(TurnInputRequest::user_input(vec![UserInput::Text {
             text: FUNCTION_CALL_LIMIT_MSG.into(),
@@ -5649,7 +5649,7 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
 
     let context = test
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id: test.session_configured.thread_id,
             include_archived: false,
         })
@@ -5670,15 +5670,15 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
         .expect("replacement history")
         .len();
 
-    let auth_manager = codex_core::test_support::auth_manager_from_auth_with_home(
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth_with_home(
         CodexAuth::from_api_key("test"),
-        test.config.codex_home.to_path_buf(),
+        test.config.agent_core_home.to_path_buf(),
     );
     let resumed = test
         .thread_manager
         .resume_thread_with_history(
             test.config.clone(),
-            codex_history::InitialHistory::Resumed(codex_history::ResumedHistory {
+            agent_core_history::InitialHistory::Resumed(agent_core_history::ResumedHistory {
                 history_revision: None,
                 conversation_id: context.thread_id,
                 history: Arc::new(context.items),
@@ -5686,7 +5686,7 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
             }),
             auth_manager,
             /*parent_trace*/ None,
-            codex_protocol::mcp::ClientMcpExtensions::default(),
+            agent_core_protocol::mcp::ClientMcpExtensions::default(),
         )
         .await?;
     assert_eq!(
@@ -5695,12 +5695,12 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
     );
     assert_eq!(
         resumed.thread.multi_agent_version(),
-        Some(codex_protocol::protocol::MultiAgentVersion::V2)
+        Some(agent_core_protocol::protocol::MultiAgentVersion::V2)
     );
     let submission = resumed
         .thread
         .continue_turn_if_idle(
-            TurnInputRequest::new(codex_core::TurnInput::ResponseItem(
+            TurnInputRequest::new(agent_core_core::TurnInput::ResponseItem(
                 core_test_support::responses::user_message_item("continue after cold resume"),
             )),
             turn_id,
@@ -5708,7 +5708,7 @@ async fn paginated_compaction_cold_resume_from_bounded_suffix() -> Result<()> {
         .await?;
     assert!(matches!(
         submission,
-        codex_core::TurnInputSubmission::Started { .. }
+        agent_core_core::TurnInputSubmission::Started { .. }
     ));
     wait_for_event(&resumed.thread, |event| {
         matches!(event, EventMsg::TurnComplete(_))

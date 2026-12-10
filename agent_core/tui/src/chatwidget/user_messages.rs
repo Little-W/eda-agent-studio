@@ -14,17 +14,17 @@ use std::path::PathBuf;
 use crate::bottom_pane::LocalImageAttachment;
 use crate::bottom_pane::MentionBinding;
 use crate::bottom_pane::QueuedInputAction;
-use codex_app_server_protocol::ImageReference;
-use codex_app_server_protocol::TextElement as AppServerTextElement;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::models::local_image_label_text;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
-use codex_utils_plugins::mention_syntax::PLUGIN_TEXT_MENTION_SIGIL;
-use codex_utils_plugins::mention_syntax::TOOL_MENTION_SIGIL;
+use agent_core_app_server_protocol::ImageReference;
+use agent_core_app_server_protocol::TextElement as AppServerTextElement;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::models::local_image_label_text;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_utils_plugins::mention_syntax::PLUGIN_TEXT_MENTION_SIGIL;
+use agent_core_utils_plugins::mention_syntax::TOOL_MENTION_SIGIL;
 
 use super::ChatWidget;
 use super::StatusSurfaceOverrides;
@@ -155,10 +155,10 @@ impl ThreadComposerState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ThreadInputState {
-    pub(crate) provider_error: Option<codex_app_server_protocol::ModelProviderError>,
+    pub(crate) provider_error: Option<agent_core_app_server_protocol::ModelProviderError>,
     pub(crate) questions: Option<crate::bottom_pane::QuestionState>,
     pub(crate) pending_thread_settings:
-        Option<codex_app_server_protocol::ThreadSettingsUpdatedNotification>,
+        Option<agent_core_app_server_protocol::ThreadSettingsUpdatedNotification>,
     pub(super) initial_user_message: Option<UserMessage>,
     pub(super) startup_submission: Option<crate::bottom_pane::ComposerDraftSnapshot>,
     pub(super) composer: Option<ThreadComposerState>,
@@ -634,7 +634,7 @@ pub(crate) fn mention_bindings_from_user_inputs(
                         .unwrap_or(plugin_id)
                         .to_string()
                 } else if path.starts_with("app://") {
-                    codex_connectors::metadata::connector_mention_slug_from_name(name)
+                    agent_core_connectors::metadata::connector_mention_slug_from_name(name)
                 } else {
                     name.clone()
                 };

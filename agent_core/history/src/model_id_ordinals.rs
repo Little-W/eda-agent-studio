@@ -1,7 +1,7 @@
 //! Recovers seeded allocation positions from a compaction checkpoint and subsequent thread items.
 
-use codex_protocol::ResponseItemId;
-use codex_utils_model_facing_id::ModelFacingId;
+use agent_core_protocol::ResponseItemId;
+use agent_core_utils_model_facing_id::ModelFacingId;
 
 use crate::RetainedContextEvent;
 use crate::RolloutItem;

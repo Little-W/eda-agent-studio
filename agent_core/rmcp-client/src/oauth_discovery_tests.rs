@@ -5,10 +5,10 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_exec_server::HttpClient;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;

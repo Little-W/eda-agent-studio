@@ -11,7 +11,7 @@ function readRepoFile(relPath) {
   return fs.readFileSync(path.join(repoRoot, relPath), "utf8");
 }
 
-test("codex-goal plugin is embedded in plugins/ and registered in builtinPlugins", () => {
+test("Agent Goal plugin is embedded in plugins/ and registered in builtinPlugins", () => {
   const builtinSrc = readRepoFile("packages/server/src/server/plugins/builtin/index.ts");
   assert.match(builtinSrc, /"codex-goal"/, "builtinPlugins must include codex-goal");
 
@@ -25,16 +25,17 @@ test("codex-goal plugin is embedded in plugins/ and registered in builtinPlugins
   assert.match(tsconfig, /codex-goal\/\*\*\/\*\.tsx/);
 });
 
-test("codex-goal plugin isolates storage under EDA_AGENT_CORE_HOME and removes @iarna/toml", () => {
+test("Agent Goal plugin isolates storage under EDA_AGENT_CORE_HOME and removes @iarna/toml", () => {
   const storeSrc = readRepoFile("plugins/codex-goal/server/store.ts");
   assert.doesNotMatch(storeSrc, /@iarna\/toml/, "store.ts should not depend on @iarna/toml");
   assert.match(storeSrc, /EDA_AGENT_CORE_HOME/);
+  assert.doesNotMatch(storeSrc, /CODEX_HOME/);
   assert.match(storeSrc, /\.eda-agent-studio",\s*"agent_core"/);
   assert.match(storeSrc, /export function parseSqliteHomeFromToml/);
 
-  const handoffSrc = readRepoFile("plugins/codex-goal/server/codex-handoff.ts");
-  assert.match(handoffSrc, /EDA_AGENT_CORE_BINARY/);
-  assert.match(handoffSrc, /eda-agent-core/);
+  const handoffSrc = readRepoFile("plugins/codex-goal/server/agent-core-handoff.ts");
+  assert.match(handoffSrc, /EDA_AGENT_CORE_BIN/);
+  assert.match(handoffSrc, /"agent_core"/);
   assert.match(handoffSrc, /eda_agent_goal/);
 
   const clientSrc = readRepoFile("plugins/codex-goal/index.client.tsx");
@@ -42,17 +43,23 @@ test("codex-goal plugin isolates storage under EDA_AGENT_CORE_HOME and removes @
   assert.match(clientSrc, /title:\s*"Agent Goal"/);
 
   const sharedGoal = readRepoFile("plugins/codex-goal/shared/goal.ts");
-  assert.match(sharedGoal, /\["codex",\s*"EDA Agent Core"\]/);
+  assert.match(sharedGoal, /\["agent_core",\s*"Agent Core"\]/);
 });
 
-test("codex-goal server injects goal_manager alongside OpenCode-compatible todo_write and todo_read", () => {
+test("Agent Goal server injects goal_manager alongside todo_write and todo_read", () => {
   const serverSrc = readRepoFile("plugins/codex-goal/index.server.ts");
   assert.match(serverSrc, /const goalToolName = "goal_manager"/);
   assert.match(serverSrc, /name:\s*"todo_write"/);
   assert.match(serverSrc, /name:\s*"todo_read"/);
-  assert.match(serverSrc, /status:\s*z\.enum\(\["pending",\s*"in_progress",\s*"completed",\s*"cancelled"\]\)/);
+  assert.match(
+    serverSrc,
+    /status:\s*z\.enum\(\["pending",\s*"in_progress",\s*"completed",\s*"cancelled"\]\)/,
+  );
   assert.match(serverSrc, /priority:\s*z\.enum\(\["high",\s*"medium",\s*"low"\]\)/);
-  assert.match(serverSrc, /tools:\s*\[\.\.\.request\.tools,\s*contribution\.tool,\s*todoWriteTool,\s*todoReadTool\]/);
+  assert.match(
+    serverSrc,
+    /tools:\s*\[\.\.\.request\.tools,\s*contribution\.tool,\s*todoWriteTool,\s*todoReadTool\]/,
+  );
 });
 
 test("agent_core implements native todo_write/todo_read tools and autonomous goal creation", () => {
@@ -84,10 +91,10 @@ test("agent_core implements native todo_write/todo_read tools and autonomous goa
 
 test("server provider maps todo_write tool calls to frontend todo timeline items and enables goals for agent_core", () => {
   const providerSrc = readRepoFile(
-    "packages/server/src/server/agent/providers/codex-app-server-agent.ts",
+    "packages/server/src/server/agent/providers/agent-core-app-server-agent.ts",
   );
   assert.match(providerSrc, /export function mapTodoWriteToTodo/);
   assert.match(providerSrc, /extractTodoWriteItemsFromMcpToolCall/);
   assert.match(providerSrc, /EDA_AGENT_CORE_ENABLE_GOALS/);
-  assert.match(providerSrc, /launchBinary\.includes\("eda-agent-core"\)/);
+  assert.match(providerSrc, /launchBinary\.includes\("agent_core"\)/);
 });

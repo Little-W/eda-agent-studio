@@ -5,16 +5,16 @@ use std::sync::Mutex as StdMutex;
 use std::time::Duration;
 use std::time::Instant;
 
-pub use codex_connectors::AppBranding;
-pub use codex_connectors::AppInfo;
-pub use codex_connectors::AppMetadata;
-use codex_connectors::ConnectorDirectoryCacheContext;
-use codex_connectors::ConnectorDirectoryCacheKey;
-use codex_connectors::apps_config_from_layer_stack;
-use codex_connectors::connector_runtime_context_key;
-use codex_exec_server::EnvironmentManager;
-use codex_tools::DiscoverableConnectorInfo;
-use codex_tools::DiscoverableTool;
+pub use agent_core_connectors::AppBranding;
+pub use agent_core_connectors::AppInfo;
+pub use agent_core_connectors::AppMetadata;
+use agent_core_connectors::ConnectorDirectoryCacheContext;
+use agent_core_connectors::ConnectorDirectoryCacheKey;
+use agent_core_connectors::apps_config_from_layer_stack;
+use agent_core_connectors::connector_runtime_context_key;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_tools::DiscoverableConnectorInfo;
+use agent_core_tools::DiscoverableTool;
 use tokio_util::sync::CancellationToken;
 use tracing::instrument;
 use tracing::warn;
@@ -23,25 +23,25 @@ use crate::config::Config;
 use crate::mcp::McpManager;
 use crate::plugins::list_tool_suggest_discoverable_plugins;
 use crate::session::INITIAL_SUBMIT_ID;
-use codex_config::ConfigRequirements;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::ToolSuggestDiscoverableType;
-use codex_core_plugins::PluginsManager;
-use codex_extension_api::McpServerContributionContext;
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_mcp::McpRuntime;
-use codex_mcp::McpRuntimeContext;
-use codex_mcp::McpRuntimeInput;
-use codex_mcp::McpStartupPolicy;
-use codex_mcp::ToolInfo;
-use codex_mcp::ToolPluginContext;
-use codex_mcp::effective_mcp_servers;
-use codex_mcp::tool_plugin_context;
-use codex_protocol::mcp::ClientMcpExtensions;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::ToolSuggestDiscoverableType;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_mcp::McpRuntime;
+use agent_core_mcp::McpRuntimeContext;
+use agent_core_mcp::McpRuntimeInput;
+use agent_core_mcp::McpStartupPolicy;
+use agent_core_mcp::ToolInfo;
+use agent_core_mcp::ToolPluginContext;
+use agent_core_mcp::effective_mcp_servers;
+use agent_core_mcp::tool_plugin_context;
+use agent_core_protocol::mcp::ClientMcpExtensions;
 
 const CONNECTORS_READY_TIMEOUT_ON_EMPTY_TOOLS: Duration = Duration::from_secs(30);
 
@@ -79,7 +79,7 @@ pub(crate) async fn list_tool_suggest_discoverable_tools_with_auth(
 ) -> anyhow::Result<Vec<DiscoverableTool>> {
     let connector_ids = tool_suggest_connector_ids(config, loaded_plugin_app_connector_ids);
     let discoverable_connectors =
-        codex_connectors::filter::filter_tool_suggest_discoverable_connectors(
+        agent_core_connectors::filter::filter_tool_suggest_discoverable_connectors(
             cached_directory_connectors_for_tool_suggest_with_auth(config, auth),
             accessible_connectors,
             connector_ids,
@@ -168,7 +168,7 @@ pub async fn list_accessible_connectors_from_mcp_tools_with_mcp_manager(
     }
 
     let mut mcp_servers = effective_mcp_servers(&mcp_config, auth.as_ref());
-    let codex_apps_server = codex_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME);
+    let codex_apps_server = agent_core_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME);
     mcp_servers.retain(|key, _| key == &codex_apps_server);
     let mcp_config = Arc::new(mcp_config.for_threadless_operations(&mcp_servers));
     if mcp_servers.is_empty() {
@@ -183,7 +183,7 @@ pub async fn list_accessible_connectors_from_mcp_tools_with_mcp_manager(
 
     let cancel_token = CancellationToken::new();
     let codex_apps_auth_manager =
-        codex_mcp::host_owned_codex_apps_enabled(&mcp_config, auth.as_ref())
+        agent_core_mcp::host_owned_codex_apps_enabled(&mcp_config, auth.as_ref())
             .then(|| Arc::clone(&auth_manager));
     let mcp_runtime = McpRuntime::new(McpRuntimeInput {
         network_policy_metadata: None,
@@ -322,7 +322,7 @@ fn write_cached_accessible_connectors(
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     *cache_guard = Some(CachedAccessibleConnectors {
         key: cache_key,
-        expires_at: Instant::now() + codex_connectors::CONNECTORS_CACHE_TTL,
+        expires_at: Instant::now() + agent_core_connectors::CONNECTORS_CACHE_TTL,
         connectors: connectors.to_vec(),
     });
 }
@@ -385,7 +385,7 @@ async fn cached_directory_connectors_for_tool_suggest_with_auth(
     };
     let is_workspace_account = auth.is_workspace_account();
     let cache_context = ConnectorDirectoryCacheContext::new(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         ConnectorDirectoryCacheKey::new(
             config.chatgpt_base_url.clone(),
             Some(account_id),
@@ -394,7 +394,7 @@ async fn cached_directory_connectors_for_tool_suggest_with_auth(
         ),
     );
 
-    codex_connectors::cached_directory_connectors(&cache_context).unwrap_or_default()
+    agent_core_connectors::cached_directory_connectors(&cache_context).unwrap_or_default()
 }
 
 pub(crate) fn accessible_connectors_from_mcp_tools(mcp_tools: &[ToolInfo]) -> Vec<AppInfo> {
@@ -411,14 +411,14 @@ fn collect_accessible_connectors_from_mcp_tools<'a>(
             return None;
         }
         let connector_id = tool.connector_id.as_deref()?;
-        Some(codex_connectors::accessible::AccessibleConnectorTool {
+        Some(agent_core_connectors::accessible::AccessibleConnectorTool {
             connector_id: connector_id.to_string(),
             connector_name: tool.connector_name.clone(),
             connector_description: tool.namespace_description.clone(),
             plugin_display_names: tool.plugin_display_names.clone(),
         })
     });
-    codex_connectors::accessible::collect_accessible_connectors(tools)
+    agent_core_connectors::accessible::collect_accessible_connectors(tools)
 }
 
 fn accessible_connectors_for_app_list_from_mcp_tools(mcp_tools: &[ToolInfo]) -> Vec<AppInfo> {
@@ -449,7 +449,7 @@ pub fn with_app_plugin_sources(
 
 #[expect(clippy::too_many_arguments)]
 pub(crate) fn mcp_approvals_reviewer_from_layers(
-    config_layer_stack: &codex_config::ConfigLayerStack,
+    config_layer_stack: &agent_core_config::ConfigLayerStack,
     requirements: &ConfigRequirements,
     default_reviewer: ApprovalsReviewer,
     model: Option<&str>,

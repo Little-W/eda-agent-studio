@@ -3,11 +3,11 @@
 //! Checks managed feature constraints while applying isolated reviewer settings.
 
 use super::reviewer_config::build_reviewer_config;
-use codex_config::FeatureRequirementsToml;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_core::config::ManagedFeatures;
-use codex_features::Feature;
+use agent_core_config::FeatureRequirementsToml;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_core::config::ManagedFeatures;
+use agent_core_features::Feature;
 use std::collections::BTreeMap;
 
 #[tokio::test]

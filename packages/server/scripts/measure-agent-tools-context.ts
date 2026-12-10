@@ -296,10 +296,10 @@ class MeasurementAgentManager {
     id: MEASUREMENT_AGENT_ID,
     cwd: MEASUREMENT_CWD,
     workspaceId: MEASUREMENT_WORKSPACE_ID,
-    provider: "codex",
+    provider: "agent_core",
     currentModeId: "default",
     config: {
-      provider: "codex",
+      provider: "agent_core",
       cwd: MEASUREMENT_CWD,
     },
   };

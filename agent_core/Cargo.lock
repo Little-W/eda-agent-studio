@@ -125,6 +125,4160 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-core-agent-graph-store"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-utils-absolute-path",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-agent-identity"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-protocol",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "crypto_box",
+ "ed25519-dalek",
+ "http 1.4.0",
+ "jsonwebtoken",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "agent-core-agent-message-board-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-extension-api",
+ "agent-core-http-client",
+ "agent-core-message-board",
+ "agent-core-protocol",
+ "anyhow",
+ "chrono",
+ "eventsource-stream",
+ "futures",
+ "http 1.4.0",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-agent-message-board-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-message-board-client",
+ "agent-core-config",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-message-board",
+ "agent-core-message-board-mcp",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-tools",
+ "futures",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-agent-message-board-host"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-message-board-client",
+ "agent-core-agent-message-board-extension",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-message-board",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-thread-store",
+ "chrono",
+ "futures",
+]
+
+[[package]]
+name = "agent-core-agent-roles"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-file-system",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "serde",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-analytics"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-features",
+ "agent-core-git-utils",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-plugin",
+ "agent-core-plugin-archive-verification",
+ "agent-core-protocol",
+ "agent-core-runtime-agent-instance",
+ "agent-core-state",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "http 1.4.0",
+ "os_info",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha1 0.10.6",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-ansi-escape"
+version = "0.0.0"
+dependencies = [
+ "ansi-to-tui",
+ "pretty_assertions",
+ "ratatui",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "agent-core-api"
+version = "0.0.0"
+dependencies = [
+ "agent-core-client",
+ "agent-core-http-client",
+ "agent-core-protocol",
+ "agent-core-utils-rustls-provider",
+ "agent-core-utils-string",
+ "agent-core-websocket-client",
+ "anyhow",
+ "assert_matches",
+ "async-channel",
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "eventsource-stream",
+ "futures",
+ "http 1.4.0",
+ "log",
+ "pretty_assertions",
+ "rcgen",
+ "regex-lite",
+ "rustls",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-test",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "tungstenite",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-app-server"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-message-board-host",
+ "agent-core-analytics",
+ "agent-core-app-server-daemon",
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-remote-client",
+ "agent-core-app-server-transport",
+ "agent-core-arg0",
+ "agent-core-aws-auth",
+ "agent-core-backend-client",
+ "agent-core-chatgpt",
+ "agent-core-cloud-config",
+ "agent-core-code-mode",
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-core",
+ "agent-core-core-plugins",
+ "agent-core-diagnostics",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-external-agent-migration",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-file-search",
+ "agent-core-file-watcher",
+ "agent-core-git-attribution",
+ "agent-core-git-utils",
+ "agent-core-goal-extension",
+ "agent-core-guardian-v2",
+ "agent-core-guardian-v3",
+ "agent-core-history-notes-extension",
+ "agent-core-home",
+ "agent-core-hooks",
+ "agent-core-http-client",
+ "agent-core-image-generation-extension",
+ "agent-core-login",
+ "agent-core-mcp",
+ "agent-core-mcp-extension",
+ "agent-core-memories-extension",
+ "agent-core-memories-write",
+ "agent-core-message-board",
+ "agent-core-message-board-mcp",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-multi-env-copy-file",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-queue-extension",
+ "agent-core-rmcp-client",
+ "agent-core-rollout",
+ "agent-core-rollout-trace",
+ "agent-core-runtime-agent-instance",
+ "agent-core-sandboxing",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-skills-extension",
+ "agent-core-state",
+ "agent-core-thread-store",
+ "agent-core-tools",
+ "agent-core-uds",
+ "agent-core-user-verification",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "agent-core-utils-json-to-toml",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "agent-core-web-search-extension",
+ "agent-core-websocket-auth",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "app_test_support",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "core_test_support",
+ "flate2",
+ "futures",
+ "hmac 0.12.1",
+ "http 1.4.0",
+ "insta",
+ "keyring",
+ "libc",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "rcgen",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha2 0.10.9",
+ "shlex",
+ "sqlx",
+ "tar",
+ "tempfile",
+ "test-case",
+ "thiserror 2.0.18",
+ "tikv-jemallocator",
+ "time",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml 0.9.11+spec-1.1.0",
+ "toml_edit 0.24.0+spec-1.1.0",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+ "wiremock",
+ "zip",
+]
+
+[[package]]
+name = "agent-core-app-server-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-app-server",
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-remote-client",
+ "agent-core-arg0",
+ "agent-core-backend-client",
+ "agent-core-cloud-client",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-feedback",
+ "agent-core-git-utils",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "color-eyre",
+ "futures",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-tungstenite",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-app-server-daemon"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-transport",
+ "agent-core-config",
+ "agent-core-exec-server",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-install-context",
+ "agent-core-uds",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-process",
+ "anyhow",
+ "blake3",
+ "futures",
+ "libc",
+ "pretty_assertions",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-app-server-protocol"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol-noop-macros",
+ "agent-core-experimental-api-macros",
+ "agent-core-extension-items",
+ "agent-core-history",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-secrets",
+ "agent-core-shell-command",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-redacted-string",
+ "anyhow",
+ "base64 0.22.1",
+ "inventory",
+ "pretty_assertions",
+ "rmcp",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "similar",
+ "strum_macros 0.28.0",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "ts-rs",
+ "uuid",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-app-server-protocol-noop-macros"
+version = "0.0.0"
+
+[[package]]
+name = "agent-core-app-server-remote-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-rustls-provider",
+ "futures",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tracing",
+ "url",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-app-server-test-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-core",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "anyhow",
+ "clap",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "tungstenite",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-app-server-transport"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-remote-client",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-runtime-agent-instance",
+ "agent-core-state",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-path",
+ "agent-core-utils-rustls-provider",
+ "agent-core-websocket-auth",
+ "agent-core-websocket-client",
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "core_test_support",
+ "futures",
+ "gethostname",
+ "httpdate",
+ "libc",
+ "openssl-sys",
+ "owo-colors",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "signal-hook",
+ "tempfile",
+ "time",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tracing",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-apply-patch"
+version = "0.0.0"
+dependencies = [
+ "agent-core-exec-server",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "anyhow",
+ "assert_cmd",
+ "assert_matches",
+ "pretty_assertions",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tree-sitter",
+ "tree-sitter-bash",
+]
+
+[[package]]
+name = "agent-core-arg0"
+version = "0.0.0"
+dependencies = [
+ "agent-core-apply-patch",
+ "agent-core-async-utils",
+ "agent-core-exec-server",
+ "agent-core-install-context",
+ "agent-core-linux-sandbox",
+ "agent-core-sandboxing",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-pty",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "dotenvy",
+ "pathdiff",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-async-utils"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "rand 0.9.3",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "agent-core-attachment-store"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "serde",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-aws-auth"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-utils-rustls-provider",
+ "aws-config",
+ "aws-credential-types",
+ "aws-sigv4",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "bytes",
+ "http 1.4.0",
+ "http-body 1.0.1",
+ "http-body-util",
+ "pretty_assertions",
+ "rcgen",
+ "rustls",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-rustls",
+ "url",
+]
+
+[[package]]
+name = "agent-core-backend-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-backend-openapi-models",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-response-debug-context",
+ "agent-core-runtime-agent-instance",
+ "agent-core-utils-absolute-path",
+ "anyhow",
+ "base64 0.22.1",
+ "http 1.4.0",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-backend-openapi-models"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_with",
+]
+
+[[package]]
+name = "agent-core-build-info"
+version = "0.0.0"
+dependencies = [
+ "agent-core-install-context",
+ "pretty_assertions",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-bwrap"
+version = "0.0.0"
+dependencies = [
+ "cc",
+ "libc",
+ "pkg-config",
+]
+
+[[package]]
+name = "agent-core-chatgpt"
+version = "0.0.0"
+dependencies = [
+ "agent-core-connectors",
+ "agent-core-core",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-runtime-agent-instance",
+ "anyhow",
+ "base64 0.22.1",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-cli"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-app-server",
+ "agent-core-app-server-client",
+ "agent-core-app-server-daemon",
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-test-client",
+ "agent-core-arg0",
+ "agent-core-build-info",
+ "agent-core-cloud-config",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-core-plugins",
+ "agent-core-exec",
+ "agent-core-exec-server",
+ "agent-core-exec-server-cli",
+ "agent-core-execpolicy",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-git-attribution",
+ "agent-core-git-utils",
+ "agent-core-history",
+ "agent-core-home",
+ "agent-core-http-client",
+ "agent-core-install-context",
+ "agent-core-login",
+ "agent-core-mcp",
+ "agent-core-memories-write",
+ "agent-core-model-provider",
+ "agent-core-models-manager",
+ "agent-core-multi-env-copy-file",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-responses-api-proxy",
+ "agent-core-rmcp-client",
+ "agent-core-rollout",
+ "agent-core-rollout-trace",
+ "agent-core-sandboxing",
+ "agent-core-skills-extension",
+ "agent-core-state",
+ "agent-core-tcp-tunnel",
+ "agent-core-terminal-detection",
+ "agent-core-thread-store",
+ "agent-core-tui",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "agent-core-utils-redacted-string",
+ "agent-core-websocket-auth",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "app_test_support",
+ "assert_cmd",
+ "assert_matches",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "clap_complete",
+ "core_test_support",
+ "crossterm",
+ "filedescriptor",
+ "flate2",
+ "futures",
+ "http 1.4.0",
+ "insta",
+ "jsonwebtoken",
+ "libc",
+ "os_info",
+ "owo-colors",
+ "predicates",
+ "pretty_assertions",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "supports-color 3.0.2",
+ "sys-locale",
+ "tar",
+ "tempfile",
+ "tikv-jemallocator",
+ "tokio",
+ "tokio-tungstenite",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "unicode-segmentation",
+ "url",
+ "vt100",
+ "which 8.0.0",
+ "windows-sys 0.61.2",
+ "wiremock",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "eventsource-stream",
+ "futures",
+ "http 1.4.0",
+ "rand 0.9.3",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "agent-core-cloud-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-websocket-client",
+ "anyhow",
+ "async-stream",
+ "bytes",
+ "futures",
+ "http 1.4.0",
+ "http-body-util",
+ "httpdate",
+ "hyper",
+ "hyper-util",
+ "pretty_assertions",
+ "prost",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tonic",
+ "tonic-prost",
+ "tower",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "agent-core-cloud-config"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-identity",
+ "agent-core-async-utils",
+ "agent-core-backend-client",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-http-client",
+ "agent-core-keyring-store",
+ "agent-core-login",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-rmcp-client",
+ "base64 0.22.1",
+ "chrono",
+ "hmac 0.12.1",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-code-mode"
+version = "0.0.0"
+dependencies = [
+ "agent-core-code-mode-protocol",
+ "agent-core-http-client",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "futures",
+ "http-body-util",
+ "opentelemetry",
+ "pretty_assertions",
+ "prost",
+ "rand 0.9.3",
+ "reqwest 0.12.28",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tonic",
+ "tower",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-code-mode-host"
+version = "0.0.0"
+dependencies = [
+ "agent-core-code-mode",
+ "agent-core-code-mode-protocol",
+ "agent-core-code-mode-runtime",
+ "agent-core-core",
+ "agent-core-http-client",
+ "agent-core-otel",
+ "agent-core-otel-trace-websocket",
+ "agent-core-plugin-host",
+ "agent-core-protocol",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-process",
+ "anyhow",
+ "axum",
+ "clap",
+ "futures",
+ "pretty_assertions",
+ "prost",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-stream",
+ "tokio-util",
+ "tonic",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-code-mode-protocol"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "glob",
+ "insta",
+ "pretty_assertions",
+ "prost",
+ "protoc-bin-vendored",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tonic",
+ "tonic-prost",
+ "tonic-prost-build",
+]
+
+[[package]]
+name = "agent-core-code-mode-runtime"
+version = "0.0.0"
+dependencies = [
+ "agent-core-code-mode-protocol",
+ "agent-core-plugin-host",
+ "agent-core-protocol",
+ "agent-core-utils-audio",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-string",
+ "base64 0.22.1",
+ "deno_core_icudata",
+ "futures",
+ "opentelemetry",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "v8",
+]
+
+[[package]]
+name = "agent-core-collaboration-mode-templates"
+version = "0.0.0"
+
+[[package]]
+name = "agent-core-config"
+version = "0.0.0"
+dependencies = [
+ "agent-core-execpolicy-rules",
+ "agent-core-features",
+ "agent-core-file-system",
+ "agent-core-git-utils",
+ "agent-core-http-client",
+ "agent-core-model-provider-info",
+ "agent-core-network-proxy",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-redacted-string",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "base64 0.22.1",
+ "core-foundation 0.9.4",
+ "dns-lookup",
+ "dunce",
+ "futures",
+ "gethostname",
+ "indexmap 2.14.0",
+ "libc",
+ "multimap",
+ "pretty_assertions",
+ "prost",
+ "regex-lite",
+ "schemars 0.8.22",
+ "serde",
+ "serde_ignored",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2 0.10.9",
+ "tempfile",
+ "test-case",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-stream",
+ "tokio-util",
+ "toml 0.9.11+spec-1.1.0",
+ "toml_edit 0.24.0+spec-1.1.0",
+ "tonic",
+ "tonic-prost",
+ "tonic-prost-build",
+ "tracing",
+ "unicode-general-category",
+ "wildmatch",
+ "winapi-util",
+ "windows-sys 0.61.2",
+ "winreg 0.55.0",
+]
+
+[[package]]
+name = "agent-core-config-schema"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "anyhow",
+ "clap",
+]
+
+[[package]]
+name = "agent-core-connectors"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-login",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "anyhow",
+ "arc-swap",
+ "indexmap 2.14.0",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha1 0.10.6",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "urlencoding",
+]
+
+[[package]]
+name = "agent-core-connectors-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-connectors",
+ "agent-core-core-plugins",
+ "agent-core-file-system",
+ "agent-core-plugin",
+ "agent-core-utils-path-uri",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-context-fragments"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-utils-string",
+ "pretty_assertions",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-core"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-graph-store",
+ "agent-core-agent-message-board-host",
+ "agent-core-agent-roles",
+ "agent-core-analytics",
+ "agent-core-api",
+ "agent-core-app-server-protocol",
+ "agent-core-apply-patch",
+ "agent-core-async-utils",
+ "agent-core-attachment-store",
+ "agent-core-backend-client",
+ "agent-core-client",
+ "agent-core-code-mode",
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-context-fragments",
+ "agent-core-core-plugins",
+ "agent-core-diagnostics",
+ "agent-core-direct-tool-timing",
+ "agent-core-environment-id",
+ "agent-core-exec-server",
+ "agent-core-exec-server-test-support",
+ "agent-core-execpolicy",
+ "agent-core-extension-api",
+ "agent-core-extension-items",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-file-system",
+ "agent-core-git-utils",
+ "agent-core-guardian-context",
+ "agent-core-guardian-reviewer",
+ "agent-core-history",
+ "agent-core-home",
+ "agent-core-hooks",
+ "agent-core-http-client",
+ "agent-core-image-generation-extension",
+ "agent-core-install-context",
+ "agent-core-login",
+ "agent-core-mcp",
+ "agent-core-mcp-extension",
+ "agent-core-memories-read",
+ "agent-core-message-board",
+ "agent-core-message-board-mcp",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-response-debug-context",
+ "agent-core-rmcp-client",
+ "agent-core-rollout",
+ "agent-core-rollout-trace",
+ "agent-core-runtime-agent-instance",
+ "agent-core-sandboxing",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-skills-extension",
+ "agent-core-state",
+ "agent-core-statsig",
+ "agent-core-terminal-detection",
+ "agent-core-test-binary-support",
+ "agent-core-thread-context-ids",
+ "agent-core-thread-context-ids-test-support",
+ "agent-core-thread-store",
+ "agent-core-tool-call-id",
+ "agent-core-tools",
+ "agent-core-turn-milestones",
+ "agent-core-user-input",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-audio",
+ "agent-core-utils-cache",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-critical-path",
+ "agent-core-utils-git-discovery",
+ "agent-core-utils-head-tail-buffer",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-image",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "agent-core-utils-redacted-string",
+ "agent-core-utils-rustls-provider",
+ "agent-core-utils-stream-parser",
+ "agent-core-utils-string",
+ "agent-core-web-search-extension",
+ "agent-core-windows-sandbox",
+ "agent-core-windows-sandbox-test-support",
+ "anyhow",
+ "arc-swap",
+ "assert_cmd",
+ "assert_matches",
+ "async-channel",
+ "base64 0.22.1",
+ "bm25",
+ "chrono",
+ "core_test_support",
+ "ctor 0.6.3",
+ "dirs",
+ "dunce",
+ "eventsource-stream",
+ "futures",
+ "http 1.4.0",
+ "http-body-util",
+ "hyper-util",
+ "iana-time-zone",
+ "image",
+ "indexmap 2.14.0",
+ "insta",
+ "libc",
+ "maplit",
+ "once_cell",
+ "openssl-sys",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "os_info",
+ "predicates",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "rcgen",
+ "regex-lite",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha1 0.10.6",
+ "shlex",
+ "similar",
+ "sys-locale",
+ "tempfile",
+ "test-case",
+ "test-log",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml 0.9.11+spec-1.1.0",
+ "toml_edit 0.24.0+spec-1.1.0",
+ "tonic",
+ "tower",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "tracing-test",
+ "url",
+ "uuid",
+ "walkdir",
+ "which 8.0.0",
+ "whoami 1.6.1",
+ "windows-sys 0.61.2",
+ "wiremock",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-core-api"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-app-server-protocol",
+ "agent-core-arg0",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-history",
+ "agent-core-home",
+ "agent-core-image-generation-extension",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-utils-absolute-path",
+]
+
+[[package]]
+name = "agent-core-core-plugin-common"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "agent-core-core-plugins"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-api",
+ "agent-core-app-server-protocol",
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-core-plugin-common",
+ "agent-core-exec-server",
+ "agent-core-exec-server-test-support",
+ "agent-core-features",
+ "agent-core-git-utils",
+ "agent-core-hooks",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-mcp",
+ "agent-core-model-provider",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-plugin-archive-verification",
+ "agent-core-protocol",
+ "agent-core-runtime-agent-instance",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "agent-core-utils-process",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "dirs",
+ "flate2",
+ "futures",
+ "http 1.4.0",
+ "libc",
+ "pretty_assertions",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "serde_yaml",
+ "sha2 0.10.9",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "tracing-subscriber",
+ "tracing-test",
+ "url",
+ "uuid",
+ "wiremock",
+ "zip",
+]
+
+[[package]]
+name = "agent-core-diagnostics"
+version = "0.0.0"
+dependencies = [
+ "libc",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-direct-tool-timing"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-critical-path",
+ "pretty_assertions",
+ "test-case",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "agent-core-environment-id"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-model-facing-id",
+ "anyhow",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-exec"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-client",
+ "agent-core-app-server-protocol",
+ "agent-core-apply-patch",
+ "agent-core-arg0",
+ "agent-core-cloud-config",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-git-utils",
+ "agent-core-history",
+ "agent-core-login",
+ "agent-core-model-provider-info",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-user-input",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "agent-core-utils-oss",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-sandbox-summary",
+ "agent-core-worktree",
+ "anyhow",
+ "assert_cmd",
+ "clap",
+ "core_test_support",
+ "insta",
+ "libc",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "owo-colors",
+ "predicates",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "supports-color 3.0.2",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "ts-rs",
+ "uuid",
+ "walkdir",
+ "wiremock",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-exec-server"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-build-info",
+ "agent-core-config",
+ "agent-core-core-plugin-common",
+ "agent-core-exec-server-protocol",
+ "agent-core-exec-server-test-support",
+ "agent-core-file-system",
+ "agent-core-file-watcher",
+ "agent-core-http-client",
+ "agent-core-linux-sandbox",
+ "agent-core-mxc-sandbox",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-sandboxing",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-test-binary-support",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "agent-core-utils-redacted-string",
+ "agent-core-utils-rustls-provider",
+ "agent-core-websocket-auth",
+ "agent-core-websocket-client",
+ "agent-core-windows-sandbox-test-support",
+ "anyhow",
+ "arc-swap",
+ "axum",
+ "base64 0.22.1",
+ "bytes",
+ "clatter",
+ "ctor 0.6.3",
+ "dirs",
+ "futures",
+ "h2",
+ "http 1.4.0",
+ "hyper",
+ "hyper-util",
+ "libc",
+ "notify",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "prost",
+ "rcgen",
+ "rustix 1.1.4",
+ "rustls",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "tempfile",
+ "test-case",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+ "windows-sys 0.61.2",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-exec-server-cli"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-app-server",
+ "agent-core-arg0",
+ "agent-core-aws-auth",
+ "agent-core-build-info",
+ "agent-core-cloud-config",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-sandboxing",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "agent-core-utils-process",
+ "agent-core-websocket-auth",
+ "anyhow",
+ "assert_matches",
+ "chrono",
+ "clap",
+ "futures",
+ "http 1.4.0",
+ "insta",
+ "jsonwebtoken",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tikv-jemallocator",
+ "tokio",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-exec-server-protocol"
+version = "0.0.0"
+dependencies = [
+ "agent-core-file-system",
+ "agent-core-install-context",
+ "agent-core-mxc-sandbox",
+ "agent-core-network-proxy",
+ "agent-core-protocol",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-utils-path-uri",
+ "base64 0.22.1",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-exec-server-test-support"
+version = "0.0.0"
+dependencies = [
+ "agent-core-exec-server",
+ "agent-core-http-client",
+ "anyhow",
+ "futures",
+ "prost",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-execpolicy"
+version = "0.0.0"
+dependencies = [
+ "agent-core-execpolicy-rules",
+ "agent-core-utils-absolute-path",
+ "anyhow",
+ "clap",
+ "multimap",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "shlex",
+ "starlark",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-execpolicy-rules"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "caseless",
+ "multimap",
+ "serde",
+ "shlex",
+ "thiserror 2.0.18",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "agent-core-experimental-api-macros"
+version = "0.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
+]
+
+[[package]]
+name = "agent-core-extension-api"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-config",
+ "agent-core-context-fragments",
+ "agent-core-core-plugin-common",
+ "agent-core-exec-server-protocol",
+ "agent-core-file-system",
+ "agent-core-guardian-context",
+ "agent-core-history",
+ "agent-core-mcp",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "futures",
+ "pretty_assertions",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-extension-items"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "ts-rs",
+]
+
+[[package]]
+name = "agent-core-external-agent-migration"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-app-server-protocol",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-core-plugins",
+ "agent-core-hooks",
+ "agent-core-login",
+ "agent-core-memories-write",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-thread-store",
+ "agent-core-utils-output-truncation",
+ "chrono",
+ "linkify",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-features"
+version = "0.0.0"
+dependencies = [
+ "agent-core-network-policy-types",
+ "agent-core-protocol",
+ "agent-core-utils-redacted-string",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-feedback"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-state",
+ "anyhow",
+ "bytes",
+ "flate2",
+ "http 1.4.0",
+ "httpdate",
+ "log",
+ "mime_guess",
+ "pretty_assertions",
+ "sentry",
+ "serde_json",
+ "tar",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "wiremock",
+ "zip",
+]
+
+[[package]]
+name = "agent-core-file-search"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "crossbeam-channel",
+ "ignore",
+ "nucleo",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "agent-core-file-system"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "bytes",
+ "futures",
+ "rustix 1.1.4",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-file-watcher"
+version = "0.0.0"
+dependencies = [
+ "notify",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-git-attribution"
+version = "0.0.0"
+dependencies = [
+ "agent-core-backend-client",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-runtime-agent-instance",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-git-utils"
+version = "0.0.0"
+dependencies = [
+ "agent-core-file-system",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "anyhow",
+ "chrono",
+ "futures",
+ "gix",
+ "once_cell",
+ "pretty_assertions",
+ "regex",
+ "schemars 0.8.22",
+ "serde",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "ts-rs",
+ "walkdir",
+]
+
+[[package]]
+name = "agent-core-goal-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-otel",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-state",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-template",
+ "anyhow",
+ "chrono",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-guardian-context"
+version = "0.0.0"
+dependencies = [
+ "agent-core-context-fragments",
+ "agent-core-history",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-thread-context-ids",
+ "agent-core-thread-context-ids-test-support",
+ "agent-core-utils-output-truncation",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-guardian-reviewer"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-context-fragments",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-file-system",
+ "agent-core-guardian-context",
+ "agent-core-history",
+ "agent-core-mcp",
+ "agent-core-models-manager",
+ "agent-core-otel",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-rmcp-client",
+ "agent-core-shell-command",
+ "agent-core-thread-context-ids",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-string",
+ "anyhow",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "test-case",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-guardian-v2"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-identity",
+ "agent-core-analytics",
+ "agent-core-api",
+ "agent-core-config",
+ "agent-core-context-fragments",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-guardian-context",
+ "agent-core-guardian-reviewer",
+ "agent-core-history",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-runtime-agent-instance",
+ "agent-core-thread-context-ids",
+ "agent-core-thread-context-ids-test-support",
+ "agent-core-utils-cargo-bin",
+ "agent-core-websocket-client",
+ "anyhow",
+ "base64 0.22.1",
+ "core_test_support",
+ "dirs",
+ "http 1.4.0",
+ "insta",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "test-case",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+ "wiremock",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-guardian-v3"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-api",
+ "agent-core-attachment-store",
+ "agent-core-context-fragments",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-guardian-context",
+ "agent-core-guardian-reviewer",
+ "agent-core-history",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-message-board",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-thread-store",
+ "agent-core-tools",
+ "agent-core-utils-string",
+ "agent-core-websocket-client",
+ "anyhow",
+ "chrono",
+ "core_test_support",
+ "futures",
+ "http 1.4.0",
+ "insta",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "test-case",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-history"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-thread-context-ids",
+ "agent-core-thread-context-ids-test-support",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-model-facing-id",
+ "anyhow",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-history-notes-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-client",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "agent-core-utils-output-truncation",
+ "core_test_support",
+ "http 1.4.0",
+ "insta",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-home"
+version = "0.0.0"
+dependencies = [
+ "agent-core-extension-api",
+ "agent-core-utils-absolute-path",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-hooks"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "anyhow",
+ "async-channel",
+ "chrono",
+ "futures",
+ "libc",
+ "pretty_assertions",
+ "regex",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-http-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-rustls-provider",
+ "bytes",
+ "curl",
+ "futures",
+ "http 1.4.0",
+ "http-body 1.0.1",
+ "httpdate",
+ "native-tls",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "rcgen",
+ "ref-cast",
+ "reqwest 0.12.28",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2 0.10.9",
+ "socket2 0.6.3",
+ "system-configuration",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "url",
+ "windows-sys 0.61.2",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-http-headers-helper"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "anyhow",
+ "http 1.4.0",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-image-generation-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-attachment-store",
+ "agent-core-config",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-extension-items",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-image",
+ "agent-core-utils-path-uri",
+ "base64 0.22.1",
+ "http 1.4.0",
+ "image",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-install-context"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-home-dir",
+ "pretty_assertions",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-keyring-store"
+version = "0.0.0"
+dependencies = [
+ "keyring",
+ "pretty_assertions",
+ "secret-service",
+ "security-framework 3.5.1",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-linux-sandbox"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core",
+ "agent-core-install-context",
+ "agent-core-network-proxy",
+ "agent-core-process-hardening",
+ "agent-core-protocol",
+ "agent-core-sandboxing",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "async-lock",
+ "clap",
+ "etherparse",
+ "hickory-proto 0.26.3",
+ "ignore",
+ "indexmap 2.14.0",
+ "landlock",
+ "libc",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "rustix 1.1.4",
+ "seccompiler",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "smoltcp",
+ "socks5-protocol",
+ "tempfile",
+ "test-case",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "agent-core-lmstudio"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core",
+ "agent-core-http-client",
+ "openssl-sys",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "which 8.0.0",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-login"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-identity",
+ "agent-core-config",
+ "agent-core-http-client",
+ "agent-core-keyring-store",
+ "agent-core-model-provider-info",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-secrets",
+ "agent-core-terminal-detection",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path",
+ "agent-core-utils-process",
+ "agent-core-utils-template",
+ "agent-core-workload-identity",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "core_test_support",
+ "http 1.4.0",
+ "jsonwebtoken",
+ "keyring",
+ "oauth2",
+ "once_cell",
+ "opentelemetry_sdk",
+ "os_info",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tiny_http",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "urlencoding",
+ "webbrowser",
+ "windows-sys 0.61.2",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-mcp"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-async-utils",
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-diagnostics",
+ "agent-core-exec-server",
+ "agent-core-exec-server-test-support",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-rmcp-client",
+ "agent-core-runtime-agent-instance",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "agent-core-utils-process",
+ "anyhow",
+ "arc-swap",
+ "assert_matches",
+ "async-channel",
+ "base64 0.22.1",
+ "futures",
+ "http 1.4.0",
+ "insta",
+ "lru",
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "regex-lite",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "sha1 0.10.6",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-mcp-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-connectors-extension",
+ "agent-core-core",
+ "agent-core-core-plugins",
+ "agent-core-exec-server",
+ "agent-core-exec-server-test-support",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-login",
+ "agent-core-mcp",
+ "agent-core-plugin",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "anyhow",
+ "axum",
+ "core_test_support",
+ "futures",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-memories-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-template",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-memories-read"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-shell-command",
+ "agent-core-utils-absolute-path",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-memories-write"
+version = "0.0.0"
+dependencies = [
+ "agent-core-backend-client",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-features",
+ "agent-core-git-utils",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-rollout-trace",
+ "agent-core-runtime-agent-instance",
+ "agent-core-secrets",
+ "agent-core-state",
+ "agent-core-terminal-detection",
+ "agent-core-thread-context-ids",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-template",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "core_test_support",
+ "futures",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-mermaid"
+version = "0.0.0"
+dependencies = [
+ "insta",
+ "pretty_assertions",
+ "unicode-width 0.2.1",
+]
+
+[[package]]
+name = "agent-core-message-board"
+version = "0.0.0"
+dependencies = [
+ "agent-core-attachment-store",
+ "agent-core-message-board-mcp",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-tools",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-output-truncation",
+ "base64 0.22.1",
+ "caseless",
+ "chrono",
+ "futures",
+ "pretty_assertions",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-message-board-mcp"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-app-server-remote-client",
+ "agent-core-attachment-store",
+ "agent-core-message-board",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-process",
+ "anyhow",
+ "axum",
+ "chrono",
+ "clap",
+ "futures",
+ "pretty_assertions",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-message-history"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "memchr",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-model-provider"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-identity",
+ "agent-core-api",
+ "agent-core-aws-auth",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-http-client",
+ "agent-core-keyring-store",
+ "agent-core-login",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-response-debug-context",
+ "agent-core-runtime-agent-instance",
+ "agent-core-secrets",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-process",
+ "agent-core-utils-redacted-string",
+ "agent-core-utils-rustls-provider",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "http 1.4.0",
+ "pretty_assertions",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-model-provider-info"
+version = "0.0.0"
+dependencies = [
+ "agent-core-client",
+ "agent-core-http-client",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-redacted-string",
+ "http 1.4.0",
+ "maplit",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml 0.9.11+spec-1.1.0",
+]
+
+[[package]]
+name = "agent-core-models-manager"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-otel",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-output-truncation",
+ "chrono",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-multi-env-copy-file"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-models-manager",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "anyhow",
+ "core_test_support",
+ "futures",
+ "insta",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "test-case",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-mxc-sandbox"
+version = "0.0.0"
+dependencies = [
+ "agent-core-network-proxy",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "mxc-sdk",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracelogging",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-network-policy-types"
+version = "0.0.0"
+dependencies = [
+ "schemars 0.8.22",
+ "serde",
+]
+
+[[package]]
+name = "agent-core-network-proxy"
+version = "0.0.0"
+dependencies = [
+ "agent-core-network-policy-types",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-rustls-provider",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "aws-credential-types",
+ "aws-sigv4",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "globset",
+ "jsonwebtoken",
+ "libc",
+ "opentelemetry",
+ "pretty_assertions",
+ "rama-core",
+ "rama-dns",
+ "rama-http",
+ "rama-http-backend",
+ "rama-net",
+ "rama-socks5",
+ "rama-tcp",
+ "rama-tls-rustls",
+ "rama-unix",
+ "rand 0.9.3",
+ "rand_regex",
+ "regex",
+ "regex-automata",
+ "regex-syntax",
+ "rustls-native-certs",
+ "schannel",
+ "schemars 0.8.22",
+ "security-framework 3.5.1",
+ "serde",
+ "serde_ignored",
+ "serde_json",
+ "serde_with",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.18",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-ollama"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core",
+ "agent-core-http-client",
+ "assert_matches",
+ "async-stream",
+ "bytes",
+ "futures",
+ "memchr",
+ "openssl-sys",
+ "pretty_assertions",
+ "rustls",
+ "semver",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-otel"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-http-client",
+ "agent-core-http-headers-helper",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-process",
+ "agent-core-utils-stream-parser",
+ "agent-core-utils-string",
+ "arc-swap",
+ "bytes",
+ "chrono",
+ "eventsource-stream",
+ "gethostname",
+ "http 1.4.0",
+ "libc",
+ "opentelemetry",
+ "opentelemetry-appender-tracing",
+ "opentelemetry-http",
+ "opentelemetry-otlp",
+ "opentelemetry-semantic-conventions",
+ "opentelemetry_sdk",
+ "os_info",
+ "pretty_assertions",
+ "rcgen",
+ "reqwest 0.12.28",
+ "rustls",
+ "seccompiler",
+ "serde",
+ "serde_json",
+ "strum_macros 0.28.0",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "agent-core-otel-trace-websocket"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "futures",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-plugin"
+version = "0.0.0"
+dependencies = [
+ "agent-core-config",
+ "agent-core-core-plugin-common",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "pretty_assertions",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "agent-core-plugin-archive-verification"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-config",
+ "agent-core-core-plugins",
+ "agent-core-exec-server",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-otel",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "anyhow",
+ "app_test_support",
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "hex",
+ "http 1.4.0",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-plugin-host"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "futures",
+ "libc",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "agent-core-process-hardening"
+version = "0.0.0"
+dependencies = [
+ "libc",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-prompts"
+version = "0.0.0"
+dependencies = [
+ "agent-core-collaboration-mode-templates",
+ "agent-core-context-fragments",
+ "agent-core-execpolicy-rules",
+ "agent-core-git-utils",
+ "agent-core-guardian-context",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-template",
+ "anyhow",
+ "pretty_assertions",
+ "tracing",
+ "whoami 1.6.1",
+]
+
+[[package]]
+name = "agent-core-protocol"
+version = "0.0.0"
+dependencies = [
+ "agent-core-async-utils",
+ "agent-core-execpolicy-rules",
+ "agent-core-extension-items",
+ "agent-core-http-client",
+ "agent-core-network-policy-types",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-image",
+ "agent-core-utils-model-facing-id",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-redacted-string",
+ "agent-core-utils-string",
+ "anyhow",
+ "chardetng",
+ "chrono",
+ "derive_more 2.1.1",
+ "encoding_rs",
+ "gix-url",
+ "globset",
+ "http 1.4.0",
+ "icu_decimal",
+ "icu_locale_core",
+ "icu_provider",
+ "landlock",
+ "libc",
+ "pretty_assertions",
+ "quick-xml",
+ "schemars 0.8.22",
+ "seccompiler",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "strum 0.27.2",
+ "strum_macros 0.28.0",
+ "sys-locale",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "uuid",
+ "wildmatch",
+]
+
+[[package]]
+name = "agent-core-protocol-test-support"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+]
+
+[[package]]
+name = "agent-core-queue-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-thread-store",
+ "agent-core-user-input",
+ "agent-core-utils-absolute-path",
+ "anyhow",
+ "core_test_support",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-realtime-webrtc"
+version = "0.0.0"
+dependencies = [
+ "agent-core-build-info",
+ "agent-core-install-context",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-pty",
+ "anyhow",
+ "ctor 0.6.3",
+ "futures",
+ "libc",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-response-debug-context"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-http-client",
+ "base64 0.22.1",
+ "http 1.4.0",
+ "pretty_assertions",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-responses-api-proxy"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-process-hardening",
+ "anyhow",
+ "bytes",
+ "clap",
+ "ctor 0.6.3",
+ "http 1.4.0",
+ "libc",
+ "pretty_assertions",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tiny_http",
+ "tokio",
+ "tracing",
+ "tracing-test",
+ "url",
+ "zeroize",
+]
+
+[[package]]
+name = "agent-core-rmcp-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-config",
+ "agent-core-exec-server",
+ "agent-core-http-client",
+ "agent-core-http-headers-helper",
+ "agent-core-keyring-store",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-secrets",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-pty",
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "bytes",
+ "futures",
+ "http 1.4.0",
+ "keyring",
+ "libc",
+ "memchr",
+ "oauth2",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha2 0.10.9",
+ "sse-stream",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tiny_http",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "tracing-test",
+ "url",
+ "urlencoding",
+ "uuid",
+ "webbrowser",
+ "which 8.0.0",
+ "windows-sys 0.61.2",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-rollout"
+version = "0.0.0"
+dependencies = [
+ "agent-core-extension-items",
+ "agent-core-file-search",
+ "agent-core-git-utils",
+ "agent-core-history",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-state",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-path",
+ "agent-core-utils-process",
+ "agent-core-utils-string",
+ "anyhow",
+ "chrono",
+ "futures",
+ "libc",
+ "memchr",
+ "pretty_assertions",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "tokio",
+ "tracing",
+ "uuid",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-rollout-trace"
+version = "0.0.0"
+dependencies = [
+ "agent-core-code-mode",
+ "agent-core-protocol",
+ "agent-core-tool-call-id",
+ "anyhow",
+ "http 1.4.0",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tracing",
+ "uuid",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-runtime-agent-instance"
+version = "0.0.0"
+dependencies = [
+ "agent-core-agent-identity",
+ "agent-core-api",
+ "agent-core-features",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-redacted-string",
+ "base64 0.22.1",
+ "bytes",
+ "ed25519-dalek",
+ "futures",
+ "http 1.4.0",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "url",
+ "uuid",
+ "wiremock",
+ "zeroize",
+]
+
+[[package]]
+name = "agent-core-sandboxing"
+version = "0.0.0"
+dependencies = [
+ "agent-core-mxc-sandbox",
+ "agent-core-network-proxy",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-shell-command",
+ "agent-core-uds",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-pty",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "dunce",
+ "libc",
+ "pretty_assertions",
+ "regex-lite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "which 8.0.0",
+]
+
+[[package]]
+name = "agent-core-secrets"
+version = "0.0.0"
+dependencies = [
+ "age",
+ "agent-core-git-utils",
+ "agent-core-keyring-store",
+ "anyhow",
+ "base64 0.22.1",
+ "keyring",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "regex",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-shell-command"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "anyhow",
+ "base64 0.22.1",
+ "libc",
+ "once_cell",
+ "pretty_assertions",
+ "regex",
+ "serde",
+ "serde_json",
+ "shlex",
+ "tempfile",
+ "tree-sitter",
+ "tree-sitter-bash",
+ "tree-sitter-powershell",
+ "url",
+ "which 8.0.0",
+]
+
+[[package]]
+name = "agent-core-skills"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-shell-command",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "include_dir",
+ "pretty_assertions",
+ "serde",
+ "serde_yaml",
+ "shlex",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-skills-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-analytics",
+ "agent-core-attachment-store",
+ "agent-core-config",
+ "agent-core-core-plugin-common",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-mcp",
+ "agent-core-models-manager",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-skills",
+ "agent-core-tools",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "agent-core-utils-string",
+ "assert_matches",
+ "blake3",
+ "dirs",
+ "dunce",
+ "futures",
+ "insta",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "toml 0.9.11+spec-1.1.0",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "agent-core-state"
+version = "0.0.0"
+dependencies = [
+ "agent-core-file-system",
+ "agent-core-git-utils",
+ "agent-core-history",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-model-facing-id",
+ "anyhow",
+ "chrono",
+ "file-id",
+ "libsqlite3-sys",
+ "log",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "scopeguard",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "sqlx-macros",
+ "sqlx-sqlite",
+ "strum 0.27.2",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-statsig"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-backend-client",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-otel",
+ "anyhow",
+ "bytes",
+ "http 1.4.0",
+ "oai-statsig-rust-client",
+ "opentelemetry_sdk",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-tcp-tunnel"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "clap",
+ "futures",
+ "h2",
+ "h3",
+ "h3-quinn",
+ "http 1.4.0",
+ "hyper-rustls",
+ "hyper-util",
+ "pretty_assertions",
+ "quinn",
+ "rcgen",
+ "rustls",
+ "rustls-native-certs",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tower-service",
+ "url",
+]
+
+[[package]]
+name = "agent-core-terminal-detection"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "supports-color 3.0.2",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-test-binary-support"
+version = "0.0.0"
+dependencies = [
+ "agent-core-arg0",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-thread-context-ids"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-thread-context-ids-test-support",
+ "pretty_assertions",
+ "uuid",
+]
+
+[[package]]
+name = "agent-core-thread-context-ids-test-support"
+version = "0.0.0"
+dependencies = [
+ "agent-core-thread-context-ids",
+]
+
+[[package]]
+name = "agent-core-thread-manager-sample"
+version = "0.0.0"
+dependencies = [
+ "agent-core-core-api",
+ "anyhow",
+ "clap",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-thread-store"
+version = "0.0.0"
+dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-extension-items",
+ "agent-core-git-utils",
+ "agent-core-install-context",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-rollout",
+ "agent-core-state",
+ "agent-core-thread-context-ids-test-support",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "caseless",
+ "chrono",
+ "futures",
+ "pretty_assertions",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "sqlx-macros",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+ "zstd 0.13.3",
+]
+
+[[package]]
+name = "agent-core-tool-call-id"
+version = "0.0.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "agent-core-tools"
+version = "0.0.0"
+dependencies = [
+ "agent-core-attachment-store",
+ "agent-core-code-mode",
+ "agent-core-extension-items",
+ "agent-core-features",
+ "agent-core-file-system",
+ "agent-core-protocol",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-output-truncation",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-string",
+ "bitflags 2.13.1",
+ "divan",
+ "jsonptr",
+ "pretty_assertions",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tracing",
+ "urlencoding",
+]
+
+[[package]]
+name = "agent-core-tui"
+version = "0.0.0"
+dependencies = [
+ "agent-core-ansi-escape",
+ "agent-core-api",
+ "agent-core-app-server-client",
+ "agent-core-app-server-daemon",
+ "agent-core-app-server-protocol",
+ "agent-core-arg0",
+ "agent-core-backend-client",
+ "agent-core-build-info",
+ "agent-core-cloud-config",
+ "agent-core-config",
+ "agent-core-connectors",
+ "agent-core-context-fragments",
+ "agent-core-core-plugins",
+ "agent-core-exec-server",
+ "agent-core-features",
+ "agent-core-feedback",
+ "agent-core-file-search",
+ "agent-core-git-utils",
+ "agent-core-history",
+ "agent-core-http-client",
+ "agent-core-install-context",
+ "agent-core-login",
+ "agent-core-mermaid",
+ "agent-core-message-history",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-otel",
+ "agent-core-plugin",
+ "agent-core-prompts",
+ "agent-core-protocol",
+ "agent-core-protocol-test-support",
+ "agent-core-realtime-webrtc",
+ "agent-core-rollout",
+ "agent-core-sandboxing",
+ "agent-core-shell-command",
+ "agent-core-skills",
+ "agent-core-state",
+ "agent-core-statsig",
+ "agent-core-terminal-detection",
+ "agent-core-uds",
+ "agent-core-user-input",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-approval-presets",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-cli",
+ "agent-core-utils-elapsed",
+ "agent-core-utils-fuzzy-match",
+ "agent-core-utils-home-dir",
+ "agent-core-utils-oss",
+ "agent-core-utils-path",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-plugins",
+ "agent-core-utils-process",
+ "agent-core-utils-sandbox-summary",
+ "agent-core-utils-sleep-inhibitor",
+ "agent-core-utils-string",
+ "agent-core-windows-sandbox",
+ "agent-core-worktree",
+ "anyhow",
+ "app_test_support",
+ "arboard",
+ "assert_matches",
+ "axum",
+ "base64 0.22.1",
+ "cap-fs-ext",
+ "cap-std",
+ "chrono",
+ "clap",
+ "clipboard-win",
+ "color-eyre",
+ "core-foundation 0.10.1",
+ "core_test_support",
+ "crossterm",
+ "derive_more 2.1.1",
+ "diffy",
+ "dirs",
+ "dunce",
+ "futures",
+ "http 1.4.0",
+ "icu_properties",
+ "image",
+ "insta",
+ "itertools 0.14.0",
+ "lazy_static",
+ "libc",
+ "nix 0.31.3",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "opentelemetry_sdk",
+ "pathdiff",
+ "pretty_assertions",
+ "pulldown-cmark",
+ "rand 0.9.3",
+ "ratatui",
+ "ratatui-macros",
+ "regex-lite",
+ "rmcp",
+ "semver",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "sha2 0.10.9",
+ "shlex",
+ "strum 0.27.2",
+ "strum_macros 0.28.0",
+ "syntect",
+ "tempfile",
+ "textwrap 0.16.2",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-stream",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml 0.9.11+spec-1.1.0",
+ "toml_edit 0.24.0+spec-1.1.0",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "ts-rs",
+ "two-face",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+ "unicode-width 0.2.1",
+ "url",
+ "urlencoding",
+ "uuid",
+ "vt100",
+ "vtparse",
+ "webbrowser",
+ "which 8.0.0",
+ "windows-sys 0.61.2",
+ "winsplit",
+ "wiremock",
+ "wl-clipboard-rs",
+ "zbus",
+]
+
+[[package]]
+name = "agent-core-turn-milestones"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-uds"
+version = "0.0.0"
+dependencies = [
+ "async-io",
+ "libc",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "uds_windows",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-user-input"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-image",
+ "anyhow",
+ "derive_more 2.1.1",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-user-verification"
+version = "0.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "block2",
+ "core-foundation 0.10.1",
+ "dirs",
+ "objc2",
+ "objc2-foundation",
+ "objc2-local-authentication",
+ "p256",
+ "pretty_assertions",
+ "security-framework 3.5.1",
+ "security-framework-sys",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-utils-absolute-path"
+version = "0.0.0"
+dependencies = [
+ "dirs",
+ "dunce",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+]
+
+[[package]]
+name = "agent-core-utils-approval-presets"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+]
+
+[[package]]
+name = "agent-core-utils-audio"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-cache",
+ "agent-core-utils-string",
+ "base64 0.22.1",
+ "pretty_assertions",
+ "symphonia",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-utils-cache"
+version = "0.0.0"
+dependencies = [
+ "lru",
+ "sha1 0.10.6",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-utils-cached-str"
+version = "0.0.0"
+dependencies = [
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "string_cache",
+ "ts-rs",
+]
+
+[[package]]
+name = "agent-core-utils-cargo-bin"
+version = "0.0.0"
+dependencies = [
+ "assert_cmd",
+ "runfiles",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "agent-core-utils-cli"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-shell-command",
+ "clap",
+ "pretty_assertions",
+ "serde",
+ "toml 0.9.11+spec-1.1.0",
+]
+
+[[package]]
+name = "agent-core-utils-critical-path"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-utils-elapsed"
+version = "0.0.0"
+
+[[package]]
+name = "agent-core-utils-fuzzy-match"
+version = "0.0.0"
+dependencies = [
+ "nucleo",
+]
+
+[[package]]
+name = "agent-core-utils-git-discovery"
+version = "0.0.0"
+dependencies = [
+ "agent-core-git-utils",
+ "agent-core-utils-absolute-path",
+ "futures",
+ "pretty_assertions",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-utils-head-tail-buffer"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-utils-home-dir"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "dirs",
+ "pretty_assertions",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-utils-image"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-cache",
+ "base64 0.22.1",
+ "blake3",
+ "divan",
+ "image",
+ "mime_guess",
+ "moxcms",
+ "png",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-utils-json-to-toml"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "serde_json",
+ "toml 0.9.11+spec-1.1.0",
+]
+
+[[package]]
+name = "agent-core-utils-model-facing-id"
+version = "0.0.0"
+dependencies = [
+ "blake3",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "agent-core-utils-oss"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-lmstudio",
+ "agent-core-model-provider-info",
+ "agent-core-ollama",
+ "pretty_assertions",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-utils-output-truncation"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-string",
+ "pretty_assertions",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-utils-path"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "dunce",
+ "pretty_assertions",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-utils-path-uri"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "base64 0.22.1",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "ts-rs",
+ "url",
+ "urlencoding",
+]
+
+[[package]]
+name = "agent-core-utils-plugins"
+version = "0.0.0"
+dependencies = [
+ "agent-core-exec-server-protocol",
+ "agent-core-utils-absolute-path",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "agent-core-utils-process"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "tokio",
+]
+
+[[package]]
+name = "agent-core-utils-pty"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-cargo-bin",
+ "anyhow",
+ "ctor 0.6.3",
+ "filedescriptor",
+ "lazy_static",
+ "libc",
+ "log",
+ "nix 0.28.0",
+ "portable-pty",
+ "pretty_assertions",
+ "shared_library",
+ "tempfile",
+ "tokio",
+ "winapi",
+]
+
+[[package]]
+name = "agent-core-utils-redacted-string"
+version = "0.0.0"
+dependencies = [
+ "schemars 0.8.22",
+ "serde",
+]
+
+[[package]]
+name = "agent-core-utils-rustls-provider"
+version = "0.0.0"
+dependencies = [
+ "rustls",
+]
+
+[[package]]
+name = "agent-core-utils-sandbox-summary"
+version = "0.0.0"
+dependencies = [
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-path-uri",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-utils-sleep-inhibitor"
+version = "0.0.0"
+dependencies = [
+ "core-foundation 0.9.4",
+ "libc",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-utils-stream-parser"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-utils-string"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "regex-lite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "agent-core-utils-template"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+]
+
+[[package]]
+name = "agent-core-v8-poc"
+version = "0.0.0"
+dependencies = [
+ "pretty_assertions",
+ "v8",
+]
+
+[[package]]
+name = "agent-core-voice-host"
+version = "0.0.0"
+dependencies = [
+ "agent-core-install-context",
+ "agent-core-process-hardening",
+ "agent-core-realtime-webrtc",
+ "agent-core-utils-cargo-bin",
+ "anyhow",
+ "cpal",
+ "crossbeam-queue",
+ "futures",
+ "gstreamer",
+ "gstreamer-app",
+ "gstreamer-audio",
+ "libloading",
+ "opus",
+ "pretty_assertions",
+ "rand 0.9.3",
+ "rtc",
+ "rubato",
+ "sonora",
+ "tempfile",
+ "tokio",
+ "webrtc",
+]
+
+[[package]]
+name = "agent-core-web-search-extension"
+version = "0.0.0"
+dependencies = [
+ "agent-core-api",
+ "agent-core-core",
+ "agent-core-extension-api",
+ "agent-core-extension-items",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-model-provider-info",
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-tools",
+ "http 1.4.0",
+ "pretty_assertions",
+ "schemars 0.8.22",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "agent-core-websocket-auth"
+version = "0.0.0"
+dependencies = [
+ "agent-core-utils-absolute-path",
+ "anyhow",
+ "base64 0.22.1",
+ "clap",
+ "constant_time_eq 0.3.1",
+ "hmac 0.12.1",
+ "http 1.4.0",
+ "jsonwebtoken",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "time",
+]
+
+[[package]]
+name = "agent-core-websocket-client"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "agent-core-utils-rustls-provider",
+ "futures",
+ "pretty_assertions",
+ "rcgen",
+ "rustls",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "agent-core-windows-sandbox"
+version = "0.0.0"
+dependencies = [
+ "agent-core-otel",
+ "agent-core-protocol",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-process",
+ "agent-core-utils-pty",
+ "agent-core-utils-string",
+ "agent-core-windows-sandbox-test-support",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "dirs-next",
+ "dunce",
+ "glob",
+ "ignore",
+ "pretty_assertions",
+ "rand 0.8.6",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing-appender",
+ "windows 0.58.0",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-windows-sandbox-service"
+version = "0.0.0"
+dependencies = [
+ "agent-core-cloud-config",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-windows-sandbox",
+ "anyhow",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "toml 0.9.11+spec-1.1.0",
+ "windows 0.58.0",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "agent-core-windows-sandbox-test-support"
+version = "0.0.0"
+dependencies = [
+ "dirs",
+]
+
+[[package]]
+name = "agent-core-workload-identity"
+version = "0.0.0"
+dependencies = [
+ "agent-core-http-client",
+ "base64 0.22.1",
+ "hyper",
+ "hyper-util",
+ "pretty_assertions",
+ "prost",
+ "serde",
+ "serde_json",
+ "spiffe",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tonic",
+ "tonic-prost",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "agent-core-worktree"
+version = "0.0.0"
+dependencies = [
+ "agent-core-git-utils",
+ "agent-core-protocol",
+ "agent-core-utils-cargo-bin",
+ "anyhow",
+ "dunce",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -296,18 +4450,18 @@ checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 name = "app_test_support"
 version = "0.0.0"
 dependencies = [
+ "agent-core-app-server-protocol",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-features",
+ "agent-core-login",
+ "agent-core-model-provider",
+ "agent-core-protocol",
+ "agent-core-utils-cargo-bin",
  "anyhow",
  "base64 0.22.1",
  "chrono",
- "codex-app-server-protocol",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-features",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-utils-cargo-bin",
  "core_test_support",
  "pretty_assertions",
  "serde",
@@ -1948,4160 +6102,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "codex-agent-graph-store"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-state",
- "codex-utils-absolute-path",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "codex-agent-identity"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-http-client",
- "codex-protocol",
- "crypto_box",
- "ed25519-dalek",
- "http 1.4.0",
- "jsonwebtoken",
- "pretty_assertions",
- "rand 0.9.3",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "codex-agent-message-board-client"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-extension-api",
- "codex-http-client",
- "codex-message-board",
- "codex-protocol",
- "eventsource-stream",
- "futures",
- "http 1.4.0",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "tracing",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "codex-agent-message-board-extension"
-version = "0.0.0"
-dependencies = [
- "codex-agent-message-board-client",
- "codex-config",
- "codex-extension-api",
- "codex-features",
- "codex-http-client",
- "codex-message-board",
- "codex-message-board-mcp",
- "codex-protocol",
- "codex-state",
- "codex-tools",
- "futures",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "codex-agent-message-board-host"
-version = "0.0.0"
-dependencies = [
- "chrono",
- "codex-agent-message-board-client",
- "codex-agent-message-board-extension",
- "codex-core",
- "codex-extension-api",
- "codex-features",
- "codex-message-board",
- "codex-protocol",
- "codex-state",
- "codex-thread-store",
- "futures",
-]
-
-[[package]]
-name = "codex-agent-roles"
-version = "0.0.0"
-dependencies = [
- "codex-config",
- "codex-file-system",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "serde",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
-]
-
-[[package]]
-name = "codex-analytics"
-version = "0.0.0"
-dependencies = [
- "codex-app-server-protocol",
- "codex-features",
- "codex-git-utils",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-plugin",
- "codex-plugin-archive-verification",
- "codex-protocol",
- "codex-runtime-agent-instance",
- "codex-state",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "http 1.4.0",
- "os_info",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha1 0.10.6",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-ansi-escape"
-version = "0.0.0"
-dependencies = [
- "ansi-to-tui",
- "pretty_assertions",
- "ratatui",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "codex-api"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "assert_matches",
- "async-channel",
- "base64 0.22.1",
- "bytes",
- "chrono",
- "codex-client",
- "codex-http-client",
- "codex-protocol",
- "codex-utils-rustls-provider",
- "codex-utils-string",
- "codex-websocket-client",
- "eventsource-stream",
- "futures",
- "http 1.4.0",
- "log",
- "pretty_assertions",
- "rcgen",
- "regex-lite",
- "rustls",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-test",
- "tokio-tungstenite",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "tungstenite",
- "url",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-app-server"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "app_test_support",
- "axum",
- "base64 0.22.1",
- "chrono",
- "clap",
- "codex-agent-message-board-host",
- "codex-analytics",
- "codex-app-server-daemon",
- "codex-app-server-protocol",
- "codex-app-server-remote-client",
- "codex-app-server-transport",
- "codex-arg0",
- "codex-aws-auth",
- "codex-backend-client",
- "codex-chatgpt",
- "codex-cloud-config",
- "codex-code-mode",
- "codex-config",
- "codex-connectors",
- "codex-core",
- "codex-core-plugins",
- "codex-diagnostics",
- "codex-exec-server",
- "codex-extension-api",
- "codex-external-agent-migration",
- "codex-features",
- "codex-feedback",
- "codex-file-search",
- "codex-file-watcher",
- "codex-git-attribution",
- "codex-git-utils",
- "codex-goal-extension",
- "codex-guardian-v2",
- "codex-guardian-v3",
- "codex-history-notes-extension",
- "codex-home",
- "codex-hooks",
- "codex-http-client",
- "codex-image-generation-extension",
- "codex-login",
- "codex-mcp",
- "codex-mcp-extension",
- "codex-memories-extension",
- "codex-memories-write",
- "codex-message-board",
- "codex-message-board-mcp",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-multi-env-copy-file",
- "codex-network-proxy",
- "codex-otel",
- "codex-plugin",
- "codex-prompts",
- "codex-protocol",
- "codex-queue-extension",
- "codex-rmcp-client",
- "codex-rollout",
- "codex-rollout-trace",
- "codex-runtime-agent-instance",
- "codex-sandboxing",
- "codex-shell-command",
- "codex-skills",
- "codex-skills-extension",
- "codex-state",
- "codex-thread-store",
- "codex-tools",
- "codex-uds",
- "codex-user-verification",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "codex-utils-json-to-toml",
- "codex-utils-path-uri",
- "codex-utils-process",
- "codex-utils-pty",
- "codex-web-search-extension",
- "codex-websocket-auth",
- "codex-windows-sandbox",
- "core_test_support",
- "flate2",
- "futures",
- "hmac 0.12.1",
- "http 1.4.0",
- "insta",
- "keyring",
- "libc",
- "opentelemetry",
- "opentelemetry_sdk",
- "pretty_assertions",
- "rcgen",
- "rmcp",
- "serde",
- "serde_json",
- "serial_test",
- "sha2 0.10.9",
- "shlex",
- "sqlx",
- "tar",
- "tempfile",
- "test-case",
- "thiserror 2.0.18",
- "tikv-jemallocator",
- "time",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-util",
- "toml 0.9.11+spec-1.1.0",
- "toml_edit 0.24.0+spec-1.1.0",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "url",
- "uuid",
- "wiremock",
- "zip",
-]
-
-[[package]]
-name = "codex-app-server-client"
-version = "0.0.0"
-dependencies = [
- "codex-api",
- "codex-app-server",
- "codex-app-server-protocol",
- "codex-app-server-remote-client",
- "codex-arg0",
- "codex-backend-client",
- "codex-cloud-client",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-feedback",
- "codex-git-utils",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-uds",
- "codex-utils-absolute-path",
- "color-eyre",
- "futures",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-tungstenite",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "codex-app-server-daemon"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "blake3",
- "codex-app-server-protocol",
- "codex-app-server-transport",
- "codex-config",
- "codex-exec-server",
- "codex-features",
- "codex-http-client",
- "codex-install-context",
- "codex-uds",
- "codex-utils-cargo-bin",
- "codex-utils-home-dir",
- "codex-utils-process",
- "futures",
- "libc",
- "pretty_assertions",
- "semver",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-app-server-protocol"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-app-server-protocol-noop-macros",
- "codex-experimental-api-macros",
- "codex-extension-items",
- "codex-history",
- "codex-protocol",
- "codex-rollout",
- "codex-secrets",
- "codex-shell-command",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "codex-utils-redacted-string",
- "inventory",
- "pretty_assertions",
- "rmcp",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "serde_with",
- "similar",
- "strum_macros 0.28.0",
- "tempfile",
- "thiserror 2.0.18",
- "tracing",
- "ts-rs",
- "uuid",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-app-server-protocol-noop-macros"
-version = "0.0.0"
-
-[[package]]
-name = "codex-app-server-remote-client"
-version = "0.0.0"
-dependencies = [
- "codex-app-server-protocol",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-rustls-provider",
- "futures",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "tracing",
- "url",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-app-server-test-client"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "codex-app-server-protocol",
- "codex-core",
- "codex-otel",
- "codex-protocol",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "tungstenite",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "codex-app-server-transport"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "base64 0.22.1",
- "chrono",
- "codex-api",
- "codex-app-server-protocol",
- "codex-app-server-remote-client",
- "codex-config",
- "codex-core",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-runtime-agent-instance",
- "codex-state",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-home-dir",
- "codex-utils-path",
- "codex-utils-rustls-provider",
- "codex-websocket-auth",
- "codex-websocket-client",
- "core_test_support",
- "futures",
- "gethostname",
- "httpdate",
- "libc",
- "openssl-sys",
- "owo-colors",
- "pretty_assertions",
- "rand 0.9.3",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "signal-hook",
- "tempfile",
- "time",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "tracing",
- "url",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-apply-patch"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "assert_cmd",
- "assert_matches",
- "codex-exec-server",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "pretty_assertions",
- "similar",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tree-sitter",
- "tree-sitter-bash",
-]
-
-[[package]]
-name = "codex-arg0"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-apply-patch",
- "codex-async-utils",
- "codex-exec-server",
- "codex-install-context",
- "codex-linux-sandbox",
- "codex-sandboxing",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-home-dir",
- "codex-utils-pty",
- "codex-windows-sandbox",
- "dotenvy",
- "pathdiff",
- "pretty_assertions",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "codex-async-utils"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "rand 0.9.3",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "codex-attachment-store"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "serde",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-aws-auth"
-version = "0.0.0"
-dependencies = [
- "aws-config",
- "aws-credential-types",
- "aws-sigv4",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "aws-types",
- "bytes",
- "codex-http-client",
- "codex-utils-rustls-provider",
- "http 1.4.0",
- "http-body 1.0.1",
- "http-body-util",
- "pretty_assertions",
- "rcgen",
- "rustls",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-rustls",
- "url",
-]
-
-[[package]]
-name = "codex-backend-client"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-api",
- "codex-backend-openapi-models",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-response-debug-context",
- "codex-runtime-agent-instance",
- "codex-utils-absolute-path",
- "http 1.4.0",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "url",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-backend-openapi-models"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "serde_with",
-]
-
-[[package]]
-name = "codex-build-info"
-version = "0.0.0"
-dependencies = [
- "codex-install-context",
- "pretty_assertions",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
-]
-
-[[package]]
-name = "codex-bwrap"
-version = "0.0.0"
-dependencies = [
- "cc",
- "libc",
- "pkg-config",
-]
-
-[[package]]
-name = "codex-chatgpt"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-connectors",
- "codex-core",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-plugin",
- "codex-protocol",
- "codex-runtime-agent-instance",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-cli"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "app_test_support",
- "assert_cmd",
- "assert_matches",
- "base64 0.22.1",
- "chrono",
- "clap",
- "clap_complete",
- "codex-api",
- "codex-app-server",
- "codex-app-server-client",
- "codex-app-server-daemon",
- "codex-app-server-protocol",
- "codex-app-server-test-client",
- "codex-arg0",
- "codex-build-info",
- "codex-cloud-config",
- "codex-config",
- "codex-core",
- "codex-core-plugins",
- "codex-exec",
- "codex-exec-server",
- "codex-exec-server-cli",
- "codex-execpolicy",
- "codex-extension-api",
- "codex-features",
- "codex-git-attribution",
- "codex-git-utils",
- "codex-history",
- "codex-home",
- "codex-http-client",
- "codex-install-context",
- "codex-login",
- "codex-mcp",
- "codex-memories-write",
- "codex-model-provider",
- "codex-models-manager",
- "codex-multi-env-copy-file",
- "codex-plugin",
- "codex-protocol",
- "codex-responses-api-proxy",
- "codex-rmcp-client",
- "codex-rollout",
- "codex-rollout-trace",
- "codex-sandboxing",
- "codex-skills-extension",
- "codex-state",
- "codex-tcp-tunnel",
- "codex-terminal-detection",
- "codex-thread-store",
- "codex-tui",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "codex-utils-path",
- "codex-utils-path-uri",
- "codex-utils-process",
- "codex-utils-pty",
- "codex-utils-redacted-string",
- "codex-websocket-auth",
- "codex-windows-sandbox",
- "core_test_support",
- "crossterm",
- "filedescriptor",
- "flate2",
- "futures",
- "http 1.4.0",
- "insta",
- "jsonwebtoken",
- "libc",
- "os_info",
- "owo-colors",
- "predicates",
- "pretty_assertions",
- "regex-lite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sqlx",
- "supports-color 3.0.2",
- "sys-locale",
- "tar",
- "tempfile",
- "tikv-jemallocator",
- "tokio",
- "tokio-tungstenite",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "unicode-segmentation",
- "url",
- "vt100",
- "which 8.0.0",
- "windows-sys 0.61.2",
- "wiremock",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-client"
-version = "0.0.0"
-dependencies = [
- "codex-http-client",
- "eventsource-stream",
- "futures",
- "http 1.4.0",
- "rand 0.9.3",
- "tokio",
- "tracing",
- "url",
-]
-
-[[package]]
-name = "codex-cloud-client"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "async-stream",
- "bytes",
- "codex-http-client",
- "codex-websocket-client",
- "futures",
- "http 1.4.0",
- "http-body-util",
- "httpdate",
- "hyper",
- "hyper-util",
- "pretty_assertions",
- "prost",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tonic",
- "tonic-prost",
- "tower",
- "tracing",
- "url",
-]
-
-[[package]]
-name = "codex-cloud-config"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "codex-agent-identity",
- "codex-async-utils",
- "codex-backend-client",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-http-client",
- "codex-keyring-store",
- "codex-login",
- "codex-otel",
- "codex-protocol",
- "codex-rmcp-client",
- "hmac 0.12.1",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-code-mode"
-version = "0.0.0"
-dependencies = [
- "codex-code-mode-protocol",
- "codex-http-client",
- "codex-otel",
- "codex-protocol",
- "futures",
- "http-body-util",
- "opentelemetry",
- "pretty_assertions",
- "prost",
- "rand 0.9.3",
- "reqwest 0.12.28",
- "serde_json",
- "tokio",
- "tokio-util",
- "tonic",
- "tower",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "codex-code-mode-host"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "codex-code-mode",
- "codex-code-mode-protocol",
- "codex-code-mode-runtime",
- "codex-core",
- "codex-http-client",
- "codex-otel",
- "codex-otel-trace-websocket",
- "codex-plugin-host",
- "codex-protocol",
- "codex-utils-cargo-bin",
- "codex-utils-process",
- "futures",
- "pretty_assertions",
- "prost",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-stream",
- "tokio-util",
- "tonic",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "codex-code-mode-protocol"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "glob",
- "insta",
- "pretty_assertions",
- "prost",
- "protoc-bin-vendored",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "tonic",
- "tonic-prost",
- "tonic-prost-build",
-]
-
-[[package]]
-name = "codex-code-mode-runtime"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-code-mode-protocol",
- "codex-plugin-host",
- "codex-protocol",
- "codex-utils-audio",
- "codex-utils-output-truncation",
- "codex-utils-string",
- "deno_core_icudata",
- "futures",
- "opentelemetry",
- "pretty_assertions",
- "serde",
- "serde_json",
- "serde_with",
- "tokio",
- "tokio-util",
- "tracing",
- "v8",
-]
-
-[[package]]
-name = "codex-collaboration-mode-templates"
-version = "0.0.0"
-
-[[package]]
-name = "codex-config"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-execpolicy-rules",
- "codex-features",
- "codex-file-system",
- "codex-git-utils",
- "codex-http-client",
- "codex-model-provider-info",
- "codex-network-proxy",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path",
- "codex-utils-path-uri",
- "codex-utils-redacted-string",
- "codex-windows-sandbox",
- "core-foundation 0.9.4",
- "dns-lookup",
- "dunce",
- "futures",
- "gethostname",
- "indexmap 2.14.0",
- "libc",
- "multimap",
- "pretty_assertions",
- "prost",
- "regex-lite",
- "schemars 0.8.22",
- "serde",
- "serde_ignored",
- "serde_json",
- "serde_path_to_error",
- "sha2 0.10.9",
- "tempfile",
- "test-case",
- "thiserror 2.0.18",
- "tokio",
- "tokio-stream",
- "tokio-util",
- "toml 0.9.11+spec-1.1.0",
- "toml_edit 0.24.0+spec-1.1.0",
- "tonic",
- "tonic-prost",
- "tonic-prost-build",
- "tracing",
- "unicode-general-category",
- "wildmatch",
- "winapi-util",
- "windows-sys 0.61.2",
- "winreg 0.55.0",
-]
-
-[[package]]
-name = "codex-config-schema"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "codex-config",
-]
-
-[[package]]
-name = "codex-connectors"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "codex-config",
- "codex-login",
- "codex-otel",
- "codex-plugin",
- "codex-protocol",
- "indexmap 2.14.0",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha1 0.10.6",
- "tempfile",
- "tokio",
- "tracing",
- "urlencoding",
-]
-
-[[package]]
-name = "codex-connectors-extension"
-version = "0.0.0"
-dependencies = [
- "codex-connectors",
- "codex-core-plugins",
- "codex-file-system",
- "codex-plugin",
- "codex-utils-path-uri",
- "serde_json",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "codex-context-fragments"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-utils-string",
- "pretty_assertions",
- "serde_json",
-]
-
-[[package]]
-name = "codex-core"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "assert_cmd",
- "assert_matches",
- "async-channel",
- "base64 0.22.1",
- "bm25",
- "chrono",
- "codex-agent-graph-store",
- "codex-agent-message-board-host",
- "codex-agent-roles",
- "codex-analytics",
- "codex-api",
- "codex-app-server-protocol",
- "codex-apply-patch",
- "codex-async-utils",
- "codex-attachment-store",
- "codex-backend-client",
- "codex-client",
- "codex-code-mode",
- "codex-config",
- "codex-connectors",
- "codex-context-fragments",
- "codex-core-plugins",
- "codex-diagnostics",
- "codex-direct-tool-timing",
- "codex-environment-id",
- "codex-exec-server",
- "codex-exec-server-test-support",
- "codex-execpolicy",
- "codex-extension-api",
- "codex-extension-items",
- "codex-features",
- "codex-feedback",
- "codex-file-system",
- "codex-git-utils",
- "codex-guardian-context",
- "codex-guardian-reviewer",
- "codex-history",
- "codex-home",
- "codex-hooks",
- "codex-http-client",
- "codex-image-generation-extension",
- "codex-install-context",
- "codex-login",
- "codex-mcp",
- "codex-mcp-extension",
- "codex-memories-read",
- "codex-message-board",
- "codex-message-board-mcp",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-network-proxy",
- "codex-otel",
- "codex-plugin",
- "codex-prompts",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-response-debug-context",
- "codex-rmcp-client",
- "codex-rollout",
- "codex-rollout-trace",
- "codex-runtime-agent-instance",
- "codex-sandboxing",
- "codex-shell-command",
- "codex-skills",
- "codex-skills-extension",
- "codex-state",
- "codex-statsig",
- "codex-terminal-detection",
- "codex-test-binary-support",
- "codex-thread-context-ids",
- "codex-thread-context-ids-test-support",
- "codex-thread-store",
- "codex-tool-call-id",
- "codex-tools",
- "codex-turn-milestones",
- "codex-user-input",
- "codex-utils-absolute-path",
- "codex-utils-audio",
- "codex-utils-cache",
- "codex-utils-cached-str",
- "codex-utils-cargo-bin",
- "codex-utils-critical-path",
- "codex-utils-git-discovery",
- "codex-utils-head-tail-buffer",
- "codex-utils-home-dir",
- "codex-utils-image",
- "codex-utils-output-truncation",
- "codex-utils-path",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "codex-utils-process",
- "codex-utils-pty",
- "codex-utils-redacted-string",
- "codex-utils-rustls-provider",
- "codex-utils-stream-parser",
- "codex-utils-string",
- "codex-web-search-extension",
- "codex-windows-sandbox",
- "codex-windows-sandbox-test-support",
- "core_test_support",
- "ctor 0.6.3",
- "dirs",
- "dunce",
- "eventsource-stream",
- "futures",
- "http 1.4.0",
- "http-body-util",
- "hyper-util",
- "iana-time-zone",
- "image",
- "indexmap 2.14.0",
- "insta",
- "libc",
- "maplit",
- "once_cell",
- "openssl-sys",
- "opentelemetry",
- "opentelemetry_sdk",
- "os_info",
- "predicates",
- "pretty_assertions",
- "rand 0.9.3",
- "rcgen",
- "regex-lite",
- "rmcp",
- "serde",
- "serde_json",
- "serial_test",
- "sha1 0.10.6",
- "shlex",
- "similar",
- "sys-locale",
- "tempfile",
- "test-case",
- "test-log",
- "thiserror 2.0.18",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-util",
- "toml 0.9.11+spec-1.1.0",
- "toml_edit 0.24.0+spec-1.1.0",
- "tonic",
- "tower",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "tracing-test",
- "url",
- "uuid",
- "walkdir",
- "which 8.0.0",
- "whoami 1.6.1",
- "windows-sys 0.61.2",
- "wiremock",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-core-api"
-version = "0.0.0"
-dependencies = [
- "codex-analytics",
- "codex-app-server-protocol",
- "codex-arg0",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-extension-api",
- "codex-features",
- "codex-history",
- "codex-home",
- "codex-image-generation-extension",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-protocol",
- "codex-state",
- "codex-utils-absolute-path",
-]
-
-[[package]]
-name = "codex-core-plugin-common"
-version = "0.0.0"
-dependencies = [
- "codex-utils-absolute-path",
- "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "codex-core-plugins"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-analytics",
- "codex-api",
- "codex-app-server-protocol",
- "codex-config",
- "codex-connectors",
- "codex-core-plugin-common",
- "codex-exec-server",
- "codex-exec-server-test-support",
- "codex-features",
- "codex-git-utils",
- "codex-hooks",
- "codex-http-client",
- "codex-login",
- "codex-mcp",
- "codex-model-provider",
- "codex-otel",
- "codex-plugin",
- "codex-plugin-archive-verification",
- "codex-protocol",
- "codex-runtime-agent-instance",
- "codex-shell-command",
- "codex-skills",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "codex-utils-process",
- "dirs",
- "flate2",
- "futures",
- "http 1.4.0",
- "libc",
- "pretty_assertions",
- "regex",
- "serde",
- "serde_json",
- "serde_with",
- "serde_yaml",
- "sha2 0.10.9",
- "tar",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "tracing-subscriber",
- "tracing-test",
- "url",
- "uuid",
- "wiremock",
- "zip",
-]
-
-[[package]]
-name = "codex-diagnostics"
-version = "0.0.0"
-dependencies = [
- "libc",
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-direct-tool-timing"
-version = "0.0.0"
-dependencies = [
- "codex-utils-critical-path",
- "pretty_assertions",
- "test-case",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "codex-environment-id"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-protocol",
- "codex-state",
- "codex-utils-absolute-path",
- "codex-utils-model-facing-id",
- "pretty_assertions",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "codex-exec"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "assert_cmd",
- "clap",
- "codex-app-server-client",
- "codex-app-server-protocol",
- "codex-apply-patch",
- "codex-arg0",
- "codex-cloud-config",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-features",
- "codex-feedback",
- "codex-git-utils",
- "codex-history",
- "codex-login",
- "codex-model-provider-info",
- "codex-otel",
- "codex-protocol",
- "codex-rollout",
- "codex-user-input",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "codex-utils-oss",
- "codex-utils-path-uri",
- "codex-utils-sandbox-summary",
- "codex-worktree",
- "core_test_support",
- "insta",
- "libc",
- "opentelemetry",
- "opentelemetry_sdk",
- "owo-colors",
- "predicates",
- "pretty_assertions",
- "serde",
- "serde_json",
- "supports-color 3.0.2",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "ts-rs",
- "uuid",
- "walkdir",
- "wiremock",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-exec-server"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "axum",
- "base64 0.22.1",
- "bytes",
- "clatter",
- "codex-api",
- "codex-build-info",
- "codex-config",
- "codex-core-plugin-common",
- "codex-exec-server-protocol",
- "codex-exec-server-test-support",
- "codex-file-system",
- "codex-file-watcher",
- "codex-http-client",
- "codex-linux-sandbox",
- "codex-mxc-sandbox",
- "codex-network-proxy",
- "codex-otel",
- "codex-protocol",
- "codex-sandboxing",
- "codex-shell-command",
- "codex-skills",
- "codex-test-binary-support",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-home-dir",
- "codex-utils-path-uri",
- "codex-utils-process",
- "codex-utils-pty",
- "codex-utils-redacted-string",
- "codex-utils-rustls-provider",
- "codex-websocket-auth",
- "codex-websocket-client",
- "codex-windows-sandbox-test-support",
- "ctor 0.6.3",
- "dirs",
- "futures",
- "h2",
- "http 1.4.0",
- "hyper",
- "hyper-util",
- "libc",
- "notify",
- "opentelemetry",
- "opentelemetry_sdk",
- "pretty_assertions",
- "prost",
- "rcgen",
- "rustix 1.1.4",
- "rustls",
- "serde",
- "serde_json",
- "serial_test",
- "tempfile",
- "test-case",
- "thiserror 2.0.18",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "url",
- "uuid",
- "windows-sys 0.61.2",
- "wiremock",
-]
-
-[[package]]
-name = "codex-exec-server-cli"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "assert_matches",
- "chrono",
- "clap",
- "codex-api",
- "codex-app-server",
- "codex-arg0",
- "codex-aws-auth",
- "codex-build-info",
- "codex-cloud-config",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-sandboxing",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "codex-utils-process",
- "codex-websocket-auth",
- "futures",
- "http 1.4.0",
- "insta",
- "jsonwebtoken",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tikv-jemallocator",
- "tokio",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "tracing-subscriber",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "codex-exec-server-protocol"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-file-system",
- "codex-install-context",
- "codex-mxc-sandbox",
- "codex-network-proxy",
- "codex-protocol",
- "codex-shell-command",
- "codex-skills",
- "codex-utils-path-uri",
- "pretty_assertions",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "codex-exec-server-test-support"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-exec-server",
- "codex-http-client",
- "futures",
- "prost",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "wiremock",
-]
-
-[[package]]
-name = "codex-execpolicy"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "codex-execpolicy-rules",
- "codex-utils-absolute-path",
- "multimap",
- "pretty_assertions",
- "serde",
- "serde_json",
- "shlex",
- "starlark",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "codex-execpolicy-rules"
-version = "0.0.0"
-dependencies = [
- "caseless",
- "codex-utils-absolute-path",
- "multimap",
- "serde",
- "shlex",
- "thiserror 2.0.18",
- "unicode-normalization",
-]
-
-[[package]]
-name = "codex-experimental-api-macros"
-version = "0.0.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "codex-extension-api"
-version = "0.0.0"
-dependencies = [
- "codex-api",
- "codex-config",
- "codex-context-fragments",
- "codex-core-plugin-common",
- "codex-exec-server-protocol",
- "codex-file-system",
- "codex-guardian-context",
- "codex-history",
- "codex-mcp",
- "codex-protocol",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "futures",
- "pretty_assertions",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "codex-extension-items"
-version = "0.0.0"
-dependencies = [
- "codex-utils-absolute-path",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "serde_with",
- "ts-rs",
-]
-
-[[package]]
-name = "codex-external-agent-migration"
-version = "0.0.0"
-dependencies = [
- "chrono",
- "codex-analytics",
- "codex-app-server-protocol",
- "codex-config",
- "codex-core",
- "codex-core-plugins",
- "codex-hooks",
- "codex-login",
- "codex-memories-write",
- "codex-otel",
- "codex-plugin",
- "codex-protocol",
- "codex-rollout",
- "codex-thread-store",
- "codex-utils-output-truncation",
- "linkify",
- "pretty_assertions",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
-]
-
-[[package]]
-name = "codex-features"
-version = "0.0.0"
-dependencies = [
- "codex-network-policy-types",
- "codex-protocol",
- "codex-utils-redacted-string",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
-]
-
-[[package]]
-name = "codex-feedback"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "bytes",
- "codex-http-client",
- "codex-login",
- "codex-protocol",
- "codex-rollout",
- "codex-state",
- "flate2",
- "http 1.4.0",
- "httpdate",
- "log",
- "mime_guess",
- "pretty_assertions",
- "sentry",
- "serde_json",
- "tar",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "wiremock",
- "zip",
-]
-
-[[package]]
-name = "codex-file-search"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "crossbeam-channel",
- "ignore",
- "nucleo",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "codex-file-system"
-version = "0.0.0"
-dependencies = [
- "bytes",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "futures",
- "rustix 1.1.4",
- "serde",
- "tokio",
-]
-
-[[package]]
-name = "codex-file-watcher"
-version = "0.0.0"
-dependencies = [
- "notify",
- "pretty_assertions",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-git-attribution"
-version = "0.0.0"
-dependencies = [
- "codex-backend-client",
- "codex-extension-api",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-runtime-agent-instance",
- "serde_json",
- "tokio",
- "tokio-util",
- "wiremock",
-]
-
-[[package]]
-name = "codex-git-utils"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-file-system",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "codex-utils-process",
- "codex-utils-pty",
- "futures",
- "gix",
- "once_cell",
- "pretty_assertions",
- "regex",
- "schemars 0.8.22",
- "serde",
- "similar",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "ts-rs",
- "walkdir",
-]
-
-[[package]]
-name = "codex-goal-extension"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-analytics",
- "codex-core",
- "codex-extension-api",
- "codex-otel",
- "codex-prompts",
- "codex-protocol",
- "codex-rollout",
- "codex-state",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-template",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-guardian-context"
-version = "0.0.0"
-dependencies = [
- "codex-context-fragments",
- "codex-history",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-thread-context-ids",
- "codex-thread-context-ids-test-support",
- "codex-utils-output-truncation",
- "pretty_assertions",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "codex-guardian-reviewer"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-analytics",
- "codex-context-fragments",
- "codex-extension-api",
- "codex-features",
- "codex-feedback",
- "codex-file-system",
- "codex-guardian-context",
- "codex-history",
- "codex-mcp",
- "codex-models-manager",
- "codex-otel",
- "codex-prompts",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-rmcp-client",
- "codex-shell-command",
- "codex-thread-context-ids",
- "codex-utils-output-truncation",
- "codex-utils-path-uri",
- "codex-utils-string",
- "opentelemetry",
- "opentelemetry_sdk",
- "pretty_assertions",
- "rand 0.9.3",
- "rmcp",
- "serde",
- "serde_json",
- "test-case",
- "tokio",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "codex-guardian-v2"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-agent-identity",
- "codex-analytics",
- "codex-api",
- "codex-config",
- "codex-context-fragments",
- "codex-core",
- "codex-extension-api",
- "codex-features",
- "codex-guardian-context",
- "codex-guardian-reviewer",
- "codex-history",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-prompts",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-runtime-agent-instance",
- "codex-thread-context-ids",
- "codex-thread-context-ids-test-support",
- "codex-utils-cargo-bin",
- "codex-websocket-client",
- "core_test_support",
- "dirs",
- "http 1.4.0",
- "insta",
- "pretty_assertions",
- "serde_json",
- "tempfile",
- "test-case",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "uuid",
- "wiremock",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-guardian-v3"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-analytics",
- "codex-api",
- "codex-attachment-store",
- "codex-context-fragments",
- "codex-core",
- "codex-extension-api",
- "codex-features",
- "codex-guardian-context",
- "codex-guardian-reviewer",
- "codex-history",
- "codex-http-client",
- "codex-login",
- "codex-message-board",
- "codex-model-provider",
- "codex-protocol",
- "codex-state",
- "codex-thread-store",
- "codex-tools",
- "codex-utils-string",
- "codex-websocket-client",
- "core_test_support",
- "futures",
- "http 1.4.0",
- "insta",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "test-case",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "codex-history"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-protocol",
- "codex-thread-context-ids",
- "codex-thread-context-ids-test-support",
- "codex-utils-absolute-path",
- "codex-utils-model-facing-id",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "codex-history-notes-extension"
-version = "0.0.0"
-dependencies = [
- "codex-analytics",
- "codex-client",
- "codex-config",
- "codex-core",
- "codex-extension-api",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-protocol",
- "codex-tools",
- "codex-utils-output-truncation",
- "core_test_support",
- "http 1.4.0",
- "insta",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "wiremock",
-]
-
-[[package]]
-name = "codex-home"
-version = "0.0.0"
-dependencies = [
- "codex-extension-api",
- "codex-utils-absolute-path",
- "pretty_assertions",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-hooks"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "async-channel",
- "chrono",
- "codex-config",
- "codex-plugin",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-output-truncation",
- "codex-utils-path-uri",
- "codex-utils-process",
- "codex-utils-pty",
- "futures",
- "libc",
- "pretty_assertions",
- "regex",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "codex-http-client"
-version = "0.0.0"
-dependencies = [
- "bytes",
- "codex-utils-cargo-bin",
- "codex-utils-rustls-provider",
- "curl",
- "futures",
- "http 1.4.0",
- "http-body 1.0.1",
- "httpdate",
- "native-tls",
- "opentelemetry",
- "opentelemetry_sdk",
- "pretty_assertions",
- "rcgen",
- "ref-cast",
- "reqwest 0.12.28",
- "rustls",
- "rustls-native-certs",
- "rustls-pki-types",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sha2 0.10.9",
- "socket2 0.6.3",
- "system-configuration",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-rustls",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "url",
- "windows-sys 0.61.2",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-http-headers-helper"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-utils-process",
- "codex-utils-pty",
- "http 1.4.0",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "codex-image-generation-extension"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-api",
- "codex-attachment-store",
- "codex-config",
- "codex-exec-server",
- "codex-extension-api",
- "codex-extension-items",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-protocol",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-image",
- "codex-utils-path-uri",
- "http 1.4.0",
- "image",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-install-context"
-version = "0.0.0"
-dependencies = [
- "codex-utils-absolute-path",
- "codex-utils-home-dir",
- "pretty_assertions",
- "semver",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "codex-keyring-store"
-version = "0.0.0"
-dependencies = [
- "keyring",
- "pretty_assertions",
- "secret-service",
- "security-framework 3.5.1",
- "tracing",
-]
-
-[[package]]
-name = "codex-linux-sandbox"
-version = "0.0.0"
-dependencies = [
- "async-lock",
- "clap",
- "codex-core",
- "codex-install-context",
- "codex-network-proxy",
- "codex-process-hardening",
- "codex-protocol",
- "codex-sandboxing",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "etherparse",
- "hickory-proto 0.26.3",
- "ignore",
- "indexmap 2.14.0",
- "landlock",
- "libc",
- "pretty_assertions",
- "rand 0.9.3",
- "rustix 1.1.4",
- "seccompiler",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "smoltcp",
- "socks5-protocol",
- "tempfile",
- "test-case",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "codex-lmstudio"
-version = "0.0.0"
-dependencies = [
- "codex-core",
- "codex-http-client",
- "openssl-sys",
- "rustls",
- "serde_json",
- "tokio",
- "tracing",
- "which 8.0.0",
- "wiremock",
-]
-
-[[package]]
-name = "codex-login"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-agent-identity",
- "codex-config",
- "codex-http-client",
- "codex-keyring-store",
- "codex-model-provider-info",
- "codex-otel",
- "codex-protocol",
- "codex-secrets",
- "codex-terminal-detection",
- "codex-utils-cargo-bin",
- "codex-utils-path",
- "codex-utils-process",
- "codex-utils-template",
- "codex-workload-identity",
- "core_test_support",
- "http 1.4.0",
- "jsonwebtoken",
- "keyring",
- "oauth2",
- "once_cell",
- "opentelemetry_sdk",
- "os_info",
- "pretty_assertions",
- "rand 0.9.3",
- "regex-lite",
- "serde",
- "serde_json",
- "serial_test",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.18",
- "tiny_http",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
- "urlencoding",
- "webbrowser",
- "windows-sys 0.61.2",
- "wiremock",
-]
-
-[[package]]
-name = "codex-mcp"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "assert_matches",
- "async-channel",
- "base64 0.22.1",
- "codex-api",
- "codex-async-utils",
- "codex-config",
- "codex-connectors",
- "codex-diagnostics",
- "codex-exec-server",
- "codex-exec-server-test-support",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-network-proxy",
- "codex-otel",
- "codex-plugin",
- "codex-protocol",
- "codex-rmcp-client",
- "codex-runtime-agent-instance",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "codex-utils-process",
- "futures",
- "http 1.4.0",
- "insta",
- "lru",
- "opentelemetry",
- "opentelemetry_sdk",
- "pretty_assertions",
- "regex-lite",
- "rmcp",
- "serde",
- "serde_json",
- "sha1 0.10.6",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
- "url",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-mcp-extension"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "codex-config",
- "codex-connectors",
- "codex-connectors-extension",
- "codex-core",
- "codex-core-plugins",
- "codex-exec-server",
- "codex-exec-server-test-support",
- "codex-extension-api",
- "codex-features",
- "codex-login",
- "codex-mcp",
- "codex-plugin",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "core_test_support",
- "futures",
- "pretty_assertions",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-util",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-memories-extension"
-version = "0.0.0"
-dependencies = [
- "codex-core",
- "codex-extension-api",
- "codex-features",
- "codex-otel",
- "codex-protocol",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-output-truncation",
- "codex-utils-template",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "codex-memories-read"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-shell-command",
- "codex-utils-absolute-path",
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-memories-write"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-backend-client",
- "codex-config",
- "codex-core",
- "codex-features",
- "codex-git-utils",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-otel",
- "codex-protocol",
- "codex-rollout",
- "codex-rollout-trace",
- "codex-runtime-agent-instance",
- "codex-secrets",
- "codex-state",
- "codex-terminal-detection",
- "codex-thread-context-ids",
- "codex-utils-absolute-path",
- "codex-utils-output-truncation",
- "codex-utils-template",
- "core_test_support",
- "futures",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "codex-mermaid"
-version = "0.0.0"
-dependencies = [
- "insta",
- "pretty_assertions",
- "unicode-width 0.2.1",
-]
-
-[[package]]
-name = "codex-message-board"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "caseless",
- "chrono",
- "codex-attachment-store",
- "codex-message-board-mcp",
- "codex-protocol",
- "codex-state",
- "codex-tools",
- "codex-utils-cached-str",
- "codex-utils-output-truncation",
- "futures",
- "pretty_assertions",
- "rmcp",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "codex-message-board-mcp"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "chrono",
- "clap",
- "codex-app-server-protocol",
- "codex-app-server-remote-client",
- "codex-attachment-store",
- "codex-message-board",
- "codex-protocol",
- "codex-state",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-output-truncation",
- "codex-utils-process",
- "futures",
- "pretty_assertions",
- "rmcp",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "codex-message-history"
-version = "0.0.0"
-dependencies = [
- "codex-config",
- "memchr",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-model-provider"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-agent-identity",
- "codex-api",
- "codex-aws-auth",
- "codex-features",
- "codex-feedback",
- "codex-http-client",
- "codex-keyring-store",
- "codex-login",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-otel",
- "codex-protocol",
- "codex-response-debug-context",
- "codex-runtime-agent-instance",
- "codex-secrets",
- "codex-utils-cargo-bin",
- "codex-utils-process",
- "codex-utils-redacted-string",
- "codex-utils-rustls-provider",
- "http 1.4.0",
- "pretty_assertions",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "tracing",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "codex-model-provider-info"
-version = "0.0.0"
-dependencies = [
- "codex-client",
- "codex-http-client",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-redacted-string",
- "http 1.4.0",
- "maplit",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "toml 0.9.11+spec-1.1.0",
-]
-
-[[package]]
-name = "codex-models-manager"
-version = "0.0.0"
-dependencies = [
- "chrono",
- "codex-http-client",
- "codex-login",
- "codex-otel",
- "codex-prompts",
- "codex-protocol",
- "codex-utils-cached-str",
- "codex-utils-output-truncation",
- "opentelemetry_sdk",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-multi-env-copy-file"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-extension-api",
- "codex-features",
- "codex-models-manager",
- "codex-protocol",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "core_test_support",
- "futures",
- "insta",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "test-case",
- "tokio",
-]
-
-[[package]]
-name = "codex-mxc-sandbox"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-network-proxy",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "codex-windows-sandbox",
- "mxc-sdk",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tracelogging",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-network-policy-types"
-version = "0.0.0"
-dependencies = [
- "schemars 0.8.22",
- "serde",
-]
-
-[[package]]
-name = "codex-network-proxy"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "aws-credential-types",
- "aws-sigv4",
- "base64 0.22.1",
- "chrono",
- "clap",
- "codex-network-policy-types",
- "codex-utils-absolute-path",
- "codex-utils-home-dir",
- "codex-utils-path-uri",
- "codex-utils-rustls-provider",
- "codex-windows-sandbox",
- "globset",
- "jsonwebtoken",
- "libc",
- "opentelemetry",
- "pretty_assertions",
- "rama-core",
- "rama-dns",
- "rama-http",
- "rama-http-backend",
- "rama-net",
- "rama-socks5",
- "rama-tcp",
- "rama-tls-rustls",
- "rama-unix",
- "rand 0.9.3",
- "rand_regex",
- "regex",
- "regex-automata",
- "regex-syntax",
- "rustls-native-certs",
- "schannel",
- "schemars 0.8.22",
- "security-framework 3.5.1",
- "serde",
- "serde_ignored",
- "serde_json",
- "serde_with",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.18",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-ollama"
-version = "0.0.0"
-dependencies = [
- "assert_matches",
- "async-stream",
- "bytes",
- "codex-core",
- "codex-http-client",
- "futures",
- "memchr",
- "openssl-sys",
- "pretty_assertions",
- "rustls",
- "semver",
- "serde_json",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-otel"
-version = "0.0.0"
-dependencies = [
- "arc-swap",
- "bytes",
- "chrono",
- "codex-api",
- "codex-http-client",
- "codex-http-headers-helper",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-process",
- "codex-utils-stream-parser",
- "codex-utils-string",
- "eventsource-stream",
- "gethostname",
- "http 1.4.0",
- "libc",
- "opentelemetry",
- "opentelemetry-appender-tracing",
- "opentelemetry-http",
- "opentelemetry-otlp",
- "opentelemetry-semantic-conventions",
- "opentelemetry_sdk",
- "os_info",
- "pretty_assertions",
- "rcgen",
- "reqwest 0.12.28",
- "rustls",
- "seccompiler",
- "serde",
- "serde_json",
- "strum_macros 0.28.0",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "tracing-opentelemetry",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "codex-otel-trace-websocket"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "futures",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-plugin"
-version = "0.0.0"
-dependencies = [
- "codex-config",
- "codex-core-plugin-common",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "pretty_assertions",
- "serde_json",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "codex-plugin-archive-verification"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "app_test_support",
- "aws-lc-rs",
- "base64 0.22.1",
- "codex-app-server-protocol",
- "codex-config",
- "codex-core-plugins",
- "codex-exec-server",
- "codex-http-client",
- "codex-login",
- "codex-otel",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "hex",
- "http 1.4.0",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-plugin-host"
-version = "0.0.0"
-dependencies = [
- "codex-utils-cargo-bin",
- "codex-utils-process",
- "codex-utils-pty",
- "futures",
- "libc",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "codex-process-hardening"
-version = "0.0.0"
-dependencies = [
- "libc",
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-prompts"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-collaboration-mode-templates",
- "codex-context-fragments",
- "codex-execpolicy-rules",
- "codex-git-utils",
- "codex-guardian-context",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-utils-absolute-path",
- "codex-utils-cached-str",
- "codex-utils-template",
- "pretty_assertions",
- "tracing",
- "whoami 1.6.1",
-]
-
-[[package]]
-name = "codex-protocol"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chardetng",
- "chrono",
- "codex-async-utils",
- "codex-execpolicy-rules",
- "codex-extension-items",
- "codex-http-client",
- "codex-network-policy-types",
- "codex-utils-absolute-path",
- "codex-utils-cached-str",
- "codex-utils-image",
- "codex-utils-model-facing-id",
- "codex-utils-path-uri",
- "codex-utils-redacted-string",
- "codex-utils-string",
- "derive_more 2.1.1",
- "encoding_rs",
- "gix-url",
- "globset",
- "http 1.4.0",
- "icu_decimal",
- "icu_locale_core",
- "icu_provider",
- "landlock",
- "libc",
- "pretty_assertions",
- "quick-xml",
- "schemars 0.8.22",
- "seccompiler",
- "serde",
- "serde_json",
- "serde_with",
- "strum 0.27.2",
- "strum_macros 0.28.0",
- "sys-locale",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "ts-rs",
- "uuid",
- "wildmatch",
-]
-
-[[package]]
-name = "codex-protocol-test-support"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
-]
-
-[[package]]
-name = "codex-queue-extension"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-core",
- "codex-extension-api",
- "codex-protocol",
- "codex-state",
- "codex-thread-store",
- "codex-user-input",
- "codex-utils-absolute-path",
- "core_test_support",
- "pretty_assertions",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "codex-realtime-webrtc"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-build-info",
- "codex-install-context",
- "codex-utils-cargo-bin",
- "codex-utils-pty",
- "ctor 0.6.3",
- "futures",
- "libc",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-response-debug-context"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-api",
- "codex-http-client",
- "http 1.4.0",
- "pretty_assertions",
- "serde_json",
-]
-
-[[package]]
-name = "codex-responses-api-proxy"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "bytes",
- "clap",
- "codex-http-client",
- "codex-process-hardening",
- "ctor 0.6.3",
- "http 1.4.0",
- "libc",
- "pretty_assertions",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tiny_http",
- "tokio",
- "tracing",
- "tracing-test",
- "url",
- "zeroize",
-]
-
-[[package]]
-name = "codex-rmcp-client"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "base64 0.22.1",
- "bytes",
- "codex-api",
- "codex-config",
- "codex-exec-server",
- "codex-http-client",
- "codex-http-headers-helper",
- "codex-keyring-store",
- "codex-network-proxy",
- "codex-otel",
- "codex-protocol",
- "codex-secrets",
- "codex-utils-cargo-bin",
- "codex-utils-home-dir",
- "codex-utils-path-uri",
- "codex-utils-pty",
- "futures",
- "http 1.4.0",
- "keyring",
- "libc",
- "memchr",
- "oauth2",
- "opentelemetry_sdk",
- "pretty_assertions",
- "rmcp",
- "serde",
- "serde_json",
- "serial_test",
- "sha2 0.10.9",
- "sse-stream",
- "tempfile",
- "thiserror 2.0.18",
- "tiny_http",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "tracing-test",
- "url",
- "urlencoding",
- "uuid",
- "webbrowser",
- "which 8.0.0",
- "windows-sys 0.61.2",
- "wiremock",
-]
-
-[[package]]
-name = "codex-rollout"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-extension-items",
- "codex-file-search",
- "codex-git-utils",
- "codex-history",
- "codex-otel",
- "codex-protocol",
- "codex-state",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-output-truncation",
- "codex-utils-path",
- "codex-utils-process",
- "codex-utils-string",
- "futures",
- "libc",
- "memchr",
- "pretty_assertions",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "time",
- "tokio",
- "tracing",
- "uuid",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-rollout-trace"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-code-mode",
- "codex-protocol",
- "codex-tool-call-id",
- "http 1.4.0",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tracing",
- "uuid",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-runtime-agent-instance"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "codex-agent-identity",
- "codex-api",
- "codex-features",
- "codex-http-client",
- "codex-login",
- "codex-utils-absolute-path",
- "codex-utils-redacted-string",
- "ed25519-dalek",
- "futures",
- "http 1.4.0",
- "pretty_assertions",
- "rand 0.9.3",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "url",
- "uuid",
- "wiremock",
- "zeroize",
-]
-
-[[package]]
-name = "codex-sandboxing"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-mxc-sandbox",
- "codex-network-proxy",
- "codex-otel",
- "codex-protocol",
- "codex-shell-command",
- "codex-uds",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-home-dir",
- "codex-utils-path-uri",
- "codex-utils-pty",
- "codex-windows-sandbox",
- "dunce",
- "libc",
- "pretty_assertions",
- "regex-lite",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
- "which 8.0.0",
-]
-
-[[package]]
-name = "codex-secrets"
-version = "0.0.0"
-dependencies = [
- "age",
- "anyhow",
- "base64 0.22.1",
- "codex-git-utils",
- "codex-keyring-store",
- "keyring",
- "pretty_assertions",
- "rand 0.9.3",
- "regex",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "codex-shell-command"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "codex-protocol",
- "codex-utils-absolute-path",
- "libc",
- "once_cell",
- "pretty_assertions",
- "regex",
- "serde",
- "serde_json",
- "shlex",
- "tempfile",
- "tree-sitter",
- "tree-sitter-bash",
- "tree-sitter-powershell",
- "url",
- "which 8.0.0",
-]
-
-[[package]]
-name = "codex-skills"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-shell-command",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "include_dir",
- "pretty_assertions",
- "serde",
- "serde_yaml",
- "shlex",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "codex-skills-extension"
-version = "0.0.0"
-dependencies = [
- "assert_matches",
- "blake3",
- "codex-analytics",
- "codex-attachment-store",
- "codex-config",
- "codex-core-plugin-common",
- "codex-exec-server",
- "codex-extension-api",
- "codex-mcp",
- "codex-models-manager",
- "codex-otel",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-skills",
- "codex-tools",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "codex-utils-string",
- "dirs",
- "dunce",
- "futures",
- "insta",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "toml 0.9.11+spec-1.1.0",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "codex-state"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "chrono",
- "codex-file-system",
- "codex-git-utils",
- "codex-history",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-model-facing-id",
- "file-id",
- "libsqlite3-sys",
- "log",
- "pretty_assertions",
- "rand 0.9.3",
- "scopeguard",
- "serde",
- "serde_json",
- "sqlx",
- "sqlx-macros",
- "sqlx-sqlite",
- "strum 0.27.2",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "codex-statsig"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "bytes",
- "codex-api",
- "codex-backend-client",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-otel",
- "http 1.4.0",
- "oai-statsig-rust-client",
- "opentelemetry_sdk",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "codex-tcp-tunnel"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "bytes",
- "clap",
- "futures",
- "h2",
- "h3",
- "h3-quinn",
- "http 1.4.0",
- "hyper-rustls",
- "hyper-util",
- "pretty_assertions",
- "quinn",
- "rcgen",
- "rustls",
- "rustls-native-certs",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tower-service",
- "url",
-]
-
-[[package]]
-name = "codex-terminal-detection"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "supports-color 3.0.2",
- "tracing",
-]
-
-[[package]]
-name = "codex-test-binary-support"
-version = "0.0.0"
-dependencies = [
- "codex-arg0",
- "tempfile",
-]
-
-[[package]]
-name = "codex-thread-context-ids"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-thread-context-ids-test-support",
- "pretty_assertions",
- "uuid",
-]
-
-[[package]]
-name = "codex-thread-context-ids-test-support"
-version = "0.0.0"
-dependencies = [
- "codex-thread-context-ids",
-]
-
-[[package]]
-name = "codex-thread-manager-sample"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "codex-core-api",
- "serde_json",
- "tracing",
-]
-
-[[package]]
-name = "codex-thread-store"
-version = "0.0.0"
-dependencies = [
- "caseless",
- "chrono",
- "codex-app-server-protocol",
- "codex-extension-items",
- "codex-git-utils",
- "codex-install-context",
- "codex-otel",
- "codex-protocol",
- "codex-rollout",
- "codex-state",
- "codex-thread-context-ids-test-support",
- "codex-utils-absolute-path",
- "codex-utils-path",
- "codex-utils-path-uri",
- "futures",
- "pretty_assertions",
- "pulldown-cmark",
- "serde",
- "serde_json",
- "sqlx",
- "sqlx-macros",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "uuid",
- "zstd 0.13.3",
-]
-
-[[package]]
-name = "codex-tool-call-id"
-version = "0.0.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "codex-tools"
-version = "0.0.0"
-dependencies = [
- "bitflags 2.13.1",
- "codex-attachment-store",
- "codex-code-mode",
- "codex-extension-items",
- "codex-features",
- "codex-file-system",
- "codex-protocol",
- "codex-utils-cargo-bin",
- "codex-utils-output-truncation",
- "codex-utils-path-uri",
- "codex-utils-string",
- "divan",
- "jsonptr",
- "pretty_assertions",
- "rmcp",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tracing",
- "urlencoding",
-]
-
-[[package]]
-name = "codex-tui"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "app_test_support",
- "arboard",
- "assert_matches",
- "axum",
- "base64 0.22.1",
- "cap-fs-ext",
- "cap-std",
- "chrono",
- "clap",
- "clipboard-win",
- "codex-ansi-escape",
- "codex-api",
- "codex-app-server-client",
- "codex-app-server-daemon",
- "codex-app-server-protocol",
- "codex-arg0",
- "codex-backend-client",
- "codex-build-info",
- "codex-cloud-config",
- "codex-config",
- "codex-connectors",
- "codex-context-fragments",
- "codex-core-plugins",
- "codex-exec-server",
- "codex-features",
- "codex-feedback",
- "codex-file-search",
- "codex-git-utils",
- "codex-history",
- "codex-http-client",
- "codex-install-context",
- "codex-login",
- "codex-mermaid",
- "codex-message-history",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-otel",
- "codex-plugin",
- "codex-prompts",
- "codex-protocol",
- "codex-protocol-test-support",
- "codex-realtime-webrtc",
- "codex-rollout",
- "codex-sandboxing",
- "codex-shell-command",
- "codex-skills",
- "codex-state",
- "codex-statsig",
- "codex-terminal-detection",
- "codex-uds",
- "codex-user-input",
- "codex-utils-absolute-path",
- "codex-utils-approval-presets",
- "codex-utils-cargo-bin",
- "codex-utils-cli",
- "codex-utils-elapsed",
- "codex-utils-fuzzy-match",
- "codex-utils-home-dir",
- "codex-utils-oss",
- "codex-utils-path",
- "codex-utils-path-uri",
- "codex-utils-plugins",
- "codex-utils-process",
- "codex-utils-sandbox-summary",
- "codex-utils-sleep-inhibitor",
- "codex-utils-string",
- "codex-windows-sandbox",
- "codex-worktree",
- "color-eyre",
- "core-foundation 0.10.1",
- "core_test_support",
- "crossterm",
- "derive_more 2.1.1",
- "diffy",
- "dirs",
- "dunce",
- "futures",
- "http 1.4.0",
- "icu_properties",
- "image",
- "insta",
- "itertools 0.14.0",
- "lazy_static",
- "libc",
- "nix 0.31.3",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "opentelemetry_sdk",
- "pathdiff",
- "pretty_assertions",
- "pulldown-cmark",
- "rand 0.9.3",
- "ratatui",
- "ratatui-macros",
- "regex-lite",
- "rmcp",
- "semver",
- "serde",
- "serde_json",
- "serial_test",
- "sha2 0.10.9",
- "shlex",
- "strum 0.27.2",
- "strum_macros 0.28.0",
- "syntect",
- "tempfile",
- "textwrap 0.16.2",
- "thiserror 2.0.18",
- "tokio",
- "tokio-stream",
- "tokio-tungstenite",
- "tokio-util",
- "toml 0.9.11+spec-1.1.0",
- "toml_edit 0.24.0+spec-1.1.0",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "ts-rs",
- "two-face",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
- "unicode-width 0.2.1",
- "url",
- "urlencoding",
- "uuid",
- "vt100",
- "vtparse",
- "webbrowser",
- "which 8.0.0",
- "windows-sys 0.61.2",
- "winsplit",
- "wiremock",
- "wl-clipboard-rs",
- "zbus",
-]
-
-[[package]]
-name = "codex-turn-milestones"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-uds"
-version = "0.0.0"
-dependencies = [
- "async-io",
- "libc",
- "pretty_assertions",
- "tempfile",
- "tokio",
- "tokio-util",
- "uds_windows",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-user-input"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-protocol",
- "codex-utils-image",
- "derive_more 2.1.1",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "codex-user-verification"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "block2",
- "core-foundation 0.10.1",
- "dirs",
- "objc2",
- "objc2-foundation",
- "objc2-local-authentication",
- "p256",
- "pretty_assertions",
- "security-framework 3.5.1",
- "security-framework-sys",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "codex-utils-absolute-path"
-version = "0.0.0"
-dependencies = [
- "dirs",
- "dunce",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "ts-rs",
-]
-
-[[package]]
-name = "codex-utils-approval-presets"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
-]
-
-[[package]]
-name = "codex-utils-audio"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-protocol",
- "codex-utils-cache",
- "codex-utils-string",
- "pretty_assertions",
- "symphonia",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "codex-utils-cache"
-version = "0.0.0"
-dependencies = [
- "lru",
- "sha1 0.10.6",
- "tokio",
-]
-
-[[package]]
-name = "codex-utils-cached-str"
-version = "0.0.0"
-dependencies = [
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "string_cache",
- "ts-rs",
-]
-
-[[package]]
-name = "codex-utils-cargo-bin"
-version = "0.0.0"
-dependencies = [
- "assert_cmd",
- "runfiles",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "codex-utils-cli"
-version = "0.0.0"
-dependencies = [
- "clap",
- "codex-protocol",
- "codex-shell-command",
- "pretty_assertions",
- "serde",
- "toml 0.9.11+spec-1.1.0",
-]
-
-[[package]]
-name = "codex-utils-critical-path"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-utils-elapsed"
-version = "0.0.0"
-
-[[package]]
-name = "codex-utils-fuzzy-match"
-version = "0.0.0"
-dependencies = [
- "nucleo",
-]
-
-[[package]]
-name = "codex-utils-git-discovery"
-version = "0.0.0"
-dependencies = [
- "codex-git-utils",
- "codex-utils-absolute-path",
- "futures",
- "pretty_assertions",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "codex-utils-head-tail-buffer"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-utils-home-dir"
-version = "0.0.0"
-dependencies = [
- "codex-utils-absolute-path",
- "dirs",
- "pretty_assertions",
- "tempfile",
-]
-
-[[package]]
-name = "codex-utils-image"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "codex-utils-cache",
- "divan",
- "image",
- "mime_guess",
- "moxcms",
- "png",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "codex-utils-json-to-toml"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "serde_json",
- "toml 0.9.11+spec-1.1.0",
-]
-
-[[package]]
-name = "codex-utils-model-facing-id"
-version = "0.0.0"
-dependencies = [
- "blake3",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "codex-utils-oss"
-version = "0.0.0"
-dependencies = [
- "codex-http-client",
- "codex-lmstudio",
- "codex-model-provider-info",
- "codex-ollama",
- "pretty_assertions",
- "tokio",
-]
-
-[[package]]
-name = "codex-utils-output-truncation"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-utils-string",
- "pretty_assertions",
- "serde_json",
-]
-
-[[package]]
-name = "codex-utils-path"
-version = "0.0.0"
-dependencies = [
- "codex-utils-absolute-path",
- "dunce",
- "pretty_assertions",
- "tempfile",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-utils-path-uri"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-utils-absolute-path",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "ts-rs",
- "url",
- "urlencoding",
-]
-
-[[package]]
-name = "codex-utils-plugins"
-version = "0.0.0"
-dependencies = [
- "codex-exec-server-protocol",
- "codex-utils-absolute-path",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "codex-utils-process"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "tokio",
-]
-
-[[package]]
-name = "codex-utils-pty"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-utils-cargo-bin",
- "ctor 0.6.3",
- "filedescriptor",
- "lazy_static",
- "libc",
- "log",
- "nix 0.28.0",
- "portable-pty",
- "pretty_assertions",
- "shared_library",
- "tempfile",
- "tokio",
- "winapi",
-]
-
-[[package]]
-name = "codex-utils-redacted-string"
-version = "0.0.0"
-dependencies = [
- "schemars 0.8.22",
- "serde",
-]
-
-[[package]]
-name = "codex-utils-rustls-provider"
-version = "0.0.0"
-dependencies = [
- "rustls",
-]
-
-[[package]]
-name = "codex-utils-sandbox-summary"
-version = "0.0.0"
-dependencies = [
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-path-uri",
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-utils-sleep-inhibitor"
-version = "0.0.0"
-dependencies = [
- "core-foundation 0.9.4",
- "libc",
- "tracing",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-utils-stream-parser"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-utils-string"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "regex-lite",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "codex-utils-template"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
-]
-
-[[package]]
-name = "codex-v8-poc"
-version = "0.0.0"
-dependencies = [
- "pretty_assertions",
- "v8",
-]
-
-[[package]]
-name = "codex-voice-host"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-install-context",
- "codex-process-hardening",
- "codex-realtime-webrtc",
- "codex-utils-cargo-bin",
- "cpal",
- "crossbeam-queue",
- "futures",
- "gstreamer",
- "gstreamer-app",
- "gstreamer-audio",
- "libloading",
- "opus",
- "pretty_assertions",
- "rand 0.9.3",
- "rtc",
- "rubato",
- "sonora",
- "tempfile",
- "tokio",
- "webrtc",
-]
-
-[[package]]
-name = "codex-web-search-extension"
-version = "0.0.0"
-dependencies = [
- "codex-api",
- "codex-core",
- "codex-extension-api",
- "codex-extension-items",
- "codex-http-client",
- "codex-login",
- "codex-model-provider",
- "codex-model-provider-info",
- "codex-otel",
- "codex-protocol",
- "codex-tools",
- "http 1.4.0",
- "pretty_assertions",
- "schemars 0.8.22",
- "serde_json",
- "tempfile",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "codex-websocket-auth"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "clap",
- "codex-utils-absolute-path",
- "constant_time_eq 0.3.1",
- "hmac 0.12.1",
- "http 1.4.0",
- "jsonwebtoken",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "time",
-]
-
-[[package]]
-name = "codex-websocket-client"
-version = "0.0.0"
-dependencies = [
- "codex-http-client",
- "codex-utils-rustls-provider",
- "futures",
- "pretty_assertions",
- "rcgen",
- "rustls",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tracing",
- "url",
-]
-
-[[package]]
-name = "codex-windows-sandbox"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "codex-otel",
- "codex-protocol",
- "codex-utils-absolute-path",
- "codex-utils-cargo-bin",
- "codex-utils-process",
- "codex-utils-pty",
- "codex-utils-string",
- "codex-windows-sandbox-test-support",
- "dirs-next",
- "dunce",
- "glob",
- "ignore",
- "pretty_assertions",
- "rand 0.8.6",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing-appender",
- "windows 0.58.0",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-windows-sandbox-service"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-cloud-config",
- "codex-config",
- "codex-core",
- "codex-windows-sandbox",
- "pretty_assertions",
- "serde_json",
- "tempfile",
- "tokio",
- "toml 0.9.11+spec-1.1.0",
- "windows 0.58.0",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codex-windows-sandbox-test-support"
-version = "0.0.0"
-dependencies = [
- "dirs",
-]
-
-[[package]]
-name = "codex-workload-identity"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "codex-http-client",
- "hyper",
- "hyper-util",
- "pretty_assertions",
- "prost",
- "serde",
- "serde_json",
- "spiffe",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tonic",
- "tonic-prost",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "codex-worktree"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "codex-git-utils",
- "codex-protocol",
- "codex-utils-cargo-bin",
- "dunce",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
- "uuid",
-]
-
-[[package]]
 name = "color-eyre"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6364,35 +6364,35 @@ dependencies = [
 name = "core_test_support"
 version = "0.0.0"
 dependencies = [
+ "agent-core-agent-graph-store",
+ "agent-core-agent-message-board-host",
+ "agent-core-analytics",
+ "agent-core-arg0",
+ "agent-core-attachment-store",
+ "agent-core-config",
+ "agent-core-core",
+ "agent-core-exec-server",
+ "agent-core-extension-api",
+ "agent-core-features",
+ "agent-core-guardian-context",
+ "agent-core-guardian-v2",
+ "agent-core-home",
+ "agent-core-hooks",
+ "agent-core-http-client",
+ "agent-core-login",
+ "agent-core-model-provider-info",
+ "agent-core-models-manager",
+ "agent-core-network-proxy",
+ "agent-core-protocol",
+ "agent-core-thread-store",
+ "agent-core-utils-absolute-path",
+ "agent-core-utils-cached-str",
+ "agent-core-utils-cargo-bin",
+ "agent-core-utils-path-uri",
+ "agent-core-utils-rustls-provider",
  "anyhow",
  "assert_cmd",
  "base64 0.22.1",
- "codex-agent-graph-store",
- "codex-agent-message-board-host",
- "codex-analytics",
- "codex-arg0",
- "codex-attachment-store",
- "codex-config",
- "codex-core",
- "codex-exec-server",
- "codex-extension-api",
- "codex-features",
- "codex-guardian-context",
- "codex-guardian-v2",
- "codex-home",
- "codex-hooks",
- "codex-http-client",
- "codex-login",
- "codex-model-provider-info",
- "codex-models-manager",
- "codex-network-proxy",
- "codex-protocol",
- "codex-thread-store",
- "codex-utils-absolute-path",
- "codex-utils-cached-str",
- "codex-utils-cargo-bin",
- "codex-utils-path-uri",
- "codex-utils-rustls-provider",
  "ctor 0.6.3",
  "futures",
  "notify",

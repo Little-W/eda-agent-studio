@@ -11,7 +11,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use tokio::sync::OnceCell;
 use tokio::time::Instant;
 

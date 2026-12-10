@@ -16,20 +16,20 @@ use crate::tests::support::sample_turn_completed_notification;
 use crate::tests::support::sample_turn_resolved_config;
 use crate::tests::support::sample_turn_start_request;
 use crate::tests::support::sample_turn_start_response;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::NonSteerableTurnKind;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::TurnError as AppServerTurnError;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnStatus as AppServerTurnStatus;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::NonSteerableTurnKind;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::TurnError as AppServerTurnError;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnStatus as AppServerTurnStatus;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_app_server_protocol::UserInput;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -252,7 +252,7 @@ async fn accepted_turn_steer_emits_expected_event() {
     );
     assert_eq!(
         payload["event_params"]["app_server_client"]["product_client_id"],
-        json!("codex-tui")
+        json!("agent-core-tui")
     );
     assert_eq!(
         payload["event_params"]["runtime"]["codex_rs_version"],
@@ -283,7 +283,7 @@ async fn rejected_turn_steer_uses_request_connection_metadata() {
     assert_eq!(payload["event_params"]["num_input_images"], json!(1));
     assert_eq!(
         payload["event_params"]["app_server_client"]["product_client_id"],
-        json!("codex-tui")
+        json!("agent-core-tui")
     );
     assert_eq!(
         payload["event_params"]["runtime"]["codex_rs_version"],

@@ -10,22 +10,22 @@ use crate::config_source::BundleSource;
 use crate::discovery::resolve_config_server;
 use crate::service::CLOUD_CONFIG_BUNDLE_TIMEOUT;
 use crate::service::CloudConfigBundleService;
-use codex_backend_client::Client as BackendClient;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLoadError;
-use codex_config::CloudConfigBundleLoadErrorCode;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_config::ConfigServer;
-use codex_config::ConfigServerResolution;
-use codex_http_client::HttpClientFactory;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_login::AuthRouteConfig;
-use codex_login::OAuthSessionConfig;
-use codex_login::OAuthSessionError;
-use codex_login::OAuthSessionManager;
-use codex_login::OAuthSessionRequest;
+use agent_core_backend_client::Client as BackendClient;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLoadError;
+use agent_core_config::CloudConfigBundleLoadErrorCode;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_config::ConfigServer;
+use agent_core_config::ConfigServerResolution;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_login::AuthRouteConfig;
+use agent_core_login::OAuthSessionConfig;
+use agent_core_login::OAuthSessionError;
+use agent_core_login::OAuthSessionManager;
+use agent_core_login::OAuthSessionRequest;
 use sha2::Digest;
 use sha2::Sha256;
 use std::path::Path;
@@ -36,17 +36,17 @@ use tokio::sync::OnceCell;
 
 pub async fn config_server_bundle_loader(
     config: ConfigServer,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     routes: &AuthRouteConfig,
     previous: Option<&ConfigServerResolution>,
 ) -> CloudConfigBundleLoader {
-    match create_config_server_service(&config, &codex_home, routes, previous).await {
+    match create_config_server_service(&config, &agent_core_home, routes, previous).await {
         Ok((service, resolution)) => {
             let (loader, _) = managed_config_bundle_loader_for_service(service);
             loader.with_config_server_resolution(resolution)
         }
         Err(error) => {
-            config_server_loader_after_failure(config.clone(), codex_home, routes.clone(), error)
+            config_server_loader_after_failure(config.clone(), agent_core_home, routes.clone(), error)
                 .with_config_server(config)
         }
     }
@@ -54,7 +54,7 @@ pub async fn config_server_bundle_loader(
 
 /// Replace credentials only after the caller applies policy for the new grant.
 pub async fn login_to_config_server<T>(
-    auth: codex_login::AuthConfig,
+    auth: agent_core_login::AuthConfig,
     config: &ConfigServer,
     method: crate::ConfigServerLoginMethod,
     before_fetch: impl AsyncFnOnce(&ConfigServerResolution) -> std::io::Result<()>,
@@ -62,7 +62,7 @@ pub async fn login_to_config_server<T>(
 ) -> std::io::Result<T> {
     let (service, resolution) = create_config_server_service(
         config,
-        &auth.codex_home,
+        &auth.agent_core_home,
         &auth.auth_route_config,
         /*previous*/ None,
     )
@@ -110,7 +110,7 @@ impl CloudConfigBundleService<ConfigServerSource> {
 /// Use the checked resolution directly so a second discovery cannot select OAuth.
 pub async fn anonymous_config_server_bundle_loader(
     config: &ConfigServer,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     routes: &AuthRouteConfig,
 ) -> std::io::Result<CloudConfigBundleLoader> {
     let resolved = resolve_config_server(config, routes, /*previous*/ None)
@@ -122,14 +122,14 @@ pub async fn anonymous_config_server_bundle_loader(
         ));
     }
     let service =
-        config_server_service(resolved, &codex_home, routes).map_err(std::io::Error::other)?;
+        config_server_service(resolved, &agent_core_home, routes).map_err(std::io::Error::other)?;
     let (loader, _) = managed_config_bundle_loader_for_service(service);
     Ok(loader.with_config_server(config.clone()))
 }
 
 async fn create_config_server_service(
     config: &ConfigServer,
-    codex_home: &Path,
+    agent_core_home: &Path,
     routes: &AuthRouteConfig,
     previous: Option<&ConfigServerResolution>,
 ) -> Result<
@@ -149,29 +149,29 @@ async fn create_config_server_service(
             )
         })?;
 
-    let service = config_server_service(resolution.resolved.clone(), codex_home, routes)?;
+    let service = config_server_service(resolution.resolved.clone(), agent_core_home, routes)?;
     Ok((service, resolution))
 }
 
 fn config_server_service(
     resolved: ConfigServer,
-    codex_home: &Path,
+    agent_core_home: &Path,
     routes: &AuthRouteConfig,
 ) -> Result<CloudConfigBundleService<ConfigServerSource>, CloudConfigBundleLoadError> {
     let factory = config_server_http_client_factory(&resolved, routes);
-    let codex_home = codex_home.to_path_buf();
-    let source = ConfigServerSource::from_config_server(resolved, codex_home.clone(), factory)?;
+    let agent_core_home = agent_core_home.to_path_buf();
+    let source = ConfigServerSource::from_config_server(resolved, agent_core_home.clone(), factory)?;
 
     Ok(CloudConfigBundleService::from_source(
         source,
-        codex_home,
+        agent_core_home,
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     ))
 }
 
 fn config_server_loader_after_failure(
     config: ConfigServer,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     routes: AuthRouteConfig,
     error: CloudConfigBundleLoadError,
 ) -> CloudConfigBundleLoader {
@@ -184,7 +184,7 @@ fn config_server_loader_after_failure(
         let initialized = Arc::clone(&initialized);
         let initial_error = Arc::clone(&initial_error);
         let config = config.clone();
-        let codex_home = codex_home.clone();
+        let agent_core_home = agent_core_home.clone();
         let routes = routes.clone();
         let policy = snapshot_policy.clone();
 
@@ -199,7 +199,7 @@ fn config_server_loader_after_failure(
                         .get_or_try_init(|| async move {
                             let (mut service, resolution) = create_config_server_service(
                                 &config,
-                                &codex_home,
+                                &agent_core_home,
                                 &routes,
                                 /*previous*/ None,
                             )
@@ -233,14 +233,14 @@ fn config_server_loader_after_failure(
 
 pub async fn config_server_auth_manager(
     service_config: &ConfigServer,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     routes: &AuthRouteConfig,
     previous: Option<&ConfigServerResolution>,
 ) -> std::io::Result<(ConfigServerResolution, Option<OAuthSessionManager>)> {
     let resolution = resolve_config_server(service_config, routes, previous).await?;
     let factory = config_server_http_client_factory(&resolution.resolved, routes);
     let manager =
-        oauth_session_manager(resolution.resolved.explicit_oauth(), codex_home, &factory)?;
+        oauth_session_manager(resolution.resolved.explicit_oauth(), agent_core_home, &factory)?;
     Ok((resolution, manager))
 }
 
@@ -277,14 +277,14 @@ struct ConfigServerSource {
 
 fn oauth_session_manager(
     oauth: Option<&OAuthSessionConfig>,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     factory: &HttpClientFactory,
 ) -> std::io::Result<Option<OAuthSessionManager>> {
     oauth
         .map(|oauth| {
             OAuthSessionManager::new(
                 oauth.clone(),
-                codex_home,
+                agent_core_home,
                 factory,
                 Arc::new(DefaultKeyringStore),
             )
@@ -296,7 +296,7 @@ fn oauth_session_manager(
 impl ConfigServerSource {
     fn from_config_server(
         config: ConfigServer,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         factory: HttpClientFactory,
     ) -> Result<Self, CloudConfigBundleLoadError> {
         let base_url = config.validated_base_url().map_err(|message| {
@@ -309,7 +309,7 @@ impl ConfigServerSource {
         Self::new(
             base_url,
             config.explicit_oauth().cloned(),
-            codex_home,
+            agent_core_home,
             factory,
         )
     }
@@ -317,11 +317,11 @@ impl ConfigServerSource {
     fn new(
         base_url: String,
         oauth: Option<OAuthSessionConfig>,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         factory: HttpClientFactory,
     ) -> Result<Self, CloudConfigBundleLoadError> {
         let auth =
-            oauth_session_manager(oauth.as_ref(), codex_home, &factory).map_err(auth_io_error)?;
+            oauth_session_manager(oauth.as_ref(), agent_core_home, &factory).map_err(auth_io_error)?;
         let client = BackendClient::for_config_endpoint(base_url, factory);
         // Reuse the OAuth session's issuer/client/audience/scope identity; the endpoint
         // additionally separates policy authorities that share one OAuth grant.

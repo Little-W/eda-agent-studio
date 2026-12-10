@@ -4,7 +4,7 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_config::McpServerOAuthConfig;
+use agent_core_config::McpServerOAuthConfig;
 use oauth2::ClientSecret;
 use rmcp::transport::AuthorizationManager;
 use rmcp::transport::auth::AuthError;

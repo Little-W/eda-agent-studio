@@ -2,7 +2,7 @@ use super::*;
 use pretty_assertions::assert_eq;
 
 fn configure_mcp_servers(app: &mut App) {
-    let config: codex_config::types::McpServerConfig =
+    let config: agent_core_config::types::McpServerConfig =
         toml::from_str::<toml::Value>("command = 'true'")
             .expect("test MCP config should parse")
             .try_into()
@@ -21,7 +21,7 @@ async fn remote_mcp_startup_settles_when_attaching_mid_round() -> Result<()> {
     use crate::terminal_program_status::ProgramStatus;
     use McpServerStartupState::Ready;
     use McpServerStartupState::Starting;
-    use codex_app_server_client::AppServerEvent;
+    use agent_core_app_server_client::AppServerEvent;
 
     let mut tui = crate::tui::test_support::make_test_tui()?;
     // Subscribe before startup, during startup, or after every server is ready.
@@ -123,8 +123,8 @@ async fn remote_mcp_startup_reports_terminal_only_failures_and_cancellations() -
     use McpServerStartupState::Failed;
     use McpServerStartupState::Ready;
     use McpServerStartupState::Starting;
-    use codex_app_server_client::AppServerEvent;
-    use codex_app_server_protocol::McpServerStartupFailureReason::ReauthenticationRequired;
+    use agent_core_app_server_client::AppServerEvent;
+    use agent_core_app_server_protocol::McpServerStartupFailureReason::ReauthenticationRequired;
 
     let mut tui = crate::tui::test_support::make_test_tui()?;
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
@@ -263,7 +263,7 @@ async fn subagent_mcp_startup_settles_while_cached_servers_remain_deferred() {
     ] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::McpServerStatusUpdated(McpServerStatusUpdatedNotification {
                     environment_id: None,
                     thread_id: Some(subagent_thread_id.to_string()),
@@ -379,7 +379,7 @@ async fn app_scoped_mcp_startup_notifications_do_not_render_in_active_thread() {
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::McpServerStatusUpdated(McpServerStatusUpdatedNotification {
                 environment_id: None,
                 thread_id: None,

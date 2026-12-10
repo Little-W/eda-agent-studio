@@ -1,8 +1,8 @@
 //! A later LOW releases its own review without releasing an earlier pending review.
 
 use super::*;
-use codex_app_server_protocol::GuardianApprovalReviewStatus;
-use codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
+use agent_core_app_server_protocol::GuardianApprovalReviewStatus;
+use agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 
@@ -76,7 +76,7 @@ async fn later_low_does_not_release_earlier_review() -> Result<()> {
         let _ = axum::serve(listener, router).await;
     });
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_url)
         .with_model(MODEL)
         .with_provider_config("supports_websockets = false")
@@ -86,9 +86,9 @@ async fn later_low_does_not_release_earlier_review() -> Result<()> {
             "[mcp_servers.{TEST_SERVER_NAME}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"prompt\"\nsupports_parallel_tool_calls = true\n\n[features.guardianv2]\nenabled = true\nmax_tool_call_lag = 2\n\n[features.guardianv2.review_scope]\ncomputer_use_only = false"
         ))
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let thread = app_server

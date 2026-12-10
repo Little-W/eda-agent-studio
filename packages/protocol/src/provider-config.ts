@@ -48,6 +48,21 @@ export const ProviderProfileModelSchema = z.object({
   thinkingOptions: z.array(ProviderProfileThinkingOptionSchema).optional(),
 });
 
+export const OpenAiModelSourceSchema = z
+  .object({
+    modelProviderId: z.string().min(1),
+    baseUrl: z.string().url(),
+    envKey: z.string().regex(/^[A-Z_][A-Z0-9_]*$/),
+    wireApi: z.enum(["chat", "responses"]),
+    model: z.string().min(1).optional(),
+    contextWindow: z.number().int().positive().optional(),
+    maxOutputTokens: z.number().int().positive().optional(),
+    temperature: z.number().min(0).max(2).optional(),
+    topP: z.number().min(0).max(1).optional(),
+    hasApiKey: z.boolean().default(false),
+  })
+  .strict();
+
 export const ProviderOverrideSchema = z.object({
   extends: z.string().optional(),
   label: z.string().optional(),
@@ -59,21 +74,26 @@ export const ProviderOverrideSchema = z.object({
   params: z.record(z.string(), z.unknown()).optional(),
   models: z.array(ProviderProfileModelSchema).optional(),
   additionalModels: z.array(ProviderProfileModelSchema).optional(),
+  modelSource: OpenAiModelSourceSchema.optional(),
   shownModels: z.array(z.string()).optional(),
   disallowedTools: z.array(z.string()).optional(),
   paseoTools: ProviderPaseoToolsPolicySchema.optional(),
-  enabled: z.boolean().optional(),
   order: z.number().optional(),
 });
 
-const BUILTIN_PROVIDER_IDS = ["claude", "codex", "copilot", "opencode", "pi", "omp"] as const;
+const BUILTIN_PROVIDER_IDS = ["agent_core"] as const;
+const LEGACY_PROVIDER_IDS = ["claude", "codex", "copilot", "opencode", "pi", "omp"] as const;
 const PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 export const ProviderOverridesSchema = z
   .record(z.string(), ProviderOverrideSchema)
   .superRefine((providers, ctx) => {
     const builtinProviderIdSet = new Set<string>(BUILTIN_PROVIDER_IDS);
-    const validExtendsValues = new Set<string>([...BUILTIN_PROVIDER_IDS, "acp"]);
+    const validExtendsValues = new Set<string>([
+      ...BUILTIN_PROVIDER_IDS,
+      ...LEGACY_PROVIDER_IDS,
+      "acp",
+    ]);
 
     for (const [providerId, provider] of Object.entries(providers)) {
       if (!PROVIDER_ID_PATTERN.test(providerId)) {
@@ -111,6 +131,23 @@ export const ProviderOverridesSchema = z
           message: `Provider "${providerId}" extending "acp" must declare command.`,
         });
       }
+
+      if (provider.modelSource) {
+        if (provider.extends !== "agent_core") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [providerId, "modelSource"],
+            message: `Model source provider "${providerId}" must extend "agent_core".`,
+          });
+        }
+        if (provider.modelSource.modelProviderId !== providerId) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [providerId, "modelSource", "modelProviderId"],
+            message: `Model source ID for "${providerId}" must match its provider ID.`,
+          });
+        }
+      }
     }
   });
 
@@ -133,6 +170,7 @@ export type ProviderCommand = z.infer<typeof ProviderCommandSchema>;
 export type ProviderRuntimeSettings = z.infer<typeof ProviderRuntimeSettingsSchema>;
 export type ProviderPaseoToolsPolicy = z.infer<typeof ProviderPaseoToolsPolicySchema>;
 export type ProviderProfileModel = z.infer<typeof ProviderProfileModelSchema>;
+export type OpenAiModelSource = z.infer<typeof OpenAiModelSourceSchema>;
 export type ProviderOverride = z.infer<typeof ProviderOverrideSchema>;
 export type ProviderOverrides = z.infer<typeof ProviderOverridesSchema>;
 export type AgentProviderRuntimeSettingsMap = Partial<

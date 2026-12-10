@@ -5,10 +5,10 @@ pub(crate) mod turn;
 
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
-use codex_login::AuthOwner;
-use codex_protocol::openai_models::SavedDaybreakChoice;
-use codex_thread_store::PendingDaybreakPreference;
-use codex_thread_store::ThreadStoreError;
+use agent_core_login::AuthOwner;
+use agent_core_protocol::openai_models::SavedDaybreakChoice;
+use agent_core_thread_store::PendingDaybreakPreference;
+use agent_core_thread_store::ThreadStoreError;
 
 /// Enrollment is local to a fresh root or a native child admitted at spawn.
 #[derive(Debug, PartialEq, Eq)]
@@ -31,7 +31,7 @@ pub(crate) fn eligible_owner(session: &Session) -> Option<AuthOwner> {
     let manager = &session.services.auth_manager;
     let credential = manager
         .auth_cached()
-        .filter(codex_login::CodexAuth::is_chatgpt_auth)?;
+        .filter(agent_core_login::CodexAuth::is_chatgpt_auth)?;
     manager.auth_owner_for(&credential)
 }
 
@@ -42,8 +42,8 @@ pub(crate) async fn spawning_intent(
     spawn_owner: Option<&AuthOwner>,
 ) -> Option<SavedIntent> {
     let owner = spawn_owner?;
-    if turn.config.model_provider_id != codex_model_provider_info::OPENAI_PROVIDER_ID
-        || !codex_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
+    if turn.config.model_provider_id != agent_core_model_provider_info::OPENAI_PROVIDER_ID
+        || !agent_core_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
     {
         return None;
     }

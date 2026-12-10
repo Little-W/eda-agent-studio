@@ -1,41 +1,41 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::Project;
-use codex_app_server_protocol::ProjectChangeType;
-use codex_app_server_protocol::ProjectChangedNotification;
-use codex_app_server_protocol::ProjectCreateParams;
-use codex_app_server_protocol::ProjectCreateResponse;
-use codex_app_server_protocol::ProjectDeleteParams;
-use codex_app_server_protocol::ProjectDeleteResponse;
-use codex_app_server_protocol::ProjectImportParams;
-use codex_app_server_protocol::ProjectImportResponse;
-use codex_app_server_protocol::ProjectListParams;
-use codex_app_server_protocol::ProjectListResponse;
-use codex_app_server_protocol::ProjectMoveParams;
-use codex_app_server_protocol::ProjectMoveResponse;
-use codex_app_server_protocol::ProjectReadParams;
-use codex_app_server_protocol::ProjectReadResponse;
-use codex_app_server_protocol::ProjectRoot;
-use codex_app_server_protocol::ProjectSortKey;
-use codex_app_server_protocol::ProjectUpdateParams;
-use codex_app_server_protocol::ProjectUpdateResponse;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadProjectUpdatedNotification;
-use codex_thread_store::CreateProjectParams as StoreCreateProjectParams;
-use codex_thread_store::ListProjectsParams as StoreListProjectsParams;
-use codex_thread_store::MoveProjectParams as StoreMoveProjectParams;
-use codex_thread_store::ProjectMoveOutcome;
-use codex_thread_store::ProjectSortKey as StoreProjectSortKey;
-use codex_thread_store::SortDirection as StoreSortDirection;
-use codex_thread_store::StoredProject;
-use codex_thread_store::StoredProjectRoot;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::UpdateProjectParams as StoreUpdateProjectParams;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::Project;
+use agent_core_app_server_protocol::ProjectChangeType;
+use agent_core_app_server_protocol::ProjectChangedNotification;
+use agent_core_app_server_protocol::ProjectCreateParams;
+use agent_core_app_server_protocol::ProjectCreateResponse;
+use agent_core_app_server_protocol::ProjectDeleteParams;
+use agent_core_app_server_protocol::ProjectDeleteResponse;
+use agent_core_app_server_protocol::ProjectImportParams;
+use agent_core_app_server_protocol::ProjectImportResponse;
+use agent_core_app_server_protocol::ProjectListParams;
+use agent_core_app_server_protocol::ProjectListResponse;
+use agent_core_app_server_protocol::ProjectMoveParams;
+use agent_core_app_server_protocol::ProjectMoveResponse;
+use agent_core_app_server_protocol::ProjectReadParams;
+use agent_core_app_server_protocol::ProjectReadResponse;
+use agent_core_app_server_protocol::ProjectRoot;
+use agent_core_app_server_protocol::ProjectSortKey;
+use agent_core_app_server_protocol::ProjectUpdateParams;
+use agent_core_app_server_protocol::ProjectUpdateResponse;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadProjectUpdatedNotification;
+use agent_core_thread_store::CreateProjectParams as StoreCreateProjectParams;
+use agent_core_thread_store::ListProjectsParams as StoreListProjectsParams;
+use agent_core_thread_store::MoveProjectParams as StoreMoveProjectParams;
+use agent_core_thread_store::ProjectMoveOutcome;
+use agent_core_thread_store::ProjectSortKey as StoreProjectSortKey;
+use agent_core_thread_store::SortDirection as StoreSortDirection;
+use agent_core_thread_store::StoredProject;
+use agent_core_thread_store::StoredProjectRoot;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::UpdateProjectParams as StoreUpdateProjectParams;
 use tokio::sync::SemaphorePermit;
 
 use super::ThreadListState;
@@ -320,7 +320,7 @@ fn validate_roots(roots: Vec<ProjectRoot>) -> Result<Vec<StoredProjectRoot>, JSO
     roots
         .into_iter()
         .map(|root| {
-            let path = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path_checked(
+            let path = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path_checked(
                 root.path.into_path_buf(),
             )
             .map_err(|error| invalid_params(format!("invalid project root: {error}")))?
@@ -365,7 +365,7 @@ fn api_project(project: StoredProject) -> Result<Project, JSONRPCErrorError> {
             .into_iter()
             .map(|root| {
                 Ok(ProjectRoot {
-                    path: codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(root.path)
+                    path: agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(root.path)
                         .map_err(|error| {
                             internal_error(format!("stored project root is not absolute: {error}"))
                         })?,

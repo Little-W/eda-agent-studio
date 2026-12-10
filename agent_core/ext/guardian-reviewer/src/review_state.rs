@@ -5,13 +5,13 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use codex_analytics::GuardianReviewSessionKind;
-use codex_history::InitialHistory;
-use codex_history::RolloutItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
+use agent_core_analytics::GuardianReviewSessionKind;
+use agent_core_history::InitialHistory;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
 use tokio::sync::Mutex;
 
 use crate::ConversationCheckpoint;

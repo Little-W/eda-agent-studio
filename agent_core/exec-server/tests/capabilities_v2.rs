@@ -2,13 +2,13 @@
 mod common;
 
 use anyhow::Context;
-use codex_exec_server::CAPABILITIES_DISCOVER_V2_METHOD;
-use codex_exec_server::DiscoverV2CapabilitiesRequest;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::InitializeResponse;
-use codex_exec_server::SkillDiscoveryRoot;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::CAPABILITIES_DISCOVER_V2_METHOD;
+use agent_core_exec_server::DiscoverV2CapabilitiesRequest;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::InitializeResponse;
+use agent_core_exec_server::SkillDiscoveryRoot;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::ExecServerHarness;
 use common::exec_server::exec_server_with_env;
 use pretty_assertions::assert_eq;
@@ -18,12 +18,12 @@ use pretty_assertions::assert_eq;
 async fn v2_rpc_refreshes_metadata_and_enforces_sandbox() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let home_path = std::fs::canonicalize(home.path())?;
-    let codex_home = tempfile::tempdir()?;
-    let codex_home_path = std::fs::canonicalize(codex_home.path())?;
+    let agent_core_home = tempfile::tempdir()?;
+    let codex_home_path = std::fs::canonicalize(agent_core_home.path())?;
     let skills = codex_home_path.join("skills/demo/SKILL.md");
     let plugin = codex_home_path.join("plugins/cache/market/mail/1.0.0");
     write(
-        &plugin.join(".codex-plugin/plugin.json"),
+        &plugin.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"mail"}"#,
     )?;
     write(
@@ -117,13 +117,13 @@ async fn v2_rpc_refreshes_metadata_and_enforces_sandbox() -> anyhow::Result<()> 
 
     // A restricted request must not reuse the unrestricted context's cached plugin metadata.
     {
-        use codex_exec_server::FileSystemSandboxContext;
-        use codex_protocol::models::PermissionProfile;
-        use codex_protocol::permissions::FileSystemAccessMode;
-        use codex_protocol::permissions::FileSystemSandboxEntry;
-        use codex_protocol::permissions::FileSystemSandboxPolicy;
-        use codex_protocol::permissions::NetworkSandboxPolicy;
-        use codex_utils_absolute_path::AbsolutePathBuf;
+        use agent_core_exec_server::FileSystemSandboxContext;
+        use agent_core_protocol::models::PermissionProfile;
+        use agent_core_protocol::permissions::FileSystemAccessMode;
+        use agent_core_protocol::permissions::FileSystemSandboxEntry;
+        use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+        use agent_core_protocol::permissions::NetworkSandboxPolicy;
+        use agent_core_utils_absolute_path::AbsolutePathBuf;
         let allowed = codex_home_path.join("skills");
         let policy = FileSystemSandboxPolicy::restricted(vec![FileSystemSandboxEntry::new(
             AbsolutePathBuf::from_absolute_path(&allowed)?.into(),
@@ -135,7 +135,7 @@ async fn v2_rpc_refreshes_metadata_and_enforces_sandbox() -> anyhow::Result<()> 
         );
         #[cfg(windows)]
         let sandbox = FileSystemSandboxContext {
-            windows_sandbox_selection: codex_exec_server::WindowsSandboxSelection::RestrictedToken,
+            windows_sandbox_selection: agent_core_exec_server::WindowsSandboxSelection::RestrictedToken,
             ..sandbox
         };
         let restricted = DiscoverV2CapabilitiesRequest {
@@ -176,7 +176,7 @@ async fn v2_rpc_refreshes_metadata_and_enforces_sandbox() -> anyhow::Result<()> 
                 cwd.clone(),
             );
             sandbox.windows_sandbox_selection =
-                codex_exec_server::WindowsSandboxSelection::RestrictedToken;
+                agent_core_exec_server::WindowsSandboxSelection::RestrictedToken;
             let permitted = DiscoverV2CapabilitiesRequest {
                 force_reload: false,
                 cwd: cwd.clone(),

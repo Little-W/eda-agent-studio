@@ -9,7 +9,7 @@ use crate::key_hint;
 use crate::key_hint::ShortcutHint;
 use crate::keymap::RuntimeKeymap;
 use crate::render::renderable::Renderable;
-use codex_plugin::PluginCapabilitySummary;
+use agent_core_plugin::PluginCapabilitySummary;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;
@@ -99,9 +99,9 @@ fn plugin_mention_uses_display_name_for_opaque_id() {
 
 #[test]
 fn shortcut_footer_displays_configured_chords() {
-    use codex_config::types::KeybindingSpec;
-    use codex_config::types::KeybindingsSpec;
-    use codex_config::types::TuiKeymap;
+    use agent_core_config::types::KeybindingSpec;
+    use agent_core_config::types::KeybindingsSpec;
+    use agent_core_config::types::TuiKeymap;
 
     let mut config = TuiKeymap::default();
     config.global.open_external_editor = Some(KeybindingsSpec::One(KeybindingSpec(

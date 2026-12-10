@@ -42,7 +42,7 @@ async fn status_subscriptions_survive_gateway_changes_and_are_isolated_by_home()
     let server = MockServer::start().await;
     let home = tempfile::tempdir().unwrap();
     let runtime = crate::AuthRuntimeConfig {
-        codex_home: home.path().to_path_buf(),
+        agent_core_home: home.path().to_path_buf(),
         auth_route_config: transport_default_auth_route_config(),
     };
     // Subscribe before any manager exists, as app-server does without gateway configuration.

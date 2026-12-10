@@ -3,14 +3,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::HttpClient;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::HttpResponseBodyStream;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::HttpResponseBodyStream;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;
 use rmcp::transport::auth::AuthorizationManager;
@@ -386,7 +386,7 @@ async fn oauth_registration_redirects_never_forward_resource_only_headers() -> R
 
 #[tokio::test]
 async fn same_origin_redirects_preserve_timeout_and_response_body_limits() -> Result<()> {
-    let http_client: Arc<dyn codex_exec_server::HttpClient> = Arc::new(RouteAwareHttpClient::new(
+    let http_client: Arc<dyn agent_core_exec_server::HttpClient> = Arc::new(RouteAwareHttpClient::new(
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
     ));
     crate::oauth::test_support::warm_http_client(http_client.as_ref()).await?;

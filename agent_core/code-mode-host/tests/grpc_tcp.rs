@@ -7,8 +7,8 @@ use anyhow::Result;
 use axum::http::Request;
 use axum::http::StatusCode;
 use axum::http::Version;
-use codex_code_mode_protocol::grpc;
-use codex_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
+use agent_core_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
 use pretty_assertions::assert_eq;
 use tokio::io::AsyncBufReadExt;
 use tokio::io::AsyncReadExt;
@@ -120,7 +120,7 @@ async fn http1_response(endpoint: &str, request: &[u8]) -> Result<String> {
 /// Negotiate zstd for capable clients while preserving identity-only clients.
 #[tokio::test]
 async fn tcp_listener_opens_a_grpc_session() -> Result<()> {
-    let mut host = Command::new(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+    let mut host = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .args(["--listen", "grpc://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

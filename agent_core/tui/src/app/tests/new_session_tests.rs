@@ -4,11 +4,11 @@ use super::*;
 use crate::app::backend_sessions::BackendSessions;
 use crate::app::session_lifecycle::FreshSessionStart;
 use crate::app_server_session::AppServerSessionEvent;
-use codex_app_server_protocol::SkillMetadata;
-use codex_app_server_protocol::SkillScope;
-use codex_app_server_protocol::SkillsListEntry;
-use codex_config::types::HistoryPersistence;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::SkillMetadata;
+use agent_core_app_server_protocol::SkillScope;
+use agent_core_app_server_protocol::SkillsListEntry;
+use agent_core_config::types::HistoryPersistence;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -24,7 +24,7 @@ async fn session_lookup_distinguishes_missing_and_unreadable_rollouts() -> color
     let (mut app, mut events, _op_rx) = make_test_app_with_channels().await;
     let config = &app.config;
     let id = crate::tests::write_session_rollout(
-        config.codex_home.as_path(),
+        config.agent_core_home.as_path(),
         "2025-01-02T10-00-00",
         "2025-01-02T10:00:00Z",
         "saved session",
@@ -71,10 +71,10 @@ async fn session_lookup_distinguishes_missing_and_unreadable_rollouts() -> color
 async fn cloud_resume_by_id_points_to_picker_for_unopened_chat() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let (client, mut commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::ThreadParamsMode::Cloud,
     );
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -106,22 +106,22 @@ async fn new_and_resumed_sessions_use_quota_for_the_active_provider() -> Result<
     app.model_catalog = app.chat_widget.model_catalog();
     let home = tempdir()?;
     let mut server_config = app.config.clone();
-    server_config.codex_home = home.path().abs();
+    server_config.agent_core_home = home.path().abs();
     server_config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
-    server_config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    server_config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     app_test_support::write_chatgpt_auth(
         home.path(),
         app_test_support::ChatGptAuthFixture::new("test-token")
             .email("user@example.com")
             .plan_type("pro"),
-        codex_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthCredentialsStoreMode::File,
     )
     .expect("write synthetic auth");
     let backend = wiremock::MockServer::start().await;
     let catalog_path = home.path().join("models.json");
     std::fs::write(
         &catalog_path,
-        serde_json::to_vec(&codex_models_manager::bundled_models_response()?)?,
+        serde_json::to_vec(&agent_core_models_manager::bundled_models_response()?)?,
     )?;
     std::fs::write(
         home.path().join("config.toml"),
@@ -162,12 +162,12 @@ async fn new_and_resumed_sessions_use_quota_for_the_active_provider() -> Result<
             assert!(app.active_thread_id.is_none());
             app.handle_app_server_event(
                 &server,
-                codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+                agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                     ServerNotification::AccountUpdated(
-                        codex_app_server_protocol::AccountUpdatedNotification {
+                        agent_core_app_server_protocol::AccountUpdatedNotification {
                             reason: None,
-                            auth_mode: Some(codex_app_server_protocol::AuthMode::Chatgpt),
-                            plan_type: Some(codex_protocol::account::PlanType::Pro),
+                            auth_mode: Some(agent_core_app_server_protocol::AuthMode::Chatgpt),
+                            plan_type: Some(agent_core_protocol::account::PlanType::Pro),
                         },
                     ),
                 )),
@@ -179,7 +179,7 @@ async fn new_and_resumed_sessions_use_quota_for_the_active_provider() -> Result<
             /*spend_control_reached*/ None,
         );
         snapshot.credits = None;
-        snapshot.plan_type = Some(codex_protocol::account::PlanType::Business);
+        snapshot.plan_type = Some(agent_core_protocol::account::PlanType::Business);
         app.chat_widget
             .on_rate_limit_snapshot(Some(snapshot.clone()));
         if provider == "alt" {
@@ -248,7 +248,7 @@ async fn new_and_resumed_sessions_use_quota_for_the_active_provider() -> Result<
                 chatgpt,
                 chatgpt,
                 chatgpt,
-                chatgpt.then_some(codex_protocol::account::PlanType::Pro)
+                chatgpt.then_some(agent_core_protocol::account::PlanType::Pro)
             )
         );
         // Resume saved chats without changing the server default or its login.
@@ -299,9 +299,9 @@ async fn new_and_resumed_sessions_use_quota_for_the_active_provider() -> Result<
 async fn cloud_fresh_session_refreshes_account_without_project_config() -> Result<()> {
     use crate::app::session_lifecycle::PreparedFreshSession;
     use crate::app::session_lifecycle::ThreadAttachPresentation;
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     // Either a pending provider change or a different resolved provider refreshes the account.
     for (provider, provider_may_have_changed) in [("openai", true), ("cloud-provider", false)] {
@@ -384,7 +384,7 @@ async fn cloud_fresh_session_refreshes_account_without_project_config() -> Resul
                 true,
                 true,
                 true,
-                Some(codex_protocol::account::PlanType::Pro)
+                Some(agent_core_protocol::account::PlanType::Pro)
             )
         );
         let history = std::iter::from_fn(|| events.try_recv().ok())
@@ -409,16 +409,16 @@ async fn cloud_fresh_session_refreshes_account_without_project_config() -> Resul
 #[tokio::test]
 async fn new_session_on_same_provider_preserves_quota_and_pending_recovery() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
-    app.config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    app.config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     app_test_support::write_chatgpt_auth(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         app_test_support::ChatGptAuthFixture::new("test-token").plan_type("pro"),
-        codex_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthCredentialsStoreMode::File,
     )
     .expect("write synthetic auth");
     let backend = wiremock::MockServer::start().await;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         format!(
             "cli_auth_credentials_store = 'file'\nchatgpt_base_url = {:?}\n",
             backend.uri()
@@ -432,7 +432,7 @@ async fn new_session_on_same_provider_preserves_quota_and_pending_recovery() -> 
         client_home.path().join("config.toml"),
         "model_provider = 'amazon-bedrock'\n",
     )?;
-    app.local_settings.codex_home = client_home.path().abs();
+    app.local_settings.agent_core_home = client_home.path().abs();
     app.app_server_target = AppServerTarget::Remote {
         endpoint: crate::resolve_remote_addr("ws://127.0.0.1:4500")?,
     };
@@ -585,10 +585,10 @@ async fn switching_to_a_cached_side_chat_clears_the_previous_providers_quota() -
 #[tokio::test]
 async fn thread_account_uses_only_a_matching_server_default() -> Result<()> {
     let (client, mut commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Remote,
     );
     for (provider, default_at_config_read) in [
@@ -601,7 +601,7 @@ async fn thread_account_uses_only_a_matching_server_default() -> Result<()> {
         let mut session = test_thread_session(id, test_path_buf("/project"));
         session.model_provider_id = provider.to_string();
         let (account, ()) = tokio::join!(server.read_thread_account(&session), async {
-            use codex_app_server_client::CloudOperation::Request;
+            use agent_core_app_server_client::CloudOperation::Request;
             let command = commands.recv().await.unwrap();
             assert!(matches!(command.operation, Request(req) if matches!(
                 req.as_ref(),
@@ -641,7 +641,7 @@ async fn new_sessions_preserve_yolo_launch_and_later_permission_choices() -> Res
     let (mut app, _events, _ops) = make_test_app_with_channels().await;
     app.harness_overrides.approval_policy = Some(AskForApproval::Never.to_core());
     app.harness_overrides.sandbox_mode =
-        Some(codex_protocol::config_types::SandboxMode::DangerFullAccess);
+        Some(agent_core_protocol::config_types::SandboxMode::DangerFullAccess);
     let (mut server, requests, proxy) = start_recording_app_server(
         &app.config,
         /*blocked_thread_list*/ None,
@@ -712,7 +712,7 @@ async fn new_sessions_preserve_yolo_launch_and_later_permission_choices() -> Res
 async fn new_session_preserves_vim_line_yank() -> Result<()> {
     let (mut app, _events, _ops) = make_test_app_with_channels().await;
     let home = tempdir()?;
-    app.config.codex_home = home.path().to_path_buf().abs();
+    app.config.agent_core_home = home.path().to_path_buf().abs();
     app.config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
     app.chat_widget.toggle_vim_mode_and_notify();
     app.chat_widget.insert_str("saved line");
@@ -816,7 +816,7 @@ async fn widget_replacement_preserves_mention_usage_with_history_disabled() -> R
     )));
     assert!(
         !app.local_settings
-            .codex_home
+            .agent_core_home
             .join("mention_usage.json")
             .exists()
     );
@@ -878,7 +878,7 @@ async fn replacement_uses_server_defaults_and_preserves_explicit_launch_settings
             )?;
         }
         let mut server_config = app.config.clone();
-        server_config.codex_home = server_home.path().to_path_buf().abs();
+        server_config.agent_core_home = server_home.path().to_path_buf().abs();
         server_config.sqlite = SqliteConfig::new_for_testing(server_home.path().abs());
         if explicit.starts_with("shadowed") {
             let path = client_home.path().join("managed.toml");
@@ -906,7 +906,7 @@ async fn replacement_uses_server_defaults_and_preserves_explicit_launch_settings
         .await?;
         server = server.with_remote_cwd_override(Some(server_config.cwd.to_path_buf()));
         server.bootstrap(&server_config).await?;
-        app.config.codex_home = client_home.path().to_path_buf().abs();
+        app.config.agent_core_home = client_home.path().to_path_buf().abs();
         app.config.sqlite = SqliteConfig::new_for_testing(client_home.path().abs());
         app.chat_widget
             .handle_thread_session_quiet(ThreadSessionState {
@@ -1099,13 +1099,13 @@ async fn replacement_uses_server_defaults_and_preserves_explicit_launch_settings
 async fn plan_implementation_reads_approved_plan_file_in_fresh_session() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     // Match the canonical CODEX_HOME used at launch.
-    app.config.codex_home = app.config.codex_home.canonicalize()?;
+    app.config.agent_core_home = app.config.agent_core_home.canonicalize()?;
     let model = responses::start_mock_server().await;
     app_test_support::MockResponsesConfig::new(&model.uri())
         // Exercise the local executor's file read without requiring a platform sandbox helper.
         .with_sandbox_mode("danger-full-access")
         .with_root_config("instructions = 'Help the user.'")
-        .write(app.config.codex_home.as_path())?;
+        .write(app.config.agent_core_home.as_path())?;
     let workspace = tempdir()?;
     app.config = app
         .rebuild_config_for_cwd(workspace.path().canonicalize()?)
@@ -1128,7 +1128,7 @@ async fn plan_implementation_reads_approved_plan_file_in_fresh_session() -> Resu
     .await?;
     let thread_id = app.chat_widget.thread_id().expect("fresh thread");
     assert_ne!(thread_id, source_id);
-    let attachments = app.config.codex_home.join("attachments");
+    let attachments = app.config.agent_core_home.join("attachments");
     let mut dirs = std::fs::read_dir(&attachments)?;
     let path = dirs
         .next()
@@ -1217,11 +1217,11 @@ async fn plan_implementation_cancels_only_its_cloud_inventory_refresh() -> Resul
     for (owned, queued) in [(true, false), (false, false), (false, true)] {
         let (mut app, _events, _ops) = make_test_app_with_channels().await;
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let backend_id = crate::backend_id::BackendId::new();
         let mut server = AppServerSession::new(
             backend_id,
-            codex_app_server_client::AppServerClient::Cloud(client),
+            agent_core_app_server_client::AppServerClient::Cloud(client),
             crate::app_server_session::ThreadParamsMode::Embedded,
         );
         let refresh_owner = if owned {
@@ -1249,8 +1249,8 @@ async fn plan_implementation_cancels_only_its_cloud_inventory_refresh() -> Resul
                 let request = commands.recv().await.expect("fresh session config request");
                 assert!(matches!(
                     request.operation,
-                    codex_app_server_client::CloudOperation::Request(request)
-                        if matches!(*request, codex_app_server_protocol::ClientRequest::ConfigRead { .. })
+                    agent_core_app_server_client::CloudOperation::Request(request)
+                        if matches!(*request, agent_core_app_server_protocol::ClientRequest::ConfigRead { .. })
                 ));
                 if owned {
                     assert!(matches!(
@@ -1289,7 +1289,7 @@ async fn assert_plan_implementation_with_unavailable_attachment(
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let model = responses::start_mock_server().await;
     let response = responses::mount_sse_once(&model, responses::sse_completed("implemented")).await;
-    let attachments = app.config.codex_home.join("attachments");
+    let attachments = app.config.agent_core_home.join("attachments");
     let config = app_test_support::MockResponsesConfig::new(&model.uri());
     let config = if write_fails {
         std::fs::write(&attachments, "")?;
@@ -1303,7 +1303,7 @@ async fn assert_plan_implementation_with_unavailable_attachment(
                 "[permissions.no-attachments.filesystem]\n\":root\" = 'read'\n{denied_path} = 'deny'"
             ))
     };
-    config.write(app.config.codex_home.as_path())?;
+    config.write(app.config.agent_core_home.as_path())?;
     let workspace = tempdir()?;
     app.config = app
         .rebuild_config_for_cwd(workspace.path().canonicalize()?)
@@ -1371,7 +1371,7 @@ async fn replacement_failure_keeps_current_task_and_restores_input() -> Result<(
     for fail_read in [false, true] {
         let (mut app, mut events, _ops) = make_test_app_with_channels().await;
         let home = tempdir()?;
-        app.config.codex_home = home.path().to_path_buf().abs();
+        app.config.agent_core_home = home.path().to_path_buf().abs();
         app.config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
         let current = ThreadId::new();
         app.enqueue_primary_thread_session(
@@ -1444,7 +1444,7 @@ async fn replacement_failure_keeps_current_task_and_restores_input() -> Result<(
             crate::legacy_core::config::set_project_trust_level(
                 home.path(),
                 destination_cwd.path(),
-                codex_protocol::config_types::TrustLevel::Trusted,
+                agent_core_protocol::config_types::TrustLevel::Trusted,
             )
             .map_err(std::io::Error::other)?;
             let mut settings = app.backend_settings();
@@ -1689,7 +1689,7 @@ async fn check_resumed_backend_handoff(running: bool) -> Result<()> {
     let destination_id = destination.backend_id();
     let resumed = destination.start_thread(&app.config).await?;
     let resumed_id = resumed.session.thread_id;
-    let saved_item = serde_json::from_str::<codex_protocol::models::ResponseItem>(
+    let saved_item = serde_json::from_str::<agent_core_protocol::models::ResponseItem>(
         r#"{"type":"message","role":"assistant","content":[{"type":"output_text","text":"saved history"}]}"#,
     )?;
     destination
@@ -1762,7 +1762,7 @@ async fn check_resumed_backend_handoff(running: bool) -> Result<()> {
         for request in [&source_approval, &resolved_approval] {
             app.handle_app_server_event(
                 &source,
-                codex_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
+                agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
             )
             .await;
         }
@@ -1783,7 +1783,7 @@ async fn check_resumed_backend_handoff(running: bool) -> Result<()> {
         .insert(destination_id, app.backend_settings());
     let mut stale_input = app.chat_widget.capture_thread_input_state().unwrap();
     stale_input.provider_error = Some(
-        codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+        agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
             model_provider: "repaired-provider".into(),
         },
     );
@@ -1884,9 +1884,9 @@ async fn check_resumed_backend_handoff(running: bool) -> Result<()> {
             parked_inputs,
             AppServerSessionEvent {
                 backend_id: source_id,
-                event: codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+                event: agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                     ServerNotification::ServerRequestResolved(
-                        codex_app_server_protocol::ServerRequestResolvedNotification {
+                        agent_core_app_server_protocol::ServerRequestResolvedNotification {
                             thread_id: current.to_string(),
                             request_id: AppServerRequestId::Integer(2),
                         },
@@ -1940,7 +1940,7 @@ async fn check_resumed_backend_handoff(running: bool) -> Result<()> {
         let op = AppCommand::ExecApproval {
             id: "command".into(),
             turn_id: None,
-            decision: codex_app_server_protocol::CommandExecutionApprovalDecision::Decline,
+            decision: agent_core_app_server_protocol::CommandExecutionApprovalDecision::Decline,
         };
         assert!(app.try_resolve_app_server_request(current, &op).await?);
         assert!(!app.try_resolve_app_server_request(current, &op).await?);
@@ -2019,11 +2019,11 @@ async fn backend_handoff_keeps_resumed_settings_for_populated_task_draft() -> Re
 async fn same_backend_reopen_recovers_history_for_a_stale_blank() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let model = core_test_support::responses::start_mock_server().await;
-    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.codex_home)?;
+    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.agent_core_home)?;
     crate::legacy_core::config::set_project_trust_level(
-        &app.config.codex_home,
+        &app.config.agent_core_home,
         app.config.cwd.as_path(),
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(std::io::Error::other)?;
     app.config = app
@@ -2096,7 +2096,7 @@ async fn check_retained_draft_handoff(
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let model = responses::start_mock_server().await;
     responses::mount_sse_once(&model, responses::sse_completed("ok")).await;
-    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.codex_home)?;
+    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -2114,7 +2114,7 @@ async fn check_retained_draft_handoff(
     let mut blank = if saved_history {
         let timestamp = "2025-01-05T12-00-00";
         let thread_id = create_fake_rollout(
-            &app.config.codex_home,
+            &app.config.agent_core_home,
             timestamp,
             "2025-01-05T12:00:00Z",
             "Sent while the backend was parked",
@@ -2122,7 +2122,7 @@ async fn check_retained_draft_handoff(
             /*git_info*/ None,
         )
         .expect("materialize the retained thread");
-        let path = app_test_support::rollout_path(&app.config.codex_home, timestamp, &thread_id);
+        let path = app_test_support::rollout_path(&app.config.agent_core_home, timestamp, &thread_id);
         let contents = std::fs::read_to_string(&path)?;
         let (metadata, history) = contents.split_once('\n').expect("rollout with history");
         let mut metadata: serde_json::Value = serde_json::from_str(metadata)?;
@@ -2162,7 +2162,7 @@ async fn check_retained_draft_handoff(
             thread_id,
             (
                 destination_id,
-                codex_app_server_client::SavedEnvironment {
+                agent_core_app_server_client::SavedEnvironment {
                     id: "asenvcfg_rust".into(),
                     name: "Saved Rust".into(),
                     workspace_shared: false,
@@ -2228,7 +2228,7 @@ async fn check_retained_draft_handoff(
                 .into()
             }),
             approvals_reviewer: check_permissions
-                .then_some(codex_app_server_protocol::ApprovalsReviewer::User),
+                .then_some(agent_core_app_server_protocol::ApprovalsReviewer::User),
             ..Default::default()
         };
         assert!(destination.thread_settings_update(settings).await?);
@@ -2464,7 +2464,7 @@ async fn replacement_preserves_remote_launch_paths_and_older_servers() -> Result
         .then_some("gpt-5.5");
         app.harness_overrides.model = model.map(str::to_owned);
         let home = tempdir()?;
-        app.config.codex_home = home.path().to_path_buf().abs();
+        app.config.agent_core_home = home.path().to_path_buf().abs();
         app.config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
         std::fs::write(
             home.path().join("config.toml"),
@@ -2531,9 +2531,9 @@ async fn replacement_preserves_remote_launch_paths_and_older_servers() -> Result
 
 #[tokio::test]
 async fn returning_to_cloud_replays_a_turn_identified_after_navigation() -> Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     let (mut app, _, _) = make_test_app_with_channels().await;
     let owner = crate::backend_id::BackendId::new();
@@ -2589,9 +2589,9 @@ async fn returning_to_cloud_replays_a_turn_identified_after_navigation() -> Resu
 async fn fresh_session_saves_input_restored_by_a_late_interrupt() -> Result<()> {
     use crate::app::session_lifecycle::PreparedFreshSession;
     use crate::app::session_lifecycle::ThreadAttachPresentation;
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     let (mut app, _, _) = make_test_app_with_channels().await;
     let source = ThreadId::new();
@@ -2673,7 +2673,7 @@ async fn fresh_session_saves_input_restored_by_a_late_interrupt() -> Result<()> 
 #[tokio::test]
 async fn create_statusline_keeps_the_draft_editable() -> Result<()> {
     let (mut app, mut events, mut ops) = make_test_app_with_channels().await;
-    let cwd = app.config.codex_home.to_path_buf();
+    let cwd = app.config.agent_core_home.to_path_buf();
     let user_skill = cwd.join("skills/create-statusline");
     std::fs::create_dir_all(&user_skill)?;
     std::fs::write(
@@ -2712,9 +2712,9 @@ async fn create_statusline_keeps_the_draft_editable() -> Result<()> {
     assert_ne!(app.chat_widget.thread_id(), Some(source));
     let draft = app.chat_widget.composer_draft_snapshot();
     assert!(draft.text.contains("$create-statusline"));
-    let home = app.config.codex_home.canonicalize()?.abs();
+    let home = app.config.agent_core_home.canonicalize()?.abs();
     let bundled_skill =
-        codex_skills::system_cache_root_dir(&home).join("create-statusline/SKILL.md");
+        agent_core_skills::system_cache_root_dir(&home).join("create-statusline/SKILL.md");
     let [binding] = draft.mention_bindings.as_slice() else {
         panic!("expected one skill binding");
     };
@@ -2769,7 +2769,7 @@ async fn provider_continuation_starts_current_provider_and_drafts_saved_referenc
     ] {
         let (mut app, mut events, _ops) = make_test_app_with_channels().await;
         let home = tempdir()?;
-        app.config.codex_home = home.path().to_path_buf().abs();
+        app.config.agent_core_home = home.path().to_path_buf().abs();
         app.config.sqlite = SqliteConfig::new_for_testing(home.path().abs());
         std::fs::write(
             home.path().join("config.toml"),
@@ -2778,7 +2778,7 @@ async fn provider_continuation_starts_current_provider_and_drafts_saved_referenc
         crate::legacy_core::config::set_project_trust_level(
             home.path(),
             app.config.cwd.as_path(),
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .map_err(std::io::Error::other)?;
         let source_id = ThreadId::from_string(
@@ -2905,7 +2905,7 @@ async fn provider_continuation_starts_current_provider_and_drafts_saved_referenc
             }
             assert_eq!(
                 submissions,
-                vec![vec![codex_app_server_protocol::UserInput::Text {
+                vec![vec![agent_core_app_server_protocol::UserInput::Text {
                     text: edited_draft,
                     text_elements: Vec::new(),
                 }]]
@@ -3002,7 +3002,7 @@ async fn cloud_switch_wait_keeps_draft_editable_without_submitting_to_local() ->
         .queue
         .push(crate::key_hint::plain(KeyCode::Char('q')));
     app.chat_widget
-        .apply_keymap_update(codex_config::types::TuiKeymap::default(), &app.keymap);
+        .apply_keymap_update(agent_core_config::types::TuiKeymap::default(), &app.keymap);
     while operations.try_recv().is_ok() {}
     let mut tui = crate::tui::test_support::make_test_tui()?;
     let (finish_tx, finish_rx) = tokio::sync::oneshot::channel();

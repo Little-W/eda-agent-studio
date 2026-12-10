@@ -45,7 +45,7 @@ fn websocket_credentials_and_payloads_are_not_recorded_even_at_trace() {
             tungstenite::Message::Close(_)
         ));
         tracing::debug!(target: "tungstenite::handshake::client", "handshake diagnostics");
-        tracing::trace!(target: "codex_tui", "unrelated trace");
+        tracing::trace!(target: "agent_core_tui", "unrelated trace");
         let logs = String::from_utf8(std::mem::take(&mut *RECORDED.lock().unwrap())).unwrap();
         assert!(logs.contains("handshake diagnostics"));
         assert!(logs.contains("unrelated trace"));

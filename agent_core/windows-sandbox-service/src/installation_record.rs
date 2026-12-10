@@ -10,17 +10,17 @@ use std::ptr;
 
 use anyhow::Context;
 use anyhow::Result;
-pub(crate) use codex_windows_sandbox::CORE_INSTALLATION_KEY;
-pub(crate) use codex_windows_sandbox::DesktopInstallation;
-pub(crate) use codex_windows_sandbox::INSTALLATION_KEY;
-pub(crate) use codex_windows_sandbox::INSTALLATION_VALUE;
-pub(crate) use codex_windows_sandbox::InstallationRecord;
-pub(crate) use codex_windows_sandbox::RuntimeAccountRegistration;
-pub(crate) use codex_windows_sandbox::RuntimeRegistration;
-pub(crate) use codex_windows_sandbox::load_installation as load;
-pub(crate) use codex_windows_sandbox::remove_installation as remove;
-pub(crate) use codex_windows_sandbox::save_installation as save_runtime;
-use codex_windows_sandbox::validate_local_directory_path;
+pub(crate) use agent_core_windows_sandbox::CORE_INSTALLATION_KEY;
+pub(crate) use agent_core_windows_sandbox::DesktopInstallation;
+pub(crate) use agent_core_windows_sandbox::INSTALLATION_KEY;
+pub(crate) use agent_core_windows_sandbox::INSTALLATION_VALUE;
+pub(crate) use agent_core_windows_sandbox::InstallationRecord;
+pub(crate) use agent_core_windows_sandbox::RuntimeAccountRegistration;
+pub(crate) use agent_core_windows_sandbox::RuntimeRegistration;
+pub(crate) use agent_core_windows_sandbox::load_installation as load;
+pub(crate) use agent_core_windows_sandbox::remove_installation as remove;
+pub(crate) use agent_core_windows_sandbox::save_installation as save_runtime;
+use agent_core_windows_sandbox::validate_local_directory_path;
 use windows_sys::Win32::Foundation as foundation;
 use windows_sys::Win32::UI::Shell::GetUserProfileDirectoryW;
 
@@ -61,7 +61,7 @@ pub(crate) fn is_current_package_family(record: &InstallationRecord) -> Result<b
 }
 
 pub(crate) fn save(mut record: InstallationRecord) -> Result<InstallationRecord> {
-    let _setup_lock = codex_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
+    let _setup_lock = agent_core_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
 
     record.runtime = None;
     if let Some(current) = load_runtime()? {
@@ -95,16 +95,16 @@ pub(crate) fn resolve_restored_home(
     pins.push(crate::ipc::pin_directory(
         &home,
         fs::FILE_ADD_FILE | fs::FILE_ADD_SUBDIRECTORY | fs::WRITE_DAC,
-        codex_windows_sandbox::DirectoryOpenDisposition::OpenExisting,
+        agent_core_windows_sandbox::DirectoryOpenDisposition::OpenExisting,
     )?);
     if let Some(runtime) = runtime.filter(|runtime| !runtime.accounts.is_empty()) {
         crate::ipc::pin_existing_ancestors(
-            &codex_windows_sandbox::sandbox_secrets_dir(&home),
+            &agent_core_windows_sandbox::sandbox_secrets_dir(&home),
             pins,
         )?;
         for entry in &runtime.accounts {
             let token =
-                codex_windows_sandbox::logon_existing_sandbox_account(&home, entry.account)?;
+                agent_core_windows_sandbox::logon_existing_sandbox_account(&home, entry.account)?;
             crate::registered_runtime::validate_target(
                 token.as_raw_handle(),
                 entry.account,

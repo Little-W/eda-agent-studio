@@ -3,18 +3,18 @@ use predicates::str::contains;
 use std::path::Path;
 use tempfile::TempDir;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
 #[cfg(debug_assertions)]
 #[tokio::test]
 async fn update_does_not_start_interactive_prompt() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .arg("update")
         .assert()
         .failure()

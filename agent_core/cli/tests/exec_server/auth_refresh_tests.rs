@@ -5,7 +5,7 @@ use std::process::Stdio;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthCredentialsStoreMode;
 use tempfile::TempDir;
 use tokio::net::TcpListener;
 use tokio_tungstenite::accept_async;
@@ -25,8 +25,8 @@ async fn executor_startup_rejects_agent_identity_before_cloud_config() -> Result
         .expect(0)
         .mount(&server)
         .await;
-    let manager = codex_login::test_support::auth_manager_with_agent_identity().await?;
-    let Some(codex_login::CodexAuth::AgentIdentity(agent)) = manager.auth_cached() else {
+    let manager = agent_core_login::test_support::auth_manager_with_agent_identity().await?;
+    let Some(agent_core_login::CodexAuth::AgentIdentity(agent)) = manager.auth_cached() else {
         anyhow::bail!("expected Agent Identity fixture");
     };
     let mut record = agent.record().clone();
@@ -34,7 +34,7 @@ async fn executor_startup_rejects_agent_identity_before_cloud_config() -> Result
     std::fs::write(
         home.path().join("auth.json"),
         serde_json::to_vec(&serde_json::json!({
-            "auth_mode": codex_protocol::auth::AuthMode::AgentIdentity,
+            "auth_mode": agent_core_protocol::auth::AuthMode::AgentIdentity,
             "agent_identity": record,
         }))?,
     )?;
@@ -42,7 +42,7 @@ async fn executor_startup_rejects_agent_identity_before_cloud_config() -> Result
         home.path().join("config.toml"),
         "cli_auth_credentials_store = 'file'\n",
     )?;
-    let mut command = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+    let mut command = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
     command
         .current_dir(home.path())
         .env("CODEX_HOME", home.path())
@@ -122,7 +122,7 @@ async fn noise_executor_refreshes_on_401_and_reloads_rotated_credentials() -> Re
         .expect(0)
         .mount(&registry)
         .await;
-    let mut child = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut child = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
         .current_dir(home.path())
         .env("CODEX_HOME", home.path())
         .env_remove("CODEX_API_KEY")

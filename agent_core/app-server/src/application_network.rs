@@ -4,11 +4,11 @@
 use super::ApplicationPolicyLoad;
 use super::ApplicationPolicySnapshot;
 use super::ConfigManager;
-use codex_config::ApplicationRequirementsToml;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::NetworkDomainPermissionToml;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyDenied;
+use agent_core_config::ApplicationRequirementsToml;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::NetworkDomainPermissionToml;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyDenied;
 use std::io;
 use std::sync::Arc;
 
@@ -31,7 +31,7 @@ pub(crate) fn destination_policy(
 impl ConfigManager {
     pub(super) async fn refresh_local_network_policy(
         &self,
-    ) -> io::Result<codex_config::loader::LocalApplicationRequirements> {
+    ) -> io::Result<agent_core_config::loader::LocalApplicationRequirements> {
         let _reload = self
             .network_policy_reload
             .acquire()
@@ -43,12 +43,12 @@ impl ConfigManager {
 
     async fn load_local_network_policy(
         &self,
-        application_revision: codex_http_client::NetworkPolicyRevision,
-    ) -> io::Result<codex_config::loader::LocalApplicationRequirements> {
+        application_revision: agent_core_http_client::NetworkPolicyRevision,
+    ) -> io::Result<agent_core_config::loader::LocalApplicationRequirements> {
         let local_revision = self.local_network_policy.policy().revision();
         let result = async {
-            let sources = codex_config::loader::load_local_application_requirements(
-                codex_exec_server::LOCAL_FS.as_ref(),
+            let sources = agent_core_config::loader::load_local_application_requirements(
+                agent_core_exec_server::LOCAL_FS.as_ref(),
                 &self.loader_overrides,
             )
             .await?;
@@ -147,7 +147,7 @@ impl ConfigManager {
 
     fn fail_application_policy(
         &self,
-        revision: codex_http_client::NetworkPolicyRevision,
+        revision: agent_core_http_client::NetworkPolicyRevision,
     ) -> io::Result<()> {
         let mut current = self
             .network_policy_snapshot

@@ -4,22 +4,22 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_sequence;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::HookEventName;
-use codex_app_server_protocol::HookSource;
-use codex_app_server_protocol::HooksListParams;
-use codex_app_server_protocol::HooksListResponse;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::ThreadGoalSetResponse;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadGoalUpdatedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::HookEventName;
+use agent_core_app_server_protocol::HookSource;
+use agent_core_app_server_protocol::HooksListParams;
+use agent_core_app_server_protocol::HooksListResponse;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::ThreadGoalSetResponse;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadGoalUpdatedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -82,7 +82,7 @@ async fn empty_goal_continuations_block_after_three_without_activity(
         scripts.push(responses::sse(events));
     }
     let server = create_mock_responses_server_sequence(scripts).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.4")
         .enable_feature(Feature::Goals);
@@ -103,16 +103,16 @@ command_windows = """Write-Output '{"continue":false}'"""
 "#,
             );
     }
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
     if recovery == Some("interrupt") {
         let list = mcp
             .send_hooks_list_request(HooksListParams {
-                cwds: vec![codex_home.path().to_path_buf()],
+                cwds: vec![agent_core_home.path().to_path_buf()],
                 ..Default::default()
             })
             .await?;

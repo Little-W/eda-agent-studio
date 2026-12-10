@@ -3,7 +3,7 @@ use crate::ExecutorFileSystem;
 use crate::FileMetadata;
 use crate::FileSystemSandboxContext;
 use crate::GetMetadataOptions;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 use std::io;
 

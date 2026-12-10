@@ -4,96 +4,96 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
 use anyhow::Result;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::WaitForEnvironmentToolConfig;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::ExecParams;
-use codex_exec_server::ExecProcessEvent;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::ProcessId;
-use codex_exec_server::RemoveOptions;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::SkillInvocationContributor;
-use codex_extension_api::SkillInvocationInput;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_models_manager::bundled_models_response;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::mcp_policy::EnvironmentMcpPolicy;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::ExecutorSkillProvider;
-use codex_skills_extension::HostSkillProvider;
-use codex_skills_extension::HostSkillsLoadInput;
-use codex_skills_extension::SkillProvider;
-use codex_skills_extension::SkillProviderSource;
-use codex_skills_extension::SkillProviders;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::catalog::SkillAuthority;
-use codex_skills_extension::catalog::SkillCatalog;
-use codex_skills_extension::catalog::SkillCatalogEntry;
-use codex_skills_extension::catalog::SkillPackageId;
-use codex_skills_extension::catalog::SkillProviderError;
-use codex_skills_extension::catalog::SkillReadResult;
-use codex_skills_extension::catalog::SkillResourceId;
-use codex_skills_extension::catalog::SkillSearchResult;
-use codex_skills_extension::catalog::SkillSourceKind;
-use codex_skills_extension::install;
-use codex_skills_extension::install_with_providers;
-use codex_skills_extension::provider::SkillListQuery;
-use codex_skills_extension::provider::SkillProviderFuture;
-use codex_skills_extension::provider::SkillReadRequest;
-use codex_skills_extension::provider::SkillSearchRequest;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_string::approx_token_count;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::WaitForEnvironmentToolConfig;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::ExecParams;
+use agent_core_exec_server::ExecProcessEvent;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::ProcessId;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::SkillInvocationContributor;
+use agent_core_extension_api::SkillInvocationInput;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::mcp_policy::EnvironmentMcpPolicy;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::ExecutorSkillProvider;
+use agent_core_skills_extension::HostSkillProvider;
+use agent_core_skills_extension::HostSkillsLoadInput;
+use agent_core_skills_extension::SkillProvider;
+use agent_core_skills_extension::SkillProviderSource;
+use agent_core_skills_extension::SkillProviders;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::catalog::SkillAuthority;
+use agent_core_skills_extension::catalog::SkillCatalog;
+use agent_core_skills_extension::catalog::SkillCatalogEntry;
+use agent_core_skills_extension::catalog::SkillPackageId;
+use agent_core_skills_extension::catalog::SkillProviderError;
+use agent_core_skills_extension::catalog::SkillReadResult;
+use agent_core_skills_extension::catalog::SkillResourceId;
+use agent_core_skills_extension::catalog::SkillSearchResult;
+use agent_core_skills_extension::catalog::SkillSourceKind;
+use agent_core_skills_extension::install;
+use agent_core_skills_extension::install_with_providers;
+use agent_core_skills_extension::provider::SkillListQuery;
+use agent_core_skills_extension::provider::SkillProviderFuture;
+use agent_core_skills_extension::provider::SkillReadRequest;
+use agent_core_skills_extension::provider::SkillSearchRequest;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_string::approx_token_count;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::apps_enabled_builder;
 use core_test_support::context_snapshot;
@@ -338,9 +338,9 @@ fn executor_catalog(skills: &[(&str, &str)]) -> SkillCatalog {
     }
 }
 
-fn write_host_skills(codex_home: &std::path::Path, skills: &[(&str, &str)]) -> Result<()> {
+fn write_host_skills(agent_core_home: &std::path::Path, skills: &[(&str, &str)]) -> Result<()> {
     for (name, description) in skills {
-        let skill_dir = codex_home.join("skills").join(name);
+        let skill_dir = agent_core_home.join("skills").join(name);
         std::fs::create_dir_all(&skill_dir)?;
         std::fs::write(
             skill_dir.join("SKILL.md"),
@@ -354,7 +354,7 @@ fn catalog_extensions(
     executor_catalog: SkillCatalog,
     include_host_provider: bool,
 ) -> (
-    Arc<codex_extension_api::ExtensionRegistry<Config>>,
+    Arc<agent_core_extension_api::ExtensionRegistry<Config>>,
     std::sync::mpsc::Receiver<CapturedExtensionEvent>,
 ) {
     let (event_tx, event_rx) = std::sync::mpsc::channel();
@@ -407,7 +407,7 @@ fn configure_catalog_test(config: &mut Config) {
         .expect("executor capability discovery should be configurable in tests");
     // A user layer also discovers the real `$HOME/.agents/skills`. Use a temporary system layer so
     // exact catalog and omission assertions only see the skills written under this test's home.
-    let system_config_path = config.codex_home.join("config.toml");
+    let system_config_path = config.agent_core_home.join("config.toml");
     config.config_layer_stack = ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
             ConfigLayerSource::System {
@@ -535,14 +535,14 @@ async fn rendered_catalogs_for_turns(
             .collect(),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     if !host_skills.is_empty() {
-        write_host_skills(codex_home.path(), host_skills)?;
+        write_host_skills(agent_core_home.path(), host_skills)?;
     }
     let (extensions, event_rx) =
         catalog_extensions(executor_catalog(executor_skills), !host_skills.is_empty());
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(extensions)
         .with_model_info_override("gpt-5.5", move |model_info| {
             model_info.context_window = Some(context_window);
@@ -578,7 +578,7 @@ async fn rendered_catalogs_for_turns(
         CapturedExtensionEvent::Warning(warning) => Some(warning.message),
         CapturedExtensionEvent::Event(_) => None,
     }));
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     Ok((developer_texts, client_warning_messages))
 }
 
@@ -622,8 +622,8 @@ async fn capability_sections_render_in_order_with_host_repo_and_plugin_skills(
     )
     .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
-    let host_skill_dir = codex_home.path().join("skills/host-search");
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let host_skill_dir = agent_core_home.path().join("skills/host-search");
     std::fs::create_dir_all(&host_skill_dir)?;
     let host_skill_path = host_skill_dir.join("SKILL.md");
     std::fs::write(
@@ -633,10 +633,10 @@ async fn capability_sections_render_in_order_with_host_repo_and_plugin_skills(
         ),
     )?;
     let host_skill_path = dunce::canonicalize(host_skill_path)?;
-    let plugin_root = codex_home.path().join("plugins/cache/test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    let plugin_root = agent_core_home.path().join("plugins/cache/test/sample/local");
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","description":"inspect sample data"}"#,
     )?;
     let plugin_skill_dir = plugin_root.join("skills/sample-search");
@@ -652,7 +652,7 @@ async fn capability_sections_render_in_order_with_host_repo_and_plugin_skills(
         r#"{"apps":{"sample":{"id":"calendar"}}}"#,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[features]\nplugins = true\n\n[plugins.\"sample@test\"]\nenabled = true\n",
     )?;
 
@@ -666,7 +666,7 @@ async fn capability_sections_render_in_order_with_host_repo_and_plugin_skills(
         cloud_skill_enabled: config.cloud_skill_enabled,
     });
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(Arc::new(extensions.build()))
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_workspace_setup(|cwd, fs| async move {
@@ -1338,8 +1338,8 @@ async fn agent_plugin_skill_prompt_stays_bounded_without_skills_extension() -> R
     )
     .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
-    let plugin_root = codex_home
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/test/acme.tools/local");
     let skill_dir = plugin_root.join("skills/review");
@@ -1356,11 +1356,11 @@ async fn agent_plugin_skill_prompt_stays_bounded_without_skills_extension() -> R
         ),
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[features]\nplugins = true\n\n[plugins.\"acme.tools@test\"]\nenabled = true\n",
     )?;
     let skill_path = dunce::canonicalize(skill_dir.join("SKILL.md"))?;
-    let mut builder = test_codex().with_home(codex_home);
+    let mut builder = test_codex().with_home(agent_core_home);
     let test = builder.build_with_auto_env(&server).await?;
 
     test.codex
@@ -1406,13 +1406,13 @@ async fn explicit_skill_prompt_precedes_plugin_instructions() -> Result<()> {
     )
     .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
-    let plugin_root = codex_home.path().join("plugins/cache/test/sample/local");
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let plugin_root = agent_core_home.path().join("plugins/cache/test/sample/local");
     let skill_dir = plugin_root.join("skills/sample-search");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(&skill_dir)?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","description":"inspect sample data"}"#,
     )?;
     std::fs::write(
@@ -1420,14 +1420,14 @@ async fn explicit_skill_prompt_precedes_plugin_instructions() -> Result<()> {
         "---\ndescription: inspect sample data\n---\n\n# body\n",
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[features]\nplugins = true\nsimplified_selection_hints = true\n\n[plugins.\"sample@test\"]\nenabled = true\n",
     )?;
     let skill_path = dunce::canonicalize(skill_dir.join("SKILL.md"))?;
     let (extensions, _) =
         catalog_extensions(SkillCatalog::default(), /*include_host_provider*/ true);
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(extensions);
     let test = builder.build_with_auto_env(&server).await?;
 
@@ -1582,12 +1582,12 @@ async fn opted_in_executor_provider_skips_host_discovery_but_injects_discovered_
         vec![ev_response_created("resp-2"), ev_completed("resp-2")],
     ]])
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     write_host_skills(
-        codex_home.path(),
+        agent_core_home.path(),
         &[(HOST_SKILL_NAME, HOST_SKILL_DESCRIPTION)],
     )?;
-    let host_skill_path = codex_home
+    let host_skill_path = agent_core_home
         .path()
         .join("skills")
         .join(HOST_SKILL_NAME)
@@ -1608,7 +1608,7 @@ async fn opted_in_executor_provider_skips_host_discovery_but_injects_discovered_
         },
     );
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(Arc::new(extensions.build()))
         .with_workspace_setup(|cwd, fs| async move {
             for (skill_dir, name, description, body) in [
@@ -1671,7 +1671,7 @@ async fn opted_in_executor_provider_skips_host_discovery_but_injects_discovered_
         .start_thread(StartThreadOptions {
             // Keep the trace fixture's legacy mode: paginated SQLite workers can close
             // spans through a different subscriber than this test's scoped collector.
-            history_mode: Some(codex_protocol::protocol::ThreadHistoryMode::Legacy),
+            history_mode: Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy),
             environments: Some(vec![environment.clone().into_request()]),
             thread_extension_init,
             ..StartThreadOptions::new(executor_config)
@@ -2475,8 +2475,8 @@ async fn executor_skill_invocation_is_environment_scoped_and_deduplicated() -> R
     const SELECTED_RESOURCE: &str = "skill://selected-root/demo/SKILL.md";
 
     let server = responses::start_mock_server().await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_path = codex_home.path().join("executor-skill/SKILL.md");
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_path = agent_core_home.path().join("executor-skill/SKILL.md");
     std::fs::create_dir_all(
         skill_path
             .parent()
@@ -2535,7 +2535,7 @@ async fn executor_skill_invocation_is_environment_scoped_and_deduplicated() -> R
     let (extensions, _) = catalog_extensions(catalog, /*include_host_provider*/ false);
     let chatgpt_base_url = server.uri();
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_extensions(extensions)
         .with_config(move |config| {
@@ -2579,13 +2579,13 @@ async fn production_turn_aliases_catalogs_with_separate_cloud_budget() -> Result
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(
+    let agent_core_home = Arc::new(
         tempfile::Builder::new()
             .prefix("codex-integration-shared-skill-catalog-roots-")
             .tempdir()?,
     );
     write_host_skills(
-        codex_home.path(),
+        agent_core_home.path(),
         &[
             ("host-search", "Inspect host resources."),
             ("host-review", "Review host resources."),
@@ -2646,7 +2646,7 @@ async fn production_turn_aliases_catalogs_with_separate_cloud_budget() -> Result
         },
     );
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_exec_server_url("none")
         .with_extensions(Arc::new(extensions.build()))
         .with_model_info_override("gpt-5.5", |model_info| {
@@ -2665,7 +2665,7 @@ async fn production_turn_aliases_catalogs_with_separate_cloud_budget() -> Result
         .single_request()
         .message_input_texts("developer")
         .join("\n");
-    let host_root = dunce::canonicalize(codex_home.path().join("skills"))?
+    let host_root = dunce::canonicalize(agent_core_home.path().join("skills"))?
         .to_string_lossy()
         .replace('\\', "/");
     for (alias, root) in [
@@ -2723,11 +2723,11 @@ async fn assert_catalog_model_switch(max_context_tokens: Option<usize>) -> Resul
         ],
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     // Use the normal metrics sink to verify core's model attribution.
     let telemetry = OtelProvider::try_new(&OtelSettings {
         headers_helper: None,
-        http_client_factory: codex_core::test_support::default_http_client_factory(),
+        http_client_factory: agent_core_core::test_support::default_http_client_factory(),
         environment: "test".to_string(),
         service_name: "skills-model-switch".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -2786,7 +2786,7 @@ async fn assert_catalog_model_switch(max_context_tokens: Option<usize>) -> Resul
         },
     );
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_model(MODEL_A)
         .with_extensions(Arc::new(extensions.build()))
         .with_config(move |config| {
@@ -3013,18 +3013,18 @@ async fn production_turn_uses_configured_skill_catalog_token_budget() -> Result<
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[skills]\nmax_context_tokens = 800\n",
     )?;
-    write_host_skills(codex_home.path(), &HOST_CATALOG)?;
+    write_host_skills(agent_core_home.path(), &HOST_CATALOG)?;
     let (extensions, _event_rx) = catalog_extensions(
         executor_catalog(&EXECUTOR_CATALOG),
         /*include_host_provider*/ true,
     );
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(extensions)
         .with_model_info_override("gpt-5.5", |model_info| {
             model_info.context_window = Some(SHORTENING_CONTEXT_WINDOW);
@@ -3086,7 +3086,7 @@ async fn production_turn_preserves_host_alias_root_order_across_turns() -> Resul
         .path()
         .join("codex-home-with-long-shared-prefix-for-production-alias-order-test");
     std::fs::create_dir_all(&long_parent)?;
-    let codex_home = Arc::new(TempDir::new_in(&long_parent)?);
+    let agent_core_home = Arc::new(TempDir::new_in(&long_parent)?);
     let first_root_path = long_parent.join("first-discovered-skills-root-with-long-shared-prefix");
     let second_root_path =
         long_parent.join("second-discovered-skills-root-with-long-shared-prefix");
@@ -3109,7 +3109,7 @@ async fn production_turn_preserves_host_alias_root_order_across_turns() -> Resul
     let (extensions, _) =
         catalog_extensions(SkillCatalog::default(), /*include_host_provider*/ true);
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(extensions)
         .with_model_info_override("gpt-5.5", |model_info| {
             model_info.context_window = Some(SHORTENING_CONTEXT_WINDOW);
@@ -3179,11 +3179,11 @@ async fn production_turn_uses_provider_host_catalog_and_core_snapshot_injection(
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     let skill_name = "snapshot-backed";
     let snapshot_description = "This description comes from Core's host skills snapshot.";
-    write_host_skills(codex_home.path(), &[(skill_name, snapshot_description)])?;
-    let skill_path = codex_home
+    write_host_skills(agent_core_home.path(), &[(skill_name, snapshot_description)])?;
+    let skill_path = agent_core_home
         .path()
         .join("skills")
         .join(skill_name)
@@ -3226,7 +3226,7 @@ async fn production_turn_uses_provider_host_catalog_and_core_snapshot_injection(
         },
     );
     let mut builder = apps_enabled_builder(apps_server.chatgpt_base_url)
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(Arc::new(extensions.build()))
         .with_config(configure_catalog_test);
     let test = builder.build_with_auto_env(&server).await?;
@@ -3290,16 +3290,16 @@ async fn production_turn_suppresses_only_the_superseded_host_skill_prompt() -> R
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     write_host_skills(
-        codex_home.path(),
+        agent_core_home.path(),
         &[
             ("first-host", "First host skill."),
             ("second-host", "Second host skill."),
         ],
     )?;
-    let first_skill_path = codex_home.path().join("skills/first-host/SKILL.md");
-    let second_skill_path = codex_home.path().join("skills/second-host/SKILL.md");
+    let first_skill_path = agent_core_home.path().join("skills/first-host/SKILL.md");
+    let second_skill_path = agent_core_home.path().join("skills/second-host/SKILL.md");
     let first_host_contents =
         "---\nname: first-host\ndescription: First host skill.\n---\n\nFIRST_HOST_BODY\n";
     let second_host_contents =
@@ -3348,7 +3348,7 @@ async fn production_turn_suppresses_only_the_superseded_host_skill_prompt() -> R
         },
     );
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(Arc::new(extensions.build()))
         .with_config(configure_catalog_test);
     let test = builder.build_with_auto_env(&server).await?;
@@ -3392,23 +3392,23 @@ async fn production_turn_warns_and_omits_unreadable_host_skill() -> Result<()> {
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     write_host_skills(
-        codex_home.path(),
+        agent_core_home.path(),
         &[
             ("missing-host", "Missing host skill."),
             ("available-host", "Available host skill."),
         ],
     )?;
     let missing_skill_path =
-        dunce::canonicalize(codex_home.path().join("skills/missing-host/SKILL.md"))?;
+        dunce::canonicalize(agent_core_home.path().join("skills/missing-host/SKILL.md"))?;
     let available_skill_path =
-        dunce::canonicalize(codex_home.path().join("skills/available-host/SKILL.md"))?;
+        dunce::canonicalize(agent_core_home.path().join("skills/available-host/SKILL.md"))?;
     let available_skill_contents = std::fs::read_to_string(&available_skill_path)?;
     let (extensions, _) =
         catalog_extensions(SkillCatalog::default(), /*include_host_provider*/ true);
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(extensions)
         .with_config(configure_catalog_test);
     let test = builder.build_with_auto_env(&server).await?;
@@ -3471,8 +3471,8 @@ async fn production_turn_keeps_full_snapshot_host_skill_prompt() -> Result<()> {
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_dir = codex_home.path().join("skills").join("long-host");
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_dir = agent_core_home.path().join("skills").join("long-host");
     std::fs::create_dir_all(&skill_dir)?;
     let prompt_tail = "full host prompt tail";
     let skill_contents = format!(
@@ -3483,7 +3483,7 @@ async fn production_turn_keeps_full_snapshot_host_skill_prompt() -> Result<()> {
     let (extensions, _) =
         catalog_extensions(SkillCatalog::default(), /*include_host_provider*/ true);
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(extensions)
         .with_config(|config| {
             configure_catalog_test(config);
@@ -3518,8 +3518,8 @@ async fn production_turn_keeps_core_host_injection_when_catalog_listings_are_dis
         sse(vec![ev_response_created("resp-1"), ev_completed("resp-1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_dir = codex_home.path().join("skills").join("long-host");
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_dir = agent_core_home.path().join("skills").join("long-host");
     std::fs::create_dir_all(&skill_dir)?;
     let prompt_tail = "full host prompt tail";
     let skill_contents = format!(
@@ -3530,7 +3530,7 @@ async fn production_turn_keeps_core_host_injection_when_catalog_listings_are_dis
     let (extensions, _) =
         catalog_extensions(SkillCatalog::default(), /*include_host_provider*/ true);
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(extensions)
         .with_config(configure_catalog_test)
         .with_config(|config| {
@@ -3630,14 +3630,14 @@ async fn production_turn_keeps_rebalanced_catalogs_stable_after_compaction_and_r
     let executor_address = listener.local_addr()?;
     let executor_url = format!("ws://{executor_address}");
     drop(listener);
-    let runtime_paths = codex_exec_server::ExecServerRuntimeOptions::new(
+    let runtime_paths = agent_core_exec_server::ExecServerRuntimeOptions::new(
         core_test_support::exec_server_helper_exe()?,
         /*codex_linux_sandbox_exe*/ None,
     )?;
     let http_client_factory = test.config.http_client_factory();
     let server_url = executor_url.clone();
     let executor = tokio::spawn(async move {
-        codex_exec_server::run_main(&server_url, runtime_paths, http_client_factory).await
+        agent_core_exec_server::run_main(&server_url, runtime_paths, http_client_factory).await
     });
     tokio::time::timeout(Duration::from_secs(5), async {
         while tokio::net::TcpStream::connect(executor_address)

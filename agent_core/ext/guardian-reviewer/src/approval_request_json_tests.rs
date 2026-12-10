@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::*;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -27,8 +27,8 @@ fn guardian_approval_request_to_json_renders_mcp_tool_call_shape() -> serde_json
         prompt_permissions: Some((
             "owner".to_string(),
             std::sync::Arc::new(
-                codex_file_system::FileSystemSandboxContext::from_permission_profile(
-                    codex_protocol::models::PermissionProfile::read_only(),
+                agent_core_file_system::FileSystemSandboxContext::from_permission_profile(
+                    agent_core_protocol::models::PermissionProfile::read_only(),
                     PathUri::parse("file:///workspace").expect("valid executor path"),
                 ),
             ),

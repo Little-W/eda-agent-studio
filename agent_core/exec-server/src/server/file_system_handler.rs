@@ -2,7 +2,7 @@ use std::io;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codex_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
 
 use crate::CapabilityRootsDiscoverParams;
 use crate::CapabilityRootsDiscoverResponse;
@@ -241,7 +241,7 @@ impl FileSystemHandler {
         &self,
         params: FsGetMetadataBatchParams,
     ) -> Result<FsGetMetadataBatchResponse, JSONRPCErrorError> {
-        if !codex_file_system::metadata_batch_fits(&params.paths) {
+        if !agent_core_file_system::metadata_batch_fits(&params.paths) {
             return Err(invalid_request(
                 "metadata batch exceeds size limit".to_string(),
             ));
@@ -255,7 +255,7 @@ impl FileSystemHandler {
             .await
         {
             Err(error) if error.kind() == io::ErrorKind::Unsupported => {
-                codex_file_system::resolve_metadata_batch(
+                agent_core_file_system::resolve_metadata_batch(
                     &self.file_system,
                     &params.paths,
                     options,
@@ -403,9 +403,9 @@ fn map_fs_error(err: io::Error) -> JSONRPCErrorError {
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
 
     use super::*;

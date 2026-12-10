@@ -106,9 +106,9 @@ fn emit(payload: Payload<impl Serialize>) {
     if tracing::dispatcher::has_been_set() {
         // Use the configured logger whenever one is available.
         if failed {
-            tracing::warn!(target: "codex_app_server_daemon", "{record}");
+            tracing::warn!(target: "agent_core_app_server_daemon", "{record}");
         } else {
-            tracing::info!(target: "codex_app_server_daemon", "{record}");
+            tracing::info!(target: "agent_core_app_server_daemon", "{record}");
         }
     } else if !std::io::stderr().is_terminal() {
         // The detached updater has redirected stderr and no tracing subscriber.

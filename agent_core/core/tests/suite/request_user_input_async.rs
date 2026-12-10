@@ -1,23 +1,23 @@
 use anyhow::Result;
-use codex_core::RestrictRootCapabilities;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageDelivery;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::AsyncUserInputQuestion;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::openai_models::ToolMessages;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageDelivery;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::ToolMessages;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_custom_tool_call;
@@ -229,15 +229,15 @@ const SUBAGENT_MESSAGES: &str =
 #[test_case(SessionSource::SubAgent(SubAgentSource::Other("test".to_string())), Some("send_message_to_user_async"), ROOT_MESSAGES, false; "subagent_with_both_opt_ins")]
 #[test_case(SessionSource::SubAgent(SubAgentSource::Compact), None, SUBAGENT_MESSAGES, false; "compaction_helper_cannot_message_user")]
 #[test_case(SessionSource::SubAgent(SubAgentSource::ThreadSpawn {
-    parent_thread_id: codex_protocol::ThreadId::new(), depth: 1, agent_path: None,
+    parent_thread_id: agent_core_protocol::ThreadId::new(), depth: 1, agent_path: None,
     agent_nickname: None, agent_role: None,
 }), Some("send_message_to_user_async"), ROOT_MESSAGES, false; "spawned_child_requires_opt_in")]
 #[test_case(SessionSource::SubAgent(SubAgentSource::ThreadSpawn {
-    parent_thread_id: codex_protocol::ThreadId::new(), depth: 1, agent_path: None,
+    parent_thread_id: agent_core_protocol::ThreadId::new(), depth: 1, agent_path: None,
     agent_nickname: None, agent_role: None,
 }), Some("send_message_to_user_async"), EXPLICIT_ROOT_MESSAGES, false; "explicitly_disabled_child_with_catalog_opt_in")]
 #[test_case(SessionSource::SubAgent(SubAgentSource::ThreadSpawn {
-    parent_thread_id: codex_protocol::ThreadId::new(), depth: 1, agent_path: None,
+    parent_thread_id: agent_core_protocol::ThreadId::new(), depth: 1, agent_path: None,
     agent_nickname: None, agent_role: None,
 }), None, SUBAGENT_MESSAGES, true; "spawned_child_with_root_disabled")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

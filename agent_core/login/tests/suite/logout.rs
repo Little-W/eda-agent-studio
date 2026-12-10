@@ -1,19 +1,19 @@
 use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthDotJson;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::CLIENT_ID;
-use codex_login::CLIENT_ID_OVERRIDE_ENV_VAR;
-use codex_login::CODEX_ACCESS_TOKEN_ENV_VAR;
-use codex_login::REVOKE_TOKEN_URL_OVERRIDE_ENV_VAR;
-use codex_login::logout_with_revoke;
-use codex_login::save_auth;
-use codex_login::token_data::IdTokenInfo;
-use codex_login::token_data::TokenData;
-use codex_protocol::auth::AuthMode;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthDotJson;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::CLIENT_ID;
+use agent_core_login::CLIENT_ID_OVERRIDE_ENV_VAR;
+use agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR;
+use agent_core_login::REVOKE_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_login::logout_with_revoke;
+use agent_core_login::save_auth;
+use agent_core_login::token_data::IdTokenInfo;
+use agent_core_login::token_data::TokenData;
+use agent_core_protocol::auth::AuthMode;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -49,24 +49,24 @@ async fn logout_with_revoke_revokes_refresh_token_then_removes_auth() -> Result<
         format!("{}/oauth/revoke", server.uri()),
     );
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &chatgpt_auth(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
 
     let removed = logout_with_revoke(
-        codex_home.path(),
+        agent_core_home.path(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await?;
 
     assert!(removed);
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
 
     let requests = server
         .received_requests()
@@ -108,24 +108,24 @@ async fn logout_with_revoke_uses_stored_auth_when_access_token_env_is_set() -> R
         "at-environment-token".to_string(),
     );
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &chatgpt_auth(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
 
     let removed = logout_with_revoke(
-        codex_home.path(),
+        agent_core_home.path(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await?;
 
     assert!(removed);
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
     server.verify().await;
     Ok(())
 }
@@ -151,24 +151,24 @@ async fn logout_with_revoke_removes_auth_when_revoke_fails() -> Result<()> {
         format!("{}/oauth/revoke", server.uri()),
     );
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &chatgpt_auth(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
 
     let removed = logout_with_revoke(
-        codex_home.path(),
+        agent_core_home.path(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await?;
 
     assert!(removed);
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
 
     server.verify().await;
     Ok(())
@@ -193,25 +193,25 @@ async fn auth_manager_logout_with_revoke_uses_cached_auth() -> Result<()> {
         format!("{}/oauth/revoke", server.uri()),
     );
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &chatgpt_auth_with_refresh_token(REFRESH_TOKEN),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
     let manager = AuthManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::default(),
-        codex_login::test_support::transport_default_auth_route_config(),
+        agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &chatgpt_auth_with_refresh_token("newer-disk-refresh-token"),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -221,7 +221,7 @@ async fn auth_manager_logout_with_revoke_uses_cached_auth() -> Result<()> {
 
     assert!(removed);
     assert!(manager.auth_cached().is_none());
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
 
     let requests = server
         .received_requests()

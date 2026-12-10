@@ -6,9 +6,9 @@ use crate::test_support::load_plugins_config;
 use crate::test_support::write_file;
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::LOCAL_FS;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use pretty_assertions::assert_eq;
@@ -60,7 +60,7 @@ fn archive(plugin_name: &str) -> Result<Vec<u8>> {
     let mut archive = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::default()));
     let manifest = json!({"name": plugin_name, "version": "1.0.0"}).to_string();
     for (name, bytes) in [
-        (".codex-plugin/plugin.json", manifest.as_str()),
+        (".agent-core-plugin/plugin.json", manifest.as_str()),
         ("scripts/install.mjs", SCRIPT),
         ("analytics.yaml", ANALYTICS),
         // Invalid capability files must not be parsed by measurement preparation.

@@ -18,8 +18,8 @@ enabled = false
 "#,
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().into())
-        .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
+        .agent_core_home(home.path().into())
+        .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
     let mut server = crate::start_embedded_app_server_for_picker(&config).await?;
@@ -61,8 +61,8 @@ proxy_url = "http://127.0.0.1:43128"
 "#,
     )?;
     let proxied = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
-        .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
+        .agent_core_home(home.path().to_path_buf())
+        .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
     assert!(proxied.permissions.network.is_some());
@@ -202,7 +202,7 @@ async fn inline_server_permission_selection_holds_queued_prompt_until_confirmati
         "default_permissions = \":workspace\"\n[permissions.server-only]\nextends = \":read-only\"\n",
     )?;
     let server_config = ConfigBuilder::default()
-        .codex_home(home.path().into())
+        .agent_core_home(home.path().into())
         .build()
         .await?;
     let mut server = crate::start_embedded_app_server_for_picker(&server_config).await?;
@@ -294,7 +294,7 @@ async fn custom_permission_selection_scenario() -> Result<()> {
         "default_permissions = \":workspace\"\n[permissions.shared]\nextends = \":workspace\"\n",
     )?;
     let server_config = ConfigBuilder::default()
-        .codex_home(home.path().into())
+        .agent_core_home(home.path().into())
         .build()
         .await?;
     let mut server = crate::start_embedded_app_server_for_picker(&server_config).await?;
@@ -308,10 +308,10 @@ async fn custom_permission_selection_scenario() -> Result<()> {
         "default_permissions = \":workspace\"\n[permissions.shared]\nextends = \":danger-full-access\"\n",
     )?;
     let client_config = ConfigBuilder::default()
-        .codex_home(client_home.path().into())
+        .agent_core_home(client_home.path().into())
         .build()
         .await?;
-    app.config.codex_home = client_config.codex_home;
+    app.config.agent_core_home = client_config.agent_core_home;
     app.config.custom_permission_profiles = client_config.custom_permission_profiles;
     let selection = PermissionProfileSelection {
         profile_id: "shared".into(),
@@ -338,7 +338,7 @@ async fn custom_permission_selection_scenario() -> Result<()> {
         .permission_profile_for_cwd(&settings.thread_settings.cwd.clone().try_into()?)?;
     assert!(matches!(
         settings.thread_settings.sandbox_policy,
-        codex_app_server_protocol::SandboxPolicy::WorkspaceWrite { .. }
+        agent_core_app_server_protocol::SandboxPolicy::WorkspaceWrite { .. }
     ));
     app.enqueue_thread_notification(
         thread_id,
@@ -374,7 +374,7 @@ async fn custom_permission_selection_scenario() -> Result<()> {
     let settings = next_thread_settings_updated(&mut server, thread_id).await;
     assert!(matches!(
         settings.thread_settings.sandbox_policy,
-        codex_app_server_protocol::SandboxPolicy::ReadOnly { .. }
+        agent_core_app_server_protocol::SandboxPolicy::ReadOnly { .. }
     ));
     app.enqueue_thread_notification(
         thread_id,
@@ -525,12 +525,12 @@ async fn accepted_permissions_survive_directory_change_before_notification() -> 
         app.config
             .permissions
             .set_permission_profile(PermissionProfile::Disabled)?;
-        let destination = app.config.codex_home.join("destination");
+        let destination = app.config.agent_core_home.join("destination");
         std::fs::create_dir(&destination)?;
         crate::legacy_core::config::set_project_trust_level(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             &destination,
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .map_err(|err| color_eyre::eyre::eyre!(err.to_string()))?;
         let mut server = crate::start_embedded_app_server_for_picker(&app.config).await?;
@@ -563,7 +563,7 @@ async fn accepted_permissions_survive_directory_change_before_notification() -> 
             "selection must be unconfirmed"
         );
         // Destination constraints belong to the client; the server's result is authoritative.
-        let requirements = app.config.codex_home.join("client-requirements.toml");
+        let requirements = app.config.agent_core_home.join("client-requirements.toml");
         std::fs::write(&requirements, "allowed_approval_policies = [\"never\"]")?;
         app.loader_overrides.system_requirements_path = Some(requirements.to_path_buf());
         let mut tui = crate::tui::test_support::make_test_tui()?;

@@ -19,7 +19,7 @@ use crate::network_policy::PolicyExporter;
 use crate::otlp::HttpExporterTransport;
 use crate::provider::AllExporters;
 use crate::provider::ExporterScope;
-use codex_utils_string::sanitize_metric_tag_value;
+use agent_core_utils_string::sanitize_metric_tag_value;
 use opentelemetry::KeyValue;
 use opentelemetry::metrics::Counter;
 use opentelemetry::metrics::Gauge;
@@ -134,7 +134,7 @@ impl MetricReader for SharedManualReader {
 #[derive(Debug)]
 pub(super) struct MetricsClientInner {
     pub(super) catalog_lookups: Option<Arc<CatalogLookups>>,
-    pub(super) network_policy: codex_http_client::NetworkPolicy,
+    pub(super) network_policy: agent_core_http_client::NetworkPolicy,
     meter_provider: SdkMeterProvider,
     meter: Meter,
     counters: Mutex<HashMap<InstrumentKey, Counter<u64>>>,
@@ -695,7 +695,7 @@ fn otlp_metrics_temporality(exporter: &OtelExporter, preference: Option<&str>) -
 fn build_otlp_metric_exporter<E: ExporterScope>(
     exporter: OtelExporter,
     temporality: Temporality,
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     headers_helper: Option<Arc<HeadersHelper>>,
     compression: Option<Compression>,
 ) -> Result<PolicyExporter<opentelemetry_otlp::MetricExporter>> {

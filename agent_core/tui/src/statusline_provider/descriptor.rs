@@ -3,8 +3,8 @@
 use super::McpServerName;
 use super::McpToolName;
 use super::ProviderId;
-use codex_plugin::PluginId;
-use codex_protocol::mcp::Tool;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::mcp::Tool;
 use std::cell::Cell;
 use url::SyntaxViolation;
 use url::Url;

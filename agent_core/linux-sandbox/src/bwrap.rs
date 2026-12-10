@@ -27,16 +27,16 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use crate::linux_run_main::synthetic_mount_registry_root;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::permissions::FileSystemPolicyProjection;
-use codex_protocol::permissions::is_protected_metadata_name;
-use codex_protocol::protocol::FileSystemAccessMode;
-use codex_protocol::protocol::FileSystemPath;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_protocol::protocol::FileSystemSpecialPath;
-use codex_protocol::protocol::WritableRoot;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::permissions::FileSystemPolicyProjection;
+use agent_core_protocol::permissions::is_protected_metadata_name;
+use agent_core_protocol::protocol::FileSystemAccessMode;
+use agent_core_protocol::protocol::FileSystemPath;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::FileSystemSpecialPath;
+use agent_core_protocol::protocol::WritableRoot;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use ignore::WalkState;
 use ignore::overrides::OverrideBuilder;
 use indexmap::IndexMap;
@@ -398,7 +398,7 @@ fn create_filesystem_args(
     cwd: &Path,
     options: BwrapOptions,
 ) -> Result<BwrapArgs> {
-    let daemon_directory = codex_uds::prepare_shared_daemon_socket_directory()?;
+    let daemon_directory = agent_core_uds::prepare_shared_daemon_socket_directory()?;
     let daemon_directories = crate::daemon_mounts::daemon_socket_mask_paths(
         &daemon_directory,
         options

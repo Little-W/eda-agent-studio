@@ -6,7 +6,7 @@ use crate::app_event::RateLimitRefreshOrigin;
 use crate::chatwidget::tests::make_chatwidget_manual_with_sender;
 use crate::tui::FrameRequester;
 use chrono::TimeZone;
-use codex_app_server_protocol::RateLimitReachedType;
+use agent_core_app_server_protocol::RateLimitReachedType;
 use pretty_assertions::assert_eq;
 
 fn snapshot(used_percent: i32) -> RateLimitSnapshot {

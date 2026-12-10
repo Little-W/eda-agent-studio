@@ -3,15 +3,15 @@ use crate::manifest::load_plugin_manifest;
 use crate::manifest::load_plugin_manifest_with_format;
 use crate::test_support::test_skill_root_loader;
 use crate::test_support::write_file;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_config::config_toml::ConfigToml;
-use codex_plugin::PluginId;
-use codex_skills::LoadedSkills;
-use codex_skills::SkillLoadFuture;
-use codex_utils_plugins::AGENT_PLUGIN_SCHEMA_URI;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_plugin::PluginId;
+use agent_core_skills::LoadedSkills;
+use agent_core_skills::SkillLoadFuture;
+use agent_core_utils_plugins::AGENT_PLUGIN_SCHEMA_URI;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -70,7 +70,7 @@ async fn concurrent_plugin_loads_preserve_mcp_precedence_and_hook_warnings() {
             .path()
             .join(format!("plugins/cache/test/{name}/local"));
         write_file(
-            &root.join(".codex-plugin/plugin.json"),
+            &root.join(".agent-core-plugin/plugin.json"),
             &format!(r#"{{"name":"{name}"}}"#),
         );
         write_file(
@@ -162,7 +162,7 @@ async fn agent_plugin_overlay_apps_are_not_runtime_active() {
         &format!(r#"{{"$schema":"{AGENT_PLUGIN_SCHEMA_URI}","name":"plugin"}}"#),
     );
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"plugin","apps":"./.app.json"}"#,
     );
     write_file(
@@ -227,7 +227,7 @@ async fn agent_plugin_codex_mcp_overlay_only_forwards_matching_stdio_server_env_
     env_vars.extend(["DB_PASSWORD".into(), "API_TOKEN".into()]);
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"legacy-plugin"}"#,
     );
     write_file(
@@ -292,7 +292,7 @@ async fn agent_plugin_codex_mcp_overlay_supports_inline_legacy_servers_without_p
     env_vars.push("TOKEN".into());
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "legacy-plugin",
   "mcpServers": {
@@ -367,9 +367,9 @@ async fn agent_plugin_mcp_rejects_present_nonregular_config() {
 async fn legacy_manifest_can_point_at_root_mcp_json() {
     let temp_dir = TempDir::new().expect("tempdir");
     let plugin_root = temp_dir.path().join("plugin");
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create manifest directory");
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create manifest directory");
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"plugin","mcpServers":"./mcp.json"}"#,
     )
     .expect("write legacy manifest");
@@ -404,16 +404,16 @@ async fn installed_agent_plugin_shares_its_isolated_data_root_with_declared_hook
         &serde_json::json!({
             "$schema": AGENT_PLUGIN_SCHEMA_URI,
             "name": "a-b",
-            "extensions": {"com.openai": {"hooks": "./.codex-plugin/hooks.json"}},
+            "extensions": {"com.openai": {"hooks": "./.agent-core-plugin/hooks.json"}},
         })
         .to_string(),
     );
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"a-b","hooks":"./hooks/legacy.json"}"#,
     );
     write_file(
-        &plugin_root.join(".codex-plugin/hooks.json"),
+        &plugin_root.join(".agent-core-plugin/hooks.json"),
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"echo check"}]}]}}"#,
     );
     write_file(
@@ -443,7 +443,7 @@ async fn installed_agent_plugin_shares_its_isolated_data_root_with_declared_hook
         &stack,
         &stack
             .effective_config()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins,
         RemoteInstalledPluginsSnapshot::default(),
@@ -469,7 +469,7 @@ async fn installed_agent_plugin_shares_its_isolated_data_root_with_declared_hook
     let [hook] = plugin.hook_sources.as_slice() else {
         panic!("expected exactly one declared hook source");
     };
-    assert_eq!(hook.source_relative_path, ".codex-plugin/hooks.json");
+    assert_eq!(hook.source_relative_path, ".agent-core-plugin/hooks.json");
     assert_eq!(
         hook.plugin_data_root.canonicalize().unwrap(),
         expected_data_root
@@ -591,7 +591,7 @@ async fn legacy_ema_policy_disables_installed_and_selected_plugin_servers() {
     let temp_dir = TempDir::new().expect("tempdir");
     let plugin_root = temp_dir.path().join("plugin");
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"plugin","mcpServers":"./mcp.json"}"#,
     );
     write_file(
@@ -645,7 +645,7 @@ async fn hooks_only_scope_shares_plugin_resolution_without_loading_other_capabil
     let temp_dir = TempDir::new().expect("tempdir");
     let plugin_root = temp_dir.path().join("plugins/cache/test/valid/local");
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"valid"}"#,
     );
     write_file(
@@ -680,7 +680,7 @@ async fn hooks_only_scope_shares_plugin_resolution_without_loading_other_capabil
 
     let disabled_root = temp_dir.path().join("plugins/cache/test/disabled/local");
     write_file(
-        &disabled_root.join(".codex-plugin/plugin.json"),
+        &disabled_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"disabled"}"#,
     );
     write_file(
@@ -690,13 +690,13 @@ async fn hooks_only_scope_shares_plugin_resolution_without_loading_other_capabil
 
     let malformed_root = temp_dir.path().join("plugins/cache/test/malformed/local");
     write_file(
-        &malformed_root.join(".codex-plugin/plugin.json"),
+        &malformed_root.join(".agent-core-plugin/plugin.json"),
         "not valid json",
     );
 
     let warning_root = temp_dir.path().join("plugins/cache/test/warning/local");
     write_file(
-        &warning_root.join(".codex-plugin/plugin.json"),
+        &warning_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"warning"}"#,
     );
     write_file(&warning_root.join("hooks/hooks.json"), "not valid json");
@@ -734,7 +734,7 @@ enabled = true
         &stack,
         &stack
             .effective_config()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins,
         RemoteInstalledPluginsSnapshot::default(),
@@ -749,7 +749,7 @@ enabled = true
         &stack,
         &stack
             .effective_config()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins,
         HashMap::new(),
@@ -902,13 +902,13 @@ fn plugin_root() -> (tempfile::TempDir, AbsolutePathBuf) {
     let tmp = tempfile::tempdir().expect("tempdir");
     let plugin_root =
         AbsolutePathBuf::try_from(tmp.path().join("demo-plugin")).expect("plugin root");
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create manifest dir");
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create manifest dir");
     fs::create_dir_all(plugin_root.join("hooks")).expect("create hooks dir");
     (tmp, plugin_root)
 }
 
 fn write_manifest(plugin_root: &AbsolutePathBuf, manifest: &str) {
-    fs::write(plugin_root.join(".codex-plugin/plugin.json"), manifest).expect("write manifest");
+    fs::write(plugin_root.join(".agent-core-plugin/plugin.json"), manifest).expect("write manifest");
 }
 
 fn write_hook_file(plugin_root: &AbsolutePathBuf, relative_path: &str, event: &str, command: &str) {
@@ -1207,7 +1207,7 @@ fn materialize_git_subdir_uses_sparse_checkout() {
     let run_git = |args: &[&str], cwd| super::run_git(args, cwd, PluginGitMode::Manual);
     let run_git_output =
         |args: &[&str], cwd| super::run_git_output(args, cwd, PluginGitMode::Manual);
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let repo = tempfile::tempdir().expect("create git repo");
     let plugin_dir = repo.path().join("plugins/toolkit");
     fs::create_dir_all(&plugin_dir).expect("create plugin directory");
@@ -1228,7 +1228,7 @@ fn materialize_git_subdir_uses_sparse_checkout() {
     let sha = run_git_output(&["rev-parse", "HEAD"], Some(repo.path())).expect("resolve commit");
 
     let materialized = materialize_marketplace_plugin_source(
-        codex_home.path(),
+        agent_core_home.path(),
         &MarketplacePluginSource::Git {
             url: repo.path().display().to_string(),
             path: Some("plugins/toolkit".to_string()),
@@ -1258,7 +1258,7 @@ fn materialize_git_source_rejects_sha_that_resolves_to_hostile_default_branch() 
     let run_git = |args: &[&str], cwd| super::run_git(args, cwd, PluginGitMode::Manual);
     let run_git_output =
         |args: &[&str], cwd| super::run_git_output(args, cwd, PluginGitMode::Manual);
-    let codex_home = tempfile::tempdir().expect("create codex home");
+    let agent_core_home = tempfile::tempdir().expect("create codex home");
     let repo = tempfile::tempdir().expect("create git repo");
     run_git(&["init"], Some(repo.path())).expect("init git repo");
     run_git(
@@ -1283,7 +1283,7 @@ fn materialize_git_source_rejects_sha_that_resolves_to_hostile_default_branch() 
         .expect("name default branch after commit A");
 
     let err = materialize_marketplace_plugin_source(
-        codex_home.path(),
+        agent_core_home.path(),
         &MarketplacePluginSource::Git {
             url: repo.path().display().to_string(),
             path: None,

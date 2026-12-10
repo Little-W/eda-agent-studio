@@ -1,14 +1,14 @@
 //! Exercises instruction refreshes and concurrent step preparation through real turns.
 
 use super::*;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ToolContributor;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_tools::ToolExecutor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ToolContributor;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_tools::ToolExecutor;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use tokio::sync::Notify;
@@ -353,7 +353,7 @@ async fn global_instructions_refresh_after_a_tool_in_the_same_turn() -> Result<(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn interrupting_a_provider_read_allows_the_next_turn_to_refresh() -> Result<()> {
     struct GatedProvider {
-        inner: CodexHomeUserInstructionsProvider,
+        inner: AgentCoreHomeUserInstructionsProvider,
         block_next: AtomicBool,
         started: Notify,
     }
@@ -373,7 +373,7 @@ async fn interrupting_a_provider_read_allows_the_next_turn_to_refresh() -> Resul
     let home = Arc::new(TempDir::new()?);
     write_global_file(&home, GLOBAL_AGENTS_FILENAME, GLOBAL_INSTRUCTIONS)?;
     let provider = Arc::new(GatedProvider {
-        inner: CodexHomeUserInstructionsProvider::new(home.path().to_path_buf().abs()),
+        inner: AgentCoreHomeUserInstructionsProvider::new(home.path().to_path_buf().abs()),
         block_next: AtomicBool::new(/*v*/ false),
         started: Notify::new(),
     });

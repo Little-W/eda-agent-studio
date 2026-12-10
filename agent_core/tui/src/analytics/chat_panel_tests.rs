@@ -64,7 +64,7 @@ fn chats_breakdown_ranks_nonzero_groups_and_reflows() {
         ("Refund model", -4),
     ]
     .map(
-        |(model, credits)| codex_backend_client::ThreadUsageBreakdownGroup {
+        |(model, credits)| agent_core_backend_client::ThreadUsageBreakdownGroup {
             model: Some(model.into()),
             speed: (credits != 19_134_430_635).then(|| "standard".into()),
             estimated_usage_credits_micros: credits,

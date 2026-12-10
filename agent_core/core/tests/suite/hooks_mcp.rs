@@ -1,4 +1,4 @@
-use codex_mcp::McpServerKey;
+use agent_core_mcp::McpServerKey;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -6,26 +6,26 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::McpStartupReadiness;
-use codex_config::types::AppToolApproval;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_protocol::mcp::McpServerConnectionStatus;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_config::McpStartupReadiness;
+use agent_core_config::types::AppToolApproval;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_protocol::mcp::McpServerConnectionStatus;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -458,7 +458,7 @@ fn enable_hooks_and_rmcp_server(
         config,
         rmcp_test_server_bin,
         approval_mode,
-        codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+        agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
     );
 }
 
@@ -680,7 +680,7 @@ async fn mcp_tool_hook_starts_cached_model_hidden_tools(
             fs::write(home.join("hooks.json"), hooks.to_string())
                 .expect("write model-hidden MCP tool hook config");
             let manifest_dir = home.join(format!(
-                "plugins/cache/openai-bundled/{plugin}/local/.codex-plugin"
+                "plugins/cache/openai-bundled/{plugin}/local/.agent-core-plugin"
             ));
             fs::create_dir_all(&manifest_dir).expect("create bundled plugin fixture");
             let manifest = json!({

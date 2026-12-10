@@ -13,27 +13,27 @@ use crate::app_event::FeedbackReceipt;
 use crate::app_info::app_info_from_api;
 use crate::chatwidget::ThreadUsageOutcome;
 use crate::config_update::format_config_error;
-use codex_app_server_protocol::AppsListParams;
-use codex_app_server_protocol::AppsListResponse;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
-use codex_app_server_protocol::GetAccountRateLimitsParams;
-use codex_app_server_protocol::GetAccountTokenUsageParams;
-use codex_app_server_protocol::GetAccountTokenUsageResponse;
-use codex_app_server_protocol::MarketplaceAddParams;
-use codex_app_server_protocol::MarketplaceAddResponse;
-use codex_app_server_protocol::MarketplaceRemoveParams;
-use codex_app_server_protocol::MarketplaceRemoveResponse;
-use codex_app_server_protocol::MarketplaceUpgradeParams;
-use codex_app_server_protocol::MarketplaceUpgradeResponse;
-use codex_app_server_protocol::McpServerOauthLoginParams;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::AppsListParams;
+use agent_core_app_server_protocol::AppsListResponse;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditParams;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
+use agent_core_app_server_protocol::GetAccountRateLimitsParams;
+use agent_core_app_server_protocol::GetAccountTokenUsageParams;
+use agent_core_app_server_protocol::GetAccountTokenUsageResponse;
+use agent_core_app_server_protocol::MarketplaceAddParams;
+use agent_core_app_server_protocol::MarketplaceAddResponse;
+use agent_core_app_server_protocol::MarketplaceRemoveParams;
+use agent_core_app_server_protocol::MarketplaceRemoveResponse;
+use agent_core_app_server_protocol::MarketplaceUpgradeParams;
+use agent_core_app_server_protocol::MarketplaceUpgradeResponse;
+use agent_core_app_server_protocol::McpServerOauthLoginParams;
+use agent_core_app_server_protocol::RequestId;
 
 use crate::hooks_rpc::HooksListTarget;
 use crate::hooks_rpc::fetch_hooks_list;
 use crate::hooks_rpc::write_hook_trust;
 use crate::hooks_rpc::write_hook_trusts;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 pub(super) const THREAD_USAGE_FETCH_TIMEOUT: std::time::Duration =
     std::time::Duration::from_secs(/*secs*/ 65);
@@ -672,11 +672,11 @@ impl App {
             include_logs,
             destination,
         );
-        let codex_home = app_server.codex_home_path(&self.config.codex_home);
+        let agent_core_home = app_server.codex_home_path(&self.config.agent_core_home);
         let feedback = self.feedback.clone();
         tokio::spawn(async move {
             let result =
-                deliver_feedback(request_handle, codex_home, params, feedback, destination)
+                deliver_feedback(request_handle, agent_core_home, params, feedback, destination)
                     .await
                     .map_err(|err| format!("{err:#}"));
             app_event_tx.send(AppEvent::FeedbackSubmitted {
@@ -878,7 +878,7 @@ pub(super) async fn fetch_account_rate_limits(
     // without opting them into exposure or pretending that they support the new capability.
     if matches!(
         &result,
-        Err(codex_app_server_client::TypedRequestError::Server { source, .. })
+        Err(agent_core_app_server_client::TypedRequestError::Server { source, .. })
             if matches!(source.code, -32600 | -32602)
     ) {
         return request_handle
@@ -932,7 +932,7 @@ pub(super) async fn consume_rate_limit_reset_credit_request(
 
 pub(super) async fn fetch_workspace_messages(
     request_handle: AppServerRequestHandle,
-) -> Result<codex_app_server_protocol::GetWorkspaceMessagesResponse> {
+) -> Result<agent_core_app_server_protocol::GetWorkspaceMessagesResponse> {
     let request_id = RequestId::String(format!("workspace-messages-{}", Uuid::new_v4()));
     request_handle
         .request_typed(ClientRequest::GetWorkspaceMessages {
@@ -946,9 +946,9 @@ pub(super) async fn fetch_workspace_messages(
 pub(super) async fn send_add_credits_nudge_email(
     request_handle: AppServerRequestHandle,
     credit_type: AddCreditsNudgeCreditType,
-) -> Result<codex_app_server_protocol::AddCreditsNudgeEmailStatus> {
+) -> Result<agent_core_app_server_protocol::AddCreditsNudgeEmailStatus> {
     let request_id = RequestId::String(format!("add-credits-nudge-{}", Uuid::new_v4()));
-    let response: codex_app_server_protocol::SendAddCreditsNudgeEmailResponse = request_handle
+    let response: agent_core_app_server_protocol::SendAddCreditsNudgeEmailResponse = request_handle
         .request_typed(ClientRequest::SendAddCreditsNudgeEmail {
             request_id,
             params: SendAddCreditsNudgeEmailParams { credit_type },
@@ -1308,7 +1308,7 @@ pub(super) async fn write_hook_enabled(
         .request_typed(ClientRequest::ConfigBatchWrite {
             request_id,
             params: ConfigBatchWriteParams {
-                edits: vec![codex_app_server_protocol::ConfigEdit {
+                edits: vec![agent_core_app_server_protocol::ConfigEdit {
                     key_path: "hooks.state".to_string(),
                     value: serde_json::json!({
                         key: {
@@ -1359,10 +1359,10 @@ mod tests {
     use crate::app::test_support::make_test_app;
     use app_test_support::ChatGptAuthFixture;
     use app_test_support::write_chatgpt_auth;
-    use codex_app_server_protocol::PluginMarketplaceEntry;
-    use codex_app_server_protocol::ThreadUsage;
-    use codex_config::types::AuthCredentialsStoreMode;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_app_server_protocol::PluginMarketplaceEntry;
+    use agent_core_app_server_protocol::ThreadUsage;
+    use agent_core_config::types::AuthCredentialsStoreMode;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
 
     #[tokio::test]
@@ -1382,12 +1382,12 @@ mod tests {
             .mount(&server)
             .await;
         std::fs::write(
-            app.config.codex_home.join("config.toml"),
+            app.config.agent_core_home.join("config.toml"),
             format!("chatgpt_base_url = {:?}\n", server.uri()),
         )
         .expect("persist endpoint for account config reloads");
         write_chatgpt_auth(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             ChatGptAuthFixture::new("chatgpt-token").account_id("account-123"),
             AuthCredentialsStoreMode::File,
         )
@@ -1404,7 +1404,7 @@ mod tests {
         .await
         .expect("start authenticated embedded app server");
         write_chatgpt_auth(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             ChatGptAuthFixture::new("different-token").account_id("different-account"),
             AuthCredentialsStoreMode::File,
         )

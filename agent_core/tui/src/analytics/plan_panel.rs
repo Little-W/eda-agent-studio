@@ -7,7 +7,7 @@ use super::render::join_columns;
 use super::sections::Section;
 use super::styles::secondary_style;
 use crate::keymap::ListAction;
-use codex_backend_client::PlanLimitDimension;
+use agent_core_backend_client::PlanLimitDimension;
 use ratatui::style::Styled;
 use ratatui::style::Stylize;
 use ratatui::text::Line;

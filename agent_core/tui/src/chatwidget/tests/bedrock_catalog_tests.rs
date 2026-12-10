@@ -1,11 +1,11 @@
 //! Renders Bedrock catalogs and exercises Astra reasoning and service-tier choices.
 
 use super::*;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::manager::RefreshStrategy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::manager::RefreshStrategy;
 
 #[tokio::test]
 async fn bedrock_astra_model_and_reasoning_pickers() {
@@ -207,7 +207,7 @@ async fn bedrock_ultrafast_slash_command_selects_and_clears_tier() {
         chat.handle_key_event(KeyEvent::from(KeyCode::Enter));
         assert_eq!(chat.current_service_tier(), Some("default"));
 
-        let mut custom_model = codex_models_manager::bundled_models_response()
+        let mut custom_model = agent_core_models_manager::bundled_models_response()
             .expect("bundled catalog")
             .models
             .into_iter()
@@ -216,14 +216,14 @@ async fn bedrock_ultrafast_slash_command_selects_and_clears_tier() {
             })
             .expect("bundled OpenAI model");
         custom_model.slug = model.to_string();
-        custom_model.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+        custom_model.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
             id: "ultrafast".to_string(),
             name: "Express".to_string(),
             description: "My custom Bedrock tier.".to_string(),
         }];
         custom_model.default_service_tier = Some("ultrafast".to_string());
         let presets = create_model_provider(provider_info, /*auth_manager*/ None)
-            .models_manager_without_cache(Some(codex_protocol::openai_models::ModelsResponse {
+            .models_manager_without_cache(Some(agent_core_protocol::openai_models::ModelsResponse {
                 models: vec![custom_model],
             }))
             .list_models(

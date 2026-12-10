@@ -1,16 +1,16 @@
 [package]
-name = "codex-exec"
+name = "agent-core-exec"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 autotests = false
 
 [[bin]]
-name = "codex-exec"
+name = "agent-core-exec"
 path = "src/main.rs"
 
 [lib]
-name = "codex_exec"
+name = "agent_core_exec"
 path = "src/lib.rs"
 doctest = false
 
@@ -24,54 +24,50 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-codex-arg0 = { workspace = true }
-codex-app-server-client = { workspace = true }
-codex-app-server-protocol = { workspace = true }
-codex-cloud-config = { workspace = true }
-codex-config = { workspace = true }
-codex-core = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-features = { workspace = true }
-codex-feedback = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-history = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rollout = { workspace = true }
-codex-user-input = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-cli = { workspace = true }
-codex-utils-oss = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-sandbox-summary = { workspace = true }
-codex-worktree = { workspace = true }
+agent-core-arg0 = { workspace = true }
+agent-core-app-server-client = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-cloud-config = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-feedback = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-user-input = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-cli = { workspace = true }
+agent-core-utils-oss = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-sandbox-summary = { workspace = true }
+agent-core-worktree = { workspace = true }
 owo-colors = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 supports-color = { workspace = true }
 tokio = { workspace = true, features = [
-    "io-std",
-    "macros",
-    "process",
-    "rt-multi-thread",
-    "signal",
+  "io-std",
+  "macros",
+  "process",
+  "rt-multi-thread",
+  "signal",
 ] }
 tracing = { workspace = true, features = ["log"] }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-ts-rs = { workspace = true, features = [
-    "uuid-impl",
-    "serde-json-impl",
-    "no-serde-warnings",
-] }
+ts-rs = { workspace = true, features = ["uuid-impl", "serde-json-impl", "no-serde-warnings"] }
 uuid = { workspace = true }
 
 
 [dev-dependencies]
 assert_cmd = { workspace = true }
-codex-apply-patch = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-apply-patch = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 core_test_support = { workspace = true }
 insta = { workspace = true }
 libc = { workspace = true }

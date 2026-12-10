@@ -2,7 +2,7 @@
 //! Owners supply the same namespace when reopening storage.
 
 use super::invalid;
-use codex_protocol::error::Result;
+use agent_core_protocol::error::Result;
 
 pub(super) const DEFAULT_STORAGE_NAMESPACE: &str = "agent_message_board";
 

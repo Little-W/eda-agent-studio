@@ -15,25 +15,25 @@ use crate::app_event::WindowsSandboxEnableMode;
 use crate::app_info::app_info_from_api;
 use crate::app_server_session::AppServerSession;
 use crate::app_server_session::status_account_display_from_auth_mode;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::AuthMode;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RateLimitReachedType;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStatus;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::AuthMode;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RateLimitReachedType;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
 use std::time::Duration;
 
 impl App {
@@ -278,7 +278,7 @@ impl App {
                     && *token == request
                     && change.changed_paths.iter().any(|path| {
                         doc.path
-                            .starts_with(&codex_utils_path_uri::PathUri::from_abs_path(path))
+                            .starts_with(&agent_core_utils_path_uri::PathUri::from_abs_path(path))
                     })
                 {
                     refresh.send_replace(());
@@ -402,7 +402,7 @@ impl App {
                 .overview
                 .dispatched_requests
                 .contains_key(parent_thread_id)
-            && let Ok(thread_id) = codex_protocol::ThreadId::from_string(&started.thread.id)
+            && let Ok(thread_id) = agent_core_protocol::ThreadId::from_string(&started.thread.id)
         {
             self.threads
                 .overview
@@ -446,7 +446,7 @@ impl App {
                     job.abort();
                 }
                 let notification_thread_id =
-                    codex_protocol::ThreadId::from_string(&notification.thread_id).ok();
+                    agent_core_protocol::ThreadId::from_string(&notification.thread_id).ok();
                 self.pending_primary_events.retain(|event| {
                     !matches!(event, ThreadBufferedEvent::Request(request)
                         if request.id() == &notification.request_id
@@ -703,10 +703,10 @@ impl App {
             };
             let expected_mode = match mode {
                 WindowsSandboxEnableMode::Elevated => {
-                    codex_app_server_protocol::WindowsSandboxSetupMode::Elevated
+                    agent_core_app_server_protocol::WindowsSandboxSetupMode::Elevated
                 }
                 WindowsSandboxEnableMode::Legacy => {
-                    codex_app_server_protocol::WindowsSandboxSetupMode::Unelevated
+                    agent_core_app_server_protocol::WindowsSandboxSetupMode::Unelevated
                 }
             };
             if result.mode != expected_mode {
@@ -811,7 +811,7 @@ impl App {
             if !tui_tool
                 || requires_mcp
                 || archiving
-                || codex_protocol::ThreadId::from_string(&params.thread_id)
+                || agent_core_protocol::ThreadId::from_string(&params.thread_id)
                     .is_ok_and(|thread_id| self.threads.abandoned_side_threads.contains(&thread_id))
             {
                 let response = crate::dynamic_tools::failure_response(if requires_mcp {
@@ -883,7 +883,7 @@ impl App {
                 if inherits_task_tools
                     && response.success
                     && let [
-                        codex_app_server_protocol::DynamicToolCallOutputContentItem::InputText {
+                        agent_core_app_server_protocol::DynamicToolCallOutputContentItem::InputText {
                             text,
                         },
                     ] = response.content_items.as_slice()

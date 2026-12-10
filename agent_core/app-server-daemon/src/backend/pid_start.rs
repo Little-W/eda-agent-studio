@@ -23,7 +23,7 @@ impl PidBackend {
         #[cfg(windows)]
         crate::backend::windows::ensure_not_elevated()?;
         if let Some(parent) = self.pid_file.parent() {
-            codex_uds::prepare_private_socket_directory(parent)
+            agent_core_uds::prepare_private_socket_directory(parent)
                 .await
                 .with_context(|| format!("failed to create pid directory {}", parent.display()))?;
         }
@@ -96,7 +96,7 @@ impl PidBackend {
             } else {
                 None
             };
-        let mut command = Command::from(codex_utils_process::background_command(&codex_bin));
+        let mut command = Command::from(agent_core_utils_process::background_command(&codex_bin));
         let stderr_log = match self.open_stderr_log().await {
             Ok(stderr_log) => stderr_log,
             Err(err) => {
@@ -133,12 +133,12 @@ impl PidBackend {
         {
             command.arg("--managed-daemon");
         } else if managed_app_server {
-            let codex_home = self
+            let agent_core_home = self
                 .pid_file
                 .parent()
                 .and_then(std::path::Path::parent)
                 .context("daemon pid path has no Codex home")?;
-            let recovery_file = codex_app_server_transport::daemon_recovery_file_path(codex_home);
+            let recovery_file = agent_core_app_server_transport::daemon_recovery_file_path(agent_core_home);
             match fs::remove_file(&recovery_file).await {
                 Ok(()) => {}
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
@@ -191,7 +191,7 @@ impl PidBackend {
             }
             match self.command_kind {
                 PidCommandKind::AppServer { .. } => {
-                    command.env(codex_app_server_transport::DAEMON_SHUTDOWN_SOCKET_ENV, "1");
+                    command.env(agent_core_app_server_transport::DAEMON_SHUTDOWN_SOCKET_ENV, "1");
                 }
                 PidCommandKind::UpdateLoop { .. } => {
                     let shutdown_file = self.pid_file.with_extension("shutdown");
@@ -203,7 +203,7 @@ impl PidBackend {
                         }
                     }
                     command.env(
-                        codex_app_server_transport::DAEMON_SHUTDOWN_FILE_ENV,
+                        agent_core_app_server_transport::DAEMON_SHUTDOWN_FILE_ENV,
                         shutdown_file,
                     );
                 }

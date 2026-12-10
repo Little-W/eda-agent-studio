@@ -2,12 +2,12 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_login::default_client::RESIDENCY_HEADER_NAME;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_login::default_client::RESIDENCY_HEADER_NAME;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -28,7 +28,7 @@ enum ModelTransport {
 }
 
 async fn write_provider_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     model_base_url: &str,
     transport: ModelTransport,
 ) -> Result<()> {
@@ -59,8 +59,8 @@ supports_websockets = {supports_websockets}
 "x-openai-internal-codex-residency" = "{PROVIDER_RESIDENCY_ENV_VAR}"
 "#
     );
-    std::fs::write(codex_home.join("config.toml"), config)?;
-    write_models_cache(codex_home).await?;
+    std::fs::write(agent_core_home.join("config.toml"), config)?;
+    write_models_cache(agent_core_home).await?;
     Ok(())
 }
 
@@ -97,15 +97,15 @@ async fn managed_residency_overrides_provider_headers(transport: ModelTransport)
         ModelTransport::Websocket => websocket_server.uri().to_string(),
     };
 
-    let codex_home = TempDir::new()?;
-    write_provider_config(codex_home.path(), &model_base_url, transport).await?;
+    let agent_core_home = TempDir::new()?;
+    write_provider_config(agent_core_home.path(), &model_base_url, transport).await?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "enforce_residency = \"us\"\n",
     )?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("OPENAI_API_KEY", Some("sk-test")),
             ("CODEX_ACCESS_TOKEN", None),

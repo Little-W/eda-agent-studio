@@ -1,4 +1,4 @@
-# codex-mermaid
+# agent-core-mermaid
 
 Standalone, bounded Mermaid text renderer.
 It uses the existing `unicode-width` dependency; no Mermaid runtime or new external
@@ -69,10 +69,10 @@ independent of the caller's maximum width. The library performs no I/O.
 From `codex-rs`, preview a file, optionally specifying the available width:
 
 ```sh
-cargo run -p codex-mermaid --example render -- 180 < diagram.mmd
+cargo run -p agent-core-mermaid --example render -- 180 < diagram.mmd
 ```
 
-Run `just test -p codex-mermaid --lib`. Coverage includes complex snapshots for every
+Run `just test -p agent-core-mermaid --lib`. Coverage includes complex snapshots for every
 family, relationship endpoints, all ER cardinalities, width/error bounds,
 truncated input, and reconstruction of every edge in all 512 directed three-node
 graphs in each of the four layout directions.

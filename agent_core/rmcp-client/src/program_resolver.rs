@@ -201,7 +201,7 @@ mod tests {
             #[cfg(unix)]
             {
                 let file = dir.join(Self::TEST_PROGRAM);
-                codex_utils_cargo_bin::write_executable(&file, "#!/bin/sh\nexit 0")?;
+                agent_core_utils_cargo_bin::write_executable(&file, "#!/bin/sh\nexit 0")?;
             }
 
             Ok(())

@@ -4,9 +4,9 @@
 //! catalog state into one-time TUI prompts or warning cells without owning the main event loop.
 
 use super::*;
-use codex_config::ConfigLayerSource;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_config::ConfigLayerSource;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -101,7 +101,7 @@ pub(super) fn project_config_warning(config: &Config) -> Option<String> {
 }
 
 pub(super) fn emit_system_bwrap_warning(app_event_tx: &AppEventSender, config: &Config) {
-    let Some(message) = codex_sandboxing::system_bwrap_warning(
+    let Some(message) = agent_core_sandboxing::system_bwrap_warning(
         &config.permissions.effective_permission_profile(),
         &config.cwd,
     ) else {

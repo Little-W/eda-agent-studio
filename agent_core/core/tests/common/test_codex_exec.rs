@@ -1,4 +1,4 @@
-use codex_login::CODEX_API_KEY_ENV_VAR;
+use agent_core_login::CODEX_API_KEY_ENV_VAR;
 use std::path::Path;
 use tempfile::TempDir;
 use wiremock::MockServer;
@@ -11,8 +11,8 @@ pub struct TestCodexExecBuilder {
 impl TestCodexExecBuilder {
     pub fn cmd(&self) -> assert_cmd::Command {
         let mut cmd = assert_cmd::Command::new(
-            codex_utils_cargo_bin::cargo_bin("codex-exec")
-                .expect("should find binary for codex-exec"),
+            agent_core_utils_cargo_bin::cargo_bin("agent-core-exec")
+                .expect("should find binary for agent-core-exec"),
         );
         cmd.current_dir(self.cwd.path())
             // A suite can run many CLI processes. Each only needs a small runtime.

@@ -1,20 +1,20 @@
 //! Executor-discovered plugin hook admission and trusted MCP routing.
 
-use codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
-use codex_config::HookHandlerConfig;
-use codex_config::types::PluginsConfigToml;
-use codex_exec_server::DiscoveredPluginFiles;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_mcp::ToolInfo;
-use codex_plugin::ExecutorPluginHookSource;
-use codex_plugin::PluginId;
-use codex_plugin::is_allowlisted_bundled_cleanup_hook;
-use codex_plugin::manifest::PluginManifestHooks;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
+use agent_core_config::HookHandlerConfig;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_exec_server::DiscoveredPluginFiles;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_mcp::ToolInfo;
+use agent_core_plugin::ExecutorPluginHookSource;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::is_allowlisted_bundled_cleanup_hook;
+use agent_core_plugin::manifest::PluginManifestHooks;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Map;
 use serde_json::Value;
 

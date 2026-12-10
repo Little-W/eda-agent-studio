@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-skills-extension"
+name = "agent-core-skills-extension"
 version.workspace = true
 
 [lib]
-name = "codex_skills_extension"
+name = "agent_core_skills_extension"
 path = "src/lib.rs"
 doctest = false
 
@@ -14,19 +14,19 @@ workspace = true
 
 [dependencies]
 blake3 = { workspace = true }
-codex-analytics = { workspace = true }
-codex-config = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-mcp = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-skills = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-plugins = { workspace = true }
-codex-utils-string = { workspace = true }
+agent-core-analytics = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-mcp = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-skills = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-plugins = { workspace = true }
+agent-core-utils-string = { workspace = true }
 dirs = { workspace = true }
 futures = { workspace = true }
 schemars = { workspace = true }
@@ -38,11 +38,11 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 assert_matches = { workspace = true }
-codex-attachment-store = { workspace = true }
-codex-core-plugin-common = { workspace = true }
-codex-models-manager = { workspace = true }
-codex-protocol-test-support = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-attachment-store = { workspace = true }
+agent-core-core-plugin-common = { workspace = true }
+agent-core-models-manager = { workspace = true }
+agent-core-protocol-test-support = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 dunce = { workspace = true }
 insta = { workspace = true }
 pretty_assertions = { workspace = true }

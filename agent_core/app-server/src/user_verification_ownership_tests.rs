@@ -1,11 +1,11 @@
 use super::*;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::McpServerElicitationRequestParams;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequestParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::future::Future;

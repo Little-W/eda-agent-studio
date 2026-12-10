@@ -56,15 +56,15 @@ use crate::token_data::AccountOAuthProvenance;
 use crate::token_data::TokenData;
 use crate::token_data::parse_chatgpt_jwt_claims;
 use chrono::Utc;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_protocol::auth::AuthMode;
-use codex_utils_template::Template;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_utils_template::Template;
 use serde_json::Value as JsonValue;
 use tiny_http::Header;
 use tiny_http::Request;
@@ -87,7 +87,7 @@ static LOGIN_ERROR_PAGE_TEMPLATE: LazyLock<Template> = LazyLock::new(|| {
 /// Options for launching the local login callback server.
 #[derive(Debug, Clone)]
 pub struct ServerOptions {
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub client_id: String,
     pub issuer: String,
     pub port: u16,
@@ -105,7 +105,7 @@ pub struct ServerOptions {
 impl ServerOptions {
     /// Creates a server configuration with the default issuer and port.
     pub fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         client_id: String,
         forced_chatgpt_workspace_id: Option<Vec<String>>,
         cli_auth_credentials_store_mode: AuthCredentialsStoreMode,
@@ -113,7 +113,7 @@ impl ServerOptions {
         auth_route_config: AuthRouteConfig,
     ) -> Self {
         Self {
-            codex_home,
+            agent_core_home,
             client_id,
             issuer: DEFAULT_ISSUER.to_string(),
             port: DEFAULT_PORT,
@@ -838,7 +838,7 @@ pub(crate) async fn persist_tokens_async(
     exchanged: &ExchangedTokens,
 ) -> io::Result<()> {
     // Reuse existing synchronous logic but run it off the async runtime.
-    let codex_home = opts.codex_home.clone();
+    let agent_core_home = opts.agent_core_home.clone();
     let auth_credentials_store_mode = opts.cli_auth_credentials_store_mode;
     let keyring_backend_kind = opts.auth_keyring_backend_kind;
     let id_token = exchanged.id_token.clone();
@@ -883,7 +883,7 @@ pub(crate) async fn persist_tokens_async(
                 return login.save(auth);
             }
             save_auth(
-                &codex_home,
+                &agent_core_home,
                 &auth,
                 auth_credentials_store_mode,
                 keyring_backend_kind,

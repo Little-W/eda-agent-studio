@@ -1,7 +1,7 @@
 use bytes::Buf;
 use bytes::Bytes;
 use bytes::BytesMut;
-use codex_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCMessage;
 
 use crate::ExecServerError;
 use crate::client_inbound_request_limit::MAX_CLIENT_INBOUND_REQUEST_LEN;

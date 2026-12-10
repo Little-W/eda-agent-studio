@@ -5,7 +5,7 @@ use tokio::sync::oneshot;
 
 use super::*;
 use crate::session_runtime::OutputItem;
-use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
+use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
 
 #[tokio::test]
 async fn a_blocked_send_uses_the_released_slot_before_the_receiver_takes_the_item() {

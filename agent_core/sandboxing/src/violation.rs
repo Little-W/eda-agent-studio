@@ -1,7 +1,7 @@
 use crate::SandboxType;
-use codex_network_proxy::BlockedRequest;
-use codex_network_proxy::NetworkMode;
-use codex_protocol::exec_output::ExecToolCallOutput;
+use agent_core_network_proxy::BlockedRequest;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
 use tracing::warn;
 
 #[cfg(unix)]

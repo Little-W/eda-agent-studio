@@ -1,26 +1,26 @@
 //! Publishes the existing in-memory launcher through ordinary MCP discovery.
 
-use codex_config::AppToolApproval;
-use codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
-use codex_config::McpServerConfig;
-use codex_config::McpServerTransportConfig;
-use codex_extension_api::CatalogRefreshInput;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_message_board::MessageBoardHost;
-use codex_message_board_mcp::LocalServer;
-use codex_message_board_mcp::launch_in_memory;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_config::AppToolApproval;
+use agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
+use agent_core_config::McpServerConfig;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_extension_api::CatalogRefreshInput;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_message_board_mcp::LocalServer;
+use agent_core_message_board_mcp::launch_in_memory;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -111,7 +111,7 @@ impl<C: Sync> McpServerContributor<C> for McpBoards {
                 return Vec::new();
             };
             vec![McpServerContribution::set(
-                "codex_message_board".into(),
+                "agent_core_message_board".into(),
                 Box::new(McpServerConfig {
                     transport: McpServerTransportConfig::StreamableHttp {
                         url: server.url().into(),

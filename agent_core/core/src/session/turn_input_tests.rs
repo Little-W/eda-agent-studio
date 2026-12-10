@@ -8,26 +8,26 @@ use crate::session::turn_context::TurnContext;
 use crate::state::TaskKind;
 use crate::tasks::SessionTask;
 use crate::tasks::SessionTaskResult;
-use codex_features::Feature;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::Settings;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_features::Feature;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::test_codex::local_selections;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
@@ -164,7 +164,7 @@ async fn accepted_input_applies_thread_settings() {
             .with_thread_settings(ThreadSettingsOverrides {
                 environments: Some(local_selections(config.cwd.clone()).into_requests()),
                 approval_policy: Some(config.permissions.approval_policy.value()),
-                approvals_reviewer: Some(codex_config::types::ApprovalsReviewer::AutoReview),
+                approvals_reviewer: Some(agent_core_config::types::ApprovalsReviewer::AutoReview),
                 permission_profile: Some(config.permissions.effective_permission_profile()),
                 summary: config.model_reasoning_summary,
                 personality: config.personality,
@@ -187,7 +187,7 @@ async fn accepted_input_applies_thread_settings() {
     let state = session.state.lock().await;
     assert_eq!(
         state.session_configuration.step_settings.approvals_reviewer,
-        codex_config::types::ApprovalsReviewer::AutoReview
+        agent_core_config::types::ApprovalsReviewer::AutoReview
     );
     assert!(
         session.mcp_refresh.is_pending(),
@@ -534,11 +534,11 @@ async fn automatic_admission_uses_current_candidate_after_plan_preview() {
 async fn automatic_admission_rechecks_plan_mode_without_committing_sparse_settings() {
     struct ConfigRecorder(Arc<std::sync::Mutex<Vec<(AskForApproval, ApprovalsReviewer)>>>);
 
-    impl codex_extension_api::ConfigContributor<crate::config::Config> for ConfigRecorder {
+    impl agent_core_extension_api::ConfigContributor<crate::config::Config> for ConfigRecorder {
         fn on_config_changed(
             &self,
-            _session_store: &codex_extension_api::ExtensionData,
-            _thread_store: &codex_extension_api::ExtensionData,
+            _session_store: &agent_core_extension_api::ExtensionData,
+            _thread_store: &agent_core_extension_api::ExtensionData,
             _previous_config: &crate::config::Config,
             new_config: &crate::config::Config,
         ) {
@@ -552,7 +552,7 @@ async fn automatic_admission_rechecks_plan_mode_without_committing_sparse_settin
     let (mut session, _turn_context, rx) = make_session_and_context_with_rx().await;
     let records = Arc::new(std::sync::Mutex::new(Vec::new()));
     let mut extensions =
-        codex_extension_api::ExtensionRegistryBuilder::<crate::config::Config>::new();
+        agent_core_extension_api::ExtensionRegistryBuilder::<crate::config::Config>::new();
     extensions.config_contributor(Arc::new(ConfigRecorder(Arc::clone(&records))));
     Arc::get_mut(&mut session)
         .expect("unique test session")
@@ -1260,7 +1260,7 @@ async fn scored_prompt_keeps_its_submission_item_id() {
                 &content,
                 client_id,
                 metadata,
-                codex_thread_store::PersistContext::Standard,
+                agent_core_thread_store::PersistContext::Standard,
             )
             .await
             .expect("record user input");
@@ -1284,9 +1284,9 @@ async fn scored_prompt_keeps_its_submission_item_id() {
     assert_eq!(ids[2], format!("msg_input_{second}"));
     let ui_ids = std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|event| match event.msg {
-            codex_protocol::protocol::EventMsg::ItemCompleted(event) => {
-                let item = codex_app_server_protocol::ThreadItemPayload::from(event.item);
-                if let codex_app_server_protocol::ThreadItemPayload::UserMessage {
+            agent_core_protocol::protocol::EventMsg::ItemCompleted(event) => {
+                let item = agent_core_app_server_protocol::ThreadItemPayload::from(event.item);
+                if let agent_core_app_server_protocol::ThreadItemPayload::UserMessage {
                     id,
                     client_id,
                     ..

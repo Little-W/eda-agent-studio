@@ -1,17 +1,17 @@
 use std::sync::Weak;
 
-use codex_core::ThreadManager;
-use codex_otel::GOAL_BLOCKED_METRIC;
-use codex_otel::GOAL_BUDGET_LIMITED_METRIC;
-use codex_otel::GOAL_COMPLETED_METRIC;
-use codex_otel::GOAL_CREATED_METRIC;
-use codex_otel::GOAL_DURATION_SECONDS_METRIC;
-use codex_otel::GOAL_RESUMED_METRIC;
-use codex_otel::GOAL_TOKEN_COUNT_METRIC;
-use codex_otel::GOAL_USAGE_LIMITED_METRIC;
-use codex_otel::MetricsClient;
-use codex_protocol::ThreadId;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_core::ThreadManager;
+use agent_core_otel::GOAL_BLOCKED_METRIC;
+use agent_core_otel::GOAL_BUDGET_LIMITED_METRIC;
+use agent_core_otel::GOAL_COMPLETED_METRIC;
+use agent_core_otel::GOAL_CREATED_METRIC;
+use agent_core_otel::GOAL_DURATION_SECONDS_METRIC;
+use agent_core_otel::GOAL_RESUMED_METRIC;
+use agent_core_otel::GOAL_TOKEN_COUNT_METRIC;
+use agent_core_otel::GOAL_USAGE_LIMITED_METRIC;
+use agent_core_otel::MetricsClient;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -89,16 +89,16 @@ impl GoalMetrics {
 
     pub(crate) fn record_resumed_if_status_changed(
         &self,
-        previous_status: Option<codex_state::ThreadGoalStatus>,
-        goal_status: codex_state::ThreadGoalStatus,
+        previous_status: Option<agent_core_state::ThreadGoalStatus>,
+        goal_status: agent_core_state::ThreadGoalStatus,
     ) {
-        if goal_status == codex_state::ThreadGoalStatus::Active
+        if goal_status == agent_core_state::ThreadGoalStatus::Active
             && matches!(
                 previous_status,
                 Some(
-                    codex_state::ThreadGoalStatus::Paused
-                        | codex_state::ThreadGoalStatus::Blocked
-                        | codex_state::ThreadGoalStatus::UsageLimited
+                    agent_core_state::ThreadGoalStatus::Paused
+                        | agent_core_state::ThreadGoalStatus::Blocked
+                        | agent_core_state::ThreadGoalStatus::UsageLimited
                 )
             )
         {
@@ -108,19 +108,19 @@ impl GoalMetrics {
 
     pub(crate) fn record_terminal_if_status_changed(
         &self,
-        previous_status: Option<codex_state::ThreadGoalStatus>,
-        goal: &codex_state::ThreadGoal,
+        previous_status: Option<agent_core_state::ThreadGoalStatus>,
+        goal: &agent_core_state::ThreadGoal,
     ) {
         if previous_status == Some(goal.status) {
             return;
         }
 
         let counter = match goal.status {
-            codex_state::ThreadGoalStatus::Blocked => GOAL_BLOCKED_METRIC,
-            codex_state::ThreadGoalStatus::UsageLimited => GOAL_USAGE_LIMITED_METRIC,
-            codex_state::ThreadGoalStatus::BudgetLimited => GOAL_BUDGET_LIMITED_METRIC,
-            codex_state::ThreadGoalStatus::Complete => GOAL_COMPLETED_METRIC,
-            codex_state::ThreadGoalStatus::Active | codex_state::ThreadGoalStatus::Paused => {
+            agent_core_state::ThreadGoalStatus::Blocked => GOAL_BLOCKED_METRIC,
+            agent_core_state::ThreadGoalStatus::UsageLimited => GOAL_USAGE_LIMITED_METRIC,
+            agent_core_state::ThreadGoalStatus::BudgetLimited => GOAL_BUDGET_LIMITED_METRIC,
+            agent_core_state::ThreadGoalStatus::Complete => GOAL_COMPLETED_METRIC,
+            agent_core_state::ThreadGoalStatus::Active | agent_core_state::ThreadGoalStatus::Paused => {
                 return;
             }
         };

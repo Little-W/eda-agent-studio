@@ -18,7 +18,7 @@ filegroup(
 codex_rust_crate(
     name = "app-server-protocol",
     compile_data = [":schema-precomputed"],
-    crate_name = "codex_app_server_protocol",
+    crate_name = "agent_core_app_server_protocol",
     crate_srcs = [":schema-sources"],
     test_data_extra = glob(
         ["schema/**"],
@@ -60,12 +60,12 @@ rust_binary(
     name = "schema-generator-on-demand",
     srcs = [":schema-generator-sources"],
     compile_data = [":schema-generator-placeholders"],
-    crate_name = "codex_app_server_protocol",
+    crate_name = "agent_core_app_server_protocol",
     crate_root = ":schema-generator-root",
     edition = "2024",
     rustc_env = {
         "BAZEL_PACKAGE": "codex-rs/app-server-protocol",
-        "CARGO_PKG_NAME": "codex-app-server-protocol",
+        "CARGO_PKG_NAME": "agent-core-app-server-protocol",
     },
     # This short-lived exporter sits on application builds' critical path. Avoid
     # optimizing the exporter, retaining exec-mode assertion behavior.

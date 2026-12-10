@@ -75,7 +75,7 @@ async fn hidden_cloud_reply_preserves_only_this_turns_committed_notification() {
         /*error*/ None,
     );
     turn.items
-        .push(codex_app_server_protocol::ThreadItem::untimed(
+        .push(agent_core_app_server_protocol::ThreadItem::untimed(
             AppServerThreadItemPayload::AgentMessage {
                 id: "legacy".into(),
                 text: "Legacy answer".into(),
@@ -123,7 +123,7 @@ async fn hidden_cloud_reply_preserves_only_this_turns_committed_notification() {
     );
     let older_entry = |id: &str, text: &str| {
         let payload = serde_json::json!({"type":"agentMessage", "id":id, "text":text});
-        codex_app_server_protocol::ThreadItem::untimed(serde_json::from_value(payload).unwrap())
+        agent_core_app_server_protocol::ThreadItem::untimed(serde_json::from_value(payload).unwrap())
     };
     let in_progress = AppServerTurnStatus::InProgress;
     let mut later = older_entry("later", "Later answer");

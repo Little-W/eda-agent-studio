@@ -4,34 +4,34 @@ use super::*;
 use crate::budget::content_tokens;
 use crate::budget::section_tokens;
 use crate::composition::user_message;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 use std::borrow::Cow;
 
 #[test]
 fn native_agent_admission_uses_current_history_and_preserves_identity() {
     let original = ResponseItem::AgentMessage {
-        id: Some(codex_protocol::ResponseItemId::from_server(
+        id: Some(agent_core_protocol::ResponseItemId::from_server(
             "amsg_original".to_owned(),
         )),
         author: "/root".to_owned(),
         recipient: "/root/worker".to_owned(),
         content: vec![
-            codex_protocol::models::AgentMessageInputContent::EncryptedContent {
+            agent_core_protocol::models::AgentMessageInputContent::EncryptedContent {
                 encrypted_content: "opaque-restriction".to_owned(),
             },
         ],
         internal_chat_message_metadata_passthrough: None,
     };
     let mut new = original.clone();
-    new.set_id(Some(codex_protocol::ResponseItemId::from_server(
+    new.set_id(Some(agent_core_protocol::ResponseItemId::from_server(
         "amsg_new".to_owned(),
     )));
     let mut anonymous = original.clone();
     anonymous.set_id(/*new_id*/ None);
     let mut empty_id = original.clone();
-    empty_id.set_id(Some(codex_protocol::ResponseItemId::from_server(
+    empty_id.set_id(Some(agent_core_protocol::ResponseItemId::from_server(
         String::new(),
     )));
     let context = ComposedContext {
@@ -155,7 +155,7 @@ fn native_agent_admission_uses_current_history_and_preserves_identity() {
         panic!("agent message")
     };
     *content = vec![
-        codex_protocol::models::AgentMessageInputContent::EncryptedContent {
+        agent_core_protocol::models::AgentMessageInputContent::EncryptedContent {
             encrypted_content: "different-evidence".to_owned(),
         },
     ];
@@ -350,9 +350,9 @@ fn planned_action_budget_omits_descriptions_without_changing_arguments() {
     ] {
         let mut bounded = action.clone();
         bounded.reason = bounded.reason.map(|reason| {
-            codex_utils_output_truncation::truncate_text(
+            agent_core_utils_output_truncation::truncate_text(
                 &reason,
-                codex_utils_output_truncation::TruncationPolicy::Tokens(/*tokens*/ 512),
+                agent_core_utils_output_truncation::TruncationPolicy::Tokens(/*tokens*/ 512),
             )
         });
         let required = bounded.render(action_presentation);
@@ -401,7 +401,7 @@ fn planned_action_budget_omits_descriptions_without_changing_arguments() {
 #[test]
 fn budget_reserves_existing_context_and_preserves_required_messages() {
     let trusted = crate::PreviousReviews::try_from_fragments(vec![crate::PreviousReview {
-        id: codex_thread_context_ids_test_support::thread_context_ids().next_item("review"),
+        id: agent_core_thread_context_ids_test_support::thread_context_ids().next_item("review"),
         fragment: "verified review".to_owned(),
     }])
     .unwrap()
@@ -549,7 +549,7 @@ fn image_accounting_preserves_later_eviction_policy() {
         image: ImageReference::Inline {
             image_url: "prepared-image".to_owned(),
         },
-        detail: Some(codex_protocol::models::ImageDetail::High),
+        detail: Some(agent_core_protocol::models::ImageDetail::High),
     }])];
     // A host-prepared reference matches delivered history even when source detail differs.
     let image_count = context.retain_new_images(&delivered, |image, _| match image {

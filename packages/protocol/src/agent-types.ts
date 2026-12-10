@@ -209,7 +209,7 @@ export interface AgentCapabilityFlags {
 export interface AgentPersistenceHandle {
   provider: AgentProvider;
   sessionId: string;
-  /** Provider specific handle (Codex thread id, Claude resume token, etc). */
+  /** Provider specific handle, such as a thread id or resume token. */
   nativeHandle?: string;
   metadata?: AgentMetadata;
 }

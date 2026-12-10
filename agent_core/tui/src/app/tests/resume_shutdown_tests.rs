@@ -3,7 +3,7 @@
 use super::disconnect::serve_reconnect_requests;
 use super::*;
 use crate::app_server_session::ThreadParamsMode;
-use codex_app_server_client::AppServerEvent;
+use agent_core_app_server_client::AppServerEvent;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -12,7 +12,7 @@ use tokio::net::TcpListener;
 async fn thread_close_exits_only_when_displayed_thread_is_unloaded() -> Result<()> {
     let (mut app, mut events, _commands) = make_test_app_with_channels().await;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         "thread_unload_delay_secs = 0\n",
     )?;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;

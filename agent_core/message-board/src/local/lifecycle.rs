@@ -10,10 +10,10 @@ use super::options::LocalBoardOptions;
 use super::pool::POOLS;
 use super::pool::SCHEMA;
 use super::storage_error;
-use codex_protocol::SessionId;
-use codex_protocol::error::Result;
-use codex_state::SqliteConfig;
-use codex_state::SqlitePoolWriteExt;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::error::Result;
+use agent_core_state::SqliteConfig;
+use agent_core_state::SqlitePoolWriteExt;
 use sqlx::Sqlite;
 use sqlx::Transaction;
 use std::sync::Weak;
@@ -42,14 +42,14 @@ impl LocalAgentMessageBoard {
         let pool = match sqlite.open_read_write_pool(&path).await {
             Ok(pool) => pool,
             Err(error) => {
-                if !codex_state::is_sqlite_corruption_error(&error) {
+                if !agent_core_state::is_sqlite_corruption_error(&error) {
                     return Err(storage_error(error));
                 }
                 if let Some(pool) = pools.get(&path).and_then(Weak::upgrade) {
                     pool.close().await;
                 }
                 pools.remove(&path);
-                let backups = codex_state::backup_runtime_db_for_fresh_start(&path).await?;
+                let backups = agent_core_state::backup_runtime_db_for_fresh_start(&path).await?;
                 tracing::warn!(
                     database = %path.display(),
                     ?backups,

@@ -10,9 +10,9 @@ use std::time::SystemTime;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_aws_auth::AwsAccessKeys;
-use codex_aws_auth::AwsCredentialsProvider;
-use codex_model_provider_info::AwsCredentialExportConfig;
+use agent_core_aws_auth::AwsAccessKeys;
+use agent_core_aws_auth::AwsCredentialsProvider;
+use agent_core_model_provider_info::AwsCredentialExportConfig;
 use serde::Deserialize;
 use tokio::sync::Mutex;
 use tokio::sync::MutexGuard;
@@ -151,7 +151,7 @@ impl AwsCredentialExport {
     }
 
     async fn export_credentials(&self) -> io::Result<CachedCredentials> {
-        let output = codex_login::run_credential_export(&self.config, "AWS").await?;
+        let output = agent_core_login::run_credential_export(&self.config, "AWS").await?;
         CachedCredentials::from_output(&output, SystemTime::now())
     }
 }

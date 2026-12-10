@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::RequestId;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::RequestId;
+use agent_core_protocol::protocol::W3cTraceContext;
 use opentelemetry::Context;
 use opentelemetry::trace::SpanContext;
 use opentelemetry::trace::SpanId;
@@ -80,11 +80,11 @@ async fn rpc_server_sender_bounds_tracestate_without_dropping_traceparent() {
             tracestate,
         );
         let span = tracing::info_span!("executor-outbound-request");
-        codex_otel::set_parent_from_context(
+        agent_core_otel::set_parent_from_context(
             &span,
             Context::new().with_remote_span_context(span_context),
         );
-        let expected_traceparent = codex_otel::span_w3c_trace_context(&span)
+        let expected_traceparent = agent_core_otel::span_w3c_trace_context(&span)
             .expect("span should have trace context")
             .traceparent;
 

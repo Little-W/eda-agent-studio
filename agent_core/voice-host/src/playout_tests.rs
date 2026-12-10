@@ -15,14 +15,14 @@ use std::time::Duration;
 
 fn init_audio_runtime() {
     gst::init().unwrap();
-    let root = if codex_utils_cargo_bin::runfiles_available() {
+    let root = if agent_core_utils_cargo_bin::runfiles_available() {
         let resource = format!(
             "../../third_party/voice/native_link_{}_{}/runtime.json",
             std::env::consts::OS,
             std::env::consts::ARCH
         );
         Some(
-            codex_utils_cargo_bin::find_resource!(resource)
+            agent_core_utils_cargo_bin::find_resource!(resource)
                 .unwrap()
                 .parent()
                 .unwrap()

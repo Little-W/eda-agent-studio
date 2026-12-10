@@ -1,8 +1,8 @@
 //! Bounded per-isolate rejection tracking and script error capture.
 
-use codex_plugin_host::protocol::ErrorCode;
-use codex_plugin_host::protocol::MAX_SCRIPT_ERROR_BYTES;
-use codex_plugin_host::protocol::PluginScriptError;
+use agent_core_plugin_host::protocol::ErrorCode;
+use agent_core_plugin_host::protocol::MAX_SCRIPT_ERROR_BYTES;
+use agent_core_plugin_host::protocol::PluginScriptError;
 
 const MAX_REJECTIONS: usize = 32;
 

@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_install_context::CodexPackageManifest;
-use codex_install_context::InstallContext;
+use agent_core_install_context::CodexPackageManifest;
+use agent_core_install_context::InstallContext;
 
 use crate::Daemon;
 use crate::install_lock::acquire_install_lock;
@@ -265,8 +265,8 @@ async fn prepare_from_package(
         for (from, to) in [
             (staged_exe, Path::new(entrypoint)),
             (
-                Path::new("codex-code-mode-host.exe"),
-                Path::new("bin/codex-code-mode-host.exe"),
+                Path::new("agent-core-code-mode-host.exe"),
+                Path::new("bin/agent-core-code-mode-host.exe"),
             ),
         ] {
             windows::publish_release(&stage.path().join(from), &stage.path().join(to)).await?;
@@ -570,9 +570,9 @@ fn stable_version(value: &str) -> Option<semver::Version> {
 
 fn validate_package(root: &Path, entrypoint: &str) -> Result<()> {
     let code_mode_host = Path::new(entrypoint).with_file_name(if cfg!(windows) {
-        "codex-code-mode-host.exe"
+        "agent-core-code-mode-host.exe"
     } else {
-        "codex-code-mode-host"
+        "agent-core-code-mode-host"
     });
     let code_mode_host = code_mode_host.to_string_lossy();
     let mut names = vec![
@@ -587,8 +587,8 @@ fn validate_package(root: &Path, entrypoint: &str) -> Result<()> {
     ];
     if cfg!(windows) {
         names.extend([
-            "codex-resources/codex-command-runner.exe",
-            "codex-resources/codex-windows-sandbox-setup.exe",
+            "codex-resources/agent-core-command-runner.exe",
+            "codex-resources/agent-core-windows-sandbox-setup.exe",
         ]);
     } else if cfg!(target_os = "linux") {
         names.push("codex-resources/bwrap");

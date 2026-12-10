@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import pino from "pino";
 import { expect, test } from "vitest";
 
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { canRunRealProvider } from "./real-provider-test-config.js";
 
 test("continues an existing Codex chat after clearing the model preference", async (context) => {
-  if (!(await canRunRealProvider("codex"))) {
+  if (!(await canRunRealProvider("agent_core"))) {
     context.skip();
     return;
   }
@@ -20,7 +20,7 @@ test("continues an existing Codex chat after clearing the model preference", asy
   const logger = pino({ level: "silent" });
   try {
     const daemon = await createTestPaseoDaemon({
-      agentClients: { codex: new CodexAppServerAgentClient(logger) },
+      agentClients: { codex: new AgentCoreAgentClient(logger) },
       logger,
     });
     const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });

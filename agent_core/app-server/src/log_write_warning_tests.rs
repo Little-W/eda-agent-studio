@@ -1,10 +1,10 @@
 use super::*;
 use crate::outgoing_message::OutgoingEnvelope;
 use crate::outgoing_message::OutgoingMessage;
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::config::ConfigBuilder;
-use codex_feedback::CodexFeedback;
-use codex_state::LogWriteFailureReporter;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_feedback::CodexFeedback;
+use agent_core_state::LogWriteFailureReporter;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use tokio::sync::mpsc;
@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 async fn log_write_warning_is_broadcast_once() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     for feedback_enabled in [true, false] {
@@ -64,7 +64,7 @@ async fn log_write_warning_is_broadcast_once() -> anyhow::Result<()> {
 async fn log_write_warning_keeps_feedback_when_sender_is_gone() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let feedback = CodexFeedback::new();
@@ -103,11 +103,11 @@ async fn log_write_warning_reports_failed_sqlite_flush() -> anyhow::Result<()> {
     for attach_after_failure in [false, true] {
         let home = tempfile::tempdir()?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await?;
         let feedback = CodexFeedback::new();
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite_config().clone(),
             "test-provider".to_string(),
         )
@@ -123,7 +123,7 @@ async fn log_write_warning_reports_failed_sqlite_flush() -> anyhow::Result<()> {
         } else {
             reporter.clone()
         };
-        let layer = codex_state::log_db::start(runtime.clone(), initial_reporter);
+        let layer = agent_core_state::log_db::start(runtime.clone(), initial_reporter);
         runtime.close().await;
         tracing::subscriber::with_default(
             tracing_subscriber::registry().with(layer.clone()),

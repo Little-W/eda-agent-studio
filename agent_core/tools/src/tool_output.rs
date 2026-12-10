@@ -1,13 +1,13 @@
-use codex_code_mode::CodeModeToolResult;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_utils_path_uri::PathUri;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Value as JsonValue;
 
 use crate::ToolPayload;
@@ -252,7 +252,7 @@ impl ToolOutput for JsonToolOutput {
     }
 }
 
-impl ToolOutput for codex_protocol::mcp::CallToolResult {
+impl ToolOutput for agent_core_protocol::mcp::CallToolResult {
     fn log_output(&self) -> String {
         let output = self.as_function_call_output_payload();
         // Do not fall back to serializing media or encrypted content into logs.

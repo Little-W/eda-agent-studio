@@ -3,18 +3,18 @@
 use super::RetainedImageBudget;
 use crate::context_manager::estimate_image_reference_bytes;
 use crate::session::FileAudioDurations;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::set_annotated_content;
-use codex_context_fragments::to_annotated_content;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::is_closing_media_label;
-use codex_protocol::models::is_opening_media_label;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_output_truncation::approx_tokens_from_byte_count_i64;
-use codex_utils_output_truncation::truncate_text;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_context_fragments::to_annotated_content;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::is_closing_media_label;
+use agent_core_protocol::models::is_opening_media_label;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_output_truncation::approx_tokens_from_byte_count_i64;
+use agent_core_utils_output_truncation::truncate_text;
 
 pub(super) fn content_item_token_count(
     item: &ContentItem,

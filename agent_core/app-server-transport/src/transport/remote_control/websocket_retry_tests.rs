@@ -37,8 +37,8 @@ async fn assert_conflict_recovery(subscribe_cursor: Option<&str>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let remote_control_url = remote_control_url_for_listener(&listener);
     let remote_control_target = normalize_remote_control_url(&remote_control_url).unwrap();
-    let codex_home = TempDir::new().unwrap();
-    let state_db = remote_control_state_runtime(&codex_home).await;
+    let agent_core_home = TempDir::new().unwrap();
+    let state_db = remote_control_state_runtime(&agent_core_home).await;
     let mut enrollment = remote_control_enrollment(Some(TEST_REMOTE_CONTROL_SERVER_TOKEN));
     enrollment.remote_control_target = remote_control_target.clone();
     let current_enrollment = test_current_enrollment(Some(enrollment.clone()));

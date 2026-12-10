@@ -1,18 +1,18 @@
-use codex_backend_client::ApiKeyTurnCost;
-use codex_backend_client::ApiKeyTurnCostStatus;
-use codex_backend_client::Client as BackendClient;
-use codex_backend_client::RequestError;
-use codex_config::types::OtelExporterKind;
-use codex_core::config::Config;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthManager;
-use codex_model_provider::SharedModelProvider;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_backend_client::ApiKeyTurnCost;
+use agent_core_backend_client::ApiKeyTurnCostStatus;
+use agent_core_backend_client::Client as BackendClient;
+use agent_core_backend_client::RequestError;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_core::config::Config;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -123,7 +123,7 @@ impl TurnCostWorker {
             TurnCostBackend::OpenAi(Arc::clone(&auth_manager))
         } else {
             TurnCostBackend::ModelProvider(
-                codex_model_provider::ProviderAuthContext {
+                agent_core_model_provider::ProviderAuthContext {
                     credentials: Arc::clone(&auth_manager),
                     runtime_auth: runtime_auth.clone(),
                 }
@@ -462,7 +462,7 @@ impl WorkerRuntime {
                         return Ok(None);
                     }
                 }
-                let resolved = codex_model_provider::resolve_request(
+                let resolved = agent_core_model_provider::resolve_request(
                     model_provider.as_ref(),
                     /*scope*/ None,
                     /*routing*/ None,

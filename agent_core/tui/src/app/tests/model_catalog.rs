@@ -1,11 +1,11 @@
 use super::*;
 use crate::status::StatusAccountDisplay;
 use assert_matches::assert_matches;
-use codex_config::types::ModelAvailabilityNuxConfig;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::openai_models::ModelAvailabilityNux;
+use agent_core_config::types::ModelAvailabilityNuxConfig;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::openai_models::ModelAvailabilityNux;
 use pretty_assertions::assert_eq;
 use tokio::sync::mpsc::unbounded_channel;
 
@@ -134,9 +134,9 @@ async fn model_picker_refresh_updates_app_catalog_from_app_server() -> Result<()
             .is_default
             .then(|| ServiceTier::Fast.request_value().to_string());
         model.available_access_programs =
-            Some(codex_protocol::openai_models::ModelAccessPrograms {
+            Some(agent_core_protocol::openai_models::ModelAccessPrograms {
                 daybreak_availability: Default::default(),
-                cyber: vec![codex_protocol::turn_input::CyberAccessProgram::Standard],
+                cyber: vec![agent_core_protocol::turn_input::CyberAccessProgram::Standard],
             });
     }
     let expected = models.clone();
@@ -435,9 +435,9 @@ fn select_model_availability_nux_returns_none_when_all_models_are_exhausted() {
 
 #[tokio::test]
 async fn prepare_startup_tooltip_override_persists_model_availability_nux_count() {
-    let codex_home = tempdir().expect("temp codex home");
+    let agent_core_home = tempdir().expect("temp codex home");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config");
@@ -468,7 +468,7 @@ async fn prepare_startup_tooltip_override_persists_model_availability_nux_count(
     );
 
     let reloaded = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("reloaded config");
@@ -495,15 +495,15 @@ async fn accepted_model_migration_persists_target_default_reasoning_effort() -> 
             bedrock_model_presets(),
         ),
     ] {
-        let codex_home = tempdir()?;
+        let agent_core_home = tempdir()?;
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             format!(
                 "model = \"{model}\"\nmodel_reasoning_effort = \"xhigh\"\nmodel_provider = \"{provider_id}\"\n"
             ),
         )?;
         let mut config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .build()
             .await?;
         let current_model = config.model.clone().expect("saved model");
@@ -711,9 +711,9 @@ async fn model_migration_prompt_skips_when_target_missing_or_hidden() {
 
 #[tokio::test]
 async fn model_migration_prompt_shows_for_hidden_model() {
-    let codex_home = tempdir().expect("temp codex home");
+    let agent_core_home = tempdir().expect("temp codex home");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config");

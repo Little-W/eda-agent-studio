@@ -21,26 +21,26 @@ use crate::rollout::truncation::unfinished_turn;
 use crate::session::multi_agents::resolve_usage_hints;
 use crate::tasks::InterruptedTurnHistoryMarker;
 use crate::thread_manager::ThreadManagerState;
-use codex_context_fragments::set_annotated_content;
-use codex_context_fragments::to_annotated_content;
-use codex_history::CodexHarnessMetadata;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_prompts::ResolvedMultiAgentMessages;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_thread_store::LoadThreadHistoryParams;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_context_fragments::to_annotated_content;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_prompts::ResolvedMultiAgentMessages;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_thread_store::LoadThreadHistoryParams;
 use std::sync::Arc;
 
 fn sanitize_forked_rollout_item(
@@ -105,7 +105,7 @@ fn sanitize_forked_rollout_item(
             compacted.guardian_history = None;
             compacted.retained_context = version
                 .uses_v2_runtime()
-                .then(codex_history::RetainedContext::default);
+                .then(agent_core_history::RetainedContext::default);
             if let Some(history) = &mut compacted.replacement_history {
                 history.retain_mut(&mut retain_envelope);
             }
@@ -337,7 +337,7 @@ pub(super) async fn load_agent_model_context(
     state: &ThreadManagerState,
     thread_id: ThreadId,
     history_mode: ThreadHistoryMode,
-) -> CodexResult<codex_thread_store::StoredModelContext> {
+) -> CodexResult<agent_core_thread_store::StoredModelContext> {
     let params = LoadThreadHistoryParams {
         thread_id,
         include_archived: true,

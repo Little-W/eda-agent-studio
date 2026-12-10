@@ -5,7 +5,7 @@ use super::App;
 use crate::app::agents_overview_view::OpeningTask;
 use crate::motion::LOADING_FRAME_INTERVAL;
 use crate::tui::Tui;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use color_eyre::Result;
 use ratatui::style::Stylize;
 use ratatui::text::Line;

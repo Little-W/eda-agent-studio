@@ -3,37 +3,37 @@
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::DynamicToolFunctionSpec;
-use codex_app_server_protocol::DynamicToolSpec;
-use codex_app_server_protocol::HooksListParams;
-use codex_app_server_protocol::HooksListResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadSampleCancelResponse;
-use codex_app_server_protocol::ThreadSampleParams;
-use codex_app_server_protocol::ThreadSampleResponse;
-use codex_app_server_protocol::ThreadSampleTextDeltaNotification;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_core::config::ConfigBuilder;
-use codex_core::test_support::construct_model_info_offline;
-use codex_features::Feature;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_app_server_protocol::DynamicToolFunctionSpec;
+use agent_core_app_server_protocol::DynamicToolSpec;
+use agent_core_app_server_protocol::HooksListParams;
+use agent_core_app_server_protocol::HooksListResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadSampleCancelResponse;
+use agent_core_app_server_protocol::ThreadSampleParams;
+use agent_core_app_server_protocol::ThreadSampleResponse;
+use agent_core_app_server_protocol::ThreadSampleTextDeltaNotification;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::test_support::construct_model_info_offline;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -79,8 +79,8 @@ async fn client_with_effort_updates(
     extra_config: &str,
 ) -> Result<TestAppServer> {
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
-        .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
+        .agent_core_home(home.path().to_path_buf())
+        .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
     let mut model = construct_model_info_offline("gpt-5.4", &config);
@@ -1453,7 +1453,7 @@ async fn sample_rejects_invalid_sources_and_prompts() -> Result<()> {
     let (parent, turn) = ready_parent(&mut client, ThreadStartParams::default()).await?;
     for (id, expected_turn, prompt, expected_error) in [
         (
-            codex_protocol::ThreadId::new().to_string(),
+            agent_core_protocol::ThreadId::new().to_string(),
             turn.clone(),
             "Predict".to_string(),
             "loaded source",
@@ -1498,7 +1498,7 @@ async fn sample_rejects_invalid_sources_and_prompts() -> Result<()> {
 async fn sample_uses_the_parent_catalog_after_a_default_provider_switch() -> Result<()> {
     let alpha = wiremock::MockServer::start().await;
     let beta = wiremock::MockServer::start().await;
-    let mut model = codex_models_manager::bundled_models_response()?
+    let mut model = agent_core_models_manager::bundled_models_response()?
         .models
         .into_iter()
         .find(|model| model.slug == "gpt-5.5")
@@ -1552,8 +1552,8 @@ env_key = "TEST_CATALOG_KEY""#
             Some(json!({"providerId": "beta"})),
         )
         .await?;
-    let write: codex_app_server_protocol::ConfigWriteResponse = client.read_response(id).await?;
-    assert_eq!(write.status, codex_app_server_protocol::WriteStatus::Ok);
+    let write: agent_core_app_server_protocol::ConfigWriteResponse = client.read_response(id).await?;
+    assert_eq!(write.status, agent_core_app_server_protocol::WriteStatus::Ok);
     let beta_parent = ready_parent(&mut client, ThreadStartParams::default()).await?;
     for ((thread_id, expected_turn_id), requests, supports_updates) in [
         (alpha_parent, alpha_requests, false),

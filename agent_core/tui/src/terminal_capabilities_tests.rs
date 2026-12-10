@@ -2,8 +2,8 @@
 
 use super::images::tests::terminal_info_for_test;
 use super::live_palette_supported;
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalName;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalName;
 use pretty_assertions::assert_eq;
 
 #[test]

@@ -2,44 +2,44 @@ use core_test_support::test_codex::local_requests;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_config::config_toml::ResponseProcessMode;
-use codex_core::CodexThread;
-use codex_core::InputWaitOutcome;
-use codex_core::StartIfIdleSubmission;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::TurnStartOptions;
-use codex_core::config::CurrentTimeReminderConfig;
-use codex_extension_items::ExtensionItem;
-use codex_extension_items::sleep::SleepItem;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::config_toml::ResponseProcessMode;
+use agent_core_core::CodexThread;
+use agent_core_core::InputWaitOutcome;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::config::CurrentTimeReminderConfig;
+use agent_core_extension_items::ExtensionItem;
+use agent_core_extension_items::sleep::SleepItem;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -500,13 +500,13 @@ async fn wait_for_sleep_item_completed(codex: &CodexThread, call_id: &str, durat
 
 struct SleepingRootExtension;
 
-impl codex_extension_api::ThreadLifecycleContributor<codex_core::config::Config>
+impl agent_core_extension_api::ThreadLifecycleContributor<agent_core_core::config::Config>
     for SleepingRootExtension
 {
     fn on_thread_start<'a>(
         &'a self,
-        input: codex_extension_api::ThreadStartInput<'a, codex_core::config::Config>,
-    ) -> codex_extension_api::ExtensionFuture<'a, ()> {
+        input: agent_core_extension_api::ThreadStartInput<'a, agent_core_core::config::Config>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, ()> {
         Box::pin(async move {
             input.thread_store.insert(SleepItem {
                 id: "clock-wait-1".to_string(),
@@ -554,7 +554,7 @@ async fn queue_only_agent_mail_wakes_sleeping_root_with_previous_turn_context(
     )
     .await;
     let mut extensions =
-        codex_extension_api::ExtensionRegistryBuilder::<codex_core::config::Config>::new();
+        agent_core_extension_api::ExtensionRegistryBuilder::<agent_core_core::config::Config>::new();
     extensions.thread_lifecycle_contributor(Arc::new(SleepingRootExtension));
     let hosted = matches!(delivery, MailDelivery::HostedInjected);
     if hosted {
@@ -706,10 +706,10 @@ async fn queue_only_agent_mail_wakes_sleeping_root_with_previous_turn_context(
             RolloutItem::ResponseItem(envelope)
                 if matches!(
                     &envelope.item,
-                    codex_protocol::models::ResponseItem::AgentMessage { content, .. }
+                    agent_core_protocol::models::ResponseItem::AgentMessage { content, .. }
                         if content.iter().any(|content| matches!(
                             content,
-                            codex_protocol::models::AgentMessageInputContent::InputText { text }
+                            agent_core_protocol::models::AgentMessageInputContent::InputText { text }
                                 if text == CHILD_MESSAGE
                         ))
                 )
@@ -1240,7 +1240,7 @@ async fn any_new_input_interrupts_sleep(input: WaitInput) {
         .expect("read rollout");
     let persisted_sleep_items = rollout
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .filter_map(|line| match line.item {
             RolloutItem::EventMsg {
                 event: EventMsg::ItemCompleted(event),
@@ -1718,7 +1718,7 @@ async fn steer_interrupts_and_drains_websocket(
     ]])
     .await;
     let accounting = Arc::new(super::rollout_budget::HostAccounting::default());
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     extensions.thread_lifecycle_contributor(accounting.clone());
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
@@ -1733,7 +1733,7 @@ async fn steer_interrupts_and_drains_websocket(
                 .permissions
                 .set_workspace_roots(config.workspace_roots.clone());
             config.permissions.approval_policy =
-                codex_core::config::Constrained::allow_any(AskForApproval::Never);
+                agent_core_core::config::Constrained::allow_any(AskForApproval::Never);
             config
                 .permissions
                 .set_permission_profile(PermissionProfile::workspace_write())

@@ -16,10 +16,10 @@ use crate::engine::ConfiguredHandlerKind;
 use crate::mcp::HookMcpCall;
 use crate::mcp::HookMcpExecutor;
 use crate::mcp::HookMcpOutput;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookSource;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 
 struct RecordingExecutor {
     calls: Arc<Mutex<Vec<HookMcpCall>>>,
@@ -31,7 +31,7 @@ impl HookMcpExecutor for RecordingExecutor {
         async move {
             self.calls.lock().expect("lock calls").push(call);
             Ok(HookMcpOutput {
-                result: codex_protocol::mcp::CallToolResult {
+                result: agent_core_protocol::mcp::CallToolResult {
                     content: vec![serde_json::json!({"type":"text","text":self.output.clone()})],
                     structured_content: None,
                     meta: None,

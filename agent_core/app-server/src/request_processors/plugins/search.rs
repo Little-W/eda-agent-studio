@@ -1,11 +1,11 @@
 use super::*;
-use codex_app_server_protocol::PluginSearchParams;
-use codex_app_server_protocol::PluginSearchResponse;
-use codex_app_server_protocol::PluginSearchResult;
-use codex_app_server_protocol::PluginSearchScope;
-use codex_core_plugins::OPENAI_BUNDLED_MARKETPLACE_NAME;
-use codex_core_plugins::remote::RemotePluginSearchRequest;
-use codex_core_plugins::remote::search_remote_plugins;
+use agent_core_app_server_protocol::PluginSearchParams;
+use agent_core_app_server_protocol::PluginSearchResponse;
+use agent_core_app_server_protocol::PluginSearchResult;
+use agent_core_app_server_protocol::PluginSearchScope;
+use agent_core_core_plugins::OPENAI_BUNDLED_MARKETPLACE_NAME;
+use agent_core_core_plugins::remote::RemotePluginSearchRequest;
+use agent_core_core_plugins::remote::search_remote_plugins;
 
 const DEFAULT_PLUGIN_SEARCH_LIMIT: u32 = 16;
 const MAX_PLUGIN_SEARCH_LIMIT: u32 = 1_000;

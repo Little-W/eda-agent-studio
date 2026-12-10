@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 
 import type { AgentClient, AgentSessionConfig } from "../agent/agent-sdk-types.js";
 import { ClaudeAgentClient } from "../agent/providers/claude/agent.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { OpenCodeServerManager } from "../agent/providers/opencode/server-manager.js";
 import { OpenCodeAgentClient } from "../agent/providers/opencode-agent.js";
 import {
@@ -43,7 +43,7 @@ async function withNativeConversation(
       providerClient = new ClaudeAgentClient({ logger });
       config = { model: "haiku", modeId: "bypassPermissions" };
     } else if (provider === "codex") {
-      providerClient = new CodexAppServerAgentClient(logger);
+      providerClient = new AgentCoreAgentClient(logger);
       config = { modeId: "full-access", thinkingOptionId: "low" };
     } else {
       const settings = getRealProviderRuntimeSettings("opencode");

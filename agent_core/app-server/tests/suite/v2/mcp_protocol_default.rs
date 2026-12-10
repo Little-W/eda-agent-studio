@@ -7,14 +7,14 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
@@ -26,13 +26,13 @@ use tempfile::TempDir;
 async fn enabling_hosted_apps_protocol_refreshes_an_existing_thread() -> Result<()> {
     let server = responses::start_mock_server().await;
     let apps = AppsTestServer::mount(&server).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", apps.chatgpt_base_url))
         .enable_feature(Feature::Apps)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -40,7 +40,7 @@ async fn enabling_hosted_apps_protocol_refreshes_an_existing_thread() -> Result<
         AuthCredentialsStoreMode::File,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = app_server

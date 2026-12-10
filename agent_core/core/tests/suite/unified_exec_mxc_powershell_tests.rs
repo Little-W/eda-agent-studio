@@ -2,13 +2,13 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_shell_command::shell_detect::DetectedShell;
-use codex_shell_command::shell_detect::ShellType;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_shell_command::shell_detect::DetectedShell;
+use agent_core_shell_command::shell_detect::ShellType;
 use core_test_support::responses::mount_function_call_agent_response;
 use core_test_support::test_codex::TestCodexHarness;
 use core_test_support::test_codex::test_codex;
@@ -21,7 +21,7 @@ use std::time::Duration;
 #[test_case::test_case(true; "unreadable_ancestor")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mxc_exec_command_starts_powershell(restrict_parent: bool) -> Result<()> {
-    if !codex_sandboxing::windows_mxc_available() {
+    if !agent_core_sandboxing::windows_mxc_available() {
         eprintln!("skipping test: native MXC is unavailable on this host");
         return Ok(());
     }

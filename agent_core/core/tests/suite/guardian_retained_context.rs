@@ -7,52 +7,52 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::CodexThread;
-use codex_core::ForkSnapshot;
-use codex_core::RestrictRootCapabilities;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::compact::content_items_to_text;
-use codex_core::config::Config;
-use codex_core::config::ThreadStoreConfig;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadIdleInput;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::ToolStartInput;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::GuardianHistoryCheckpoint;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::ResumedHistory;
-use codex_history::RetainedContext;
-use codex_history::RetainedContextEntry;
-use codex_history::RetainedContextEvent;
-use codex_history::RetainedContextOrder;
-use codex_history::RolloutItem;
-use codex_history::VerifiedAnswer;
-use codex_history::VerifiedQuestionAnswer;
-use codex_protocol::ResponseItemId;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PrepareForkParams;
+use agent_core_core::CodexThread;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::compact::content_items_to_text;
+use agent_core_core::config::Config;
+use agent_core_core::config::ThreadStoreConfig;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadIdleInput;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::GuardianHistoryCheckpoint;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RetainedContext;
+use agent_core_history::RetainedContextEntry;
+use agent_core_history::RetainedContextEvent;
+use agent_core_history::RetainedContextOrder;
+use agent_core_history::RolloutItem;
+use agent_core_history::VerifiedAnswer;
+use agent_core_history::VerifiedQuestionAnswer;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PrepareForkParams;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -594,7 +594,7 @@ async fn retained_instructions_keep_identity_across_compaction_and_resume(
             json!({
                 "order": order, "turn_id": answers[index].turn_id,
                 "message_id": message_id.as_str(), "revision": revisions[message_id.as_str()],
-                "text": codex_guardian_context::truncate_text(text, /*max_tokens*/ 900),
+                "text": agent_core_guardian_context::truncate_text(text, /*max_tokens*/ 900),
                 "complete": index != 0 || matches!(instruction_size, InstructionSize::Normal),
             })
         })
@@ -982,16 +982,16 @@ async fn standalone_fork_retains_inherited_user_instructions(
             .await?;
         test.thread_manager
             .fork_prepared_thread(
-                codex_core::StartThreadOptions::new(test.config.clone()),
+                agent_core_core::StartThreadOptions::new(test.config.clone()),
                 prepared,
-                codex_thread_store::InheritedHistoryVisibility::Full,
+                agent_core_thread_store::InheritedHistoryVisibility::Full,
             )
             .await?
     } else {
         test.thread_manager
             .fork_thread_from_history(
                 ForkSnapshot::Interrupted,
-                codex_core::StartThreadOptions::new(test.config.clone()),
+                agent_core_core::StartThreadOptions::new(test.config.clone()),
                 InitialHistory::Resumed(ResumedHistory {
                     history_revision: None,
                     conversation_id: worker.startup_metadata().thread_id,
@@ -1010,11 +1010,11 @@ async fn standalone_fork_retains_inherited_user_instructions(
     );
     let history = fork.thread.conversation_history_snapshot().await;
     let retained = history.retained_context().context("root context")?;
-    let answers = codex_guardian_context::render_verified_answers(retained);
+    let answers = agent_core_guardian_context::render_verified_answers(retained);
     assert_eq!(
         (answers.fragments, answers.complete),
         (
-            vec![codex_guardian_context::GuardianRootMessage::IncompleteVerifiedAnswers.render()],
+            vec![agent_core_guardian_context::GuardianRootMessage::IncompleteVerifiedAnswers.render()],
             false
         ),
     );
@@ -1022,17 +1022,17 @@ async fn standalone_fork_retains_inherited_user_instructions(
         retained
             .ordered_entries()
             .filter_map(|(_, entry)| match entry {
-                codex_history::RetainedContextEntry::UserMessage(message) =>
+                agent_core_history::RetainedContextEntry::UserMessage(message) =>
                     Some((message.text.clone(), message.complete)),
-                codex_history::RetainedContextEntry::AssistantMessage(_) => None,
-                codex_history::RetainedContextEntry::VerifiedAnswer(_) =>
+                agent_core_history::RetainedContextEntry::AssistantMessage(_) => None,
+                agent_core_history::RetainedContextEntry::VerifiedAnswer(_) =>
                     panic!("no answers before root adoption"),
             })
             .collect::<Vec<_>>(),
         vec![
             (inherited_text, !compacted),
             (
-                codex_guardian_context::truncate_text(&local_instruction, /*max_tokens*/ 900),
+                agent_core_guardian_context::truncate_text(&local_instruction, /*max_tokens*/ 900),
                 !compacted,
             ),
         ],
@@ -1107,7 +1107,7 @@ async fn forked_parent_instructions_do_not_become_local_authorization(
     wait_for_thread_idle(&test.codex).await;
     let [parent_approval, child_approval] = ["parent action", "child action"].map(|action| {
         serde_json::from_value::<ResponseItem>(json!({"type": "message", "role": "developer",
-            "content": [{"type": "input_text", "text": format!("{}\nApproved action: {action}", codex_guardian_context::MANUAL_APPROVAL_DEVELOPER_PREFIX)}]
+            "content": [{"type": "input_text", "text": format!("{}\nApproved action: {action}", agent_core_guardian_context::MANUAL_APPROVAL_DEVELOPER_PREFIX)}]
         })).expect("approval message")
     });
     if compact_parent {
@@ -1215,14 +1215,14 @@ async fn forked_parent_instructions_do_not_become_local_authorization(
     assert!(
         root_snapshot
             .messages
-            .contains(&codex_core::GuardianRootMessage::User(
+            .contains(&agent_core_core::GuardianRootMessage::User(
                 PARENT_GRANT.to_owned()
             ))
     );
 
     let goal = "Inspect only; do not publish.";
     test.codex
-        .record_user_goal_update(codex_core::context::UserGoalUpdate::Set {
+        .record_user_goal_update(agent_core_core::context::UserGoalUpdate::Set {
             objective: Some(goal.to_owned()),
             status: None,
         })
@@ -1233,7 +1233,7 @@ async fn forked_parent_instructions_do_not_become_local_authorization(
         .expect("read root snapshot")
         .context("root after goal")?;
     assert!(snapshot.messages.iter().any(|message| {
-        matches!(message, codex_core::GuardianRootMessage::User(text) if text.contains(goal))
+        matches!(message, agent_core_core::GuardianRootMessage::User(text) if text.contains(goal))
     }));
 
     mount_sse_once_match(
@@ -1266,10 +1266,10 @@ async fn forked_parent_instructions_do_not_become_local_authorization(
         expected.as_ref().map(|context| context
             .ordered_entries()
             .filter_map(|(_, entry)| match entry {
-                codex_history::RetainedContextEntry::UserMessage(message) =>
+                agent_core_history::RetainedContextEntry::UserMessage(message) =>
                     Some(message.text.as_str()),
-                codex_history::RetainedContextEntry::AssistantMessage(_) => None,
-                codex_history::RetainedContextEntry::VerifiedAnswer(_) =>
+                agent_core_history::RetainedContextEntry::AssistantMessage(_) => None,
+                agent_core_history::RetainedContextEntry::VerifiedAnswer(_) =>
                     panic!("unexpected answer"),
             })
             .collect::<Vec<_>>()),

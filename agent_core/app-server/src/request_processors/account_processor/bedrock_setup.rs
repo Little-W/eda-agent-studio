@@ -5,18 +5,18 @@ use super::AccountRequestProcessor;
 use super::CloudLoginProvider;
 use crate::error_code::internal_error;
 use crate::error_code::invalid_request;
-use codex_app_server_protocol::AwsCredentialType;
-use codex_app_server_protocol::BedrockAwsProfile;
-use codex_app_server_protocol::BedrockDiscoverParams;
-use codex_app_server_protocol::BedrockDiscoverResponse;
-use codex_app_server_protocol::BedrockEnvironmentCredential;
-use codex_app_server_protocol::BedrockProviderId;
-use codex_app_server_protocol::BedrockSetupParams;
-use codex_app_server_protocol::BedrockSetupResponse;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_login::CodexAuth;
-use codex_model_provider::is_supported_amazon_bedrock_region;
+use agent_core_app_server_protocol::AwsCredentialType;
+use agent_core_app_server_protocol::BedrockAwsProfile;
+use agent_core_app_server_protocol::BedrockDiscoverParams;
+use agent_core_app_server_protocol::BedrockDiscoverResponse;
+use agent_core_app_server_protocol::BedrockEnvironmentCredential;
+use agent_core_app_server_protocol::BedrockProviderId;
+use agent_core_app_server_protocol::BedrockSetupParams;
+use agent_core_app_server_protocol::BedrockSetupResponse;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::is_supported_amazon_bedrock_region;
 
 const AWS_ACCESS_KEY_ID: &str = "AWS_ACCESS_KEY_ID";
 const AWS_SECRET_ACCESS_KEY: &str = "AWS_SECRET_ACCESS_KEY";
@@ -28,7 +28,7 @@ impl AccountRequestProcessor {
         _params: BedrockDiscoverParams,
     ) -> Result<Option<ClientResponsePayload>, JSONRPCErrorError> {
         self.ensure_provider_login_allowed(CloudLoginProvider::AmazonBedrock)?;
-        let profiles = codex_aws_auth::discover_aws_profiles()
+        let profiles = agent_core_aws_auth::discover_aws_profiles()
             .await
             .map_err(|err| internal_error(format!("failed to discover AWS profiles: {err}")))?
             .into_iter()
@@ -113,7 +113,7 @@ impl AccountRequestProcessor {
             if profile.is_empty() {
                 return Err(invalid_request("AWS profile name must not be empty."));
             }
-            codex_aws_auth::validate_aws_profile(
+            agent_core_aws_auth::validate_aws_profile(
                 profile,
                 region,
                 self.config.http_client_factory(),

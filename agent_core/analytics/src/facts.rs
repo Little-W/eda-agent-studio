@@ -2,40 +2,40 @@ use crate::events::AppServerRpcTransport;
 use crate::events::CodexRuntimeMetadata;
 use crate::events::GuardianReviewEventParams;
 use crate::guardian_v2::GuardianV2Event;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerResponse;
-use codex_plugin::PluginTelemetryMetadata;
-use codex_plugin_archive_verification::PluginInstallTelemetry;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::error::CodexErr;
-pub use codex_protocol::error::CodexErrKind;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::CodexErrorSubreason;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SkillScope;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerResponse;
+use agent_core_plugin::PluginTelemetryMetadata;
+use agent_core_plugin_archive_verification::PluginInstallTelemetry;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::error::CodexErr;
+pub use agent_core_protocol::error::CodexErrKind;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::CodexErrorSubreason;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_utils_path_uri::PathUri;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -210,7 +210,7 @@ pub struct TurnResolvedConfigFact {
     pub approval_policy: AskForApproval,
     pub approvals_reviewer: ApprovalsReviewer,
     pub guardian_v2_enabled: bool,
-    pub multi_agent_version: codex_protocol::protocol::MultiAgentVersion,
+    pub multi_agent_version: agent_core_protocol::protocol::MultiAgentVersion,
     pub sandbox_network_access: bool,
     pub collaboration_mode: ModeKind,
     pub personality: Option<Personality>,
@@ -540,7 +540,7 @@ pub struct CodexGoalEvent {
     pub turn_id: Option<String>,
     pub goal_id: String,
     pub event_kind: GoalEventKind,
-    pub goal_status: codex_state::ThreadGoalStatus,
+    pub goal_status: agent_core_state::ThreadGoalStatus,
     pub has_token_budget: bool,
     pub cumulative_tokens_accounted: Option<i64>,
     pub cumulative_time_accounted_seconds: Option<i64>,

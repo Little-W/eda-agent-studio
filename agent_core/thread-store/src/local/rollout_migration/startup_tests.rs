@@ -5,17 +5,17 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_rollout::RolloutConfig;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
-use codex_rollout::RolloutRecorder;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_rollout::RolloutConfig;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
+use agent_core_rollout::RolloutRecorder;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -98,13 +98,13 @@ fn move_to_timestamp(
 async fn indexed_store(home: &Path) -> LocalThreadStore {
     let config = test_config(home);
     let rollout_config = RolloutConfig {
-        codex_home: config.codex_home.clone(),
+        agent_core_home: config.agent_core_home.clone(),
         sqlite: config.sqlite.clone(),
         cwd: home.to_path_buf(),
         model_provider_id: config.default_model_provider_id.clone(),
         generate_memories: false,
     };
-    let state_db = codex_rollout::state_db::try_init(&rollout_config)
+    let state_db = agent_core_rollout::state_db::try_init(&rollout_config)
         .await
         .expect("backfill legacy thread metadata");
     LocalThreadStore::new(config, Some(state_db))
@@ -122,7 +122,7 @@ async fn records_and_advances_checked_thread() {
         .await
         .expect("migrate startup rollouts");
     assert_eq!(
-        codex_rollout::read_session_meta_line(&legacy_path)
+        agent_core_rollout::read_session_meta_line(&legacy_path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -191,7 +191,7 @@ async fn checks_rollouts_within_the_cursor_lookback() {
         .expect("check rollout behind cursor");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&older_path)
+        agent_core_rollout::read_session_meta_line(&older_path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -237,7 +237,7 @@ async fn recovers_pending_migrations_after_retrying_busy_rollouts() {
         .expect("retry busy rollout before recovery");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&busy_path)
+        agent_core_rollout::read_session_meta_line(&busy_path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -285,7 +285,7 @@ async fn waits_for_a_live_writer_before_migrating() {
     migration.await.expect("join startup migration");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&path)
+        agent_core_rollout::read_session_meta_line(&path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -302,7 +302,7 @@ async fn waits_for_rollout_maintenance_before_migrating() {
     let mut store = indexed_store(home.path()).await;
     let gate = Arc::new(StartupMigrationRetryGate::default());
     store.startup_migration_retry_gate = Some(Arc::clone(&gate));
-    let maintenance_guard = codex_rollout::try_acquire_rollout_maintenance_lock(home.path())
+    let maintenance_guard = agent_core_rollout::try_acquire_rollout_maintenance_lock(home.path())
         .expect("acquire rollout maintenance lock")
         .expect("claim rollout maintenance lock");
     let migration_store = store.clone();
@@ -323,7 +323,7 @@ async fn waits_for_rollout_maintenance_before_migrating() {
     .await
     .expect("migration should encounter rollout maintenance");
     assert_eq!(
-        codex_rollout::read_session_meta_line(&path)
+        agent_core_rollout::read_session_meta_line(&path)
             .await
             .expect("read metadata while maintenance is held")
             .meta
@@ -340,7 +340,7 @@ async fn waits_for_rollout_maintenance_before_migrating() {
         .expect("join startup migration");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&path)
+        agent_core_rollout::read_session_meta_line(&path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -396,7 +396,7 @@ async fn permanently_skips_failed_rollouts_without_blocking_the_cursor() {
         .insert_thread_if_absent(&metadata)
         .await
         .expect("restore thread metadata");
-    let archived_directory = home.path().join(codex_rollout::ARCHIVED_SESSIONS_SUBDIR);
+    let archived_directory = home.path().join(agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR);
     fs::create_dir_all(&archived_directory).expect("create archived directory");
     let archived_path = archived_directory.join(failed_path.file_name().expect("rollout filename"));
     fs::rename(&failed_path, &archived_path).expect("archive failed rollout");
@@ -407,7 +407,7 @@ async fn permanently_skips_failed_rollouts_without_blocking_the_cursor() {
         .expect("skip failed rollout again");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&archived_path)
+        agent_core_rollout::read_session_meta_line(&archived_path)
             .await
             .expect("read failed rollout metadata")
             .meta
@@ -466,7 +466,7 @@ async fn retries_busy_rollouts_after_archive_and_compression_move() {
     );
 
     drop(writer_guard);
-    let archived_directory = home.path().join(codex_rollout::ARCHIVED_SESSIONS_SUBDIR);
+    let archived_directory = home.path().join(agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR);
     fs::create_dir_all(&archived_directory).expect("create archived directory");
     let archived_path = archived_directory.join(path.file_name().expect("rollout filename"));
     fs::rename(&path, &archived_path).expect("archive busy rollout");
@@ -483,7 +483,7 @@ async fn retries_busy_rollouts_after_archive_and_compression_move() {
         .expect("retry no-longer-busy rollout");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&compressed_path)
+        agent_core_rollout::read_session_meta_line(&compressed_path)
             .await
             .expect("read migrated metadata")
             .meta
@@ -519,7 +519,7 @@ async fn treats_writer_owned_empty_rollouts_as_busy() {
     let (items, _, _) = RolloutRecorder::load_rollout_items(&path)
         .await
         .expect("load rollout items");
-    let metadata = codex_rollout::builder_from_items(items.as_slice(), &path)
+    let metadata = agent_core_rollout::builder_from_items(items.as_slice(), &path)
         .expect("build thread metadata")
         .build("test-provider");
     let contents = fs::read(&path).expect("read rollout before emptying");
@@ -556,7 +556,7 @@ async fn treats_writer_owned_empty_rollouts_as_busy() {
         .expect("retry no-longer-empty rollout");
 
     assert_eq!(
-        codex_rollout::read_session_meta_line(&path)
+        agent_core_rollout::read_session_meta_line(&path)
             .await
             .expect("read migrated metadata")
             .meta

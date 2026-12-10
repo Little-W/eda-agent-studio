@@ -1,9 +1,9 @@
 //! Recognize the desktop's existing async-question reply envelope for display and dismissal.
 //! Only complete envelopes, optionally following the standard IDE context prefix, are interpreted.
 
-use codex_app_server_protocol::UserInput;
-use codex_context_fragments::AnsweredQuestion;
-use codex_context_fragments::ContextualUserFragment;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_context_fragments::AnsweredQuestion;
+use agent_core_context_fragments::ContextualUserFragment;
 use itertools::Itertools;
 use serde::Deserialize;
 

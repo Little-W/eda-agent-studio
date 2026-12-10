@@ -12,9 +12,9 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
 use futures::FutureExt;
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
@@ -127,7 +127,7 @@ async fn run_with_http(
     #[cfg(windows)]
     let _installer_job = crate::backend::windows::updater_job()?;
     let socket_path = daemon.manual_update_socket_path();
-    codex_uds::prepare_private_socket_directory(
+    agent_core_uds::prepare_private_socket_directory(
         socket_path
             .parent()
             .context("updater socket has no parent")?,
@@ -135,13 +135,13 @@ async fn run_with_http(
     .await?;
     #[cfg(unix)]
     let (listener, _socket_guard) =
-        codex_app_server_transport::bind_private_daemon_socket(&socket_path).await?;
+        agent_core_app_server_transport::bind_private_daemon_socket(&socket_path).await?;
     #[cfg(windows)]
     let listener = {
         if socket_path.exists() {
             tokio::fs::remove_file(&socket_path).await?;
         }
-        codex_uds::UnixListener::bind(&socket_path).await?
+        agent_core_uds::UnixListener::bind(&socket_path).await?
     };
     let mut listener = Some(listener);
     #[cfg(windows)]
@@ -279,7 +279,7 @@ async fn next_update_delay(daemon: &Daemon) -> Option<Duration> {
 async fn adopt_managed_updater(
     daemon: &Daemon,
     running_identity: &ExecutableIdentity,
-    listener: &mut Option<codex_uds::UnixListener>,
+    listener: &mut Option<agent_core_uds::UnixListener>,
 ) -> Result<UpdateLoopControl> {
     let managed_bin = resolved_managed_codex_bin(&daemon.current_managed_codex_bin()?).await?;
     if executable_identity(&managed_bin).await? == *running_identity {
@@ -314,7 +314,7 @@ async fn adopt_managed_updater(
             if socket_path.exists() {
                 tokio::fs::remove_file(&socket_path).await?;
             }
-            *listener = Some(codex_uds::UnixListener::bind(&socket_path).await?);
+            *listener = Some(agent_core_uds::UnixListener::bind(&socket_path).await?);
             return Err(err);
         }
         Ok(UpdateLoopControl::Stop)
@@ -361,7 +361,7 @@ async fn update_once(
         return Ok((UpdateLoopControl::Continue, None));
     }
     let (package_root, _, previous_release) = selected_release(daemon)?;
-    let codex_home = package_root
+    let agent_core_home = package_root
         .parent()
         .and_then(Path::parent)
         .context("daemon package root has no Codex home")?;
@@ -411,7 +411,7 @@ async fn update_once(
         return Ok((UpdateLoopControl::Continue, None));
     }
     anyhow::ensure!(
-        crate::managed_install::package_root(codex_home) == package_root,
+        crate::managed_install::package_root(agent_core_home) == package_root,
         "daemon package root changed during the update; retry the command"
     );
     crate::update_policy::ensure_allowed(daemon).await?;
@@ -814,7 +814,7 @@ struct Signal;
 impl Signal {
     async fn recv(&mut self) -> Option<()> {
         // An unreadable control path must stop the updater rather than disable shutdown.
-        let _ = codex_app_server_transport::daemon_shutdown_signal().await;
+        let _ = agent_core_app_server_transport::daemon_shutdown_signal().await;
         Some(())
     }
 }

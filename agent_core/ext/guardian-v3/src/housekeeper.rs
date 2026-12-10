@@ -10,24 +10,24 @@ use crate::housekeeper_sampler::HousekeeperSampler;
 use crate::inbox::LiveDelivery;
 use crate::sampling::context_input;
 use anyhow::ensure;
-use codex_core::CodexThread;
-use codex_features::GuardianV3HousekeeperBatchLimit;
-use codex_features::GuardianV3HousekeeperConfigToml;
-use codex_guardian_reviewer::ReviewDeadline;
-use codex_guardian_reviewer::run_before_review_deadline;
-use codex_message_board::AgentMessageBoard;
-use codex_message_board::AppendRequest;
-use codex_message_board::ChannelDescription;
-use codex_message_board::ChannelQuery;
-use codex_message_board::PageRequest;
-use codex_message_board::PostDestination;
-use codex_message_board::SortDirection;
-use codex_message_board::UpsertChannelRequest;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_utils_string::to_json_string_bounded;
-use codex_utils_string::truncate_middle_with_marker;
+use agent_core_core::CodexThread;
+use agent_core_features::GuardianV3HousekeeperBatchLimit;
+use agent_core_features::GuardianV3HousekeeperConfigToml;
+use agent_core_guardian_reviewer::ReviewDeadline;
+use agent_core_guardian_reviewer::run_before_review_deadline;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_message_board::AppendRequest;
+use agent_core_message_board::ChannelDescription;
+use agent_core_message_board::ChannelQuery;
+use agent_core_message_board::PageRequest;
+use agent_core_message_board::PostDestination;
+use agent_core_message_board::SortDirection;
+use agent_core_message_board::UpsertChannelRequest;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_utils_string::to_json_string_bounded;
+use agent_core_utils_string::truncate_middle_with_marker;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::json;
@@ -86,7 +86,7 @@ impl Housekeeper {
         board: Arc<dyn AgentMessageBoard>,
         delivery: Arc<LiveDelivery>,
         parent: &Arc<CodexThread>,
-        manager: &codex_core::ThreadManager,
+        manager: &agent_core_core::ThreadManager,
         settings: &GuardianV3HousekeeperConfigToml,
     ) -> anyhow::Result<Self> {
         let owner = delivery.root;

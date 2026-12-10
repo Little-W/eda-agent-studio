@@ -7,25 +7,25 @@ use crate::tools::executed_tool_calls::PendingResultBody;
 use crate::turn_diff_tracker::TurnDiffTracker;
 use crate::unified_exec::output::CapturedStream;
 use crate::unified_exec::resolve_max_tokens;
-use codex_code_mode::CodeModeToolResult;
-use codex_extension_api::ToolCallOutcome;
-use codex_protocol::ResponseItemId;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::models::function_call_output_content_items_to_text;
-use codex_tool_call_id::ToolCallId;
-use codex_tools::LoadableToolSpec;
-use codex_tools::ToolName;
-use codex_utils_audio::estimate_tool_audio_tokens;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::truncate_function_output_payload;
-use codex_utils_output_truncation::with_serialization_allowance;
-use codex_utils_path_uri::PathUri;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::models::function_call_output_content_items_to_text;
+use agent_core_tool_call_id::ToolCallId;
+use agent_core_tools::LoadableToolSpec;
+use agent_core_tools::ToolName;
+use agent_core_utils_audio::estimate_tool_audio_tokens;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::truncate_function_output_payload;
+use agent_core_utils_output_truncation::with_serialization_allowance;
+use agent_core_utils_path_uri::PathUri;
 use serde::Serialize;
 use serde_json::Value as JsonValue;
 use std::sync::Arc;
@@ -35,8 +35,8 @@ use std::time::Instant;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
-pub use codex_tools::ToolOutput;
-pub use codex_tools::ToolPayload;
+pub use agent_core_tools::ToolOutput;
+pub use agent_core_tools::ToolPayload;
 
 pub(crate) fn boxed_tool_output<T>(output: T) -> Box<dyn ToolOutput>
 where
@@ -136,7 +136,7 @@ pub struct ToolInvocation {
     pub(crate) environments: ToolEnvironments,
 }
 
-impl codex_tools::ToolInput for ToolInvocation {
+impl agent_core_tools::ToolInput for ToolInvocation {
     type Call<'a> = Self;
 }
 
@@ -157,7 +157,7 @@ impl ToolInvocation {
                 .session
                 .services
                 .code_mode_service
-                .cell_originating_call(&codex_code_mode::CellId::new(cell_id.clone()));
+                .cell_originating_call(&agent_core_code_mode::CellId::new(cell_id.clone()));
         }
 
         let item_id = self

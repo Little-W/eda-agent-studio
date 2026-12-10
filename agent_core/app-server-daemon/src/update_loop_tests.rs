@@ -69,11 +69,11 @@ fn updater_reexec_preserves_paths_and_recovers_deleted_working_directory() {
         let home = TempDir::new().expect("home");
         let project = home.path().join("project");
         let state = home.path().join("state");
-        let codex_home = home.path().join("home");
+        let agent_core_home = home.path().join("home");
         std::fs::create_dir(&project).expect("project");
         std::fs::create_dir(&state).expect("state");
-        std::fs::create_dir(&codex_home).expect("codex home");
-        std::os::unix::fs::symlink(&codex_home, home.path().join("alias")).expect("home alias");
+        std::fs::create_dir(&agent_core_home).expect("codex home");
+        std::os::unix::fs::symlink(&agent_core_home, home.path().join("alias")).expect("home alias");
         if home_name == "link/../home" {
             let non_unicode = home.path().join(std::ffi::OsStr::from_bytes(b"home-\xff"));
             std::fs::create_dir_all(non_unicode.join("child")).expect("non-Unicode parent");
@@ -204,7 +204,7 @@ async fn explicit_update_migrates_running_and_stopped_installations() {
         if local {
             let package = root.join("releases/local-development");
             std::fs::create_dir(&package).unwrap();
-            codex_utils_cargo_bin::copy_executable(
+            agent_core_utils_cargo_bin::copy_executable(
                 &legacy.managed_codex_bin,
                 &package.join("codex"),
             )
@@ -428,7 +428,7 @@ fn manual_update_daemon(home: &TempDir) -> (Daemon, String) {
     let standalone = home.path().join("packages/standalone");
     let bin = standalone.join("releases").join(&release).join("codex");
     std::fs::create_dir_all(bin.parent().expect("binary parent")).expect("release directory");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &bin,
         "#!/bin/sh\nif [ \"$1\" = '--version' ]; then echo codex 1.0.0; else exec sleep 30; fi\n",
     )
@@ -468,10 +468,10 @@ async fn manual_request_retries_after_updater_replacement() {
     let home = TempDir::new().expect("home");
     let (daemon, _) = manual_update_daemon(&home);
     let socket_path = daemon.manual_update_socket_path();
-    codex_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
+    agent_core_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
         .await
         .expect("socket directory");
-    let mut listener = codex_uds::UnixListener::bind(&socket_path)
+    let mut listener = agent_core_uds::UnixListener::bind(&socket_path)
         .await
         .expect("old updater socket");
     let expected = UpdateOutput {
@@ -491,7 +491,7 @@ async fn manual_request_retries_after_updater_replacement() {
         tokio::fs::remove_file(&socket_path)
             .await
             .expect("remove old socket");
-        let mut successor = codex_uds::UnixListener::bind(&socket_path)
+        let mut successor = agent_core_uds::UnixListener::bind(&socket_path)
             .await
             .expect("successor socket");
         let mut connection = successor.accept().await.expect("retried connection");
@@ -522,10 +522,10 @@ async fn manual_request_accepts_maximum_installer_stderr_detail() {
     let home = TempDir::new().expect("home");
     let (daemon, _) = manual_update_daemon(&home);
     let socket_path = daemon.manual_update_socket_path();
-    codex_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
+    agent_core_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
         .await
         .expect("socket directory");
-    let mut listener = codex_uds::UnixListener::bind(&socket_path)
+    let mut listener = agent_core_uds::UnixListener::bind(&socket_path)
         .await
         .expect("updater socket");
     let expected_suffix = "installer failed";
@@ -561,10 +561,10 @@ async fn manual_request_recovers_when_one_shot_updater_exits() {
     let home = TempDir::new().expect("home");
     let (daemon, _) = manual_update_daemon(&home);
     let socket_path = daemon.manual_update_socket_path();
-    codex_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
+    agent_core_uds::prepare_private_socket_directory(socket_path.parent().expect("socket parent"))
         .await
         .expect("socket directory");
-    let mut listener = codex_uds::UnixListener::bind(&socket_path)
+    let mut listener = agent_core_uds::UnixListener::bind(&socket_path)
         .await
         .expect("one-shot updater socket");
     let server = tokio::spawn(async move {
@@ -631,7 +631,7 @@ async fn unsupported_request_preserves_updater_schedule() {
         .join("auto-update-version");
     let previous_marker = std::fs::read(&marker).unwrap();
     std::fs::remove_file(&marker).unwrap();
-    let mut pinned = codex_uds::UnixStream::connect(&socket_path).await.unwrap();
+    let mut pinned = agent_core_uds::UnixStream::connect(&socket_path).await.unwrap();
     pinned.write_all(b"update\n").await.unwrap();
     let mut response = Vec::new();
     pinned.read_to_end(&mut response).await.unwrap();
@@ -640,7 +640,7 @@ async fn unsupported_request_preserves_updater_schedule() {
     assert!(!marker.exists());
     std::fs::write(&marker, previous_marker).unwrap();
     std::fs::remove_file(&daemon.managed_codex_bin).expect("remove selected binary");
-    let mut malformed = codex_uds::UnixStream::connect(&socket_path)
+    let mut malformed = agent_core_uds::UnixStream::connect(&socket_path)
         .await
         .expect("connect malformed request");
     malformed
@@ -676,10 +676,10 @@ async fn test_control_server(
     use futures::StreamExt;
     std::fs::create_dir_all(daemon.socket_path.parent().expect("socket parent"))
         .expect("socket directory");
-    let mut listener = codex_uds::UnixListener::bind(&daemon.socket_path)
+    let mut listener = agent_core_uds::UnixListener::bind(&daemon.socket_path)
         .await
         .expect("control listener");
-    let codex_home = home.to_path_buf();
+    let agent_core_home = home.to_path_buf();
     tokio::spawn(async move {
         loop {
             let connection = listener.accept().await.expect("control connection");
@@ -692,7 +692,7 @@ async fn test_control_server(
                 .expect("initialize request")
                 .expect("frame");
             let version = if std::fs::read_to_string(
-                crate::managed_install::package_root(&codex_home).join("auto-update-version"),
+                crate::managed_install::package_root(&agent_core_home).join("auto-update-version"),
             )
             .unwrap_or_default()
             .starts_with("1.1.0")
@@ -703,8 +703,8 @@ async fn test_control_server(
             };
             websocket.send(tokio_tungstenite::tungstenite::Message::Text(
                 serde_json::json!({"id": 1, "result": {
-                    "userAgent": format!("codex_app_server_daemon/{version}"),
-                    "codexHome": codex_home, "platformFamily": "unix", "platformOs": std::env::consts::OS,
+                    "userAgent": format!("agent_core_app_server_daemon/{version}"),
+                    "codexHome": agent_core_home, "platformFamily": "unix", "platformOs": std::env::consts::OS,
                 }}).to_string().into(),
             )).await.expect("initialize response");
             websocket
@@ -876,7 +876,7 @@ async fn daemon_start_and_restart_preserve_launch_features() {
         r#"{"featureOverrides":{"auth_elicitation":true},"updater":{"autoUpdateEnabled":false}}"#,
     )
     .unwrap();
-        codex_utils_cargo_bin::write_executable(&daemon.managed_codex_bin, &format!(
+        agent_core_utils_cargo_bin::write_executable(&daemon.managed_codex_bin, &format!(
         "#!/bin/sh\nif [ \"$1\" = --version ]; then echo codex 1.0.0; exit; fi\nif [ \"$3\" = --help ]; then exit; fi\nprintf '%s\\n' \"$@\" > '{}'\nexec sleep 30\n",
         args_path.display(),
     )).unwrap();
@@ -1111,7 +1111,7 @@ async fn check_manual_update_restart(package_directory: &str) {
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    let mut queued = codex_uds::UnixStream::connect(&daemon.manual_update_socket_path())
+    let mut queued = agent_core_uds::UnixStream::connect(&daemon.manual_update_socket_path())
         .await
         .expect("queue a second update");
     queued
@@ -1156,7 +1156,7 @@ async fn check_manual_update_restart(package_directory: &str) {
         .current_managed_codex_bin()
         .expect("current executable");
     let contents = std::fs::read_to_string(&bin).expect("managed executable");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &bin,
         &format!("{contents}\n# same-version replacement\n"),
     )

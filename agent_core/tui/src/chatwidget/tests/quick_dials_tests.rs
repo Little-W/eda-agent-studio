@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::chatwidget::quick_dials::QuickDialEditorTarget;
-use codex_config::types::QuickDial;
+use agent_core_config::types::QuickDial;
 
 #[tokio::test]
 async fn openai_api_key_can_recall_unadvertised_flex_without_suggesting_it() {

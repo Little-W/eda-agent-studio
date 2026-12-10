@@ -2,12 +2,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_backend_client::Client as BackendClient;
-use codex_extension_api::ExtensionData;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_backend_client::Client as BackendClient;
+use agent_core_extension_api::ExtensionData;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use tokio::time::timeout;
 
 #[derive(Clone, Copy, Debug)]

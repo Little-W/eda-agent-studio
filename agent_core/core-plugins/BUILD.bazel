@@ -11,5 +11,5 @@ codex_rust_crate(
             "Cargo.toml",
         ],
     ) + ["//codex-rs/plugin-archive-verification:testdata/plugin_archive_signing_v1.json"],
-    crate_name = "codex_core_plugins",
+    crate_name = "agent_core_core_plugins",
 )

@@ -13,8 +13,8 @@ use serde::Serialize;
 use sha2::Digest;
 use sha2::Sha256;
 
-use codex_features::Feature;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_features::Feature;
+use agent_core_utils_redacted_string::RedactedString;
 
 use crate::ConfigLayerSource;
 use crate::ConfigLayerStack;

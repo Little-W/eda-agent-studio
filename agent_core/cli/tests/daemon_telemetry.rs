@@ -16,7 +16,7 @@ async fn foreground_update_honors_metrics_exporter_and_reports_unconfirmed() -> 
         ("analytics.enabled = false\n", true, true),
         ("analytics.enabled = true\n", true, false),
     ] {
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         let server = MockServer::start().await;
         Mock::given(wiremock::matchers::path("/metrics"))
             .respond_with(ResponseTemplate::new(200))
@@ -35,7 +35,7 @@ async fn foreground_update_honors_metrics_exporter_and_reports_unconfirmed() -> 
         command
             .current_dir(home.path())
             .env("CODEX_HOME", home.path())
-            .env_remove(codex_app_server_daemon::telemetry::HANDOFF_ENV)
+            .env_remove(agent_core_app_server_daemon::telemetry::HANDOFF_ENV)
             .arg("app-server");
         if analytics_default_enabled {
             command.arg("--analytics-default-enabled");

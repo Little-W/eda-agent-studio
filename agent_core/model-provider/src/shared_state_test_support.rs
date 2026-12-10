@@ -5,18 +5,18 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_keyring_store::CredentialStoreError;
-use codex_keyring_store::KeyringStore;
-use codex_login::AuthManager;
-use codex_login::GatewayAuthConfig;
-use codex_login::OAuthSessionManager;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::OAuthCredentialsStore;
-use codex_secrets::LocalSecretsNamespace;
-use codex_secrets::SecretName;
-use codex_secrets::SecretScope;
-use codex_secrets::SecretsBackendKind;
-use codex_secrets::SecretsManager;
+use agent_core_keyring_store::CredentialStoreError;
+use agent_core_keyring_store::KeyringStore;
+use agent_core_login::AuthManager;
+use agent_core_login::GatewayAuthConfig;
+use agent_core_login::OAuthSessionManager;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::OAuthCredentialsStore;
+use agent_core_secrets::LocalSecretsNamespace;
+use agent_core_secrets::SecretName;
+use agent_core_secrets::SecretScope;
+use agent_core_secrets::SecretsBackendKind;
+use agent_core_secrets::SecretsManager;
 
 use super::process_shared_state;
 
@@ -65,7 +65,7 @@ pub fn seed_gateway_auth(
     primary: &AuthManager,
     token: serde_json::Value,
 ) -> Arc<OAuthSessionManager> {
-    let Some(codex_model_provider_info::GatewayOAuthConfig::OAuth(config)) =
+    let Some(agent_core_model_provider_info::GatewayOAuthConfig::OAuth(config)) =
         info.gateway_oauth.clone()
     else {
         panic!("expected gateway OAuth test configuration")
@@ -88,7 +88,7 @@ pub fn seed_gateway_auth(
     let manager = Arc::new(
         OAuthSessionManager::new(
             oauth.clone(),
-            runtime.codex_home.clone(),
+            runtime.agent_core_home.clone(),
             runtime.auth_route_config.http_client_factory(),
             keyring.clone(),
         )
@@ -98,7 +98,7 @@ pub fn seed_gateway_auth(
     match oauth.credentials_store {
         OAuthCredentialsStore::Keyring => {
             let secrets = SecretsManager::new_with_keyring_store_and_namespace(
-                runtime.codex_home.clone(),
+                runtime.agent_core_home.clone(),
                 SecretsBackendKind::Local,
                 keyring,
                 LocalSecretsNamespace::GatewayOAuth,
@@ -113,7 +113,7 @@ pub fn seed_gateway_auth(
                 .expect("seed encrypted gateway credentials");
         }
         OAuthCredentialsStore::File => {
-            let dir = runtime.codex_home.join("secrets");
+            let dir = runtime.agent_core_home.join("secrets");
             std::fs::create_dir_all(&dir).expect("create test credentials directory");
             let file = dir.join("gateway_oauth.json");
             let mut tokens: std::collections::BTreeMap<String, serde_json::Value> =

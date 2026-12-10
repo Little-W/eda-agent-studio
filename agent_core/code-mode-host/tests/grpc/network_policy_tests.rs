@@ -1,9 +1,9 @@
 //! Destination admission and account revocation cover the gRPC request lifetime.
 
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
 use pretty_assertions::assert_eq;
 
 use super::*;

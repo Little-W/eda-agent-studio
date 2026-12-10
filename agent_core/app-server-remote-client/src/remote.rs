@@ -25,24 +25,24 @@ use crate::ZSTD_STREAM_PROTOCOL;
 use crate::decode_typed_response;
 use crate::remote_websocket::RemoteWebSocket;
 use crate::remote_websocket::WebSocketHandshake;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCNotification;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Result as JsonRpcResult;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_uds::UnixStream;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCNotification;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Result as JsonRpcResult;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_uds::UnixStream;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
 use serde::de::DeserializeOwned;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncWrite;
@@ -160,7 +160,7 @@ enum RemoteClientCommand {
 #[derive(Default)]
 struct RemoteServerMetadata {
     server_version: Option<String>,
-    codex_home: Option<String>,
+    agent_core_home: Option<String>,
     platform_family: Option<String>,
     platform_os: Option<String>,
 }
@@ -233,8 +233,8 @@ impl RemoteAppServerClient {
         self.metadata.server_version.as_deref()
     }
 
-    pub fn codex_home(&self) -> Option<&str> {
-        self.metadata.codex_home.as_deref()
+    pub fn agent_core_home(&self) -> Option<&str> {
+        self.metadata.agent_core_home.as_deref()
     }
 
     pub fn platform_family(&self) -> Option<&str> {
@@ -910,11 +910,11 @@ where
                                     let (_, rest) = user_agent.split_once('/')?;
                                     rest.split_whitespace().next().map(str::to_string)
                                 });
-                            metadata.codex_home = response
+                            metadata.agent_core_home = response
                                 .result
                                 .get("codexHome")
                                 .and_then(serde_json::Value::as_str)
-                                .filter(|codex_home| !codex_home.is_empty())
+                                .filter(|agent_core_home| !agent_core_home.is_empty())
                                 .map(str::to_string);
                             metadata.platform_family = response.result.get("platformFamily")
                                 .and_then(serde_json::Value::as_str).map(str::to_string);
@@ -1155,7 +1155,7 @@ mod tests {
             let result = deliver_event(
                 &event_tx,
                 AppServerEvent::ServerNotification(Box::new(ServerNotification::AccountUpdated(
-                    codex_app_server_protocol::AccountUpdatedNotification {
+                    agent_core_app_server_protocol::AccountUpdatedNotification {
                         reason: None,
                         auth_mode: None,
                         plan_type: None,

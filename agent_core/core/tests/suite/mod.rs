@@ -1,16 +1,16 @@
 // Aggregates all former standalone integration tests as modules.
-use codex_apply_patch::CODEX_CORE_APPLY_PATCH_ARG1;
+use agent_core_apply_patch::CODEX_CORE_APPLY_PATCH_ARG1;
 #[cfg(unix)]
-use codex_exec_server::CODEX_ARG0_EXEC_HELPER_ARG1;
-use codex_exec_server::CODEX_FS_HELPER_ARG1;
-use codex_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
-use codex_test_binary_support::TestBinaryDispatchGuard;
-use codex_test_binary_support::TestBinaryDispatchMode;
-use codex_test_binary_support::configure_test_binary_dispatch;
+use agent_core_exec_server::CODEX_ARG0_EXEC_HELPER_ARG1;
+use agent_core_exec_server::CODEX_FS_HELPER_ARG1;
+use agent_core_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
+use agent_core_test_binary_support::TestBinaryDispatchGuard;
+use agent_core_test_binary_support::TestBinaryDispatchMode;
+use agent_core_test_binary_support::configure_test_binary_dispatch;
 use ctor::ctor;
 
 // This code runs before any other tests are run.
-// It allows the test binary to behave like codex and dispatch to apply_patch and codex-linux-sandbox
+// It allows the test binary to behave like codex and dispatch to apply_patch and agent-core-linux-sandbox
 // based on the arg0.
 // NOTE: this doesn't work on ARM
 #[ctor]
@@ -26,7 +26,7 @@ pub static CODEX_ALIASES_TEMP_DIR: Option<TestBinaryDispatchGuard> = {
         if argv1 == Some(CODEX_FS_HELPER_ARG1) {
             return TestBinaryDispatchMode::DispatchArg0Only;
         }
-        if argv1 == Some(codex_sandboxing::CODEX_WINDOWS_MXC_ARG1) {
+        if argv1 == Some(agent_core_sandboxing::CODEX_WINDOWS_MXC_ARG1) {
             return TestBinaryDispatchMode::DispatchArg0Only;
         }
         if exe_name == CODEX_LINUX_SANDBOX_ARG0 {

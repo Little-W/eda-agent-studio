@@ -1,6 +1,6 @@
 //! Storage-neutral thread persistence interfaces.
 //!
-//! Application code should treat [`codex_protocol::ThreadId`] as the only durable thread handle.
+//! Application code should treat [`agent_core_protocol::ThreadId`] as the only durable thread handle.
 //! Implementations are responsible for resolving that id to local rollout files, RPC requests, or
 //! any other backing store.
 
@@ -19,17 +19,17 @@ mod thread_metadata_sync;
 mod thread_sections;
 mod types;
 
-pub use codex_state::AddThreadAttachmentOutcome;
-pub use codex_state::MAX_QUEUE_ITEMS;
-pub use codex_state::MAX_THREAD_ATTACHMENT_PAYLOAD_BYTES;
-pub use codex_state::ProjectSortKey;
-pub use codex_state::QueuedUserSubmissionRecord;
-pub use codex_state::RemoveThreadAttachmentOutcome;
-pub use codex_state::ThreadAttachment;
-pub use codex_state::ThreadAttachmentArchiveFilter;
-pub use codex_state::ThreadAttachmentOwner;
-pub use codex_state::ThreadAttachmentOwnerPage;
-pub use codex_state::ThreadAttachmentPage;
+pub use agent_core_state::AddThreadAttachmentOutcome;
+pub use agent_core_state::MAX_QUEUE_ITEMS;
+pub use agent_core_state::MAX_THREAD_ATTACHMENT_PAYLOAD_BYTES;
+pub use agent_core_state::ProjectSortKey;
+pub use agent_core_state::QueuedUserSubmissionRecord;
+pub use agent_core_state::RemoveThreadAttachmentOutcome;
+pub use agent_core_state::ThreadAttachment;
+pub use agent_core_state::ThreadAttachmentArchiveFilter;
+pub use agent_core_state::ThreadAttachmentOwner;
+pub use agent_core_state::ThreadAttachmentOwnerPage;
+pub use agent_core_state::ThreadAttachmentPage;
 pub use error::ThreadStoreError;
 pub use error::ThreadStoreResult;
 pub use in_memory::InMemoryThreadStore;

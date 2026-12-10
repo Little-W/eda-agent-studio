@@ -1,15 +1,15 @@
 use crate::model::ThreadMetadata;
-use codex_history::RolloutItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnContextItem;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::protocol::strip_user_message_prefix;
-use codex_protocol::protocol::user_message_preview;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::protocol::strip_user_message_prefix;
+use agent_core_protocol::protocol::user_message_preview;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -230,36 +230,36 @@ mod tests {
     use crate::model::ThreadMetadata;
     use chrono::DateTime;
     use chrono::Utc;
-    use codex_history::RolloutItem;
-    use codex_protocol::ThreadId;
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::config_types::CollaborationMode;
-    use codex_protocol::config_types::ModeKind;
-    use codex_protocol::config_types::ReasoningSummary;
-    use codex_protocol::config_types::Settings;
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::items::UserMessageItem;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::models::ResponseItem;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_protocol::protocol::AskForApproval;
-    use codex_protocol::protocol::EventMsg;
-    use codex_protocol::protocol::ItemCompletedEvent;
-    use codex_protocol::protocol::SessionMeta;
-    use codex_protocol::protocol::SessionMetaLine;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::SubAgentSource;
-    use codex_protocol::protocol::ThreadGoal;
-    use codex_protocol::protocol::ThreadGoalStatus;
-    use codex_protocol::protocol::ThreadGoalUpdatedEvent;
-    use codex_protocol::protocol::ThreadHistoryMode;
-    use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-    use codex_protocol::protocol::ThreadSettingsSnapshot;
-    use codex_protocol::protocol::TurnContextItem;
-    use codex_protocol::protocol::USER_MESSAGE_BEGIN;
-    use codex_protocol::protocol::UserMessageEvent;
-    use codex_protocol::user_input::UserInput;
+    use agent_core_history::RolloutItem;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::config_types::CollaborationMode;
+    use agent_core_protocol::config_types::ModeKind;
+    use agent_core_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::Settings;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::items::UserMessageItem;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::models::ResponseItem;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::protocol::AskForApproval;
+    use agent_core_protocol::protocol::EventMsg;
+    use agent_core_protocol::protocol::ItemCompletedEvent;
+    use agent_core_protocol::protocol::SessionMeta;
+    use agent_core_protocol::protocol::SessionMetaLine;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::SubAgentSource;
+    use agent_core_protocol::protocol::ThreadGoal;
+    use agent_core_protocol::protocol::ThreadGoalStatus;
+    use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
+    use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+    use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+    use agent_core_protocol::protocol::TurnContextItem;
+    use agent_core_protocol::protocol::USER_MESSAGE_BEGIN;
+    use agent_core_protocol::protocol::UserMessageEvent;
+    use agent_core_protocol::user_input::UserInput;
 
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
@@ -321,11 +321,11 @@ mod tests {
                 content_token_count: None,
                 thread_id: metadata.id,
                 turn_id: "turn-1".to_string(),
-                item: TurnItem::FunctionCallOutput(codex_protocol::items::FunctionCallOutputItem {
+                item: TurnItem::FunctionCallOutput(agent_core_protocol::items::FunctionCallOutputItem {
                     id: "output-1".to_string(),
                     name: "create_thread".to_string(),
                     namespace: Some("codex_app".to_string()),
-                    output: codex_protocol::models::FunctionCallOutputBody::Text(text.to_string()),
+                    output: agent_core_protocol::models::FunctionCallOutputBody::Text(text.to_string()),
                 }),
                 started_at_ms: Some(0),
                 completed_at_ms: 0,
@@ -602,7 +602,7 @@ mod tests {
                 realtime_active: None,
                 cyber_access_program: None,
                 effort: None,
-                summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+                summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
             }),
             "test-provider",
         );
@@ -645,7 +645,7 @@ mod tests {
                 realtime_active: None,
                 cyber_access_program: None,
                 effort: None,
-                summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+                summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
             }),
             "test-provider",
         );
@@ -684,7 +684,7 @@ mod tests {
                 realtime_active: None,
                 cyber_access_program: None,
                 effort: Some(ReasoningEffort::High),
-                summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+                summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
             }),
             "test-provider",
         );
@@ -720,7 +720,7 @@ mod tests {
                 realtime_active: None,
                 cyber_access_program: None,
                 effort: Some(ReasoningEffort::High),
-                summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+                summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
             }),
             "test-provider",
         );

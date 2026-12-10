@@ -1,8 +1,8 @@
 //! Temporary bundled-hook exceptions. App session hooks require connector and policy checks
 //! at dispatch; cleanup hooks retain their existing trust rules. This does not verify signatures.
 
-use codex_config::HookHandlerConfig;
-use codex_protocol::protocol::HookEventName;
+use agent_core_config::HookHandlerConfig;
+use agent_core_protocol::protocol::HookEventName;
 
 struct BundledHook {
     plugin_id: &'static str,

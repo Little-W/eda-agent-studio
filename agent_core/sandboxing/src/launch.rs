@@ -9,29 +9,29 @@ use crate::WindowsSandboxSpawnRequest;
 use crate::spawn::spawn_process;
 use crate::windows::WindowsSessionPolicy;
 use anyhow::Context;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::sandbox::SandboxOverride;
-use codex_utils_pty::SpawnedProcess;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::sandbox::SandboxOverride;
+use agent_core_utils_pty::SpawnedProcess;
 use std::collections::HashMap;
 use std::io;
 use std::process::Command;
 
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
 #[cfg(any(not(target_os = "linux"), test))]
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-use codex_utils_absolute_path::canonicalize_preserving_symlinks;
+use agent_core_utils_absolute_path::canonicalize_preserving_symlinks;
 #[cfg(any(windows, test))]
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::LegacyAppPathString;
 #[cfg(any(windows, test))]
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 
 /// A command prepared for its selected sandbox. Native Windows token sessions
 /// must use the Windows session launcher.
@@ -290,7 +290,7 @@ impl PreparedLaunchPolicy {
             let linux_binding = match &mut permissions {
                 PermissionProfile::Managed {
                     file_system:
-                        codex_protocol::models::ManagedFileSystemPermissions::Restricted {
+                        agent_core_protocol::models::ManagedFileSystemPermissions::Restricted {
                             entries, ..
                         },
                     ..

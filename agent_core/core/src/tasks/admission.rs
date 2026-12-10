@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use codex_async_utils::OrCancelExt;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
 use tokio_util::sync::CancellationToken;
 
 use crate::agent::host::AgentTurnAdmission;
@@ -22,9 +22,9 @@ use crate::session::turn::run_hooks_and_record_input_entries;
 use crate::session::turn_context::TurnContext;
 use crate::state::TaskKind;
 use crate::state::TurnState;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_thread_store::PersistContext;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_thread_store::PersistContext;
 use tokio::sync::Mutex;
 
 /// The host admission path already emitted the logical turn's start event.

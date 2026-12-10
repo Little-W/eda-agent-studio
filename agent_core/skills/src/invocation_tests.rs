@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 
 use super::*;
@@ -32,7 +32,7 @@ fn test_skill_metadata(skill_doc_path: AbsolutePathBuf) -> SkillMetadata {
         dependencies: None,
         policy: None,
         path_to_skills_md: skill_doc_path.into(),
-        scope: codex_protocol::protocol::SkillScope::User,
+        scope: agent_core_protocol::protocol::SkillScope::User,
         plugin_id: None,
         remote_plugin_id: None,
     }

@@ -28,10 +28,10 @@ use crate::tests::support::sample_turn_start_response;
 #[cfg(debug_assertions)]
 use crate::tests::support::sample_turn_started_notification;
 #[cfg(debug_assertions)]
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::TurnDiffUpdatedNotification;
-use codex_app_server_protocol::TurnStatus as AppServerTurnStatus;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::TurnDiffUpdatedNotification;
+use agent_core_app_server_protocol::TurnStatus as AppServerTurnStatus;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 #[cfg(debug_assertions)]
@@ -228,8 +228,8 @@ async fn analytics_flush_delivers_completed_turn_with_file_diff() {
         "codex-analytics-turn-flush-{}-{nonce}.jsonl",
         std::process::id()
     ));
-    let auth_manager = codex_login::AuthManager::from_auth_for_testing(
-        codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+    let auth_manager = agent_core_login::AuthManager::from_auth_for_testing(
+        agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
     );
     let client = AnalyticsEventsClient::new_for_capture_file(auth_manager, capture_path.clone());
 

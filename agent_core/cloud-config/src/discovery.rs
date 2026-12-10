@@ -1,13 +1,13 @@
 //! Discovers OAuth endpoints for the config server through RMCP.
 //! Explicit OAuth settings take precedence, and discovered settings stay in memory.
 
-use codex_config::ConfigServer;
-use codex_config::ConfigServerOAuth;
-use codex_config::ConfigServerResolution;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_login::AuthRouteConfig;
-use codex_login::OAuthSessionConfig;
-use codex_rmcp_client::discover_authorization_metadata;
+use agent_core_config::ConfigServer;
+use agent_core_config::ConfigServerOAuth;
+use agent_core_config::ConfigServerResolution;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_login::AuthRouteConfig;
+use agent_core_login::OAuthSessionConfig;
+use agent_core_rmcp_client::discover_authorization_metadata;
 use serde::Deserialize;
 use std::io;
 use std::sync::Arc;

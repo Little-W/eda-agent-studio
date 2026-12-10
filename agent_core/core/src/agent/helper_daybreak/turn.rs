@@ -6,13 +6,13 @@ use super::eligible_owner;
 use super::saved_choice;
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
-use codex_features::Feature;
-use codex_login::AuthOwner;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::SavedDaybreakChoice;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_features::Feature;
+use agent_core_login::AuthOwner;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::SavedDaybreakChoice;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 
 const ACCOUNT_CHANGED: &str =
     "The account for this subagent's saved Daybreak choice has changed. Start a new subagent.";
@@ -72,8 +72,8 @@ impl HelperTurnAdmission {
             .config
             .features
             .enabled(Feature::DaybreakProgramPropagation)
-            || turn.config.model_provider_id != codex_model_provider_info::OPENAI_PROVIDER_ID
-            || !codex_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
+            || turn.config.model_provider_id != agent_core_model_provider_info::OPENAI_PROVIDER_ID
+            || !agent_core_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
             || !turn
                 .config
                 .model_provider
@@ -158,11 +158,11 @@ pub(crate) fn select_program(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::openai_models::ModelAccessPrograms;
+    use agent_core_protocol::openai_models::ModelAccessPrograms;
 
     #[test]
     fn missing_metadata_and_unset_choice_preserve_implicit_selection() {
-        let mut model = codex_models_manager::bundled_models_response()
+        let mut model = agent_core_models_manager::bundled_models_response()
             .unwrap()
             .models
             .remove(0);

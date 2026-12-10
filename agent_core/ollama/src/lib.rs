@@ -67,15 +67,15 @@ pub async fn ensure_responses_supported(client: &OllamaClient) -> std::io::Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
 
     #[tokio::test]
     async fn version_check_reuses_existing_ollama_client() {
-        if std::env::var(codex_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR).is_ok() {
+        if std::env::var(agent_core_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR).is_ok() {
             tracing::info!(
                 "{} set; skipping version_check_reuses_existing_ollama_client",
-                codex_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR
+                agent_core_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR
             );
             return;
         }

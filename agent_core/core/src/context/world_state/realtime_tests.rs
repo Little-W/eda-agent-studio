@@ -1,6 +1,6 @@
 use super::super::test_support::render_section_cases;
 use super::*;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_protocol_test_support::ContentItemTestExt;
 
 fn state(active: bool, start_instructions: Option<&str>) -> RealtimeState {
     RealtimeState::new(active, start_instructions, /*end_instructions*/ None)

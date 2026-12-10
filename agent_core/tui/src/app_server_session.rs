@@ -58,123 +58,123 @@ use crate::session_state::ThreadSessionState;
 use crate::status::StatusAccountDisplay;
 use crate::status::plan_type_display_name;
 use crate::terminal_visualization_instructions::with_terminal_visualization_instructions;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::AppServerPath;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::Account;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::AuthMode;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::LogoutAccountResponse;
-use codex_app_server_protocol::MemoryResetResponse;
-use codex_app_server_protocol::Model as ApiModel;
-use codex_app_server_protocol::NewThreadModelDefaults;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ReviewDelivery;
-use codex_app_server_protocol::ReviewStartParams;
-use codex_app_server_protocol::ReviewStartResponse;
-use codex_app_server_protocol::ReviewTarget;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::SkillsListParams;
-use codex_app_server_protocol::SkillsListResponse;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadApproveGuardianDeniedActionParams;
-use codex_app_server_protocol::ThreadApproveGuardianDeniedActionResponse;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadBackgroundTerminal;
-use codex_app_server_protocol::ThreadBackgroundTerminalsCleanParams;
-use codex_app_server_protocol::ThreadBackgroundTerminalsCleanResponse;
-use codex_app_server_protocol::ThreadBackgroundTerminalsListParams;
-use codex_app_server_protocol::ThreadBackgroundTerminalsListResponse;
-use codex_app_server_protocol::ThreadCompactStartParams;
-use codex_app_server_protocol::ThreadCompactStartResponse;
-use codex_app_server_protocol::ThreadDeleteParams;
-use codex_app_server_protocol::ThreadDeleteResponse;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadGoalClearParams;
-use codex_app_server_protocol::ThreadGoalClearResponse;
-use codex_app_server_protocol::ThreadGoalGetParams;
-use codex_app_server_protocol::ThreadGoalGetResponse;
-use codex_app_server_protocol::ThreadGoalSetParams;
-use codex_app_server_protocol::ThreadGoalSetResponse;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadInjectItemsParams;
-use codex_app_server_protocol::ThreadInjectItemsResponse;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadMemoryMode;
-use codex_app_server_protocol::ThreadMemoryModeSetParams;
-use codex_app_server_protocol::ThreadMemoryModeSetResponse;
-use codex_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateResponse;
-use codex_app_server_protocol::ThreadPrepareApprovedPlanParams;
-use codex_app_server_protocol::ThreadPrepareApprovedPlanResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadSettingsUpdateResponse;
-use codex_app_server_protocol::ThreadShellCommandParams;
-use codex_app_server_protocol::ThreadShellCommandResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStartSource;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnarchiveResponse;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_app_server_protocol::UserInput;
-use codex_context_fragments::SideConversationPolicy;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianAssessmentEvent;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelAvailabilityNux;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelUpgrade;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::SubAgentSource;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::LegacyAppPathStringError;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
-use codex_utils_path_uri::Platform;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::Account;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::AuthMode;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::LogoutAccountResponse;
+use agent_core_app_server_protocol::MemoryResetResponse;
+use agent_core_app_server_protocol::Model as ApiModel;
+use agent_core_app_server_protocol::NewThreadModelDefaults;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ReviewDelivery;
+use agent_core_app_server_protocol::ReviewStartParams;
+use agent_core_app_server_protocol::ReviewStartResponse;
+use agent_core_app_server_protocol::ReviewTarget;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::SkillsListParams;
+use agent_core_app_server_protocol::SkillsListResponse;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadApproveGuardianDeniedActionParams;
+use agent_core_app_server_protocol::ThreadApproveGuardianDeniedActionResponse;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadBackgroundTerminal;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsCleanParams;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsCleanResponse;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsListParams;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsListResponse;
+use agent_core_app_server_protocol::ThreadCompactStartParams;
+use agent_core_app_server_protocol::ThreadCompactStartResponse;
+use agent_core_app_server_protocol::ThreadDeleteParams;
+use agent_core_app_server_protocol::ThreadDeleteResponse;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadGoalClearParams;
+use agent_core_app_server_protocol::ThreadGoalClearResponse;
+use agent_core_app_server_protocol::ThreadGoalGetParams;
+use agent_core_app_server_protocol::ThreadGoalGetResponse;
+use agent_core_app_server_protocol::ThreadGoalSetParams;
+use agent_core_app_server_protocol::ThreadGoalSetResponse;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadInjectItemsParams;
+use agent_core_app_server_protocol::ThreadInjectItemsResponse;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadMemoryMode;
+use agent_core_app_server_protocol::ThreadMemoryModeSetParams;
+use agent_core_app_server_protocol::ThreadMemoryModeSetResponse;
+use agent_core_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateResponse;
+use agent_core_app_server_protocol::ThreadPrepareApprovedPlanParams;
+use agent_core_app_server_protocol::ThreadPrepareApprovedPlanResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdateResponse;
+use agent_core_app_server_protocol::ThreadShellCommandParams;
+use agent_core_app_server_protocol::ThreadShellCommandResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStartSource;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnarchiveResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_context_fragments::SideConversationPolicy;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianAssessmentEvent;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelAvailabilityNux;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelUpgrade;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::LegacyAppPathStringError;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::Platform;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use futures::FutureExt;
@@ -223,7 +223,7 @@ enum ForkPresentation {
 }
 
 pub(crate) const ATTACHED_SIDE_CHAT_SOURCE: &str =
-    codex_protocol::protocol::ThreadSource::TUI_SIDE_CHAT;
+    agent_core_protocol::protocol::ThreadSource::TUI_SIDE_CHAT;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SideChatStorage {
@@ -327,7 +327,7 @@ pub(crate) async fn request_thread_start_with_history_fallback(
                     || params
                         .config
                         .as_ref()
-                        .is_some_and(|config| config.contains_key("mcp_servers.codex_tui"));
+                        .is_some_and(|config| config.contains_key("mcp_servers.agent_core_tui"));
                 return Ok((response, history_support, task_tools_available));
             }
             Err(TypedRequestError::Server { source, .. })
@@ -378,7 +378,7 @@ pub(crate) struct AppServerBootstrap {
     pub(crate) account_email: Option<String>,
     pub(crate) auth_mode: Option<TelemetryAuthMode>,
     pub(crate) status_account_display: Option<StatusAccountDisplay>,
-    pub(crate) plan_type: Option<codex_protocol::account::PlanType>,
+    pub(crate) plan_type: Option<agent_core_protocol::account::PlanType>,
     /// Whether the configured model provider needs OpenAI-style auth. Combined
     /// with `has_chatgpt_account` to decide if a startup rate-limit prefetch
     /// should be fired.
@@ -389,7 +389,7 @@ pub(crate) struct AppServerBootstrap {
     pub(crate) has_chatgpt_account: bool,
     pub(crate) catalog_provider: Option<String>,
     pub(crate) available_models: Vec<ModelPreset>,
-    pub(crate) collaboration_modes: Vec<codex_protocol::config_types::CollaborationModeMask>,
+    pub(crate) collaboration_modes: Vec<agent_core_protocol::config_types::CollaborationModeMask>,
     pub(crate) allowed_approval_policies: Option<Vec<AskForApproval>>,
 }
 
@@ -569,10 +569,10 @@ pub(crate) struct AppServerStartedThread {
 /// Recognize typed server errors without depending on wording or an older server's behavior.
 pub(crate) fn model_provider_error(
     error: &color_eyre::eyre::Report,
-) -> Option<codex_app_server_protocol::ModelProviderError> {
+) -> Option<agent_core_app_server_protocol::ModelProviderError> {
     error.chain().find_map(|cause| {
-        let codex_app_server_client::TypedRequestError::Server { source, .. } =
-            cause.downcast_ref::<codex_app_server_client::TypedRequestError>()?
+        let agent_core_app_server_client::TypedRequestError::Server { source, .. } =
+            cause.downcast_ref::<agent_core_app_server_client::TypedRequestError>()?
         else {
             return None;
         };
@@ -641,12 +641,12 @@ pub(crate) enum CloudThreadStart<'a> {
 }
 
 impl CloudThreadStart<'_> {
-    pub(super) async fn resolve(self) -> Option<codex_app_server_client::EnvironmentSelection> {
-        use codex_app_server_client::EnvironmentSelection;
+    pub(super) async fn resolve(self) -> Option<agent_core_app_server_client::EnvironmentSelection> {
+        use agent_core_app_server_client::EnvironmentSelection;
         match self {
             Self::Saved(id) => Some(EnvironmentSelection::Saved(id)),
             Self::Project(Some(cwd)) => {
-                codex_app_server_client::cloud_backend::project_from_local_cwd(cwd)
+                agent_core_app_server_client::cloud_backend::project_from_local_cwd(cwd)
                     .await
                     .map(EnvironmentSelection::Project)
             }
@@ -659,7 +659,7 @@ async fn request_thread_start_in_environment(
     request_handle: &AppServerRequestHandle,
     request_id: RequestId,
     params: ThreadStartParams,
-    environment: Option<codex_app_server_client::EnvironmentSelection>,
+    environment: Option<agent_core_app_server_client::EnvironmentSelection>,
 ) -> std::result::Result<(ThreadStartResponse, ThreadHistorySupport, bool), TypedRequestError> {
     match environment {
         Some(environment) => request_handle
@@ -831,10 +831,10 @@ impl AppServerSession {
             // on supported stores. Probe before advertising tools or allocating a checkout.
             let support = self
                 .request_handle()
-                .request_typed::<codex_app_server_protocol::ThreadAttachmentListResponse>(
+                .request_typed::<agent_core_app_server_protocol::ThreadAttachmentListResponse>(
                     ClientRequest::ThreadAttachmentList {
                         request_id: RequestId::String(uuid::Uuid::new_v4().to_string()),
-                        params: codex_app_server_protocol::ThreadAttachmentListParams {
+                        params: agent_core_app_server_protocol::ThreadAttachmentListParams {
                             thread_id: uuid::Uuid::new_v4().to_string(),
                             cursor: None,
                             limit: Some(1),
@@ -877,8 +877,8 @@ impl AppServerSession {
             .is_some_and(|layer| {
                 matches!(
                     layer.name,
-                    codex_config::ConfigLayerSource::SessionFlags
-                        | codex_config::ConfigLayerSource::User {
+                    agent_core_config::ConfigLayerSource::SessionFlags
+                        | agent_core_config::ConfigLayerSource::User {
                             profile: Some(_),
                             ..
                         }
@@ -947,7 +947,7 @@ impl AppServerSession {
     pub(crate) async fn model_preview_permissions(
         &self,
         source: ThreadId,
-    ) -> Result<Option<codex_app_server_client::ThreadPermissions>> {
+    ) -> Result<Option<agent_core_app_server_client::ThreadPermissions>> {
         match &self.connection_owner {
             Some(AppServerClient::InProcess(client)) => {
                 Ok(Some(client.thread_permissions(source).await?))
@@ -985,7 +985,7 @@ impl AppServerSession {
     ) -> Option<AppServerPath> {
         self.connection_owner
             .as_ref()
-            .and_then(|client| client.codex_home(local_codex_home))
+            .and_then(|client| client.agent_core_home(local_codex_home))
     }
 
     pub(crate) fn server_version(&self) -> Option<&str> {
@@ -999,7 +999,7 @@ impl AppServerSession {
         let Some(AppServerClient::Remote(client)) = &self.connection_owner else {
             return None;
         };
-        client.codex_home()
+        client.agent_core_home()
     }
 
     // Unlike the in-process server, a local daemon has no launch-specific defaults.
@@ -1240,18 +1240,18 @@ impl AppServerSession {
 
     pub(crate) async fn next_event(&mut self) -> Option<AppServerSessionEvent> {
         let event = self.connection_owner.as_mut()?.next_event().await?;
-        if let codex_app_server_client::AppServerEvent::ServerNotification(notification) = &event {
+        if let agent_core_app_server_client::AppServerEvent::ServerNotification(notification) = &event {
             match notification.as_ref() {
-                codex_app_server_protocol::ServerNotification::AccountUpdated(_) => {
+                agent_core_app_server_protocol::ServerNotification::AccountUpdated(_) => {
                     self.default_model = None;
                     self.available_models.clear();
                 }
-                codex_app_server_protocol::ServerNotification::ThreadReadStateChanged(change) => {
+                agent_core_app_server_protocol::ServerNotification::ThreadReadStateChanged(change) => {
                     if let Ok(id) = ThreadId::from_string(&change.thread_id) {
                         self.remember_read_state(id, Some(change.read_state.clone()));
                     }
                 }
-                codex_app_server_protocol::ServerNotification::ThreadNameUpdated(change) => {
+                agent_core_app_server_protocol::ServerNotification::ThreadNameUpdated(change) => {
                     if let Ok(id) = ThreadId::from_string(&change.thread_id) {
                         self.side_chat_fork_names.remove(&id);
                         if let Some(gate) = self.automatic_name_writes.remove(&id) {
@@ -1881,10 +1881,10 @@ impl AppServerSession {
         &self,
         tier: Option<&str>,
         model: Option<&str>,
-        features: &codex_features::Features,
+        features: &agent_core_features::Features,
         local_settings: &LocalSettings,
     ) -> Option<Option<String>> {
-        if tier == Some(codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE) {
+        if tier == Some(agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE) {
             return Some(tier.map(str::to_owned));
         }
         let opt_out = local_settings.notices.fast_default_opt_out;
@@ -2172,15 +2172,15 @@ impl AppServerSession {
         items: Vec<UserInput>,
         cwd: PathBuf,
         approval_policy: Option<AskForApproval>,
-        approvals_reviewer: Option<codex_app_server_protocol::ApprovalsReviewer>,
+        approvals_reviewer: Option<agent_core_app_server_protocol::ApprovalsReviewer>,
         permissions_override: TurnPermissionsOverride,
         model: String,
-        effort: Option<codex_protocol::openai_models::ReasoningEffort>,
-        summary: Option<codex_protocol::config_types::ReasoningSummary>,
+        effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
+        summary: Option<agent_core_protocol::config_types::ReasoningSummary>,
         service_tier: Option<Option<String>>,
-        collaboration_mode: Option<codex_protocol::config_types::CollaborationMode>,
+        collaboration_mode: Option<agent_core_protocol::config_types::CollaborationMode>,
         output_schema: Option<serde_json::Value>,
-        cyber_access_program: Option<codex_app_server_protocol::CyberAccessProgram>,
+        cyber_access_program: Option<agent_core_app_server_protocol::CyberAccessProgram>,
         cloud_selection: Option<&user_message_submission::CloudTurnSettings>,
     ) -> Result<TurnStartResponse> {
         let mut params = TurnStartParams {
@@ -2382,7 +2382,7 @@ impl AppServerSession {
             .request_typed(ClientRequest::ThreadGoalSet {
                 request_id,
                 params: ThreadGoalSetParams {
-                    origin: Some(codex_app_server_protocol::ThreadGoalMutationOrigin::User),
+                    origin: Some(agent_core_app_server_protocol::ThreadGoalMutationOrigin::User),
                     thread_id: thread_id.to_string(),
                     objective,
                     status,
@@ -2402,7 +2402,7 @@ impl AppServerSession {
             .request_typed(ClientRequest::ThreadGoalClear {
                 request_id,
                 params: ThreadGoalClearParams {
-                    origin: Some(codex_app_server_protocol::ThreadGoalMutationOrigin::User),
+                    origin: Some(agent_core_app_server_protocol::ThreadGoalMutationOrigin::User),
                     thread_id: thread_id.to_string(),
                 },
             })
@@ -2708,7 +2708,7 @@ fn confirm_added_directories(session: &ThreadSessionState, additions: &[PathBuf]
 
 pub(crate) fn workspace_display(
     name: Option<String>,
-    routing: Option<codex_app_server_protocol::WorkspaceRouting>,
+    routing: Option<agent_core_app_server_protocol::WorkspaceRouting>,
 ) -> Option<String> {
     let name = name
         .map(|name| name.trim().to_owned())
@@ -2722,7 +2722,7 @@ pub(crate) fn workspace_display(
 
 pub(crate) fn status_account_display_from_auth_mode(
     auth_mode: Option<AuthMode>,
-    plan_type: Option<codex_protocol::account::PlanType>,
+    plan_type: Option<agent_core_protocol::account::PlanType>,
 ) -> Option<StatusAccountDisplay> {
     match auth_mode {
         Some(AuthMode::ApiKey) => Some(StatusAccountDisplay::ApiKey),
@@ -2807,7 +2807,7 @@ pub(crate) fn model_preset_from_api_model(model: ApiModel) -> ModelPreset {
 
 fn approvals_reviewer_override_from_config(
     config: &Config,
-) -> Option<codex_app_server_protocol::ApprovalsReviewer> {
+) -> Option<agent_core_app_server_protocol::ApprovalsReviewer> {
     Some(config.approvals_reviewer.into())
 }
 
@@ -2830,10 +2830,10 @@ fn remove_permission_config_overrides(config: &mut Option<HashMap<String, serde_
 fn sandbox_mode_from_permission_profile(
     permission_profile: &PermissionProfile,
     cwd: &std::path::Path,
-) -> Option<codex_app_server_protocol::SandboxMode> {
+) -> Option<agent_core_app_server_protocol::SandboxMode> {
     match permission_profile {
         PermissionProfile::Disabled => {
-            Some(codex_app_server_protocol::SandboxMode::DangerFullAccess)
+            Some(agent_core_app_server_protocol::SandboxMode::DangerFullAccess)
         }
         PermissionProfile::External { .. } => None,
         PermissionProfile::Managed { .. } => {
@@ -2842,11 +2842,11 @@ fn sandbox_mode_from_permission_profile(
                 permission_profile
                     .network_sandbox_policy()
                     .is_enabled()
-                    .then_some(codex_app_server_protocol::SandboxMode::DangerFullAccess)
+                    .then_some(agent_core_app_server_protocol::SandboxMode::DangerFullAccess)
             } else if file_system_policy.can_write_local_path_with_cwd(cwd, cwd) {
-                Some(codex_app_server_protocol::SandboxMode::WorkspaceWrite)
+                Some(agent_core_app_server_protocol::SandboxMode::WorkspaceWrite)
             } else {
-                Some(codex_app_server_protocol::SandboxMode::ReadOnly)
+                Some(agent_core_app_server_protocol::SandboxMode::ReadOnly)
             }
         }
     }
@@ -2860,8 +2860,8 @@ pub(crate) fn permission_profile_is_safely_represented_by_sandbox_mode(
         return false;
     };
     let projected_profile = match sandbox_mode {
-        codex_app_server_protocol::SandboxMode::ReadOnly => PermissionProfile::read_only(),
-        codex_app_server_protocol::SandboxMode::WorkspaceWrite => {
+        agent_core_app_server_protocol::SandboxMode::ReadOnly => PermissionProfile::read_only(),
+        agent_core_app_server_protocol::SandboxMode::WorkspaceWrite => {
             PermissionProfile::from_runtime_permissions(
                 &FileSystemSandboxPolicy::workspace_write(
                     &[],
@@ -2872,7 +2872,7 @@ pub(crate) fn permission_profile_is_safely_represented_by_sandbox_mode(
                 NetworkSandboxPolicy::Restricted,
             )
         }
-        codex_app_server_protocol::SandboxMode::DangerFullAccess => PermissionProfile::Disabled,
+        agent_core_app_server_protocol::SandboxMode::DangerFullAccess => PermissionProfile::Disabled,
     };
     permission_profile.network_sandbox_policy() == projected_profile.network_sandbox_policy()
         && permission_profile
@@ -2889,7 +2889,7 @@ pub(crate) fn inherit_thread_start_settings(
     thread_start: &mut ThreadStartParams,
     source: ThreadResumeResponse,
 ) -> Result<TurnStartParams, String> {
-    use codex_app_server_protocol::SandboxMode;
+    use agent_core_app_server_protocol::SandboxMode;
 
     thread_start.model = Some(source.model);
     thread_start.service_tier = Some(source.service_tier);
@@ -2935,7 +2935,7 @@ pub(crate) fn inherit_thread_start_settings(
 pub(crate) fn thread_started_with_read_only_sandbox(response: &ThreadStartResponse) -> bool {
     matches!(
         response.sandbox,
-        codex_app_server_protocol::SandboxPolicy::ReadOnly { .. }
+        agent_core_app_server_protocol::SandboxPolicy::ReadOnly { .. }
     )
 }
 
@@ -2943,7 +2943,7 @@ pub(crate) fn turn_permissions_overrides(
     permissions_override: TurnPermissionsOverride,
     cwd: &std::path::Path,
 ) -> Result<(
-    Option<codex_app_server_protocol::SandboxPolicy>,
+    Option<agent_core_app_server_protocol::SandboxPolicy>,
     Option<String>,
 )> {
     Ok(match permissions_override {
@@ -3005,13 +3005,13 @@ pub(crate) fn thread_start_params_from_config(
 
 pub(crate) fn reasoning_summary_from_config(
     config: &Config,
-) -> Option<codex_protocol::config_types::ReasoningSummary> {
+) -> Option<agent_core_protocol::config_types::ReasoningSummary> {
     config.model_reasoning_summary.or_else(|| {
         config
             .model_providers
             .get(&config.model_provider_id)
-            .is_some_and(codex_model_provider_info::ModelProviderInfo::is_openai)
-            .then_some(codex_protocol::config_types::ReasoningSummary::Auto)
+            .is_some_and(agent_core_model_provider_info::ModelProviderInfo::is_openai)
+            .then_some(agent_core_protocol::config_types::ReasoningSummary::Auto)
     })
 }
 
@@ -3448,7 +3448,7 @@ async fn thread_session_state_from_thread_fork_response(
 }
 
 fn display_permission_profile_from_thread_response(
-    sandbox: &codex_app_server_protocol::SandboxPolicy,
+    sandbox: &agent_core_app_server_protocol::SandboxPolicy,
     cwd: &PathUri,
     config: &Config,
     thread_params_mode: ThreadParamsMode,
@@ -3460,7 +3460,7 @@ fn display_permission_profile_from_thread_response(
                 PermissionProfile::Disabled
             ) && !matches!(
                 sandbox,
-                codex_app_server_protocol::SandboxPolicy::DangerFullAccess
+                agent_core_app_server_protocol::SandboxPolicy::DangerFullAccess
             ) =>
         {
             sandbox
@@ -3509,7 +3509,7 @@ pub(crate) fn decode_thread_cwd(
 )]
 async fn thread_session_state_from_thread_response(
     thread_id: &str,
-    environments: Option<&[codex_app_server_protocol::ThreadEnvironment]>,
+    environments: Option<&[agent_core_app_server_protocol::ThreadEnvironment]>,
     forked_from_id: Option<String>,
     thread_name: Option<String>,
     rollout_path: Option<PathBuf>,
@@ -3517,14 +3517,14 @@ async fn thread_session_state_from_thread_response(
     model_provider_id: String,
     service_tier: Option<String>,
     approval_policy: AskForApproval,
-    approvals_reviewer: codex_protocol::config_types::ApprovalsReviewer,
+    approvals_reviewer: agent_core_protocol::config_types::ApprovalsReviewer,
     permission_profile: PermissionProfile,
-    sandbox: Option<&codex_app_server_protocol::SandboxPolicy>,
+    sandbox: Option<&agent_core_app_server_protocol::SandboxPolicy>,
     active_permission_profile: Option<ActivePermissionProfile>,
     cwd: PathUri,
     runtime_workspace_roots: Vec<PathUri>,
     instruction_source_paths: Vec<PathUri>,
-    reasoning_effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+    reasoning_effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
     local_settings: &LocalSettings,
 ) -> Result<ThreadSessionState, String> {
     let thread_id = ThreadId::from_string(thread_id)
@@ -3534,11 +3534,11 @@ async fn thread_session_state_from_thread_response(
         .map(ThreadId::from_string)
         .transpose()
         .map_err(|err| format!("forked_from_id is invalid: {err}"))?;
-    let history_config = codex_message_history::HistoryConfig::new(
-        local_settings.codex_home.clone(),
+    let history_config = agent_core_message_history::HistoryConfig::new(
+        local_settings.agent_core_home.clone(),
         &local_settings.history,
     );
-    let (log_id, entry_count) = codex_message_history::history_metadata(&history_config).await;
+    let (log_id, entry_count) = agent_core_message_history::history_metadata(&history_config).await;
     // Embedded sessions may substitute a local execution profile. Keep the wire
     // projection even then, without changing how execution settings are adopted.
     let confirmed_permissions = sandbox
@@ -3626,36 +3626,36 @@ mod tests {
     use crate::legacy_core::config::ConfigOverrides;
     use app_test_support::create_fake_paginated_rollout;
     use app_test_support::create_fake_rollout;
-    use codex_app_server_protocol::ThreadItem;
-    use codex_app_server_protocol::ThreadItemsListCursor;
-    use codex_app_server_protocol::Turn;
-    use codex_features::Feature;
-    use codex_protocol::config_types::ReasoningSummary;
-    use codex_protocol::config_types::ServiceTier;
-    use codex_protocol::config_types::Verbosity;
-    use codex_protocol::config_types::WebSearchMode;
-    use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
-    use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-    use codex_protocol::models::ManagedFileSystemPermissions;
-    use codex_protocol::openai_models::ModelAccessPrograms;
-    use codex_protocol::openai_models::ModelServiceTier;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_protocol::turn_input::CyberAccessProgram;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
-    use codex_utils_path_uri::LegacyAppPathString;
+    use agent_core_app_server_protocol::ThreadItem;
+    use agent_core_app_server_protocol::ThreadItemsListCursor;
+    use agent_core_app_server_protocol::Turn;
+    use agent_core_features::Feature;
+    use agent_core_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::ServiceTier;
+    use agent_core_protocol::config_types::Verbosity;
+    use agent_core_protocol::config_types::WebSearchMode;
+    use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
+    use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+    use agent_core_protocol::models::ManagedFileSystemPermissions;
+    use agent_core_protocol::openai_models::ModelAccessPrograms;
+    use agent_core_protocol::openai_models::ModelServiceTier;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_protocol::turn_input::CyberAccessProgram;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_utils_path_uri::LegacyAppPathString;
     use pretty_assertions::assert_eq;
     use serde_json::json;
     use tempfile::TempDir;
 
     async fn build_config(temp_dir: &TempDir) -> Config {
         ConfigBuilder::default()
-            .codex_home(temp_dir.path().to_path_buf())
+            .agent_core_home(temp_dir.path().to_path_buf())
             .build()
             .await
             .expect("config should build")
@@ -3664,7 +3664,7 @@ mod tests {
     #[test]
     fn picker_views_use_distinct_request_id_namespaces() {
         let (client, _commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut session = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -3681,7 +3681,7 @@ mod tests {
     #[tokio::test]
     async fn picker_view_shutdown_preserves_live_event_stream() {
         let (client, _commands, events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let backend_id = crate::backend_id::BackendId::new();
         let mut session = AppServerSession::new(
             backend_id,
@@ -3691,7 +3691,7 @@ mod tests {
 
         session.request_view().shutdown().await.unwrap();
         events
-            .send(codex_app_server_client::AppServerEvent::Disconnected {
+            .send(agent_core_app_server_client::AppServerEvent::Disconnected {
                 message: "still live".to_string(),
             })
             .unwrap();
@@ -3700,15 +3700,15 @@ mod tests {
         assert_eq!(event.backend_id, backend_id);
         assert!(matches!(
             event.event,
-            codex_app_server_client::AppServerEvent::Disconnected { .. }
+            agent_core_app_server_client::AppServerEvent::Disconnected { .. }
         ));
     }
 
     #[tokio::test]
     async fn bootstrap_reuses_prefetched_account_without_another_account_read() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let mut config = build_config(&codex_home).await;
-        let mut catalog = codex_models_manager::bundled_models_response()?;
+        let agent_core_home = tempfile::tempdir()?;
+        let mut config = build_config(&agent_core_home).await;
+        let mut catalog = agent_core_models_manager::bundled_models_response()?;
         for model in &mut catalog.models {
             model.available_access_programs = Some(ModelAccessPrograms {
                 daybreak_availability: Default::default(),
@@ -3726,7 +3726,7 @@ mod tests {
             workspace_routing: None,
             account: Some(Account::Chatgpt {
                 email: Some("teammate@openai.com".to_string()),
-                plan_type: codex_protocol::account::PlanType::Plus,
+                plan_type: agent_core_protocol::account::PlanType::Plus,
                 workspace_name: None,
             }),
             requires_openai_auth: true,
@@ -3746,7 +3746,7 @@ mod tests {
             (
                 Some("teammate@openai.com"),
                 Some(TelemetryAuthMode::Chatgpt),
-                Some(codex_protocol::account::PlanType::Plus),
+                Some(agent_core_protocol::account::PlanType::Plus),
                 FeedbackAudience::OpenAiEmployee,
                 true,
             )
@@ -3768,11 +3768,11 @@ mod tests {
             (true, Some(false), false),
         ] {
             std::fs::write(
-                codex_home.path().join("config.toml"),
+                agent_core_home.path().join("config.toml"),
                 format!("[features]\napi_key_cyber_access_programs = {server_enabled}\n"),
             )?;
             let client_config = ConfigBuilder::default()
-                .codex_home(client_home.path().to_path_buf())
+                .agent_core_home(client_home.path().to_path_buf())
                 .cli_overrides(
                     cli_override
                         .into_iter()
@@ -3816,8 +3816,8 @@ mod tests {
 
     #[tokio::test]
     async fn bootstrap_reads_account_when_no_prefetched_account_is_available() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir()?;
+        let config = build_config(&agent_core_home).await;
         let mut app_server = crate::start_embedded_app_server_for_picker(&config).await?;
         let next_request_id = app_server.next_request_id;
 
@@ -3830,11 +3830,11 @@ mod tests {
 
     #[tokio::test]
     async fn cloud_bootstrap_waits_for_the_thread_to_supply_its_model() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let mut config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir()?;
+        let mut config = build_config(&agent_core_home).await;
         config.model = Some("local-only-model".to_string());
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 3);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 3);
         let mut app_server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -3844,7 +3844,7 @@ mod tests {
             user_id: None,
             account: Some(Account::Chatgpt {
                 email: Some("teammate@openai.com".to_string()),
-                plan_type: codex_protocol::account::PlanType::Plus,
+                plan_type: agent_core_protocol::account::PlanType::Plus,
                 workspace_name: None,
             }),
             requires_openai_auth: true,
@@ -3855,7 +3855,7 @@ mod tests {
             tokio::join!(app_server.bootstrap_with_account(&config, account), async {
                 for _ in 0..2 {
                     let command = commands.recv().await.expect("bootstrap request");
-                    let codex_app_server_client::CloudOperation::Request(request) =
+                    let agent_core_app_server_client::CloudOperation::Request(request) =
                         command.operation
                     else {
                         panic!("expected bootstrap request")
@@ -3883,10 +3883,10 @@ mod tests {
 
     #[tokio::test]
     async fn bootstrap_empty_catalog_reports_configuration_error() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let mut config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir()?;
+        let mut config = build_config(&agent_core_home).await;
         config.model = None;
-        config.model_catalog = Some(codex_protocol::openai_models::ModelsResponse::default());
+        config.model_catalog = Some(agent_core_protocol::openai_models::ModelsResponse::default());
         let mut app_server = crate::start_embedded_app_server_for_picker(&config).await?;
 
         let error = app_server
@@ -3905,7 +3905,7 @@ mod tests {
             limit_id: Some(limit_id.to_string()),
             limit_name: None,
             normal_model_slug: None,
-            primary: Some(codex_app_server_protocol::RateLimitWindow {
+            primary: Some(agent_core_app_server_protocol::RateLimitWindow {
                 used_percent: 0,
                 window_duration_mins: Some(10_080),
                 resets_at: None,
@@ -3924,7 +3924,7 @@ mod tests {
             id: "model-id".to_string(),
             model: "current-model".to_string(),
             upgrade: Some("replacement-model".to_string()),
-            upgrade_info: Some(codex_app_server_protocol::ModelUpgradeInfo {
+            upgrade_info: Some(agent_core_app_server_protocol::ModelUpgradeInfo {
                 model: "replacement-model".to_string(),
                 upgrade_copy: None,
                 model_link: None,
@@ -4122,7 +4122,7 @@ mod tests {
         config.ephemeral = true;
         let thread_id = ThreadId::new();
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let request_handle = AppServerClient::Cloud(client).request_handle();
         let mut launch_choices = StartupLaunchChoices::default();
         launch_choices.model = Some("explicit-model".to_string());
@@ -4141,7 +4141,7 @@ mod tests {
             ),
             async {
                 let command = commands.recv().await.expect("cloud thread start");
-                let codex_app_server_client::CloudOperation::Request(request) = command.operation
+                let agent_core_app_server_client::CloudOperation::Request(request) = command.operation
                 else {
                     panic!("expected cloud request")
                 };
@@ -4161,7 +4161,7 @@ mod tests {
         );
         let _ = start.expect_err("recording response should stop startup");
         launch_choices.cloud_environment = Some(
-            codex_app_server_client::EnvironmentSelection::Saved("ws~asenvcfg_saved".into()),
+            agent_core_app_server_client::EnvironmentSelection::Saved("ws~asenvcfg_saved".into()),
         );
         let (selected_start, selection) = tokio::join!(
             start_thread_with_request_handle(
@@ -4175,7 +4175,7 @@ mod tests {
             ),
             async {
                 let command = commands.recv().await.expect("selected Cloud startup");
-                let codex_app_server_client::CloudOperation::StartThreadWithEnvironment {
+                let agent_core_app_server_client::CloudOperation::StartThreadWithEnvironment {
                     environment,
                     params,
                     ..
@@ -4191,7 +4191,7 @@ mod tests {
                         message: "stop after recording request".into(),
                     })))
                     .unwrap();
-                let codex_app_server_client::EnvironmentSelection::Saved(id) = environment else {
+                let agent_core_app_server_client::EnvironmentSelection::Saved(id) = environment else {
                     panic!("expected saved environment")
                 };
                 (id, *params)
@@ -4242,7 +4242,7 @@ mod tests {
         );
 
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut app_server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -4261,8 +4261,8 @@ mod tests {
                 client_user_message_id.clone(),
                 input.clone(),
                 test_path_buf("/local/workspace"),
-                Some(codex_app_server_protocol::AskForApproval::Never),
-                Some(codex_app_server_protocol::ApprovalsReviewer::User),
+                Some(agent_core_app_server_protocol::AskForApproval::Never),
+                Some(agent_core_app_server_protocol::ApprovalsReviewer::User),
                 TurnPermissionsOverride::ActiveProfile(ActivePermissionProfile::new(
                     "local-permission-profile".to_string(),
                 )),
@@ -4270,9 +4270,9 @@ mod tests {
                 Some(ReasoningEffort::High),
                 Some(ReasoningSummary::Detailed),
                 Some(Some("local-service-tier".to_string())),
-                Some(codex_protocol::config_types::CollaborationMode {
-                    mode: codex_protocol::config_types::ModeKind::Plan,
-                    settings: codex_protocol::config_types::Settings {
+                Some(agent_core_protocol::config_types::CollaborationMode {
+                    mode: agent_core_protocol::config_types::ModeKind::Plan,
+                    settings: agent_core_protocol::config_types::Settings {
                         model: "local-plan-model".to_string(),
                         reasoning_effort: Some(ReasoningEffort::High),
                         developer_instructions: Some("local plan instructions".to_string()),
@@ -4284,7 +4284,7 @@ mod tests {
             ),
             async {
                 let command = commands.recv().await.expect("cloud turn start");
-                let codex_app_server_client::CloudOperation::Request(request) = command.operation
+                let agent_core_app_server_client::CloudOperation::Request(request) = command.operation
                 else {
                     panic!("expected cloud request")
                 };
@@ -4319,16 +4319,16 @@ mod tests {
 
     #[tokio::test]
     async fn shared_thread_start_preserves_explicit_session_overrides() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let workspace = codex_home.path().join("workspace");
+        let agent_core_home = tempfile::tempdir()?;
+        let workspace = agent_core_home.path().join("workspace");
         std::fs::create_dir(&workspace)?;
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             "sandbox_mode = \"workspace-write\"\n[sandbox_workspace_write]\nnetwork_access = true\n",
         )?;
-        let server_config = build_config(&codex_home).await;
+        let server_config = build_config(&agent_core_home).await;
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(workspace.clone()),
                 ..ConfigOverrides::default()
@@ -4410,7 +4410,7 @@ mod tests {
     async fn thread_start_params_include_cwd_for_embedded_sessions() {
         let temp_dir = tempfile::tempdir().expect("tempdir");
         let config = ConfigBuilder::default()
-            .codex_home(temp_dir.path().to_path_buf())
+            .agent_core_home(temp_dir.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_WORKSPACE.to_string()),
                 ..ConfigOverrides::default()
@@ -4522,7 +4522,7 @@ mod tests {
 
         assert_eq!(
             sandbox_policy,
-            Some(codex_app_server_protocol::SandboxPolicy::ReadOnly {
+            Some(agent_core_app_server_protocol::SandboxPolicy::ReadOnly {
                 network_access: false
             })
         );
@@ -4541,7 +4541,7 @@ mod tests {
 
         assert_eq!(
             sandbox_policy,
-            Some(codex_app_server_protocol::SandboxPolicy::WorkspaceWrite {
+            Some(agent_core_app_server_protocol::SandboxPolicy::WorkspaceWrite {
                 writable_roots: Vec::new(),
                 network_access: false,
                 exclude_tmpdir_env_var: false,
@@ -4752,7 +4752,7 @@ mod tests {
         let cwd = workspace.path();
         std::fs::create_dir(cwd.join(".git")).expect("git metadata");
         let profile = PermissionProfile::from_legacy_sandbox_policy_for_cwd(
-            &codex_protocol::protocol::SandboxPolicy::new_workspace_write_policy(),
+            &agent_core_protocol::protocol::SandboxPolicy::new_workspace_write_policy(),
             cwd,
         );
         assert!(permission_profile_is_safely_represented_by_sandbox_mode(
@@ -4799,7 +4799,7 @@ mod tests {
 
         assert_eq!(
             sandbox_mode_from_permission_profile(&permission_profile, cwd.as_path()),
-            Some(codex_app_server_protocol::SandboxMode::ReadOnly)
+            Some(agent_core_app_server_protocol::SandboxMode::ReadOnly)
         );
         assert!(!permission_profile_is_safely_represented_by_sandbox_mode(
             &permission_profile,
@@ -4835,7 +4835,7 @@ mod tests {
 
         assert_eq!(
             sandbox_mode_from_permission_profile(&permission_profile, cwd.as_path()),
-            Some(codex_app_server_protocol::SandboxMode::WorkspaceWrite)
+            Some(agent_core_app_server_protocol::SandboxMode::WorkspaceWrite)
         );
     }
 
@@ -5006,15 +5006,15 @@ mod tests {
                 },
             )?;
             let config = ConfigBuilder::default()
-                .codex_home(home.path().to_path_buf())
+                .agent_core_home(home.path().to_path_buf())
                 .harness_overrides(ConfigOverrides {
                     cwd: Some(workspace.clone()),
                     ..ConfigOverrides::default()
                 })
-                .loader_overrides(codex_config::LoaderOverrides {
+                .loader_overrides(agent_core_config::LoaderOverrides {
                     user_config_path: selected_profile.then(|| profile.clone()),
                     user_config_profile: selected_profile.then(|| "work".parse().unwrap()),
-                    ..codex_config::LoaderOverrides::without_managed_config_for_tests()
+                    ..agent_core_config::LoaderOverrides::without_managed_config_for_tests()
                 })
                 .cli_overrides(if cli {
                     vec![
@@ -5132,8 +5132,8 @@ mod tests {
     #[tokio::test]
     async fn connected_thread_start_preserves_flex_without_catalog_support() -> Result<()> {
         for fast_mode_enabled in [false, true] {
-            let codex_home = tempfile::tempdir()?;
-            let server_config = build_config(&codex_home).await;
+            let agent_core_home = tempfile::tempdir()?;
+            let server_config = build_config(&agent_core_home).await;
             let mut config = server_config.clone();
             config.model = Some("gpt-5.5".to_string());
             config.service_tier = Some(ServiceTier::Flex.request_value().to_string());
@@ -5165,8 +5165,8 @@ mod tests {
 
     #[tokio::test]
     async fn persisted_resume_does_not_forward_implicit_service_tier() -> Result<()> {
-        let codex_home = tempfile::tempdir().expect("tempdir");
-        let mut config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
+        let mut config = build_config(&agent_core_home).await;
         config.model = Some("gpt-5.5".to_string());
         config.service_tier = None;
         config
@@ -5175,7 +5175,7 @@ mod tests {
             .expect("enable fast mode");
         let thread_id = ThreadId::from_string(
             &create_fake_rollout(
-                codex_home.path(),
+                agent_core_home.path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Saved user message",
@@ -5233,11 +5233,11 @@ mod tests {
     #[tokio::test]
     async fn side_fork_skips_parent_title_lookup_but_normal_ephemeral_fork_keeps_it() -> Result<()>
     {
-        let codex_home = tempfile::tempdir().expect("tempdir");
-        let config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
+        let config = build_config(&agent_core_home).await;
         let source_thread_id = ThreadId::from_string(
             &create_fake_rollout(
-                codex_home.path(),
+                agent_core_home.path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Saved user message",
@@ -5287,11 +5287,11 @@ mod tests {
 
     #[tokio::test]
     async fn ephemeral_paginated_fork_skips_unsupported_history_hydration() -> Result<()> {
-        let codex_home = tempfile::tempdir()?;
-        let config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir()?;
+        let config = build_config(&agent_core_home).await;
         let source_thread_id = ThreadId::from_string(
             &create_fake_paginated_rollout(
-                codex_home.path(),
+                agent_core_home.path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Saved user message",
@@ -5322,13 +5322,13 @@ mod tests {
 
     #[tokio::test]
     async fn side_fork_uses_one_request_for_long_paginated_history() -> Result<()> {
-        let codex_home = tempfile::tempdir().expect("tempdir");
-        let config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
+        let config = build_config(&agent_core_home).await;
         let mut local_settings = crate::test_support::client_settings(&config);
         local_settings.tui.terminal_resize_reflow_max_rows = Some(100);
         let filename_ts = "2025-01-05T12-00-00";
         let source_id = create_fake_paginated_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             filename_ts,
             "2025-01-05T12:00:00Z",
             "Saved user message",
@@ -5337,7 +5337,7 @@ mod tests {
         )
         .expect("create long paginated source rollout");
         let source_path =
-            app_test_support::rollout_path(codex_home.path(), filename_ts, source_id.as_str());
+            app_test_support::rollout_path(agent_core_home.path(), filename_ts, source_id.as_str());
         let mut contents = std::fs::read_to_string(&source_path)?;
         let rollout_line = |ordinal: usize, payload: serde_json::Value| {
             serde_json::json!({
@@ -5461,7 +5461,7 @@ mod tests {
         let temp_dir = tempfile::tempdir().expect("tempdir");
         let config = build_config(&temp_dir).await;
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut app_server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -5486,12 +5486,12 @@ mod tests {
 
     #[tokio::test]
     async fn side_fork_excludes_turns_without_clearing_regular_ephemeral_fork() -> Result<()> {
-        let codex_home = tempfile::tempdir().expect("tempdir");
-        let mut config = build_config(&codex_home).await;
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
+        let mut config = build_config(&agent_core_home).await;
         config.ephemeral = true;
         let thread_id = ThreadId::from_string(
             &create_fake_rollout(
-                codex_home.path(),
+                agent_core_home.path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Saved user message",
@@ -5520,7 +5520,7 @@ mod tests {
         assert_eq!(regular.turns.len(), 1);
         assert!(matches!(
             regular.turns[0].items.as_slice(),
-            [codex_app_server_protocol::ThreadItem { payload: codex_app_server_protocol::ThreadItemPayload::UserMessage { content, .. }, .. }]
+            [agent_core_app_server_protocol::ThreadItem { payload: agent_core_app_server_protocol::ThreadItemPayload::UserMessage { content, .. }, .. }]
                 if content == &[UserInput::Text {
                     text: "Saved user message".to_string(),
                     text_elements: Vec::new(),
@@ -5629,9 +5629,9 @@ mod tests {
         let read_only_profile = PermissionProfile::read_only();
         let mut response = ThreadResumeResponse {
             disabled_plugin_ids: Vec::new(),
-            thread: codex_app_server_protocol::Thread {
+            thread: agent_core_app_server_protocol::Thread {
                 originator: None,
-                environments: Some(vec![codex_app_server_protocol::ThreadEnvironment {
+                environments: Some(vec![agent_core_app_server_protocol::ThreadEnvironment {
                     environment_id: "remote".into(),
                     cwd: LegacyAppPathString::from_string("/executor/work"),
                     runtime_workspace_roots: Vec::new(),
@@ -5660,7 +5660,7 @@ mod tests {
                 path: None,
                 cwd: test_path_buf("/tmp/project").abs().into(),
                 cli_version: "0.0.0".to_string(),
-                source: codex_app_server_protocol::SessionSource::Cli,
+                source: agent_core_app_server_protocol::SessionSource::Cli,
                 can_accept_direct_input: None,
                 thread_source: None,
                 agent_nickname: None,
@@ -5670,26 +5670,26 @@ mod tests {
                 turns: vec![Turn {
                     id: "turn-1".to_string(),
                     root_turn_id: None,
-                    items_view: codex_app_server_protocol::TurnItemsView::Full,
+                    items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                     items: vec![
                         ThreadItem::untimed(
-                            codex_app_server_protocol::ThreadItemPayload::UserMessage {
+                            agent_core_app_server_protocol::ThreadItemPayload::UserMessage {
                                 id: "user-1".to_string(),
                                 client_id: None,
-                                content: vec![codex_app_server_protocol::UserInput::Text {
+                                content: vec![agent_core_app_server_protocol::UserInput::Text {
                                     text: "hello from history".to_string(),
                                     text_elements: Vec::new(),
                                 }],
                             },
                         ),
                         ThreadItem::untimed(
-                            codex_app_server_protocol::ThreadItemPayload::EnteredReviewMode {
+                            agent_core_app_server_protocol::ThreadItemPayload::EnteredReviewMode {
                                 id: "review-1".to_string(),
                                 review: "current changes".to_string(),
                             },
                         ),
                         ThreadItem::untimed(
-                            codex_app_server_protocol::ThreadItemPayload::AgentMessage {
+                            agent_core_app_server_protocol::ThreadItemPayload::AgentMessage {
                                 moderation: None,
                                 id: "assistant-1".to_string(),
                                 text: "assistant reply".to_string(),
@@ -5718,17 +5718,17 @@ mod tests {
             instruction_sources: vec![LegacyAppPathString::from_abs_path(
                 &test_path_buf("/tmp/project/AGENTS.md").abs(),
             )],
-            approval_policy: codex_app_server_protocol::AskForApproval::Never,
-            approvals_reviewer: codex_app_server_protocol::ApprovalsReviewer::User,
+            approval_policy: agent_core_app_server_protocol::AskForApproval::Never,
+            approvals_reviewer: agent_core_app_server_protocol::ApprovalsReviewer::User,
             sandbox: read_only_profile
                 .to_legacy_sandbox_policy(test_path_buf("/tmp/project").as_path())
                 .expect("read-only profile must be legacy-compatible")
                 .into(),
             active_permission_profile: None,
             reasoning_effort: None,
-            collaboration_mode: Some(codex_protocol::config_types::CollaborationMode {
-                mode: codex_protocol::config_types::ModeKind::Plan,
-                settings: codex_protocol::config_types::Settings {
+            collaboration_mode: Some(agent_core_protocol::config_types::CollaborationMode {
+                mode: agent_core_protocol::config_types::ModeKind::Plan,
+                settings: agent_core_protocol::config_types::Settings {
                     model: "gpt-5.5".to_string(),
                     reasoning_effort: None,
                     developer_instructions: Some("Keep planning".to_string()),
@@ -5797,7 +5797,7 @@ mod tests {
         assert_eq!(submitted_mode, Some(response.collaboration_mode.clone()));
 
         let embedded_config = ConfigBuilder::default()
-            .codex_home(temp_dir.path().join("embedded-codex-home"))
+            .agent_core_home(temp_dir.path().join("embedded-codex-home"))
             .harness_overrides(ConfigOverrides {
                 default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_WORKSPACE.to_string()),
                 ..ConfigOverrides::default()
@@ -5846,9 +5846,9 @@ mod tests {
         let mut turn = thread.turns.pop().unwrap();
         let prompt = turn.items.remove(0);
         turn.items.clear();
-        turn.items_view = codex_app_server_protocol::TurnItemsView::NotLoaded;
+        turn.items_view = agent_core_app_server_protocol::TurnItemsView::NotLoaded;
         let (client, mut commands, _events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -5856,7 +5856,7 @@ mod tests {
         );
         let worker = tokio::spawn(async move {
             while let Some(command) = commands.recv().await {
-                let codex_app_server_client::CloudOperation::Request(request) = command.operation
+                let agent_core_app_server_client::CloudOperation::Request(request) = command.operation
                 else {
                     panic!("expected history request");
                 };
@@ -5936,7 +5936,7 @@ mod tests {
     async fn embedded_thread_response_uses_local_config_profile() {
         let temp_dir = tempfile::tempdir().expect("tempdir");
         let config = ConfigBuilder::default()
-            .codex_home(temp_dir.path().to_path_buf())
+            .agent_core_home(temp_dir.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_READ_ONLY.to_string()),
                 ..ConfigOverrides::default()
@@ -5948,7 +5948,7 @@ mod tests {
 
         assert_eq!(
             display_permission_profile_from_thread_response(
-                &codex_app_server_protocol::SandboxPolicy::DangerFullAccess,
+                &agent_core_app_server_protocol::SandboxPolicy::DangerFullAccess,
                 &PathUri::from_abs_path(&cwd),
                 &config,
                 ThreadParamsMode::Embedded,
@@ -5965,12 +5965,12 @@ mod tests {
         let thread_id = ThreadId::new();
 
         let history_config =
-            codex_message_history::HistoryConfig::new(config.codex_home.clone(), &config.history);
+            agent_core_message_history::HistoryConfig::new(config.agent_core_home.clone(), &config.history);
 
-        codex_message_history::append_entry("older", &thread_id, &history_config)
+        agent_core_message_history::append_entry("older", &thread_id, &history_config)
             .await
             .expect("history append should succeed");
-        codex_message_history::append_entry("newer", &thread_id, &history_config)
+        agent_core_message_history::append_entry("newer", &thread_id, &history_config)
             .await
             .expect("history append should succeed");
 
@@ -5984,7 +5984,7 @@ mod tests {
             "openai".to_string(),
             /*service_tier*/ None,
             AskForApproval::Never,
-            codex_protocol::config_types::ApprovalsReviewer::User,
+            agent_core_protocol::config_types::ApprovalsReviewer::User,
             PermissionProfile::read_only(),
             /*sandbox*/ None,
             /*active_permission_profile*/ None,
@@ -6022,9 +6022,9 @@ mod tests {
             "openai".to_string(),
             /*service_tier*/ None,
             AskForApproval::Never,
-            codex_protocol::config_types::ApprovalsReviewer::User,
+            agent_core_protocol::config_types::ApprovalsReviewer::User,
             PermissionProfile::read_only(),
-            Some(&codex_app_server_protocol::SandboxPolicy::DangerFullAccess),
+            Some(&agent_core_app_server_protocol::SandboxPolicy::DangerFullAccess),
             /*active_permission_profile*/ None,
             test_path_buf("/tmp/project").abs().into(),
             Vec::new(),
@@ -6047,7 +6047,7 @@ mod tests {
     fn status_account_display_from_auth_mode_uses_remapped_plan_labels() {
         let business = status_account_display_from_auth_mode(
             Some(AuthMode::Chatgpt),
-            Some(codex_protocol::account::PlanType::EnterpriseCbpUsageBased),
+            Some(agent_core_protocol::account::PlanType::EnterpriseCbpUsageBased),
         );
         assert!(matches!(
             business,
@@ -6060,7 +6060,7 @@ mod tests {
 
         let team = status_account_display_from_auth_mode(
             Some(AuthMode::Chatgpt),
-            Some(codex_protocol::account::PlanType::SelfServeBusinessUsageBased),
+            Some(agent_core_protocol::account::PlanType::SelfServeBusinessUsageBased),
         );
         assert!(matches!(
             team,
@@ -6073,7 +6073,7 @@ mod tests {
 
         let business_prolite = status_account_display_from_auth_mode(
             Some(AuthMode::Chatgpt),
-            Some(codex_protocol::account::PlanType::SelfServeBusinessProLite),
+            Some(agent_core_protocol::account::PlanType::SelfServeBusinessProLite),
         );
         assert!(matches!(
             business_prolite,

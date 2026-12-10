@@ -2,16 +2,16 @@
 
 #![allow(clippy::expect_used)]
 
-use codex_guardian_v3::LiveDelivery;
-use codex_guardian_v3::LiveRetrievalBinding;
-use codex_guardian_v3::local_board;
-use codex_message_board::AppendRequest;
-use codex_message_board::Page;
-use codex_message_board::PostDestination;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_state::SqliteConfig;
-use codex_tools::ToolName;
+use agent_core_guardian_v3::LiveDelivery;
+use agent_core_guardian_v3::LiveRetrievalBinding;
+use agent_core_guardian_v3::local_board;
+use agent_core_message_board::AppendRequest;
+use agent_core_message_board::Page;
+use agent_core_message_board::PostDestination;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_state::SqliteConfig;
+use agent_core_tools::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -166,15 +166,15 @@ async fn searches_live_and_unsubscribed_guardian_posts() -> anyhow::Result<()> {
         let result = search.handle(call.clone()).await?;
         let output = result.code_mode_result(&call.payload).into_json();
         assert_eq!(result.log_output(), output.to_string());
-        let page: codex_message_board::Page<codex_message_board::PostPreview> =
+        let page: agent_core_message_board::Page<agent_core_message_board::PostPreview> =
             serde_json::from_value(output)?;
         assert_eq!(
             page,
-            codex_message_board::Page {
+            agent_core_message_board::Page {
                 results: expected
                     .iter()
                     .copied()
-                    .map(|(metadata, text)| codex_message_board::PostPreview {
+                    .map(|(metadata, text)| agent_core_message_board::PostPreview {
                         metadata: metadata.clone(),
                         text_preview: text.clone(),
                         n_chars: text.chars().count(),

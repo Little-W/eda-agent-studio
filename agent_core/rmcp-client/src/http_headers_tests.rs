@@ -238,9 +238,9 @@ async fn connection_headers_are_cached_and_origin_bound() {
     use axum::response::Redirect;
     use axum::routing::get;
     use axum::routing::post;
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use std::sync::Arc;
     use tempfile::tempdir;
     use tokio::net::TcpListener;
@@ -344,9 +344,9 @@ async fn concurrent_rejected_posts_share_one_headers_refresh() {
     use axum::extract::State;
     use axum::http::StatusCode;
     use axum::routing::post;
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use tempfile::tempdir;
     use tokio::net::TcpListener;
     use tokio::sync::Barrier;
@@ -447,9 +447,9 @@ async fn concurrent_rejected_posts_share_one_headers_refresh() {
 #[cfg(unix)]
 #[tokio::test]
 async fn helper_refresh_preserves_oauth_challenges_and_retries_at_most_once() {
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use tempfile::tempdir;
     use wiremock::Mock;
     use wiremock::MockServer;
@@ -556,9 +556,9 @@ async fn helper_refresh_preserves_oauth_challenges_and_retries_at_most_once() {
 #[cfg(unix)]
 #[tokio::test]
 async fn refresh_retry_rechecks_deadline_and_redirects() {
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
 
     let temp = tempfile::tempdir().expect("helper directory");
     let command = "if [ -e invoked ]; then printf '{\"Proxy-Authorization\":\"Bearer fresh\"}'; else touch invoked; printf '{}'; fi";

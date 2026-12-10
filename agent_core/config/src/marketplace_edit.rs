@@ -2,7 +2,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use codex_utils_path::paths_match_after_normalization;
+use agent_core_utils_path::paths_match_after_normalization;
 use toml_edit::DocumentMut;
 use toml_edit::Item as TomlItem;
 use toml_edit::Table as TomlTable;
@@ -26,27 +26,27 @@ pub enum RemoveMarketplaceConfigOutcome {
 }
 
 pub fn record_user_marketplace(
-    codex_home: &Path,
+    agent_core_home: &Path,
     marketplace_name: &str,
     update: &MarketplaceConfigUpdate<'_>,
 ) -> std::io::Result<()> {
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     let mut doc = read_or_create_document(&config_path)?;
     upsert_marketplace(&mut doc, marketplace_name, update);
-    fs::create_dir_all(codex_home)?;
+    fs::create_dir_all(agent_core_home)?;
     fs::write(config_path, doc.to_string())
 }
 
-pub fn remove_user_marketplace(codex_home: &Path, marketplace_name: &str) -> std::io::Result<bool> {
-    let outcome = remove_user_marketplace_config(codex_home, marketplace_name)?;
+pub fn remove_user_marketplace(agent_core_home: &Path, marketplace_name: &str) -> std::io::Result<bool> {
+    let outcome = remove_user_marketplace_config(agent_core_home, marketplace_name)?;
     Ok(outcome == RemoveMarketplaceConfigOutcome::Removed)
 }
 
 pub fn remove_user_marketplace_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     marketplace_name: &str,
 ) -> std::io::Result<RemoveMarketplaceConfigOutcome> {
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     let mut doc = match fs::read_to_string(&config_path) {
         Ok(raw) => raw
             .parse::<DocumentMut>()
@@ -62,7 +62,7 @@ pub fn remove_user_marketplace_config(
         return Ok(outcome);
     }
 
-    fs::create_dir_all(codex_home)?;
+    fs::create_dir_all(agent_core_home)?;
     fs::write(config_path, doc.to_string())?;
     Ok(RemoveMarketplaceConfigOutcome::Removed)
 }
@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn record_user_marketplace_omits_runtime_update_metadata() {
-        let codex_home = TempDir::new().unwrap();
+        let agent_core_home = TempDir::new().unwrap();
         let update = MarketplaceConfigUpdate {
             source_type: "git",
             source: "https://github.com/owner/repo.git",
@@ -206,10 +206,10 @@ mod tests {
             sparse_paths: &[],
         };
 
-        record_user_marketplace(codex_home.path(), "debug", &update).unwrap();
+        record_user_marketplace(agent_core_home.path(), "debug", &update).unwrap();
 
         let config: toml::Value =
-            toml::from_str(&fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).unwrap())
+            toml::from_str(&fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).unwrap())
                 .unwrap();
         let marketplace = config
             .get("marketplaces")
@@ -233,8 +233,8 @@ mod tests {
 
     #[test]
     fn readding_a_marketplace_keeps_auto_update_only_for_the_same_source() {
-        let codex_home = TempDir::new().unwrap();
-        let path = codex_home.path().join(CONFIG_TOML_FILE);
+        let agent_core_home = TempDir::new().unwrap();
+        let path = agent_core_home.path().join(CONFIG_TOML_FILE);
         let original = "https://example.com/team.git";
         let replacement = "https://example.com/other.git";
         let existing = format!(
@@ -243,7 +243,7 @@ mod tests {
         for (source, expected) in [(original, Some(true)), (replacement, None)] {
             fs::write(&path, &existing).unwrap();
             record_user_marketplace(
-                codex_home.path(),
+                agent_core_home.path(),
                 "team",
                 &MarketplaceConfigUpdate {
                     source_type: "git",
@@ -266,11 +266,11 @@ mod tests {
 
     #[test]
     fn readding_a_local_marketplace_keeps_auto_update_for_an_equivalent_path() {
-        let codex_home = TempDir::new().unwrap();
-        let catalog = codex_home.path().join("catalog");
+        let agent_core_home = TempDir::new().unwrap();
+        let catalog = agent_core_home.path().join("catalog");
         fs::create_dir_all(&catalog).unwrap();
         let alias = catalog.join("..").join("catalog");
-        let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+        let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
         let source = toml::Value::String(alias.to_string_lossy().into_owned());
         fs::write(
             &config_path,
@@ -279,7 +279,7 @@ mod tests {
         .unwrap();
 
         record_user_marketplace(
-            codex_home.path(),
+            agent_core_home.path(),
             "team",
             &MarketplaceConfigUpdate {
                 source_type: "local",
@@ -300,21 +300,21 @@ mod tests {
 
     #[test]
     fn remove_user_marketplace_removes_requested_entry() {
-        let codex_home = TempDir::new().unwrap();
+        let agent_core_home = TempDir::new().unwrap();
         let update = MarketplaceConfigUpdate {
             source_type: "git",
             source: "https://github.com/owner/repo.git",
             ref_name: Some("main"),
             sparse_paths: &[],
         };
-        record_user_marketplace(codex_home.path(), "debug", &update).unwrap();
-        record_user_marketplace(codex_home.path(), "other", &update).unwrap();
+        record_user_marketplace(agent_core_home.path(), "debug", &update).unwrap();
+        record_user_marketplace(agent_core_home.path(), "other", &update).unwrap();
 
-        let removed = remove_user_marketplace(codex_home.path(), "debug").unwrap();
+        let removed = remove_user_marketplace(agent_core_home.path(), "debug").unwrap();
 
         assert!(removed);
         let config: toml::Value =
-            toml::from_str(&fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).unwrap())
+            toml::from_str(&fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).unwrap())
                 .unwrap();
         let marketplaces = config
             .get("marketplaces")
@@ -326,25 +326,25 @@ mod tests {
 
     #[test]
     fn remove_user_marketplace_returns_false_when_missing() {
-        let codex_home = TempDir::new().unwrap();
+        let agent_core_home = TempDir::new().unwrap();
 
-        let removed = remove_user_marketplace(codex_home.path(), "debug").unwrap();
+        let removed = remove_user_marketplace(agent_core_home.path(), "debug").unwrap();
 
         assert!(!removed);
     }
 
     #[test]
     fn remove_user_marketplace_config_reports_case_mismatch() {
-        let codex_home = TempDir::new().unwrap();
+        let agent_core_home = TempDir::new().unwrap();
         let update = MarketplaceConfigUpdate {
             source_type: "git",
             source: "https://github.com/owner/repo.git",
             ref_name: Some("main"),
             sparse_paths: &[],
         };
-        record_user_marketplace(codex_home.path(), "debug", &update).unwrap();
+        record_user_marketplace(agent_core_home.path(), "debug", &update).unwrap();
 
-        let outcome = remove_user_marketplace_config(codex_home.path(), "Debug").unwrap();
+        let outcome = remove_user_marketplace_config(agent_core_home.path(), "Debug").unwrap();
 
         assert_eq!(
             outcome,
@@ -356,9 +356,9 @@ mod tests {
 
     #[test]
     fn remove_user_marketplace_config_removes_inline_table_entry() {
-        let codex_home = TempDir::new().unwrap();
+        let agent_core_home = TempDir::new().unwrap();
         fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             r#"
 marketplaces = {
   debug = { source_type = "git", source = "https://github.com/owner/repo.git" },
@@ -368,11 +368,11 @@ marketplaces = {
         )
         .unwrap();
 
-        let outcome = remove_user_marketplace_config(codex_home.path(), "debug").unwrap();
+        let outcome = remove_user_marketplace_config(agent_core_home.path(), "debug").unwrap();
 
         assert_eq!(outcome, RemoveMarketplaceConfigOutcome::Removed);
         let config: toml::Value =
-            toml::from_str(&fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).unwrap())
+            toml::from_str(&fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).unwrap())
                 .unwrap();
         let marketplaces = config
             .get("marketplaces")

@@ -5,34 +5,34 @@ use app_test_support::TestAppServer;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_request_permissions_sse_response;
 use app_test_support::write_models_cache_with_models;
-use codex_app_server_protocol::AdditionalPermissionProfile;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionRequestApprovalResponse;
-use codex_app_server_protocol::FileChangeApprovalDecision;
-use codex_app_server_protocol::FileChangeRequestApprovalResponse;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::PermissionGrantScope;
-use codex_app_server_protocol::PermissionsRequestApprovalResponse;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerRequestResolvedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_exec_server::ReadFileOptions;
-use codex_features::Feature;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::AdditionalPermissionProfile;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalResponse;
+use agent_core_app_server_protocol::FileChangeApprovalDecision;
+use agent_core_app_server_protocol::FileChangeRequestApprovalResponse;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::PermissionGrantScope;
+use agent_core_app_server_protocol::PermissionsRequestApprovalResponse;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerRequestResolvedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_features::Feature;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::responses;
 use core_test_support::skip_if_wine_exec;
 use pretty_assertions::assert_eq;
@@ -56,7 +56,7 @@ async fn code_mode_uses_permissions_approved_in_the_same_cell(
         Ok(()),
         "Wine does not emulate Windows restricted-token and ACL sandbox semantics"
     );
-    let codex_home = tempfile::TempDir::new()?;
+    let agent_core_home = tempfile::TempDir::new()?;
     let server = responses::start_mock_server().await;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.4")
@@ -66,11 +66,11 @@ async fn code_mode_uses_permissions_approved_in_the_same_cell(
         .enable_feature(Feature::RequestPermissionsTool)
         .enable_feature(Feature::CodeModeOnly)
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
-    write_models_cache_with_models(codex_home.path(), vec![model_info_from_slug("gpt-5.4")])
+        .write(agent_core_home.path())?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model_info_from_slug("gpt-5.4")])
         .await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let cwd = app.auto_env()?.selection().cwd.clone();
@@ -254,7 +254,7 @@ async fn steps_capture_permission_grants_and_preserve_their_scope(
         Ok(()),
         "Wine does not emulate Windows restricted-token and ACL sandbox semantics"
     );
-    let codex_home = tempfile::TempDir::new()?;
+    let agent_core_home = tempfile::TempDir::new()?;
     let server = responses::start_mock_server().await;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.4")
@@ -263,13 +263,13 @@ async fn steps_capture_permission_grants_and_preserve_their_scope(
         .with_root_config(r#"approvals_reviewer = "user""#)
         .enable_feature(Feature::RequestPermissionsTool)
         .enable_feature(Feature::CodeModeOnly)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut model = model_info_from_slug("gpt-5.4");
     model.apply_patch_tool_type = Some(ApplyPatchToolType::Freeform);
     model.experimental_supported_tools = vec!["test_sync_tool".to_string()];
-    write_models_cache_with_models(codex_home.path(), vec![model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model]).await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let cwd = app.auto_env()?.selection().cwd.clone();
@@ -503,7 +503,7 @@ async fn background_cell_uses_permissions_requested_after_next_turn_starts(
         Ok(()),
         "Wine does not emulate Windows restricted-token and ACL sandbox semantics"
     );
-    let codex_home = tempfile::TempDir::new()?;
+    let agent_core_home = tempfile::TempDir::new()?;
     let server = responses::start_mock_server().await;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.4")
@@ -513,13 +513,13 @@ async fn background_cell_uses_permissions_requested_after_next_turn_starts(
         .enable_feature(Feature::RequestPermissionsTool)
         .enable_feature(Feature::CodeModeOnly)
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut model = model_info_from_slug("gpt-5.4");
     model.apply_patch_tool_type = Some(ApplyPatchToolType::Freeform);
     model.experimental_supported_tools = vec!["test_sync_tool".to_string()];
-    write_models_cache_with_models(codex_home.path(), vec![model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model]).await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let cwd = app.auto_env()?.selection().cwd.clone();
@@ -735,7 +735,7 @@ await tools.request_permissions({{permissions: {{file_system: {{write: ["."]}}}}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn request_permissions_round_trip() -> Result<()> {
-    let codex_home = tempfile::TempDir::new()?;
+    let agent_core_home = tempfile::TempDir::new()?;
     let project_root_entry = json!({
         "path": {
             "type": "special",
@@ -764,10 +764,10 @@ async fn request_permissions_round_trip() -> Result<()> {
     MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
         .enable_feature(Feature::RequestPermissionsTool)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let cwd = mcp.auto_env()?.selection().cwd.clone();
@@ -831,26 +831,26 @@ async fn request_permissions_round_trip() -> Result<()> {
     assert_eq!(
         requested_file_system.entries,
         Some(vec![
-            codex_app_server_protocol::FileSystemSandboxEntry {
-                path: codex_app_server_protocol::FileSystemPath::Path {
+            agent_core_app_server_protocol::FileSystemSandboxEntry {
+                path: agent_core_app_server_protocol::FileSystemPath::Path {
                     path: requested_writes[0].clone(),
                 },
-                access: codex_app_server_protocol::FileSystemAccessMode::Write,
+                access: agent_core_app_server_protocol::FileSystemAccessMode::Write,
             },
-            codex_app_server_protocol::FileSystemSandboxEntry {
-                path: codex_app_server_protocol::FileSystemPath::Path {
+            agent_core_app_server_protocol::FileSystemSandboxEntry {
+                path: agent_core_app_server_protocol::FileSystemPath::Path {
                     path: requested_writes[1].clone(),
                 },
-                access: codex_app_server_protocol::FileSystemAccessMode::Write,
+                access: agent_core_app_server_protocol::FileSystemAccessMode::Write,
             },
         ])
     );
     mcp.send_response(
         request_id,
         serde_json::to_value(PermissionsRequestApprovalResponse {
-            permissions: codex_app_server_protocol::GrantedPermissionProfile {
+            permissions: agent_core_app_server_protocol::GrantedPermissionProfile {
                 network: None,
-                file_system: Some(codex_app_server_protocol::AdditionalFileSystemPermissions {
+                file_system: Some(agent_core_app_server_protocol::AdditionalFileSystemPermissions {
                     read: None,
                     write: Some(vec![requested_writes[0].clone()]),
                     glob_scan_max_depth: None,

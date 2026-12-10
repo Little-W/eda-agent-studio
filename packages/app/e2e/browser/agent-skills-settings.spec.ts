@@ -161,7 +161,7 @@ test.describe("Host agent skills", () => {
       ),
     ).resolves.toBe(false);
     await expect(
-      access(`${skills.home}/../ignored-codex-home/skills`).then(
+      access(skills.agentCoreSkillsDir).then(
         () => true,
         () => false,
       ),

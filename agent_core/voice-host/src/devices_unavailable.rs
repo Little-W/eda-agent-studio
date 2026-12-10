@@ -3,8 +3,8 @@
 use std::io;
 
 pub(super) fn list_devices(
-    _: codex_realtime_webrtc::AudioDeviceKind,
-) -> io::Result<Vec<codex_realtime_webrtc::AudioDevice>> {
+    _: agent_core_realtime_webrtc::AudioDeviceKind,
+) -> io::Result<Vec<agent_core_realtime_webrtc::AudioDevice>> {
     Err(io::Error::other(
         "audio devices unavailable for this helper target",
     ))
@@ -17,17 +17,17 @@ impl Devices {
         Self::open(Default::default()).map(|_| ())
     }
 
-    pub(super) fn take_state(&self) -> io::Result<codex_realtime_webrtc::AudioState> {
-        Self::open(Default::default()).map(|_| codex_realtime_webrtc::AudioState::default())
+    pub(super) fn take_state(&self) -> io::Result<agent_core_realtime_webrtc::AudioState> {
+        Self::open(Default::default()).map(|_| agent_core_realtime_webrtc::AudioState::default())
     }
 
-    pub(super) fn open(_: codex_realtime_webrtc::AudioDeviceSelection) -> io::Result<Self> {
+    pub(super) fn open(_: agent_core_realtime_webrtc::AudioDeviceSelection) -> io::Result<Self> {
         Err(io::Error::other(
             "audio devices unavailable for this helper target",
         ))
     }
 
-    pub(super) fn set_controls(&self, _: codex_realtime_webrtc::AudioControls) -> io::Result<()> {
+    pub(super) fn set_controls(&self, _: agent_core_realtime_webrtc::AudioControls) -> io::Result<()> {
         Self::open(Default::default()).map(|_| ())
     }
 

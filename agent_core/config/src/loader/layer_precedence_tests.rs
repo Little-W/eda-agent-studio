@@ -21,7 +21,7 @@ use crate::loader::test_support::TestFileSystem;
 use crate::loader::test_support::load_layers;
 use crate::merge::merge_toml_values;
 use crate::state::ConfigLoadOptions;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::io;
@@ -556,12 +556,12 @@ fn local_layer_projection_preserves_override_blockers_and_cloud_position() {
 #[tokio::test]
 async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
     let tmp = tempdir().expect("tempdir");
-    let codex_home = tmp.path().join("codex-home");
+    let agent_core_home = tmp.path().join("agent-core-home");
     let project = tmp.path().join("project");
     let dot_codex = project.join(".codex");
     let system_dir = tmp.path().join("system");
     let managed_dir = tmp.path().join("managed");
-    for dir in [&codex_home, &dot_codex, &system_dir, &managed_dir] {
+    for dir in [&agent_core_home, &dot_codex, &system_dir, &managed_dir] {
         std::fs::create_dir_all(dir).expect("create fixture directory");
     }
     std::fs::write(project.join(".project-root"), "").expect("write project marker");
@@ -573,7 +573,7 @@ async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
             "project_root_markers=[\".project-root\"]\nmodel_instructions_file=\"./user.md\"\n[projects.{project_key}]\ntrust_level=\"{trust_level}\""
         )
     };
-    let user_file = codex_home.join(CONFIG_TOML_FILE);
+    let user_file = agent_core_home.join(CONFIG_TOML_FILE);
     std::fs::write(
         &user_file,
         format!(
@@ -609,7 +609,7 @@ async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
     let cwd = AbsolutePathBuf::from_absolute_path(&project).expect("absolute cwd");
     let layers = local::load_local_config_layers_with_overrides(
         &TestFileSystem,
-        &codex_home,
+        &agent_core_home,
         &cwd,
         &overrides,
     )
@@ -625,7 +625,7 @@ async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
             .collect::<Vec<_>>(),
         vec![
             system_dir.clone(),
-            codex_home.clone(),
+            agent_core_home.clone(),
             dot_codex.clone(),
             managed_dir.clone(),
         ]
@@ -682,7 +682,7 @@ async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
         .expect("write project environment policy");
         let layers = local::load_local_config_layers_with_overrides(
             &TestFileSystem,
-            &codex_home,
+            &agent_core_home,
             &cwd,
             &overrides,
         )
@@ -698,7 +698,7 @@ async fn local_layers_keep_raw_paths_order_and_legacy_requirements() {
     std::fs::write(&user_file, user_config("untrusted")).expect("write user config");
     let layers = local::load_local_config_layers_with_overrides(
         &TestFileSystem,
-        &codex_home,
+        &agent_core_home,
         &cwd,
         &overrides,
     )

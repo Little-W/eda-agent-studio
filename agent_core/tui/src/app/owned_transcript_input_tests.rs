@@ -9,13 +9,13 @@ use crate::chatwidget::tests::helpers::render_bottom_popup;
 use crate::clipboard_copy::worker::PasteSource;
 use crate::history_cell::HistoryRenderMode;
 use crate::history_cell::PlainHistoryCell;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::config_types::ModeKind;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::config_types::ModeKind;
 use crossterm::event::MouseButton;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind;
@@ -410,7 +410,7 @@ async fn plan_menu_allows_transcript_wheel_scrolling_and_keeps_keyboard_ownershi
 #[tokio::test]
 async fn plan_menu_allows_transcript_selection_and_copy_but_respects_popup_bounds() -> Result<()> {
     let (mut app, mut events, _operations) = make_test_app_with_channels().await;
-    app.local_settings.tui.copy_on_select = codex_config::types::CopyOnSelect::Never;
+    app.local_settings.tui.copy_on_select = agent_core_config::types::CopyOnSelect::Never;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
     let mut tui = crate::tui::test_support::make_test_tui()?;
     tui.set_owned_screen(/*owned*/ true)?;

@@ -2,16 +2,16 @@ use crate::PathExt;
 use crate::test_codex::TestCodexBuilder;
 use crate::test_codex::test_codex;
 use anyhow::Result;
-use codex_config::types::AppToolApproval;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::ApprovalsReviewer;
+use agent_core_config::types::AppToolApproval;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::ApprovalsReviewer;
 use serde_json::Value;
 use serde_json::json;
 use std::collections::VecDeque;
@@ -368,7 +368,7 @@ pub fn set_default_app_approval_mode_and_reviewer(
     approval_mode: AppToolApproval,
     reviewer: ApprovalsReviewer,
 ) {
-    let path = config.codex_home.join("config.toml").abs();
+    let path = config.agent_core_home.join("config.toml").abs();
     let user_config = serde_json::from_value(json!({
         "apps": { "_default": {
             "approvals_reviewer": reviewer,

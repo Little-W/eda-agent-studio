@@ -1,9 +1,9 @@
 //! Recognizes legacy board notices in saved user-role messages. New notices use agent mail.
 
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 pub(crate) struct AgentMessageBoardNotification;
 

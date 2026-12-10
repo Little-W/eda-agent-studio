@@ -1,17 +1,17 @@
 //! Unit tests for the auth module.
 
-use codex_agent_identity::generate_agent_key_material;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::auth::AgentIdentityAuthRecord;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_login::auth::login_with_api_key;
-use codex_login::auth::login_with_chatgpt_auth_tokens;
-use codex_model_provider_info::WireApi;
-use codex_model_provider_info::create_oss_provider_with_base_url;
-use codex_protocol::account::PlanType;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_protocol::error::CodexErrorDetails;
+use agent_core_agent_identity::generate_agent_key_material;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::auth::AgentIdentityAuthRecord;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_login::auth::login_with_api_key;
+use agent_core_login::auth::login_with_chatgpt_auth_tokens;
+use agent_core_model_provider_info::WireApi;
+use agent_core_model_provider_info::create_oss_provider_with_base_url;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::error::CodexErrorDetails;
 use http::header::AUTHORIZATION;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -45,7 +45,7 @@ async fn agent_identity_auth(chatgpt_account_is_fedramp: bool) -> AgentIdentityA
             task_id: Some("task-run-1".to_string()),
         },
         "https://auth.openai.com/api/accounts",
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await
     .expect("agent identity auth record should include task id")
@@ -73,7 +73,7 @@ fn test_codex_home() -> PathBuf {
     path
 }
 
-fn write_chatgpt_auth_json(codex_home: &Path) {
+fn write_chatgpt_auth_json(agent_core_home: &Path) {
     let auth_json = json!({
         "tokens": {
             "id_token": TEST_CHATGPT_ID_TOKEN,
@@ -84,7 +84,7 @@ fn write_chatgpt_auth_json(codex_home: &Path) {
         "last_refresh": "2099-01-01T00:00:00Z"
     });
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         serde_json::to_string_pretty(&auth_json).expect("serialize auth.json"),
     )
     .expect("write auth.json");
@@ -93,16 +93,16 @@ fn write_chatgpt_auth_json(codex_home: &Path) {
 async fn chatgpt_auth_manager(
     agent_identity_authapi_base_url: String,
 ) -> (PathBuf, Arc<AuthManager>, CodexAuth) {
-    let codex_home = test_codex_home();
-    write_chatgpt_auth_json(&codex_home);
+    let agent_core_home = test_codex_home();
+    write_chatgpt_auth_json(&agent_core_home);
     let auth_manager = AuthManager::shared(
-        codex_home.clone(),
+        agent_core_home.clone(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::default(),
-        codex_login::test_support::transport_default_auth_route_config(),
+        agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await;
     let auth = auth_manager.auth().await.expect("auth should load");
@@ -110,7 +110,7 @@ async fn chatgpt_auth_manager(
         auth.clone(),
         agent_identity_authapi_base_url,
     );
-    (codex_home, auth_manager, auth)
+    (agent_core_home, auth_manager, auth)
 }
 
 async fn mount_transient_agent_registration(
@@ -313,9 +313,9 @@ fn openai_provider_rejects_bedrock_api_key_auth() {
 
 #[tokio::test]
 async fn auth_manager_provider_follows_refreshes_but_not_account_switches() {
-    let codex_home = test_codex_home();
+    let agent_core_home = test_codex_home();
     login_with_chatgpt_auth_tokens(
-        &codex_home,
+        &agent_core_home,
         "header.e30.first",
         "test-account",
         /*chatgpt_plan_type*/ None,
@@ -323,13 +323,13 @@ async fn auth_manager_provider_follows_refreshes_but_not_account_switches() {
     .expect("save initial auth");
     let auth_manager = Arc::new(
         AuthManager::new(
-            codex_home.clone(),
+            agent_core_home.clone(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::Ephemeral,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -348,7 +348,7 @@ async fn auth_manager_provider_follows_refreshes_but_not_account_switches() {
     );
 
     login_with_chatgpt_auth_tokens(
-        &codex_home,
+        &agent_core_home,
         "header.e30.reloaded",
         "test-account",
         /*chatgpt_plan_type*/ None,
@@ -381,7 +381,7 @@ async fn auth_manager_provider_follows_refreshes_but_not_account_switches() {
     );
 
     login_with_chatgpt_auth_tokens(
-        &codex_home,
+        &agent_core_home,
         "header.e30.other-account",
         "other-account",
         /*chatgpt_plan_type*/ None,
@@ -402,9 +402,9 @@ async fn auth_manager_provider_follows_refreshes_but_not_account_switches() {
 
 #[tokio::test]
 async fn auth_manager_api_provider_stays_bound_to_its_initial_owner() {
-    let codex_home = tempfile::tempdir().unwrap();
+    let agent_core_home = tempfile::tempdir().unwrap();
     login_with_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "initial-token",
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
@@ -412,13 +412,13 @@ async fn auth_manager_api_provider_stays_bound_to_its_initial_owner() {
     .unwrap();
     let manager = Arc::new(
         AuthManager::new(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::Ephemeral,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -437,7 +437,7 @@ async fn auth_manager_api_provider_stays_bound_to_its_initial_owner() {
     // A new login retires the original owner, even if its token is selected again.
     for token in ["another-token", "initial-token"] {
         login_with_api_key(
-            codex_home.path(),
+            agent_core_home.path(),
             token,
             AuthCredentialsStoreMode::Ephemeral,
             AuthKeyringBackendKind::default(),
@@ -470,15 +470,15 @@ struct FailingRefreshAuth {
     failure: RefreshFailure,
 }
 
-impl codex_login::ExternalAuth for FailingRefreshAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+impl agent_core_login::ExternalAuth for FailingRefreshAuth {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Ok(self.auth.borrow().clone()) })
     }
 
     fn refresh(
         &self,
-        _context: codex_login::ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+        _context: agent_core_login::ExternalAuthRefreshContext,
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async {
             self.barrier.wait().await;
             self.barrier.wait().await;
@@ -486,16 +486,16 @@ impl codex_login::ExternalAuth for FailingRefreshAuth {
         })
     }
 
-    fn classify_error(&self, error: std::io::Error) -> codex_login::RefreshTokenError {
+    fn classify_error(&self, error: std::io::Error) -> agent_core_login::RefreshTokenError {
         match self.failure {
-            RefreshFailure::Transient => codex_login::RefreshTokenError::Transient(error),
-            RefreshFailure::Permanent => codex_login::auth::RefreshTokenFailedError::new(
-                codex_login::auth::RefreshTokenFailedReason::Other,
+            RefreshFailure::Transient => agent_core_login::RefreshTokenError::Transient(error),
+            RefreshFailure::Permanent => agent_core_login::auth::RefreshTokenFailedError::new(
+                agent_core_login::auth::RefreshTokenFailedReason::Other,
                 error.to_string(),
             )
             .into(),
-            RefreshFailure::Policy => codex_login::RefreshTokenError::Policy(
-                codex_http_client::NetworkPolicyDenied::Revoked,
+            RefreshFailure::Policy => agent_core_login::RefreshTokenError::Policy(
+                agent_core_http_client::NetworkPolicyDenied::Revoked,
             ),
         }
     }

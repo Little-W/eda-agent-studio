@@ -181,7 +181,7 @@ async fn canceled_offer_is_ignored_after_a_new_start_attempt() {
         /*attempt_id*/ 1,
         Err(RealtimeWebrtcStartupFailure {
             message: "superseded failure".into(),
-            cause: codex_realtime_webrtc::ConnectionError::Failed,
+            cause: agent_core_realtime_webrtc::ConnectionError::Failed,
         }),
     );
 
@@ -206,7 +206,7 @@ async fn voice_startup_failure_preserves_the_specific_error() {
         /*attempt_id*/ 1,
         Err(RealtimeWebrtcStartupFailure {
             message: "voice package unavailable".into(),
-            cause: codex_realtime_webrtc::ConnectionError::Failed,
+            cause: agent_core_realtime_webrtc::ConnectionError::Failed,
         }),
     );
 
@@ -317,7 +317,7 @@ async fn startup_retry_waits_for_closed_then_uses_a_fresh_attempt_and_preserves_
     chat.realtime_conversation.microphone_muted = true;
     chat.on_realtime_webrtc_connected(
         /*attempt_id*/ 0,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
     assert!(
         matches!(ops.try_recv().unwrap(), AppCommand::RealtimeConversationStop { thread_id: id } if id == thread_id)
@@ -369,7 +369,7 @@ async fn startup_retry_waits_for_closed_then_uses_a_fresh_attempt_and_preserves_
     // A completion from the first attempt cannot finish or fail the retry.
     chat.on_realtime_webrtc_connected(
         /*attempt_id*/ 0,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
     assert_eq!(
         chat.realtime_conversation.phase,
@@ -391,7 +391,7 @@ async fn startup_retry_is_cancelled_while_waiting_for_backend_close() {
     chat.realtime_conversation.phase = RealtimeConversationPhase::Starting;
     chat.on_realtime_webrtc_connected(
         /*attempt_id*/ 0,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
     chat.toggle_realtime_conversation();
     chat.on_realtime_conversation_closed(Some("transport_closed".into()));
@@ -488,7 +488,7 @@ async fn session_lock_during_retry_cleanup_keeps_the_microphone_off() {
     chat.realtime_conversation.phase = RealtimeConversationPhase::Starting;
     chat.on_realtime_webrtc_connected(
         first_attempt,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
     assert_eq!(
         ops.try_recv().unwrap(),
@@ -570,7 +570,7 @@ async fn startup_transport_close_before_peer_timeout_retries_once_and_ignores_ol
 
     chat.on_realtime_webrtc_connected(
         /*attempt_id*/ 0,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
     assert_eq!(
         (
@@ -599,17 +599,17 @@ async fn startup_retry_never_retries_twice_or_retries_other_errors_or_active_ses
         (
             RealtimeConversationPhase::Starting,
             super::super::StartupRetry::Used,
-            codex_realtime_webrtc::ConnectionError::NegotiationTimedOut,
+            agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut,
         ),
         (
             RealtimeConversationPhase::Starting,
             super::super::StartupRetry::Available,
-            codex_realtime_webrtc::ConnectionError::Failed,
+            agent_core_realtime_webrtc::ConnectionError::Failed,
         ),
         (
             RealtimeConversationPhase::Active,
             super::super::StartupRetry::Available,
-            codex_realtime_webrtc::ConnectionError::NegotiationTimedOut,
+            agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut,
         ),
     ] {
         let (mut chat, _sender, _events, mut ops) = make_chatwidget_manual_with_sender().await;
@@ -640,7 +640,7 @@ async fn failure_cleanup_does_not_attribute_stop_to_the_user() {
     chat.on_realtime_error(
         format!(
             "Failed to connect voice mode: {}",
-            codex_realtime_webrtc::ConnectionError::AudioDevices
+            agent_core_realtime_webrtc::ConnectionError::AudioDevices
         ),
         RealtimeFailureCause::AudioDevices,
     );

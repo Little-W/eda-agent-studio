@@ -1,15 +1,15 @@
 //! Review accounting with and without client events, including wall-clock skew.
 
 use super::*;
-use codex_otel::GUARDIAN_REVIEW_COUNT_METRIC;
-use codex_otel::GUARDIAN_REVIEW_DURATION_METRIC;
-use codex_otel::GUARDIAN_REVIEW_TOKEN_USAGE_METRIC;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_otel::GUARDIAN_REVIEW_COUNT_METRIC;
+use agent_core_otel::GUARDIAN_REVIEW_DURATION_METRIC;
+use agent_core_otel::GUARDIAN_REVIEW_TOKEN_USAGE_METRIC;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TokenUsage;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::Metric;
@@ -34,9 +34,9 @@ fn review_report_bounds_turn_origin_on_both_verdicts(
     turn_trigger: Option<&str>,
     expected_origin: &str,
 ) {
-    use codex_analytics::GuardianReviewDecision;
-    use codex_analytics::GuardianReviewTerminalStatus;
-    use codex_protocol::protocol::GuardianAssessmentOutcome;
+    use agent_core_analytics::GuardianReviewDecision;
+    use agent_core_analytics::GuardianReviewTerminalStatus;
+    use agent_core_protocol::protocol::GuardianAssessmentOutcome;
 
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory("test", "test", "1", InMemoryMetricExporter::default())
@@ -149,7 +149,7 @@ fn review_completion_uses_one_monotonic_duration(
     let has_client_event = action.is_some();
     let exporter = InMemoryMetricExporter::default();
     let metrics = MetricsClient::new(
-        MetricsConfig::in_memory("test", "codex-core", env!("CARGO_PKG_VERSION"), exporter)
+        MetricsConfig::in_memory("test", "agent-core-core", env!("CARGO_PKG_VERSION"), exporter)
             .with_runtime_reader(),
     )
     .expect("in-memory metrics client");

@@ -5,26 +5,26 @@ use super::tests::make_session_and_context;
 use super::tests::raw_history_items;
 use crate::context::CompactionSummary;
 use crate::context::ContextualUserFragment;
-use codex_history::CompactedItem;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::ResumedHistory;
-use codex_protocol::AgentPath;
-use codex_protocol::ContextWindowId;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::SessionContextWindow;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::ThreadRolledBackEvent;
-use codex_protocol::protocol::WorldStateItem;
-use codex_protocol::security_risk::SecurityRiskScore;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_rollout::ModelContextScan;
-use codex_rollout::ModelContextScanProgress;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_history::CompactedItem;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::ResumedHistory;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::SessionContextWindow;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::ThreadRolledBackEvent;
+use agent_core_protocol::protocol::WorldStateItem;
+use agent_core_protocol::security_risk::SecurityRiskScore;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_rollout::ModelContextScan;
+use agent_core_rollout::ModelContextScanProgress;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use core_test_support::responses::strip_metadata_from_items;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -59,7 +59,7 @@ async fn recorded_questions_share_queued_input_order_across_resume() {
             vec![
                 ResponseItemEnvelope {
                     item: user_message("Yes."),
-                    metadata: Some(codex_history::CodexHarnessMetadata {
+                    metadata: Some(agent_core_history::CodexHarnessMetadata {
                         user_input_order: Some(reply_order),
                         ..Default::default()
                     }),
@@ -69,7 +69,7 @@ async fn recorded_questions_share_queued_input_order_across_resume() {
                         "type": "function_call_output", "call_id": "first", "output": "Sent."
                     }))
                     .unwrap(),
-                    metadata: Some(codex_history::CodexHarnessMetadata {
+                    metadata: Some(agent_core_history::CodexHarnessMetadata {
                         delivered_assistant_message: Some("Continue?".to_owned()),
                         ..Default::default()
                     }),
@@ -128,9 +128,9 @@ async fn sender_context_follows_its_delivery_through_checkpoint_and_rollback() {
 
     let mut live = ContextManager::for_session(
         /*root_capabilities_restricted*/ false,
-        &crate::config::ManagedFeatures::from(codex_features::Features::with_defaults()),
+        &crate::config::ManagedFeatures::from(agent_core_features::Features::with_defaults()),
         /*reuse_parent_compaction*/ true,
-        codex_guardian_context::ContextBudgeting::Fixed,
+        agent_core_guardian_context::ContextBudgeting::Fixed,
         thread_context_ids(),
         /*retention*/ None,
     );
@@ -140,7 +140,7 @@ async fn sender_context_follows_its_delivery_through_checkpoint_and_rollback() {
         // A and then B are accepted before either is consumed.
         let acceptance_order = Some(live.reserve_input_order());
         let steer_order = Some(live.reserve_input_order());
-        let snapshot = codex_history::SenderUserMessages {
+        let snapshot = agent_core_history::SenderUserMessages {
             receiver_turn_id: format!("turn-{index}"),
             receiver_message_id: format!("delivery-{index}"),
             text: format!("Sender context {index}"),
@@ -152,7 +152,7 @@ async fn sender_context_follows_its_delivery_through_checkpoint_and_rollback() {
                     "name": "send_message_to_thread", "namespace": "codex_app", "output": "Inspect."
                 }))
                 .unwrap(),
-                metadata: Some(codex_history::CodexHarnessMetadata {
+                metadata: Some(agent_core_history::CodexHarnessMetadata {
                     user_input_order: acceptance_order,
                     sender_user_messages: Some(Box::new(snapshot.clone())),
                     ..Default::default()
@@ -160,7 +160,7 @@ async fn sender_context_follows_its_delivery_through_checkpoint_and_rollback() {
             },
             ResponseItemEnvelope {
                 item: user_message("Later user steer B."),
-                metadata: Some(codex_history::CodexHarnessMetadata {
+                metadata: Some(agent_core_history::CodexHarnessMetadata {
                     user_input_order: steer_order,
                     ..Default::default()
                 }),
@@ -244,7 +244,7 @@ fn annotated(items: Vec<ResponseItem>) -> Vec<ResponseItemEnvelope> {
         .enumerate()
         .map(|(index, item)| ResponseItemEnvelope {
             item,
-            metadata: Some(codex_history::CodexHarnessMetadata {
+            metadata: Some(agent_core_history::CodexHarnessMetadata {
                 history_sequence: Some(index as u64 + 1),
                 sampled_through_sequence: Some(0),
                 ..Default::default()
@@ -286,7 +286,7 @@ fn completed_user_turn_rollout(
         .expect("turn context should have turn_id");
     let mut rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: turn_id.clone(),
                 root_turn_id: None,
@@ -297,7 +297,7 @@ fn completed_user_turn_rollout(
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -310,7 +310,7 @@ fn completed_user_turn_rollout(
     ];
     rollout_items.extend(items);
     rollout_items.push(RolloutItem::EventMsg(EventMsg::TurnComplete(
-        codex_protocol::protocol::TurnCompleteEvent {
+        agent_core_protocol::protocol::TurnCompleteEvent {
             root_turn_id: None,
             turn_id,
             last_agent_message: None,
@@ -483,7 +483,7 @@ async fn record_initial_history_resumed_bare_turn_context_does_not_hydrate_previ
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let rollout_items = vec![RolloutItem::TurnContext(previous_context_item)];
 
@@ -528,7 +528,7 @@ async fn record_initial_history_resumed_hydrates_previous_turn_settings_from_lif
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let turn_id = previous_context_item
         .turn_id
@@ -538,7 +538,7 @@ async fn record_initial_history_resumed_hydrates_previous_turn_settings_from_lif
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: turn_id.clone(),
                 root_turn_id: None,
@@ -549,7 +549,7 @@ async fn record_initial_history_resumed_hydrates_previous_turn_settings_from_lif
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -560,7 +560,7 @@ async fn record_initial_history_resumed_hydrates_previous_turn_settings_from_lif
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id,
                 last_agent_message: None,
@@ -603,7 +603,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
         .turn_id
         .clone()
         .expect("turn context should have turn_id");
-    let first_attribution: codex_history::TurnAttribution = object!({
+    let first_attribution: agent_core_history::TurnAttribution = object!({
         "turn_id": first_turn_id,
         "turn_trigger": "composer",
         "parent_turn_id": "parent-turn",
@@ -625,7 +625,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: Some(first_attribution.clone()),
                 turn_id: first_turn_id.clone(),
                 root_turn_id: None,
@@ -636,7 +636,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 1 user".to_string(),
                 images: None,
@@ -652,7 +652,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
         RolloutItem::ResponseItem(turn_one_user.clone().into()),
         RolloutItem::ResponseItem(turn_one_assistant.clone().into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: first_turn_id,
                 started_at: None,
@@ -664,7 +664,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: Some(object!({
                     "turn_id": rolled_back_turn_id,
                     "turn_trigger": "automation",
@@ -680,7 +680,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 2 user".to_string(),
                 images: None,
@@ -696,7 +696,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
         RolloutItem::ResponseItem(turn_two_user.into()),
         RolloutItem::ResponseItem(turn_two_assistant.into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: rolled_back_turn_id,
                 started_at: None,
@@ -708,7 +708,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_com
             },
         )),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -760,7 +760,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: first_turn_id.clone(),
                 root_turn_id: None,
@@ -771,7 +771,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 1 user".to_string(),
                 images: None,
@@ -784,7 +784,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
         RolloutItem::ResponseItem(turn_one_user.clone().into()),
         RolloutItem::ResponseItem(turn_one_assistant.clone().into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: first_turn_id,
                 started_at: None,
@@ -796,7 +796,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: incomplete_turn_id,
                 root_turn_id: None,
@@ -807,7 +807,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 2 user".to_string(),
                 images: None,
@@ -818,7 +818,7 @@ async fn reconstruct_history_rollback_keeps_history_and_metadata_in_sync_for_inc
         )),
         RolloutItem::ResponseItem(turn_two_user.into()),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -866,7 +866,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: first_turn_id.clone(),
                 root_turn_id: None,
@@ -877,7 +877,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 1 user".to_string(),
                 images: None,
@@ -890,7 +890,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
         RolloutItem::ResponseItem(turn_one_user.clone().into()),
         RolloutItem::ResponseItem(turn_one_assistant.clone().into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: first_turn_id,
                 started_at: None,
@@ -902,7 +902,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: second_turn_id.clone(),
                 root_turn_id: None,
@@ -913,7 +913,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 2 user".to_string(),
                 images: None,
@@ -925,7 +925,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
         RolloutItem::ResponseItem(turn_two_user.into()),
         RolloutItem::ResponseItem(turn_two_assistant.into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: second_turn_id,
                 started_at: None,
@@ -937,7 +937,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: standalone_turn_id.clone(),
                 root_turn_id: None,
@@ -954,7 +954,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             ..first_context_item.clone()
         }),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: standalone_turn_id,
                 started_at: None,
@@ -966,7 +966,7 @@ async fn reconstruct_history_rollback_skips_non_user_turns_for_history_and_metad
             },
         )),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -1013,7 +1013,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: first_turn_id.clone(),
                 root_turn_id: None,
@@ -1024,7 +1024,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "turn 1 user".to_string(),
                 images: None,
@@ -1037,7 +1037,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
         RolloutItem::ResponseItem(user_message("turn 1 user").into()),
         RolloutItem::ResponseItem(assistant_message("turn 1 assistant").into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: first_turn_id,
                 started_at: None,
@@ -1049,7 +1049,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: assistant_turn_id.clone(),
                 root_turn_id: None,
@@ -1063,7 +1063,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
         RolloutItem::ResponseItem(assistant_instruction.into()),
         RolloutItem::ResponseItem(assistant_reply.into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: assistant_turn_id,
                 started_at: None,
@@ -1075,7 +1075,7 @@ async fn reconstruct_history_rollback_counts_inter_agent_assistant_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -1117,7 +1117,7 @@ async fn reconstruct_history_rollback_clears_history_and_metadata_when_exceeding
         .expect("turn context should have turn_id");
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: only_turn_id.clone(),
                 root_turn_id: None,
@@ -1128,7 +1128,7 @@ async fn reconstruct_history_rollback_clears_history_and_metadata_when_exceeding
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "only user".to_string(),
                 images: None,
@@ -1141,7 +1141,7 @@ async fn reconstruct_history_rollback_clears_history_and_metadata_when_exceeding
         RolloutItem::ResponseItem(user_message("only user").into()),
         RolloutItem::ResponseItem(assistant_message("only assistant").into()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: only_turn_id,
                 started_at: None,
@@ -1153,7 +1153,7 @@ async fn reconstruct_history_rollback_clears_history_and_metadata_when_exceeding
             },
         )),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 99 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 99 },
         )),
     ];
 
@@ -1178,7 +1178,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
     let standalone_turn_id = "standalone-task-turn".to_string();
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: user_turn_id.clone(),
                 root_turn_id: None,
@@ -1189,7 +1189,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -1200,7 +1200,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: user_turn_id,
                 started_at: None,
@@ -1213,7 +1213,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
         )),
         // Standalone task turn (no UserMessage) should not consume rollback skips.
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: standalone_turn_id.clone(),
                 root_turn_id: None,
@@ -1224,7 +1224,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: standalone_turn_id,
                 started_at: None,
@@ -1236,7 +1236,7 @@ async fn record_initial_history_resumed_rollback_skips_only_user_turns() {
             },
         )),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -1265,7 +1265,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -1276,7 +1276,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -1287,7 +1287,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
         )),
         RolloutItem::TurnContext(previous_context_item.clone()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -1299,7 +1299,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: incomplete_turn_id,
                 root_turn_id: None,
@@ -1310,7 +1310,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "rolled back".to_string(),
                 images: None,
@@ -1334,7 +1334,7 @@ async fn record_initial_history_resumed_rollback_drops_incomplete_user_turn_comp
             resume_metadata: None,
         })),
         RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-            codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+            agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
         )),
     ];
 
@@ -1633,7 +1633,7 @@ async fn bounded_replay_matches_full_replay_after_empty_turn_compactions(
                         "encrypted_content": format!("summary-{window_number}"),
                     }))]),
                     retained_context: None,
-                    guardian_history: Some(codex_history::GuardianHistoryCheckpoint(vec![
+                    guardian_history: Some(agent_core_history::GuardianHistoryCheckpoint(vec![
                         user_message("original task").into(),
                     ])),
                     mcp_resource_origins: None,
@@ -1643,7 +1643,7 @@ async fn bounded_replay_matches_full_replay_after_empty_turn_compactions(
                     window_id: Some(window_ids[window_number].clone()),
                     compaction_response_id: None,
                     latest_token_usage_record: None,
-                    resume_metadata: current.then(|| codex_history::CompactionResumeMetadata {
+                    resume_metadata: current.then(|| agent_core_history::CompactionResumeMetadata {
                         next_item_ordinal: None,
                         rejected_audio_file_ids: Default::default(),
                         dynamic_tools: None,
@@ -1680,7 +1680,7 @@ async fn bounded_replay_matches_full_replay_after_empty_turn_compactions(
             )
         });
         wake_items.push(RolloutItem::EventMsg(EventMsg::TurnAborted(
-            codex_protocol::protocol::TurnAbortedEvent {
+            agent_core_protocol::protocol::TurnAbortedEvent {
                 root_turn_id: None,
                 turn_id: Some(format!("wake-{window_number}")),
                 reason: TurnAbortReason::Interrupted,
@@ -1717,11 +1717,11 @@ async fn bounded_replay_matches_full_replay_after_empty_turn_compactions(
         .await;
     assert_eq!(
         bounded.guardian_history.as_ref(),
-        Some(&codex_history::GuardianHistoryCheckpoint(vec![
+        Some(&agent_core_history::GuardianHistoryCheckpoint(vec![
             user_message("original task").into(),
             ResponseItemEnvelope {
                 item: assistant_message("continued working"),
-                metadata: Some(codex_history::CodexHarnessMetadata {
+                metadata: Some(agent_core_history::CodexHarnessMetadata {
                     history_sequence: Some(2),
                     sampled_through_sequence: Some(0),
                     ..Default::default()
@@ -1785,7 +1785,7 @@ enum AttributionEvidence {
 async fn reconstruct_attribution_ignores_previous_turn_terminal(evidence: AttributionEvidence) {
     let (session, turn_context) = make_session_and_context().await;
     let older_attribution = turn_context.attribution();
-    let expected: codex_history::TurnAttribution = object!({
+    let expected: agent_core_history::TurnAttribution = object!({
         "turn_id": "current-turn",
         "turn_trigger": "automation",
         "parent_turn_id": "calling-turn",
@@ -1848,7 +1848,7 @@ async fn reconstruct_attribution_ignores_previous_terminal_after_checkpoint(
     last_started_turn_id: Option<&str>,
 ) {
     let (session, turn_context) = make_session_and_context().await;
-    let expected: codex_history::TurnAttribution = object!({
+    let expected: agent_core_history::TurnAttribution = object!({
         "turn_id": "current-turn",
         "turn_trigger": "automation",
         "parent_turn_id": "calling-turn",
@@ -1910,7 +1910,7 @@ async fn completed_turn_suffix_after_compaction_overrides_resume_metadata(
     newer_context.turn_id = Some("newer-turn".to_string());
     newer_context.model = "newer-model".to_string();
     newer_context.comp_hash = Some("newer-hash".to_string());
-    let checkpoint_attribution = (!legacy_checkpoint).then(|| codex_history::TurnAttribution {
+    let checkpoint_attribution = (!legacy_checkpoint).then(|| agent_core_history::TurnAttribution {
         turn_id: "newer-turn".to_string(),
         client_turn_id: Some("caller-newer-turn".to_string()),
         turn_trigger: Some("automation".to_string()),
@@ -1947,7 +1947,7 @@ async fn completed_turn_suffix_after_compaction_overrides_resume_metadata(
             .into_iter()
             .skip(2),
     );
-    let next_attribution: Option<codex_history::TurnAttribution> =
+    let next_attribution: Option<agent_core_history::TurnAttribution> =
         late_completion.then(|| object!({"turn_id": "next-turn", "turn_trigger": "user"}));
     if let Some(attribution) = &next_attribution {
         rollout_items.insert(
@@ -1984,13 +1984,13 @@ async fn completed_turn_suffix_after_compaction_overrides_resume_metadata(
         .resume_metadata
         .as_mut()
         .expect("resume metadata");
-    let older_attribution: codex_history::TurnAttribution =
+    let older_attribution: agent_core_history::TurnAttribution =
         object!({"turn_id": "older-turn", "turn_trigger": "automation"});
     metadata.turn_attribution = Some(older_attribution.clone());
     rollout_items.truncate(1);
     rollout_items.extend(completed_user_turn_rollout(newer_context, Vec::new()));
     rollout_items.push(RolloutItem::EventMsg(EventMsg::ThreadRolledBack(
-        codex_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
+        agent_core_protocol::protocol::ThreadRolledBackEvent { num_turns: 1 },
     )));
     let rolled_back = session
         .reconstruct_history_from_rollout(&turn_context, &rollout_items)
@@ -2045,28 +2045,28 @@ async fn reconstruct_history_preserves_legacy_compaction_count_with_session_meta
 async fn reconstruct_history_legacy_compaction_without_replacement_history_does_not_inject_current_initial_context()
  {
     let (session, turn_context) = make_session_and_context().await;
-    let answer = codex_history::RetainedContextEvent::VerifiedAnswer {
-        answer: codex_history::VerifiedAnswer {
+    let answer = agent_core_history::RetainedContextEvent::VerifiedAnswer {
+        answer: agent_core_history::VerifiedAnswer {
             turn_id: "legacy-turn".to_owned(),
             call_id: "ask-1".to_owned(),
-            questions: vec![codex_history::VerifiedQuestionAnswer {
+            questions: vec![agent_core_history::VerifiedQuestionAnswer {
                 question: "Upload?".to_owned(),
                 answer: "Only privately.".to_owned(),
             }],
         },
         acceptance_order: None,
     };
-    let mut retained = codex_history::RetainedContext::default();
+    let mut retained = agent_core_history::RetainedContext::default();
     retained.record_user_message(
-        codex_history::RetainedUserMessage {
+        agent_core_history::RetainedUserMessage {
             phase: None,
-            origin: codex_history::UserInputOrigin::User,
+            origin: agent_core_history::UserInputOrigin::User,
             turn_id: String::new(),
             message_id: None,
             text: "before compact".to_owned(),
             complete: false,
         },
-        codex_history::RetainedInputSource::Local(None),
+        agent_core_history::RetainedInputSource::Local(None),
         &thread_context_ids(),
     );
     retained.record(&answer, &thread_context_ids());
@@ -2131,7 +2131,7 @@ async fn reconstruct_history_legacy_compaction_without_replacement_history_clear
             resume_metadata: None,
         })),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: current_turn_id.clone(),
                 root_turn_id: None,
@@ -2142,7 +2142,7 @@ async fn reconstruct_history_legacy_compaction_without_replacement_history_clear
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "after legacy compact".to_string(),
                 images: None,
@@ -2153,7 +2153,7 @@ async fn reconstruct_history_legacy_compaction_without_replacement_history_clear
         )),
         RolloutItem::TurnContext(current_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: current_turn_id,
                 started_at: None,
@@ -2196,7 +2196,7 @@ async fn record_initial_history_resumed_turn_context_after_compaction_reestablis
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let previous_turn_id = previous_context_item
         .turn_id
@@ -2204,7 +2204,7 @@ async fn record_initial_history_resumed_turn_context_after_compaction_reestablis
         .expect("turn context should have turn_id");
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -2215,7 +2215,7 @@ async fn record_initial_history_resumed_turn_context_after_compaction_reestablis
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -2241,7 +2241,7 @@ async fn record_initial_history_resumed_turn_context_after_compaction_reestablis
         })),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -2293,7 +2293,7 @@ async fn record_initial_history_resumed_turn_context_after_compaction_reestablis
             realtime_active: Some(turn_context.realtime_active),
             cyber_access_program: None,
             effort: turn_context.reasoning_effort().cloned(),
-            summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+            summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
         }))
         .expect("serialize expected reference context item")
     );
@@ -2322,7 +2322,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let previous_turn_id = previous_context_item
         .turn_id
@@ -2332,7 +2332,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -2343,7 +2343,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -2354,7 +2354,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -2366,7 +2366,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: aborted_turn_id,
                 root_turn_id: None,
@@ -2377,7 +2377,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "aborted".to_string(),
                 images: None,
@@ -2387,7 +2387,7 @@ async fn record_initial_history_resumed_aborted_turn_without_id_clears_active_tu
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnAborted(
-            codex_protocol::protocol::TurnAbortedEvent {
+            agent_core_protocol::protocol::TurnAbortedEvent {
                 root_turn_id: None,
                 turn_id: None,
                 started_at: None,
@@ -2464,12 +2464,12 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -2480,7 +2480,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -2491,7 +2491,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -2503,7 +2503,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: current_turn_id.clone(),
                 root_turn_id: None,
@@ -2514,7 +2514,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "current".to_string(),
                 images: None,
@@ -2524,7 +2524,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnAborted(
-            codex_protocol::protocol::TurnAbortedEvent {
+            agent_core_protocol::protocol::TurnAbortedEvent {
                 root_turn_id: None,
                 turn_id: Some(unmatched_abort_turn_id),
                 started_at: None,
@@ -2536,7 +2536,7 @@ async fn record_initial_history_resumed_unmatched_abort_preserves_active_turn_fo
         )),
         RolloutItem::TurnContext(current_context_item.clone()),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: current_turn_id,
                 started_at: None,
@@ -2598,7 +2598,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let previous_turn_id = previous_context_item
         .turn_id
@@ -2608,7 +2608,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -2619,7 +2619,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -2630,7 +2630,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -2642,7 +2642,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: incomplete_turn_id,
                 root_turn_id: None,
@@ -2653,7 +2653,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_compaction_clea
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "incomplete".to_string(),
                 images: None,
@@ -2710,7 +2710,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_preserves_turn_
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: current_turn_id,
                 root_turn_id: None,
@@ -2721,7 +2721,7 @@ async fn record_initial_history_resumed_trailing_incomplete_turn_preserves_turn_
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "incomplete".to_string(),
                 images: None,
@@ -2782,7 +2782,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
         realtime_active: Some(turn_context.realtime_active),
         cyber_access_program: None,
         effort: turn_context.reasoning_effort().cloned(),
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     };
     let previous_turn_id = previous_context_item
         .turn_id
@@ -2793,7 +2793,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
 
     let rollout_items = vec![
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: previous_turn_id.clone(),
                 root_turn_id: None,
@@ -2804,7 +2804,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "seed".to_string(),
                 images: None,
@@ -2815,7 +2815,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
         )),
         RolloutItem::TurnContext(previous_context_item),
         RolloutItem::EventMsg(EventMsg::TurnComplete(
-            codex_protocol::protocol::TurnCompleteEvent {
+            agent_core_protocol::protocol::TurnCompleteEvent {
                 root_turn_id: None,
                 turn_id: previous_turn_id,
                 started_at: None,
@@ -2827,7 +2827,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
             },
         )),
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: compacted_incomplete_turn_id,
                 root_turn_id: None,
@@ -2838,7 +2838,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
             },
         )),
         RolloutItem::EventMsg(EventMsg::UserMessage(
-            codex_protocol::protocol::UserMessageEvent {
+            agent_core_protocol::protocol::UserMessageEvent {
                 client_id: None,
                 message: "compacted".to_string(),
                 images: None,
@@ -2864,7 +2864,7 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
         // A newer TurnStarted replaces the incomplete compacted turn without a matching
         // completion/abort for the old one.
         RolloutItem::EventMsg(EventMsg::TurnStarted(
-            codex_protocol::protocol::TurnStartedEvent {
+            agent_core_protocol::protocol::TurnStartedEvent {
                 turn_attribution: None,
                 turn_id: replacing_turn_id,
                 root_turn_id: None,
@@ -2899,11 +2899,11 @@ async fn record_initial_history_resumed_replaced_incomplete_compacted_turn_clear
 
 #[tokio::test]
 async fn annotated_realtime_input_replays_as_the_ordinary_input() {
-    use codex_history::CodexHarnessMetadata;
-    use codex_history::RealtimeHandoffMetadata;
-    use codex_protocol::ResponseItemId;
-    use codex_protocol::realtime::RealtimeHandoffMode;
-    use codex_protocol::realtime::RealtimeItemContent;
+    use agent_core_history::CodexHarnessMetadata;
+    use agent_core_history::RealtimeHandoffMetadata;
+    use agent_core_protocol::ResponseItemId;
+    use agent_core_protocol::realtime::RealtimeHandoffMode;
+    use agent_core_protocol::realtime::RealtimeItemContent;
 
     let (session, turn) = make_session_and_context().await;
     let mut item = user_message("accepted exactly");
@@ -2946,8 +2946,8 @@ async fn annotated_realtime_input_replays_as_the_ordinary_input() {
 
 #[tokio::test]
 async fn hangup_input_replays_once_and_does_not_create_a_rollback_boundary() {
-    use codex_protocol::realtime::RealtimeItem;
-    use codex_protocol::realtime::RealtimeItemContent;
+    use agent_core_protocol::realtime::RealtimeItem;
+    use agent_core_protocol::realtime::RealtimeItemContent;
 
     let (session, turn) = make_session_and_context().await;
     let receipt = RealtimeItem {
@@ -2955,7 +2955,7 @@ async fn hangup_input_replays_once_and_does_not_create_a_rollback_boundary() {
         realtime_session_id: "voice".into(),
         observed_at_ms: Some(42),
         content: RealtimeItemContent::SessionInputSaved {
-            reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+            reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
             source_event_ids: vec!["speech".into()],
             input_item_id: "msg_tail".into(),
             input: "use the smaller logo".into(),

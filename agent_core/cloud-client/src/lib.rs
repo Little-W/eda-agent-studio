@@ -91,11 +91,11 @@ pub use types::RpcStatus;
 
 use bytes::Bytes;
 use bytes::BytesMut;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
 use futures::StreamExt;
 use futures::stream::BoxStream;
 use http_body_util::BodyExt;
@@ -241,7 +241,7 @@ impl Client {
     pub fn matches_account(&self, account_id: &str) -> bool {
         self.credentials
             .headers
-            .get(codex_http_client::CHATGPT_ACCOUNT_ID_HEADER)
+            .get(agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER)
             .is_some_and(|bound| bound == account_id)
     }
 
@@ -276,7 +276,7 @@ impl Client {
             .timeout(MODEL_CATALOG_TIMEOUT)
             .send()
             .await
-            .and_then(codex_http_client::HttpResponse::error_for_status)
+            .and_then(agent_core_http_client::HttpResponse::error_for_status)
             .map_err(|_| Error::ModelCatalogUnavailable)?;
         let mut body = BytesMut::new();
         while let Some(chunk) = response

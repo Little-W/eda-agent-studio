@@ -5,8 +5,8 @@
 use super::*;
 use crate::bottom_pane::ShortcutHud;
 use crate::wrapping::word_wrap_lines;
-use codex_config::types::QuickDial;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_config::types::QuickDial;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
 
 struct QuickDialConfirmationHeader(Vec<Line<'static>>);
 

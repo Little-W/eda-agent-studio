@@ -143,7 +143,7 @@ const DONE_ROWS: WorkspaceRow[] = [
   },
   { id: "resume", title: "Resume in-progress work", avatar: PASEO, time: "3d" },
   { id: "undef", title: "Undefined task", avatar: PASEO, time: "3d" },
-  { id: "codex-issue", title: "Diagnose cloud/Codex issue re…", avatar: PASEO, time: "4d" },
+  { id: "agent-core-issue", title: "Diagnose cloud agent issue re…", avatar: PASEO, time: "4d" },
   { id: "cws", title: "Diagnose create_workspace 37…", avatar: PASEO, time: "4d" },
   { id: "taps", title: "Diagnose tap interactions", avatar: PASEO, time: "4d" },
   { id: "clarify", title: "Clarify task requirements", avatar: PASEO, time: "5d" },

@@ -211,17 +211,17 @@ async fn dynamic_tools_resume_override_stays_local_after_compaction() -> Result<
             .start_thread(StartThreadOptions {
                 initial_history,
                 dynamic_tools,
-                history_mode: Some(codex_protocol::protocol::ThreadHistoryMode::Legacy),
+                history_mode: Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy),
                 ..test.start_thread_options().await
             })
             .await
     };
-    let initial = start(codex_history::InitialHistory::New, vec![tool("release")]).await?;
+    let initial = start(agent_core_history::InitialHistory::New, vec![tool("release")]).await?;
     initial.thread.ensure_rollout_materialized().await;
     initial.thread.shutdown_and_wait().await?;
     let path = initial.thread.rollout_path().expect("rollout path");
-    let load_history = || codex_rollout::RolloutRecorder::get_rollout_history(&path);
-    let check_tools = async |thread: &codex_core::CodexThread, present: &str, absent: &str| {
+    let load_history = || agent_core_rollout::RolloutRecorder::get_rollout_history(&path);
+    let check_tools = async |thread: &agent_core_core::CodexThread, present: &str, absent: &str| {
         let response = responses::mount_sse_once(&server, responses::sse_completed(present)).await;
         thread
             .start_or_steer_turn(TurnInputRequest::user_input(vec![text(
@@ -251,7 +251,7 @@ async fn dynamic_tools_resume_override_stays_local_after_compaction() -> Result<
         history
             .get_rollout_items()
             .iter()
-            .any(|item| matches!(item, codex_history::RolloutItem::Compacted(_))),
+            .any(|item| matches!(item, agent_core_history::RolloutItem::Compacted(_))),
         "resume must read the persisted compaction checkpoint"
     );
     let restored = start(history, Vec::new()).await?.thread;

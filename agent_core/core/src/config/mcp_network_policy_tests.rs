@@ -5,17 +5,17 @@
 use super::*;
 use crate::config::ConfigBuilder;
 use anyhow::Context;
-use codex_execpolicy::Decision;
-use codex_execpolicy::NetworkRuleProtocol::Https;
-use codex_http_client::HttpClientBuilder;
-use codex_network_proxy::NetworkMode;
-use codex_protocol::models::PermissionProfile as Profile;
-use codex_protocol::models::PermissionProfile::Disabled;
-use codex_protocol::models::PermissionProfile::External;
-use codex_protocol::permissions::NetworkSandboxPolicy::Enabled;
-use codex_protocol::permissions::NetworkSandboxPolicy::Restricted;
-use codex_protocol::protocol::AskForApproval::Never;
-use codex_protocol::protocol::AskForApproval::OnRequest;
+use agent_core_execpolicy::Decision;
+use agent_core_execpolicy::NetworkRuleProtocol::Https;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_protocol::models::PermissionProfile as Profile;
+use agent_core_protocol::models::PermissionProfile::Disabled;
+use agent_core_protocol::models::PermissionProfile::External;
+use agent_core_protocol::permissions::NetworkSandboxPolicy::Enabled;
+use agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted;
+use agent_core_protocol::protocol::AskForApproval::Never;
+use agent_core_protocol::protocol::AskForApproval::OnRequest;
 use http::StatusCode;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -276,7 +276,7 @@ allow_local_binding = {allow_local_binding}
     );
     std::fs::write(home.path().join("config.toml"), source)?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .without_project_context()
         .build()
         .await?;

@@ -6,7 +6,7 @@ use crate::session::tests::HeldStepTask;
 use crate::session::tests::make_session_and_context_with_rx;
 use crate::session::tests::make_thread_for_session;
 use crate::state::TaskKind;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SessionSource;
 use opentelemetry::trace::TracerProvider;
 use opentelemetry_sdk::trace::InMemorySpanExporter;
 use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -26,7 +26,7 @@ async fn interrupt_with_warning_exports_turn_profile_under_caller_span() -> anyh
         tracing_opentelemetry::layer()
             .with_tracer(provider.tracer("guardian-interrupt-test"))
             .with_filter(tracing_subscriber::filter::filter_fn(
-                codex_otel::OtelProvider::trace_export_filter,
+                agent_core_otel::OtelProvider::trace_export_filter,
             )),
     );
     let _interest_cache_guard =
@@ -55,7 +55,7 @@ async fn interrupt_with_warning_exports_turn_profile_under_caller_span() -> anyh
     session
         .interrupt_turn_with_warning(
             &turn.sub_id,
-            EventMsg::Warning(codex_protocol::protocol::WarningEvent {
+            EventMsg::Warning(agent_core_protocol::protocol::WarningEvent {
                 message: "Guardian denial limit reached".into(),
             }),
             /*error*/ None,

@@ -1,11 +1,11 @@
 [package]
-name = "codex-arg0"
+name = "agent-core-arg0"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_arg0"
+name = "agent_core_arg0"
 path = "src/lib.rs"
 doctest = false
 
@@ -14,23 +14,23 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-codex-apply-patch = { workspace = true }
-codex-async-utils = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-install-context = { workspace = true }
-codex-linux-sandbox = { workspace = true }
-codex-sandboxing = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-home-dir = { workspace = true }
-codex-utils-pty = { workspace = true }
+agent-core-apply-patch = { workspace = true }
+agent-core-async-utils = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-install-context = { workspace = true }
+agent-core-linux-sandbox = { workspace = true }
+agent-core-sandboxing = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
+agent-core-utils-pty = { workspace = true }
 dotenvy = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [target.'cfg(windows)'.dependencies]
-codex-windows-sandbox = { workspace = true }
+agent-core-windows-sandbox = { workspace = true }
 pathdiff = { workspace = true }
 
 [dev-dependencies]
-codex-utils-cargo-bin = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 pretty_assertions = { workspace = true }

@@ -1,8 +1,8 @@
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::request_user_input::RequestUserInputQuestion;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::request_user_input::RequestUserInputQuestion;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

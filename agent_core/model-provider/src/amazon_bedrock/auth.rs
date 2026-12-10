@@ -1,21 +1,21 @@
 use std::sync::Arc;
 
-use codex_api::AuthError;
-use codex_api::AuthProvider;
-use codex_api::SharedAuthProvider;
-use codex_aws_auth::AwsAccessKeys;
-use codex_aws_auth::AwsAuthContext;
-use codex_aws_auth::AwsAuthError;
-use codex_aws_auth::AwsRequestToSign;
-use codex_http_client::Request;
-use codex_http_client::RequestBody;
-use codex_http_client::RequestCompression;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_api::AuthError;
+use agent_core_api::AuthProvider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_aws_auth::AwsAccessKeys;
+use agent_core_aws_auth::AwsAuthContext;
+use agent_core_aws_auth::AwsAuthError;
+use agent_core_aws_auth::AwsRequestToSign;
+use agent_core_http_client::Request;
+use agent_core_http_client::RequestBody;
+use agent_core_http_client::RequestCompression;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use http::HeaderMap;
 
 use crate::BearerAuthProvider;
@@ -95,7 +95,7 @@ pub(super) async fn resolve_auth_method(
     managed_auth: Option<&CodexAuth>,
     aws: &ModelProviderAwsAuthInfo,
     endpoint: BedrockEndpoint,
-    http_client_factory: &codex_http_client::HttpClientFactory,
+    http_client_factory: &agent_core_http_client::HttpClientFactory,
 ) -> Result<BedrockAuthMethod> {
     match source {
         BedrockAuthSource::CommandBearerToken => Err(CodexErr::Fatal(
@@ -200,7 +200,7 @@ pub(super) async fn resolve_provider_auth(
     managed_auth: Option<&CodexAuth>,
     aws: &ModelProviderAwsAuthInfo,
     endpoint: BedrockEndpoint,
-    http_client_factory: &codex_http_client::HttpClientFactory,
+    http_client_factory: &agent_core_http_client::HttpClientFactory,
 ) -> Result<SharedAuthProvider> {
     match resolve_auth_method(source, managed_auth, aws, endpoint, http_client_factory).await? {
         BedrockAuthMethod::ManagedBearerToken { token, .. }
@@ -220,7 +220,7 @@ pub(super) async fn resolve_region(
     managed_auth: Option<&CodexAuth>,
     aws: &ModelProviderAwsAuthInfo,
     endpoint: BedrockEndpoint,
-    http_client_factory: &codex_http_client::HttpClientFactory,
+    http_client_factory: &agent_core_http_client::HttpClientFactory,
 ) -> Result<String> {
     if source == BedrockAuthSource::CommandBearerToken {
         let config = match endpoint {
@@ -346,7 +346,7 @@ impl AuthProvider for BedrockSigV4AuthProvider {
         Ok(())
     }
 
-    fn apply_auth(&self, request: Request) -> codex_api::AuthProviderFuture<'_> {
+    fn apply_auth(&self, request: Request) -> agent_core_api::AuthProviderFuture<'_> {
         Box::pin(BedrockSigV4AuthProvider::apply_auth(self, request))
     }
 }
@@ -355,10 +355,10 @@ impl AuthProvider for BedrockSigV4AuthProvider {
 mod tests {
     use std::num::NonZeroU64;
 
-    use codex_api::AuthProvider;
-    use codex_login::auth::BedrockAccessKeysAuth;
-    use codex_login::auth::BedrockApiKeyAuth;
-    use codex_model_provider_info::AwsCredentialExportConfig;
+    use agent_core_api::AuthProvider;
+    use agent_core_login::auth::BedrockAccessKeysAuth;
+    use agent_core_login::auth::BedrockApiKeyAuth;
+    use agent_core_model_provider_info::AwsCredentialExportConfig;
     use http::HeaderValue;
     use pretty_assertions::assert_eq;
 

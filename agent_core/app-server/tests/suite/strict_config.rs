@@ -2,10 +2,10 @@
 
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_core::config::set_project_trust_level;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_protocol::config_types::TrustLevel;
 use pretty_assertions::assert_ne;
 use std::process::Command;
 use std::time::Duration;
@@ -74,19 +74,19 @@ async fn ignored_config_fields_emit_startup_and_project_warnings() -> Result<()>
 
 #[test]
 fn strict_config_rejects_unknown_config_fields_for_standalone_app_server() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"
 foo = "bar"
 "#,
     )?;
 
-    let output = Command::new(codex_utils_cargo_bin::cargo_bin("codex-app-server")?)
-        .env("CODEX_HOME", codex_home.path())
+    let output = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")?)
+        .env("CODEX_HOME", agent_core_home.path())
         .env(
             "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
-            codex_home.path().join("managed_config.toml"),
+            agent_core_home.path().join("managed_config.toml"),
         )
         .args(["--strict-config", "--listen", "off"])
         .output()?;
@@ -109,7 +109,7 @@ fn relative_managed_otel_helper_fails_startup(command: &str) -> Result<()> {
         home.path().join("requirements.toml"),
         format!("[otel]\nheaders_helper = '{command}'"),
     )?;
-    let output = Command::new(codex_utils_cargo_bin::cargo_bin("codex-app-server")?)
+    let output = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")?)
         .env("CODEX_HOME", home.path())
         .env(
             "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
@@ -143,15 +143,15 @@ fn managed_auth_requirements_fail_closed_for_standalone_app_server() -> Result<(
             "forced_chatgpt_workspace_id = ['other']",
         ),
     ] {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
-        std::fs::write(codex_home.path().join("config.toml"), config)?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join("requirements.toml"), requirements)?;
+        std::fs::write(agent_core_home.path().join("config.toml"), config)?;
 
-        let output = Command::new(codex_utils_cargo_bin::cargo_bin("codex-app-server")?)
-            .env("CODEX_HOME", codex_home.path())
+        let output = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-app-server")?)
+            .env("CODEX_HOME", agent_core_home.path())
             .env(
                 "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
-                codex_home.path().join("managed_config.toml"),
+                agent_core_home.path().join("managed_config.toml"),
             )
             .args(["--listen", "off"])
             .output()?;

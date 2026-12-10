@@ -2,35 +2,35 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::TurnInputRequest;
-use codex_exec_server::ExecParams;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::ReadDenyMatcher;
-use codex_protocol::permissions::project_roots_glob_pattern;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::TurnInputRequest;
+use agent_core_exec_server::ExecParams;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::ReadDenyMatcher;
+use agent_core_protocol::permissions::project_roots_glob_pattern;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::managed_network_requirements_loader;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
 use core_test_support::responses::ev_assistant_message;
@@ -1212,7 +1212,7 @@ timeout = 900
         config.project_doc_max_bytes = 0;
         if saved_rule.is_some() {
             config.approvals_reviewer = ApprovalsReviewer::AutoReview;
-            let dir = config.codex_home.join("rules");
+            let dir = config.agent_core_home.join("rules");
             fs::create_dir_all(&dir).expect("create rules directory");
             fs::write(
                 dir.join("default.rules"),
@@ -1364,7 +1364,7 @@ timeout = 900
                     TurnEnvironmentRequests::new(
                         test.config.cwd.clone(),
                         vec![TurnEnvironmentRequest {
-                            environment_id: codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
+                            environment_id: agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
                             cwd,
                             workspace_roots,
                             config: EnvironmentConfigState::FromThread,

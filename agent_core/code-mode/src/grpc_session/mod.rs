@@ -9,24 +9,24 @@ use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeSession;
-use codex_code_mode_protocol::CodeModeSessionCellExecutionLimits;
-use codex_code_mode_protocol::CodeModeSessionDelegate;
-use codex_code_mode_protocol::CodeModeSessionOptions;
-use codex_code_mode_protocol::CodeModeSessionProvider;
-use codex_code_mode_protocol::CodeModeSessionProviderFuture;
-use codex_code_mode_protocol::CodeModeSessionResultFuture;
-use codex_code_mode_protocol::ExecuteRequest;
-use codex_code_mode_protocol::StartedCell;
-use codex_code_mode_protocol::TerminateRequest;
-use codex_code_mode_protocol::WaitOutcome;
-use codex_code_mode_protocol::WaitRequest;
-use codex_code_mode_protocol::grpc;
-use codex_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeSession;
+use agent_core_code_mode_protocol::CodeModeSessionCellExecutionLimits;
+use agent_core_code_mode_protocol::CodeModeSessionDelegate;
+use agent_core_code_mode_protocol::CodeModeSessionOptions;
+use agent_core_code_mode_protocol::CodeModeSessionProvider;
+use agent_core_code_mode_protocol::CodeModeSessionProviderFuture;
+use agent_core_code_mode_protocol::CodeModeSessionResultFuture;
+use agent_core_code_mode_protocol::ExecuteRequest;
+use agent_core_code_mode_protocol::StartedCell;
+use agent_core_code_mode_protocol::TerminateRequest;
+use agent_core_code_mode_protocol::WaitOutcome;
+use agent_core_code_mode_protocol::WaitRequest;
+use agent_core_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::grpc::code_mode_host_client::CodeModeHostClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use futures::TryFutureExt;
 use rand::Rng;
 use tokio::sync::Semaphore;
@@ -93,7 +93,7 @@ const MAX_IN_FLIGHT_COMPLETIONS: usize = 64;
 
 fn inject_span_traceparent<T>(request: &mut tonic::Request<T>, span: &tracing::Span) {
     if let Some(traceparent) =
-        codex_otel::span_w3c_trace_context(span).and_then(|trace| trace.traceparent)
+        agent_core_otel::span_w3c_trace_context(span).and_then(|trace| trace.traceparent)
         && let Ok(traceparent) = traceparent.parse()
     {
         request.metadata_mut().insert("traceparent", traceparent);
@@ -201,7 +201,7 @@ impl GrpcCodeModeSessionProvider {
                 let mut request = tonic::Request::new(grpc::OpenSessionRequest {
                     heartbeat_interval_s: options.heartbeat_interval_s,
                     max_pending_delegate_calls: Some(
-                        codex_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS as u32,
+                        agent_core_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS as u32,
                     ),
                     cell_execution_limits,
                     output_truncation: match requested_mode {
@@ -342,7 +342,7 @@ impl GrpcCodeModeSessionProvider {
 impl CodeModeSessionProvider for GrpcCodeModeSessionProvider {
     fn sample_process_metrics(
         &self,
-    ) -> CodeModeSessionResultFuture<'_, codex_code_mode_protocol::CodeModeProcessMetricsSample>
+    ) -> CodeModeSessionResultFuture<'_, agent_core_code_mode_protocol::CodeModeProcessMetricsSample>
     {
         Box::pin(process_metrics::sample(self))
     }

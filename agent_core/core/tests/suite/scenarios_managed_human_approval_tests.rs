@@ -9,12 +9,12 @@ use super::super::hooks::read_permission_request_hook_inputs;
 use super::guardian_direct_review::assess_with_transcript_reviewer;
 use super::*;
 use anyhow::Context;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::config::Constrained;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::config::Constrained;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ReviewDecision;
 #[cfg(not(target_os = "windows"))]
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses::ev_function_call;
@@ -58,9 +58,9 @@ justification = "A person must approve this command."
                 .set_permission_profile(PermissionProfile::Disabled)
                 .expect("permissions");
             config.approvals_reviewer = ApprovalsReviewer::AutoReview;
-            fs::create_dir_all(config.codex_home.join("rules")).expect("rules directory");
+            fs::create_dir_all(config.agent_core_home.join("rules")).expect("rules directory");
             fs::write(
-                config.codex_home.join("rules/allow.rules"),
+                config.agent_core_home.join("rules/allow.rules"),
                 r#"prefix_rule(pattern=["echo"], decision="allow")"#,
             )
             .expect("saved allowance");
@@ -141,7 +141,7 @@ justification = "A person must approve this command."
         requests.push(result);
     }
     // Direct Guardian review cannot substitute for the managed human checkpoint either.
-    let tool_call: codex_protocol::models::ResponseItem = serde_json::from_value(json!({
+    let tool_call: agent_core_protocol::models::ResponseItem = serde_json::from_value(json!({
         "type": "function_call", "name": "exec_command", "call_id": "direct-review",
         "arguments": r#"{"cmd":"echo checkpoint-ok","login":false}"#,
     }))?;
@@ -150,7 +150,7 @@ justification = "A person must approve this command."
         .expect_err("managed checkpoint requires a human");
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::InvalidRequest(message)
+        agent_core_protocol::error::CodexErrorDetails::InvalidRequest(message)
             if message == "Managed command policy requires human approval."
     ));
     let mut snapshot = context_snapshot::format_request_history_snapshot(

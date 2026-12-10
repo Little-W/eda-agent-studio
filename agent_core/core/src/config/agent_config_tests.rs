@@ -7,16 +7,16 @@ use crate::config::config_fixture::load_base_config;
 use crate::config::config_fixture::load_base_toml;
 use crate::context::ContextualUserFragment;
 use crate::session::multi_agents::resolve_usage_hints;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerSource;
-use codex_config::config_toml::AgentRoleToml;
-use codex_config::config_toml::AgentsToml;
-use codex_config::config_toml::ConfigToml;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_prompts::ResolvedMessage;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::config_toml::AgentRoleToml;
+use agent_core_config::config_toml::AgentsToml;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_prompts::ResolvedMessage;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use core_test_support::PathBufExt;
 use core_test_support::TempDirExt;
 use pretty_assertions::assert_eq;
@@ -24,18 +24,18 @@ use std::collections::BTreeMap;
 use tempfile::TempDir;
 use tempfile::tempdir;
 
-async fn load_config_with_home_as_cwd(codex_home: &TempDir) -> std::io::Result<Config> {
+async fn load_config_with_home_as_cwd(agent_core_home: &TempDir) -> std::io::Result<Config> {
     ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await
 }
 
 #[tokio::test]
 async fn load_config_rejects_missing_agent_role_config_file() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let missing_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let missing_path = agent_core_home.path().join("agents").join("researcher.toml");
     let cfg = ConfigToml {
         agents: Some(AgentsToml {
             enabled: None,
@@ -57,7 +57,7 @@ async fn load_config_rejects_missing_agent_role_config_file() -> std::io::Result
         ..Default::default()
     };
 
-    let result = load_base_config(codex_home.abs(), cfg).await;
+    let result = load_base_config(agent_core_home.abs(), cfg).await;
     let err = result.expect_err("missing role config file should be rejected");
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
     let message = err.to_string();
@@ -69,8 +69,8 @@ async fn load_config_rejects_missing_agent_role_config_file() -> std::io::Result
 
 #[tokio::test]
 async fn agent_role_relative_config_file_resolves_against_config_toml() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -83,7 +83,7 @@ async fn agent_role_relative_config_file_resolves_against_config_toml() -> std::
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 description = "Research role"
 config_file = "./agents/researcher.toml"
@@ -92,7 +92,7 @@ nickname_candidates = ["Hypatia", "Noether"]
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert_eq!(
         config
             .agent_roles
@@ -114,8 +114,8 @@ nickname_candidates = ["Hypatia", "Noether"]
 
 #[tokio::test]
 async fn agent_role_relative_config_file_resolves_from_config_layer() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -134,16 +134,16 @@ config_file = "./agents/researcher.toml"
 "#,
     )
     .expect("agent role layer config should parse");
-    let config_layer_stack = codex_config::ConfigLayerStack::new(
-        vec![codex_config::ConfigLayerEntry::new(
+    let config_layer_stack = agent_core_config::ConfigLayerStack::new(
+        vec![agent_core_config::ConfigLayerEntry::new(
             ConfigLayerSource::User {
-                file: codex_home.path().join(CONFIG_TOML_FILE).abs(),
+                file: agent_core_home.path().join(CONFIG_TOML_FILE).abs(),
                 profile: None,
             },
             layer_config,
         )],
         Default::default(),
-        codex_config::ConfigRequirementsToml::default(),
+        agent_core_config::ConfigRequirementsToml::default(),
     )
     .map_err(std::io::Error::other)?;
 
@@ -151,10 +151,10 @@ config_file = "./agents/researcher.toml"
         LOCAL_FS.as_ref(),
         ConfigToml::default(),
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         config_layer_stack,
     )
     .await?;
@@ -172,8 +172,8 @@ config_file = "./agents/researcher.toml"
 
 #[tokio::test]
 async fn agent_role_file_metadata_overrides_config_toml_metadata() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -191,7 +191,7 @@ model = "gpt-5.2"
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 description = "Research role from config"
 config_file = "./agents/researcher.toml"
@@ -200,7 +200,7 @@ nickname_candidates = ["Noether"]
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert_eq!(
         config.agent_roles["researcher"],
         AgentRoleConfig {
@@ -215,7 +215,7 @@ nickname_candidates = ["Noether"]
 
 /// Write the project and its trust entry. Callers add role files before loading from packages/app.
 fn setup_trusted_project(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     repo_root: &TempDir,
     additional_config: &str,
 ) -> std::io::Result<ConfigBuilder> {
@@ -226,7 +226,7 @@ fn setup_trusted_project(
 
     let workspace_key = repo_root.path().to_string_lossy().replace('\\', "\\\\");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         format!(
             r#"[projects."{workspace_key}"]
 trust_level = "trusted"
@@ -235,7 +235,7 @@ trust_level = "trusted"
     )?;
 
     Ok(ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(nested_cwd),
             ..Default::default()
@@ -274,9 +274,9 @@ async fn discovered_role_missing_required_field_is_dropped_with_warning(
     reviewer: &str,
     expected_warning: &str,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
-    let builder = setup_trusted_project(&codex_home, &repo_root, /*additional_config*/ "")?;
+    let builder = setup_trusted_project(&agent_core_home, &repo_root, /*additional_config*/ "")?;
 
     let standalone_agents_dir = repo_root.path().join(".codex").join("agents");
     tokio::fs::create_dir_all(&standalone_agents_dir).await?;
@@ -307,8 +307,8 @@ async fn discovered_role_missing_required_field_is_dropped_with_warning(
 #[tokio::test]
 async fn legacy_agent_role_config_file_allows_missing_developer_instructions() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -324,7 +324,7 @@ model_reasoning_effort = "high"
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 description = "Research role from config"
 config_file = "./agents/researcher.toml"
@@ -332,7 +332,7 @@ config_file = "./agents/researcher.toml"
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert_eq!(
         config
             .agent_roles
@@ -354,8 +354,8 @@ config_file = "./agents/researcher.toml"
 #[tokio::test]
 async fn agent_role_without_description_after_merge_is_dropped_with_warning() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -371,7 +371,7 @@ model = "gpt-5.2"
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 config_file = "./agents/researcher.toml"
 
@@ -381,7 +381,7 @@ description = "Review role"
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert!(!config.agent_roles.contains_key("researcher"));
     assert_eq!(
         config
@@ -402,8 +402,8 @@ description = "Review role"
 
 #[tokio::test]
 async fn agent_role_file_name_takes_precedence_over_config_key() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let role_config_path = codex_home.path().join("agents").join("researcher.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_config_path = agent_core_home.path().join("agents").join("researcher.toml");
     tokio::fs::create_dir_all(
         role_config_path
             .parent()
@@ -421,7 +421,7 @@ model = "gpt-5.2"
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 description = "Research role from config"
 config_file = "./agents/researcher.toml"
@@ -429,7 +429,7 @@ config_file = "./agents/researcher.toml"
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert_eq!(config.agent_roles.contains_key("researcher"), false);
     let role = config
         .agent_roles
@@ -443,9 +443,9 @@ config_file = "./agents/researcher.toml"
 
 #[tokio::test]
 async fn loads_legacy_split_agent_roles_from_config_toml() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let researcher_path = codex_home.path().join("agents").join("researcher.toml");
-    let reviewer_path = codex_home.path().join("agents").join("reviewer.toml");
+    let agent_core_home = TempDir::new()?;
+    let researcher_path = agent_core_home.path().join("agents").join("researcher.toml");
+    let reviewer_path = agent_core_home.path().join("agents").join("reviewer.toml");
     tokio::fs::create_dir_all(
         researcher_path
             .parent()
@@ -463,7 +463,7 @@ async fn loads_legacy_split_agent_roles_from_config_toml() -> std::io::Result<()
     )
     .await?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[agents.researcher]
 description = "Research role"
 config_file = "./agents/researcher.toml"
@@ -477,7 +477,7 @@ nickname_candidates = ["Atlas"]
     )
     .await?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert_eq!(
         config.agent_roles["researcher"],
@@ -501,9 +501,9 @@ nickname_candidates = ["Atlas"]
 
 #[tokio::test]
 async fn discovers_multiple_standalone_agent_role_files() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
-    let builder = setup_trusted_project(&codex_home, &repo_root, /*additional_config*/ "")?;
+    let builder = setup_trusted_project(&agent_core_home, &repo_root, /*additional_config*/ "")?;
 
     let root_agent = repo_root
         .path()
@@ -613,10 +613,10 @@ developer_instructions = "Write carefully"
 #[tokio::test]
 async fn mixed_legacy_and_standalone_agent_role_sources_merge_with_precedence()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let builder = setup_trusted_project(
-        &codex_home,
+        &agent_core_home,
         &repo_root,
         r#"
 [agents.researcher]
@@ -631,7 +631,7 @@ nickname_candidates = ["Ada"]
 "#,
     )?;
 
-    let home_agents_dir = codex_home.path().join("agents");
+    let home_agents_dir = agent_core_home.path().join("agents");
     tokio::fs::create_dir_all(&home_agents_dir).await?;
     tokio::fs::write(
         home_agents_dir.join("researcher.toml"),
@@ -715,10 +715,10 @@ model = "gpt-5.2"
 #[tokio::test]
 async fn higher_precedence_agent_role_can_inherit_description_from_lower_layer()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let builder = setup_trusted_project(
-        &codex_home,
+        &agent_core_home,
         &repo_root,
         r#"
 [agents.researcher]
@@ -727,7 +727,7 @@ config_file = "./agents/researcher.toml"
 "#,
     )?;
 
-    let home_agents_dir = codex_home.path().join("agents");
+    let home_agents_dir = agent_core_home.path().join("agents");
     tokio::fs::create_dir_all(&home_agents_dir).await?;
     tokio::fs::write(
         home_agents_dir.join("researcher.toml"),
@@ -773,7 +773,7 @@ async fn legacy_multi_agent_opt_out_survives_a_session_override() -> std::io::Re
         "[features]\nmulti_agent = false\n",
     )?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .cli_overrides(vec![("features.multi_agent".to_string(), true.into())])
         .build()
@@ -788,7 +788,7 @@ async fn legacy_multi_agent_opt_out_survives_a_session_override() -> std::io::Re
 
 #[tokio::test]
 async fn load_config_resolves_agent_controls() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         agents: Some(AgentsToml {
             enabled: Some(false),
@@ -801,7 +801,7 @@ async fn load_config_resolves_agent_controls() -> std::io::Result<()> {
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         (
@@ -842,9 +842,9 @@ fn config_with_nicknames(candidates: &[&str]) -> ConfigToml {
 
 #[tokio::test]
 async fn load_config_normalizes_agent_role_nickname_candidates() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = config_with_nicknames(&["  Hypatia  ", "Noether"]);
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.agent_roles["researcher"].nickname_candidates,
@@ -865,9 +865,9 @@ async fn load_config_rejects_invalid_agent_role_nickname_candidates(
     candidates: &[&str],
     reason: &str,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = config_with_nicknames(candidates);
-    let err = load_base_config(codex_home.abs(), cfg).await.unwrap_err();
+    let err = load_base_config(agent_core_home.abs(), cfg).await.unwrap_err();
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
     let expected = format!("agents.researcher.nickname_candidates {reason}");
     assert!(err.to_string().contains(&expected), "{err}");
@@ -876,9 +876,9 @@ async fn load_config_rejects_invalid_agent_role_nickname_candidates(
 
 #[tokio::test]
 async fn multi_agent_v2_config_from_feature_table() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 max_concurrent_threads_per_session = 5
@@ -906,7 +906,7 @@ max_concurrent_threads_per_session = 9
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert!(config.features.enabled(Feature::MultiAgentV2));
     assert_eq!(config.multi_agent_v2.max_concurrent_threads_per_session, 5);
@@ -962,15 +962,15 @@ max_concurrent_threads_per_session = 9
 
 #[tokio::test]
 async fn multi_agent_v2_default_session_thread_cap_counts_root() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert_eq!(
         config.multi_agent_v2,
@@ -1175,8 +1175,8 @@ enabled = false
 sleep_tool = true
 "#,
     ] {
-        let codex_home = tempdir()?;
-        let config = load_base_toml(codex_home.abs(), config_toml).await?;
+        let agent_core_home = tempdir()?;
+        let config = load_base_toml(agent_core_home.abs(), config_toml).await?;
 
         assert!(!config.multi_agent_v2.wait_agent_enabled);
     }
@@ -1204,9 +1204,9 @@ subagent_developer_instructions = "  \t  "
 
 #[tokio::test]
 async fn multi_agent_v2_empty_usage_hint_overrides_are_preserved() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 root_agent_usage_hint_text = ""
@@ -1214,7 +1214,7 @@ subagent_usage_hint_text = ""
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     let mut messages = ResolvedModelMessages::bundled().multi_agent();
     messages.root = ResolvedMessage::Catalog("catalog root");
@@ -1239,9 +1239,9 @@ subagent_usage_hint_text = ""
 
 #[tokio::test]
 async fn multi_agent_v2_uses_agents_max_concurrent_threads_per_session() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 
@@ -1250,7 +1250,7 @@ max_concurrent_threads_per_session = 7
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
     assert_eq!(
         (
             config.multi_agent_v2.max_concurrent_threads_per_session,
@@ -1264,9 +1264,9 @@ max_concurrent_threads_per_session = 7
 
 #[tokio::test]
 async fn catalog_v2_allows_agents_thread_limit_when_feature_disabled() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = false
 
@@ -1275,7 +1275,7 @@ max_concurrent_threads_per_session = 3
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert_eq!(
         (
@@ -1290,9 +1290,9 @@ max_concurrent_threads_per_session = 3
 
 #[tokio::test]
 async fn multi_agent_v2_rejects_invalid_wait_timeouts() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 min_wait_timeout_ms = 0
@@ -1301,7 +1301,7 @@ default_wait_timeout_ms = 0
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert_eq!(config.multi_agent_v2.min_wait_timeout_ms, 0);
     assert_eq!(config.multi_agent_v2.max_wait_timeout_ms, 0);
@@ -1342,10 +1342,10 @@ default_wait_timeout_ms = 0
         ),
     ] {
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!("[features.multi_agent_v2]\nenabled = true\n{settings}\n"),
         )?;
-        let err = load_config_with_home_as_cwd(&codex_home)
+        let err = load_config_with_home_as_cwd(&agent_core_home)
             .await
             .expect_err(settings);
         assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput, "{settings}");
@@ -1367,9 +1367,9 @@ async fn multi_agent_v2_rejects_invalid_tool_namespace() -> std::io::Result<()> 
             "features.multi_agent_v2.tool_namespace uses a reserved namespace: functions",
         ),
     ] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!(
                 r#"[features.multi_agent_v2]
 enabled = true
@@ -1378,7 +1378,7 @@ tool_namespace = "{namespace}"
             ),
         )?;
 
-        let err = load_config_with_home_as_cwd(&codex_home)
+        let err = load_config_with_home_as_cwd(&agent_core_home)
             .await
             .expect_err("invalid multi_agent_v2 tool namespace should fail");
         assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
@@ -1390,16 +1390,16 @@ tool_namespace = "{namespace}"
 
 #[tokio::test]
 async fn multi_agent_v2_session_thread_cap_one_disallows_subagents() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features.multi_agent_v2]
 enabled = true
 max_concurrent_threads_per_session = 1
 "#,
     )?;
 
-    let config = load_config_with_home_as_cwd(&codex_home).await?;
+    let config = load_config_with_home_as_cwd(&agent_core_home).await?;
 
     assert_eq!(config.multi_agent_v2.max_concurrent_threads_per_session, 1);
     assert_eq!(

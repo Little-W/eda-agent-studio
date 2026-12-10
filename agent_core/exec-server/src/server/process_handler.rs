@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::process_telemetry::ProcessTelemetry;
-use codex_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
 
 use crate::ExecServerRuntimeOptions;
 use crate::local_process::LocalProcess;

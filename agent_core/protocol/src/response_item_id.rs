@@ -4,7 +4,7 @@ use std::hash::Hash;
 use std::hash::Hasher;
 use std::ops::Deref;
 
-use codex_utils_model_facing_id::ModelFacingId;
+use agent_core_utils_model_facing_id::ModelFacingId;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;

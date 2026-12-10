@@ -10,9 +10,9 @@ use crate::ReadThreadParams;
 use crate::StoredThread;
 use crate::ThreadStoreError;
 use crate::ThreadStoreResult;
-use codex_protocol::ThreadId;
-use codex_rollout::RolloutReferenceIndex;
-use codex_rollout::rollout_date_parts;
+use agent_core_protocol::ThreadId;
+use agent_core_rollout::RolloutReferenceIndex;
+use agent_core_rollout::rollout_date_parts;
 use tracing::warn;
 
 use super::thread_rollout_resolver;
@@ -51,7 +51,7 @@ pub(super) async fn unarchive_threads(
     }
     // Like archive, discover candidate rollouts once for the entire subtree.
     let reference_index = RolloutReferenceIndex::scan_archived_threads(
-        store.config.codex_home.as_path(),
+        store.config.agent_core_home.as_path(),
         &thread_ids,
     )
     .await
@@ -105,14 +105,14 @@ async fn unarchive_thread_with_index(
     let mut restored_path = None;
     let mut rollout_moves = Vec::new();
     for rollout_path in rollout_paths {
-        if !rollout_path_is_archived(store.config.codex_home.as_path(), rollout_path.as_path()) {
+        if !rollout_path_is_archived(store.config.agent_core_home.as_path(), rollout_path.as_path()) {
             continue;
         }
         let canonical_archived_path = scoped_rollout_path(
             store
                 .config
-                .codex_home
-                .join(codex_rollout::ARCHIVED_SESSIONS_SUBDIR),
+                .agent_core_home
+                .join(agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR),
             rollout_path.as_path(),
             "archived",
         )?;
@@ -128,8 +128,8 @@ async fn unarchive_thread_with_index(
         };
         let dest_dir = store
             .config
-            .codex_home
-            .join(codex_rollout::SESSIONS_SUBDIR)
+            .agent_core_home
+            .join(agent_core_rollout::SESSIONS_SUBDIR)
             .join(year)
             .join(month)
             .join(day);
@@ -202,9 +202,9 @@ async fn unarchive_thread_with_index(
 #[cfg(test)]
 mod tests {
     use chrono::Utc;
-    use codex_protocol::ThreadId;
-    use codex_protocol::protocol::SessionSource;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
     use uuid::Uuid;
@@ -289,8 +289,8 @@ mod tests {
         let selected_archived_path = alternate_directory
             .join("..")
             .join(archived_path.file_name().expect("file name"));
-        let runtime = codex_state::StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+        let runtime = agent_core_state::StateRuntime::init(
+            agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
             config.default_model_provider_id.clone(),
         )
         .await
@@ -300,7 +300,7 @@ mod tests {
             .mark_backfill_complete(/*last_watermark*/ None)
             .await
             .expect("backfill should be complete");
-        let builder = codex_state::ThreadMetadataBuilder::new(
+        let builder = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             selected_archived_path,
             Utc::now(),
@@ -311,9 +311,9 @@ mod tests {
         .with_cli_version("test_version".to_string());
         let mut metadata = builder.build(config.default_model_provider_id.as_str());
         metadata.archived_at = Some(metadata.updated_at);
-        metadata.section = Some(codex_state::ThreadSection {
-            id: codex_state::PINNED_THREAD_SECTION_ID.to_string(),
-            name: codex_state::PINNED_THREAD_SECTION_NAME.to_string(),
+        metadata.section = Some(agent_core_state::ThreadSection {
+            id: agent_core_state::PINNED_THREAD_SECTION_ID.to_string(),
+            name: agent_core_state::PINNED_THREAD_SECTION_NAME.to_string(),
             appearance: None,
         });
         runtime

@@ -9,15 +9,15 @@ use super::super::tests::sampler_config;
 use super::*;
 use crate::async_scorer::request::PreparedRequest;
 use anyhow::Result;
-use codex_guardian_context::TranscriptCursor;
-use codex_history::ResponseItemEnvelope;
-use codex_login::AuthManager;
-use codex_login::WorkspaceRouting;
-use codex_login::WorkspaceRoutingRequest;
-use codex_login::WorkspaceRoutingResolver;
-use codex_model_provider::ModelProviderFuture;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_guardian_context::TranscriptCursor;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_login::AuthManager;
+use agent_core_login::WorkspaceRouting;
+use agent_core_login::WorkspaceRoutingRequest;
+use agent_core_login::WorkspaceRoutingResolver;
+use agent_core_model_provider::ModelProviderFuture;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -551,11 +551,11 @@ async fn sampling_uses_new_credentials_after_logout_and_login() -> Result<()> {
     );
 
     auth.logout().await?;
-    codex_login::login_with_api_key(
+    agent_core_login::login_with_api_key(
         home.path(),
         "replacement-key",
-        codex_login::AuthCredentialsStoreMode::File,
-        codex_login::AuthKeyringBackendKind::default(),
+        agent_core_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthKeyringBackendKind::default(),
     )?;
     auth.reload().await;
 
@@ -658,12 +658,12 @@ async fn http_cache_preserves_no_constraint_redirect_policy_and_configured_heade
 #[tokio::test]
 async fn runtime_transports_authenticate_each_classification() -> Result<()> {
     use base64::Engine;
-    use codex_features::RuntimeAuthMode;
-    use codex_login::CodexAuth;
-    use codex_runtime_agent_instance::AgentHostAuthorization;
-    use codex_runtime_agent_instance::RuntimeAuthManager;
-    use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-    use codex_runtime_agent_instance::RuntimeRole;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_login::CodexAuth;
+    use agent_core_runtime_agent_instance::AgentHostAuthorization;
+    use agent_core_runtime_agent_instance::RuntimeAuthManager;
+    use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+    use agent_core_runtime_agent_instance::RuntimeRole;
     use serde_json::json;
     use wiremock::Mock;
     use wiremock::MockServer;
@@ -672,15 +672,15 @@ async fn runtime_transports_authenticate_each_classification() -> Result<()> {
     use wiremock::matchers::path;
 
     struct MutableAuth(Mutex<CodexAuth>);
-    impl codex_login::ExternalAuth for MutableAuth {
-        fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    impl agent_core_login::ExternalAuth for MutableAuth {
+        fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
             Box::pin(async { Ok(self.0.lock().unwrap().clone()) })
         }
 
         fn refresh(
             &self,
-            _context: codex_login::ExternalAuthRefreshContext,
-        ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+            _context: agent_core_login::ExternalAuthRefreshContext,
+        ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
             self.resolve()
         }
     }
@@ -796,7 +796,7 @@ async fn runtime_transports_authenticate_each_classification() -> Result<()> {
             ));
             let mut info = config.provider.info().clone();
             info.supports_websockets = transport != "http";
-            config.provider = codex_model_provider::test_support::runtime_model_provider(
+            config.provider = agent_core_model_provider::test_support::runtime_model_provider(
                 info,
                 Arc::clone(&credentials),
                 (runtime, mode),

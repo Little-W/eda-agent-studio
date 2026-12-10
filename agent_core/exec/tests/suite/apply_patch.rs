@@ -2,7 +2,7 @@
 
 use anyhow::Context;
 use assert_cmd::prelude::*;
-use codex_apply_patch::CODEX_CORE_APPLY_PATCH_ARG1;
+use agent_core_apply_patch::CODEX_CORE_APPLY_PATCH_ARG1;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -16,7 +16,7 @@ use std::process::Command;
 use tempfile::tempdir;
 
 /// While we may add an `apply-patch` subcommand to the `codex` CLI multitool
-/// at some point, we must ensure that the smaller `codex-exec` CLI can still
+/// at some point, we must ensure that the smaller `agent-core-exec` CLI can still
 /// emulate the `apply_patch` CLI.
 #[test]
 fn test_standalone_exec_cli_can_use_apply_patch() -> anyhow::Result<()> {
@@ -25,7 +25,7 @@ fn test_standalone_exec_cli_can_use_apply_patch() -> anyhow::Result<()> {
     let absolute_path = tmp.path().join(relative_path);
     fs::write(&absolute_path, "original content\n")?;
 
-    Command::new(codex_utils_cargo_bin::cargo_bin("codex-exec")?)
+    Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-exec")?)
         .arg(CODEX_CORE_APPLY_PATCH_ARG1)
         .arg(
             r#"*** Begin Patch
@@ -215,9 +215,9 @@ async fn nested_apply_patch_alias_works_with_restricted_reads() -> anyhow::Resul
         return Ok(());
     }
     let test = test_codex_exec();
-    let binary = codex_utils_cargo_bin::cargo_bin("codex-exec")?.canonicalize()?;
+    let binary = agent_core_utils_cargo_bin::cargo_bin("agent-core-exec")?.canonicalize()?;
     let binary_dir = serde_json::to_string(binary.parent().expect("binary directory"))?;
-    let codex_home = serde_json::to_string(test.home_path())?;
+    let agent_core_home = serde_json::to_string(test.home_path())?;
     fs::write(
         test.home_path().join("config.toml"),
         format!(
@@ -230,7 +230,7 @@ shell_snapshot_v2 = false
 ":minimal" = "read"
 ":project_roots" = "write"
 {binary_dir} = "read"
-{codex_home} = "none"
+{agent_core_home} = "none"
 "#
         ),
     )?;
@@ -353,12 +353,12 @@ async fn test_apply_patch_freeform_tool() -> anyhow::Result<()> {
 #[cfg(not(target_os = "windows"))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn shutdown_flushes_completed_turn_and_file_diff() -> anyhow::Result<()> {
-    use codex_login::AuthDotJson;
-    use codex_login::AuthKeyringBackendKind;
-    use codex_login::TokenData;
-    use codex_login::save_auth;
-    use codex_login::token_data::IdTokenInfo;
-    use codex_protocol::auth::AuthMode;
+    use agent_core_login::AuthDotJson;
+    use agent_core_login::AuthKeyringBackendKind;
+    use agent_core_login::TokenData;
+    use agent_core_login::save_auth;
+    use agent_core_login::token_data::IdTokenInfo;
+    use agent_core_protocol::auth::AuthMode;
     use core_test_support::skip_if_no_network;
     use core_test_support::test_codex_exec::test_codex_exec;
     use std::sync::Arc;
@@ -416,7 +416,7 @@ async fn shutdown_flushes_completed_turn_and_file_diff() -> anyhow::Result<()> {
             bedrock_api_key: None,
             bedrock_access_keys: None,
         },
-        codex_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
 

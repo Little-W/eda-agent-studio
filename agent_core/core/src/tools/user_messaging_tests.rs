@@ -5,7 +5,7 @@ use crate::tools::hook_names::HookToolName;
 use crate::tools::registry::AnyToolResult;
 use crate::tools::registry::PostToolUsePayload;
 use crate::tools::user_messaging::capture_delivery;
-use codex_guardian_context::ContextBudgeting;
+use agent_core_guardian_context::ContextBudgeting;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

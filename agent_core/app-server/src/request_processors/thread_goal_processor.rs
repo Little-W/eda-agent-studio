@@ -2,17 +2,17 @@ use super::thread_input::DIRECT_INPUT_TO_MULTI_AGENT_V2_SUBAGENT_ERROR;
 use super::thread_input::can_accept_direct_input;
 use super::thread_input::ensure_direct_input_allowed;
 use super::*;
-use codex_app_server_protocol::ThreadGoalMutationOrigin;
-use codex_core::context::UserGoalUpdate;
-use codex_goal_extension::GoalObjectiveUpdate;
-use codex_goal_extension::GoalService;
-use codex_goal_extension::GoalServiceError;
-use codex_goal_extension::GoalSetRequest;
-use codex_goal_extension::GoalTokenBudgetUpdate;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::WriterLockCoordinator;
+use agent_core_app_server_protocol::ThreadGoalMutationOrigin;
+use agent_core_core::context::UserGoalUpdate;
+use agent_core_goal_extension::GoalObjectiveUpdate;
+use agent_core_goal_extension::GoalService;
+use agent_core_goal_extension::GoalServiceError;
+use agent_core_goal_extension::GoalSetRequest;
+use agent_core_goal_extension::GoalTokenBudgetUpdate;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::WriterLockCoordinator;
 
 #[path = "thread_goal_user_context.rs"]
 mod user_context;
@@ -44,7 +44,7 @@ impl ThreadGoalRequestProcessor {
         goal_service: Arc<GoalService>,
         config_manager: ConfigManager,
     ) -> Self {
-        let writer_locks = Arc::new(WriterLockCoordinator::new(&config.codex_home));
+        let writer_locks = Arc::new(WriterLockCoordinator::new(&config.agent_core_home));
         Self {
             thread_manager,
             outgoing,
@@ -157,8 +157,8 @@ impl ThreadGoalRequestProcessor {
             .status
             .map(ThreadGoalStatus::to_core)
             .or_else(|| existing_goal.as_ref().map(|goal| goal.status))
-            .unwrap_or(codex_protocol::protocol::ThreadGoalStatus::Active);
-        if resulting_status == codex_protocol::protocol::ThreadGoalStatus::Active
+            .unwrap_or(agent_core_protocol::protocol::ThreadGoalStatus::Active);
+        if resulting_status == agent_core_protocol::protocol::ThreadGoalStatus::Active
             && let Ok(thread) = self.thread_manager.get_thread(thread_id).await
         {
             self.config_manager
@@ -218,7 +218,7 @@ impl ThreadGoalRequestProcessor {
         let persist_result = match self.thread_manager.get_thread(thread_id).await {
             Ok(thread) => {
                 let needs_settings_checkpoint = match thread.rollout_path() {
-                    Some(path) => codex_rollout::existing_rollout_path(&path).await.is_none(),
+                    Some(path) => agent_core_rollout::existing_rollout_path(&path).await.is_none(),
                     None => false,
                 };
                 match thread
@@ -338,8 +338,8 @@ impl ThreadGoalRequestProcessor {
                 return Ok(state_db);
             }
         } else {
-            let rollout_path = codex_rollout::find_thread_path_by_id_str(
-                &self.config.codex_home,
+            let rollout_path = agent_core_rollout::find_thread_path_by_id_str(
+                &self.config.agent_core_home,
                 &thread_id.to_string(),
                 self.state_db.as_deref(),
             )
@@ -349,7 +349,7 @@ impl ThreadGoalRequestProcessor {
             })?
             .ok_or_else(|| invalid_request(format!("thread not found: {thread_id}")))?;
             if matches!(access, GoalAccess::Mutate) {
-                let session_meta = codex_rollout::read_session_meta_line(&rollout_path)
+                let session_meta = agent_core_rollout::read_session_meta_line(&rollout_path)
                     .await
                     .map_err(|err| {
                         internal_error(format!("failed to read thread ownership: {err}"))
@@ -399,8 +399,8 @@ impl ThreadGoalRequestProcessor {
                     "ephemeral thread does not support goals: {thread_id}"
                 ))
             })?,
-            None => codex_rollout::find_thread_path_by_id_str(
-                &self.config.codex_home,
+            None => agent_core_rollout::find_thread_path_by_id_str(
+                &self.config.agent_core_home,
                 &thread_id.to_string(),
                 self.state_db.as_deref(),
             )
@@ -412,11 +412,11 @@ impl ThreadGoalRequestProcessor {
         };
 
         if let Ok(Some(metadata)) = state_db.get_thread(thread_id).await
-            && codex_rollout::plain_rollout_path(metadata.rollout_path.as_path())
-                == codex_rollout::plain_rollout_path(rollout_path.as_path())
+            && agent_core_rollout::plain_rollout_path(metadata.rollout_path.as_path())
+                == agent_core_rollout::plain_rollout_path(rollout_path.as_path())
             && let Some(existing_path) =
-                codex_rollout::existing_rollout_path(metadata.rollout_path.as_path()).await
-            && codex_rollout::read_session_meta_line(existing_path.as_path())
+                agent_core_rollout::existing_rollout_path(metadata.rollout_path.as_path()).await
+            && agent_core_rollout::read_session_meta_line(existing_path.as_path())
                 .await
                 .is_ok_and(|session_meta| session_meta.meta.id == thread_id)
         {
@@ -522,7 +522,7 @@ impl ThreadGoalRequestProcessor {
     }
 }
 
-pub(super) fn api_thread_goal_from_state(goal: codex_state::ThreadGoal) -> ThreadGoal {
+pub(super) fn api_thread_goal_from_state(goal: agent_core_state::ThreadGoal) -> ThreadGoal {
     ThreadGoal {
         thread_id: goal.thread_id.to_string(),
         objective: goal.objective,
@@ -535,14 +535,14 @@ pub(super) fn api_thread_goal_from_state(goal: codex_state::ThreadGoal) -> Threa
     }
 }
 
-fn api_thread_goal_status_from_state(status: codex_state::ThreadGoalStatus) -> ThreadGoalStatus {
+fn api_thread_goal_status_from_state(status: agent_core_state::ThreadGoalStatus) -> ThreadGoalStatus {
     match status {
-        codex_state::ThreadGoalStatus::Active => ThreadGoalStatus::Active,
-        codex_state::ThreadGoalStatus::Paused => ThreadGoalStatus::Paused,
-        codex_state::ThreadGoalStatus::Blocked => ThreadGoalStatus::Blocked,
-        codex_state::ThreadGoalStatus::UsageLimited => ThreadGoalStatus::UsageLimited,
-        codex_state::ThreadGoalStatus::BudgetLimited => ThreadGoalStatus::BudgetLimited,
-        codex_state::ThreadGoalStatus::Complete => ThreadGoalStatus::Complete,
+        agent_core_state::ThreadGoalStatus::Active => ThreadGoalStatus::Active,
+        agent_core_state::ThreadGoalStatus::Paused => ThreadGoalStatus::Paused,
+        agent_core_state::ThreadGoalStatus::Blocked => ThreadGoalStatus::Blocked,
+        agent_core_state::ThreadGoalStatus::UsageLimited => ThreadGoalStatus::UsageLimited,
+        agent_core_state::ThreadGoalStatus::BudgetLimited => ThreadGoalStatus::BudgetLimited,
+        agent_core_state::ThreadGoalStatus::Complete => ThreadGoalStatus::Complete,
     }
 }
 

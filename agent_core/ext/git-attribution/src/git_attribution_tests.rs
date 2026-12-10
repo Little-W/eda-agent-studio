@@ -4,13 +4,13 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
 use tokio::sync::Notify;
 use tokio_util::task::AbortOnDropHandle;
 use wiremock::Mock;
@@ -23,10 +23,10 @@ use super::policy::resolve_attribution_policy;
 
 #[tokio::test]
 async fn world_state_honors_retry_deadline_across_turns() {
-    use codex_extension_api::ContextContributor;
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::PreviousWorldStateSection;
-    use codex_extension_api::WorldStateContributionInput;
+    use agent_core_extension_api::ContextContributor;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::PreviousWorldStateSection;
+    use agent_core_extension_api::WorldStateContributionInput;
 
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -254,10 +254,10 @@ impl ExternalAuth for RotatingExternalAuth {
 
 #[tokio::test]
 async fn world_state_stops_after_rejected_refresh() {
-    use codex_extension_api::ContextContributor;
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::PreviousWorldStateSection;
-    use codex_extension_api::WorldStateContributionInput;
+    use agent_core_extension_api::ContextContributor;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::PreviousWorldStateSection;
+    use agent_core_extension_api::WorldStateContributionInput;
 
     let server = MockServer::start().await;
     Mock::given(method("GET"))

@@ -24,15 +24,15 @@ async fn follow_control_click_preserves_draft_caret_and_composer_geometry() -> R
     for (width, running) in [(80, false), (40, false), (80, true)] {
         if running {
             app.chat_widget.handle_server_notification(
-                codex_app_server_protocol::ServerNotification::TurnStarted(
-                    codex_app_server_protocol::TurnStartedNotification {
+                agent_core_app_server_protocol::ServerNotification::TurnStarted(
+                    agent_core_app_server_protocol::TurnStartedNotification {
                         thread_id: ThreadId::new().to_string(),
-                        turn: codex_app_server_protocol::Turn {
+                        turn: agent_core_app_server_protocol::Turn {
                             id: "turn".into(),
                             root_turn_id: None,
-                            items_view: codex_app_server_protocol::TurnItemsView::Full,
+                            items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                             items: Vec::new(),
-                            status: codex_app_server_protocol::TurnStatus::InProgress,
+                            status: agent_core_app_server_protocol::TurnStatus::InProgress,
                             error: None,
                             started_at: None,
                             completed_at: None,
@@ -195,7 +195,7 @@ async fn follow_control_click_preserves_draft_caret_and_composer_geometry() -> R
                     .push(Arc::new(crate::history_cell::new_web_search_call(
                         format!("lookup-{id}"),
                         format!("field note {id}"),
-                        codex_app_server_protocol::WebSearchAction::Other,
+                        agent_core_app_server_protocol::WebSearchAction::Other,
                     )));
             }
             let size = Size::new(/*width*/ 80, /*height*/ 16);

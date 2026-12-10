@@ -1,34 +1,34 @@
 use crate::outgoing_message::ConnectionId;
 use crate::outgoing_message::ConnectionRequestId;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadGoal;
-use codex_app_server_protocol::ThreadHistoryBuilder;
-use codex_app_server_protocol::ThreadHistoryTurnMetadata;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadItemEntry;
-use codex_app_server_protocol::ThreadSettings;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnError;
-use codex_app_server_protocol::TurnItemsView;
-use codex_core::CodexThread;
-use codex_core::ThreadConfigSnapshot;
-use codex_core::UsageAttributionPolicy;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_file_watcher::WatchRegistration;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadGoal;
+use agent_core_app_server_protocol::ThreadHistoryBuilder;
+use agent_core_app_server_protocol::ThreadHistoryTurnMetadata;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItemEntry;
+use agent_core_app_server_protocol::ThreadSettings;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnError;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadConfigSnapshot;
+use agent_core_core::UsageAttributionPolicy;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_file_watcher::WatchRegistration;
+use agent_core_protocol::ThreadId;
 #[cfg(test)]
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::items::AgentMessageContent as CoreAgentMessageContent;
-use codex_protocol::items::TurnItem as CoreTurnItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::RolloutItem;
-use codex_rollout::state_db::StateDbHandle;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::items::AgentMessageContent as CoreAgentMessageContent;
+use agent_core_protocol::items::TurnItem as CoreTurnItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::state_db::StateDbHandle;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::hash_map::Entry;
@@ -54,17 +54,17 @@ pub(crate) struct PendingThreadResumeRequest {
     pub(crate) cold_resume_token_usage_turn_id: Option<String>,
     pub(crate) config_snapshot: ThreadConfigSnapshot,
     pub(crate) instruction_sources: Vec<LegacyAppPathString>,
-    pub(crate) thread_summary: codex_app_server_protocol::Thread,
+    pub(crate) thread_summary: agent_core_app_server_protocol::Thread,
     pub(crate) emit_thread_goal_update: bool,
     pub(crate) thread_goal_state_db: Option<StateDbHandle>,
     pub(crate) include_turns: bool,
     pub(crate) initial_turns_page:
-        Option<codex_app_server_protocol::ThreadResumeInitialTurnsPageParams>,
+        Option<agent_core_app_server_protocol::ThreadResumeInitialTurnsPageParams>,
     pub(crate) paginated_turns: Option<Vec<Turn>>,
-    pub(crate) paginated_initial_turns_page: Option<codex_app_server_protocol::TurnsPage>,
+    pub(crate) paginated_initial_turns_page: Option<agent_core_app_server_protocol::TurnsPage>,
     pub(crate) paginated_initial_turns_page_with_active_slot:
-        Option<codex_app_server_protocol::TurnsPage>,
-    pub(crate) resume_cursor_store: Option<Arc<dyn codex_thread_store::ThreadStore>>,
+        Option<agent_core_app_server_protocol::TurnsPage>,
+    pub(crate) resume_cursor_store: Option<Arc<dyn agent_core_thread_store::ThreadStore>>,
     pub(crate) redact_resume_payloads: bool,
 }
 
@@ -368,13 +368,13 @@ pub(crate) async fn resolve_server_request_on_thread_listener(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_app_server_protocol::ApprovalsReviewer;
-    use codex_app_server_protocol::AskForApproval;
-    use codex_app_server_protocol::SandboxPolicy;
-    use codex_protocol::config_types::CollaborationMode;
-    use codex_protocol::config_types::ModeKind;
-    use codex_protocol::config_types::Settings;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_app_server_protocol::ApprovalsReviewer;
+    use agent_core_app_server_protocol::AskForApproval;
+    use agent_core_app_server_protocol::SandboxPolicy;
+    use agent_core_protocol::config_types::CollaborationMode;
+    use agent_core_protocol::config_types::ModeKind;
+    use agent_core_protocol::config_types::Settings;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
 
     #[test]

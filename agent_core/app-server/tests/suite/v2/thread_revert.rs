@@ -6,46 +6,46 @@ use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::create_mock_responses_server_sequence;
 use app_test_support::create_request_user_input_sse_response;
 use app_test_support::write_models_cache_with_models;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemsListCursor;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadRevertParams;
-use codex_app_server_protocol::ThreadRevertResponse;
-use codex_app_server_protocol::ThreadRevertedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::Settings;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_rollout::RolloutItem;
-use codex_rollout::read_session_meta_line;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemsListCursor;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadRevertParams;
+use agent_core_app_server_protocol::ThreadRevertResponse;
+use agent_core_app_server_protocol::ThreadRevertedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::read_session_meta_line;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
@@ -62,10 +62,10 @@ async fn thread_revert_rejects_ephemeral_without_losing_context(
     history_mode: Option<ThreadHistoryMode>,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Remembered answer").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     initialize_experimental(&mut mcp).await?;
@@ -102,7 +102,7 @@ async fn thread_revert_rejects_ephemeral_without_losing_context(
     .await??;
     assert_eq!(
         error.error,
-        codex_app_server_protocol::JSONRPCErrorError {
+        agent_core_app_server_protocol::JSONRPCErrorError {
             code: -32600,
             message: "ephemeral threads do not support thread/revert".to_string(),
             data: None,
@@ -145,16 +145,16 @@ async fn thread_revert_rejects_ephemeral_without_losing_context(
 #[tokio::test]
 async fn thread_revert_preserves_model_selected_multi_agent_version(restart: bool) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .disable_feature(Feature::MultiAgentV2)
-        .write(codex_home.path())?;
-    let config = load_default_config_for_test(&codex_home).await;
-    let mut model = codex_core::test_support::construct_model_info_offline("mock-model", &config);
+        .write(agent_core_home.path())?;
+    let config = load_default_config_for_test(&agent_core_home).await;
+    let mut model = agent_core_core::test_support::construct_model_info_offline("mock-model", &config);
     model.multi_agent_version = Some(MultiAgentVersion::V2);
-    write_models_cache_with_models(codex_home.path(), vec![model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model]).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     initialize_experimental(&mut mcp).await?;
@@ -187,7 +187,7 @@ async fn thread_revert_preserves_model_selected_multi_agent_version(restart: boo
         // Restart before another turn can persist a replacement TurnContext.
         mcp.shutdown_gracefully().await?;
         mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build()
             .await?;
         initialize_experimental(&mut mcp).await?;
@@ -240,7 +240,7 @@ async fn thread_revert_preserves_model_selected_multi_agent_version(restart: boo
 #[tokio::test]
 async fn thread_revert_preserves_fork_cutoff_after_cold_resume() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let updated_workspace = TempDir::new()?;
     let saved_cwd = AbsolutePathBuf::from_absolute_path(updated_workspace.path().canonicalize()?)?
         .into_path_buf();
@@ -249,10 +249,10 @@ async fn thread_revert_preserves_fork_cutoff_after_cold_resume() -> Result<()> {
         AbsolutePathBuf::from_absolute_path(&saved_cwd)?,
         AbsolutePathBuf::from_absolute_path(extra_workspace.path().canonicalize()?)?,
     ];
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     // This fixture checks host-native cwd and workspace restoration across fork and revert.
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -286,7 +286,7 @@ async fn thread_revert_preserves_fork_cutoff_after_cold_resume() -> Result<()> {
             request_id,
             params: ThreadForkParams {
                 thread_id: parent.id.clone(),
-                cwd: Some(codex_home.path().to_string_lossy().into_owned()),
+                cwd: Some(agent_core_home.path().to_string_lossy().into_owned()),
                 ..Default::default()
             },
         })
@@ -302,7 +302,7 @@ async fn thread_revert_preserves_fork_cutoff_after_cold_resume() -> Result<()> {
     let inherited_revert_cutoff =
         std::fs::read_to_string(parent.path.as_ref().expect("parent rollout"))?
             .lines()
-            .map(codex_rollout::parse_rollout_line)
+            .map(agent_core_rollout::parse_rollout_line)
             .collect::<Result<Vec<_>, _>>()?
             .into_iter()
             .find_map(|line| match line.item {
@@ -364,7 +364,7 @@ async fn thread_revert_preserves_fork_cutoff_after_cold_resume() -> Result<()> {
 
         mcp.shutdown_gracefully().await?;
         mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build()
             .await?;
@@ -426,13 +426,13 @@ async fn thread_revert_replaces_paginated_history_before_turn() -> Result<()> {
     let server = responses::start_mock_server().await;
     let response_mock =
         responses::mount_sse_sequence(&server, vec![responses::sse_completed("done"); 4]).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.5")
         .enable_feature(Feature::FastMode)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     initialize_experimental(&mut mcp).await?;
@@ -521,7 +521,7 @@ async fn thread_revert_replaces_paginated_history_before_turn() -> Result<()> {
 
     mcp.shutdown_gracefully().await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     initialize_experimental(&mut mcp).await?;

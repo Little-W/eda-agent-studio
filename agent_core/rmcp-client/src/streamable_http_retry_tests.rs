@@ -1,6 +1,6 @@
 use std::any::TypeId;
 
-use codex_exec_server::ExecServerError;
+use agent_core_exec_server::ExecServerError;
 use pretty_assertions::assert_eq;
 use rmcp::transport::DynamicTransportError;
 use rmcp::transport::streamable_http_client::AuthRequiredError;
@@ -71,13 +71,13 @@ fn streamable_http_retry_classifies_transport_and_auth_errors() {
         StreamableHttpError::UnexpectedServerResponse("HTTP 502: upstream failure".into()),
         StreamableHttpError::UnexpectedServerResponse("HTTP 400: bad request".into()),
         StreamableHttpError::Client(StreamableHttpClientAdapterError::Auth(
-            codex_api::AuthError::Transient("credential refresh unavailable".to_string()),
+            agent_core_api::AuthError::Transient("credential refresh unavailable".to_string()),
         )),
         StreamableHttpError::Client(StreamableHttpClientAdapterError::Auth(
-            codex_api::AuthError::Build("invalid authentication".to_string()),
+            agent_core_api::AuthError::Build("invalid authentication".to_string()),
         )),
         StreamableHttpError::Client(StreamableHttpClientAdapterError::Auth(
-            codex_api::AuthError::Policy(codex_http_client::NetworkPolicyDenied::Revoked),
+            agent_core_api::AuthError::Policy(agent_core_http_client::NetworkPolicyDenied::Revoked),
         )),
     ];
 

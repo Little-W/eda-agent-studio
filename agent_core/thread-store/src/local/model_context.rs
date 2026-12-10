@@ -3,13 +3,13 @@
 use std::io;
 use std::path::Path;
 
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::ModelContextScan;
-use codex_rollout::ModelContextScanProgress;
-use codex_rollout::ReverseJsonlScanner;
-use codex_rollout::RolloutItem;
-use codex_rollout::ScanOutcome;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::ModelContextScan;
+use agent_core_rollout::ModelContextScanProgress;
+use agent_core_rollout::ReverseJsonlScanner;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::ScanOutcome;
 
 use super::LocalThreadStore;
 use super::read_thread;
@@ -53,11 +53,11 @@ pub(super) async fn load_latest_model_context(
 
 pub(super) async fn load_from_rollout_path(
     store: &LocalThreadStore,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
     path: &Path,
 ) -> ThreadStoreResult<StoredModelContext> {
     let before = super::history_revision::read(path).await;
-    let session_meta = codex_rollout::read_session_meta_line(path)
+    let session_meta = agent_core_rollout::read_session_meta_line(path)
         .await
         .map_err(|err| ThreadStoreError::Internal {
             message: format!("failed to read session metadata {}: {err}", path.display()),
@@ -106,7 +106,7 @@ pub(super) async fn load_for_fork(
         .ok_or_else(|| ThreadStoreError::Internal {
             message: "fork lineage has no source segment".to_string(),
         })?;
-    let mut session_meta = codex_rollout::read_session_meta_line(source_path)
+    let mut session_meta = agent_core_rollout::read_session_meta_line(source_path)
         .await
         .map_err(|err| ThreadStoreError::Internal {
             message: format!(
@@ -132,7 +132,7 @@ pub(super) async fn load_for_fork(
                     let ScanOutcome::Parsed(line) = outcome else {
                         continue;
                     };
-                    if let Some(version) = codex_rollout::resume_multi_agent_version(&line.item) {
+                    if let Some(version) = agent_core_rollout::resume_multi_agent_version(&line.item) {
                         return Ok(Some(version));
                     }
                     // Ancestor metadata does not describe the immediate source's runtime.

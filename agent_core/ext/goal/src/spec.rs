@@ -1,8 +1,8 @@
 //! Responses API tool definitions for persisted thread goals.
 
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
 use serde_json::json;
 use std::collections::BTreeMap;
 

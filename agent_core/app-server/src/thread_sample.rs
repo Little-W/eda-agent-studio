@@ -7,47 +7,47 @@ use crate::error_code::invalid_request;
 use crate::outgoing_message::ConnectionRequestId;
 use crate::outgoing_message::OutgoingMessageSender;
 use crate::request_processors::build_legacy_api_turns_from_rollout_items;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadSampleParams;
-use codex_app_server_protocol::ThreadSampleResponse;
-use codex_app_server_protocol::ThreadSampleTextDeltaNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_core::CodexThread;
-use codex_core::ForkSnapshot;
-use codex_core::ThreadManager;
-use codex_extension_api::ModelRequestContributor;
-use codex_extension_api::ModelRequestInput;
-use codex_extension_api::ModelRequestKind;
-use codex_extension_api::ModelResponseInterceptor;
-use codex_extension_api::ModelResponseStream;
-use codex_extension_api::ResponseEvent;
-use codex_features::Feature;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::turn_input::StartIfIdleSubmission;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_protocol::user_input::UserInput;
-use codex_rollout::InitialHistory;
-use codex_rollout::ResumedHistory;
-use codex_thread_store::ListTurnsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::SortDirection;
-use codex_thread_store::StoredTurnItemsView;
-use codex_thread_store::StoredTurnStatus;
-use codex_thread_store::ThreadStore;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadSampleParams;
+use agent_core_app_server_protocol::ThreadSampleResponse;
+use agent_core_app_server_protocol::ThreadSampleTextDeltaNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_core::CodexThread;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::ThreadManager;
+use agent_core_extension_api::ModelRequestContributor;
+use agent_core_extension_api::ModelRequestInput;
+use agent_core_extension_api::ModelRequestKind;
+use agent_core_extension_api::ModelResponseInterceptor;
+use agent_core_extension_api::ModelResponseStream;
+use agent_core_extension_api::ResponseEvent;
+use agent_core_features::Feature;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::turn_input::StartIfIdleSubmission;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout::InitialHistory;
+use agent_core_rollout::ResumedHistory;
+use agent_core_thread_store::ListTurnsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::SortDirection;
+use agent_core_thread_store::StoredTurnItemsView;
+use agent_core_thread_store::StoredTurnStatus;
+use agent_core_thread_store::ThreadStore;
 use futures::StreamExt;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -246,7 +246,7 @@ impl SampleTask {
         }
         options
             .thread_extension_init
-            .insert(codex_core::compact::AutoCompactionDisabled);
+            .insert(agent_core_core::compact::AutoCompactionDisabled);
         if params.disable_mcp
             && model.use_responses_lite
             && parent_history
@@ -255,7 +255,7 @@ impl SampleTask {
         {
             options
                 .thread_extension_init
-                .insert(codex_core::McpServersDisabled);
+                .insert(agent_core_core::McpServersDisabled);
         }
         options.thread_extension_init.insert(SampleThread);
         let effort = params.effort.filter(|_| {

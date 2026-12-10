@@ -1,12 +1,12 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-code-mode-runtime"
+name = "agent-core-code-mode-runtime"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_code_mode_runtime"
+name = "agent_core_code_mode_runtime"
 path = "src/lib.rs"
 
 [lints]
@@ -14,12 +14,12 @@ workspace = true
 
 [dependencies]
 base64 = { workspace = true }
-codex-code-mode-protocol = { workspace = true }
-codex-plugin-host = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-audio = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
-codex-utils-string = { workspace = true }
+agent-core-code-mode-protocol = { workspace = true }
+agent-core-plugin-host = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-audio = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
+agent-core-utils-string = { workspace = true }
 deno_core_icudata = { workspace = true }
 futures = { workspace = true, features = ["executor", "std"] }
 opentelemetry = { workspace = true }

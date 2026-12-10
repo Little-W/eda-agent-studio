@@ -6,7 +6,7 @@ use crate::app_server_session::ThreadParamsMode;
 use crate::backend_id::BackendId;
 use crate::resume_picker::SessionSelection;
 use crate::resume_picker::SessionTarget;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses::WebSocketTestServer;
 use core_test_support::responses::start_websocket_server;
@@ -16,7 +16,7 @@ use serde_json::json;
 
 #[test]
 fn device_prompt_shows_where_to_enter_the_code_and_how_to_cancel() {
-    let prompt = codex_app_server_protocol::GatewayOAuthPrompt {
+    let prompt = agent_core_app_server_protocol::GatewayOAuthPrompt {
         login_id: "attempt".into(),
         verification_url: "https://login.example.com/device".into(),
         user_code: "ABCD-EFGH".into(),
@@ -193,7 +193,7 @@ async fn resuming_a_running_thread_signs_in_to_its_saved_gateway() -> color_eyre
 
 async fn start_at_startup(
     session: &mut AppServerSession,
-) -> color_eyre::Result<Option<codex_app_server_protocol::GatewayOAuthPrompt>> {
+) -> color_eyre::Result<Option<agent_core_app_server_protocol::GatewayOAuthPrompt>> {
     let home = tempfile::tempdir()?;
     let config = load_default_config_for_test(&home).await;
     Ok(super::start_if_needed(

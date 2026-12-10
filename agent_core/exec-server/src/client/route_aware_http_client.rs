@@ -7,16 +7,16 @@
 
 use std::time::Duration;
 
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
-use codex_http_client::RouteAwareRequestError;
-use codex_http_client::is_openai_api_url;
-use codex_protocol::shell_environment::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_WORKLOAD_IDENTITY_CONTEXT_ENV_VAR;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_http_client::RouteAwareRequestError;
+use agent_core_http_client::is_openai_api_url;
+use agent_core_protocol::shell_environment::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_WORKLOAD_IDENTITY_CONTEXT_ENV_VAR;
 use futures::FutureExt;
 use futures::StreamExt;
 use futures::future::BoxFuture;
@@ -70,7 +70,7 @@ pub struct RouteAwareHttpClient {
 /// downstream body-delta forwarding.
 pub(crate) struct PendingRouteAwareHttpBodyStream {
     pub(crate) request_id: String,
-    pub(crate) response: codex_http_client::HttpResponse,
+    pub(crate) response: agent_core_http_client::HttpResponse,
 }
 
 /// Validates `http/request` parameters and runs the actual HTTP call used
@@ -190,7 +190,7 @@ impl RouteAwareHttpRequestRunner {
             }
         }
 
-        let request_span = codex_http_client::span_with_request_ids!(
+        let request_span = agent_core_http_client::span_with_request_ids!(
             tracing::Level::INFO,
             "codex.exec_server.http_request",
             otel.kind = "client",
@@ -201,7 +201,7 @@ impl RouteAwareHttpRequestRunner {
             error.type = tracing::field::Empty,
         );
         let mut headers = Self::build_headers(params.headers)?;
-        codex_otel::inject_span_w3c_trace_headers(&request_span, &mut headers);
+        agent_core_otel::inject_span_w3c_trace_headers(&request_span, &mut headers);
         let mut request = self.client.request(method.clone(), url).headers(headers);
         if let Some(body) = params.body {
             request = request.body(body.into_inner());

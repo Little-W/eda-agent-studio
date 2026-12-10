@@ -1,5 +1,5 @@
 // Forbid accidental stdout/stderr writes in the *library* portion of the TUI.
-// The standalone `codex-tui` binary prints a short help message before the
+// The standalone `agent-core-tui` binary prints a short help message before the
 // alternate‑screen mode starts; that file opts‑out locally via `allow`.
 #![recursion_limit = "256"]
 #![deny(clippy::print_stdout, clippy::print_stderr)]
@@ -32,53 +32,53 @@ pub use app::ExitReason;
 pub use app::ResumableThread;
 use app_server_session::AppServerSession;
 use app_server_session::ThreadParamsMode;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
-use codex_app_server_client::InProcessAppServerClient;
-use codex_app_server_client::InProcessClientStartArgs;
-use codex_app_server_client::RemoteAppServerClient;
-use codex_app_server_client::RemoteAppServerConnectArgs;
-pub use codex_app_server_client::RemoteAppServerEndpoint;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_client::cloud_backend;
-pub use codex_app_server_client::resolve_remote_addr;
-pub use codex_app_server_client::resolve_remote_endpoint;
-use codex_app_server_protocol::Account as AppServerAccount;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::Thread as AppServerThread;
-use codex_app_server_protocol::ThreadListCwdFilter;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadSortKey as AppServerThreadSortKey;
-use codex_app_server_protocol::ThreadSourceKind;
-use codex_cloud_config::managed_config_bundle_loader_for_storage;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLoadError;
-use codex_config::LoaderOverrides;
-use codex_config::format_config_error_with_source;
-use codex_config::types::ResumeCwdMode;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_features::Feature;
-use codex_login::AuthConfig;
-use codex_login::default_client::originator;
-use codex_login::default_client::set_default_client_residency_requirement;
-use codex_login::enforce_login_restrictions;
-use codex_login::is_workload_identity_selected;
-use codex_protocol::ThreadId;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::AltScreenMode;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_protocol::config_types::SandboxMode;
-use codex_rollout::StateDbHandle;
-use codex_rollout::state_db;
-use codex_state::log_db;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::canonicalize_existing_preserving_symlinks;
-use codex_utils_home_dir::find_codex_home;
-use codex_utils_oss::ensure_oss_provider_ready;
-use codex_utils_oss::get_default_model_for_oss_provider;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
+use agent_core_app_server_client::InProcessAppServerClient;
+use agent_core_app_server_client::InProcessClientStartArgs;
+use agent_core_app_server_client::RemoteAppServerClient;
+use agent_core_app_server_client::RemoteAppServerConnectArgs;
+pub use agent_core_app_server_client::RemoteAppServerEndpoint;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_client::cloud_backend;
+pub use agent_core_app_server_client::resolve_remote_addr;
+pub use agent_core_app_server_client::resolve_remote_endpoint;
+use agent_core_app_server_protocol::Account as AppServerAccount;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::Thread as AppServerThread;
+use agent_core_app_server_protocol::ThreadListCwdFilter;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadSortKey as AppServerThreadSortKey;
+use agent_core_app_server_protocol::ThreadSourceKind;
+use agent_core_cloud_config::managed_config_bundle_loader_for_storage;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLoadError;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::format_config_error_with_source;
+use agent_core_config::types::ResumeCwdMode;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_features::Feature;
+use agent_core_login::AuthConfig;
+use agent_core_login::default_client::originator;
+use agent_core_login::default_client::set_default_client_residency_requirement;
+use agent_core_login::enforce_login_restrictions;
+use agent_core_login::is_workload_identity_selected;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::AltScreenMode;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_rollout::StateDbHandle;
+use agent_core_rollout::state_db;
+use agent_core_state::log_db;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::canonicalize_existing_preserving_symlinks;
+use agent_core_utils_home_dir::find_agent_core_home;
+use agent_core_utils_oss::ensure_oss_provider_ready;
+use agent_core_utils_oss::get_default_model_for_oss_provider;
 use color_eyre::eyre::WrapErr;
 use crossterm::SynchronizedUpdate;
 use cwd_prompt::CwdPromptAction;
@@ -103,7 +103,7 @@ use tracing_appender::non_blocking;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::prelude::*;
 
-pub(crate) use codex_app_server_client::legacy_core;
+pub(crate) use agent_core_app_server_client::legacy_core;
 
 pub(crate) use worktree_startup::ManagedTuiWorktree;
 
@@ -302,11 +302,11 @@ use crate::startup_hooks_review::maybe_run_startup_hooks_review;
 use crate::tui::Tui;
 pub use cli::Cli;
 pub use cli::InitialApprovalPreset;
-use codex_arg0::Arg0DispatchPaths;
+use agent_core_arg0::Arg0DispatchPaths;
 pub use markdown_render::render_markdown_text;
 // (tests access modules directly within the crate)
 
-const TUI_LOG_FILE_NAME: &str = "codex-tui.log";
+const TUI_LOG_FILE_NAME: &str = "agent-core-tui.log";
 const INTERACTIVE_OTEL_SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(/*millis*/ 500);
 
 const AUTO_CONNECT_DAEMON_CONNECT_TIMEOUT: std::time::Duration =
@@ -320,11 +320,11 @@ async fn start_embedded_app_server(
     loader_overrides: LoaderOverrides,
     strict_config: bool,
     cloud_config_bundle: CloudConfigBundleLoader,
-    feedback: codex_feedback::CodexFeedback,
+    feedback: agent_core_feedback::CodexFeedback,
     log_db: Option<log_db::LogDbLayer>,
     state_db: Option<StateDbHandle>,
     environment_manager: Arc<EnvironmentManager>,
-    embedded_network_policy: codex_app_server_client::EmbeddedNetworkPolicy,
+    embedded_network_policy: agent_core_app_server_client::EmbeddedNetworkPolicy,
 ) -> color_eyre::Result<InProcessAppServerClient> {
     // Keep embedded startup state off the caller's stack during session transitions.
     Box::pin(start_embedded_app_server_with(
@@ -389,8 +389,8 @@ impl AppServerTarget {
     fn environment_http_client_factory(
         &self,
         config: &Config,
-        policy: &codex_app_server_client::EmbeddedNetworkPolicy,
-    ) -> codex_http_client::HttpClientFactory {
+        policy: &agent_core_app_server_client::EmbeddedNetworkPolicy,
+    ) -> agent_core_http_client::HttpClientFactory {
         let factory = config.http_client_factory();
         match self {
             Self::Embedded
@@ -433,7 +433,7 @@ async fn init_state_db_for_app_server_target(
 ) -> std::io::Result<Option<StateDbHandle>> {
     match app_server_target {
         AppServerTarget::Embedded => state_db::try_init(config).await.map(Some).map_err(|err| {
-            let database_path = codex_state::runtime_db_path_for_corruption_error(&err)
+            let database_path = agent_core_state::runtime_db_path_for_corruption_error(&err)
                 .unwrap_or_else(|| config.sqlite_config().state_db_path());
             std::io::Error::other(LocalStateDbStartupError::new(database_path, err))
         }),
@@ -444,10 +444,10 @@ async fn init_state_db_for_app_server_target(
 }
 
 // TODO(jif) delete after 22/11/2026.
-fn remove_legacy_tui_log_file(codex_home: &Path) {
+fn remove_legacy_tui_log_file(agent_core_home: &Path) {
     // Shared append-only TUI logs could grow without bound. Existing processes
     // may still hold the file open, so startup cleanup is best effort.
-    let _ = std::fs::remove_file(codex_home.join("log").join(TUI_LOG_FILE_NAME));
+    let _ = std::fs::remove_file(agent_core_home.join("log").join(TUI_LOG_FILE_NAME));
 }
 
 async fn connect_remote_app_server(
@@ -456,7 +456,7 @@ async fn connect_remote_app_server(
     let app_server = RemoteAppServerClient::connect(RemoteAppServerConnectArgs {
         required_human_approval: true,
         endpoint,
-        client_name: "codex-tui".to_string(),
+        client_name: "agent-core-tui".to_string(),
         client_version: env!("CARGO_PKG_VERSION").to_string(),
         experimental_api: true,
         mcp_server_openai_form_elicitation: false,
@@ -468,11 +468,11 @@ async fn connect_remote_app_server(
     Ok(AppServerClient::Remote(app_server))
 }
 
-async fn maybe_probe_default_daemon_socket(codex_home: &Path) -> Option<AbsolutePathBuf> {
-    let socket_path = codex_app_server_client::app_server_control_socket_path(codex_home).ok()?;
+async fn maybe_probe_default_daemon_socket(agent_core_home: &Path) -> Option<AbsolutePathBuf> {
+    let socket_path = agent_core_app_server_client::app_server_control_socket_path(agent_core_home).ok()?;
     #[cfg(windows)]
     let (validated_path, _directory) =
-        codex_uds::validate_private_socket_path(socket_path.as_path()).ok()?;
+        agent_core_uds::validate_private_socket_path(socket_path.as_path()).ok()?;
     #[cfg(windows)]
     let validated_path = AbsolutePathBuf::from_absolute_path_checked(validated_path).ok()?;
     #[cfg(windows)]
@@ -481,7 +481,7 @@ async fn maybe_probe_default_daemon_socket(codex_home: &Path) -> Option<Absolute
     let probe_path = socket_path.as_path();
     match tokio::time::timeout(
         AUTO_CONNECT_DAEMON_CONNECT_TIMEOUT,
-        codex_uds::UnixStream::connect(probe_path),
+        agent_core_uds::UnixStream::connect(probe_path),
     )
     .await
     {
@@ -514,18 +514,18 @@ async fn start_app_server(
     loader_overrides: LoaderOverrides,
     strict_config: bool,
     cloud_config_bundle: CloudConfigBundleLoader,
-    feedback: codex_feedback::CodexFeedback,
+    feedback: agent_core_feedback::CodexFeedback,
     log_db: Option<log_db::LogDbLayer>,
     state_db: &mut Option<StateDbHandle>,
     environment_manager: Arc<EnvironmentManager>,
-    embedded_network_policy: codex_app_server_client::EmbeddedNetworkPolicy,
+    embedded_network_policy: agent_core_app_server_client::EmbeddedNetworkPolicy,
 ) -> color_eyre::Result<AppServerClient> {
     if *target == AppServerTarget::Cloud {
         return cloud_backend::connect_cli(
             &config,
             loader_overrides,
             strict_config,
-            codex_cloud_config::managed_config_bundle_loader_for_auth,
+            agent_core_cloud_config::managed_config_bundle_loader_for_auth,
         )
         .await;
     }
@@ -597,7 +597,7 @@ pub(crate) async fn start_app_server_for_picker(
     }
     let mut state_db = state_db;
     let embedded_network_policy =
-        codex_app_server_client::EmbeddedNetworkPolicy::load(&loader_overrides).await;
+        agent_core_app_server_client::EmbeddedNetworkPolicy::load(&loader_overrides).await;
     let app_server = start_app_server(
         &mut target,
         Arg0DispatchPaths::default(),
@@ -606,7 +606,7 @@ pub(crate) async fn start_app_server_for_picker(
         loader_overrides,
         /*strict_config*/ false,
         CloudConfigBundleLoader::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         &mut state_db,
         environment_manager,
@@ -615,7 +615,7 @@ pub(crate) async fn start_app_server_for_picker(
     .await?;
     Ok(
         AppServerSession::new(backend_id, app_server, target.thread_params_mode())
-            .with_local_codex_home(&config.codex_home),
+            .with_local_codex_home(&config.agent_core_home),
     )
 }
 
@@ -634,7 +634,7 @@ pub(crate) async fn start_embedded_app_server_for_picker(
         LoaderOverrides::without_managed_config_for_tests(),
         /*strict_config*/ false,
         CloudConfigBundleLoader::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         &mut state_db,
         Arc::new(EnvironmentManager::default_for_tests()),
@@ -646,7 +646,7 @@ pub(crate) async fn start_embedded_app_server_for_picker(
         app_server,
         target.thread_params_mode(),
     )
-    .with_local_codex_home(&config.codex_home))
+    .with_local_codex_home(&config.agent_core_home))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -657,11 +657,11 @@ async fn start_embedded_app_server_with<F, Fut>(
     loader_overrides: LoaderOverrides,
     strict_config: bool,
     cloud_config_bundle: CloudConfigBundleLoader,
-    feedback: codex_feedback::CodexFeedback,
+    feedback: agent_core_feedback::CodexFeedback,
     log_db: Option<log_db::LogDbLayer>,
     state_db: Option<StateDbHandle>,
     environment_manager: Arc<EnvironmentManager>,
-    embedded_network_policy: codex_app_server_client::EmbeddedNetworkPolicy,
+    embedded_network_policy: agent_core_app_server_client::EmbeddedNetworkPolicy,
     start_client: F,
 ) -> color_eyre::Result<InProcessAppServerClient>
 where
@@ -695,7 +695,7 @@ where
         session_source: serde_json::from_value(serde_json::json!("cli"))
             .unwrap_or_else(|err| panic!("cli session source should deserialize: {err}")),
         enable_codex_api_key_env: false,
-        client_name: "codex-tui".to_string(),
+        client_name: "agent-core-tui".to_string(),
         client_version: env!("CARGO_PKG_VERSION").to_string(),
         experimental_api: true,
         mcp_server_openai_form_elicitation: false,
@@ -778,7 +778,7 @@ async fn lookup_startup_resume_target(
         }
         return Ok(named_session_lookup::lookup(
             app_server,
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             id_or_name,
             &[named_session_lookup::SessionCollection::Active],
             &[resume_source_kinds(/*include_non_interactive*/ false)],
@@ -844,7 +844,7 @@ async fn lookup_session_target_with_app_server(
     };
     Ok(named_session_lookup::lookup(
         app_server,
-        config.codex_home.as_path(),
+        config.agent_core_home.as_path(),
         id_or_name,
         &[named_session_lookup::SessionCollection::Active],
         &[resume_source_kinds(/*include_non_interactive*/ false)],
@@ -892,7 +892,7 @@ async fn lookup_latest_session_target_with_app_server(
         if let Some(target) = target
             && (uses_remote_workspace
                 || match target.path.as_deref() {
-                    Some(path) => codex_rollout::existing_rollout_path(path).await.is_some(),
+                    Some(path) => agent_core_rollout::existing_rollout_path(path).await.is_some(),
                     None => false,
                 })
         {
@@ -1124,14 +1124,14 @@ fn app_server_target_for_launch(
 async fn cloud_config_bundle_for_app_server_target(
     app_server_target: &AppServerTarget,
     bootstrap_config: &ConfigTomlLoadResult,
-    codex_home: &Path,
-    embedded_network_policy: &codex_app_server_client::EmbeddedNetworkPolicy,
-    resolution: Option<&codex_config::ConfigServerResolution>,
+    agent_core_home: &Path,
+    embedded_network_policy: &agent_core_app_server_client::EmbeddedNetworkPolicy,
+    resolution: Option<&agent_core_config::ConfigServerResolution>,
 ) -> std::io::Result<CloudConfigBundleLoader> {
     managed_config_bundle_loader_for_storage(
         embedded_network_policy
             .bind_bootstrap_auth(app_server_target.auth_config_for_cloud_loader(
-                bootstrap_auth_config(codex_home, bootstrap_config)?,
+                bootstrap_auth_config(agent_core_home, bootstrap_config)?,
             )),
         bootstrap_config.config_layer_stack.requirements_toml(),
         /*enable_codex_api_key_env*/ false,
@@ -1231,11 +1231,11 @@ async fn run_ratatui_app(
     overrides: ConfigOverrides,
     cli_kv_overrides: Vec<(String, toml::Value)>,
     mut cloud_config_bundle: CloudConfigBundleLoader,
-    feedback: codex_feedback::CodexFeedback,
+    feedback: agent_core_feedback::CodexFeedback,
     log_db: Option<log_db::LogDbLayer>,
     mut state_db: Option<StateDbHandle>,
     environment_manager: Arc<EnvironmentManager>,
-    embedded_network_policy: codex_app_server_client::EmbeddedNetworkPolicy,
+    embedded_network_policy: agent_core_app_server_client::EmbeddedNetworkPolicy,
     cloud_preview_available: bool,
     managed_worktree: Option<ManagedTuiWorktree>,
     daemon_startup_warning: Option<String>,
@@ -1353,7 +1353,7 @@ async fn run_ratatui_app(
                 app_server,
                 app_server_target.thread_params_mode(),
             )
-            .with_local_codex_home(&initial_config.codex_home)
+            .with_local_codex_home(&initial_config.agent_core_home)
         }
         Ok(Err(err)) => {
             clear_inline_loading(&mut tui);
@@ -1532,7 +1532,7 @@ async fn run_ratatui_app(
                 .await??;
             let mut server =
                 AppServerSession::new(backend_id, client, app_server_target.thread_params_mode())
-                    .with_local_codex_home(&selected.codex_home)
+                    .with_local_codex_home(&selected.agent_core_home)
                     .with_remote_cwd_override(remote_cwd_override.clone());
             if let Err(err) = boxed_future!(onboarding::authenticate_gateway(
                 &mut tui,
@@ -1581,7 +1581,7 @@ async fn run_ratatui_app(
                         )
                         .await;
                         local_settings = LocalSettings::from_layers(
-                            &config.codex_home,
+                            &config.agent_core_home,
                             &config.config_layer_stack,
                         )?;
                         config
@@ -1632,7 +1632,7 @@ async fn run_ratatui_app(
     if (cli.resume_picker || cli.fork_picker)
         && let Some(name) = local_settings.tui.theme.as_deref()
         && let Some(theme) =
-            crate::render::highlight::resolve_theme_by_name(name, Some(config.codex_home.as_path()))
+            crate::render::highlight::resolve_theme_by_name(name, Some(config.agent_core_home.as_path()))
     {
         crate::render::highlight::set_syntax_theme(theme);
     }
@@ -1917,7 +1917,7 @@ async fn run_ratatui_app(
             }
         };
         local_settings =
-            LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+            LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
     }
     if app_server_target.uses_embedded_network_policy() {
         embedded_network_policy.bind_config(&mut config);
@@ -1957,7 +1957,7 @@ async fn run_ratatui_app(
                     app_server,
                     app_server_target.thread_params_mode(),
                 )
-                .with_local_codex_home(&config.codex_home)
+                .with_local_codex_home(&config.agent_core_home)
                 .with_remote_cwd_override(remote_cwd_override.clone())
             }
             Ok(Err(err)) => {
@@ -2052,7 +2052,7 @@ async fn run_ratatui_app(
             )
             .await;
             local_settings =
-                LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+                LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
             if uses_embedded_network_policy {
                 embedded_network_policy.bind_config(&mut config);
             }
@@ -2080,7 +2080,7 @@ async fn run_ratatui_app(
                     client,
                     app_server_target.thread_params_mode(),
                 )
-                .with_local_codex_home(&config.codex_home);
+                .with_local_codex_home(&config.agent_core_home);
             }
             #[cfg(target_os = "windows")]
             {
@@ -2088,7 +2088,7 @@ async fn run_ratatui_app(
             }
         } else if consent.should_exit {
             // Startup cannot return to the overview's reconnect loop until bootstrap completes.
-            if let codex_app_server_client::AppServerRequestHandle::Remote(handle) =
+            if let agent_core_app_server_client::AppServerRequestHandle::Remote(handle) =
                 app_server.request_handle()
                 && handle.is_closed()
             {
@@ -2107,7 +2107,7 @@ async fn run_ratatui_app(
                 )
                 .await;
                 local_settings =
-                    LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+                    LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
             }
             session_selection = resume_picker::SessionSelection::AgentsOverview;
             cli.prompt = None;
@@ -2121,7 +2121,7 @@ async fn run_ratatui_app(
     startup_draft.apply_settings(&local_settings, config.cwd.as_path());
 
     let statsig = if matches!(app_server_target, AppServerTarget::Embedded) {
-        codex_statsig::StatsigRuntime::current()
+        agent_core_statsig::StatsigRuntime::current()
     } else if config.statsig_enabled()
         && config
             .config_layer_stack
@@ -2136,7 +2136,7 @@ async fn run_ratatui_app(
             crate::legacy_core::config::StatsigHostIdentity::LocalAccount
         };
         let mut config = config.clone();
-        codex_app_server_client::EmbeddedNetworkPolicy::default().activate(&mut config);
+        agent_core_app_server_client::EmbeddedNetworkPolicy::default().activate(&mut config);
         config
             .start_statsig(crate::legacy_core::config::StatsigSurface::Tui, identity)
             .await
@@ -2147,8 +2147,8 @@ async fn run_ratatui_app(
     let display = &local_settings.tui;
     // Count launches that reach final config resolution, regardless of screen policy.
     if config.analytics_enabled != Some(false)
-        && config.otel.metrics_exporter != codex_config::types::OtelExporterKind::None
-        && let Some(metrics) = codex_otel::global()
+        && config.otel.metrics_exporter != agent_core_config::types::OtelExporterKind::None
+        && let Some(metrics) = agent_core_otel::global()
     {
         let _ = metrics.counter(
             "codex.tui.fullscreen_transcript",
@@ -2191,7 +2191,7 @@ async fn run_ratatui_app(
     // this must happen after the last possible reload.
     if let Some(w) = crate::render::highlight::set_theme_override(
         local_settings.tui.theme.clone(),
-        find_codex_home().ok().map(AbsolutePathBuf::into_path_buf),
+        find_agent_core_home().ok().map(AbsolutePathBuf::into_path_buf),
     ) {
         config.startup_warnings.push(w);
     }
@@ -2457,7 +2457,7 @@ async fn run_ratatui_app(
     .await;
 
     terminal_restore_guard.restore_silently();
-    codex_statsig::StatsigRuntime::finish(statsig).await;
+    agent_core_statsig::StatsigRuntime::finish(statsig).await;
     // Mark the end of the recorded session.
     session_log::log_session_end();
     // ignore error when collecting usage – report underlying error instead
@@ -2640,18 +2640,18 @@ async fn load_config_with_worktree_source_policy(
 
 #[allow(clippy::print_stderr)]
 async fn load_bootstrap_config_or_exit(
-    codex_home: &Path,
+    agent_core_home: &Path,
     cwd: Option<&AbsolutePathBuf>,
-    cli_kv_overrides: Vec<(String, codex_config::TomlValue)>,
+    cli_kv_overrides: Vec<(String, agent_core_config::TomlValue)>,
     loader_overrides: LoaderOverrides,
     strict_config: bool,
     cloud_config_bundle: CloudConfigBundleLoader,
 ) -> ConfigTomlLoadResult {
     match load_config_toml_with_layer_stack(
-        codex_home,
+        agent_core_home,
         cwd,
         cli_kv_overrides,
-        codex_config::ConfigLoadOptions {
+        agent_core_config::ConfigLoadOptions {
             loader_overrides,
             strict_config,
             cloud_config_bundle,

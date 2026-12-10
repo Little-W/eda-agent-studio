@@ -1,17 +1,17 @@
 use std::sync::Arc;
 
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::UserInstructionsProvider;
-use codex_login::AuthManager;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::user_input::UserInput;
-use codex_user_input::ResolvedUserInput;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::UserInstructionsProvider;
+use agent_core_login::AuthManager;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_user_input::ResolvedUserInput;
 use tokio_util::sync::CancellationToken;
 
 use crate::ThreadStoreBuilder;
@@ -46,12 +46,12 @@ pub async fn build_prompt_input(
     )?;
 
     let thread_store = ThreadStoreBuilder::from_config(&config, state_db.clone()).build();
-    let installation_id = resolve_installation_id(&config.codex_home).await?;
+    let installation_id = resolve_installation_id(&config.agent_core_home).await?;
     let startup = crate::build_startup_models(
         &config,
         Arc::clone(&auth_manager),
         installation_id,
-        Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
+        Arc::new(ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())),
     );
     let thread_manager = ThreadManager::new(
         &config,
@@ -60,7 +60,7 @@ pub async fn build_prompt_input(
         SessionSource::Exec,
         Arc::new(
             EnvironmentManager::from_codex_home(
-                config.codex_home.clone(),
+                config.agent_core_home.clone(),
                 Some(local_runtime_paths),
                 config.http_client_factory(),
             )

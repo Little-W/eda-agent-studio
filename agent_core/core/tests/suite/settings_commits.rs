@@ -1,21 +1,21 @@
 use anyhow::Result;
-use codex_core::StartIfIdleSubmission;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::config::Config;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_history::RolloutItem;
-use codex_history::RolloutLine;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_history::RolloutItem;
+use agent_core_history::RolloutLine;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::streaming_sse::StreamingSseChunk;
@@ -43,7 +43,7 @@ fn assert_checkpoints(test: &TestCodex, expected: &[ThreadSettingsSnapshot]) -> 
     let rollout_path = test.codex.rollout_path().expect("rollout path");
     let rollout: Vec<RolloutLine> = std::fs::read_to_string(rollout_path)?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<_, _>>()?;
     let snapshots: Vec<_> = rollout
         .into_iter()
@@ -101,7 +101,7 @@ async fn initial_settings_include_plugin_ids_without_duplicate_checkpoints(
     assert_checkpoints(&test, &expected)?;
     let rollout_path = test.codex.rollout_path().expect("rollout path");
     let (items, _, parse_errors) =
-        codex_rollout::RolloutRecorder::load_rollout_items(&rollout_path).await?;
+        agent_core_rollout::RolloutRecorder::load_rollout_items(&rollout_path).await?;
     assert_eq!(parse_errors, 0);
     let context = items.iter().find_map(|item| match item {
         RolloutItem::TurnContext(context)
@@ -297,7 +297,7 @@ async fn settings_notifications_keep_their_commit_across_postcommit_work(
     test.codex.flush_rollout().await?;
     let rollout_path = test.codex.rollout_path().expect("rollout path");
     let (items, _, parse_errors) =
-        codex_rollout::RolloutRecorder::load_rollout_items(&rollout_path).await?;
+        agent_core_rollout::RolloutRecorder::load_rollout_items(&rollout_path).await?;
     assert_eq!(parse_errors, 0);
     let latest_settings = items.iter().rev().find_map(|item| match item {
         RolloutItem::TurnContext(context) => {
@@ -383,7 +383,7 @@ async fn compaction_checkpoints_settings_changed_during_its_model_request() -> R
     let rollout_path = test.session_configured.rollout_path.expect("rollout path");
     let rollout: Vec<RolloutLine> = std::fs::read_to_string(rollout_path)?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<_, _>>()?;
     let checkpoint = rollout
         .iter()

@@ -6,16 +6,16 @@ use crate::tools::context::boxed_tool_output;
 use crate::tools::handlers::parse_arguments;
 use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageDelivery;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::AsyncUserInputQuestion;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::MessagePhase;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageDelivery;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -66,7 +66,7 @@ impl ToolExecutor<ToolInvocation> for RequestUserInputAsyncHandler {
             /*additional_properties*/ Some(false.into()),
         );
         if let Some(parameters_override) = &self.parameters {
-            match codex_tools::parse_catalog_tool_parameters(parameters_override) {
+            match agent_core_tools::parse_catalog_tool_parameters(parameters_override) {
                 Ok(schema) => parameters = schema,
                 Err(reason) => tracing::warn!(
                     tool = TOOL_NAME,
@@ -86,7 +86,7 @@ impl ToolExecutor<ToolInvocation> for RequestUserInputAsyncHandler {
         })
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async move {
             let ToolInvocation {
                 session,

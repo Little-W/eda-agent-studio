@@ -1,14 +1,14 @@
 use super::*;
 use crate::session::tests::make_session_configuration_for_tests;
 use crate::state::AutoCompactWindowSnapshot;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::CreditsSnapshot;
-use codex_protocol::protocol::RateLimitWindow;
-use codex_protocol::protocol::SpendControlLimitSnapshot;
-use codex_protocol::protocol::SpendControlUnit;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TokenUsageRecord;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::CreditsSnapshot;
+use agent_core_protocol::protocol::RateLimitWindow;
+use agent_core_protocol::protocol::SpendControlLimitSnapshot;
+use agent_core_protocol::protocol::SpendControlUnit;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TokenUsageRecord;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -215,7 +215,7 @@ async fn set_rate_limits_carries_account_metadata_from_codex_to_codex_other() {
             resets_at: 300,
         }),
         spend_control_reached: Some(true),
-        plan_type: Some(codex_protocol::account::PlanType::Plus),
+        plan_type: Some(agent_core_protocol::account::PlanType::Plus),
         rate_limit_reached_type: None,
     });
 
@@ -261,7 +261,7 @@ async fn set_rate_limits_carries_account_metadata_from_codex_to_codex_other() {
                 resets_at: 300,
             }),
             spend_control_reached: Some(true),
-            plan_type: Some(codex_protocol::account::PlanType::Plus),
+            plan_type: Some(agent_core_protocol::account::PlanType::Plus),
             rate_limit_reached_type: None,
         })
     );

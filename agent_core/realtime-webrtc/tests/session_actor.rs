@@ -3,10 +3,10 @@
 mod common;
 
 use anyhow::Result;
-use codex_realtime_webrtc::AudioControls;
-use codex_realtime_webrtc::AudioDeviceKind;
-use codex_realtime_webrtc::AudioDeviceSelection;
-use codex_realtime_webrtc::RealtimeWebrtcSession;
+use agent_core_realtime_webrtc::AudioControls;
+use agent_core_realtime_webrtc::AudioDeviceKind;
+use agent_core_realtime_webrtc::AudioDeviceSelection;
+use agent_core_realtime_webrtc::RealtimeWebrtcSession;
 use futures::future::AbortHandle;
 use pretty_assertions::assert_eq;
 use std::fs;
@@ -86,7 +86,7 @@ fn startup_controls_meters_and_helper_loss() -> Result<()> {
     assert_eq!(
         error,
         Some((
-            codex_realtime_webrtc::ConnectionError::AudioSession,
+            agent_core_realtime_webrtc::ConnectionError::AudioSession,
             "voice audio session stopped unexpectedly".into()
         ))
     );
@@ -146,7 +146,7 @@ fn device_failure_reaches_startup_completion_without_duplicate_error() -> Result
     let started = RealtimeWebrtcSession::start(registration, AudioDeviceSelection::default())?;
     assert_eq!(
         started.handle.apply_answer_sdp("synthetic-answer".into()),
-        Err(codex_realtime_webrtc::ConnectionError::AudioDevices)
+        Err(agent_core_realtime_webrtc::ConnectionError::AudioDevices)
     );
     started.handle.set_microphone_muted(/*muted*/ true)?;
     assert_eq!(started.handle.take_error(), None);
@@ -168,8 +168,8 @@ fn runtime_failure_reaches_offer_caller_without_native_error_text() -> Result<()
     let error =
         RealtimeWebrtcSession::start(registration, AudioDeviceSelection::default()).unwrap_err();
     assert_eq!(
-        error.downcast_ref::<codex_realtime_webrtc::ConnectionError>(),
-        Some(&codex_realtime_webrtc::ConnectionError::RuntimeInitialization)
+        error.downcast_ref::<agent_core_realtime_webrtc::ConnectionError>(),
+        Some(&agent_core_realtime_webrtc::ConnectionError::RuntimeInitialization)
     );
     assert_eq!(
         format!("{error:#}"),
@@ -185,14 +185,14 @@ async fn device_discovery_does_not_start_capture() -> Result<()> {
     let Some(root) = common::package("device_discovery_does_not_start_capture")? else {
         return Ok(());
     };
-    let package = codex_install_context::InstallContext::current()
+    let package = agent_core_install_context::InstallContext::current()
         .package_layout
         .as_ref()
         .unwrap();
-    let mut host = codex_realtime_webrtc::VoiceHost::connect(package, common::BUILD_COMMIT).await?;
+    let mut host = agent_core_realtime_webrtc::VoiceHost::connect(package, common::BUILD_COMMIT).await?;
     assert_eq!(
         host.list_devices(AudioDeviceKind::Input).await?,
-        vec![codex_realtime_webrtc::AudioDevice {
+        vec![agent_core_realtime_webrtc::AudioDevice {
             name: "Interface".into(),
             channels: 16,
             is_default: true,

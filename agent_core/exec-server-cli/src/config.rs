@@ -1,21 +1,21 @@
 //! Loads executor startup configuration and remote authentication without changing CLI policy.
 
 use anyhow::Context;
-use codex_app_server::in_process::EmbeddedNetworkPolicy;
-use codex_cloud_config::chatgpt_config_bundle_loader;
-use codex_cloud_config::managed_config_bundle_loader_for_auth;
-use codex_config::LoaderOverrides;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigLoadOptions;
-use codex_core::config::bootstrap_auth_config;
-use codex_core::config::find_codex_home;
-use codex_core::config::load_config_toml_with_layer_stack;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::read_codex_access_token_from_env;
-use codex_protocol::auth::AuthMode;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_app_server::in_process::EmbeddedNetworkPolicy;
+use agent_core_cloud_config::chatgpt_config_bundle_loader;
+use agent_core_cloud_config::managed_config_bundle_loader_for_auth;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigLoadOptions;
+use agent_core_core::config::bootstrap_auth_config;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_core::config::load_config_toml_with_layer_stack;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::read_codex_access_token_from_env;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
 use std::io::BufRead;
 use std::io::Read;
 use std::sync::Arc;
@@ -31,7 +31,7 @@ const REMOTE_AUTH_MODES: &[AuthMode] = &[
 
 pub(super) fn read_chatgpt_stdin_auth(account_id: Option<String>) -> anyhow::Result<CodexAuth> {
     const MAX_FRAME_BYTES: u64 = 64 * 1024;
-    let stdin = codex_exec_server::credential_stdin()?;
+    let stdin = agent_core_exec_server::credential_stdin()?;
     #[cfg(unix)]
     {
         use std::os::fd::AsFd;
@@ -65,7 +65,7 @@ fn chatgpt_auth_from_line(line: &str, account_id: Option<String>) -> anyhow::Res
         !token.is_empty() && token.bytes().all(|b| b.is_ascii_graphic()),
         "invalid ChatGPT access token"
     );
-    let claimed_id = codex_login::token_data::parse_chatgpt_jwt_claims(token)
+    let claimed_id = agent_core_login::token_data::parse_chatgpt_jwt_claims(token)
         .map_err(|_| anyhow::anyhow!("invalid ChatGPT access token"))?
         .chatgpt_account_id;
     if let (Some(id), Some(claim)) = (&account_id, &claimed_id) {
@@ -85,10 +85,10 @@ fn chatgpt_auth_from_line(line: &str, account_id: Option<String>) -> anyhow::Res
 }
 
 pub(super) async fn load_exec_server_remote_auth_provider(
-    config: &codex_core::config::Config,
+    config: &agent_core_core::config::Config,
     base_url: &str,
     use_agent_identity_auth: bool,
-) -> anyhow::Result<codex_api::SharedAuthProvider> {
+) -> anyhow::Result<agent_core_api::SharedAuthProvider> {
     if use_agent_identity_auth {
         read_codex_access_token_from_env().ok_or_else(|| {
             anyhow::anyhow!("CODEX_ACCESS_TOKEN is required when --use-agent-identity-auth is set")
@@ -103,7 +103,7 @@ pub(super) async fn load_exec_server_remote_auth_provider(
                 "CODEX_ACCESS_TOKEN did not provide permitted Agent Identity authentication"
             );
         }
-        return Ok(codex_model_provider::auth_provider_from_auth(&auth));
+        return Ok(agent_core_model_provider::auth_provider_from_auth(&auth));
     }
 
     let (auth_manager, auth) = load_exec_server_remote_auth(
@@ -123,7 +123,7 @@ pub(super) async fn load_exec_server_remote_auth_provider(
     }
 
     if auth_manager.is_workload_identity_selected() {
-        Ok(codex_model_provider::auth_provider_from_auth_manager(
+        Ok(agent_core_model_provider::auth_provider_from_auth_manager(
             auth_manager,
             &auth,
         ))
@@ -133,7 +133,7 @@ pub(super) async fn load_exec_server_remote_auth_provider(
             &auth,
         )?)
     } else {
-        Ok(codex_model_provider::auth_provider_from_auth(&auth))
+        Ok(agent_core_model_provider::auth_provider_from_auth(&auth))
     }
 }
 
@@ -180,7 +180,7 @@ pub(super) async fn load_exec_server_config(
     strict_config: bool,
     enable_cloud_config: bool,
     stdin_auth: Option<&CodexAuth>,
-) -> anyhow::Result<codex_core::config::Config> {
+) -> anyhow::Result<agent_core_core::config::Config> {
     let cli_kv_overrides = root_config_overrides
         .parse_overrides()
         .map_err(anyhow::Error::msg)?;
@@ -189,12 +189,12 @@ pub(super) async fn load_exec_server_config(
         .cli_overrides(cli_kv_overrides)
         .strict_config(strict_config);
     if enable_cloud_config {
-        let codex_home = find_codex_home()?;
+        let agent_core_home = find_agent_core_home()?;
         let loader_overrides = LoaderOverrides::default();
         let network_policy = EmbeddedNetworkPolicy::load(&loader_overrides).await;
         let bootstrap_cwd = AbsolutePathBuf::current_dir()?;
         let bootstrap_config = load_config_toml_with_layer_stack(
-            &codex_home,
+            &agent_core_home,
             Some(&bootstrap_cwd),
             bootstrap_cli_overrides,
             ConfigLoadOptions {
@@ -205,7 +205,7 @@ pub(super) async fn load_exec_server_config(
         )
         .await?;
         let bootstrap_auth_config = network_policy
-            .bind_bootstrap_auth(bootstrap_auth_config(&codex_home, &bootstrap_config)?);
+            .bind_bootstrap_auth(bootstrap_auth_config(&agent_core_home, &bootstrap_config)?);
         let cloud_config_bundle = if let Some(auth) = stdin_auth {
             anyhow::ensure!(
                 bootstrap_auth_config.allows_auth(auth),
@@ -229,7 +229,7 @@ pub(super) async fn load_exec_server_config(
                 bootstrap_auth_config
                     .chatgpt_base_url
                     .unwrap_or_else(|| "https://chatgpt.com/backend-api/".to_string()),
-                bootstrap_auth_config.codex_home,
+                bootstrap_auth_config.agent_core_home,
                 bootstrap_auth_config
                     .auth_route_config
                     .http_client_factory()
@@ -247,9 +247,9 @@ pub(super) async fn load_exec_server_config(
 }
 
 async fn load_exec_server_remote_auth(
-    config: &codex_core::config::Config,
+    config: &agent_core_core::config::Config,
     missing_auth_error: &'static str,
-) -> anyhow::Result<(Arc<AuthManager>, codex_login::CodexAuth)> {
+) -> anyhow::Result<(Arc<AuthManager>, agent_core_login::CodexAuth)> {
     let auth_manager = AuthManager::shared_from_config_with_auth_modes(
         config,
         /*enable_codex_api_key_env*/ true,

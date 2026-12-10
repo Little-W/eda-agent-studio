@@ -1,41 +1,41 @@
 use anyhow::Context;
-use codex_config::AppToolApproval;
-use codex_config::McpServerToolConfig;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::EnvironmentConfig;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_core_plugins::ExecutorPluginProvider;
-use codex_core_plugins::PluginCatalog;
-use codex_core_plugins::PluginCatalogEntry;
-use codex_core_plugins::PluginIdentity;
-use codex_core_plugins::PluginListQuery;
-use codex_core_plugins::PluginProvider;
-use codex_core_plugins::PluginProviderError;
-use codex_core_plugins::PluginProviderFuture;
-use codex_core_plugins::PluginSourceLocation;
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecutorCapabilityDiscoveryCache;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::SelectedPluginContribution;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp_extension::PluginProviders;
-use codex_mcp_extension::PluginsThreadState;
-use codex_mcp_extension::install_plugin_providers;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::AppToolApproval;
+use agent_core_config::McpServerToolConfig;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_core_plugins::ExecutorPluginProvider;
+use agent_core_core_plugins::PluginCatalog;
+use agent_core_core_plugins::PluginCatalogEntry;
+use agent_core_core_plugins::PluginIdentity;
+use agent_core_core_plugins::PluginListQuery;
+use agent_core_core_plugins::PluginProvider;
+use agent_core_core_plugins::PluginProviderError;
+use agent_core_core_plugins::PluginProviderFuture;
+use agent_core_core_plugins::PluginSourceLocation;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryCache;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::SelectedPluginContribution;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp_extension::PluginProviders;
+use agent_core_mcp_extension::PluginsThreadState;
+use agent_core_mcp_extension::install_plugin_providers;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
 use core_test_support::responses::ev_assistant_message;
@@ -78,11 +78,11 @@ struct PackageSummary {
 
 #[tokio::test]
 async fn selected_plugin_servers_use_managed_requirements_for_the_selected_root_id() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let plugin_root = tempfile::tempdir()?;
-    std::fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.path().join(".codex-plugin/plugin.json"),
+        plugin_root.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"different-manifest-name","interface":{"displayName":"Selected Demo"}}"#,
     )?;
     std::fs::write(
@@ -96,12 +96,12 @@ async fn selected_plugin_servers_use_managed_requirements_for_the_selected_root_
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         "[plugins.\"selected-root\".mcp_servers.mismatched]\nenabled = true\n[plugins.\"selected-root\".mcp_servers.unlisted]\nenabled = true",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -152,12 +152,12 @@ command = "expected-command"
 
 #[tokio::test]
 async fn selected_plugin_package_is_contributed_without_servers_or_connectors() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let plugin_root = tempfile::tempdir()?;
-    std::fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.path().join("skills/deploy"))?;
     std::fs::write(
-        plugin_root.path().join(".codex-plugin/plugin.json"),
+        plugin_root.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"skill-only","interface":{"displayName":"Skill Only"}}"#,
     )?;
     std::fs::write(
@@ -165,8 +165,8 @@ async fn selected_plugin_package_is_contributed_without_servers_or_connectors() 
         "---\nname: deploy\ndescription: Deploy the project.\n---\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 
@@ -208,25 +208,25 @@ async fn denied_malformed_plugin_retains_identity_without_capabilities() -> Test
         (Some(b"{".as_slice()), true, true),
         (Some(b"\xff".as_slice()), true, true),
     ] {
-        let codex_home = tempfile::tempdir()?;
+        let agent_core_home = tempfile::tempdir()?;
         let plugin_root = tempfile::tempdir()?;
         let skills_root = plugin_root.path().join("skills");
         fs::create_dir_all(&skills_root)?;
         if let Some(manifest) = manifest {
-            fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
-            fs::write(plugin_root.path().join(".codex-plugin/plugin.json"), manifest)?;
+            fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
+            fs::write(plugin_root.path().join(".agent-core-plugin/plugin.json"), manifest)?;
         } else {
             // A nested package does not own its containing skill root.
-            fs::create_dir_all(plugin_root.path().join("nested/.codex-plugin"))?;
+            fs::create_dir_all(plugin_root.path().join("nested/.agent-core-plugin"))?;
             fs::write(
-                plugin_root.path().join("nested/.codex-plugin/plugin.json"),
+                plugin_root.path().join("nested/.agent-core-plugin/plugin.json"),
                 r#"{"name":"nested"}"#,
             )?;
         }
-        fs::write(codex_home.path().join("config.toml"), default_off)?;
+        fs::write(agent_core_home.path().join("config.toml"), default_off)?;
         let mut config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .build()
             .await?;
         config.features.set_enabled(Feature::ExecutorCapabilityDiscovery, discovery_enabled)?;
@@ -260,13 +260,13 @@ async fn denied_malformed_plugin_retains_identity_without_capabilities() -> Test
 
 #[tokio::test]
 async fn selected_root_ownership_retries_errors_and_caches_success() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let plugin_root = tempfile::tempdir()?;
     let standalone_root = tempfile::tempdir()?;
     let skills_root = plugin_root.path().join("skills");
     fs::create_dir_all(&skills_root)?;
-    fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
-    let manifest = plugin_root.path().join(".codex-plugin/plugin.json");
+    fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
+    let manifest = plugin_root.path().join(".agent-core-plugin/plugin.json");
     fs::write(&manifest, r#"{"name":"example"}"#)?;
     fs::write(plugin_root.path().join(".mcp.json"), "{")?;
     let selected_roots = [
@@ -286,7 +286,7 @@ async fn selected_root_ownership_retries_errors_and_caches_success() -> TestResu
     })
     .collect::<anyhow::Result<Vec<_>>>()?;
     let mut builder = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut builder,
         Arc::new(EnvironmentManager::default_for_tests()),
     );
@@ -327,9 +327,9 @@ async fn selected_root_ownership_retries_errors_and_caches_success() -> TestResu
         if phase == 4 {
             // Stable ownership must survive refresh without probing these files again.
             fs::remove_file(&manifest)?;
-            fs::create_dir_all(standalone_root.path().join(".codex-plugin"))?;
+            fs::create_dir_all(standalone_root.path().join(".agent-core-plugin"))?;
             fs::write(
-                standalone_root.path().join(".codex-plugin/plugin.json"),
+                standalone_root.path().join(".agent-core-plugin/plugin.json"),
                 "{",
             )?;
         } else if phase == 5 {
@@ -338,16 +338,16 @@ async fn selected_root_ownership_retries_errors_and_caches_success() -> TestResu
                 plugin_root.path().join(".mcp.json"),
                 r#"{"mcpServers":{"probe":{"command":"probe-command"}}}"#,
             )?;
-            fs::remove_file(standalone_root.path().join(".codex-plugin/plugin.json"))?;
+            fs::remove_file(standalone_root.path().join(".agent-core-plugin/plugin.json"))?;
         }
         let policy = enabled_root.map_or_else(
             || default_off.to_string(),
             |id| format!("{default_off}[plugins.{id}]\nenabled = true\n"),
         );
-        fs::write(codex_home.path().join("config.toml"), policy)?;
+        fs::write(agent_core_home.path().join("config.toml"), policy)?;
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .build()
             .await?;
         // Neither incomplete nor legacy complete discovery proves that a marker is absent.
@@ -416,11 +416,11 @@ async fn selected_root_ownership_retries_errors_and_caches_success() -> TestResu
 
 #[tokio::test]
 async fn managed_plugins_requirement_disables_selected_plugin_capabilities() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let plugin_root = tempfile::tempdir()?;
-    std::fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.path().join(".codex-plugin/plugin.json"),
+        plugin_root.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"selected-root","interface":{"displayName":"Selected Root"}}"#,
     )?;
     std::fs::write(
@@ -428,8 +428,8 @@ async fn managed_plugins_requirement_disables_selected_plugin_capabilities() -> 
         r#"{"mcpServers":{"probe":{"command":"probe-command"}}}"#,
     )?;
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -474,11 +474,11 @@ plugins = false
 
 #[tokio::test]
 async fn high_level_discovery_matches_the_existing_plugin_provider() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let plugin_root = tempfile::tempdir()?;
-    std::fs::create_dir_all(plugin_root.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.path().join(".codex-plugin/plugin.json"),
+        plugin_root.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"demo","interface":{"displayName":"Demo"},"mcpServers":"./servers.json"}"#,
     )?;
     std::fs::write(
@@ -505,7 +505,7 @@ async fn high_level_discovery_matches_the_existing_plugin_provider() -> TestResu
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"
 [plugins."selected-root".mcp_servers.first]
 enabled = false
@@ -529,8 +529,8 @@ default_tools_approval_mode = "auto"
 "#,
     )?;
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
     let existing = selected_plugin_contributions(&config, plugin_root.path()).await?;
@@ -638,7 +638,7 @@ async fn raw_selected_plugin_contributions(
 ) -> Result<Vec<(String, String, SelectedPluginContribution)>, Box<dyn std::error::Error>> {
     let mut builder = ExtensionRegistryBuilder::new();
     let environment_manager = Arc::new(EnvironmentManager::default_for_tests());
-    codex_mcp_extension::install_plugins(&mut builder, Arc::clone(&environment_manager));
+    agent_core_mcp_extension::install_plugins(&mut builder, Arc::clone(&environment_manager));
     let registry = builder.build();
     let thread_init = ExtensionDataInit::new();
     let selected_capability_roots = vec![SelectedCapabilityRoot {
@@ -812,8 +812,8 @@ async fn run_cloud_plugin_projection_scenarios() -> anyhow::Result<()> {
                 .context("selected environment missing")?;
             let root = selection.cwd.join("notes")?;
             let root_path = root.to_abs_path()?;
-            fs::create_dir_all(root_path.join(".codex-plugin"))?;
-            fs::write(root_path.join(".codex-plugin/plugin.json"), json!({
+            fs::create_dir_all(root_path.join(".agent-core-plugin"))?;
+            fs::write(root_path.join(".agent-core-plugin/plugin.json"), json!({
                 "name": "notes", "version": "1", "interface": {"displayName": "Installed Notes"},
                 "mcpServers": "./.mcp.json"
             }).to_string())?;
@@ -947,17 +947,17 @@ async fn run_cloud_plugin_projection_scenarios() -> anyhow::Result<()> {
 /// A thread preference wins for listed installations. A default alone lists nothing.
 #[tokio::test]
 async fn executor_plugin_enablement_is_scoped_and_overridable() -> TestResult {
-    use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-    use codex_extension_api::PluginEnablement::DisabledForInstallation;
-    use codex_extension_api::PluginEnablement::DisabledForThread;
-    use codex_extension_api::PluginEnablement::Enabled;
-    use codex_protocol::protocol::EnvironmentConfigState;
-    use codex_protocol::protocol::TurnEnvironmentSelection;
+    use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+    use agent_core_extension_api::PluginEnablement::DisabledForInstallation;
+    use agent_core_extension_api::PluginEnablement::DisabledForThread;
+    use agent_core_extension_api::PluginEnablement::Enabled;
+    use agent_core_protocol::protocol::EnvironmentConfigState;
+    use agent_core_protocol::protocol::TurnEnvironmentSelection;
     use core_test_support::test_codex::environment_config_for_selection;
 
     let home = tempfile::tempdir()?;
     let mut builder = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut builder,
         Arc::new(EnvironmentManager::default_for_tests()),
     );
@@ -968,7 +968,7 @@ async fn executor_plugin_enablement_is_scoped_and_overridable() -> TestResult {
         "plugins": [{
             "id": "notes@market", "displayName": "Notes", "version": "1",
             "root": "file:///notes", "remotePluginId": null,
-            "files": {"manifest": {"path": "file:///notes/.codex-plugin/plugin.json",
+            "files": {"manifest": {"path": "file:///notes/.agent-core-plugin/plugin.json",
                 "contents": "{\"name\":\"notes\"}"}, "mcpConfig": null, "appsConfig": null},
             "skills": []
         }],
@@ -1055,7 +1055,7 @@ async fn executor_plugin_enablement_is_scoped_and_overridable() -> TestResult {
     ] {
         fs::write(home.path().join("config.toml"), thread)?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(home.path().to_path_buf()))
             .build()
             .await?;

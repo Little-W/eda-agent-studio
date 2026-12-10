@@ -6,9 +6,9 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
 use anyhow::Context as _;
-use codex_api::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
-use codex_api::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_api::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
+use agent_core_api::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
+use agent_core_protocol::protocol::W3cTraceContext;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -58,7 +58,7 @@ async fn assert_prewarm_and_turn_trace(
 ) -> anyhow::Result<()> {
     let request_span = |trace_id: &str, tracestate: &str| {
         let span = tracing::info_span!(parent: None, "request");
-        assert!(codex_otel::set_parent_from_w3c_trace_context(
+        assert!(agent_core_otel::set_parent_from_w3c_trace_context(
             &span,
             &W3cTraceContext {
                 traceparent: Some(format!("00-{trace_id}-0000000000000001-01")),

@@ -1,7 +1,7 @@
 //! Regression coverage for overlapping starts, replacement attempts, and thread-scoped results.
 use super::*;
-use codex_app_server_protocol::McpServerOauthLoginCompletedNotification;
-use codex_app_server_protocol::McpServerOauthLoginResponse;
+use agent_core_app_server_protocol::McpServerOauthLoginCompletedNotification;
+use agent_core_app_server_protocol::McpServerOauthLoginResponse;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -93,7 +93,7 @@ async fn mcp_login_retry_suppresses_old_completion_and_late_browser_open() {
     for (login_id, success) in [("old", false), ("new", true), ("early-peer", true)] {
         app.handle_app_server_event(
             &server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::McpServerOauthLoginCompleted(
                     McpServerOauthLoginCompletedNotification {
                         name: "enterprise".into(),
@@ -138,7 +138,7 @@ async fn mcp_login_retry_suppresses_old_completion_and_late_browser_open() {
     // A cancellation delivered after the replacement response is stale as well.
     app.handle_app_server_event(
         &server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::McpServerOauthLoginCompleted(
                 McpServerOauthLoginCompletedNotification {
                     name: "enterprise".into(),
@@ -167,7 +167,7 @@ async fn mcp_login_retry_suppresses_old_completion_and_late_browser_open() {
     {
         app.handle_app_server_event(
             &server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::McpServerOauthLoginCompleted(
                     McpServerOauthLoginCompletedNotification {
                         name: name.into(),
@@ -210,7 +210,7 @@ async fn mcp_login_results_survive_thread_switch_and_session_refresh() {
             .insert("login".into(), ("enterprise".into(), None));
         app.handle_app_server_event(
             &server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::McpServerOauthLoginCompleted(
                     McpServerOauthLoginCompletedNotification {
                         name: "enterprise".into(),
@@ -267,7 +267,7 @@ async fn rejected_mcp_login_retry_preserves_previous_result() {
     });
     app.handle_app_server_event(
         &server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::McpServerOauthLoginCompleted(
                 McpServerOauthLoginCompletedNotification {
                     name: "enterprise".into(),

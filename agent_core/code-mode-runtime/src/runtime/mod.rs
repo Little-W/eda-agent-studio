@@ -21,9 +21,9 @@ use crate::session_runtime::CreateCellRequest;
 use crate::session_runtime::OutputItem;
 use crate::session_runtime::ToolCatalog;
 use crate::v8_init::ensure_v8_initialized;
-use codex_code_mode_protocol::CodeModeToolKind;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_protocol::ToolName;
+use agent_core_code_mode_protocol::CodeModeToolKind;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_protocol::ToolName;
 pub(crate) use event_channel::RuntimeEventReceiver;
 pub(crate) use event_channel::RuntimeEventSender;
 pub(crate) use event_channel::runtime_event_channel;
@@ -357,7 +357,7 @@ mod tests {
             enabled_tools: Default::default(),
             tool_preloads: &[],
             source: source.to_string(),
-            output_truncation: codex_code_mode_protocol::CodeModeOutputTruncation::Client,
+            output_truncation: agent_core_code_mode_protocol::CodeModeOutputTruncation::Client,
         }
     }
 

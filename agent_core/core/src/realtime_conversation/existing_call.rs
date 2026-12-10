@@ -8,18 +8,18 @@ use super::RealtimeWebrtcSidebandInputTask;
 use super::spawn_webrtc_sideband_input_task;
 use crate::client::ModelClient;
 use async_channel::Sender;
-use codex_api::RealtimeEventParser;
-use codex_api::RealtimeSessionConfig;
-use codex_api::RealtimeTranscriptState;
-use codex_api::RealtimeWebsocketClient;
-use codex_api::map_api_error;
-use codex_async_utils::OrCancelExt;
-use codex_http_client::HttpClientFactory;
-use codex_login::CodexAuth;
-use codex_login::default_client::default_headers;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::protocol::RealtimeExistingCallAuth;
+use agent_core_api::RealtimeEventParser;
+use agent_core_api::RealtimeSessionConfig;
+use agent_core_api::RealtimeTranscriptState;
+use agent_core_api::RealtimeWebsocketClient;
+use agent_core_api::map_api_error;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::default_headers;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::protocol::RealtimeExistingCallAuth;
 use http::HeaderMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -31,7 +31,7 @@ pub(super) struct ExistingCallAttachment {
     pub(super) existing_call_auth: RealtimeExistingCallAuth,
     pub(super) client: RealtimeWebsocketClient,
     pub(super) model_client: ModelClient,
-    pub(super) auth_context: codex_model_provider::ProviderAuthContext,
+    pub(super) auth_context: agent_core_model_provider::ProviderAuthContext,
     pub(super) http_client_factory: HttpClientFactory,
     pub(super) sideband_base_url: String,
     pub(super) session_config: RealtimeSessionConfig,
@@ -92,7 +92,7 @@ pub(super) async fn attach(attachment: ExistingCallAttachment) -> CodexResult<Jo
                 ));
             };
             (
-                codex_model_provider::auth_provider_from_auth(&auth),
+                agent_core_model_provider::auth_provider_from_auth(&auth),
                 extra_headers,
                 http_client_factory,
             )

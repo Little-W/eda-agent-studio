@@ -1,5 +1,5 @@
 use super::*;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

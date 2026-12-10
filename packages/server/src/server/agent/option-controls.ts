@@ -42,10 +42,10 @@ export interface LegacyFeatureValues {
 }
 
 /**
- * COMPAT(codexFastPreference): added in v0.10.0, remove after 2027-03-29 once saved Fast
- * preferences have migrated. Codex used to take `fast_mode`; it takes `service_tier` now. Old
+ * COMPAT(agentCoreFastPreference): added in v0.10.0, remove after 2027-03-29 once saved Fast
+ * preferences have migrated. Agent Core used to take `fast_mode`; it takes `service_tier` now. Old
  * data (stored records, config.json defaults, profiles, older clients, hooks) is converted here
- * as it enters, so nothing past this point sees `fast_mode` for Codex. A `service_tier` in the
+ * as it enters, so nothing past this point sees `fast_mode` for Agent Core. A `service_tier` in the
  * same input wins. A patch's `null` stays `null`, which removes the speed.
  */
 interface LegacyOptionsInput<O> {
@@ -71,10 +71,10 @@ export function convertLegacyOptions(
   input: LegacyOptionsInput<Record<string, unknown> | undefined>,
 ): Record<string, unknown> | undefined {
   const { provider, options } = input;
-  if (provider !== "codex" || !options || !("fast_mode" in options)) return options;
+  if (provider !== "agent_core" || !options || !("fast_mode" in options)) return options;
   const { fast_mode: legacy, ...rest } = options;
   if (legacy !== undefined && legacy !== null && typeof legacy !== "boolean") {
-    throw new MalformedLegacyOptionError("Codex fast_mode must be true, false or null");
+    throw new MalformedLegacyOptionError("Agent Core fast_mode must be true, false or null");
   }
   if ("service_tier" in rest || legacy === undefined) return rest;
   if (legacy === null) return { ...rest, service_tier: null };

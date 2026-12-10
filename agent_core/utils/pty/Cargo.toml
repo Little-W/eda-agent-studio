@@ -1,7 +1,7 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-utils-pty"
+name = "agent-core-utils-pty"
 version.workspace = true
 
 [lints]
@@ -10,10 +10,19 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 portable-pty = { workspace = true }
-tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { workspace = true, features = [
+  "io-util",
+  "macros",
+  "net",
+  "process",
+  "rt-multi-thread",
+  "signal",
+  "sync",
+  "time",
+] }
 
 [dev-dependencies]
-codex-utils-cargo-bin = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 ctor = { workspace = true }
 tempfile = { workspace = true }
 pretty_assertions = { workspace = true }
@@ -24,17 +33,17 @@ lazy_static = { workspace = true }
 log = { workspace = true }
 shared_library = "0.1.9"
 winapi = { version = "0.3.9", features = [
-    "handleapi",
-    "jobapi",
-    "jobapi2",
-    "libloaderapi",
-    "minwinbase",
-    "processthreadsapi",
-    "synchapi",
-    "winbase",
-    "wincon",
-    "winerror",
-    "winnt",
+  "handleapi",
+  "jobapi",
+  "jobapi2",
+  "libloaderapi",
+  "minwinbase",
+  "processthreadsapi",
+  "synchapi",
+  "winbase",
+  "wincon",
+  "winerror",
+  "winnt",
 ] }
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }

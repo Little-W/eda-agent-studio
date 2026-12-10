@@ -10,7 +10,7 @@ use crate::config_requirements::FilesystemRequirementsToml;
 use crate::config_requirements::PermissionsRequirementsToml;
 use crate::config_toml::ConfigToml;
 use crate::types::SandboxWorkspaceWrite;
-use codex_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::AskForApproval;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use std::sync::RwLock;

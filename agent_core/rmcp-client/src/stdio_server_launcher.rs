@@ -37,26 +37,26 @@ use crate::local_stdio_io;
 use crate::local_stdio_transport::DiscoveryOutcome;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_config::types::McpServerEnvVar;
-use codex_exec_server::ExecBackend;
-use codex_exec_server::ExecEnvPolicy;
-use codex_exec_server::ExecParams;
-use codex_exec_server::ExecProcess;
-use codex_protocol::config_types::ShellEnvironmentPolicyInherit;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::types::McpServerEnvVar;
+use agent_core_exec_server::ExecBackend;
+use agent_core_exec_server::ExecEnvPolicy;
+use agent_core_exec_server::ExecParams;
+use agent_core_exec_server::ExecProcess;
+use agent_core_protocol::config_types::ShellEnvironmentPolicyInherit;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 #[cfg(unix)]
-use codex_utils_pty::Child;
-use codex_utils_pty::Command;
+use agent_core_utils_pty::Child;
+use agent_core_utils_pty::Command;
 #[cfg(unix)]
-use codex_utils_pty::DescriptorPolicy;
-use codex_utils_pty::ProcessMode;
+use agent_core_utils_pty::DescriptorPolicy;
+use agent_core_utils_pty::ProcessMode;
 #[cfg(unix)]
-use codex_utils_pty::process_group::kill_process_group;
+use agent_core_utils_pty::process_group::kill_process_group;
 #[cfg(unix)]
-use codex_utils_pty::process_group::terminate_process_group;
+use agent_core_utils_pty::process_group::terminate_process_group;
 #[cfg(unix)]
-use codex_utils_pty::process_group::wait_for_process_group_exit;
+use agent_core_utils_pty::process_group::wait_for_process_group_exit;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::future::Shared;
@@ -414,7 +414,7 @@ fn kill_process_group_and_warn(pid: u32) -> io::Result<()> {
 #[cfg(windows)]
 enum LocalProcessTerminator {
     Job {
-        job: codex_utils_pty::JobObject,
+        job: agent_core_utils_pty::JobObject,
         discovery_root: Option<OwnedHandle>,
     },
     Process(OwnedHandle),
@@ -485,7 +485,7 @@ impl LocalStdioServerLauncher {
         #[cfg(not(windows))]
         let command = build_command();
         #[cfg(windows)]
-        let job = match codex_utils_pty::JobObject::create_without_breakaway() {
+        let job = match agent_core_utils_pty::JobObject::create_without_breakaway() {
             Ok(job) => {
                 command.prepare_suspended_spawn(&job);
                 Some(job)
@@ -548,7 +548,7 @@ impl LocalStdioServerLauncher {
                 discovery_root: discovery_owned.then_some(root),
             }),
             None => process_id.and_then(|process_id| {
-                match codex_utils_pty::JobObject::open_process_handle(process_id) {
+                match agent_core_utils_pty::JobObject::open_process_handle(process_id) {
                     Ok(handle) => Some(LocalProcessTerminator::Process(handle)),
                     Err(error) => {
                         warn!("Windows MCP process handle unavailable: {error}");
@@ -732,7 +732,7 @@ impl LocalProcessTerminator {
         let result = match self {
             Self::Job { job, .. } => job.terminate(),
             Self::Process(process_handle) => {
-                codex_utils_pty::JobObject::terminate_process_handle(process_handle)
+                agent_core_utils_pty::JobObject::terminate_process_handle(process_handle)
             }
         };
         if let Err(error) = result {
@@ -1033,9 +1033,9 @@ impl ExecutorStdioServerLauncher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::config_types::EnvironmentVariablePattern;
-    use codex_protocol::config_types::ShellEnvironmentPolicy;
-    use codex_protocol::shell_environment;
+    use agent_core_protocol::config_types::EnvironmentVariablePattern;
+    use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+    use agent_core_protocol::shell_environment;
     use pretty_assertions::assert_eq;
 
     #[cfg(windows)]

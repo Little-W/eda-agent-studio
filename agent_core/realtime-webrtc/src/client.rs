@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use anyhow::Result;
 use anyhow::ensure;
-use codex_install_context::CodexPackageLayout;
-use codex_utils_pty::ProcessHandle;
-use codex_utils_pty::SpawnedProcess;
+use agent_core_install_context::CodexPackageLayout;
+use agent_core_utils_pty::ProcessHandle;
+use agent_core_utils_pty::SpawnedProcess;
 use tokio::sync::oneshot;
 use tokio::time::timeout;
 
@@ -173,9 +173,9 @@ impl VoiceHost {
     pub async fn connect(package: &CodexPackageLayout, build_commit: &str) -> Result<Self> {
         let root = package.package_dir.as_path().canonicalize()?;
         let name = if cfg!(windows) {
-            "codex-voice-host.exe"
+            "agent-core-voice-host.exe"
         } else {
-            "codex-voice-host"
+            "agent-core-voice-host"
         };
         let path = root.join("codex-resources/voice/bin").join(name);
         ensure!(
@@ -198,7 +198,7 @@ impl VoiceHost {
             stdout_rx,
             stderr_rx,
             exit_rx,
-        } = codex_utils_pty::spawn_pipe_process(
+        } = agent_core_utils_pty::spawn_pipe_process(
             &path,
             &[],
             &root,

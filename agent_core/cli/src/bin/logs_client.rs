@@ -5,12 +5,12 @@ use anyhow::Context;
 use chrono::DateTime;
 use clap::Parser;
 use clap::ValueEnum;
-use codex_core::config::ConfigBuilder;
-use codex_state::LogQuery;
-use codex_state::LogRow;
-use codex_state::SqliteConfig;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_state::LogQuery;
+use agent_core_state::LogRow;
+use agent_core_state::SqliteConfig;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use owo_colors::OwoColorize;
 
 #[derive(Debug, Parser)]
@@ -19,7 +19,7 @@ use owo_colors::OwoColorize;
 struct Args {
     /// Path to CODEX_HOME. Defaults to $CODEX_HOME or ~/.codex.
     #[arg(long, env = "CODEX_HOME")]
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
 
     /// Direct path to the logs SQLite database. Overrides --codex-home.
     #[arg(long)]
@@ -141,8 +141,8 @@ async fn resolve_sqlite_config(args: &Args) -> anyhow::Result<SqliteConfig> {
     }
 
     let mut config_builder = ConfigBuilder::default();
-    if let Some(codex_home) = args.codex_home.as_ref() {
-        config_builder = config_builder.codex_home(codex_home.clone());
+    if let Some(agent_core_home) = args.agent_core_home.as_ref() {
+        config_builder = config_builder.agent_core_home(agent_core_home.clone());
     }
     let config = config_builder.build().await?;
     Ok(config.sqlite_config().clone())
@@ -420,15 +420,15 @@ mod tests {
     /// Explicit database selection must not parse an overridden Codex home.
     #[tokio::test]
     async fn direct_db_skips_codex_home_config() {
-        let codex_home = tempfile::tempdir().expect("create Codex home");
-        std::fs::write(codex_home.path().join("config.toml"), "model = [")
+        let agent_core_home = tempfile::tempdir().expect("create Codex home");
+        std::fs::write(agent_core_home.path().join("config.toml"), "model = [")
             .expect("write invalid config");
         let sqlite_home = tempfile::tempdir().expect("create SQLite home");
         let db_path = sqlite_home.path().join("logs_2.sqlite");
         let args = Args::try_parse_from([
             OsString::from("codex-state-logs"),
             OsString::from("--codex-home"),
-            codex_home.path().as_os_str().to_owned(),
+            agent_core_home.path().as_os_str().to_owned(),
             OsString::from("--db"),
             db_path.as_os_str().to_owned(),
         ])

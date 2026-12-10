@@ -16,20 +16,20 @@ use axum::Json;
 use axum::Router;
 use axum::extract::State;
 use axum::routing::get;
-use codex_app_server_protocol::AppsInstalledParams;
-use codex_app_server_protocol::AppsInstalledResponse;
-use codex_app_server_protocol::AppsListParams;
-use codex_app_server_protocol::AppsListResponse;
-use codex_app_server_protocol::InstalledApp;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
+use agent_core_app_server_protocol::AppsInstalledParams;
+use agent_core_app_server_protocol::AppsInstalledResponse;
+use agent_core_app_server_protocol::AppsListParams;
+use agent_core_app_server_protocol::AppsListResponse;
+use agent_core_app_server_protocol::InstalledApp;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use rmcp::handler::server::ServerHandler;
@@ -56,8 +56,8 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 #[tokio::test]
 async fn installed_apps_force_refresh_only_refreshes_tools_snapshot() -> Result<()> {
     let fixture = InstalledAppsFixture::start().await?;
-    let codex_home = configured_codex_home(fixture.base_url())?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
 
     let initially_empty = send_installed_request(&mut app_server, /*force_refresh*/ false).await?;
     assert_eq!(initially_empty, AppsInstalledResponse { apps: Vec::new() });
@@ -110,9 +110,9 @@ async fn installed_apps_threadless_refresh_updates_existing_thread_tools() -> Re
     let fixture = InstalledAppsFixture::start().await?;
     fixture.set_tools(vec![connector_tool("alpha", "Alpha")?]);
     let responses_server = responses::start_mock_server().await;
-    let codex_home = configured_codex_home(fixture.base_url())?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -129,8 +129,8 @@ async fn installed_apps_threadless_refresh_updates_existing_thread_tools() -> Re
         .disable_feature(Feature::CodeMode)
         .disable_feature(Feature::CodeModeOnly)
         .disable_feature(Feature::ToolSearch)
-        .write(codex_home.path())?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
     let ThreadStartResponse { thread, .. } = app_server
         .start_thread(ThreadStartParams::default())
         .await?;
@@ -196,9 +196,9 @@ async fn installed_apps_threadless_refresh_updates_existing_thread_tools() -> Re
 #[tokio::test]
 async fn installed_apps_global_disable_retains_tool_derived_identities() -> Result<()> {
     let fixture = InstalledAppsFixture::start().await?;
-    let codex_home = configured_codex_home(fixture.base_url())?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
     let committed = {
-        let mut app_server = start_app_server(codex_home.path()).await?;
+        let mut app_server = start_app_server(agent_core_home.path()).await?;
         send_installed_request(&mut app_server, /*force_refresh*/ true).await?
     };
     let mut expected_disabled = committed;
@@ -207,10 +207,10 @@ async fn installed_apps_global_disable_retains_tool_derived_identities() -> Resu
         app.callable = false;
     }
 
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(&config_path, config.replace("apps = true", "apps = false"))?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
 
     let cached = send_installed_request(&mut app_server, /*force_refresh*/ false).await?;
     assert_eq!(cached, expected_disabled);
@@ -224,8 +224,8 @@ async fn installed_apps_global_disable_retains_tool_derived_identities() -> Resu
 #[tokio::test]
 async fn installed_apps_thread_id_uses_effective_thread_config() -> Result<()> {
     let fixture = InstalledAppsFixture::start().await?;
-    let codex_home = configured_codex_home(fixture.base_url())?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
     let mut expected = send_installed_request(&mut app_server, /*force_refresh*/ true).await?;
 
     let request_id = app_server
@@ -269,15 +269,15 @@ async fn installed_apps_thread_refresh_updates_live_tools_and_retains_them_on_fa
     let fixture = InstalledAppsFixture::start().await?;
     fixture.set_tools(vec![connector_tool("alpha", "Alpha")?]);
     let responses_server = responses::start_mock_server().await;
-    let codex_home = configured_codex_home(fixture.base_url())?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_root_config(&format!(
             "chatgpt_base_url = {:?}\nmcp_oauth_credentials_store = \"file\"",
             fixture.base_url()
         ))
         .enable_feature(Feature::Apps)
-        .write(codex_home.path())?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
     let ThreadStartResponse { thread, .. } = app_server
         .start_thread(ThreadStartParams::default())
         .await?;
@@ -400,8 +400,8 @@ async fn installed_apps_thread_refresh_updates_live_tools_and_retains_them_on_fa
 #[tokio::test]
 async fn installed_apps_failed_force_refresh_retains_previous_snapshot() -> Result<()> {
     let fixture = InstalledAppsFixture::start().await?;
-    let codex_home = configured_codex_home(fixture.base_url())?;
-    let mut app_server = start_app_server(codex_home.path()).await?;
+    let agent_core_home = configured_codex_home(fixture.base_url())?;
+    let mut app_server = start_app_server(agent_core_home.path()).await?;
 
     let committed = send_installed_request(&mut app_server, /*force_refresh*/ true).await?;
     fixture.fail_next_list_tools();
@@ -424,9 +424,9 @@ async fn installed_apps_failed_force_refresh_retains_previous_snapshot() -> Resu
     Ok(())
 }
 
-async fn start_app_server(codex_home: &Path) -> Result<TestAppServer> {
+async fn start_app_server(agent_core_home: &Path) -> Result<TestAppServer> {
     TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await
@@ -446,9 +446,9 @@ async fn send_installed_request(
 }
 
 fn configured_codex_home(base_url: &str) -> Result<TempDir> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{base_url}"
@@ -466,7 +466,7 @@ enabled = false
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -474,7 +474,7 @@ enabled = false
             .plan_type("team"),
         AuthCredentialsStoreMode::File,
     )?;
-    Ok(codex_home)
+    Ok(agent_core_home)
 }
 
 #[derive(Clone)]

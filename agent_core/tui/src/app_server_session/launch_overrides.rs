@@ -3,9 +3,9 @@
 
 use super::ThreadParamsMode;
 use super::web_search;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_features::Features;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_features::Features;
 
 use std::collections::HashMap;
 
@@ -44,7 +44,7 @@ impl LaunchOverrides {
         let mut session_config = toml::Value::Table(toml::Table::new());
         for layer in layers.layers_low_to_high() {
             if matches!(&layer.name, ConfigLayerSource::SessionFlags) {
-                codex_config::merge_toml_values(&mut session_config, &layer.config);
+                agent_core_config::merge_toml_values(&mut session_config, &layer.config);
             }
         }
         let mut overrides: HashMap<_, _> = session_config

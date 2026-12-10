@@ -2,10 +2,10 @@
 
 use super::ConfigManager;
 use anyhow::Result;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_http_client::NetworkPolicyDenied;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_http_client::NetworkPolicyDenied;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -18,8 +18,8 @@ use tokio::time::timeout;
 #[tokio::test]
 async fn embedded_transports_stay_blocked_until_the_same_policy_is_published() -> Result<()> {
     use crate::in_process::EmbeddedNetworkPolicy;
-    use codex_core::config::ConfigBuilder;
-    use codex_http_client::ClientRouteClass;
+    use agent_core_core::config::ConfigBuilder;
+    use agent_core_http_client::ClientRouteClass;
     use wiremock::Mock;
     use wiremock::MockServer;
     use wiremock::ResponseTemplate;
@@ -39,7 +39,7 @@ async fn embedded_transports_stay_blocked_until_the_same_policy_is_published() -
         ..LoaderOverrides::without_managed_config_for_tests()
     };
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(overrides.clone())
         .build()
         .await?;
@@ -134,13 +134,13 @@ async fn embedded_transports_stay_blocked_until_the_same_policy_is_published() -
 #[tokio::test]
 async fn embedded_caller_activation_uses_cloud_requirements() -> Result<()> {
     use crate::in_process::EmbeddedNetworkPolicy;
-    use codex_core::config::ConfigBuilder;
+    use agent_core_core::config::ConfigBuilder;
 
     let home = tempdir()?;
     let overrides = LoaderOverrides::without_managed_config_for_tests();
     let policy = EmbeddedNetworkPolicy::load(&overrides).await;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(overrides)
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement("[application.network]"),

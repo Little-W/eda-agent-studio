@@ -50,8 +50,8 @@ pub(super) async fn check(
     }
     if !managed_daemon && issue.restart_features.is_some() {
         managed_daemon = startup
-            .run_until(codex_app_server_daemon::run(
-                codex_app_server_daemon::LifecycleCommand::Version,
+            .run_until(agent_core_app_server_daemon::run(
+                agent_core_app_server_daemon::LifecycleCommand::Version,
             ))
             .await?
             .is_ok_and(|status| status.backend.is_some());
@@ -115,7 +115,7 @@ pub(super) async fn check(
         (Some(1), Some(features)) if managed_daemon => {
             tui.with_restored(crate::tui::TerminalHandoff::Restore, || async {
                 crossterm::terminal::disable_raw_mode()?;
-                codex_app_server_daemon::restart_with_features(features)
+                agent_core_app_server_daemon::restart_with_features(features)
                     .await
                     .map_err(|err| {
                         io::Error::other(format!("{err:#}\n{}", daemon_startup::FAILURE_HINT))

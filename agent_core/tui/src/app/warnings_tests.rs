@@ -233,7 +233,7 @@ async fn warnings_badge_and_pages_work_with_terminal_scrollback() -> Result<()> 
 #[tokio::test]
 async fn warnings_changed_details_reappear_and_clear_resets_dismissal() -> Result<()> {
     use crate::chatwidget::tests::helpers::render_bottom_popup;
-    use codex_app_server_protocol::McpServerStartupFailureReason;
+    use agent_core_app_server_protocol::McpServerStartupFailureReason;
 
     let (mut app, mut events, _ops) = crate::app::tests::make_test_app_with_channels().await;
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -314,7 +314,7 @@ async fn warnings_keep_remapped_copy_keys_out_of_composer_handlers() {
     let cells: Vec<Arc<dyn HistoryCell>> =
         vec![Arc::new(history_cell::new_warning_event(diagnostic.into()))];
     for key in ['r', 'u'] {
-        let config: codex_config::types::TuiKeymap = serde_json::from_value(serde_json::json!({
+        let config: agent_core_config::types::TuiKeymap = serde_json::from_value(serde_json::json!({
             "global": {"copy": format!("ctrl-{key}")},
             "composer": {"history_search_previous": []},
             "editor": {"kill_line_start": []}

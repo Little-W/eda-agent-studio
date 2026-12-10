@@ -359,7 +359,7 @@ retrying the failed request.
 ## User verification (experimental)
 
 Codex app-server advertises `openai/elicitation.userVerification` to the
-host-owned plugin service for bundled, in-process TUI sessions (`codex-tui`) and
+host-owned plugin service for bundled, in-process TUI sessions (`agent-core-tui`) and
 local stdio desktop sessions (`Codex Desktop`) on devices with supported biometric
 hardware and the `experimentalApi` opt-in. This is an app-server decision,
 independent of whether a key exists; TUI/Desktop/mobile do not advertise this MCP

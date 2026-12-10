@@ -8,41 +8,41 @@ use app_test_support::create_mock_responses_server_sequence;
 use app_test_support::to_response;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_mock_responses_config_toml_with_chatgpt_base_url;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnSettingsUpdateParams;
-use codex_app_server_protocol::TurnSettingsUpdateResponse;
-use codex_app_server_protocol::TurnSettingsUpdateStatus;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_config::types::OtelExporterKind;
-use codex_config::types::OtelHttpProtocol;
-use codex_core::config::ConfigBuilder;
-use codex_core_plugins::loader::curated_plugin_cache_version;
-use codex_core_plugins::store::PluginStore;
-use codex_features::Feature;
-use codex_models_manager::bundled_models_response;
-use codex_plugin::PluginId;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnSettingsUpdateParams;
+use agent_core_app_server_protocol::TurnSettingsUpdateResponse;
+use agent_core_app_server_protocol::TurnSettingsUpdateStatus;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_config::types::OtelHttpProtocol;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core_plugins::loader::curated_plugin_cache_version;
+use agent_core_core_plugins::store::PluginStore;
+use agent_core_features::Feature;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_remote;
@@ -94,11 +94,11 @@ async fn native_counts_follow_completed_messages_without_request_replay(
         events.extend([added, responses::ev_output_text_delta(text), done]);
     }
     events.push(responses::ev_completed("response-1"));
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut app = expect_startup(
         TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized_with_timeout(STARTUP_TIMEOUT),
     )
     .await;
@@ -203,15 +203,15 @@ async fn usage_limit_window_reaches_turn_analytics() -> Result<()> {
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()))
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -255,9 +255,9 @@ async fn guardian_review_turns_and_tools_reach_analytics() -> Result<()> {
     const PRIVATE: &str = "guardian-private-content";
     const READ_TIMEOUT: Duration = Duration::from_secs(60);
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
-    let catalog_path = codex_home.path().join("guardian-models.json");
+    let agent_core_home = TempDir::new()?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
+    let catalog_path = agent_core_home.path().join("guardian-models.json");
     std::fs::write(
         &catalog_path,
         serde_json::to_vec(&bundled_models_response()?)?,
@@ -271,7 +271,7 @@ async fn guardian_review_turns_and_tools_reach_analytics() -> Result<()> {
         .with_provider_config("supports_websockets = false")
         .enable_feature(Feature::GuardianApproval)
         .disable_feature(Feature::Apps)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let parent_tool = |id: &str| {
         responses::sse_response(responses::sse(vec![
             responses::ev_response_created(id),
@@ -318,7 +318,7 @@ async fn guardian_review_turns_and_tools_reach_analytics() -> Result<()> {
     )
     .await;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         // Basic Guardian command approvals require host-native paths.
         .without_auto_env()
@@ -530,14 +530,14 @@ async fn multi_agent_v2_tools_emit_collaborator_analytics() -> Result<()> {
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::MultiAgentV2)
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -656,9 +656,9 @@ async fn multi_agent_v2_tools_emit_collaborator_analytics() -> Result<()> {
 
 #[tokio::test]
 async fn metrics_exporters_respect_analytics_preferences() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     for exporter in [
@@ -689,10 +689,10 @@ async fn metrics_exporters_respect_analytics_preferences() -> Result<()> {
                     }
                     OtelExporterKind::OtlpHttp { .. } | OtelExporterKind::OtlpGrpc { .. } => true,
                 };
-                let provider = codex_core::otel_init::build_provider(
+                let provider = agent_core_core::otel_init::build_provider(
                     &config,
                     SERVICE_VERSION,
-                    Some("codex-app-server"),
+                    Some("agent-core-app-server"),
                     default_analytics_enabled,
                 )
                 .map_err(|err| anyhow::anyhow!(err.to_string()))?;
@@ -725,7 +725,7 @@ async fn metrics_exporters_respect_analytics_preferences() -> Result<()> {
     Ok(())
 }
 
-pub(crate) async fn mount_analytics_capture(server: &MockServer, codex_home: &Path) -> Result<()> {
+pub(crate) async fn mount_analytics_capture(server: &MockServer, agent_core_home: &Path) -> Result<()> {
     Mock::given(method("POST"))
         .and(path("/codex/analytics-events/events"))
         .respond_with(ResponseTemplate::new(200))
@@ -733,7 +733,7 @@ pub(crate) async fn mount_analytics_capture(server: &MockServer, codex_home: &Pa
         .await;
 
     write_chatgpt_auth(
-        codex_home,
+        agent_core_home,
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -901,17 +901,17 @@ pub(crate) fn assert_basic_thread_initialized_event(
 const METRICS_PLUGIN_ID: &str = "sample@openai-curated";
 const TEST_CURATED_PLUGIN_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
-fn write_curated_metrics_plugin(codex_home: &Path) -> Result<PathBuf> {
+fn write_curated_metrics_plugin(agent_core_home: &Path) -> Result<PathBuf> {
     let plugin_id = PluginId::parse(METRICS_PLUGIN_ID)?;
-    let plugin_root = PluginStore::new(codex_home.to_path_buf()).plugin_root(
+    let plugin_root = PluginStore::new(agent_core_home.to_path_buf()).plugin_root(
         &plugin_id,
         &curated_plugin_cache_version(TEST_CURATED_PLUGIN_SHA),
     );
     let script_path = plugin_root.join("scripts/run.sh");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(script_path.parent().expect("script path has parent"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","version":"0.1.0"}"#,
     )?;
     std::fs::write(
@@ -936,7 +936,7 @@ printf '%s' '{"version":1,"measurements":[{"name":"findings","value":3,"dimensio
 "#,
     )?;
 
-    let curated_repo = codex_home.join(".tmp/plugins");
+    let curated_repo = agent_core_home.join(".tmp/plugins");
     std::fs::create_dir_all(curated_repo.join(".agents/plugins"))?;
     std::fs::write(
         curated_repo.join(".agents/plugins/marketplace.json"),
@@ -948,7 +948,7 @@ printf '%s' '{"version":1,"measurements":[{"name":"findings","value":3,"dimensio
 }"#,
     )?;
     std::fs::write(
-        codex_home.join(".tmp/plugins.sha"),
+        agent_core_home.join(".tmp/plugins.sha"),
         format!("{TEST_CURATED_PLUGIN_SHA}\n"),
     )?;
     Ok(script_path.into_path_buf())
@@ -962,9 +962,9 @@ async fn assert_plugin_measurement_analytics(remote: bool, background: bool) -> 
     );
     skip_if_wine_exec!(Ok(()), "plugin metrics fixture is Unix-only");
 
-    let codex_home = TempDir::new()?;
-    let script_path = write_curated_metrics_plugin(codex_home.path())?.canonicalize()?;
-    let release_path = codex_home.path().join("release-command");
+    let agent_core_home = TempDir::new()?;
+    let script_path = write_curated_metrics_plugin(agent_core_home.path())?.canonicalize()?;
+    let release_path = agent_core_home.path().join("release-command");
     let mut command = vec![
         "/bin/sh".to_string(),
         script_path.to_string_lossy().into_owned(),
@@ -1013,11 +1013,11 @@ async fn assert_plugin_measurement_analytics(remote: bool, background: bool) -> 
 
     let analytics_server = responses::start_mock_server().await;
     write_mock_responses_config_toml_with_chatgpt_base_url(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         &analytics_server.uri(),
     )?;
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     let model = bundled_models_response()?
         .models
@@ -1036,7 +1036,7 @@ async fn assert_plugin_measurement_analytics(remote: bool, background: bool) -> 
         model
     })
     .collect();
-    let catalog_path = codex_home.path().join("measurement-models.json");
+    let catalog_path = agent_core_home.path().join("measurement-models.json");
     std::fs::write(
         &catalog_path,
         serde_json::to_vec(&ModelsResponse { models })?,
@@ -1062,10 +1062,10 @@ enabled = true
 "#,
         ),
     )?;
-    mount_analytics_capture(&analytics_server, codex_home.path()).await?;
+    mount_analytics_capture(&analytics_server, agent_core_home.path()).await?;
 
     let mut builder = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config();
     if remote {
         builder = builder.with_exec_server_delay(Duration::ZERO);
@@ -1074,7 +1074,7 @@ enabled = true
     if remote {
         assert_eq!(
             mcp.auto_env_params()?.environment_id,
-            codex_exec_server::REMOTE_ENVIRONMENT_ID
+            agent_core_exec_server::REMOTE_ENVIRONMENT_ID
         );
     }
     timeout(Duration::from_secs(10), mcp.initialize()).await??;

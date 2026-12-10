@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_exec_server::HttpClient;
+use agent_core_exec_server::HttpClient;
 use http::HeaderMap;
 use rmcp::transport::AuthorizationManager;
 use rmcp::transport::auth::AuthError;

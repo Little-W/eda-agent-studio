@@ -10,22 +10,22 @@ use crate::request_processors::account_processor::logout_configured_account;
 use crate::request_processors::config_errors::cloud_config_bundle_load_error;
 use crate::request_processors::config_errors::config_load_error;
 use crate::request_processors::config_processor::map_requirements_to_api;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoadErrorCode;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_core::config::find_codex_home;
-use codex_login::AuthManager;
-use codex_login::default_client::SetOriginatorError;
-use codex_login::default_client::USER_AGENT_SUFFIX;
-use codex_login::default_client::set_default_client_residency_requirement;
-use codex_login::default_client::set_default_originator;
-use codex_login::is_workload_identity_selected;
-use codex_login::read_codex_access_token_from_env;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoadErrorCode;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_login::AuthManager;
+use agent_core_login::default_client::SetOriginatorError;
+use agent_core_login::default_client::USER_AGENT_SUFFIX;
+use agent_core_login::default_client::set_default_client_residency_requirement;
+use agent_core_login::default_client::set_default_originator;
+use agent_core_login::is_workload_identity_selected;
+use agent_core_login::read_codex_access_token_from_env;
+use agent_core_utils_cli::CliConfigOverrides;
 use serde::Serialize;
 use std::io;
 use std::io::Write;
@@ -102,7 +102,7 @@ pub async fn print_startup_config(
 async fn read_startup_config(
     manager: &ConfigManager,
     sign_out: bool,
-    previous: Option<&codex_config::ConfigServerResolution>,
+    previous: Option<&agent_core_config::ConfigServerResolution>,
 ) -> Result<StartupConfig, JSONRPCErrorError> {
     if sign_out && (is_workload_identity_selected() || read_codex_access_token_from_env().is_some())
     {
@@ -210,7 +210,7 @@ fn startup_manager(
         .parse_overrides()
         .map_err(|error| startup_error(io::Error::new(io::ErrorKind::InvalidInput, error)))?;
     Ok(ConfigManager::new(
-        find_codex_home().map_err(startup_error)?.to_path_buf(),
+        find_agent_core_home().map_err(startup_error)?.to_path_buf(),
         overrides,
         loader_overrides,
         strict_config,

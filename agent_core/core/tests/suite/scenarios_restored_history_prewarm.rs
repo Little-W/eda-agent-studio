@@ -1,7 +1,7 @@
 //! Complete request histories for cold resumes with historical images.
 
 use super::*;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseInputItem;
 use core_test_support::responses;
 use core_test_support::responses::WebSocketConnectionConfig;
 use core_test_support::responses::WebSocketTestServer;
@@ -57,11 +57,11 @@ async fn saved_image_thread(
 async fn reopen(test: &mut TestCodex, base_url: Option<String>) -> anyhow::Result<()> {
     let path = test.codex.rollout_path().expect("saved thread rollout");
     test.codex.shutdown_and_wait().await?;
-    let mut options = codex_core::StartThreadOptions::new(test.config.clone());
+    let mut options = agent_core_core::StartThreadOptions::new(test.config.clone());
     if let Some(url) = base_url {
         options.config.model_provider.base_url = Some(url);
     }
-    options.initial_history = codex_rollout::RolloutRecorder::get_rollout_history(&path).await?;
+    options.initial_history = agent_core_rollout::RolloutRecorder::get_rollout_history(&path).await?;
     test.codex = test.thread_manager.start_thread(options).await?.thread;
     Ok(())
 }

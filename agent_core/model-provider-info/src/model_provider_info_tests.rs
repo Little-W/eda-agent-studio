@@ -1,6 +1,6 @@
 use super::*;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use pretty_assertions::assert_eq;
 use std::num::NonZeroU64;
 use tempfile::tempdir;
@@ -87,6 +87,8 @@ base_url = "http://localhost:11434/v1"
         gateway_oauth: None,
         aws: None,
         wire_api: WireApi::Responses,
+        temperature: None,
+        top_p: None,
         query_params: None,
         http_headers: None,
         env_http_headers: None,
@@ -131,6 +133,8 @@ query_params = { api-version = "2025-04-01-preview" }
         gateway_oauth: None,
         aws: None,
         wire_api: WireApi::Responses,
+        temperature: None,
+        top_p: None,
         query_params: Some(maplit::hashmap! {
             "api-version".to_string() => "2025-04-01-preview".into(),
         }),
@@ -179,6 +183,8 @@ supports_standalone_web_search = true
         gateway_oauth: None,
         aws: None,
         wire_api: WireApi::Responses,
+        temperature: None,
+        top_p: None,
         query_params: None,
         http_headers: Some(maplit::hashmap! {
             "X-Example-Header".to_string() => "example-value".into(),
@@ -215,6 +221,8 @@ base_url = "https://api.deepseek.com/v1"
 env_key = "DEEPSEEK_API_KEY"
 wire_api = "chat"
 max_output_tokens = 8192
+temperature = 0.65
+top_p = 0.9
 custom_context_window = 131072
 supports_reasoning_content = true
         "#;
@@ -229,12 +237,16 @@ supports_reasoning_content = true
     assert_eq!(provider.wire_api, WireApi::Chat);
     assert_eq!(provider.wire_api.to_string(), "chat");
     assert_eq!(provider.max_output_tokens, Some(8192));
+    assert_eq!(provider.temperature, Some(0.65));
+    assert_eq!(provider.top_p, Some(0.9));
     assert_eq!(provider.custom_context_window, Some(131_072));
     assert_eq!(provider.supports_reasoning_content, Some(true));
 
     let serialized = toml::to_string(&provider).unwrap();
     assert!(serialized.contains(r#"wire_api = "chat""#));
     assert!(serialized.contains("max_output_tokens = 8192"));
+    assert!(serialized.contains("temperature = 0.65"));
+    assert!(serialized.contains("top_p = 0.9"));
     assert!(serialized.contains("custom_context_window = 131072"));
     assert!(serialized.contains("supports_reasoning_content = true"));
 
@@ -244,10 +256,7 @@ supports_reasoning_content = true
 
 #[test]
 fn test_wire_api_json_roundtrip_and_unknown_variant() {
-    assert_eq!(
-        serde_json::to_string(&WireApi::Chat).unwrap(),
-        r#""chat""#
-    );
+    assert_eq!(serde_json::to_string(&WireApi::Chat).unwrap(), r#""chat""#);
     assert_eq!(
         serde_json::to_string(&WireApi::Responses).unwrap(),
         r#""responses""#
@@ -441,6 +450,8 @@ fn test_create_amazon_bedrock_provider() {
                 auth_refresh: None,
             }),
             wire_api: WireApi::Responses,
+            temperature: None,
+            top_p: None,
             query_params: None,
             http_headers: Some(maplit::hashmap! {
                 AMAZON_BEDROCK_MANTLE_CLIENT_AGENT_HEADER.to_string() =>

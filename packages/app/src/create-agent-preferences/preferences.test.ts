@@ -16,7 +16,7 @@ describe("create agent preferences", () => {
     const modelWrite = preferences.update((current) =>
       mergeProviderPreferences({
         preferences: current,
-        provider: "codex",
+        provider: "agent_core",
         updates: { model: "gpt-5.5", thinkingByModel: { "gpt-5.5": "high" } },
       }),
     );
@@ -25,7 +25,7 @@ describe("create agent preferences", () => {
     const modeWrite = preferences.update((current) =>
       mergeProviderPreferences({
         preferences: current,
-        provider: "codex",
+        provider: "agent_core",
         updates: { mode: "full-access" },
       }),
     );
@@ -39,9 +39,9 @@ describe("create agent preferences", () => {
     await modeWrite;
 
     expect(storage.savedPreferences()).toEqual({
-      provider: "codex",
+      provider: "agent_core",
       providerPreferences: {
-        codex: {
+        agent_core: {
           model: "gpt-5.5",
           thinkingByModel: { "gpt-5.5": "high" },
           mode: "full-access",
@@ -76,7 +76,7 @@ describe("create agent preferences", () => {
     const saveSelection = preferences.update((current) =>
       mergeCreateAgentSelectionPreferences({
         preferences: current,
-        provider: "codex",
+        provider: "agent_core",
         modelId: "gpt-5.5",
         modeId: "full-access",
         thinkingOptionId: "high",
@@ -89,9 +89,9 @@ describe("create agent preferences", () => {
     await saveSelection;
 
     expect(storage.savedPreferences()).toEqual({
-      provider: "codex",
+      provider: "agent_core",
       providerPreferences: {
-        codex: {
+        agent_core: {
           model: "gpt-5.5",
           mode: "full-access",
           thinkingByModel: { "gpt-5.5": "high" },
@@ -105,16 +105,16 @@ describe("create agent preferences", () => {
     expect(
       mergeProviderPreferences({
         preferences: {
-          provider: "codex",
+          provider: "agent_core",
           providerPreferences: {
-            codex: {
+            agent_core: {
               model: "gpt-5.5",
               mode: "full-access",
               thinkingByModel: { "gpt-5.5": "high" },
             },
           },
         },
-        provider: "codex",
+        provider: "agent_core",
         updates: {
           model: "gpt-5.6",
           mode: undefined,
@@ -123,9 +123,9 @@ describe("create agent preferences", () => {
         },
       }),
     ).toEqual({
-      provider: "codex",
+      provider: "agent_core",
       providerPreferences: {
-        codex: {
+        agent_core: {
           model: "gpt-5.6",
           mode: "full-access",
           thinkingByModel: { "gpt-5.5": "high" },
@@ -179,16 +179,16 @@ describe("create agent preferences", () => {
   });
 
   it("loads invalid stored preferences as empty preferences", () => {
-    expect(parseFormPreferences({ providerPreferences: { codex: { mode: 42 } } })).toEqual({});
+    expect(parseFormPreferences({ providerPreferences: { agent_core: { mode: 42 } } })).toEqual({});
   });
 
   it("strips the explicitly supported legacy location fields", () => {
     expect(
       parseFormPreferences({
         workingDir: "/old/workspace",
-        provider: "codex",
+        provider: "agent_core",
         providerPreferences: {
-          codex: {
+          agent_core: {
             model: "gpt-5.4-mini",
             mode: "full-access",
             thinkingOptionId: "high",
@@ -197,9 +197,9 @@ describe("create agent preferences", () => {
         serverId: "old-host",
       }),
     ).toEqual({
-      provider: "codex",
+      provider: "agent_core",
       providerPreferences: {
-        codex: {
+        agent_core: {
           model: "gpt-5.4-mini",
           mode: "full-access",
           thinkingByModel: { "gpt-5.4-mini": "high" },
@@ -211,44 +211,67 @@ describe("create agent preferences", () => {
   it("reads preferences saved as featureValues as options", () => {
     expect(
       parseFormPreferences({
-        provider: "codex",
-        providerPreferences: { codex: { featureValues: { service_tier: "priority" } } },
+        provider: "agent_core",
+        providerPreferences: { agent_core: { featureValues: { service_tier: "priority" } } },
       }),
     ).toEqual({
-      provider: "codex",
-      providerPreferences: { codex: { options: { service_tier: "priority" } } },
+      provider: "agent_core",
+      providerPreferences: { agent_core: { options: { service_tier: "priority" } } },
     });
   });
 
-  it("reads a remembered Codex fast_mode as the service tier it meant, so the draft shows Fast", () => {
+  it("migrates preferences saved under the former Agent Core provider ID", () => {
     expect(
       parseFormPreferences({
         provider: "codex",
         providerPreferences: {
-          codex: { options: { fast_mode: true, sandbox_mode: "read-only" } },
+          codex: { model: "gpt-5.5", options: { fast_mode: true } },
+          agent_core: { mode: "full-access" },
+        },
+      }),
+    ).toEqual({
+      provider: "agent_core",
+      providerPreferences: {
+        agent_core: {
+          model: "gpt-5.5",
+          mode: "full-access",
+          options: { service_tier: "fast" },
+        },
+      },
+    });
+  });
+
+  it("converts a saved fast_mode value to the service tier it represents", () => {
+    expect(
+      parseFormPreferences({
+        provider: "agent_core",
+        providerPreferences: {
+          agent_core: { options: { fast_mode: true, sandbox_mode: "read-only" } },
           claude: { options: { fast_mode: true } },
         },
       }),
     ).toEqual({
-      provider: "codex",
+      provider: "agent_core",
       providerPreferences: {
-        codex: { options: { service_tier: "fast", sandbox_mode: "read-only" } },
+        agent_core: { options: { service_tier: "fast", sandbox_mode: "read-only" } },
         claude: { options: { fast_mode: true } },
       },
     });
 
     expect(
       parseFormPreferences({
-        providerPreferences: { codex: { featureValues: { fast_mode: false } } },
+        providerPreferences: { agent_core: { featureValues: { fast_mode: false } } },
       }),
-    ).toEqual({ providerPreferences: { codex: { options: { service_tier: "default" } } } });
+    ).toEqual({ providerPreferences: { agent_core: { options: { service_tier: "default" } } } });
 
     // A tier already remembered wins over the key it replaced.
     expect(
       parseFormPreferences({
-        providerPreferences: { codex: { options: { fast_mode: true, service_tier: "default" } } },
+        providerPreferences: {
+          agent_core: { options: { fast_mode: true, service_tier: "default" } },
+        },
       }),
-    ).toEqual({ providerPreferences: { codex: { options: { service_tier: "default" } } } });
+    ).toEqual({ providerPreferences: { agent_core: { options: { service_tier: "default" } } } });
   });
 
   it("keeps options that are not booleans or strings, such as a profile's sandbox settings", () => {
@@ -258,12 +281,15 @@ describe("create agent preferences", () => {
     };
 
     expect(
-      parseFormPreferences({ provider: "codex", providerPreferences: { codex: { options } } }),
-    ).toEqual({ provider: "codex", providerPreferences: { codex: { options } } });
+      parseFormPreferences({
+        provider: "agent_core",
+        providerPreferences: { agent_core: { options } },
+      }),
+    ).toEqual({ provider: "agent_core", providerPreferences: { agent_core: { options } } });
   });
 
   it("rejects unknown persisted fields outside the explicit legacy shape", () => {
-    expect(parseFormPreferences({ provider: "codex", surprise: true })).toEqual({});
+    expect(parseFormPreferences({ provider: "agent_core", surprise: true })).toEqual({});
   });
 
   it("persists and reloads the workspace isolation choice", async () => {
@@ -295,11 +321,11 @@ describe("create agent preferences", () => {
   });
 
   it("treats stored preferences without an isolation choice as undefined", () => {
-    expect(parseFormPreferences({ provider: "codex" }).isolation).toBeUndefined();
+    expect(parseFormPreferences({ provider: "agent_core" }).isolation).toBeUndefined();
   });
 
   it("rejects an unknown isolation value as invalid stored preferences", () => {
-    expect(parseFormPreferences({ provider: "codex", isolation: "sandbox" })).toEqual({});
+    expect(parseFormPreferences({ provider: "agent_core", isolation: "sandbox" })).toEqual({});
   });
 
   it("persists and reloads a terminal launch target", async () => {
@@ -320,7 +346,7 @@ describe("create agent preferences", () => {
   });
 
   it("treats stored preferences without a launch target as undefined, defaulting to chat", () => {
-    expect(parseFormPreferences({ provider: "codex" }).launchTarget).toBeUndefined();
+    expect(parseFormPreferences({ provider: "agent_core" }).launchTarget).toBeUndefined();
   });
 
   it("rejects a terminal launch target missing a profileId as invalid stored preferences", () => {

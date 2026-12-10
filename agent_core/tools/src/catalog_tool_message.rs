@@ -3,7 +3,7 @@
 
 use crate::ResponsesApiTool;
 use crate::parse_catalog_tool_parameters;
-use codex_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::ToolMessage;
 
 /// Apply catalog descriptions and parameters without changing the tool's identity or transport.
 pub fn with_catalog_tool_message(

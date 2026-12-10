@@ -2,62 +2,62 @@
 
 use crate::app_event::AppEvent;
 use crate::app_event_sender::AppEventSender;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::Account;
-use codex_app_server_protocol::AudioReference;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallParams;
-use codex_app_server_protocol::DynamicToolCallResponse;
-use codex_app_server_protocol::DynamicToolFunctionSpec;
-use codex_app_server_protocol::DynamicToolNamespaceSpec;
-use codex_app_server_protocol::DynamicToolNamespaceTool;
-use codex_app_server_protocol::DynamicToolSpec;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::ImageReference;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::ModelListResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemEntry;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnarchiveResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnToolOutput;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_protocol::ThreadId;
-use codex_protocol::models::FunctionCallOutputBody;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::Account;
+use agent_core_app_server_protocol::AudioReference;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallParams;
+use agent_core_app_server_protocol::DynamicToolCallResponse;
+use agent_core_app_server_protocol::DynamicToolFunctionSpec;
+use agent_core_app_server_protocol::DynamicToolNamespaceSpec;
+use agent_core_app_server_protocol::DynamicToolNamespaceTool;
+use agent_core_app_server_protocol::DynamicToolSpec;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::ImageReference;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::ModelListResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemEntry;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnarchiveResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnToolOutput;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::FunctionCallOutputBody;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -72,7 +72,7 @@ use uuid::Uuid;
 #[path = "dynamic_tools_response.rs"]
 mod response;
 
-pub(crate) const NAMESPACE: &str = "codex_tui";
+pub(crate) const NAMESPACE: &str = "agent_core_tui";
 pub(crate) const DELEGATION_TOOLS: [&str; 3] =
     ["create_thread", "send_message_to_thread", "fork_thread"];
 const DEFAULT_LIST_LIMIT: u32 = 10;
@@ -675,7 +675,7 @@ async fn execute_inner(
                 };
                 turns
                     .into_iter()
-                    .find(|turn| turn.status == codex_app_server_protocol::TurnStatus::InProgress)
+                    .find(|turn| turn.status == agent_core_app_server_protocol::TurnStatus::InProgress)
                     .map(|turn| turn.id)
             } else {
                 None
@@ -966,7 +966,7 @@ async fn execute_inner(
                                     (ThreadStatus::Idle, Some(turn))
                                         if changed
                                             && turn.status
-                                                != codex_app_server_protocol::TurnStatus::InProgress =>
+                                                != agent_core_app_server_protocol::TurnStatus::InProgress =>
                                     {
                                         Some(json!({
                                             "threadId": thread.id,
@@ -1267,7 +1267,7 @@ async fn start_turn(
     prompt: String,
     model: Option<String>,
     turn_start_params: TurnStartParams,
-    cyber_access_program: Option<codex_app_server_protocol::CyberAccessProgram>,
+    cyber_access_program: Option<agent_core_app_server_protocol::CyberAccessProgram>,
 ) -> Result<TurnStartResponse, String> {
     request(handle, |request_id| ClientRequest::TurnStart {
         request_id,
@@ -1297,7 +1297,7 @@ async fn background_turn_program(
     model: &str,
     provider: &str,
     enabled: bool,
-) -> Result<Option<codex_app_server_protocol::CyberAccessProgram>, String> {
+) -> Result<Option<agent_core_app_server_protocol::CyberAccessProgram>, String> {
     if !features.enabled(Feature::CliDaybreak) {
         return Ok(None);
     }

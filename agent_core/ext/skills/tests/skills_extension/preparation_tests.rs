@@ -105,7 +105,7 @@ async fn config_reload_during_preparation_applies_to_next_step_but_reads_still_c
                     previous_world_state: None,
                     step_store: store,
                     model_info: &model_info,
-                    thread_id: codex_protocol::ThreadId::new(),
+                    thread_id: agent_core_protocol::ThreadId::new(),
                     turn_id: "turn",
                     environments: &[],
                     extension_metrics: None,

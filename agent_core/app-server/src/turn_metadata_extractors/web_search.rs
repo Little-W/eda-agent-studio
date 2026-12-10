@@ -1,11 +1,11 @@
 //! Emits each query and link separately in provider order.
 
 use super::Records;
-use codex_app_server_protocol::ThreadTurnMetadataRecord;
-use codex_app_server_protocol::ThreadTurnMetadataWebSearch;
-use codex_app_server_protocol::ThreadTurnSearchLink;
-use codex_app_server_protocol::WebSearchAction;
-use codex_app_server_protocol::WebSearchItem;
+use agent_core_app_server_protocol::ThreadTurnMetadataRecord;
+use agent_core_app_server_protocol::ThreadTurnMetadataWebSearch;
+use agent_core_app_server_protocol::ThreadTurnSearchLink;
+use agent_core_app_server_protocol::WebSearchAction;
+use agent_core_app_server_protocol::WebSearchItem;
 
 pub(super) fn collect(search: WebSearchItem, records: &mut Records) {
     let mut emit = |query, queries, viewed_url, links| {

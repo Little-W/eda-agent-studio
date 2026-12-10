@@ -2,7 +2,7 @@
 //! Recheck on repaint so scrolling and live output cannot leave hover on stale content.
 //! Keep passive link drags with their original view.
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use crossterm::event::KeyModifiers;
 use crossterm::event::MouseButton::Left;
 use crossterm::event::MouseEvent;

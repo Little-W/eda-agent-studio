@@ -66,40 +66,40 @@ use crate::tools::registry::ToolExposure;
 use crate::tools::registry::ToolRegistry;
 use crate::tools::router::ToolRouter;
 use crate::tools::tool_namespaces_info::collect_tool_namespaces_info;
-use codex_config::types::ImageGenerationSettings;
-use codex_connectors::apps_config_from_layer_stack;
-use codex_extension_api::ExtensionData;
-use codex_features::Feature;
-use codex_features::SleepToolMode;
-use codex_login::AuthManager;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::DEFAULT_FUNCTION_NAMESPACE;
-use codex_protocol::account::PlanType;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceTool;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_tools::IndirectNamespacePrefixes;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::TOOL_SEARCH_TOOL_NAME;
-use codex_tools::ToolEnvironmentMode;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExposures;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_tools::can_request_original_image_detail;
-use codex_tools::collect_code_mode_exec_prompt_tool_definitions;
-use codex_tools::collect_request_plugin_install_entries;
-use codex_tools::default_namespace_description;
-use codex_tools::request_user_input_available_modes;
+use agent_core_config::types::ImageGenerationSettings;
+use agent_core_connectors::apps_config_from_layer_stack;
+use agent_core_extension_api::ExtensionData;
+use agent_core_features::Feature;
+use agent_core_features::SleepToolMode;
+use agent_core_login::AuthManager;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_tools::IndirectNamespacePrefixes;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::TOOL_SEARCH_TOOL_NAME;
+use agent_core_tools::ToolEnvironmentMode;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExposures;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::can_request_original_image_detail;
+use agent_core_tools::collect_code_mode_exec_prompt_tool_definitions;
+use agent_core_tools::collect_request_plugin_install_entries;
+use agent_core_tools::default_namespace_description;
+use agent_core_tools::request_user_input_available_modes;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -111,11 +111,11 @@ const IMAGEGEN_TOOL_NAME: &str = "imagegen";
 
 #[derive(Clone, Copy)]
 struct CoreToolPlanContext<'a> {
-    tool_policy: &'a codex_extension_api::ToolPolicy,
+    tool_policy: &'a agent_core_extension_api::ToolPolicy,
     turn_context: &'a TurnContext,
     model_info: &'a ModelInfo,
     environments: &'a TurnEnvironmentSnapshot,
-    mcp: &'a codex_mcp::McpBinding,
+    mcp: &'a agent_core_mcp::McpBinding,
     tool_suggest_candidates: Option<&'a crate::tools::router::ToolSuggestCandidates>,
     wait_for_environment_tool_config: Option<&'a Arc<crate::WaitForEnvironmentToolConfig>>,
     default_agent_type_description: &'a str,
@@ -144,7 +144,7 @@ pub(crate) fn build_tool_router(
     turn_context: &TurnContext,
     model_info: &ModelInfo,
     environments: &TurnEnvironmentSnapshot,
-    mcp: &Arc<codex_mcp::McpBinding>,
+    mcp: &Arc<agent_core_mcp::McpBinding>,
     apps_enabled: bool,
     step_store: &ExtensionData,
     tool_suggest_candidates: Option<&crate::tools::router::ToolSuggestCandidates>,
@@ -220,7 +220,7 @@ fn code_mode_only_strict_3p_tools(turn_context: &TurnContext, model_info: &Model
 fn apply_mcp_tool_exposure_policy(
     turn_context: &TurnContext,
     model_info: &ModelInfo,
-    mcp: &codex_mcp::McpBinding,
+    mcp: &agent_core_mcp::McpBinding,
     registered_mcp_tools: &HashSet<ToolName>,
     registry: &mut ToolRegistry,
 ) {
@@ -317,7 +317,7 @@ pub(crate) fn build_core_tool_registry(
     turn_context: &TurnContext,
     model_info: &ModelInfo,
     environments: &TurnEnvironmentSnapshot,
-    mcp: &codex_mcp::McpBinding,
+    mcp: &agent_core_mcp::McpBinding,
     tool_suggest_candidates: Option<&crate::tools::router::ToolSuggestCandidates>,
     wait_for_environment_tool_config: Option<&Arc<crate::WaitForEnvironmentToolConfig>>,
 ) -> ToolRegistry {
@@ -405,8 +405,8 @@ pub(crate) fn finalize_tool_router(
     let code_mode_enabled = matches!(tool_mode, ToolMode::CodeMode | ToolMode::CodeModeOnly);
     if code_mode_enabled {
         for tool_name in [
-            ToolName::plain(codex_code_mode::PUBLIC_TOOL_NAME),
-            ToolName::plain(codex_code_mode::WAIT_TOOL_NAME),
+            ToolName::plain(agent_core_code_mode::PUBLIC_TOOL_NAME),
+            ToolName::plain(agent_core_code_mode::WAIT_TOOL_NAME),
         ] {
             if registry.remove(&tool_name).is_some() {
                 registry.record_collision(tool_name);
@@ -713,14 +713,14 @@ fn spec_for_model_request(
     if matches!(tool_mode, ToolMode::CodeMode | ToolMode::CodeModeOnly)
         && exposure.is_available_in_code_mode()
         && !is_excluded_from_code_mode(turn_context, tool_name)
-        && codex_code_mode::is_code_mode_nested_tool(spec.name())
+        && agent_core_code_mode::is_code_mode_nested_tool(spec.name())
         && code_mode_tool_names
-            .get(&codex_code_mode::normalize_code_mode_identifier(
-                &codex_tools::code_mode_name_for_tool_name(tool_name),
+            .get(&agent_core_code_mode::normalize_code_mode_identifier(
+                &agent_core_tools::code_mode_name_for_tool_name(tool_name),
             ))
             .is_some_and(|winner| winner == tool_name)
     {
-        codex_tools::augment_tool_spec_for_code_mode(
+        agent_core_tools::augment_tool_spec_for_code_mode(
             spec,
             code_mode_schema_options(&turn_context.config),
         )
@@ -915,7 +915,7 @@ pub(super) fn is_hidden_by_code_mode_only(
 ) -> bool {
     tool_mode == ToolMode::CodeModeOnly
         && exposure.is_available_in_code_mode()
-        && codex_code_mode::is_code_mode_nested_tool(&codex_tools::code_mode_name_for_tool_name(
+        && agent_core_code_mode::is_code_mode_nested_tool(&agent_core_tools::code_mode_name_for_tool_name(
             tool_name,
         ))
 }
@@ -953,7 +953,7 @@ fn code_mode_tools<'a>(
     let enabled = matches!(tool_mode, ToolMode::CodeMode | ToolMode::CodeModeOnly)
         && registry
             .tool_policy
-            .allows(&ToolName::plain(codex_code_mode::PUBLIC_TOOL_NAME));
+            .allows(&ToolName::plain(agent_core_code_mode::PUBLIC_TOOL_NAME));
     let mut seen = HashSet::new();
     registry.entries().filter_map(move |tool| {
         if !enabled || !tool.exposure.is_available_in_code_mode() {
@@ -973,10 +973,10 @@ fn code_mode_tools<'a>(
         // Derive the name without serializing and augmenting every tool schema.
         let code_mode_name = match spec.as_ref() {
             ToolSpec::Function(_) | ToolSpec::Freeform(_) => {
-                codex_tools::code_mode_name_for_tool_name(&tool_name)
+                agent_core_tools::code_mode_name_for_tool_name(&tool_name)
             }
             ToolSpec::Namespace(namespace) if !namespace.tools.is_empty() => {
-                codex_tools::code_mode_name_for_tool_name(&tool_name)
+                agent_core_tools::code_mode_name_for_tool_name(&tool_name)
             }
             ToolSpec::ToolSearch { .. }
                 if turn_context
@@ -984,16 +984,16 @@ fn code_mode_tools<'a>(
                     .features
                     .enabled(Feature::CodeModeToolSearch) =>
             {
-                codex_tools::code_mode_name_for_tool_name(&tool_name)
+                agent_core_tools::code_mode_name_for_tool_name(&tool_name)
             }
             ToolSpec::Namespace(_) | ToolSpec::ToolSearch { .. } | ToolSpec::WebSearch { .. } => {
                 return None;
             }
         };
-        if !codex_code_mode::is_code_mode_nested_tool(&code_mode_name) {
+        if !agent_core_code_mode::is_code_mode_nested_tool(&code_mode_name) {
             return None;
         }
-        let code_mode_name = codex_code_mode::normalize_code_mode_identifier(&code_mode_name);
+        let code_mode_name = agent_core_code_mode::normalize_code_mode_identifier(&code_mode_name);
         if !seen.insert(code_mode_name.clone()) {
             tracing::warn!(
                 tool_name = %tool_name,
@@ -1013,7 +1013,7 @@ fn register_code_mode_executors(
     indirect_prefixes: &IndirectNamespacePrefixes<'_>,
 ) -> (
     BTreeMap<String, ToolName>,
-    Option<Arc<codex_code_mode::ExecDefinitions>>,
+    Option<Arc<agent_core_code_mode::ExecDefinitions>>,
 ) {
     let tool_mode = effective_tool_mode(turn_context, model_info);
     if !matches!(tool_mode, ToolMode::CodeMode | ToolMode::CodeModeOnly) {
@@ -1051,9 +1051,9 @@ fn register_code_mode_executors(
         .iter()
         .any(|(spec, _)| matches!(spec.as_ref(), ToolSpec::ToolSearch { .. }))
     {
-        codex_code_mode::DeferredToolDiscovery::RankedSearch
+        agent_core_code_mode::DeferredToolDiscovery::RankedSearch
     } else {
-        codex_code_mode::DeferredToolDiscovery::Catalog
+        agent_core_code_mode::DeferredToolDiscovery::Catalog
     };
     let mut namespace_descriptions = code_mode_namespace_descriptions(&exec_prompt_tool_specs);
     let schema_options = code_mode_schema_options(&turn_context.config);
@@ -1071,9 +1071,9 @@ fn register_code_mode_executors(
         .sort_by(|left, right| compare_code_mode_tools(left, right, &namespace_descriptions));
     let image_detail_visibility =
         if unified_image_budget_enabled(&turn_context.config.features, model_info) {
-            codex_code_mode::ImageDetailVisibility::Hidden
+            agent_core_code_mode::ImageDetailVisibility::Hidden
         } else {
-            codex_code_mode::ImageDetailVisibility::Visible
+            agent_core_code_mode::ImageDetailVisibility::Visible
         };
     let features = &turn_context.config.features;
     let incremental_exec_enabled = model_info.use_responses_lite
@@ -1084,12 +1084,12 @@ fn register_code_mode_executors(
         .code_mode_all_tools_schema
         .unwrap_or_else(|| features.enabled(Feature::CodeModeAllToolsSchema))
     {
-        codex_code_mode::ToolCatalogFormat::Structured
+        agent_core_code_mode::ToolCatalogFormat::Structured
     } else {
-        codex_code_mode::ToolCatalogFormat::Legacy
+        agent_core_code_mode::ToolCatalogFormat::Legacy
     };
     let (exec_description, exec_definitions) =
-        codex_code_mode::build_exec_tool_description_and_definitions(
+        agent_core_code_mode::build_exec_tool_description_and_definitions(
             &enabled_tools,
             &deferred_tools,
             &namespace_descriptions,
@@ -1175,7 +1175,7 @@ fn merge_into_namespaces(specs: Vec<ToolSpec>, mcp_namespaces: &HashSet<&str>) -
 
 fn code_mode_namespace_descriptions(
     specs: &[ToolSpec],
-) -> BTreeMap<String, codex_code_mode::ToolNamespaceDescription> {
+) -> BTreeMap<String, agent_core_code_mode::ToolNamespaceDescription> {
     let mut namespace_descriptions = BTreeMap::new();
     for spec in specs {
         let ToolSpec::Namespace(namespace) = spec else {
@@ -1184,7 +1184,7 @@ fn code_mode_namespace_descriptions(
 
         let entry = namespace_descriptions
             .entry(namespace.name.clone())
-            .or_insert_with(|| codex_code_mode::ToolNamespaceDescription {
+            .or_insert_with(|| agent_core_code_mode::ToolNamespaceDescription {
                 name: namespace.name.clone(),
                 description: namespace.description.clone(),
             });
@@ -1298,7 +1298,7 @@ fn add_mcp_resource_tools(context: &CoreToolPlanContext<'_>, registry: &mut Tool
     {
         let messages = ResolvedModelMessages::from_model(context.model_info).mcp_resources();
         let include_environment_id = context.mcp.config().mcp_server_catalog.exposure()
-            == codex_mcp::McpServerExposure::EnvironmentQualified;
+            == agent_core_mcp::McpServerExposure::EnvironmentQualified;
         registry.add(ListMcpResourcesHandler::new(
             messages.and_then(|messages| messages.list_mcp_resources.as_ref()),
             include_environment_id,
@@ -1444,7 +1444,7 @@ fn add_core_utility_tools(context: &CoreToolPlanContext<'_>, registry: &mut Tool
     }
 
     // Exec cancels every elicitation, so it cannot fulfill plugin or connector install requests.
-    if turn_context.app_server_client_name.as_deref() != Some("codex_exec")
+    if turn_context.app_server_client_name.as_deref() != Some("agent_core_exec")
         && tool_suggest_enabled(turn_context)
         && let Some(candidates) = context
             .tool_suggest_candidates
@@ -1756,9 +1756,9 @@ fn append_extension_tool_executors(
 }
 
 fn compare_code_mode_tools(
-    left: &codex_code_mode::ToolDefinition,
-    right: &codex_code_mode::ToolDefinition,
-    namespace_descriptions: &BTreeMap<String, codex_code_mode::ToolNamespaceDescription>,
+    left: &agent_core_code_mode::ToolDefinition,
+    right: &agent_core_code_mode::ToolDefinition,
+    namespace_descriptions: &BTreeMap<String, agent_core_code_mode::ToolNamespaceDescription>,
 ) -> std::cmp::Ordering {
     let left_namespace = code_mode_namespace_name(left, namespace_descriptions);
     let right_namespace = code_mode_namespace_name(right, namespace_descriptions);
@@ -1770,8 +1770,8 @@ fn compare_code_mode_tools(
 }
 
 fn code_mode_namespace_name<'a>(
-    tool: &codex_code_mode::ToolDefinition,
-    namespace_descriptions: &'a BTreeMap<String, codex_code_mode::ToolNamespaceDescription>,
+    tool: &agent_core_code_mode::ToolDefinition,
+    namespace_descriptions: &'a BTreeMap<String, agent_core_code_mode::ToolNamespaceDescription>,
 ) -> Option<&'a str> {
     tool.tool_name
         .namespace

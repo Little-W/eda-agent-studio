@@ -2,30 +2,30 @@ use std::sync::Arc;
 
 use crate::HostSkillsSnapshot;
 use crate::InjectedHostSkillPrompts;
-use codex_analytics::InvocationType;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ContextualUserFragment;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::PromptSlot;
-use codex_extension_api::SkillInvocationContributor;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::TurnInputContext;
-use codex_extension_api::TurnInputContributor;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_mcp::McpResourceClient;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_analytics::InvocationType;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ContextualUserFragment;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::PromptSlot;
+use agent_core_extension_api::SkillInvocationContributor;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::TurnInputContext;
+use agent_core_extension_api::TurnInputContributor;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_mcp::McpResourceClient;
+use agent_core_protocol::openai_models::ModelInfo;
 
 use crate::SkillsExtensionConfig;
 use crate::catalog::SkillCatalog;
@@ -263,7 +263,7 @@ where
 {
     fn prepare_for_step<'a>(
         &'a self,
-        input: codex_extension_api::StepPreparationInput<'a>,
+        input: agent_core_extension_api::StepPreparationInput<'a>,
     ) -> ExtensionFuture<'a, ()> {
         Box::pin(async move {
             if input.step_store.get::<SkillsStepState>().is_some() {

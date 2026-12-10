@@ -1,6 +1,6 @@
-use codex_tools::FreeformTool;
-use codex_tools::FreeformToolFormat;
-use codex_tools::ToolSpec;
+use agent_core_tools::FreeformTool;
+use agent_core_tools::FreeformToolFormat;
+use agent_core_tools::ToolSpec;
 
 pub(crate) fn create_code_mode_tool(description: String) -> ToolSpec {
     const CODE_MODE_FREEFORM_GRAMMAR: &str = r#"
@@ -14,7 +14,7 @@ SOURCE: /[\s\S]+/
 "#;
 
     ToolSpec::Freeform(FreeformTool {
-        name: codex_code_mode::PUBLIC_TOOL_NAME.to_string(),
+        name: agent_core_code_mode::PUBLIC_TOOL_NAME.to_string(),
         description,
         defer_loading: None,
         format: FreeformToolFormat {
@@ -35,7 +35,7 @@ mod tests {
         assert_eq!(
             create_code_mode_tool("Run JavaScript code.".to_string()),
             ToolSpec::Freeform(FreeformTool {
-                name: codex_code_mode::PUBLIC_TOOL_NAME.to_string(),
+                name: agent_core_code_mode::PUBLIC_TOOL_NAME.to_string(),
                 description: "Run JavaScript code.".to_string(),
                 defer_loading: None,
                 format: FreeformToolFormat {

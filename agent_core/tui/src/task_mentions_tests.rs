@@ -4,7 +4,7 @@ use super::*;
 use crate::mention_codec::LinkedMention;
 use crate::mention_codec::decode_history_mentions_with_at_mentions;
 use crate::mention_codec::encode_history_mentions_at_elements;
-use codex_protocol::user_input::TextElement;
+use agent_core_protocol::user_input::TextElement;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -12,9 +12,9 @@ use tokio_tungstenite::tungstenite::Message;
 
 #[tokio::test]
 async fn remote_task_search_uses_indexed_title_listing() {
-    use codex_app_server_client::RemoteAppServerClient;
-    use codex_app_server_client::RemoteAppServerConnectArgs;
-    use codex_app_server_client::RemoteAppServerEndpoint;
+    use agent_core_app_server_client::RemoteAppServerClient;
+    use agent_core_app_server_client::RemoteAppServerConnectArgs;
+    use agent_core_app_server_client::RemoteAppServerEndpoint;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let websocket_url = format!("ws://{}", listener.local_addr().unwrap());
@@ -136,9 +136,9 @@ async fn remote_task_search_uses_indexed_title_listing() {
 
 #[tokio::test]
 async fn cloud_task_search_filters_the_recent_page_on_the_server() {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
 
     let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 1);
     let (tx, mut events) = tokio::sync::mpsc::unbounded_channel();
@@ -267,7 +267,7 @@ fn task_reference_context_deduplicates_and_merges_with_ide_context() {
         text_elements: [plugin_start, selected_start]
             .into_iter()
             .map(|start| {
-                codex_app_server_protocol::TextElement::new(
+                agent_core_app_server_protocol::TextElement::new(
                     ByteRange {
                         start,
                         end: start + title.len() + 1,
@@ -331,7 +331,7 @@ fn task_reference_heading_inside_selected_title_is_not_a_context_boundary() {
     let title = format!("Review {REQUEST_HEADING} carefully");
     let mut items = vec![UserInput::Text {
         text: format!("@{title}"),
-        text_elements: vec![codex_app_server_protocol::TextElement::new(
+        text_elements: vec![agent_core_app_server_protocol::TextElement::new(
             ByteRange {
                 start: 0,
                 end: title.len() + 1,

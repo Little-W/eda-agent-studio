@@ -10,10 +10,10 @@ use axum::Json;
 use axum::Router;
 use axum::http::HeaderMap;
 use axum::routing::get;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;
@@ -147,7 +147,7 @@ async fn identity_is_rechecked_after_backend_response(
 async fn security_setup_rechecks_login_mode_after_backend_response(
     change_login: bool,
 ) -> Result<()> {
-    use codex_app_server_protocol::GetAccountSecuritySetupResponse;
+    use agent_core_app_server_protocol::GetAccountSecuritySetupResponse;
 
     let token = encode_id_token(
         &ChatGptIdTokenClaims::new()

@@ -1,17 +1,17 @@
 use super::shared::v2_enum_from_core;
 use crate::JsonSchema;
 use crate::TS;
-use codex_protocol::protocol::HookEventName as CoreHookEventName;
-use codex_protocol::protocol::HookExecutionMode as CoreHookExecutionMode;
-use codex_protocol::protocol::HookHandlerType as CoreHookHandlerType;
-use codex_protocol::protocol::HookOutputEntry as CoreHookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind as CoreHookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus as CoreHookRunStatus;
-use codex_protocol::protocol::HookRunSummary as CoreHookRunSummary;
-use codex_protocol::protocol::HookScope as CoreHookScope;
-use codex_protocol::protocol::HookSource as CoreHookSource;
-use codex_protocol::protocol::HookTrustStatus as CoreHookTrustStatus;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_protocol::protocol::HookEventName as CoreHookEventName;
+use agent_core_protocol::protocol::HookExecutionMode as CoreHookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType as CoreHookHandlerType;
+use agent_core_protocol::protocol::HookOutputEntry as CoreHookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind as CoreHookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus as CoreHookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary as CoreHookRunSummary;
+use agent_core_protocol::protocol::HookScope as CoreHookScope;
+use agent_core_protocol::protocol::HookSource as CoreHookSource;
+use agent_core_protocol::protocol::HookTrustStatus as CoreHookTrustStatus;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use serde::Deserialize;
 use serde::Serialize;
 

@@ -2,10 +2,10 @@
 
 use super::*;
 use anyhow::Context;
-use codex_history::RetainedContextEntry;
-use codex_protocol::approvals::GuardianAssessmentAction;
-use codex_protocol::approvals::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_history::RetainedContextEntry;
+use agent_core_protocol::approvals::GuardianAssessmentAction;
+use agent_core_protocol::approvals::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
 use pretty_assertions::assert_eq;

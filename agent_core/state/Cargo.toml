@@ -1,5 +1,5 @@
 [package]
-name = "codex-state"
+name = "agent-core-state"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,11 +7,11 @@ license.workspace = true
 [dependencies]
 anyhow = { workspace = true }
 chrono = { workspace = true }
-codex-file-system = { workspace = true }
-codex-history = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-model-facing-id = { workspace = true }
+agent-core-file-system = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-model-facing-id = { workspace = true }
 file-id = { workspace = true }
 libsqlite3-sys = { workspace = true }
 log = { workspace = true }
@@ -23,13 +23,20 @@ sqlx-macros = { workspace = true }
 sqlx-sqlite = { workspace = true }
 strum = { workspace = true, features = ["derive"] }
 tempfile = { workspace = true }
-tokio = { workspace = true, features = ["fs", "io-util", "macros", "rt-multi-thread", "sync", "time"] }
+tokio = { workspace = true, features = [
+  "fs",
+  "io-util",
+  "macros",
+  "rt-multi-thread",
+  "sync",
+  "time",
+] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
-codex-git-utils = { workspace = true }
+agent-core-git-utils = { workspace = true }
 pretty_assertions = { workspace = true }
 scopeguard = { workspace = true }
 

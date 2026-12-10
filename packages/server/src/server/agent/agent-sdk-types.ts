@@ -211,7 +211,7 @@ export interface AgentCapabilityFlags {
 export interface AgentPersistenceHandle {
   provider: AgentProvider;
   sessionId: string;
-  /** Provider specific handle (Codex thread id, Claude resume token, etc). */
+  /** Provider-specific handle, such as an Agent Core thread ID or Claude resume token. */
   nativeHandle?: string;
   metadata?: AgentMetadata;
 }
@@ -812,7 +812,7 @@ export interface AgentResumeSessionOptions {
 
 /**
  * Returned by respondToPermission when the permission resolution requires
- * a follow-up turn (e.g. Codex plan approval → implementation).
+ * a follow-up turn (e.g. Agent Core plan approval → implementation).
  */
 export interface AgentPermissionResult {
   followUpPrompt?: AgentPromptInput;

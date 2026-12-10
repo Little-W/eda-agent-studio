@@ -2,16 +2,16 @@ use super::*;
 use crate::config::CONFIG_TOML_FILE;
 use crate::config::ConfigBuilder;
 use crate::plugins::plugins_manager_for_config;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::ApprovalsReviewer;
-use codex_connectors::metadata::connector_install_url;
-use codex_connectors::metadata::sanitize_name;
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpServerKey;
-use codex_mcp::ToolInfo;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_connectors::metadata::connector_install_url;
+use agent_core_connectors::metadata::sanitize_name;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpServerKey;
+use agent_core_mcp::ToolInfo;
 use pretty_assertions::assert_eq;
 use rmcp::model::JsonObject;
 use rmcp::model::MetaObject;
@@ -192,9 +192,9 @@ fn synthetic_links_are_exposed_to_the_agent_but_not_accessible_in_app_list() {
 
 #[tokio::test]
 async fn refresh_accessible_connectors_cache_from_mcp_tools_writes_latest_installed_apps() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should load");
@@ -323,9 +323,9 @@ async fn app_approvals_reviewer_uses_tool_then_link_then_app_then_default_then_g
             ApprovalsReviewer::AutoReview,
         ),
     ] {
-        let codex_home = tempdir().expect("tempdir should succeed");
+        let agent_core_home = tempdir().expect("tempdir should succeed");
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             format!(
                 r#"
 approvals_reviewer = "{global}"
@@ -365,7 +365,7 @@ approvals_reviewer = "{app}"
         )
         .expect("write config");
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .build()
             .await
             .expect("config should build");
@@ -470,9 +470,9 @@ approvals_reviewer = "{app}"
 
 #[tokio::test]
 async fn default_app_approvals_reviewer_respects_global_reviewer_requirements() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 approvals_reviewer = "auto_review"
 
@@ -482,7 +482,7 @@ approvals_reviewer = "user"
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"allowed_approvals_reviewers = ["auto_review"]"#,
@@ -509,9 +509,9 @@ approvals_reviewer = "user"
 
 #[tokio::test]
 async fn app_approvals_reviewer_respects_global_reviewer_requirements() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 approvals_reviewer = "auto_review"
 
@@ -527,7 +527,7 @@ approvals_reviewer = "user"
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"allowed_approvals_reviewers = ["auto_review"]"#,
@@ -556,9 +556,9 @@ approvals_reviewer = "user"
 
 #[tokio::test]
 async fn tool_suggest_connector_ids_include_configured_tool_suggest_discoverables() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [tool_suggest]
 discoverables = [
@@ -570,7 +570,7 @@ discoverables = [
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should load");
@@ -583,9 +583,9 @@ discoverables = [
 
 #[tokio::test]
 async fn tool_suggest_connector_ids_exclude_disabled_tool_suggestions() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [tool_suggest]
 discoverables = [
@@ -599,7 +599,7 @@ disabled_tools = [
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should load");
@@ -612,9 +612,9 @@ disabled_tools = [
 
 #[tokio::test]
 async fn tool_suggest_uses_connector_id_fallback_when_directory_cache_is_empty() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 apps = true
@@ -627,7 +627,7 @@ discoverables = [
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should load");
@@ -659,9 +659,9 @@ discoverables = [
 
 #[tokio::test]
 async fn tool_suggest_includes_connectors_from_loaded_plugin_apps() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 apps = true
@@ -669,7 +669,7 @@ apps = true
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should load");

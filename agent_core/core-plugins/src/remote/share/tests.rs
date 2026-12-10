@@ -1,11 +1,11 @@
 use super::*;
 use crate::test_support::recorded_http_client_urls;
 use crate::test_support::recording_remote_plugin_service_config;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_app_server_protocol::PluginInterface;
-use codex_login::CodexAuth;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_app_server_protocol::PluginInterface;
+use agent_core_login::CodexAuth;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -44,7 +44,7 @@ fn write_file(path: &Path, contents: &str) {
 fn write_test_plugin(root: &Path, plugin_name: &str) -> PathBuf {
     let plugin_path = root.join(plugin_name);
     write_file(
-        &plugin_path.join(".codex-plugin/plugin.json"),
+        &plugin_path.join(".agent-core-plugin/plugin.json"),
         &format!(r#"{{"name":"{plugin_name}"}}"#),
     );
     write_file(
@@ -55,12 +55,12 @@ fn write_test_plugin(root: &Path, plugin_name: &str) -> PathBuf {
 }
 
 fn write_plugin_share_local_path_mapping(
-    codex_home: &Path,
+    agent_core_home: &Path,
     remote_plugin_id: &str,
     plugin_path: &AbsolutePathBuf,
 ) {
     write_file(
-        &codex_home.join(".tmp/plugin-share-local-paths-v1.json"),
+        &agent_core_home.join(".tmp/plugin-share-local-paths-v1.json"),
         &format!(
             "{}\n",
             serde_json::to_string_pretty(&json!({
@@ -170,7 +170,7 @@ fn expected_plugin_interface() -> PluginInterface {
 
 #[tokio::test]
 async fn save_remote_plugin_share_creates_workspace_plugin() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let temp_dir = TempDir::new().unwrap();
     let plugin_path =
         AbsolutePathBuf::try_from(write_test_plugin(temp_dir.path(), "demo-plugin")).unwrap();
@@ -240,7 +240,7 @@ async fn save_remote_plugin_share_creates_workspace_plugin() {
     let result = save_remote_plugin_share(
         &config,
         Some(&auth),
-        codex_home.path(),
+        agent_core_home.path(),
         &plugin_path,
         /*remote_plugin_id*/ None,
         RemotePluginShareAccessPolicy {
@@ -264,7 +264,7 @@ async fn save_remote_plugin_share_creates_workspace_plugin() {
         }
     );
     assert_eq!(
-        local_paths::load_plugin_share_local_paths(codex_home.path()).unwrap(),
+        local_paths::load_plugin_share_local_paths(agent_core_home.path()).unwrap(),
         BTreeMap::from([("plugins_123".to_string(), plugin_path)])
     );
     assert_eq!(
@@ -287,7 +287,7 @@ async fn save_remote_plugin_share_creates_workspace_plugin() {
     let archive_files = archive_file_entries(&upload_request.body);
     assert_eq!(
         archive_files
-            .get(".codex-plugin/plugin.json")
+            .get(".agent-core-plugin/plugin.json")
             .map(Vec::as_slice),
         Some(br#"{"name":"demo-plugin"}"#.as_slice())
     );
@@ -328,13 +328,13 @@ fn archive_plugin_for_upload_places_manifest_at_archive_root() {
     assert_eq!(
         archive_files.keys().cloned().collect::<Vec<_>>(),
         vec![
-            ".codex-plugin/plugin.json".to_string(),
+            ".agent-core-plugin/plugin.json".to_string(),
             "skills/example/SKILL.md".to_string()
         ]
     );
     assert_eq!(
         archive_files
-            .get(".codex-plugin/plugin.json")
+            .get(".agent-core-plugin/plugin.json")
             .map(Vec::as_slice),
         Some(br#"{"name":"demo-plugin"}"#.as_slice())
     );
@@ -365,7 +365,7 @@ fn archive_plugin_for_upload_round_trips_through_plugin_bundle_archive_with_long
     .expect("extract shared plugin archive");
 
     assert_eq!(
-        fs::read_to_string(destination.path().join(".codex-plugin/plugin.json")).unwrap(),
+        fs::read_to_string(destination.path().join(".agent-core-plugin/plugin.json")).unwrap(),
         r#"{"name":"demo-plugin"}"#
     );
     assert_eq!(
@@ -376,7 +376,7 @@ fn archive_plugin_for_upload_round_trips_through_plugin_bundle_archive_with_long
 
 #[tokio::test]
 async fn save_remote_plugin_share_updates_existing_workspace_plugin() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let temp_dir = TempDir::new().unwrap();
     let plugin_path =
         AbsolutePathBuf::try_from(write_test_plugin(temp_dir.path(), "demo-plugin")).unwrap();
@@ -425,7 +425,7 @@ async fn save_remote_plugin_share_updates_existing_workspace_plugin() {
     let result = save_remote_plugin_share(
         &config,
         Some(&auth),
-        codex_home.path(),
+        agent_core_home.path(),
         &plugin_path,
         Some("plugins_123"),
         RemotePluginShareAccessPolicy::default(),
@@ -539,10 +539,10 @@ async fn update_remote_plugin_share_targets_updates_targets() {
 
 #[tokio::test]
 async fn list_remote_plugin_shares_fetches_created_workspace_plugins() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let local_plugin_path =
-        AbsolutePathBuf::try_from(codex_home.path().join("local-plugin")).unwrap();
-    write_plugin_share_local_path_mapping(codex_home.path(), "plugins_123", &local_plugin_path);
+        AbsolutePathBuf::try_from(agent_core_home.path().join("local-plugin")).unwrap();
+    write_plugin_share_local_path_mapping(agent_core_home.path(), "plugins_123", &local_plugin_path);
     let server = MockServer::start().await;
     let config = test_config(&server);
     let auth = test_auth();
@@ -626,7 +626,7 @@ async fn list_remote_plugin_shares_fetches_created_workspace_plugins() {
         .mount(&server)
         .await;
 
-    let result = list_remote_plugin_shares(&config, Some(&auth), codex_home.path())
+    let result = list_remote_plugin_shares(&config, Some(&auth), agent_core_home.path())
         .await
         .unwrap();
 
@@ -731,10 +731,10 @@ async fn list_remote_plugin_shares_fetches_created_workspace_plugins() {
 
 #[tokio::test]
 async fn delete_remote_plugin_share_deletes_workspace_plugin() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let local_plugin_path =
-        AbsolutePathBuf::try_from(codex_home.path().join("local-plugin")).unwrap();
-    write_plugin_share_local_path_mapping(codex_home.path(), "plugins_123", &local_plugin_path);
+        AbsolutePathBuf::try_from(agent_core_home.path().join("local-plugin")).unwrap();
+    write_plugin_share_local_path_mapping(agent_core_home.path(), "plugins_123", &local_plugin_path);
     let server = MockServer::start().await;
     let config = test_config(&server);
     let auth = test_auth();
@@ -748,11 +748,11 @@ async fn delete_remote_plugin_share_deletes_workspace_plugin() {
         .mount(&server)
         .await;
 
-    delete_remote_plugin_share(&config, Some(&auth), codex_home.path(), "plugins_123")
+    delete_remote_plugin_share(&config, Some(&auth), agent_core_home.path(), "plugins_123")
         .await
         .unwrap();
     assert_eq!(
-        local_paths::load_plugin_share_local_paths(codex_home.path()).unwrap(),
+        local_paths::load_plugin_share_local_paths(agent_core_home.path()).unwrap(),
         BTreeMap::new()
     );
 }
@@ -764,11 +764,11 @@ async fn revoked_success_body_is_a_request_error() {
         use tokio::io::AsyncWriteExt;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}/upload", listener.local_addr().unwrap());
-        let controller = codex_http_client::NetworkPolicyController::default();
+        let controller = agent_core_http_client::NetworkPolicyController::default();
         let policy = controller.policy();
         controller.publish(
             policy.revision(),
-            codex_http_client::DestinationPolicy::Unrestricted,
+            agent_core_http_client::DestinationPolicy::Unrestricted,
         );
         let config = RemotePluginServiceConfig::new(
             url.clone(),
@@ -789,7 +789,7 @@ async fn revoked_success_body_is_a_request_error() {
             tokio::time::sleep(std::time::Duration::from_millis(/*millis*/ 50)).await;
             controller.publish(
                 controller.policy().revision(),
-                codex_http_client::DestinationPolicy::Restricted {
+                agent_core_http_client::DestinationPolicy::Restricted {
                     allowed_hosts: Default::default(),
                 },
             );
@@ -812,8 +812,8 @@ async fn revoked_success_body_is_a_request_error() {
             matches!(
                 result,
                 Err(RemotePluginCatalogError::Request {
-                    source: codex_http_client::RouteAwareRequestError::Policy(
-                        codex_http_client::NetworkPolicyDenied::Revoked
+                    source: agent_core_http_client::RouteAwareRequestError::Policy(
+                        agent_core_http_client::NetworkPolicyDenied::Revoked
                     ),
                     ..
                 })

@@ -11,5 +11,5 @@ exports_files(
 
 codex_rust_crate(
     name = "message-board",
-    crate_name = "codex_message_board",
+    crate_name = "agent_core_message_board",
 )

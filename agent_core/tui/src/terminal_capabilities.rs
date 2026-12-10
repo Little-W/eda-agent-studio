@@ -14,17 +14,17 @@ mod tests;
 mod tmux;
 mod tmux_clipboard;
 
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalBackend;
-use codex_terminal_detection::TerminalInfo;
-use codex_terminal_detection::TerminalName;
-use codex_terminal_detection::terminal_info;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalBackend;
+use agent_core_terminal_detection::TerminalInfo;
+use agent_core_terminal_detection::TerminalName;
+use agent_core_terminal_detection::terminal_info;
 use std::io::IsTerminal;
 
-pub use codex_terminal_detection::StdoutColorLevel;
-pub use codex_terminal_detection::stdout_color_level;
-pub(crate) use codex_terminal_detection::terminal_color_level;
-pub(crate) use codex_terminal_detection::user_agent;
+pub use agent_core_terminal_detection::StdoutColorLevel;
+pub use agent_core_terminal_detection::stdout_color_level;
+pub(crate) use agent_core_terminal_detection::terminal_color_level;
+pub(crate) use agent_core_terminal_detection::user_agent;
 pub(crate) use resize_reflow_cap::resize_reflow_max_rows;
 #[cfg(unix)]
 pub(crate) use terminal_identity::requires_inline_screen;

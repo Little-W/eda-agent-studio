@@ -1,7 +1,7 @@
 //! Dynamic tool calls remain independent while waiting for client responses.
 
 use super::*;
-use codex_protocol::dynamic_tools::DynamicToolCallResult;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

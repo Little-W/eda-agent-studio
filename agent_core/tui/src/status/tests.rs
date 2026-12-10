@@ -25,33 +25,33 @@ use chrono::Duration as ChronoDuration;
 use chrono::Local;
 use chrono::TimeZone;
 use chrono::Utc;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::CreditsSnapshot;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RateLimitWindow;
-use codex_app_server_protocol::SpendControlLimitSnapshot;
-use codex_app_server_protocol::SpendControlUnit;
-use codex_config::LoaderOverrides;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::test_support::construct_model_info_offline_for_tests;
-use codex_models_manager::test_support::get_model_offline_for_tests;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::CreditsSnapshot;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RateLimitWindow;
+use agent_core_app_server_protocol::SpendControlLimitSnapshot;
+use agent_core_app_server_protocol::SpendControlUnit;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::test_support::construct_model_info_offline_for_tests;
+use agent_core_models_manager::test_support::get_model_offline_for_tests;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use insta::assert_snapshot;
 use pretty_assertions::assert_eq;
 use ratatui::prelude::*;
@@ -135,7 +135,7 @@ fn app_server_workspace_write_profile(network_enabled: bool) -> PermissionProfil
 
 async fn test_config(temp_home: &TempDir) -> Config {
     let mut config = ConfigBuilder::default()
-        .codex_home(temp_home.path().to_path_buf())
+        .agent_core_home(temp_home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await
@@ -385,7 +385,7 @@ async fn status_snapshot_shows_chatgpt_plan_without_email() {
         Vec::new(),
         loader_overrides,
         /*state_db*/ None,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     )
     .await
     .expect("start embedded app server");
@@ -1561,7 +1561,7 @@ async fn status_snapshot_uses_default_reasoning_when_config_empty() {
     ]
     .map(|(is_local_daemon, snapshot)| {
         let remote_connection = is_local_daemon.map(|is_local_daemon| RemoteConnectionStatus {
-            address: "unix:///tmp/codex-home/app-server-control/app-server-control.sock"
+            address: "unix:///tmp/agent-core-home/app-server-control/app-server-control.sock"
                 .to_string(),
             version: Some("v0.133.0".to_string()),
             is_local_daemon,

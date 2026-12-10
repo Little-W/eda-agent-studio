@@ -1,9 +1,9 @@
 //! Host-assembled plugin sources; discovery results belong to the active thread, not this registry.
 
-use codex_core::config::Config;
-use codex_core_plugins::ExecutorPluginProvider;
-use codex_core_plugins::PluginProvider;
-use codex_features::Feature;
+use agent_core_core::config::Config;
+use agent_core_core_plugins::ExecutorPluginProvider;
+use agent_core_core_plugins::PluginProvider;
+use agent_core_features::Feature;
 use std::sync::Arc;
 
 type CloudEnabled = dyn Fn(&Config) -> bool + Send + Sync;

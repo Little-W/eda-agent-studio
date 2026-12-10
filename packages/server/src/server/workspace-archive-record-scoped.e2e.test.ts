@@ -161,14 +161,14 @@ test("archiving one of two workspaces sharing a cwd spares the sibling and the d
   expect(workspaceA).not.toBe(workspaceB);
 
   const agentA = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd,
     workspaceId: workspaceA,
     title: "A agent",
     initialPrompt: "Say done.",
   });
   const agentB = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd,
     workspaceId: workspaceB,
     title: "B agent",

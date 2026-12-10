@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use sqlx::QueryBuilder;
 use sqlx::Row;
 use sqlx::Sqlite;

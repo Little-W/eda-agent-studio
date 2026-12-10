@@ -9,9 +9,9 @@ use std::sync::atomic::AtomicBool;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_windows_sandbox::PreparedWindowsSandboxCleanup;
-use codex_windows_sandbox::resolve_sid;
-use codex_windows_sandbox::revoke_ace;
+use agent_core_windows_sandbox::PreparedWindowsSandboxCleanup;
+use agent_core_windows_sandbox::resolve_sid;
+use agent_core_windows_sandbox::revoke_ace;
 
 use super::UserInstallation;
 use super::with_owner_impersonation;
@@ -31,7 +31,7 @@ pub(super) fn clean_up(
         crate::service::EVENT_CLEANUP_STARTED,
         "sandbox uninstall cleanup started",
     );
-    let codex_home = installation.codex_home.clone();
+    let agent_core_home = installation.agent_core_home.clone();
     // Remove exact grants from the locked cleanup record before native account deletion.
     if let Some(record) = runtime {
         log_cleanup("removing registered runtime metadata");
@@ -43,7 +43,7 @@ pub(super) fn clean_up(
     log_cleanup("removing native sandbox resources");
     let mut prune_codex_home = false;
     // Once owner-scoped deletion releases the home, retries must not traverse it as SYSTEM.
-    let sandbox_home = codex_home
+    let sandbox_home = agent_core_home
         .as_deref()
         .filter(|_| installation.directory_guard.is_some());
     let result = prepared.finish(sandbox_home, log_cleanup, || {
@@ -73,7 +73,7 @@ pub(super) fn clean_up(
                     errors.push(message);
                 }
             };
-            if let Some(home) = &codex_home {
+            if let Some(home) = &agent_core_home {
                 if desktop.created_codex_home
                     && crate::uninstall_policy::clean_uninstall_enabled(home, preinstalled)
                 {
@@ -137,7 +137,7 @@ pub(super) fn clean_up(
         })
     });
     result.context("remove packaged Windows sandbox resources")?;
-    if prune_codex_home && let Some(home) = &codex_home {
+    if prune_codex_home && let Some(home) = &agent_core_home {
         // Keep the home pinned through native retries. Empty-root pruning is best effort
         // so a failure cannot restart native cleanup through an unpinned home.
         if let Err(error) =

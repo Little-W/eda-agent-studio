@@ -5,27 +5,27 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use codex_core::TurnInputRequest;
-use codex_core::shell::default_user_shell;
-use codex_features::Feature;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::collaboration_mode_presets::builtin_collaboration_mode_presets;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_prompts::render_model_instructions;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::shell::default_user_shell;
+use agent_core_features::Feature;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::collaboration_mode_presets::builtin_collaboration_mode_presets;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::TempDirExt;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -158,7 +158,7 @@ async fn prompt_tools_are_consistent_across_requests(
         ModelsResponse {
             models: vec![model],
         },
-        codex_models_manager::ModelOrigin::ExplicitConfig,
+        agent_core_models_manager::ModelOrigin::ExplicitConfig,
     ));
 
     let server = start_mock_server().await;

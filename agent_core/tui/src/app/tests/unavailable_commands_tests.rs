@@ -13,10 +13,10 @@ async fn cloud_shell_command_reports_error_and_allows_next_prompt() -> Result<()
     app.chat_widget
         .handle_thread_session_quiet(test_thread_session(thread_id, app.config.cwd.to_path_buf()));
     let (client, mut requests, _server_events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut session = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Cloud,
     );
     let mut tui = crate::tui::test_support::make_test_tui()?;

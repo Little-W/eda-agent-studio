@@ -12,21 +12,21 @@ pub use local::LocalServer;
 pub use local::launch_in_memory;
 pub use local::launch_in_memory_with_app_server;
 
-use codex_attachment_store::InlineAttachmentStore;
-use codex_message_board::AgentMessageBoard;
-use codex_message_board::MessageBoardTool;
-use codex_message_board::message_board_tools;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_tools::ConversationHistory;
-use codex_tools::FunctionCallError;
-use codex_tools::NoopTurnItemEmitter;
-use codex_tools::ToolCall;
-use codex_tools::ToolCallSource;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolPayload;
-use codex_tools::ToolSpec;
-use codex_utils_output_truncation::TruncationPolicy;
+use agent_core_attachment_store::InlineAttachmentStore;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_message_board::MessageBoardTool;
+use agent_core_message_board::message_board_tools;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_tools::ConversationHistory;
+use agent_core_tools::FunctionCallError;
+use agent_core_tools::NoopTurnItemEmitter;
+use agent_core_tools::ToolCall;
+use agent_core_tools::ToolCallSource;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolPayload;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_output_truncation::TruncationPolicy;
 use rmcp::ErrorData;
 use rmcp::ServerHandler;
 use rmcp::model::CallToolRequestParams;
@@ -157,7 +157,7 @@ impl ServerHandler for MessageBoardMcpServer {
 
 fn server_info() -> ServerConfig {
     ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_server_info(
-        Implementation::new("codex-message-board", env!("CARGO_PKG_VERSION")),
+        Implementation::new("agent-core-message-board", env!("CARGO_PKG_VERSION")),
     )
 }
 

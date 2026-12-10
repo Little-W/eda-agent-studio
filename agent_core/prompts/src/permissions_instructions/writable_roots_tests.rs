@@ -3,7 +3,7 @@
 //! Checks bounded catalog wording without interpreting or truncating runtime paths.
 
 use super::*;
-use codex_protocol::openai_models::PermissionMessages;
+use agent_core_protocol::openai_models::PermissionMessages;
 use pretty_assertions::assert_eq;
 
 #[test]

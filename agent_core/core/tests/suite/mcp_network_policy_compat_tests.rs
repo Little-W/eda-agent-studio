@@ -1,8 +1,8 @@
 //! Compatibility for trusted MCP servers that predate network policy negotiation.
 
 use anyhow::Context;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_mcp::MCP_NETWORK_POLICY_META_CAPABILITY;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_mcp::MCP_NETWORK_POLICY_META_CAPABILITY;
 use core_test_support::network_policy_mcp::NetworkPolicyMcp;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;

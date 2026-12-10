@@ -4,11 +4,11 @@
 use super::App;
 use crate::app_event::AppEvent;
 use crate::app_server_session::AppServerSession;
-use codex_app_server_protocol::Account;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Account;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::RequestId;
 use std::time::Duration;
 use uuid::Uuid;
 

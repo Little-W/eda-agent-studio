@@ -11,5 +11,5 @@ codex_rust_crate(
             "Cargo.toml",
         ],
     ),
-    crate_name = "codex_core_plugin_common",
+    crate_name = "agent_core_core_plugin_common",
 )

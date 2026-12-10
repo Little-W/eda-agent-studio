@@ -7,44 +7,44 @@ use crate::config::config_fixture::config_with_default_profile;
 use crate::config::config_fixture::config_with_profile_network;
 use crate::config::config_fixture::load_base_config;
 use crate::config::config_fixture::load_base_config_in_cwd;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerStack;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::config_toml::ConfigToml;
-use codex_config::config_toml::ProjectConfig;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_config::permissions_toml::FilesystemPermissionsToml;
-use codex_config::permissions_toml::NetworkDomainPermissionToml;
-use codex_config::permissions_toml::NetworkDomainPermissionsToml;
-use codex_config::permissions_toml::NetworkToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::permissions_toml::WorkspaceRootsToml;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::SandboxWorkspaceWrite;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_config::types::WindowsToml;
-use codex_features::FeaturesToml;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::SandboxEnforcement;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::ReadDenyMatcher;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::config_toml::ProjectConfig;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_config::permissions_toml::FilesystemPermissionsToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionsToml;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::permissions_toml::WorkspaceRootsToml;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::SandboxWorkspaceWrite;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_config::types::WindowsToml;
+use agent_core_features::FeaturesToml;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::SandboxEnforcement;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::ReadDenyMatcher;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use core_test_support::TempDirExt;
@@ -84,7 +84,7 @@ async fn derive_legacy_sandbox_policy_for_test(
 
 #[tokio::test]
 async fn default_permissions_profile_populates_runtime_permissions() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::create_dir_all(cwd.path().join("docs"))?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
@@ -112,7 +112,7 @@ async fn default_permissions_profile_populates_runtime_permissions() -> std::io:
         },
     );
 
-    let config = load_base_config_in_cwd(codex_home.abs(), cwd.path(), cfg).await?;
+    let config = load_base_config_in_cwd(agent_core_home.abs(), cwd.path(), cfg).await?;
 
     let cwd_root = cwd.path().abs();
     assert_eq!(
@@ -164,12 +164,12 @@ async fn default_permissions_profile_populates_runtime_permissions() -> std::io:
 
 #[tokio::test]
 async fn default_permissions_extended_profile_preserves_parent_metadata() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some("dev".to_string()),
@@ -214,7 +214,7 @@ async fn default_permissions_extended_profile_preserves_parent_metadata() -> std
 
 #[tokio::test]
 async fn permission_profile_override_populates_runtime_permissions() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let permission_profile = PermissionProfile::Disabled;
 
@@ -225,7 +225,7 @@ async fn permission_profile_override_populates_runtime_permissions() -> std::io:
             permission_profile: Some(permission_profile.clone()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -252,12 +252,12 @@ async fn persisted_read_only_respects_read_allowlist_and_drops_default_proxy(
     configured_filesystem: &str,
     expected_glob_depth: Option<usize>,
 ) -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let private = cwd.abs().join("private");
     let saved = if materialized {
         let mut file_system = FileSystemSandboxPolicy::restricted(vec![
-            FileSystemSandboxEntry::new(codex_home.abs().into(), FileSystemAccessMode::Read),
+            FileSystemSandboxEntry::new(agent_core_home.abs().into(), FileSystemAccessMode::Read),
             FileSystemSandboxEntry::new(private.clone().into(), FileSystemAccessMode::Deny),
             FileSystemSandboxEntry::new(
                 FileSystemPath::GlobPattern {
@@ -290,7 +290,7 @@ enabled = true
             persisted_permission_profile: Some(saved),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
     let (file_system, network) = config
@@ -304,7 +304,7 @@ enabled = true
         (
             file_system.can_read_local_path_with_cwd(cwd, cwd),
             file_system.can_write_local_path_with_cwd(cwd, cwd),
-            file_system.can_read_local_path_with_cwd(codex_home.path(), cwd),
+            file_system.can_read_local_path_with_cwd(agent_core_home.path(), cwd),
             file_system.can_read_local_path_with_cwd(private.as_path(), cwd),
             denied_reads
                 .is_some_and(|matcher| matcher.is_local_path_read_denied(&cwd.join("a/b/c/.env"))),
@@ -328,14 +328,14 @@ enabled = true
 #[tokio::test]
 async fn persisted_permissions_initialize_proxy_with_expandable_managed_allowlist()
 -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "default_permissions = \":danger-full-access\"\n",
     )?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .harness_overrides(ConfigOverrides {
             persisted_permission_profile: Some(PermissionProfile::read_only()),
             ..Default::default()
@@ -355,11 +355,11 @@ async fn persisted_permissions_initialize_proxy_with_expandable_managed_allowlis
         (&PermissionProfile::read_only(), None),
     );
 
-    let mut rules = codex_execpolicy::Policy::empty();
+    let mut rules = agent_core_execpolicy::Policy::empty();
     rules.add_network_rule(
         "remembered.example",
-        codex_execpolicy::NetworkRuleProtocol::Https,
-        codex_execpolicy::Decision::Allow,
+        agent_core_execpolicy::NetworkRuleProtocol::Https,
+        agent_core_execpolicy::Decision::Allow,
         /*justification*/ None,
     )?;
     let spec = config
@@ -370,10 +370,10 @@ async fn persisted_permissions_initialize_proxy_with_expandable_managed_allowlis
         .with_exec_policy_network_rules(&rules)?;
     let state = spec.build_state_with_audit_metadata(
         Default::default(),
-        codex_utils_path_uri::Platform::native(),
-        codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+        agent_core_utils_path_uri::Platform::native(),
+        agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
     )?;
-    let proxy = codex_network_proxy::NetworkProxy::builder()
+    let proxy = agent_core_network_proxy::NetworkProxy::builder()
         .state(Arc::new(state))
         .managed_by_codex(/*managed_by_codex*/ false)
         .build()
@@ -392,7 +392,7 @@ async fn persisted_permissions_initialize_proxy_with_expandable_managed_allowlis
 
 #[tokio::test]
 async fn persisted_permission_profile_id_wins_over_configured_default() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let config_toml = toml::from_str(
         r#"
@@ -411,7 +411,7 @@ extends = ":workspace"
             persisted_permission_profile_id: Some("dev".to_string()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -434,7 +434,7 @@ extends = ":workspace"
 #[tokio::test]
 async fn missing_persisted_permission_profile_id_requires_explicit_selection() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let project_key = cwd.path().to_string_lossy().to_string();
 
@@ -462,7 +462,7 @@ async fn missing_persisted_permission_profile_id_requires_explicit_selection() -
                 persisted_permission_profile_id: Some("removed-profile".to_string()),
                 ..Default::default()
             },
-            codex_home.abs(),
+            agent_core_home.abs(),
         )
         .await
         .expect_err("a missing saved profile must require an explicit selection");
@@ -479,7 +479,7 @@ async fn missing_persisted_permission_profile_id_requires_explicit_selection() -
 
 #[tokio::test]
 async fn invalid_persisted_permission_profile_requires_explicit_selection() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     for invalid_profile in [
         "extends = \"removed-parent\"",
@@ -498,7 +498,7 @@ async fn invalid_persisted_permission_profile_requires_explicit_selection() -> s
                 persisted_permission_profile_id: Some("dev".to_string()),
                 ..Default::default()
             },
-            codex_home.abs(),
+            agent_core_home.abs(),
         )
         .await
         .expect_err("an invalid saved profile must require an explicit selection");
@@ -511,7 +511,7 @@ async fn invalid_persisted_permission_profile_requires_explicit_selection() -> s
 
 #[tokio::test]
 async fn missing_explicit_default_permissions_remains_an_error() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let error = Config::load_from_base_config_with_overrides(
@@ -521,7 +521,7 @@ async fn missing_explicit_default_permissions_remains_an_error() -> std::io::Res
             default_permissions: Some("removed-profile".to_string()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await
     .expect_err("explicit missing profile should be rejected");
@@ -561,7 +561,7 @@ fn permission_snapshot_setter_preserves_permission_constraints() {
 #[tokio::test]
 async fn permission_profile_override_preserves_managed_unrestricted_filesystem()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let permission_profile = PermissionProfile::Managed {
         file_system: ManagedFileSystemPermissions::Unrestricted,
@@ -575,7 +575,7 @@ async fn permission_profile_override_preserves_managed_unrestricted_filesystem()
             permission_profile: Some(permission_profile.clone()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -589,7 +589,7 @@ async fn permission_profile_override_preserves_managed_unrestricted_filesystem()
 #[tokio::test]
 async fn managed_unrestricted_permission_profile_still_enables_network_requirements()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let permission_profile = PermissionProfile::Managed {
         file_system: ManagedFileSystemPermissions::Unrestricted,
@@ -603,7 +603,7 @@ async fn managed_unrestricted_permission_profile_still_enables_network_requireme
             permission_profile: Some(permission_profile.clone()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -619,14 +619,14 @@ async fn managed_unrestricted_permission_profile_still_enables_network_requireme
         .collect();
     let mut requirements = config.config_layer_stack.requirements().clone();
     requirements.network = Some(Sourced::new(
-        codex_config::NetworkConstraints {
+        agent_core_config::NetworkConstraints {
             enabled: Some(true),
             ..Default::default()
         },
         RequirementSource::LegacyManagedConfigTomlFromMdm,
     ));
     let mut requirements_toml = config.config_layer_stack.requirements_toml().clone();
-    requirements_toml.network = Some(codex_config::NetworkRequirementsToml {
+    requirements_toml.network = Some(agent_core_config::NetworkRequirementsToml {
         enabled: Some(true),
         ..Default::default()
     });
@@ -639,7 +639,7 @@ async fn managed_unrestricted_permission_profile_still_enables_network_requireme
 
 #[tokio::test]
 async fn permission_profile_override_keeps_memories_root_read_only() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let permission_profile = PermissionProfile::from_runtime_permissions(
         &FileSystemSandboxPolicy::restricted(vec![
@@ -668,11 +668,11 @@ async fn permission_profile_override_keeps_memories_root_read_only() -> std::io:
             permission_profile: Some(permission_profile),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
-    let memories_root = codex_home.path().join("memories").abs();
+    let memories_root = agent_core_home.path().join("memories").abs();
     assert!(
         !config
             .permissions
@@ -685,7 +685,7 @@ async fn permission_profile_override_keeps_memories_root_read_only() -> std::io:
 #[tokio::test]
 async fn permission_profile_override_preserves_configured_network_policy_without_starting_proxy()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let permission_profile = PermissionProfile::Disabled;
 
@@ -708,7 +708,7 @@ async fn permission_profile_override_preserves_configured_network_policy_without
             permission_profile: Some(permission_profile.clone()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
     assert!(
@@ -724,7 +724,7 @@ async fn permission_profile_override_preserves_configured_network_policy_without
 
 #[tokio::test]
 async fn workspace_root_glob_none_compiles_to_filesystem_pattern_entry() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
     tokio::fs::write(cwd.path().join(".git"), "gitdir: nowhere").await?;
@@ -752,7 +752,7 @@ async fn workspace_root_glob_none_compiles_to_filesystem_pattern_entry() -> std:
             additional_writable_roots: vec![extra_root.path().to_path_buf()],
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -800,12 +800,12 @@ async fn workspace_root_glob_none_compiles_to_filesystem_pattern_entry() -> std:
 
 #[tokio::test]
 async fn permissions_profiles_require_default_permissions() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
 
     let err = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             permissions: Some(PermissionsToml {
@@ -840,11 +840,11 @@ async fn permissions_profiles_require_default_permissions() -> std::io::Result<(
 #[tokio::test]
 async fn default_permissions_can_select_builtin_profile_without_permissions_table()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_WORKSPACE.to_string()),
@@ -877,7 +877,7 @@ async fn default_permissions_can_select_builtin_profile_without_permissions_tabl
 
 #[tokio::test]
 async fn default_permissions_read_only_keeps_add_dir_read_only() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
     let extra_root = extra_root.path().abs();
@@ -892,7 +892,7 @@ async fn default_permissions_read_only_keeps_add_dir_read_only() -> std::io::Res
             additional_writable_roots: vec![extra_root.to_path_buf()],
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -914,7 +914,7 @@ async fn default_permissions_read_only_keeps_add_dir_read_only() -> std::io::Res
 async fn workspace_profile_applies_rules_to_runtime_and_profile_workspace_roots()
 -> std::io::Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path().join("codex-home");
+    let agent_core_home = temp_dir.path().join("agent-core-home");
     let cwd = temp_dir.path().join("frontend");
     let runtime_root = temp_dir.path().join("backend");
     let profile_root = temp_dir.path().join("shared");
@@ -949,7 +949,7 @@ async fn workspace_profile_applies_rules_to_runtime_and_profile_workspace_roots(
             additional_writable_roots: vec![runtime_root.clone()],
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -1002,12 +1002,12 @@ async fn workspace_profile_applies_rules_to_runtime_and_profile_workspace_roots(
 #[tokio::test]
 async fn explicit_builtin_workspace_profile_ignores_legacy_workspace_write_settings()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_WORKSPACE.to_string()),
@@ -1041,11 +1041,11 @@ async fn explicit_builtin_workspace_profile_ignores_legacy_workspace_write_setti
 
 #[tokio::test]
 async fn default_permissions_profile_can_extend_builtin_workspace() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_default_profile(
             "workspace-with-network",
@@ -1132,11 +1132,11 @@ async fn default_permissions_profile_can_extend_builtin_workspace() -> std::io::
 
 #[tokio::test]
 async fn default_permissions_profile_can_extend_builtin_read_only() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_default_profile(
             "read-only-with-network",
@@ -1181,12 +1181,12 @@ async fn default_permissions_profile_can_extend_builtin_read_only() -> std::io::
 async fn empty_config_defaults_to_builtin_profile_for_trusted_project(
     prefer_mxc: bool,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let project_key = cwd.path().to_string_lossy().to_string();
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             features: Some(FeaturesToml::from(BTreeMap::from([(
@@ -1204,7 +1204,7 @@ async fn empty_config_defaults_to_builtin_profile_for_trusted_project(
     )
     .await?;
 
-    let mxc_selected = prefer_mxc && codex_sandboxing::windows_mxc_available();
+    let mxc_selected = prefer_mxc && agent_core_sandboxing::windows_mxc_available();
     let policy = config.permissions.file_system_sandbox_policy();
     assert_eq!(
         config
@@ -1238,12 +1238,12 @@ async fn empty_config_defaults_to_builtin_profile_for_trusted_project(
 
 #[tokio::test]
 async fn empty_config_defaults_to_builtin_profile_for_untrusted_project() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let project_key = cwd.path().to_string_lossy().to_string();
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             projects: Some(HashMap::from([(
@@ -1295,14 +1295,14 @@ async fn empty_config_defaults_to_builtin_profile_for_untrusted_project() -> std
 #[tokio::test]
 async fn implicit_builtin_workspace_profile_preserves_sandbox_workspace_write_settings()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
     let extra_root = extra_root.path().abs();
     let project_key = cwd.path().to_string_lossy().to_string();
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             projects: Some(HashMap::from([(
@@ -1365,7 +1365,7 @@ async fn implicit_builtin_workspace_profile_preserves_sandbox_workspace_write_se
 #[tokio::test]
 async fn implicit_builtin_workspace_profile_preserves_add_dir_metadata_carveouts()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = TempDir::new()?;
     for subpath in [".git", ".agents", ".codex", ".aws"] {
@@ -1392,7 +1392,7 @@ async fn implicit_builtin_workspace_profile_preserves_add_dir_metadata_carveouts
             additional_writable_roots: vec![extra_root.path().to_path_buf()],
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -1415,11 +1415,11 @@ async fn implicit_builtin_workspace_profile_preserves_add_dir_metadata_carveouts
 #[tokio::test]
 async fn empty_config_defaults_to_builtin_read_only_without_trust_decision() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let config =
-        load_base_config_in_cwd(codex_home.abs(), cwd.path(), ConfigToml::default()).await?;
+        load_base_config_in_cwd(agent_core_home.abs(), cwd.path(), ConfigToml::default()).await?;
 
     let policy = config.permissions.file_system_sandbox_policy();
     assert!(
@@ -1435,11 +1435,11 @@ async fn empty_config_defaults_to_builtin_read_only_without_trust_decision() -> 
 
 #[tokio::test]
 async fn default_permissions_can_select_builtin_full_access_profile() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS.to_string()),
@@ -1465,11 +1465,11 @@ async fn default_permissions_can_select_builtin_full_access_profile() -> std::io
 
 #[tokio::test]
 async fn legacy_danger_no_sandbox_is_rejected() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let err = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some(":danger-no-sandbox".to_string()),
@@ -1488,11 +1488,11 @@ async fn legacy_danger_no_sandbox_is_rejected() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn user_defined_permission_profile_names_cannot_use_builtin_prefix() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let err = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_default_profile(":custom", PermissionProfileToml::default()),
     )
@@ -1509,11 +1509,11 @@ async fn user_defined_permission_profile_names_cannot_use_builtin_prefix() -> st
 
 #[tokio::test]
 async fn unknown_builtin_permission_profile_name_is_rejected() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
 
     let err = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         ConfigToml {
             default_permissions: Some(":unknown".to_string()),
@@ -1534,7 +1534,7 @@ async fn unknown_builtin_permission_profile_name_is_rejected() -> std::io::Resul
 #[tokio::test]
 async fn permissions_profiles_allow_direct_write_roots_outside_workspace_root()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
     let external_write_dir = TempDir::new()?;
@@ -1542,7 +1542,7 @@ async fn permissions_profiles_allow_direct_write_roots_outside_workspace_root()
         AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(external_write_dir.path())?)?;
 
     let config = load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_default_profile(
             "dev",
@@ -1608,12 +1608,12 @@ async fn permissions_profiles_reject_nested_entries_for_non_workspace_roots() ->
 async fn load_workspace_permission_profile(
     profile: PermissionProfileToml,
 ) -> std::io::Result<Config> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     std::fs::write(cwd.path().join(".git"), "gitdir: nowhere")?;
 
     load_base_config_in_cwd(
-        codex_home.abs(),
+        agent_core_home.abs(),
         cwd.path(),
         config_with_default_profile("dev", profile),
     )
@@ -1887,7 +1887,7 @@ exclude_slash_tmp = true
 
 #[tokio::test]
 async fn legacy_sandbox_mode_builds_profiles_with_compatible_projection() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let extra_root = test_absolute_path("/tmp/legacy-extra-root");
     let cases = vec![
@@ -1921,7 +1921,7 @@ exclude_slash_tmp = true
     for (name, config_toml) in cases {
         let cfg = toml::from_str::<ConfigToml>(&config_toml)
             .unwrap_or_else(|err| panic!("case `{name}` should parse: {err}"));
-        let config = load_base_config_in_cwd(codex_home.abs(), cwd.path(), cfg).await?;
+        let config = load_base_config_in_cwd(agent_core_home.abs(), cwd.path(), cfg).await?;
 
         let sandbox_policy = config
             .permissions
@@ -2010,7 +2010,7 @@ exclude_slash_tmp = true
                                 },
                                 access: FileSystemAccessMode::Read,
                                 missing_path_behavior: Some(
-                                    codex_protocol::permissions::FileSystemSandboxEntryMissingPathBehavior::Skip,
+                                    agent_core_protocol::permissions::FileSystemSandboxEntryMissingPathBehavior::Skip,
                                 ),
                             }),
                         "case `{name}` should materialize `{subpath}` for the runtime workspace \
@@ -2087,9 +2087,9 @@ async fn add_dir_override_extends_workspace_writable_roots() -> std::io::Result<
 #[tokio::test]
 async fn workspace_write_includes_configured_writable_root_once_without_memories_root()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let memories_root = codex_home.path().join("memories");
-    let writable_root = codex_home.path().join("writable").abs();
+    let agent_core_home = TempDir::new()?;
+    let memories_root = agent_core_home.path().join("memories");
+    let writable_root = agent_core_home.path().join("writable").abs();
     let config = Config::load_from_base_config_with_overrides(
         ConfigToml {
             sandbox_workspace_write: Some(SandboxWorkspaceWrite {
@@ -2102,7 +2102,7 @@ async fn workspace_write_includes_configured_writable_root_once_without_memories
             sandbox_mode: Some(SandboxMode::WorkspaceWrite),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -2143,9 +2143,9 @@ async fn workspace_write_includes_configured_writable_root_once_without_memories
 #[tokio::test]
 async fn memory_tool_makes_memories_root_readable_without_creating_or_widening_writes()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
-    let memories_root = codex_home.path().join("memories_v2");
+    let memories_root = agent_core_home.path().join("memories_v2");
     let memories_root_abs = memories_root.abs();
 
     let config = Config::load_from_base_config_with_overrides(
@@ -2166,7 +2166,7 @@ async fn memory_tool_makes_memories_root_readable_without_creating_or_widening_w
             sandbox_mode: Some(SandboxMode::WorkspaceWrite),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -2341,10 +2341,10 @@ async fn derive_sandbox_policy_preserves_windows_downgrade_for_unsupported_fallb
 async fn local_mxc_preference_preserves_configured_backend(
     require_mxc: bool,
 ) -> anyhow::Result<()> {
-    use codex_sandboxing::SandboxType::WindowsMxc;
-    use codex_sandboxing::SandboxType::WindowsRestrictedToken as RestrictedToken;
+    use agent_core_sandboxing::SandboxType::WindowsMxc;
+    use agent_core_sandboxing::SandboxType::WindowsRestrictedToken as RestrictedToken;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let permission_selection = EffectivePermissionSelection {
         profiles: None,
         selected_profile_id: None,
@@ -2364,12 +2364,12 @@ async fn local_mxc_preference_preserves_configured_backend(
              [features.network_proxy]\nenabled = true\nallow_local_binding = {binding}\n"
         ))?;
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             toml::to_string(&cfg)?,
         )?;
         let loaded = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .cloud_config_bundle(
                 CloudConfigBundleFixture::loader_with_enterprise_requirement(format!(
                     "[windows]\nallow_mxc = {allow_mxc}\nrequire_mxc = {require_mxc}\n"
@@ -2381,7 +2381,7 @@ async fn local_mxc_preference_preserves_configured_backend(
             &loaded.config_layer_stack,
             loaded.cwd.to_path_buf(),
             &loaded.config_layer_stack,
-            loaded.codex_home.clone(),
+            loaded.agent_core_home.clone(),
         )
         .await?;
         let mut caller_config = config.clone();
@@ -2405,7 +2405,7 @@ async fn local_mxc_preference_preserves_configured_backend(
         if cfg!(windows)
             && require_mxc
             && mode != "mxc"
-            && !(prefer && binding && allow_mxc && codex_sandboxing::windows_mxc_available())
+            && !(prefer && binding && allow_mxc && agent_core_sandboxing::windows_mxc_available())
         {
             let error = result.expect_err("MXC must already be selected");
             assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
@@ -2430,7 +2430,7 @@ async fn local_mxc_preference_preserves_configured_backend(
         );
         assert_eq!(
             config.prefer_mxc,
-            prefer && binding && allow_mxc && codex_sandboxing::windows_mxc_available(),
+            prefer && binding && allow_mxc && agent_core_sandboxing::windows_mxc_available(),
         );
         // Exercise both resolved decisions independently of the host's native support.
         config.prefer_mxc = resolved_preference;
@@ -2463,7 +2463,7 @@ async fn local_mxc_preference_preserves_configured_backend(
             &cfg,
             /*enable_network_proxy*/ false,
         )?);
-        let result = load_base_config(codex_home.abs(), cfg).await;
+        let result = load_base_config(agent_core_home.abs(), cfg).await;
         if sandbox == "mxc" {
             assert_eq!(
                 result
@@ -2480,9 +2480,9 @@ async fn local_mxc_preference_preserves_configured_backend(
 
 #[tokio::test]
 async fn permission_profile_override_preserves_split_write_roots() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let cwd = codex_home.path().join("workspace");
-    let outside_root = codex_home.path().join("outside-write");
+    let agent_core_home = TempDir::new()?;
+    let cwd = agent_core_home.path().join("workspace");
+    let outside_root = agent_core_home.path().join("outside-write");
     std::fs::create_dir_all(&cwd)?;
     std::fs::create_dir_all(&outside_root)?;
     let outside_root =
@@ -2510,7 +2510,7 @@ async fn permission_profile_override_preserves_split_write_roots() -> std::io::R
     );
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .fallback_cwd(Some(cwd))
         .harness_overrides(ConfigOverrides {
             permission_profile: Some(permission_profile),
@@ -2534,9 +2534,9 @@ async fn permission_profile_override_preserves_split_write_roots() -> std::io::R
 
 #[tokio::test]
 async fn resolve_permission_profile_from_effective_configuration() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     tokio::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 default_permissions = "configured-profile"
 
@@ -2551,8 +2551,8 @@ enabled = true
     .await?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 

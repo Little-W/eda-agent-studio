@@ -8,11 +8,11 @@ use super::session_lifecycle::ThreadAttachPresentation;
 use super::*;
 use crate::app_event::ThreadTitleDestination;
 use crate::chatwidget::ThreadInputStateRestoreMode;
-use codex_app_server_protocol::ThreadStartedNotification;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::WarningNotification;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ThreadStartedNotification;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::WarningNotification;
+use agent_core_utils_path_uri::PathUri;
 
 // Leave time for side-thread cleanup and unsubscribe inside the two-second exit budget.
 const REALTIME_STOP_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 1);
@@ -456,7 +456,7 @@ impl App {
                     Some(ThreadInteractiveRequest::McpServerElicitation(request))
                 } else {
                     match &params.request {
-                        codex_app_server_protocol::McpServerElicitationRequest::Form {
+                        agent_core_app_server_protocol::McpServerElicitationRequest::Form {
                             message,
                             requested_schema,
                             ..
@@ -474,7 +474,7 @@ impl App {
                                 message: message.clone(),
                             }),
                         )),
-                        codex_app_server_protocol::McpServerElicitationRequest::UserVerification {
+                        agent_core_app_server_protocol::McpServerElicitationRequest::UserVerification {
                             title, description, ..
                         } => Some(ThreadInteractiveRequest::UserVerification {
                             thread_id,
@@ -487,16 +487,16 @@ impl App {
                                 description: description.clone(),
                             },
                         }),
-                        codex_app_server_protocol::McpServerElicitationRequest::OpenAiForm {
+                        agent_core_app_server_protocol::McpServerElicitationRequest::OpenAiForm {
                             ..
                         }
-                        | codex_app_server_protocol::McpServerElicitationRequest::OpenAiElicitationForm { .. }
-                        | codex_app_server_protocol::McpServerElicitationRequest::Url { .. } => {
+                        | agent_core_app_server_protocol::McpServerElicitationRequest::OpenAiElicitationForm { .. }
+                        | agent_core_app_server_protocol::McpServerElicitationRequest::Url { .. } => {
                             self.app_event_tx.resolve_elicitation(
                                 thread_id,
                                 params.server_name.clone(),
                                 request_id.clone(),
-                                codex_app_server_protocol::McpServerElicitationAction::Decline,
+                                agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                                 /*content*/ None,
                                 /*meta*/ None,
                             );
@@ -724,13 +724,13 @@ impl App {
 
     /// Persist prompt text in the local cross-session message history.
     pub(super) fn append_message_history_entry(&self, thread_id: ThreadId, text: String) {
-        let history_config = codex_message_history::HistoryConfig::new(
-            self.local_settings.codex_home.clone(),
+        let history_config = agent_core_message_history::HistoryConfig::new(
+            self.local_settings.agent_core_home.clone(),
             &self.local_settings.history,
         );
         tokio::spawn(async move {
             if let Err(err) =
-                codex_message_history::append_entry(&text, thread_id, &history_config).await
+                agent_core_message_history::append_entry(&text, thread_id, &history_config).await
             {
                 tracing::warn!(
                     thread_id = %thread_id,
@@ -748,14 +748,14 @@ impl App {
         offset: usize,
         log_id: u64,
     ) -> Result<()> {
-        let history_config = codex_message_history::HistoryConfig::new(
-            self.local_settings.codex_home.clone(),
+        let history_config = agent_core_message_history::HistoryConfig::new(
+            self.local_settings.agent_core_home.clone(),
             &self.local_settings.history,
         );
         let app_event_tx = self.app_event_tx.clone();
         tokio::spawn(async move {
             let entry_opt = tokio::task::spawn_blocking(move || {
-                codex_message_history::lookup(log_id, offset, &history_config)
+                agent_core_message_history::lookup(log_id, offset, &history_config)
             })
             .await
             .unwrap_or_else(|err| {
@@ -779,17 +779,17 @@ impl App {
     pub(super) async fn lookup_message_history_batch(
         &mut self,
         thread_id: ThreadId,
-        cursor: codex_message_history::HistoryBatchCursor,
+        cursor: agent_core_message_history::HistoryBatchCursor,
         log_id: u64,
     ) -> Result<()> {
-        let history_config = codex_message_history::HistoryConfig::new(
-            self.local_settings.codex_home.clone(),
+        let history_config = agent_core_message_history::HistoryConfig::new(
+            self.local_settings.agent_core_home.clone(),
             &self.local_settings.history,
         );
         let app_event_tx = self.app_event_tx.clone();
         tokio::spawn(async move {
             let event = match tokio::task::spawn_blocking(move || {
-                codex_message_history::lookup_batch(log_id, cursor, &history_config)
+                agent_core_message_history::lookup_batch(log_id, cursor, &history_config)
             })
             .await
             {
@@ -911,7 +911,7 @@ impl App {
                 }
                 self.handle_skills_list_result(
                     app_server
-                        .skills_list(codex_app_server_protocol::SkillsListParams {
+                        .skills_list(agent_core_app_server_protocol::SkillsListParams {
                             cwds: vec![cwd.to_path_buf()],
                             force_reload: *force_reload,
                         })
@@ -2286,13 +2286,13 @@ impl App {
         };
 
         match &params.request {
-            codex_app_server_protocol::McpServerElicitationRequest::UserVerification { .. } => true,
-            codex_app_server_protocol::McpServerElicitationRequest::Form { .. } => true,
-            codex_app_server_protocol::McpServerElicitationRequest::OpenAiForm { .. }
-            | codex_app_server_protocol::McpServerElicitationRequest::OpenAiElicitationForm {
+            agent_core_app_server_protocol::McpServerElicitationRequest::UserVerification { .. } => true,
+            agent_core_app_server_protocol::McpServerElicitationRequest::Form { .. } => true,
+            agent_core_app_server_protocol::McpServerElicitationRequest::OpenAiForm { .. }
+            | agent_core_app_server_protocol::McpServerElicitationRequest::OpenAiElicitationForm {
                 ..
             } => false,
-            request @ codex_app_server_protocol::McpServerElicitationRequest::Url { .. } => {
+            request @ agent_core_app_server_protocol::McpServerElicitationRequest::Url { .. } => {
                 let thread_id = ThreadId::from_string(&params.thread_id)
                     .unwrap_or_else(|_| self.chat_widget.thread_id().unwrap_or_default());
                 AppLinkViewParams::from_url_app_server_request(
@@ -2516,13 +2516,13 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::models::ActivePermissionProfile;
-    use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+    use agent_core_protocol::models::ActivePermissionProfile;
+    use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
 
     async fn config_with_workspace_profile() -> Config {
         let temp_dir = tempfile::tempdir().expect("tempdir");
         ConfigBuilder::default()
-            .codex_home(temp_dir.path().to_path_buf())
+            .agent_core_home(temp_dir.path().to_path_buf())
             .harness_overrides(ConfigOverrides {
                 default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_WORKSPACE.to_string()),
                 ..ConfigOverrides::default()

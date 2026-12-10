@@ -3,17 +3,17 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ByteRange;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ByteRange;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -346,8 +346,8 @@ pub(crate) fn apply_task_references(
 
 pub(crate) fn decode_task_links(
     text: &str,
-    elements: Vec<codex_protocol::user_input::TextElement>,
-) -> (String, Vec<codex_protocol::user_input::TextElement>) {
+    elements: Vec<agent_core_protocol::user_input::TextElement>,
+) -> (String, Vec<agent_core_protocol::user_input::TextElement>) {
     if !text.contains("thread://") {
         return (text.to_string(), elements);
     }

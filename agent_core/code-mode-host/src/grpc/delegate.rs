@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::sync::Weak;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeNestedToolCall;
-use codex_code_mode_protocol::CodeModeSessionDelegate;
-use codex_code_mode_protocol::NotificationFuture;
-use codex_code_mode_protocol::ToolInvocationFuture;
-use codex_code_mode_protocol::grpc as proto;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeNestedToolCall;
+use agent_core_code_mode_protocol::CodeModeSessionDelegate;
+use agent_core_code_mode_protocol::NotificationFuture;
+use agent_core_code_mode_protocol::ToolInvocationFuture;
+use agent_core_code_mode_protocol::grpc as proto;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;

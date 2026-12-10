@@ -1,5 +1,5 @@
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::WebSearchAction;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::WebSearchAction;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value as JsonValue;

@@ -1,6 +1,6 @@
 //! Regression coverage for flush diagnostics, recovery, and sink recursion prevention.
 
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -10,12 +10,12 @@ use super::*;
 
 #[tokio::test]
 async fn failed_batch_is_reported_once_and_later_writes_recover() {
-    let codex_home =
+    let agent_core_home =
         std::env::temp_dir().join(format!("codex-state-log-failure-{}", Uuid::new_v4()));
-    let _cleanup = scopeguard::guard(codex_home.clone(), |codex_home| {
-        let _ = std::fs::remove_dir_all(codex_home);
+    let _cleanup = scopeguard::guard(agent_core_home.clone(), |agent_core_home| {
+        let _ = std::fs::remove_dir_all(agent_core_home);
     });
-    let sqlite = crate::SqliteConfig::new_for_testing(codex_home.as_path().abs());
+    let sqlite = crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs());
     let runtime = StateRuntime::init(sqlite.clone(), "test-provider".to_string())
         .await
         .expect("initialize runtime");

@@ -1,26 +1,26 @@
 use std::collections::HashMap;
 
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerSource;
-use codex_config::McpServerConfig;
-use codex_config::McpServerDisabledReason;
-use codex_config::RequirementSource;
-use codex_config::RequirementsLayerEntry;
-use codex_config::compose_requirements_for_hostname;
-use codex_config::format_config_layer_source;
-use codex_config::host_name;
-use codex_config::loader::LocalConfigLayers;
-use codex_config::loader::LocalTomlLayer;
-use codex_config::loader::LocalTomlLayerStack;
-use codex_config::loader::load_local_config_layers;
-use codex_exec_server_protocol::EnvironmentConfigLayer;
-use codex_exec_server_protocol::EnvironmentConfigLayerStack;
-use codex_exec_server_protocol::EnvironmentConfigReadParams;
-use codex_exec_server_protocol::EnvironmentConfigReadResponse;
-use codex_file_system::ExecutorFileSystem;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_home_dir::find_codex_home;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::McpServerConfig;
+use agent_core_config::McpServerDisabledReason;
+use agent_core_config::RequirementSource;
+use agent_core_config::RequirementsLayerEntry;
+use agent_core_config::compose_requirements_for_hostname;
+use agent_core_config::format_config_layer_source;
+use agent_core_config::host_name;
+use agent_core_config::loader::LocalConfigLayers;
+use agent_core_config::loader::LocalTomlLayer;
+use agent_core_config::loader::LocalTomlLayerStack;
+use agent_core_config::loader::load_local_config_layers;
+use agent_core_exec_server_protocol::EnvironmentConfigLayer;
+use agent_core_exec_server_protocol::EnvironmentConfigLayerStack;
+use agent_core_exec_server_protocol::EnvironmentConfigReadParams;
+use agent_core_exec_server_protocol::EnvironmentConfigReadResponse;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_home_dir::find_agent_core_home;
+use agent_core_utils_path_uri::PathUri;
 
 use crate::Environment;
 use crate::ExecServerError;
@@ -43,10 +43,10 @@ pub(crate) async fn read_environment_config(
         .cwd
         .to_abs_path()
         .map_err(|error| ReadEnvironmentConfigError::InvalidParams(error.to_string()))?;
-    let codex_home = find_codex_home().map_err(|error| {
-        ReadEnvironmentConfigError::Internal(format!("failed to find Codex home: {error}"))
+    let agent_core_home = find_agent_core_home().map_err(|error| {
+        ReadEnvironmentConfigError::Internal(format!("failed to find Agent Core home: {error}"))
     })?;
-    let mut layers = load_local_config_layers(file_system, codex_home.as_path(), &cwd)
+    let mut layers = load_local_config_layers(file_system, agent_core_home.as_path(), &cwd)
         .await
         .map_err(|error| {
             ReadEnvironmentConfigError::Internal(format!(
@@ -59,7 +59,7 @@ pub(crate) async fn read_environment_config(
     Ok(EnvironmentConfigReadResponse {
         user_home_dir: dirs::home_dir()
             .and_then(|home_dir| PathUri::from_host_native_path(home_dir).ok()),
-        codex_home_dir: PathUri::from_abs_path(&codex_home),
+        codex_home_dir: PathUri::from_abs_path(&agent_core_home),
         hostname: host_name(),
         config: serialize_layer_stack(layers.config, |source| {
             format_config_layer_source(source, CONFIG_TOML_FILE)
@@ -85,7 +85,7 @@ fn include_startup_preference(
             LocalTomlLayer {
                 source: ConfigLayerSource::SessionFlags,
                 base_dir: cwd.clone(),
-                toml: codex_config::build_cli_overrides_layer(&[(
+                toml: agent_core_config::build_cli_overrides_layer(&[(
                     "features.prefer_mxc".to_string(),
                     toml::Value::Boolean(prefer_mxc),
                 )]),
@@ -134,7 +134,7 @@ impl Environment {
             let config = toml::from_str::<toml::Value>(&layer.toml).map_err(|error| {
                 ExecServerError::Protocol(format!("invalid executor-local MCP config: {error}"))
             })?;
-            codex_config::merge_toml_values(&mut merged, &config);
+            agent_core_config::merge_toml_values(&mut merged, &config);
         }
         let mut servers = merged
             .get("mcp_servers")

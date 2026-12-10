@@ -1,7 +1,7 @@
-use codex_extension_api::PreviousWorldStateSection;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_extension_api::input_text;
+use agent_core_extension_api::PreviousWorldStateSection;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_extension_api::input_text;
 use serde_json::Value;
 
 const WORLD_STATE_ID: &str = "git_attribution";

@@ -1,5 +1,5 @@
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
 
 /// Parse a first-line slash command of the form `/name <rest>`.
 /// Returns `(name, rest_after_name, rest_offset)` if the line begins with `/`

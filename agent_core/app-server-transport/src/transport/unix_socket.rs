@@ -10,9 +10,9 @@ use crate::transport::websocket::run_websocket_connection;
 use crate::websocket_compression::WEBSOCKET_COMPRESSION_HEADER;
 use crate::websocket_compression::WebSocketCompression;
 use crate::websocket_compression::ZSTD_STREAM_PROTOCOL;
-use codex_uds::UnixListener;
-use codex_uds::UnixStream;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_uds::UnixListener;
+use agent_core_uds::UnixStream;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use futures::SinkExt;
 use futures::StreamExt;
 use tokio::sync::mpsc;
@@ -98,7 +98,7 @@ pub async fn bind_private_daemon_socket(
                 ));
             }
         }
-        codex_uds::prepare_shared_daemon_socket_directory()?;
+        agent_core_uds::prepare_shared_daemon_socket_directory()?;
         let physical_path = protected_socket_path(socket_path.as_path())?;
         let lock = acquire_removable_app_server_startup_lock(
             AbsolutePathBuf::from_absolute_path_checked(physical_path.with_extension("lock"))?,
@@ -114,9 +114,9 @@ pub async fn bind_private_daemon_socket(
     #[cfg(windows)]
     let (socket_path, directory_guard) = {
         if let Some(parent) = socket_path.as_path().parent() {
-            codex_uds::prepare_private_socket_directory(parent).await?;
+            agent_core_uds::prepare_private_socket_directory(parent).await?;
         }
-        let (path, guard) = codex_uds::validate_private_socket_path(socket_path.as_path())?;
+        let (path, guard) = agent_core_uds::validate_private_socket_path(socket_path.as_path())?;
         (AbsolutePathBuf::from_absolute_path_checked(path)?, guard)
     };
     prepare_control_socket_path(socket_path.as_path()).await?;
@@ -269,7 +269,7 @@ async fn run_daemon_shutdown(
 // Unix callers hold the physical socket's startup lock through bind and publication.
 async fn prepare_control_socket_path(socket_path: &Path) -> IoResult<()> {
     #[cfg(windows)]
-    let (socket_path, _directory_guard) = codex_uds::validate_private_socket_path(socket_path)?;
+    let (socket_path, _directory_guard) = agent_core_uds::validate_private_socket_path(socket_path)?;
     #[cfg(windows)]
     let socket_path = AbsolutePathBuf::from_absolute_path_checked(socket_path)?;
     #[cfg(windows)]
@@ -308,7 +308,7 @@ async fn prepare_control_socket_path(socket_path: &Path) -> IoResult<()> {
         return Ok(());
     }
 
-    if !codex_uds::is_stale_socket_path(socket_path).await? {
+    if !agent_core_uds::is_stale_socket_path(socket_path).await? {
         return Err(std::io::Error::new(
             ErrorKind::AlreadyExists,
             format!(
@@ -331,7 +331,7 @@ pub fn verified_local_daemon_socket(socket_path: &Path) -> IoResult<Option<Absol
         if std::fs::read_link(socket_path).ok().as_deref() != Some(protected.as_path()) {
             return Ok(None);
         }
-        let directory = std::fs::symlink_metadata(codex_uds::shared_daemon_socket_directory()?)?;
+        let directory = std::fs::symlink_metadata(agent_core_uds::shared_daemon_socket_directory()?)?;
         // Match the daemon's bind-time check without creating or repairing the directory.
         if directory.is_dir()
             && directory.uid() == unsafe { libc::geteuid() }
@@ -345,7 +345,7 @@ pub fn verified_local_daemon_socket(socket_path: &Path) -> IoResult<Option<Absol
     {
         // The TUI revalidates this directory and verifies the peer at connection time,
         // using the same connect_local_daemon path as implicit startup.
-        let (path, _directory) = codex_uds::validate_private_socket_path(socket_path)?;
+        let (path, _directory) = agent_core_uds::validate_private_socket_path(socket_path)?;
         AbsolutePathBuf::from_absolute_path_checked(path).map(Some)
     }
 }
@@ -364,7 +364,7 @@ fn protected_socket_path(rendezvous_path: &Path) -> IoResult<std::path::PathBuf>
     })?;
     let path = std::fs::canonicalize(parent)?.join(name);
     let hash = Sha256::digest(path.as_os_str().as_bytes());
-    Ok(codex_uds::shared_daemon_socket_directory()?.join(format!("{hash:x}")))
+    Ok(agent_core_uds::shared_daemon_socket_directory()?.join(format!("{hash:x}")))
 }
 
 pub struct AppServerStartupLock {
@@ -379,7 +379,7 @@ pub async fn acquire_app_server_startup_lock(
     startup_lock_path: AbsolutePathBuf,
 ) -> IoResult<AppServerStartupLock> {
     if let Some(parent) = startup_lock_path.as_path().parent() {
-        codex_uds::prepare_private_socket_directory(parent).await?;
+        agent_core_uds::prepare_private_socket_directory(parent).await?;
     }
     tokio::task::spawn_blocking(move || {
         let file = OpenOptions::new()
@@ -408,7 +408,7 @@ pub(super) async fn acquire_removable_app_server_startup_lock(
     let parent = startup_lock_path.as_path().parent().ok_or_else(|| {
         std::io::Error::new(ErrorKind::InvalidInput, "startup lock must have a parent")
     })?;
-    codex_uds::prepare_private_socket_directory(parent).await?;
+    agent_core_uds::prepare_private_socket_directory(parent).await?;
     loop {
         let startup_lock_path = startup_lock_path.clone();
         let attempt = tokio::task::spawn_blocking(move || {

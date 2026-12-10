@@ -2,7 +2,7 @@
 
 use super::oauth::serve;
 use crate::config_manager::ConfigManager;
-use codex_config::LoaderOverrides;
+use agent_core_config::LoaderOverrides;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

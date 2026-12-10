@@ -3,23 +3,23 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeSessionDelegate;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::CodeModeToolKind;
-use codex_code_mode::CodeModeToolResult;
-use codex_code_mode::ExecuteRequest;
-use codex_code_mode::FunctionCallOutputContentItem;
-use codex_code_mode::GrpcCodeModeSessionProvider;
-use codex_code_mode::NotificationFuture;
-use codex_code_mode::RuntimeResponse;
-use codex_code_mode::ToolDefinition;
-use codex_code_mode::ToolInvocationFuture;
-use codex_code_mode::WaitOutcome;
-use codex_code_mode::WaitRequest;
-use codex_core::ProcessOwnedGrpcCodeModeSessionProvider;
-use codex_protocol::ToolName;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeSessionDelegate;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_code_mode::ExecuteRequest;
+use agent_core_code_mode::FunctionCallOutputContentItem;
+use agent_core_code_mode::GrpcCodeModeSessionProvider;
+use agent_core_code_mode::NotificationFuture;
+use agent_core_code_mode::RuntimeResponse;
+use agent_core_code_mode::ToolDefinition;
+use agent_core_code_mode::ToolInvocationFuture;
+use agent_core_code_mode::WaitOutcome;
+use agent_core_code_mode::WaitRequest;
+use agent_core_core::ProcessOwnedGrpcCodeModeSessionProvider;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::sync::Notify;
@@ -163,7 +163,7 @@ async fn assert_partial_results(provider: &dyn CodeModeSessionProvider) {
 #[tokio::test]
 async fn settled_results_stream_over_stdio() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     tokio::time::timeout(
         Duration::from_secs(/*secs*/ 20),

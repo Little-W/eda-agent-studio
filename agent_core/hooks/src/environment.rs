@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use codex_protocol::hooks::HookEventsToml;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::hooks::HookEventsToml;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 
 /// An admitted requirements source. The owner must not populate this from user configuration.

@@ -2,12 +2,12 @@
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_message_board::MessageBoardHost;
-use codex_message_board::NotificationDelivery;
-use codex_message_board::PostPreview;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::error::Result as CodexResult;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_message_board::NotificationDelivery;
+use agent_core_message_board::PostPreview;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::Result as CodexResult;
 use futures::future::BoxFuture;
 use std::sync::Arc;
 use std::sync::Mutex;

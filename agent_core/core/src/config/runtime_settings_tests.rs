@@ -6,37 +6,37 @@ use super::*;
 use crate::config::config_fixture::load_base_config;
 use crate::config::config_fixture::load_base_config_in_cwd;
 use crate::config::config_fixture::load_base_toml;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::LoaderOverrides;
-use codex_config::RequirementSource;
-use codex_config::config_toml::ConfigToml;
-use codex_config::config_toml::ExperimentalRequestUserInput;
-use codex_config::config_toml::RealtimeConfig;
-use codex_config::config_toml::RealtimeToml;
-use codex_config::config_toml::RealtimeTransport;
-use codex_config::config_toml::RealtimeWsMode;
-use codex_config::config_toml::RealtimeWsVersion;
-use codex_config::config_toml::ToolsToml;
-use codex_config::types::FeedbackConfigToml;
-use codex_config::types::HistoryPersistence;
-use codex_config::types::MemoriesConfig;
-use codex_config::types::MemoriesToml;
-use codex_config::types::ModelAvailabilityNuxConfig;
-use codex_config::types::Notice;
-use codex_config::types::OtelConfigToml;
-use codex_config::types::OtelExporterKind;
-use codex_config::types::ResumeCwdMode;
-use codex_config::types::SessionPickerViewMode;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_config::types::ToolSuggestDiscoverableType;
-use codex_config::types::Tui;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_features::FeaturesToml;
-use codex_model_provider::ProviderCapabilities;
-use codex_model_provider_info::WireApi;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::RequirementSource;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::config_toml::ExperimentalRequestUserInput;
+use agent_core_config::config_toml::RealtimeConfig;
+use agent_core_config::config_toml::RealtimeToml;
+use agent_core_config::config_toml::RealtimeTransport;
+use agent_core_config::config_toml::RealtimeWsMode;
+use agent_core_config::config_toml::RealtimeWsVersion;
+use agent_core_config::config_toml::ToolsToml;
+use agent_core_config::types::FeedbackConfigToml;
+use agent_core_config::types::HistoryPersistence;
+use agent_core_config::types::MemoriesConfig;
+use agent_core_config::types::MemoriesToml;
+use agent_core_config::types::ModelAvailabilityNuxConfig;
+use agent_core_config::types::Notice;
+use agent_core_config::types::OtelConfigToml;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_config::types::ResumeCwdMode;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_config::types::ToolSuggestDiscoverableType;
+use agent_core_config::types::Tui;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_features::FeaturesToml;
+use agent_core_model_provider::ProviderCapabilities;
+use agent_core_model_provider_info::WireApi;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::PathBufExt;
 use core_test_support::TempDirExt;
 use pretty_assertions::assert_eq;
@@ -49,13 +49,13 @@ use toml::Value as TomlValue;
 
 #[tokio::test]
 async fn load_config_resolves_thread_unload_delay() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     for (toml, seconds) in [
         ("", 60),
         ("thread_unload_delay_secs = 0", 0),
         ("thread_unload_delay_secs = 1800", 1800),
     ] {
-        let config = load_base_config(codex_home.abs(), toml::from_str(toml)?).await?;
+        let config = load_base_config(agent_core_home.abs(), toml::from_str(toml)?).await?;
         assert_eq!(config.thread_unload_delay, Duration::from_secs(seconds));
     }
     Ok(())
@@ -63,9 +63,9 @@ async fn load_config_resolves_thread_unload_delay() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn load_config_rejects_thread_unload_delay_overflow() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let error = load_base_config(
-        codex_home.abs(),
+        agent_core_home.abs(),
         ConfigToml {
             thread_unload_delay_secs: Some(u64::MAX),
             ..Default::default()
@@ -155,7 +155,7 @@ consolidation_service_tier = "fast"
         config.memories,
         MemoriesConfig {
             dual_write: false,
-            version: codex_protocol::MemoryVersion::V1,
+            version: agent_core_protocol::MemoryVersion::V1,
             disable_on_external_context: true,
             generate_memories: false,
             use_memories: false,
@@ -188,12 +188,12 @@ consolidation_service_tier = "fast"
 #[tokio::test]
 async fn fresh_memory_profiles_preserve_explicit_version_and_transition_opt_out() {
     for (settings, expected) in [
-        ("", codex_protocol::MemoryVersion::V2),
-        ("version = 'v1'", codex_protocol::MemoryVersion::V1),
-        ("dual_write = false", codex_protocol::MemoryVersion::V1),
+        ("", agent_core_protocol::MemoryVersion::V2),
+        ("version = 'v1'", agent_core_protocol::MemoryVersion::V1),
+        ("dual_write = false", agent_core_protocol::MemoryVersion::V1),
         (
             "version = 'v2'\ndual_write = false",
-            codex_protocol::MemoryVersion::V2,
+            agent_core_protocol::MemoryVersion::V2,
         ),
     ] {
         let home = tempdir().expect("tempdir");
@@ -229,9 +229,9 @@ async fn goal_max_token_budget_requires_positive_integer() {
 
 #[tokio::test]
 async fn load_config_resolves_experimental_request_user_input_enabled() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let config = load_base_config(
-        codex_home.abs(),
+        agent_core_home.abs(),
         ConfigToml {
             tools: Some(ToolsToml {
                 web_search: None,
@@ -251,14 +251,14 @@ async fn load_config_resolves_experimental_request_user_input_enabled() -> std::
 
 #[tokio::test]
 async fn load_config_resolves_update_plan_enabled() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     for (config_toml, expected_enabled) in [
         ("", false),
         ("[tools.update_plan]", false),
         ("[tools.update_plan]\nenabled = false", false),
         ("[tools.update_plan]\nenabled = true", true),
     ] {
-        let config = load_base_toml(codex_home.abs(), config_toml).await?;
+        let config = load_base_toml(agent_core_home.abs(), config_toml).await?;
 
         assert_eq!(
             config.update_plan_enabled, expected_enabled,
@@ -270,9 +270,9 @@ async fn load_config_resolves_update_plan_enabled() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn load_config_resolves_code_mode_config() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let config = load_base_toml(
-        codex_home.abs(),
+        agent_core_home.abs(),
         r#"
 [code_mode]
 heartbeat_interval_s = 30
@@ -336,7 +336,7 @@ process_mode = "after_complete_response"
 
 #[tokio::test]
 async fn load_config_resolves_tool_registry_config() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
 
     for (config_toml, error_on_tool_collisions, turn_metadata_includes_tool_info) in [
         ("", false, false),
@@ -351,7 +351,7 @@ async fn load_config_resolves_tool_registry_config() -> std::io::Result<()> {
             true,
         ),
     ] {
-        let config = load_base_toml(codex_home.abs(), config_toml).await?;
+        let config = load_base_toml(agent_core_home.abs(), config_toml).await?;
 
         assert_eq!(
             config.tool_registry.error_on_tool_collisions,
@@ -400,8 +400,8 @@ auto_compact_fallback_buffer_tokens = 8000
             }),
         ),
     ] {
-        let codex_home = tempdir()?;
-        let config = load_base_toml(codex_home.abs(), config_toml).await?;
+        let agent_core_home = tempdir()?;
+        let config = load_base_toml(agent_core_home.abs(), config_toml).await?;
 
         assert_eq!(
             config.features.enabled(Feature::TokenBudget),
@@ -417,12 +417,12 @@ auto_compact_fallback_buffer_tokens = 8000
 
 #[tokio::test]
 async fn load_config_rejects_overlong_auto_compact_fallback_prompt() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let prompt = "x".repeat(AUTO_COMPACT_FALLBACK_PROMPT_MAX_BYTES + 1);
     let toml = format!(
         "[features.token_budget]\nenabled = true\nauto_compact_fallback_prompt = {prompt:?}\n"
     );
-    let error = load_base_toml(codex_home.abs(), &toml)
+    let error = load_base_toml(agent_core_home.abs(), &toml)
         .await
         .expect_err("overlong fallback prompt should be rejected");
 
@@ -436,11 +436,11 @@ async fn load_config_rejects_invalid_token_budget_reminder_template() -> std::io
         String::new(),
         "x".repeat(TOKEN_BUDGET_REMINDER_MESSAGE_TEMPLATE_MAX_BYTES + 1),
     ] {
-        let codex_home = tempdir()?;
+        let agent_core_home = tempdir()?;
         let toml = format!(
             "[features.token_budget]\nenabled = true\nreminder_message_template = {reminder_message_template:?}\n"
         );
-        let error = load_base_toml(codex_home.abs(), &toml)
+        let error = load_base_toml(agent_core_home.abs(), &toml)
             .await
             .expect_err("invalid reminder template should be rejected");
 
@@ -452,11 +452,11 @@ async fn load_config_rejects_invalid_token_budget_reminder_template() -> std::io
 #[tokio::test]
 async fn load_config_rejects_non_positive_token_budget_reminder_threshold() -> std::io::Result<()> {
     for reminder_threshold_tokens in [-1, 0] {
-        let codex_home = tempdir()?;
+        let agent_core_home = tempdir()?;
         let toml = format!(
             "[features.token_budget]\nenabled = true\nreminder_threshold_tokens = {reminder_threshold_tokens}\n"
         );
-        let error = load_base_toml(codex_home.abs(), &toml)
+        let error = load_base_toml(agent_core_home.abs(), &toml)
             .await
             .expect_err("non-positive reminder threshold should be rejected");
 
@@ -472,11 +472,11 @@ async fn load_config_rejects_non_positive_token_budget_reminder_threshold() -> s
 #[tokio::test]
 async fn load_config_rejects_non_positive_auto_compact_fallback_buffer() -> std::io::Result<()> {
     for auto_compact_fallback_buffer_tokens in [-1, 0] {
-        let codex_home = tempdir()?;
+        let agent_core_home = tempdir()?;
         let toml = format!(
             "[features.token_budget]\nenabled = true\nauto_compact_fallback_prompt = \"Write notes.\"\nauto_compact_fallback_buffer_tokens = {auto_compact_fallback_buffer_tokens}\n"
         );
-        let error = load_base_toml(codex_home.abs(), &toml)
+        let error = load_base_toml(agent_core_home.abs(), &toml)
             .await
             .expect_err("non-positive fallback buffer should be rejected");
 
@@ -491,9 +491,9 @@ async fn load_config_rejects_non_positive_auto_compact_fallback_buffer() -> std:
 
 #[tokio::test]
 async fn load_config_rejects_missing_auto_compact_fallback_buffer() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let toml = "[features.token_budget]\nenabled = true\nauto_compact_fallback_prompt = \"Write notes.\"\n";
-    let error = load_base_toml(codex_home.abs(), toml)
+    let error = load_base_toml(agent_core_home.abs(), toml)
         .await
         .expect_err("missing fallback buffer should be rejected");
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
@@ -507,9 +507,9 @@ async fn load_config_rejects_missing_auto_compact_fallback_buffer() -> std::io::
 
 #[tokio::test]
 async fn load_config_resolves_rollout_budget() -> std::io::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let config = load_base_toml(
-        codex_home.abs(),
+        agent_core_home.abs(),
         r#"
 [features.rollout_budget]
 enabled = true
@@ -546,7 +546,7 @@ prefill_token_weight = 0.1
         Some(9_007_199_254_740_993)
     );
     assert!(persisted_budget.get("limit_budget").is_none());
-    let config = load_base_config(codex_home.abs(), legacy).await?;
+    let config = load_base_config(agent_core_home.abs(), legacy).await?;
     let resolved = config.rollout_budget.expect("legacy budget should resolve");
     assert_eq!(
         resolved.reminder_at_remaining_tokens,
@@ -583,8 +583,8 @@ async fn load_config_rejects_invalid_rollout_budget_limits() -> std::io::Result<
             "features.rollout_budget allowance must be finite and positive",
         ),
     ] {
-        let codex_home = tempdir()?;
-        let err = load_base_toml(codex_home.abs(), config_toml)
+        let agent_core_home = tempdir()?;
+        let err = load_base_toml(agent_core_home.abs(), config_toml)
             .await
             .expect_err("invalid rollout budget should be rejected");
 
@@ -690,11 +690,11 @@ async fn tui_auto_recap_defaults_and_cli_overrides() -> anyhow::Result<()> {
         ("[tui]\nauto_recap = true", Some(false), false),
         ("[tui]\nauto_recap = false", Some(true), true),
     ] {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join(CONFIG_TOML_FILE), toml)?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), toml)?;
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .cli_overrides(
                 override_value
                     .into_iter()
@@ -769,11 +769,11 @@ async fn disable_paste_burst_preserves_layering_and_new_key_precedence() -> anyh
             false,
         ),
     ] {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join(CONFIG_TOML_FILE), toml)?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), toml)?;
         let config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .cli_overrides(vec![(key.to_string(), TomlValue::Boolean(value))])
             .build()
             .await?;
@@ -907,14 +907,14 @@ async fn runtime_config_resolves_resume_cwd_default_and_override() {
 
 #[tokio::test]
 async fn sqlite_home_defaults_to_codex_home_for_workspace_write() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = Config::load_from_base_config_with_overrides(
         ConfigToml::default(),
         ConfigOverrides {
             sandbox_mode: Some(SandboxMode::WorkspaceWrite),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
     )
     .await?;
 
@@ -925,9 +925,9 @@ async fn sqlite_home_defaults_to_codex_home_for_workspace_write() -> std::io::Re
             &config.log_dir
         ),
         (
-            codex_home.path(),
-            codex_home.path().join("logs_2.sqlite"),
-            &codex_home.path().join("log"),
+            agent_core_home.path(),
+            agent_core_home.path().join("logs_2.sqlite"),
+            &agent_core_home.path().join("log"),
         ),
     );
     assert_eq!(config.configured_log_dir(), None);
@@ -944,7 +944,7 @@ async fn log_dir_routes_logs_without_moving_state() -> std::io::Result<()> {
         format!("log_dir = {:?}\n", diagnostics.as_path()),
     )?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .build()
         .await?;
@@ -967,13 +967,13 @@ async fn log_dir_routes_logs_without_moving_state() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn feedback_enabled_defaults_to_true() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         feedback: Some(FeedbackConfigToml::default()),
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(config.feedback_enabled, true);
 
@@ -1035,7 +1035,7 @@ fn web_search_mode_for_turn_with_permissions(
 fn constrained_web_search_mode(
     preferred: WebSearchMode,
     allowed: &'static [WebSearchMode],
-) -> codex_config::ConstraintResult<Constrained<WebSearchMode>> {
+) -> agent_core_config::ConstraintResult<Constrained<WebSearchMode>> {
     Constrained::new(preferred, move |candidate| {
         if allowed.contains(candidate) {
             Ok(())
@@ -1109,7 +1109,7 @@ fn web_search_mode_for_turn_with_allowlist(
 
 #[tokio::test]
 async fn feature_table_overrides_legacy_flags() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut entries = BTreeMap::new();
     entries.insert("apply_patch_freeform".to_string(), false);
     let cfg = ConfigToml {
@@ -1117,7 +1117,7 @@ async fn feature_table_overrides_legacy_flags() -> std::io::Result<()> {
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert!(!config.features.enabled(Feature::ApplyPatchFreeform));
 
@@ -1126,13 +1126,13 @@ async fn feature_table_overrides_legacy_flags() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn legacy_toggles_map_to_features() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         experimental_use_unified_exec_tool: Some(true),
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert!(config.features.enabled(Feature::UnifiedExec));
 
@@ -1155,8 +1155,8 @@ async fn legacy_unified_exec_disable_flags_do_not_disable_command_execution() ->
             ..Default::default()
         },
     ] {
-        let codex_home = TempDir::new()?;
-        let mut config = load_base_config(codex_home.abs(), cfg).await?;
+        let agent_core_home = TempDir::new()?;
+        let mut config = load_base_config(agent_core_home.abs(), cfg).await?;
 
         assert!(config.features.enabled(Feature::UnifiedExec));
         assert!(config.features.enabled(Feature::ShellTool));
@@ -1181,7 +1181,7 @@ async fn legacy_unified_exec_disable_flags_do_not_disable_command_execution() ->
 #[tokio::test]
 async fn responses_websocket_features_do_not_change_wire_api() -> std::io::Result<()> {
     for feature_key in ["responses_websockets", "responses_websockets_v2"] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let mut entries = BTreeMap::new();
         entries.insert(feature_key.to_string(), true);
         let cfg = ConfigToml {
@@ -1189,7 +1189,7 @@ async fn responses_websocket_features_do_not_change_wire_api() -> std::io::Resul
             ..Default::default()
         };
 
-        let config = load_base_config(codex_home.abs(), cfg).await?;
+        let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
         assert_eq!(config.model_provider.wire_api, WireApi::Responses);
     }
@@ -1199,7 +1199,7 @@ async fn responses_websocket_features_do_not_change_wire_api() -> std::io::Resul
 
 struct PrecedenceTestFixture {
     cwd: TempDir,
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     cfg: ConfigToml,
 }
 
@@ -1208,8 +1208,8 @@ impl PrecedenceTestFixture {
         self.cwd.path().to_path_buf()
     }
 
-    fn codex_home(&self) -> AbsolutePathBuf {
-        self.codex_home.abs()
+    fn agent_core_home(&self) -> AbsolutePathBuf {
+        self.agent_core_home.abs()
     }
 }
 
@@ -1273,7 +1273,7 @@ model_verbosity = "high"
 
     Ok(PrecedenceTestFixture {
         cwd: cwd_temp_dir,
-        codex_home: codex_home_temp_dir,
+        agent_core_home: codex_home_temp_dir,
         cfg,
     })
 }
@@ -1284,7 +1284,7 @@ async fn legacy_profile_selection_is_rejected() -> std::io::Result<()> {
     fixture.cfg.profile = Some("gpt3".to_string());
 
     let err = load_base_config_in_cwd(
-        fixture.codex_home(),
+        fixture.agent_core_home(),
         fixture.cwd_path(),
         fixture.cfg.clone(),
     )
@@ -1305,7 +1305,7 @@ async fn metrics_exporter_defaults_to_statsig_when_missing() -> std::io::Result<
     let fixture = create_test_fixture()?;
 
     let config = load_base_config_in_cwd(
-        fixture.codex_home(),
+        fixture.agent_core_home(),
         fixture.cwd_path(),
         fixture.cfg.clone(),
     )
@@ -1330,14 +1330,14 @@ async fn trace_exporter_defaults_to_none_when_log_exporter_is_set() -> std::io::
         exporter: Some(OtelExporterKind::OtlpHttp {
             endpoint: "http://localhost:14318/v1/logs".to_string(),
             headers: HashMap::new(),
-            protocol: codex_config::types::OtelHttpProtocol::Binary,
+            protocol: agent_core_config::types::OtelHttpProtocol::Binary,
             tls: None,
         }),
         metrics_exporter: Some(OtelExporterKind::None),
         ..Default::default()
     });
 
-    let mut config = load_base_config_in_cwd(fixture.codex_home(), fixture.cwd_path(), cfg).await?;
+    let mut config = load_base_config_in_cwd(fixture.agent_core_home(), fixture.cwd_path(), cfg).await?;
 
     assert_eq!(config.otel.tool_result.max_bytes, 8192);
     assert!(!config.otel.log_sse_deltas);
@@ -1373,7 +1373,7 @@ beta = "two"
     .expect("TOML deserialization should succeed");
 
     let config = load_base_config_in_cwd(
-        fixture.codex_home(),
+        fixture.agent_core_home(),
         fixture.cwd_path(),
         fixture.cfg.clone(),
     )
@@ -1431,7 +1431,7 @@ alpha = "one\ntwo"
     .expect("TOML deserialization should succeed");
 
     let config = load_base_config_in_cwd(
-        fixture.codex_home(),
+        fixture.agent_core_home(),
         fixture.cwd_path(),
         fixture.cfg.clone(),
     )
@@ -1487,9 +1487,9 @@ async fn service_tier_override(requested: Option<&str>, expected: &str) -> std::
         service_tier: Some(requested.map(str::to_owned)),
         ..Default::default()
     };
-    let codex_home = fixture.codex_home();
+    let agent_core_home = fixture.agent_core_home();
     let config =
-        Config::load_from_base_config_with_overrides(fixture.cfg, overrides, codex_home).await?;
+        Config::load_from_base_config_with_overrides(fixture.cfg, overrides, agent_core_home).await?;
 
     assert_eq!(config.service_tier.as_deref(), Some(expected));
     assert_eq!(config.notices.fast_default_opt_out, None);
@@ -1504,9 +1504,9 @@ async fn configured_service_tier(requested: &str, expected: &str) -> std::io::Re
     let mut fixture = create_test_fixture()?;
     fixture.cfg.service_tier = Some(requested.to_string());
     let cwd = fixture.cwd_path();
-    let codex_home = fixture.codex_home();
+    let agent_core_home = fixture.agent_core_home();
 
-    let config = load_base_config_in_cwd(codex_home, cwd, fixture.cfg).await?;
+    let config = load_base_config_in_cwd(agent_core_home, cwd, fixture.cfg).await?;
 
     assert_eq!(config.service_tier.as_deref(), Some(expected));
     Ok(())
@@ -1521,7 +1521,7 @@ async fn fast_default_opt_out_notice_config_is_respected() -> std::io::Result<()
         ..Default::default()
     });
 
-    let config = load_base_config_in_cwd(fixture.codex_home(), fixture.cwd_path(), cfg).await?;
+    let config = load_base_config_in_cwd(fixture.agent_core_home(), fixture.cwd_path(), cfg).await?;
 
     assert_eq!(config.service_tier, None);
     assert_eq!(config.notices.fast_default_opt_out, Some(true));
@@ -1533,8 +1533,8 @@ async fn test_requirements_web_search_mode_allowlist_does_not_warn_when_unset() 
 {
     let fixture = create_test_fixture()?;
 
-    let requirements_toml = codex_config::ConfigRequirementsToml {
-        allowed_web_search_modes: Some(vec![codex_config::WebSearchModeRequirement::Cached]),
+    let requirements_toml = agent_core_config::ConfigRequirementsToml {
+        allowed_web_search_modes: Some(vec![agent_core_config::WebSearchModeRequirement::Cached]),
         ..Default::default()
     };
 
@@ -1543,15 +1543,15 @@ async fn test_requirements_web_search_mode_allowlist_does_not_warn_when_unset() 
         &[WebSearchMode::Disabled, WebSearchMode::Cached],
     )?;
 
-    let requirements = codex_config::ConfigRequirements {
-        web_search_mode: codex_config::ConstrainedWithSource::new(
+    let requirements = agent_core_config::ConfigRequirements {
+        web_search_mode: agent_core_config::ConstrainedWithSource::new(
             constrained,
             Some(RequirementSource::Unknown),
         ),
         ..Default::default()
     };
     let config_layer_stack =
-        codex_config::ConfigLayerStack::new(Vec::new(), requirements, requirements_toml)
+        agent_core_config::ConfigLayerStack::new(Vec::new(), requirements, requirements_toml)
             .expect("config layer stack");
 
     let config = Config::load_config_with_layer_stack(
@@ -1561,7 +1561,7 @@ async fn test_requirements_web_search_mode_allowlist_does_not_warn_when_unset() 
             cwd: Some(fixture.cwd_path()),
             ..Default::default()
         },
-        fixture.codex_home(),
+        fixture.agent_core_home(),
         config_layer_stack,
     )
     .await?;
@@ -1580,9 +1580,9 @@ async fn test_requirements_web_search_mode_allowlist_does_not_warn_when_unset() 
 
 #[tokio::test]
 async fn config_loads_allow_login_shell_from_toml() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = load_base_toml(
-        codex_home.abs(),
+        agent_core_home.abs(),
         r#"
 model = "gpt-5.4"
 allow_login_shell = false
@@ -1596,7 +1596,7 @@ allow_login_shell = false
 
 #[tokio::test]
 async fn config_loads_cloud_skills_with_legacy_noop() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     for (settings, expected) in [
         ("", true),
         ("[cloud.skills]", true),
@@ -1618,7 +1618,7 @@ async fn config_loads_cloud_skills_with_legacy_noop() -> std::io::Result<()> {
         ),
     ] {
         let config = load_base_toml(
-            codex_home.abs(),
+            agent_core_home.abs(),
             &format!("model = \"gpt-5.4\"\n{settings}\n[orchestrator.mcp]\nenabled = false"),
         )
         .await?;
@@ -1634,9 +1634,9 @@ async fn config_loads_cloud_skills_with_legacy_noop() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn prompt_instruction_blocks_can_be_disabled_from_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"include_permissions_instructions = false
 include_apps_instructions = false
 include_collaboration_mode_instructions = false
@@ -1649,8 +1649,8 @@ include_instructions = false
     )?;
 
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 
@@ -1698,8 +1698,8 @@ discoverables = [
         })
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.tool_suggest,
@@ -1748,8 +1748,8 @@ disabled_tools = [
         })
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.tool_suggest,
@@ -1766,11 +1766,11 @@ disabled_tools = [
 
 #[tokio::test]
 async fn tool_suggest_disabled_tools_merge_across_config_layers() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
     let workspace_key = workspace.path().to_string_lossy().replace('\\', "\\\\");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         format!(
             r#"
 [projects."{workspace_key}"]
@@ -1801,7 +1801,7 @@ disabled_tools = [
     )?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(workspace.path().to_path_buf()),
             ..Default::default()
@@ -1835,8 +1835,8 @@ experimental_realtime_start_instructions = "start instructions from config"
         Some("start instructions from config")
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.experimental_realtime_start_instructions.as_deref(),
@@ -1862,8 +1862,8 @@ experimental_realtime_webrtc_call_base_url = "http://127.0.0.1:8082/v1"
         cfg.experimental_realtime_webrtc_call_base_url.as_deref(),
         Some("http://127.0.0.1:8082/v1")
     );
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.experimental_realtime_ws_base_url.as_deref(),
@@ -1890,8 +1890,8 @@ experimental_realtime_ws_backend_prompt = "prompt from config"
         Some("prompt from config")
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.experimental_realtime_ws_backend_prompt.as_deref(),
@@ -1914,8 +1914,8 @@ experimental_realtime_ws_startup_context = "startup context from config"
         Some("startup context from config")
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.experimental_realtime_ws_startup_context.as_deref(),
@@ -1938,8 +1938,8 @@ experimental_realtime_ws_model = "realtime-test-model"
         Some("realtime-test-model")
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.experimental_realtime_ws_model.as_deref(),
@@ -1950,14 +1950,14 @@ experimental_realtime_ws_model = "realtime-test-model"
 
 #[tokio::test]
 async fn realtime_config_with_legacy_voice_uses_realtime_defaults() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "[realtime]\nvoice = \"marin\"",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .strict_config(/*strict_config*/ true)
         .build()
@@ -1989,8 +1989,8 @@ transport = "webrtc"
         })
     );
 
-    let codex_home = TempDir::new()?;
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.realtime,
@@ -2010,11 +2010,11 @@ async fn realtime_audio_loads_from_config_toml() -> std::io::Result<()> {
             "[audio]\nmicrophone = \"USB Mic\"\nmicrophone_channel = {selection}\nspeaker = \"Desk Speakers\"\n"
         )).expect("TOML deserialization should succeed");
         let expected_audio = cfg.audio.as_ref().unwrap().clone();
-        let codex_home = TempDir::new()?;
-        let config = load_base_config(codex_home.abs(), cfg).await?;
+        let agent_core_home = TempDir::new()?;
+        let config = load_base_config(agent_core_home.abs(), cfg).await?;
         assert_eq!(
             config.realtime_audio,
-            codex_config::config_toml::RealtimeAudioConfig {
+            agent_core_config::config_toml::RealtimeAudioConfig {
                 microphone: Some("USB Mic".into()),
                 speaker: Some("Desk Speakers".into()),
                 microphone_channel: expected_audio.microphone_channel,
@@ -2066,7 +2066,7 @@ async fn async_compaction_config() {
         let tmp = tempdir().expect("tempdir");
         std::fs::write(tmp.path().join(CONFIG_TOML_FILE), settings).expect("write config");
         let actual = ConfigBuilder::default()
-            .codex_home(tmp.path().to_path_buf())
+            .agent_core_home(tmp.path().to_path_buf())
             .fallback_cwd(Some(tmp.path().to_path_buf()))
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()

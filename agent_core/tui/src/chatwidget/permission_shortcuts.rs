@@ -33,16 +33,16 @@ impl ChatWidget {
             self.request_permission_profiles();
             return true;
         };
-        let server_requirements = codex_config::ConfigRequirements {
+        let server_requirements = agent_core_config::ConfigRequirements {
             auto_review_required_models: discovery
                 .requirements
                 .as_ref()
                 .and_then(|requirements| requirements.auto_review.as_ref())
                 .and_then(|auto_review| auto_review.required_on_models.as_ref())
                 .map(|models| {
-                    codex_config::Sourced::new(
+                    agent_core_config::Sourced::new(
                         models.iter().cloned().collect(),
-                        codex_config::RequirementSource::Unknown,
+                        agent_core_config::RequirementSource::Unknown,
                     )
                 }),
             ..Default::default()

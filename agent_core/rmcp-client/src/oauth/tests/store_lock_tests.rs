@@ -8,9 +8,9 @@ use std::time::Instant;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_keyring_store::KeyringStore;
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_keyring_store::KeyringStore;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use oauth2::AccessToken;
 use oauth2::RefreshToken;
 use oauth2::Scope;
@@ -51,10 +51,10 @@ use crate::oauth::stored_oauth_credential_snapshot;
 use crate::oauth::test_support::GatedKeyringStore;
 use crate::oauth::test_support::ReadOutcome;
 use crate::oauth::test_support::TempCodexHome;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_otel::auth_storage::AuthStorageOriginator;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
 
-const STORE_LOCK_CONTENTION_EVENT_TARGET: &str = "codex_rmcp_client::oauth::store_lock::contention";
+const STORE_LOCK_CONTENTION_EVENT_TARGET: &str = "agent_core_rmcp_client::oauth::store_lock::contention";
 // Contention is proven by the tracing event emitted after a real WouldBlock. Keep the timeout
 // generous because it only bounds a failed test; it must not turn worker scheduling latency into
 // a false failure on loaded CI hosts.
@@ -123,7 +123,7 @@ fn sample_tokens() -> StoredOAuthTokens {
 #[test]
 fn file_credentials_keep_repeated_local_prefixes_isolated() -> Result<()> {
     let _env = TempCodexHome::new();
-    let config: codex_config::McpServerConfig = serde_json::from_value(serde_json::json!({
+    let config: agent_core_config::McpServerConfig = serde_json::from_value(serde_json::json!({
         "url": "https://example.test",
     }))?;
     let mut first = sample_tokens();
@@ -437,7 +437,7 @@ impl Subscriber for LockContentionSubscriber {
 }
 
 fn complete_after_store_lock_contention<T>(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     store: OAuthStore,
     while_locked: impl FnOnce() -> Result<()>,
     operation: impl FnOnce() -> Result<T> + Send + 'static,
@@ -447,7 +447,7 @@ where
 {
     std::thread::scope(|scope| {
         let held_lock = OAuthStoreLock::acquire_in_with_mode(
-            codex_home,
+            agent_core_home,
             store,
             Duration::from_millis(/*millis*/ 100),
             OAuthStoreLockMode::Exclusive(OAuthStoreWriteOperation::Save),
@@ -491,8 +491,8 @@ fn aggregate_store_readers_share_access_while_writers_remain_exclusive() -> Resu
         return Ok(());
     }
     let env = TempCodexHome::new();
-    let metrics = codex_otel::install_global_metrics(codex_otel::MetricsClient::new(
-        codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+    let metrics = agent_core_otel::install_global_metrics(agent_core_otel::MetricsClient::new(
+        agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
             .with_runtime_reader(),
     )?);
 

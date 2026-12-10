@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::protocol::W3cTraceContext;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;

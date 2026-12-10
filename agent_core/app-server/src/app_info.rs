@@ -1,21 +1,21 @@
-use codex_app_server_protocol::AppBranding as ApiAppBranding;
-use codex_app_server_protocol::AppInfo as ApiAppInfo;
-use codex_app_server_protocol::AppMetadata as ApiAppMetadata;
-use codex_app_server_protocol::AppReview as ApiAppReview;
-use codex_app_server_protocol::AppScreenshot as ApiAppScreenshot;
-use codex_app_server_protocol::AppToolSummary as ApiAppToolSummary;
-use codex_app_server_protocol::ConnectorMetadata as ApiConnectorMetadata;
-use codex_connectors::AppBranding;
-use codex_connectors::AppInfo;
-use codex_connectors::AppMetadata;
-use codex_connectors::AppReview;
-use codex_connectors::AppScreenshot;
-use codex_connectors::ConnectorMetadata;
-use codex_connectors::ConnectorToolSummary;
-use codex_connectors::metadata::connector_install_url;
+use agent_core_app_server_protocol::AppBranding as ApiAppBranding;
+use agent_core_app_server_protocol::AppInfo as ApiAppInfo;
+use agent_core_app_server_protocol::AppMetadata as ApiAppMetadata;
+use agent_core_app_server_protocol::AppReview as ApiAppReview;
+use agent_core_app_server_protocol::AppScreenshot as ApiAppScreenshot;
+use agent_core_app_server_protocol::AppToolSummary as ApiAppToolSummary;
+use agent_core_app_server_protocol::ConnectorMetadata as ApiConnectorMetadata;
+use agent_core_connectors::AppBranding;
+use agent_core_connectors::AppInfo;
+use agent_core_connectors::AppMetadata;
+use agent_core_connectors::AppReview;
+use agent_core_connectors::AppScreenshot;
+use agent_core_connectors::ConnectorMetadata;
+use agent_core_connectors::ConnectorToolSummary;
+use agent_core_connectors::metadata::connector_install_url;
 
-/// Converts connector-domain app metadata owned by `codex-connectors` into the app-server wire
-/// type owned by `codex-app-server-protocol`.
+/// Converts connector-domain app metadata owned by `agent-core-connectors` into the app-server wire
+/// type owned by `agent-core-app-server-protocol`.
 ///
 /// The types stay separate so app-server protocol ownership does not leak into the connector
 /// domain crate. Because this crate owns neither type, Rust's orphan rules require an explicit

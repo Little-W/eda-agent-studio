@@ -16,12 +16,12 @@ use chrono::DateTime;
 use chrono::Datelike;
 use chrono::Local;
 use chrono::Utc;
-use codex_async_utils::CancelErr;
-use codex_async_utils::backoff;
-use codex_http_client::HttpError;
-use codex_http_client::RetryAfter;
-use codex_utils_string::truncate_middle_chars;
-use codex_utils_string::truncate_middle_with_token_budget;
+use agent_core_async_utils::CancelErr;
+use agent_core_async_utils::backoff;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::RetryAfter;
+use agent_core_utils_string::truncate_middle_chars;
+use agent_core_utils_string::truncate_middle_with_token_budget;
 use http::StatusCode;
 use serde_json;
 use std::fmt;
@@ -265,7 +265,7 @@ pub enum CodexErrorDetails {
     // Keep the published analytics category stable across the Rust variant rename.
     #[strum_discriminants(serde(rename = "landlock_sandbox_executable_not_provided"))]
     #[strum_discriminants(strum(serialize = "landlock_sandbox_executable_not_provided"))]
-    #[error("codex-linux-sandbox was required but not provided")]
+    #[error("agent-core-linux-sandbox was required but not provided")]
     LinuxSandboxExecutableNotProvided,
     #[error("unsupported operation: {0}")]
     UnsupportedOperation(String),

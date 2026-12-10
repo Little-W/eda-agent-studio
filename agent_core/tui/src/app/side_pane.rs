@@ -16,7 +16,7 @@ use crate::render::renderable::Renderable;
 use crate::tui::FrameRequester;
 use crate::tui::Tui;
 use crate::tui::TuiEvent;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEventKind;

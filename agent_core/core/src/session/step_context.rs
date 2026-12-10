@@ -11,18 +11,18 @@ use crate::session::step_settings::ResolvedStepSettings;
 use crate::session::turn_context::TurnContext;
 use crate::session::turn_context::TurnEnvironment;
 use crate::tools::router::ToolRouter;
-use codex_extension_api::ExtensionData;
-use codex_features::Feature;
-use codex_file_system::EnvironmentAccess;
-use codex_mcp::McpBinding;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-use codex_model_provider_info::GCP_PROVIDER_ID;
-use codex_otel::SessionTelemetry;
-use codex_plugin::ExecutorPluginHookSource;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::items::ModelInvocationContext;
-use codex_protocol::protocol::TurnContextItem;
+use agent_core_extension_api::ExtensionData;
+use agent_core_features::Feature;
+use agent_core_file_system::EnvironmentAccess;
+use agent_core_mcp::McpBinding;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_model_provider_info::GCP_PROVIDER_ID;
+use agent_core_otel::SessionTelemetry;
+use agent_core_plugin::ExecutorPluginHookSource;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::items::ModelInvocationContext;
+use agent_core_protocol::protocol::TurnContextItem;
 use tokio_util::sync::CancellationToken;
 
 /// Scoped to one sampling attempt so a yielded cell cannot stop a later batch.
@@ -39,7 +39,7 @@ pub(crate) struct StepContext {
     /// Input prefix captured for this normal inference attempt, acknowledged with its output.
     pub(crate) sampled_through_sequence: Option<u64>,
     /// Input origin frozen when sampling begins; unrelated steers cannot retarget an issued tool.
-    pub(crate) native_realtime_origin: codex_extension_api::NativeRealtimeOrigin,
+    pub(crate) native_realtime_origin: agent_core_extension_api::NativeRealtimeOrigin,
     /// Only tools from this V3 sampling attempt can stop its automatic follow-up.
     pub(crate) worker_self_stop: Option<Arc<WorkerSelfStop>>,
     /// Final serving value for this invocation; retained by its code cell across waits.

@@ -2,9 +2,9 @@
 //! Initial guidance is catalog-only. Selected modes fall back to their settings.
 
 use super::ResolvedMessage;
-use codex_collaboration_mode_templates::DEFAULT;
-use codex_collaboration_mode_templates::PLAN;
-use codex_protocol::openai_models::CollaborationModeMessages;
+use agent_core_collaboration_mode_templates::DEFAULT;
+use agent_core_collaboration_mode_templates::PLAN;
+use agent_core_protocol::openai_models::CollaborationModeMessages;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ResolvedCollaborationModeMessages<'a> {

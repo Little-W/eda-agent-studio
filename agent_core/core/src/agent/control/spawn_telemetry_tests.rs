@@ -1,9 +1,9 @@
 use super::*;
-use codex_otel::MULTI_AGENT_SPAWN_PHASE_DURATION_METRIC;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
+use agent_core_otel::MULTI_AGENT_SPAWN_PHASE_DURATION_METRIC;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -15,7 +15,7 @@ fn records_bounded_spawn_phase_metrics() {
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )

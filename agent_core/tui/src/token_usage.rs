@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use codex_protocol::num_format::format_with_separators;
+use agent_core_protocol::num_format::format_with_separators;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -19,8 +19,8 @@ pub struct TokenUsage {
     pub total_tokens: i64,
 }
 
-impl From<codex_app_server_protocol::TokenUsageBreakdown> for TokenUsage {
-    fn from(usage: codex_app_server_protocol::TokenUsageBreakdown) -> Self {
+impl From<agent_core_app_server_protocol::TokenUsageBreakdown> for TokenUsage {
+    fn from(usage: agent_core_app_server_protocol::TokenUsageBreakdown) -> Self {
         Self {
             input_tokens: usage.input_tokens,
             cached_input_tokens: usage.cached_input_tokens,

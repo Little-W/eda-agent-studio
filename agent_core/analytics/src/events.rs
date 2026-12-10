@@ -31,28 +31,28 @@ use crate::facts::TurnSteerResult;
 use crate::facts::TurnSubmissionType;
 use crate::guardian_v2::GuardianV2EventRequest;
 use crate::now_unix_millis;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::CommandExecutionSource;
-use codex_login::default_client::originator;
-use codex_plugin::PluginId;
-use codex_plugin::PluginTelemetryMetadata;
-use codex_plugin_archive_verification::PluginInstallTelemetry;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::error::CodexErrorSubreason;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::SandboxPermissions;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianCommandSource;
-use codex_protocol::protocol::GuardianRiskLevel;
-use codex_protocol::protocol::GuardianUserAuthorization;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::CommandExecutionSource;
+use agent_core_login::default_client::originator;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginTelemetryMetadata;
+use agent_core_plugin_archive_verification::PluginInstallTelemetry;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::error::CodexErrorSubreason;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianCommandSource;
+use agent_core_protocol::protocol::GuardianRiskLevel;
+use agent_core_protocol::protocol::GuardianUserAuthorization;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -1166,7 +1166,7 @@ pub(crate) struct CodexGoalEventParams {
     pub(crate) parent_thread_id: Option<String>,
     pub(crate) goal_id: String,
     pub(crate) event_kind: GoalEventKind,
-    pub(crate) goal_status: codex_state::ThreadGoalStatus,
+    pub(crate) goal_status: agent_core_state::ThreadGoalStatus,
     pub(crate) has_token_budget: bool,
     pub(crate) cumulative_tokens_accounted: Option<i64>,
     pub(crate) cumulative_time_accounted_seconds: Option<i64>,
@@ -1210,7 +1210,7 @@ pub(crate) struct CodexTurnEventParams {
     pub(crate) approval_policy: String,
     pub(crate) approvals_reviewer: String,
     pub(crate) guardian_v2_enabled: bool,
-    pub(crate) multi_agent_version: codex_protocol::protocol::MultiAgentVersion,
+    pub(crate) multi_agent_version: agent_core_protocol::protocol::MultiAgentVersion,
     pub(crate) sandbox_network_access: bool,
     pub(crate) collaboration_mode: Option<&'static str>,
     pub(crate) personality: Option<String>,

@@ -8,5 +8,5 @@ exports_files(
 codex_rust_crate(
     name = "prompts",
     compile_data = glob(["templates/**"]),
-    crate_name = "codex_prompts",
+    crate_name = "agent_core_prompts",
 )

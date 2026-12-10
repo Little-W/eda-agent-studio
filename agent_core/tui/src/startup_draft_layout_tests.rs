@@ -71,12 +71,12 @@ fn new_startup_decoration_tracks_draft_and_session_action() {
 #[tokio::test]
 async fn configured_welcome_opt_out_disables_blossom_and_clicks() -> anyhow::Result<()> {
     use clap::Parser;
-    use codex_config::LoaderOverrides;
+    use agent_core_config::LoaderOverrides;
     use crossterm::event::KeyModifiers;
     use crossterm::event::MouseButton;
     use crossterm::event::MouseEvent;
     use crossterm::event::MouseEventKind;
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let cli = crate::Cli::try_parse_from(["codex"])?;
     let area = Rect::new(
         /*x*/ 0, /*y*/ 0, /*width*/ 80, /*height*/ 44,
@@ -96,10 +96,10 @@ async fn configured_welcome_opt_out_disables_blossom_and_clicks() -> anyhow::Res
             false,
         ),
     ] {
-        std::fs::write(codex_home.path().join("config.toml"), settings)?;
+        std::fs::write(agent_core_home.path().join("config.toml"), settings)?;
         let presentation = crate::startup_presentation::load(
             &cli,
-            codex_home.path(),
+            agent_core_home.path(),
             LoaderOverrides {
                 ignore_project_config: true,
                 ..LoaderOverrides::without_managed_config_for_tests()
@@ -113,7 +113,7 @@ async fn configured_welcome_opt_out_disables_blossom_and_clicks() -> anyhow::Res
         pump.motion = presentation.screen.welcome_motion;
         for effective in [false, true] {
             if effective {
-                pump.apply_settings(&presentation.local_settings, codex_home.path());
+                pump.apply_settings(&presentation.local_settings, agent_core_home.path());
             }
             let mut buffer = Buffer::empty(area);
             OwnedStartupLayout::new(&pump).render(area, &mut buffer);

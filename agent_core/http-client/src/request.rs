@@ -180,7 +180,7 @@ impl Request {
             private_trace
         } else if !omit_from_logs
             && self.compression != RequestCompression::None
-            && tracing::enabled!(target: "codex_http_client::transport", tracing::Level::TRACE)
+            && tracing::enabled!(target: "agent_core_http_client::transport", tracing::Level::TRACE)
         {
             match self.body.as_ref() {
                 Some(RequestBody::Json(body)) => Some(Bytes::from(

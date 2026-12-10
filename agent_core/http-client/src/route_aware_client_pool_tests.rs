@@ -304,7 +304,7 @@ async fn request_failures_classify_real_untrusted_rustls_certificate_handshakes(
 }
 
 async fn assert_untrusted_certificate_classified(client_builder: HttpClientBuilder) {
-    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
+    agent_core_utils_rustls_provider::ensure_rustls_crypto_provider();
     let certificate = rcgen::generate_simple_self_signed(vec!["localhost".to_string()])
         .expect("self-signed certificate should generate");
     let private_key = rustls::pki_types::PrivateKeyDer::Pkcs8(
@@ -1043,11 +1043,11 @@ async fn disabled_pool_logging_does_not_expose_request_or_response_data() {
             })
             .with_filter(
                 tracing_subscriber::filter::Targets::new()
-                    .with_target("codex_http_client", tracing::Level::TRACE),
+                    .with_target("agent_core_http_client", tracing::Level::TRACE),
             ),
     );
     let _guard = tracing::subscriber::set_default(subscriber);
-    tracing::debug!(target: "codex_http_client", "log capture sentinel");
+    tracing::debug!(target: "agent_core_http_client", "log capture sentinel");
     let request_url = format!(
         "http://auth-user:password-secret-value@{address}/token?client_secret=query-secret-value"
     );

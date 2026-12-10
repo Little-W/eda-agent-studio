@@ -3,45 +3,45 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_extension_api::ApprovalReviewContributor;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ContentItemKind;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ContextualUserFragment;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::ResponseItem;
-use codex_extension_api::SkillInvocationContributor;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::TokenUsageContributor;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::TurnContextContributionInput;
-use codex_extension_api::TurnInputContext;
-use codex_extension_api::TurnInputContributor;
-use codex_extension_api::TurnItemContributor;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_guardian_context::CachedApprovalContext;
-use codex_protocol::items::HookPromptItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::WarningEvent;
-use codex_utils_path_uri::PathUri;
+use agent_core_extension_api::ApprovalReviewContributor;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ContentItemKind;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ContextualUserFragment;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::ResponseItem;
+use agent_core_extension_api::SkillInvocationContributor;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::TokenUsageContributor;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::TurnContextContributionInput;
+use agent_core_extension_api::TurnInputContext;
+use agent_core_extension_api::TurnInputContributor;
+use agent_core_extension_api::TurnItemContributor;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_guardian_context::CachedApprovalContext;
+use agent_core_protocol::items::HookPromptItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 struct AllContributors;
@@ -202,20 +202,20 @@ impl TurnItemContributor for AllContributors {
 impl ApprovalReviewContributor for AllContributors {
     fn decide<'a>(
         &'a self,
-        _input: &'a codex_extension_api::ApprovalDecisionInput<'_>,
-    ) -> ExtensionFuture<'a, Option<codex_extension_api::ApprovalDecision>> {
-        Box::pin(async { Some(codex_extension_api::ApprovalDecision::AskUser) })
+        _input: &'a agent_core_extension_api::ApprovalDecisionInput<'_>,
+    ) -> ExtensionFuture<'a, Option<agent_core_extension_api::ApprovalDecision>> {
+        Box::pin(async { Some(agent_core_extension_api::ApprovalDecision::AskUser) })
     }
 }
 
-impl codex_extension_api::SynchronousApprovalReviewer for AllContributors {
+impl agent_core_extension_api::SynchronousApprovalReviewer for AllContributors {
     fn review<'a>(
         &'a self,
-        _reason: codex_protocol::approvals::GuardianReviewReason,
-        _async_approval: Option<codex_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
-    ) -> ExtensionFuture<'a, Option<codex_protocol::protocol::ReviewDecision>> {
+        _reason: agent_core_protocol::approvals::GuardianReviewReason,
+        _async_approval: Option<agent_core_extension_api::ExtensionFuture<'a, CachedApprovalContext>>,
+    ) -> ExtensionFuture<'a, Option<agent_core_protocol::protocol::ReviewDecision>> {
         Box::pin(std::future::ready(Some(
-            codex_protocol::protocol::ReviewDecision::Approved,
+            agent_core_protocol::protocol::ReviewDecision::Approved,
         )))
     }
 }
@@ -248,18 +248,18 @@ async fn build_round_trips_every_contributor_category() {
     assert_eq!(registry.tool_lifecycle_contributors().len(), 1);
     assert_eq!(registry.turn_item_contributors().len(), 1);
     let thread_store = ExtensionData::new("thread");
-    let input = codex_extension_api::ApprovalDecisionInput {
+    let input = agent_core_extension_api::ApprovalDecisionInput {
         serving_assessment: None,
         permissions: Some(&Default::default()),
         approval_id: "approval-1",
         tool_call_id: None,
         action: &serde_json::Value::Null,
-        thread_id: codex_protocol::ThreadId::new(),
+        thread_id: agent_core_protocol::ThreadId::new(),
         thread_store: &thread_store,
         turn_store: &thread_store,
-        category: codex_protocol::openai_models::GuardianScope::Shell,
-        approval_policy: codex_protocol::protocol::AskForApproval::OnRequest,
-        approvals_reviewer: codex_protocol::config_types::ApprovalsReviewer::AutoReview,
+        category: agent_core_protocol::openai_models::GuardianScope::Shell,
+        approval_policy: agent_core_protocol::protocol::AskForApproval::OnRequest,
+        approvals_reviewer: agent_core_protocol::config_types::ApprovalsReviewer::AutoReview,
         require_guardian: false,
         require_fresh_review: false,
         full_access: false,
@@ -268,7 +268,7 @@ async fn build_round_trips_every_contributor_category() {
     };
     assert_eq!(
         registry.decide_approval(&input).await,
-        Some(codex_extension_api::ApprovalDecision::AskUser)
+        Some(agent_core_extension_api::ApprovalDecision::AskUser)
     );
 }
 
@@ -370,7 +370,7 @@ async fn contributors_preserve_registration_order() {
         fragments.extend(
             contributor
                 .contribute_turn_context(TurnContextContributionInput {
-                    thread_id: codex_protocol::ThreadId::default(),
+                    thread_id: agent_core_protocol::ThreadId::default(),
                     turn_id: turn_store.level_id(),
                     session_store: &session_store,
                     thread_store: &thread_store,

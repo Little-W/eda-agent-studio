@@ -30,7 +30,7 @@ pub struct FramedProvisioningMessage {
 pub enum ProvisioningMessage {
     /// Records uninstall ownership without provisioning sandbox resources.
     RegisterInstallationRequest {
-        codex_home: String,
+        agent_core_home: String,
     },
     ProvisionSandboxRequest {
         payload: SandboxProvisioningRequest,
@@ -44,7 +44,7 @@ pub enum ProvisioningMessage {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct SandboxProvisioningRequest {
-    pub codex_home: String,
+    pub agent_core_home: String,
     /// Routing request; the service independently authenticates its installed caller.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub registered_core: bool,

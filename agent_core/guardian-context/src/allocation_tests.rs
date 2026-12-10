@@ -3,10 +3,10 @@
 use super::*;
 use crate::ElasticSectionLimits;
 use crate::estimate_input_tokens;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 
 #[test]

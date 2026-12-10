@@ -5,22 +5,22 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_skills_extension::HostSkillProvider;
-use codex_skills_extension::SkillProviders;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::catalog::SkillAuthority;
-use codex_skills_extension::catalog::SkillCatalog;
-use codex_skills_extension::catalog::SkillCatalogEntry;
-use codex_skills_extension::catalog::SkillPackageId;
-use codex_skills_extension::catalog::SkillResourceId;
-use codex_skills_extension::catalog::SkillSourceKind;
-use codex_skills_extension::install_with_providers;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_skills_extension::HostSkillProvider;
+use agent_core_skills_extension::SkillProviders;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::catalog::SkillAuthority;
+use agent_core_skills_extension::catalog::SkillCatalog;
+use agent_core_skills_extension::catalog::SkillCatalogEntry;
+use agent_core_skills_extension::catalog::SkillPackageId;
+use agent_core_skills_extension::catalog::SkillResourceId;
+use agent_core_skills_extension::catalog::SkillSourceKind;
+use agent_core_skills_extension::install_with_providers;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -94,7 +94,7 @@ async fn cloud_preference_preserves_executor_aliases_and_description_budget(
             include_instructions: config.include_skill_instructions,
             omit_descriptions: config
                 .features
-                .enabled(codex_features::Feature::OmitSkillDescriptions),
+                .enabled(agent_core_features::Feature::OmitSkillDescriptions),
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: false,
             cloud_skill_enabled: true,

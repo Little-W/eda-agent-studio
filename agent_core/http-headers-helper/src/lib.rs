@@ -26,20 +26,20 @@ struct HelperProcess {
     #[cfg(unix)]
     process_group_id: u32,
     #[cfg(windows)]
-    job: codex_utils_pty::JobObject,
+    job: agent_core_utils_pty::JobObject,
 }
 
 impl Drop for HelperProcess {
     fn drop(&mut self) {
         #[cfg(unix)]
-        let _ = codex_utils_pty::process_group::kill_process_group(self.process_group_id);
+        let _ = agent_core_utils_pty::process_group::kill_process_group(self.process_group_id);
         #[cfg(windows)]
         let _ = self.job.terminate();
         let _ = self.child.start_kill();
     }
 }
 
-pub use codex_utils_process::background_command as executable_command;
+pub use agent_core_utils_process::background_command as executable_command;
 
 /// Builds a background shell command using the platform's command interpreter.
 pub fn shell_command(command: &str) -> Command {
@@ -51,7 +51,7 @@ pub fn shell_command(command: &str) -> Command {
     // Match the repository's existing shell-command convention. The command is ordinary
     // configuration and may be visible in local process metadata; credentials belong in the
     // JSON output rather than in the command text.
-    let mut process = codex_utils_process::background_command(shell);
+    let mut process = agent_core_utils_process::background_command(shell);
     #[cfg(windows)]
     {
         process.args(["/Q", "/D", "/C"]);
@@ -75,7 +75,7 @@ pub async fn run(command: Command) -> Result<HeaderMap> {
 
     #[cfg(windows)]
     let (child, job) = {
-        let job = codex_utils_pty::JobObject::create_without_breakaway()
+        let job = agent_core_utils_pty::JobObject::create_without_breakaway()
             .map_err(|error| anyhow!("headers helper containment failed: {error}"))?;
         let child = job
             .spawn_contained(&mut process)

@@ -48,7 +48,7 @@ impl Drop for Fixture {
 
 #[tokio::test]
 async fn feedback_upload_archives_readable_rollouts_and_undecodable_sources() -> Result<()> {
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::OutboundProxyPolicy;
     use flate2::read::GzDecoder;
     use sentry::protocol::Envelope;
     use sentry::protocol::EnvelopeItem;

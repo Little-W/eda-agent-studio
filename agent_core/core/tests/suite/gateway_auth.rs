@@ -3,19 +3,19 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::ConfigBuilder;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_model_provider::AgentIdentitySessionFallback;
-use codex_model_provider::ProviderAuthScope;
-use codex_model_provider::create_model_provider;
-use codex_model_provider::test_support::seed_gateway_auth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_model_provider::AgentIdentitySessionFallback;
+use agent_core_model_provider::ProviderAuthScope;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider::test_support::seed_gateway_auth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::test_codex::TestCodex;
 use core_test_support::test_codex::test_codex;
@@ -339,7 +339,7 @@ async fn configured_gateway_http_initialization_fails_closed() -> Result<()> {
     let home = TempDir::new()?;
     // An invalid custom CA must not introduce a gateway dependency when none is configured.
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let primary =
@@ -364,7 +364,7 @@ delivery = { kind = "header", name = "x-gateway-auth" }
 "#,
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let primary =
@@ -394,7 +394,7 @@ delivery = { kind = "header", name = "x-gateway-auth" }
         contents.replace("client_id = \"client\"", "client_id = \"\""),
     )?;
     let error = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await
         .unwrap_err();

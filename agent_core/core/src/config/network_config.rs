@@ -7,16 +7,16 @@
 //! Environment policy conversion drops listener addresses, and final validation
 //! uses the same policy resolver as command execution.
 
-use codex_config::NetworkConstraints;
-use codex_config::Sourced;
-use codex_config::permissions_toml::NetworkToml;
-use codex_execpolicy::Policy;
-use codex_features::FeatureToml;
-use codex_features::FeaturesToml;
-use codex_network_proxy::EnvironmentNetworkPolicy;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_path_uri::Platform;
+use agent_core_config::NetworkConstraints;
+use agent_core_config::Sourced;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_execpolicy::Policy;
+use agent_core_features::FeatureToml;
+use agent_core_features::FeaturesToml;
+use agent_core_network_proxy::EnvironmentNetworkPolicy;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_path_uri::Platform;
 
 use super::NetworkProxySpec;
 use super::permissions::apply_network_proxy_feature_config;
@@ -67,7 +67,7 @@ pub fn validate_environment_network_policy(
         policy,
         permission_profile,
         &Policy::empty(),
-        codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+        agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
     )
     .and_then(|spec| spec.build_config_state_for_spec(executor_os).map(|_| ()))
     .map_err(|_| EnvironmentNetworkConfigError)

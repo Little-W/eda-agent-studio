@@ -3,26 +3,26 @@ use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnContextItem;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::protocol::WorldStateItem;
-use codex_protocol::user_input::UserInput;
-use codex_rollout::CompactedItem;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::protocol::WorldStateItem;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout::CompactedItem;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -116,7 +116,7 @@ async fn stops_at_newest_usable_compaction_and_keeps_companions() {
             turn_context.clone(),
         ],
     );
-    let session_meta = codex_rollout::read_session_meta_line(path.as_path())
+    let session_meta = agent_core_rollout::read_session_meta_line(path.as_path())
         .await
         .expect("read session metadata");
     let store = LocalThreadStore::new(test_config(home.path()), /*state_db*/ None);
@@ -181,7 +181,7 @@ async fn loads_recent_context_after_many_empty_wake_turns() {
             expected_suffix.extend(items);
         }
     }
-    let session_meta = codex_rollout::read_session_meta_line(&path)
+    let session_meta = agent_core_rollout::read_session_meta_line(&path)
         .await
         .expect("read session metadata");
     let store = LocalThreadStore::new(test_config(home.path()), /*state_db*/ None);
@@ -219,7 +219,7 @@ async fn fork_context_excludes_items_after_frozen_cutoff() {
         .resolve_rollout_lineage(thread_id, /*initial_path*/ None)
         .await
         .expect("resolve source lineage");
-    let session_meta = codex_rollout::read_session_meta_line(path.as_path())
+    let session_meta = agent_core_rollout::read_session_meta_line(path.as_path())
         .await
         .expect("read source metadata");
 
@@ -254,7 +254,7 @@ async fn fork_version_stops_before_older_segments_once_resolved() {
         let child_id = ThreadId::from_string(&child_uuid.to_string()).expect("child id");
         let child_path =
             write_ordinaled_paginated_rollout(home.path(), "2025-01-03T13-02-01", child_uuid, []);
-        let mut source_meta = codex_rollout::read_session_meta_line(&child_path)
+        let mut source_meta = agent_core_rollout::read_session_meta_line(&child_path)
             .await
             .expect("read child metadata");
         source_meta.meta.multi_agent_version = stored_version;
@@ -279,7 +279,7 @@ async fn fork_version_stops_before_older_segments_once_resolved() {
         else {
             unreachable!();
         };
-        compacted.resume_metadata = Some(codex_rollout::CompactionResumeMetadata {
+        compacted.resume_metadata = Some(agent_core_rollout::CompactionResumeMetadata {
             next_item_ordinal: None,
             rejected_audio_file_ids: Default::default(),
             dynamic_tools: None,
@@ -353,7 +353,7 @@ async fn fork_version_respects_inherited_segment_cutoffs() {
         .resolve_rollout_lineage(child_id, /*initial_path*/ None)
         .await
         .expect("resolve source lineage");
-    let mut source_meta = codex_rollout::read_session_meta_line(&child_path)
+    let mut source_meta = agent_core_rollout::read_session_meta_line(&child_path)
         .await
         .expect("read child metadata");
 
@@ -507,7 +507,7 @@ async fn replays_nested_archived_lineage_from_frozen_prefix() {
         context.items.first(),
         Some(RolloutItem::SessionMeta(meta)) if meta.meta.id == child_id
     ));
-    let child_meta = codex_rollout::read_session_meta_line(child_path.as_path())
+    let child_meta = agent_core_rollout::read_session_meta_line(child_path.as_path())
         .await
         .expect("read child metadata");
     let expected = vec![
@@ -629,7 +629,7 @@ fn rollout_end_byte_offset(path: &Path, end_ordinal_exclusive: u64) -> u64 {
     let contents = std::fs::read(path).expect("read rollout");
     let mut byte_offset = 0_u64;
     for line in contents.split_inclusive(|byte| *byte == b'\n') {
-        let parsed = codex_rollout::parse_rollout_line_bytes(line)
+        let parsed = agent_core_rollout::parse_rollout_line_bytes(line)
             .expect("parse rollout line for byte offset");
         if parsed.ordinal == Some(end_ordinal_exclusive) {
             return byte_offset;
@@ -640,7 +640,7 @@ fn rollout_end_byte_offset(path: &Path, end_ordinal_exclusive: u64) -> u64 {
 }
 
 async fn assert_reverse_scan_matches_full_history(home: &Path, path: &Path) {
-    let session_meta = codex_rollout::read_session_meta_line(path)
+    let session_meta = agent_core_rollout::read_session_meta_line(path)
         .await
         .expect("read session metadata");
     let store = LocalThreadStore::new(test_config(home), /*state_db*/ None);
@@ -731,7 +731,7 @@ fn contextual_user_message() -> RolloutItem {
 fn completed_user_message(turn_id: &str, message: &str) -> RolloutItem {
     RolloutItem::EventMsg(EventMsg::ItemCompleted(ItemCompletedEvent {
         content_token_count: None,
-        thread_id: codex_protocol::ThreadId::from_string("00000000-0000-0000-0000-000000000000")
+        thread_id: agent_core_protocol::ThreadId::from_string("00000000-0000-0000-0000-000000000000")
             .expect("fixture thread id"),
         turn_id: turn_id.to_string(),
         item: TurnItem::UserMessage(UserMessageItem {
@@ -756,7 +756,7 @@ fn turn_context(root: &Path, turn_id: &str) -> RolloutItem {
         cwd: serde_json::from_value(serde_json::json!(root)).expect("absolute cwd"),
         approval_policy: AskForApproval::Never,
         approvals_reviewer: None,
-        permission_profile: codex_protocol::models::PermissionProfile::read_only(),
+        permission_profile: agent_core_protocol::models::PermissionProfile::read_only(),
         active_permission_profile: None,
         model: "test-model".to_string(),
         comp_hash: None,

@@ -1,38 +1,38 @@
 use anyhow::Result;
-use codex_config::Constrained;
-use codex_core::CodexThread;
-use codex_core::EnvironmentConfig;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::config::Config;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_extension_api::CloudCatalogRefreshOutcome;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::CodexAppsResourceListParams;
-use codex_mcp::McpResourceClient;
-use codex_mcp::McpSnapshotDetail;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::Constrained;
+use agent_core_core::CodexThread;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::config::Config;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_extension_api::CloudCatalogRefreshOutcome;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::CodexAppsResourceListParams;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp::McpSnapshotDetail;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_NAMESPACE;
@@ -94,10 +94,10 @@ impl<S: Subscriber> Layer<S> for McpCacheCounters {
     fn on_new_span(&self, attributes: &Attributes<'_>, _id: &Id, _context: LayerContext<'_, S>) {
         let metadata = attributes.metadata();
         match (metadata.target(), metadata.name()) {
-            ("codex_mcp::connection_manager::tool_catalog", "capture_binding_with_metadata") => {
+            ("agent_core_mcp::connection_manager::tool_catalog", "capture_binding_with_metadata") => {
                 self.binding_captures.fetch_add(1, Ordering::SeqCst);
             }
-            ("codex_core::tools::handlers::tool_search", "new") => {
+            ("agent_core_core::tools::handlers::tool_search", "new") => {
                 self.search_handler_constructions
                     .fetch_add(1, Ordering::SeqCst);
             }
@@ -497,10 +497,10 @@ struct PendingCatalog {
     finish: tokio::sync::Notify,
 }
 
-impl codex_extension_api::TurnLifecycleContributor for PendingCatalog {
+impl agent_core_extension_api::TurnLifecycleContributor for PendingCatalog {
     fn refresh_cloud_catalog<'a>(
         &'a self,
-        _input: codex_extension_api::CloudCatalogRefreshInput<'a>,
+        _input: agent_core_extension_api::CloudCatalogRefreshInput<'a>,
     ) -> ExtensionFuture<'a, CloudCatalogRefreshOutcome> {
         Box::pin(async move {
             self.entered.notify_one();
@@ -586,7 +586,7 @@ async fn check_configured_server_recovery(cancel: bool) -> Result<()> {
 async fn wait_for_calendar_failure(codex: &CodexThread) {
     wait_for_event(codex, |event| matches!(event,
         EventMsg::McpStartupUpdate(update) if update.server == "calendar"
-            && matches!(update.status, codex_protocol::protocol::McpStartupStatus::Failed { .. })
+            && matches!(update.status, agent_core_protocol::protocol::McpStartupStatus::Failed { .. })
     )).await;
 }
 
@@ -613,10 +613,10 @@ impl CloudRefreshFixture {
             contributor: Arc<CoalescingMcpContributor>,
             server: McpServerContribution,
         }
-        impl codex_extension_api::TurnLifecycleContributor for PublishServer {
+        impl agent_core_extension_api::TurnLifecycleContributor for PublishServer {
             fn refresh_cloud_catalog<'a>(
                 &'a self,
-                _input: codex_extension_api::CloudCatalogRefreshInput<'a>,
+                _input: agent_core_extension_api::CloudCatalogRefreshInput<'a>,
             ) -> ExtensionFuture<'a, CloudCatalogRefreshOutcome> {
                 Box::pin(async move {
                     *self
@@ -716,7 +716,7 @@ impl CloudRefreshFixture {
         wait_for_event(&self.test.codex, |event| {
             matches!(event,
                 EventMsg::McpStartupUpdate(update) if update.server == "calendar"
-                    && matches!(update.status, codex_protocol::protocol::McpStartupStatus::Ready)
+                    && matches!(update.status, agent_core_protocol::protocol::McpStartupStatus::Ready)
             )
         })
         .await;
@@ -1259,11 +1259,11 @@ async fn codex_apps_resource_filter_sends_mime_type_on_each_page() -> Result<()>
         .clone()
         .expect("thread start should capture the MCP resource client");
     let expected_pages = [
-        codex_mcp::McpResourcePage {
+        agent_core_mcp::McpResourcePage {
             resources: vec![serde_json::from_value(first_resource)?],
             next_cursor: Some("next-page".to_string()),
         },
-        codex_mcp::McpResourcePage {
+        agent_core_mcp::McpResourcePage {
             resources: vec![serde_json::from_value(second_resource)?],
             next_cursor: None,
         },
@@ -1378,7 +1378,7 @@ async fn out_of_band_resource_read_reconciles_the_published_mcp_runtime() -> Res
 
     let current_config = test.codex.config().await;
     let mut refresh_config = test.config.clone();
-    let user_config_path = refresh_config.codex_home.join("config.toml");
+    let user_config_path = refresh_config.agent_core_home.join("config.toml");
     let user_config: toml::Value = toml::from_str(&format!(
         r#"
 [mcp_servers.refreshed]
@@ -1390,7 +1390,7 @@ startup_timeout_sec = 0.1
     let refreshed_servers = user_config
         .get("mcp_servers")
         .cloned()
-        .map(HashMap::<String, codex_config::types::McpServerConfig>::deserialize)
+        .map(HashMap::<String, agent_core_config::types::McpServerConfig>::deserialize)
         .transpose()?
         .expect("test config should define MCP servers");
     refresh_config
@@ -1481,7 +1481,7 @@ async fn apps_tool_pages_expose_shared_connector_namespaces_to_the_model() -> Re
 async fn elevated_apps_catalog_limit_requires_host_owned_registration() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     for extension_id in [None, Some("hosted_plugin_runtime"), Some("test-extension")] {
         let server = responses::start_mock_server().await;
         let apps_server = AppsTestServer::mount_searchable(&server).await?;
@@ -1524,7 +1524,7 @@ async fn elevated_apps_catalog_limit_requires_host_owned_registration() -> Resul
             .await;
 
         let mut builder = search_capable_apps_builder(apps_server.chatgpt_base_url.clone())
-            .with_home(Arc::clone(&codex_home));
+            .with_home(Arc::clone(&agent_core_home));
         if let Some(id) = extension_id {
             let mut extensions = ExtensionRegistryBuilder::new();
             extensions.mcp_server_contributor(Arc::new(AppsMcpServerContributor {
@@ -1792,7 +1792,7 @@ async fn deferred_tool_world_state_tracks_initial_unchanged_and_removed_namespac
 
     let current_config = test.codex.config().await;
     let mut refresh_config = test.config.clone();
-    let user_config_path = refresh_config.codex_home.join("config.toml");
+    let user_config_path = refresh_config.agent_core_home.join("config.toml");
     let user_config = toml::from_str(
         r#"
 [apps.calendar]
@@ -1862,7 +1862,7 @@ async fn initially_empty_deferred_tool_world_state_is_not_rendered_or_persisted(
     let world_states = tokio::fs::read_to_string(rollout_path)
         .await?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?
         .into_iter()
         .filter_map(|line| match line.item {
@@ -1905,7 +1905,7 @@ async fn deferred_tool_world_state_survives_resume_without_duplicate_updates() -
     let persisted_tools = tokio::fs::read_to_string(&rollout_path)
         .await?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?
         .into_iter()
         .filter_map(|line| match line.item {
@@ -2064,7 +2064,7 @@ async fn apps_guidance_and_deferred_namespace_appear_after_recovery_within_a_tur
             if update.server == CODEX_APPS_MCP_SERVER_NAME
                 && matches!(
                     update.status,
-                    codex_protocol::protocol::McpStartupStatus::Ready
+                    agent_core_protocol::protocol::McpStartupStatus::Ready
                 ) =>
         {
             Some(update.duration_ms)
@@ -2165,13 +2165,13 @@ async fn code_mode_discovered_apps_tool_survives_startup_failure_and_recovers() 
         root_resolved: None,
     }));
     let extensions = Arc::new(extensions.build());
-    let code_mode_host = codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?;
+    let code_mode_host = agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?;
     let builder = || {
         search_capable_apps_builder(apps.chatgpt_base_url.clone())
             .with_extensions(Arc::clone(&extensions))
             .with_code_mode_host_program(code_mode_host.clone())
             .with_model_info_override("gpt-5.5", |model| {
-                model.tool_mode = Some(codex_protocol::openai_models::ToolMode::CodeMode);
+                model.tool_mode = Some(agent_core_protocol::openai_models::ToolMode::CodeMode);
             })
             .with_config(|config| {
                 config.permissions.approval_policy = Constrained::allow_any(AskForApproval::Never);
@@ -2279,7 +2279,7 @@ async fn code_mode_discovered_apps_tool_survives_startup_failure_and_recovers() 
         matches!(
             event, EventMsg::McpStartupUpdate(update)
                 if update.server == CODEX_APPS_MCP_SERVER_NAME
-                    && matches!(update.status, codex_protocol::protocol::McpStartupStatus::Failed { .. })
+                    && matches!(update.status, agent_core_protocol::protocol::McpStartupStatus::Failed { .. })
         )
     })
     .await;
@@ -2457,7 +2457,7 @@ async fn later_follow_up_uses_background_recovered_apps_after_mid_thread_startup
                     if update.server == CODEX_APPS_MCP_SERVER_NAME
                         && matches!(
                             update.status,
-                            codex_protocol::protocol::McpStartupStatus::Ready
+                            agent_core_protocol::protocol::McpStartupStatus::Ready
                         ) =>
                 {
                     apps_ready = true;

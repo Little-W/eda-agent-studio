@@ -1,12 +1,12 @@
 //! Standard type to use with the `--sandbox` (`-s`) CLI option.
 //!
-//! This mirrors [`codex_protocol::config_types::SandboxMode`] so built-in modes
+//! This mirrors [`agent_core_protocol::config_types::SandboxMode`] so built-in modes
 //! can be expressed as a simple flag on the command line. Users that need to tweak the advanced options for
 //! `workspace-write` can continue to do so via `-c` overrides or their
 //! `config.toml`.
 
 use clap::ValueEnum;
-use codex_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::SandboxMode;
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
 #[value(rename_all = "kebab-case")]

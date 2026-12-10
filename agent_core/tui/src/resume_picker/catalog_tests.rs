@@ -4,7 +4,7 @@
 use super::*;
 use crate::resume_picker::tests::make_row;
 use crate::resume_picker::tests::page;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use pretty_assertions::assert_eq;
 
 fn listed(thread: ThreadId, cursor: Option<&str>) -> PickerPage {

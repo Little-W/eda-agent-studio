@@ -12,60 +12,60 @@ use async_channel::Sender;
 use async_channel::TrySendError;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_api::ApiError;
-use codex_api::Provider as ApiProvider;
-use codex_api::RealtimeAudioFrame;
-use codex_api::RealtimeContextAppendChannel;
-use codex_api::RealtimeEvent;
-use codex_api::RealtimeEventParser;
-use codex_api::RealtimeSessionConfig;
-use codex_api::RealtimeSessionMode;
-use codex_api::RealtimeWebsocketClient;
-use codex_api::RealtimeWebsocketConnection;
-use codex_api::RealtimeWebsocketEvents;
-use codex_api::RealtimeWebsocketWriter;
-use codex_api::build_realtime_thread_headers;
-use codex_api::map_api_error;
-use codex_async_utils::OrCancelExt;
-use codex_config::config_toml::RealtimeWsMode;
-use codex_config::config_toml::RealtimeWsVersion;
-use codex_features::Feature;
-use codex_http_client::HttpClientFactory;
-use codex_login::CodexAuth;
-use codex_login::auth::is_fedramp_api_key;
-use codex_login::default_client::add_originator_header;
-use codex_login::default_client::default_headers;
-use codex_login::read_openai_api_key_from_env;
-use codex_model_provider::resolve_api_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_prompts::prepare_realtime_backend_prompt;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::CodexResponseHandoffMode;
-use codex_protocol::protocol::ConversationAudioParams;
-use codex_protocol::protocol::ConversationSpeechParams;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::ConversationStartTransport;
-use codex_protocol::protocol::ConversationTextParams;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::RealtimeAttachmentOptions;
-use codex_protocol::protocol::RealtimeConversationClosedEvent;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeConversationSdpEvent;
-use codex_protocol::protocol::RealtimeConversationStartedEvent;
-use codex_protocol::protocol::RealtimeExistingCallAuth;
-use codex_protocol::protocol::RealtimeHandoffRequested;
-use codex_protocol::protocol::RealtimeOutputModality;
-use codex_protocol::protocol::RealtimeTranscriptEntry;
-use codex_utils_output_truncation::approx_bytes_for_tokens;
-use codex_utils_string::approx_token_count;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_api::ApiError;
+use agent_core_api::Provider as ApiProvider;
+use agent_core_api::RealtimeAudioFrame;
+use agent_core_api::RealtimeContextAppendChannel;
+use agent_core_api::RealtimeEvent;
+use agent_core_api::RealtimeEventParser;
+use agent_core_api::RealtimeSessionConfig;
+use agent_core_api::RealtimeSessionMode;
+use agent_core_api::RealtimeWebsocketClient;
+use agent_core_api::RealtimeWebsocketConnection;
+use agent_core_api::RealtimeWebsocketEvents;
+use agent_core_api::RealtimeWebsocketWriter;
+use agent_core_api::build_realtime_thread_headers;
+use agent_core_api::map_api_error;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_config::config_toml::RealtimeWsMode;
+use agent_core_config::config_toml::RealtimeWsVersion;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::is_fedramp_api_key;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_login::default_client::default_headers;
+use agent_core_login::read_openai_api_key_from_env;
+use agent_core_model_provider::resolve_api_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_prompts::prepare_realtime_backend_prompt;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::CodexResponseHandoffMode;
+use agent_core_protocol::protocol::ConversationAudioParams;
+use agent_core_protocol::protocol::ConversationSpeechParams;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::ConversationStartTransport;
+use agent_core_protocol::protocol::ConversationTextParams;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::RealtimeAttachmentOptions;
+use agent_core_protocol::protocol::RealtimeConversationClosedEvent;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeConversationSdpEvent;
+use agent_core_protocol::protocol::RealtimeConversationStartedEvent;
+use agent_core_protocol::protocol::RealtimeExistingCallAuth;
+use agent_core_protocol::protocol::RealtimeHandoffRequested;
+use agent_core_protocol::protocol::RealtimeOutputModality;
+use agent_core_protocol::protocol::RealtimeTranscriptEntry;
+use agent_core_utils_output_truncation::approx_bytes_for_tokens;
+use agent_core_utils_string::approx_token_count;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::header::AUTHORIZATION;
@@ -148,7 +148,7 @@ enum RecoveryAction {
 }
 
 enum RealtimeLifecycleError {
-    Store(codex_thread_store::ThreadStoreError),
+    Store(agent_core_thread_store::ThreadStoreError),
     Invalid(&'static str),
     Uncertain(String),
 }
@@ -156,7 +156,7 @@ enum RealtimeLifecycleError {
 impl RealtimeLifecycleError {
     fn into_reply(self) -> (RecoveryAction, CodexErr) {
         match self {
-            Self::Store(error @ codex_thread_store::ThreadStoreError::Retryable { .. }) => (
+            Self::Store(error @ agent_core_thread_store::ThreadStoreError::Retryable { .. }) => (
                 RecoveryAction::Retry,
                 CodexErr::Io(std::io::Error::new(std::io::ErrorKind::WouldBlock, error)),
             ),
@@ -176,11 +176,11 @@ impl RealtimeLifecycleError {
     }
 }
 
-fn realtime_session_closed(items: &[codex_protocol::realtime::RealtimeItem]) -> bool {
+fn realtime_session_closed(items: &[agent_core_protocol::realtime::RealtimeItem]) -> bool {
     items.iter().any(|item| {
         matches!(
             item.content,
-            codex_protocol::realtime::RealtimeItemContent::RealtimeSessionClosed { .. }
+            agent_core_protocol::realtime::RealtimeItemContent::RealtimeSessionClosed { .. }
         )
     })
 }
@@ -244,7 +244,7 @@ impl RealtimeHandoffAdmission {
         &self,
         session: &Session,
         text: String,
-        metadata: Option<codex_history::RealtimeSessionInputMetadata>,
+        metadata: Option<agent_core_history::RealtimeSessionInputMetadata>,
         media_call_id: Option<&str>,
     ) -> std::io::Result<()> {
         let Ok(_permit) = self.gate.acquire().await else {
@@ -658,12 +658,12 @@ impl RealtimeAttachmentControl {
 
 struct RealtimeStart {
     attachment_control: RealtimeAttachmentControl,
-    sideband: Option<codex_protocol::protocol::RealtimeSidebandTransport>,
+    sideband: Option<agent_core_protocol::protocol::RealtimeSidebandTransport>,
     api_provider: ApiProvider,
     http_client_factory: HttpClientFactory,
     realtime_sideband_base_url: Option<String>,
     extra_headers: Option<HeaderMap>,
-    websocket_auth: Option<codex_api::SharedAuthProvider>,
+    websocket_auth: Option<agent_core_api::SharedAuthProvider>,
     client_managed_handoffs: bool,
     flush_transcript_tail_on_session_end: bool,
     codex_responses_as_items: bool,
@@ -676,7 +676,7 @@ struct RealtimeStart {
     model_client: ModelClient,
     sdp: Option<String>,
     existing_call_id: Option<String>,
-    auth_context: codex_model_provider::ProviderAuthContext,
+    auth_context: agent_core_model_provider::ProviderAuthContext,
 }
 
 struct RealtimeStartOutput {
@@ -750,7 +750,7 @@ impl RealtimeConversationManager {
         (action, error)
     }
 
-    fn store_read_error(&self, error: codex_thread_store::ThreadStoreError) -> CodexErr {
+    fn store_read_error(&self, error: agent_core_thread_store::ThreadStoreError) -> CodexErr {
         self.lifecycle_error(RealtimeLifecycleError::Store(error)).1
     }
 
@@ -996,7 +996,7 @@ impl RealtimeConversationManager {
             let caller_commands = transport.outgoing.clone();
             // Existing naming uses websocket, actual link is defined by the transport.
             let connection =
-                codex_api::RealtimeWebsocketConnection::from_sideband(transport, event_parser);
+                agent_core_api::RealtimeWebsocketConnection::from_sideband(transport, event_parser);
 
             let task = caller_sideband::spawn_input_task(
                 RealtimeInputTask {
@@ -1719,12 +1719,12 @@ pub(crate) async fn handle_start(
 
 struct PreparedRealtimeConversationStart {
     attachment_control: RealtimeAttachmentControl,
-    sideband: Option<codex_protocol::protocol::RealtimeSidebandTransport>,
+    sideband: Option<agent_core_protocol::protocol::RealtimeSidebandTransport>,
     api_provider: ApiProvider,
     http_client_factory: HttpClientFactory,
     realtime_sideband_base_url: Option<String>,
     extra_headers: Option<HeaderMap>,
-    websocket_auth: Option<codex_api::SharedAuthProvider>,
+    websocket_auth: Option<agent_core_api::SharedAuthProvider>,
     client_managed_handoffs: bool,
     flush_transcript_tail_on_session_end: bool,
     codex_responses_as_items: bool,
@@ -1739,7 +1739,7 @@ struct PreparedRealtimeConversationStart {
     version: RealtimeWsVersion,
     session_config: RealtimeSessionConfig,
     transport: ConversationStartTransport,
-    auth_context: codex_model_provider::ProviderAuthContext,
+    auth_context: agent_core_model_provider::ProviderAuthContext,
 }
 
 async fn prepare_realtime_start(
@@ -1756,7 +1756,7 @@ async fn prepare_realtime_start(
         .auth_manager()
         .unwrap_or_else(|| Arc::clone(&sess.services.auth_manager));
     let config = sess.get_config().await;
-    let auth_context = codex_model_provider::ProviderAuthContext {
+    let auth_context = agent_core_model_provider::ProviderAuthContext {
         credentials: Arc::clone(&auth_manager),
         runtime_auth: if config.features.enabled(Feature::RuntimeAgentInstances) {
             let runtime = sess.services.runtime_auth.get().ok_or_else(|| {
@@ -1857,7 +1857,7 @@ async fn prepare_realtime_start(
             if let Some((manager, mode)) = &auth_context.runtime_auth
                 && crate::runtime_auth::is_openai_realtime_url(&api_provider.base_url)?
             {
-                codex_model_provider::validate_runtime_environment(
+                agent_core_model_provider::validate_runtime_environment(
                     manager,
                     Some(&api_provider.base_url),
                 )?;
@@ -1870,19 +1870,19 @@ async fn prepare_realtime_start(
                 } else {
                     manager.bind_api_key(&realtime_api_key, &auth_manager.runtime_config())
                 };
-                let selected = codex_model_provider::select_runtime_auth_for(
+                let selected = agent_core_model_provider::select_runtime_auth_for(
                     &runtime,
                     &CodexAuth::from_api_key(&realtime_api_key),
                     &api_provider.headers,
                 )
                 .await?;
-                codex_model_provider::validate_runtime_selectors(
+                agent_core_model_provider::validate_runtime_selectors(
                     &api_provider.headers,
                     selected.runtime().actor().info(),
                 )?;
                 http_client_factory = selected
                     .bind_http_client_factory(http_client_factory)
-                    .map_err(|error| codex_api::map_api_error(error.into()))?;
+                    .map_err(|error| agent_core_api::map_api_error(error.into()))?;
                 websocket_auth = Some(selected.into_auth_provider(*mode));
             }
             realtime_request_headers(
@@ -2280,7 +2280,7 @@ async fn handle_start_inner(
                         break;
                     };
                     let chunk_call_id = history.live_media_call_id(source, &session_id, &sources);
-                    let metadata = codex_history::RealtimeSessionInputMetadata {
+                    let metadata = agent_core_history::RealtimeSessionInputMetadata {
                         event_id: uuid::Uuid::now_v7().to_string(),
                         realtime_session_id: session_id,
                         observed_at_ms: history.observation_clock.now_ms(),
@@ -2439,7 +2439,7 @@ async fn handle_start_inner(
                     abort_sess
                         .abort_turn_if_active(
                             &turn_id,
-                            codex_protocol::protocol::TurnAbortReason::Replaced,
+                            agent_core_protocol::protocol::TurnAbortReason::Replaced,
                             /*error*/ None,
                         )
                         .await;
@@ -2810,7 +2810,7 @@ pub(crate) async fn handle_attach_stream(
     sess: &Arc<Session>,
     sub_id: String,
     params: ConversationStartParams,
-    transport: codex_protocol::protocol::RealtimeSidebandTransport,
+    transport: agent_core_protocol::protocol::RealtimeSidebandTransport,
 ) -> CodexResult<()> {
     if !matches!(
         &params.transport,

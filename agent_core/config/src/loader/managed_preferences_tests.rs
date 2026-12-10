@@ -10,9 +10,9 @@ use crate::LoaderOverrides;
 use crate::RequirementSource;
 use crate::loader::test_support::load_layers;
 use crate::test_support::CloudConfigBundleFixture;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use toml::Value as TomlValue;
@@ -134,8 +134,8 @@ async fn managed_preferences_requirements_resolve_paths_against_codex_home() -> 
     use base64::Engine;
 
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("codex-home");
-    std::fs::create_dir_all(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent-core-home");
+    std::fs::create_dir_all(&agent_core_home)?;
 
     let mut loader_overrides =
         LoaderOverrides::with_managed_config_path_for_tests(tmp.path().join("managed_config.toml"));
@@ -151,17 +151,17 @@ model_catalog_json = "models.json"
     );
 
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         AbsolutePathBuf::try_from(tmp.path())?,
         loader_overrides,
     )
     .await?;
-    let expected_log_dir = AbsolutePathBuf::resolve_path_against_base("~/.codex/logs", &codex_home);
+    let expected_log_dir = AbsolutePathBuf::resolve_path_against_base("~/.codex/logs", &agent_core_home);
     let requirements = layers.requirements_toml();
 
     assert_eq!(
         requirements.sqlite_home.as_deref(),
-        Some(codex_home.join("state").as_path())
+        Some(agent_core_home.join("state").as_path())
     );
     assert_eq!(
         requirements.log_dir.as_deref(),
@@ -169,7 +169,7 @@ model_catalog_json = "models.json"
     );
     assert_eq!(
         requirements.model_catalog_json.as_deref(),
-        Some(codex_home.join("models.json").as_path())
+        Some(agent_core_home.join("models.json").as_path())
     );
 
     Ok(())

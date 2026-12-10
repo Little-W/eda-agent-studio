@@ -76,11 +76,11 @@ finally:
     except ProcessLookupError:
         pass
 "#;
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
     let home = tempfile::tempdir()?;
     write_test_config_with_bundled_models(home.path(), &repo_root)?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex-tui")
-        .or_else(|_| codex_utils_cargo_bin::cargo_bin("codex"))?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent-core-tui")
+        .or_else(|_| agent_core_utils_cargo_bin::cargo_bin("agent_core"))?;
     let mut terminal = PtyCodex::start_binary(
         Path::new("python3"),
         &repo_root,

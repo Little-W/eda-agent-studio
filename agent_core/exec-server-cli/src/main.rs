@@ -9,6 +9,6 @@
 static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 fn main() -> anyhow::Result<()> {
-    codex_build_info::initialize!();
-    codex_exec_server_cli::run_standalone()
+    agent_core_build_info::initialize!();
+    agent_core_exec_server_cli::run_standalone()
 }

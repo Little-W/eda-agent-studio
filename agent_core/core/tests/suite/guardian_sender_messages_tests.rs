@@ -1,21 +1,21 @@
 //! Genuine sender context stays reviewer-only and is replaced on every delivery.
 
 use anyhow::Result;
-use codex_core::InheritedSessionId;
-use codex_core::RestrictRootCapabilities;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::turn_input::TurnInput;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::PrepareForkParams;
+use agent_core_core::InheritedSessionId;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::turn_input::TurnInput;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::PrepareForkParams;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -26,7 +26,7 @@ use serde_json::json;
 #[test_case::test_case(None, "codex_app", "send_message_to_thread", 0; "default")]
 #[test_case::test_case(None, "codex_app", "create_thread", 0; "desktop create thread")]
 #[test_case::test_case(Some(false), "codex_app", "send_message_to_thread", 0; "retired opt out")]
-#[test_case::test_case(None, "codex_tui", "send_message_to_thread", 0; "tui")]
+#[test_case::test_case(None, "agent_core_tui", "send_message_to_thread", 0; "tui")]
 #[test_case::test_case(None, "cloud_threads", "send_message", 0; "cloud threads")]
 #[test_case::test_case(None, "cloud_threads", "send_message", 850; "assistant context shares user budget")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -251,7 +251,7 @@ async fn stored_fork_sender_evidence_matches_live_sender() -> Result<()> {
         .fork_prepared_thread(
             options,
             prepared,
-            codex_thread_store::InheritedHistoryVisibility::Full,
+            agent_core_thread_store::InheritedHistoryVisibility::Full,
         )
         .await?;
     responses::mount_sse_once(

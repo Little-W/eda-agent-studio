@@ -1,15 +1,15 @@
-pub use codex_api::ResponseEvent;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::DEFAULT_IMAGE_DETAIL;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_tools::ToolSpec;
+pub use agent_core_api::ResponseEvent;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::DEFAULT_IMAGE_DETAIL;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_tools::ToolSpec;
 use futures::Stream;
 use serde_json::Value;
 use std::pin::Pin;
@@ -25,7 +25,7 @@ use tokio_util::sync::CancellationToken;
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Prompt {
     /// Conversation context input items.
-    #[serde(serialize_with = "codex_rollout_trace::serialize_trace_items")]
+    #[serde(serialize_with = "agent_core_rollout_trace::serialize_trace_items")]
     pub input: Vec<ResponseItem>,
 
     /// Tool definitions to inject into this request, empty when supplied by history.
@@ -44,7 +44,7 @@ pub struct Prompt {
 
     pub(crate) prompt_cache_ttl: Option<crate::PromptCacheTtl>,
 
-    pub(crate) cyber_access_program: Option<codex_protocol::turn_input::CyberAccessProgram>,
+    pub(crate) cyber_access_program: Option<agent_core_protocol::turn_input::CyberAccessProgram>,
 }
 
 impl Default for Prompt {
@@ -147,7 +147,7 @@ pub(crate) enum ChargePosting {
 /// Carries the hook price and the response producer's billing state.
 #[derive(Debug, Default)]
 pub(crate) struct SamplingCharge {
-    pub(crate) hooks: codex_hooks::ModelRequestHookOutcome,
+    pub(crate) hooks: agent_core_hooks::ModelRequestHookOutcome,
     pub(crate) posting: ChargePosting,
 }
 
@@ -163,13 +163,13 @@ pub(crate) struct SamplingEvent {
 /// response. Keeping them separate preserves the provider's original numbers.
 #[derive(Debug)]
 pub(crate) struct SamplingUsage {
-    pub(crate) provider: Option<codex_protocol::protocol::TokenUsage>,
+    pub(crate) provider: Option<agent_core_protocol::protocol::TokenUsage>,
     pub(crate) charge: SamplingCharge,
 }
 
 #[cfg(test)]
-impl From<codex_protocol::protocol::TokenUsage> for SamplingUsage {
-    fn from(provider: codex_protocol::protocol::TokenUsage) -> Self {
+impl From<agent_core_protocol::protocol::TokenUsage> for SamplingUsage {
+    fn from(provider: agent_core_protocol::protocol::TokenUsage) -> Self {
         Self {
             provider: Some(provider),
             charge: Default::default(),
@@ -189,9 +189,9 @@ impl From<Result<ResponseEvent>> for SamplingEvent {
 /// A sampling consumer receives the hook outcome with the provider event it settles.
 pub(crate) struct SamplingStream {
     pub(crate) upstream_request_id: Option<String>,
-    pub(crate) routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
+    pub(crate) routing_affinity: Option<agent_core_http_client::ChatGptRoutingAffinity>,
     pub(crate) rx_event: mpsc::Receiver<SamplingEvent>,
-    pub(crate) interrupt: Option<oneshot::Sender<codex_api::ResponseInterrupt>>,
+    pub(crate) interrupt: Option<oneshot::Sender<agent_core_api::ResponseInterrupt>>,
     /// Signals the mapper task that the consumer stopped polling before the
     /// provider stream reached its own terminal event.
     pub(crate) consumer_dropped: CancellationToken,

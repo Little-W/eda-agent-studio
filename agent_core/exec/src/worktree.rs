@@ -5,21 +5,21 @@ use super::*;
 
 pub(super) struct ForkNetwork {
     pub cloud_config_bundle: CloudConfigBundleLoader,
-    pub policy: codex_app_server_client::EmbeddedNetworkPolicy,
+    pub policy: agent_core_app_server_client::EmbeddedNetworkPolicy,
 }
 
 pub(super) async fn fork_source(
     args: &mut crate::cli::ForkArgs,
     config: &Config,
     arg0_paths: &Arg0DispatchPaths,
-    cli_overrides: &[(String, codex_config::TomlValue)],
+    cli_overrides: &[(String, agent_core_config::TomlValue)],
     loader_overrides: &LoaderOverrides,
     network: ForkNetwork,
     strict_config: bool,
 ) -> anyhow::Result<std::path::PathBuf> {
-    let state_db = codex_core::init_state_db(config).await;
+    let state_db = agent_core_core::init_state_db(config).await;
     let environment_manager = EnvironmentManager::from_codex_home(
-        config.codex_home.clone(),
+        config.agent_core_home.clone(),
         Some(ExecServerRuntimeOptions::from_optional_paths(
             arg0_paths.codex_self_exe.clone(),
             arg0_paths.codex_linux_sandbox_exe.clone(),
@@ -46,7 +46,7 @@ pub(super) async fn fork_source(
         config_warnings: Vec::new(),
         session_source: SessionSource::Exec,
         enable_codex_api_key_env: true,
-        client_name: "codex_exec".to_string(),
+        client_name: "agent_core_exec".to_string(),
         client_version: env!("CARGO_PKG_VERSION").to_string(),
         experimental_api: true,
         mcp_server_openai_form_elicitation: false,

@@ -1,8 +1,8 @@
 use crate::agent::LocalAgentControl;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use pretty_assertions::assert_eq;
 
 fn control_with_limit(max_threads: usize) -> LocalAgentControl {

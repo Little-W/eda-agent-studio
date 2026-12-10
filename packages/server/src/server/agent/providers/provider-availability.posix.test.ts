@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { createTestLogger } from "../../../test-utils/test-logger.js";
 import { isPlatform } from "../../../test-utils/platform.js";
-import { CodexAppServerAgentClient } from "./codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "./agent-core-app-server-agent.js";
 import { OpenCodeAgentClient } from "./opencode-agent.js";
 
 const originalEnv = {
@@ -55,7 +55,7 @@ describe.skipIf(isPlatform("win32"))("provider-availability POSIX-only", () => {
     const binDir = makeTempDir("provider-availability-codex-");
     isolatePathTo(binDir);
     writeProviderShim(binDir, "codex");
-    const client = new CodexAppServerAgentClient(createTestLogger());
+    const client = new AgentCoreAgentClient(createTestLogger());
 
     await expect(client.isAvailable()).resolves.toBe(true);
   });

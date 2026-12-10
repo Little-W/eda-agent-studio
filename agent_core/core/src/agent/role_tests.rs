@@ -2,17 +2,17 @@ use super::*;
 use crate::config::ConfigBuilder;
 use crate::plugins::plugins_manager_for_config;
 use crate::skills_load_input_from_config;
-use codex_config::CloudConfigBundleBindingStatus;
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_config::ConfigLayerSource;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_skills_extension::HostSkillsService;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_config::CloudConfigBundleBindingStatus;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_skills_extension::HostSkillsService;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ async fn test_config_with_cli_overrides(
     let home = TempDir::new().expect("create temp dir");
     let home_path = home.path().to_path_buf();
     let config = ConfigBuilder::default()
-        .codex_home(home_path.clone())
+        .agent_core_home(home_path.clone())
         .cli_overrides(cli_overrides)
         .fallback_cwd(Some(home_path))
         .build()
@@ -189,7 +189,7 @@ async fn apply_role_preserves_unspecified_keys() {
         TomlValue::String("base-model".to_string()),
     )])
     .await;
-    config.codex_linux_sandbox_exe = Some(PathBuf::from("/tmp/codex-linux-sandbox"));
+    config.codex_linux_sandbox_exe = Some(PathBuf::from("/tmp/agent-core-linux-sandbox"));
     let role_path = write_role_config(
         &home,
         "instructions-only.toml",
@@ -224,7 +224,7 @@ async fn apply_role_preserves_unspecified_keys() {
     );
     assert_eq!(
         config.codex_linux_sandbox_exe,
-        Some(PathBuf::from("/tmp/codex-linux-sandbox"))
+        Some(PathBuf::from("/tmp/agent-core-linux-sandbox"))
     );
     assert_eq!(config.base_instructions, base_instructions);
     assert_eq!(config.base_instructions_provenance, provenance);
@@ -438,13 +438,13 @@ async fn apply_role_cannot_expand_parent_authority() {
         binding: None,
     };
     policy.publish_snapshot(&mut snapshot);
-    let config_server = codex_config::ConfigServer {
+    let config_server = agent_core_config::ConfigServer {
         base_url: "https://policy.example/settings".into(),
         oauth: None,
     };
     let mut requirements = config.config_layer_stack.requirements_toml().clone();
     requirements.config_server = Some(config_server.clone());
-    config.config_layer_stack = codex_config::ConfigLayerStack::new(
+    config.config_layer_stack = agent_core_config::ConfigLayerStack::new(
         config
             .config_layer_stack
             .all_layers_low_to_high()
@@ -569,7 +569,7 @@ async fn apply_role_disables_plugins_unless_required_by_managed_policy() {
 
     for (requirements, expected_enabled) in [("", false), ("[features]\nplugins = true", true)] {
         let mut config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(home.path().to_path_buf()))
             .cli_overrides(vec![(
                 "features.plugins".to_string(),
@@ -686,8 +686,8 @@ enabled = false
         .snapshot_for_config(
             &skills_input,
             Some(
-                &codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(
-                    &codex_exec_server::LOCAL_FS,
+                &agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(
+                    &agent_core_exec_server::LOCAL_FS,
                 ),
             ),
         )

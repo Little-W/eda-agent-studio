@@ -4,7 +4,7 @@ use std::sync::Barrier;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionData;
 use pretty_assertions::assert_eq;
 
 #[test]

@@ -2,12 +2,12 @@ use std::borrow::Cow;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 
-use codex_rollout::RolloutItem;
+use agent_core_rollout::RolloutItem;
 
 mod ancestor_reads;
 mod walk;
@@ -85,12 +85,12 @@ impl LocalThreadStore {
 /// A mid-turn fork starts with its header, settings, optional model guidance, and parent abort.
 /// Stop before the first child event; a real child interruption follows its own turn start.
 async fn attached_history_start(path: &Path, start: u64) -> std::io::Result<u64> {
-    let mut reader = codex_rollout::open_rollout_line_reader(path).await?;
+    let mut reader = agent_core_rollout::open_rollout_line_reader(path).await?;
     for _ in 0..4 {
         let Some(line) = reader.next_line().await? else {
             break;
         };
-        let Ok(line) = codex_rollout::parse_rollout_line(&line) else {
+        let Ok(line) = agent_core_rollout::parse_rollout_line(&line) else {
             break;
         };
         match line.item {
@@ -117,10 +117,10 @@ async fn attached_history_start(path: &Path, start: u64) -> std::io::Result<u64>
 async fn managed_rollout_path(store: &LocalThreadStore, rollout_path: &Path) -> Option<PathBuf> {
     let path = tokio::fs::canonicalize(rollout_path).await.ok()?;
     for subdir in [
-        codex_rollout::SESSIONS_SUBDIR,
-        codex_rollout::ARCHIVED_SESSIONS_SUBDIR,
+        agent_core_rollout::SESSIONS_SUBDIR,
+        agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR,
     ] {
-        if tokio::fs::canonicalize(store.config.codex_home.join(subdir))
+        if tokio::fs::canonicalize(store.config.agent_core_home.join(subdir))
             .await
             .is_ok_and(|root| path.starts_with(root))
         {
@@ -133,7 +133,7 @@ async fn managed_rollout_path(store: &LocalThreadStore, rollout_path: &Path) -> 
 // The filename scan skips file symlinks. Following one here could change which plain
 // sibling the reader prefers after canonicalizing a compressed rollout.
 async fn existing_regular_rollout_path(path: &Path) -> Option<PathBuf> {
-    let path = codex_rollout::existing_rollout_path(path).await?;
+    let path = agent_core_rollout::existing_rollout_path(path).await?;
     let metadata = tokio::fs::symlink_metadata(&path).await.ok()?;
     metadata.is_file().then_some(path)
 }
@@ -144,12 +144,12 @@ async fn managed_ancestor_path(
     path: &Path,
     rollout_id: ThreadId,
 ) -> Option<PathBuf> {
-    if codex_rollout::rollout_id_from_path(path) != Some(rollout_id) {
+    if agent_core_rollout::rollout_id_from_path(path) != Some(rollout_id) {
         return None;
     }
     let path = existing_regular_rollout_path(path).await?;
     let path = managed_rollout_path(store, &path).await?;
-    (codex_rollout::rollout_id_from_path(&path) == Some(rollout_id)).then_some(path)
+    (agent_core_rollout::rollout_id_from_path(&path) == Some(rollout_id)).then_some(path)
 }
 
 struct RolloutBounds {
@@ -243,8 +243,8 @@ async fn resolve_ancestor_candidate(
         let excluded_path = excluded
             .map(|failed| failed.path.as_path())
             .or_else(|| rejected.as_ref().map(|(path, _)| path.as_path()));
-        codex_rollout::find_rollout_path_by_rollout_id_excluding(
-            &store.config.codex_home,
+        agent_core_rollout::find_rollout_path_by_rollout_id_excluding(
+            &store.config.agent_core_home,
             rollout_id,
             excluded_path,
         )
@@ -314,7 +314,7 @@ impl RolloutBounds {
         requested_thread_id: ThreadId,
         expected_owner: Option<ThreadId>,
     ) -> ThreadStoreResult<Self> {
-        let meta = codex_rollout::read_session_meta_line(path)
+        let meta = agent_core_rollout::read_session_meta_line(path)
             .await
             .map_err(|err| ThreadStoreError::Internal {
                 message: format!("failed to read lineage metadata {}: {err}", path.display()),
@@ -345,7 +345,7 @@ impl RolloutBounds {
             .ok_or_else(|| malformed_lineage(requested_thread_id, "source ordinal overflow"))?;
         // Reverts can point to earlier records of the same child. Stop at the original parent bookmark.
         let hides_parent = meta.meta.attached_thread
-            && codex_rollout::forked_from_ordinal_exclusive(&meta.meta, Some(path))
+            && agent_core_rollout::forked_from_ordinal_exclusive(&meta.meta, Some(path))
                 .is_some_and(|end| base.end_ordinal_exclusive <= end);
         Ok(RolloutBounds {
             owner: meta.meta.id,
@@ -484,7 +484,7 @@ async fn validate_cutoff_byte_offset(
     let end_byte_offset = end.end_byte_offset;
     let (stop, keep_running) = tokio::sync::oneshot::channel::<()>();
     let contains_prefix = tokio::task::spawn_blocking(move || {
-        codex_rollout::rollout_contains_prefix(&path, end_byte_offset, || stop.is_closed())
+        agent_core_rollout::rollout_contains_prefix(&path, end_byte_offset, || stop.is_closed())
     })
     .await
     .map_err(|err| ThreadStoreError::Internal {

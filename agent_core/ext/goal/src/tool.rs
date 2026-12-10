@@ -1,16 +1,16 @@
 use std::sync::Arc;
 
-use codex_extension_api::FunctionCallError;
-use codex_extension_api::JsonToolOutput;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolOutput;
-use codex_extension_api::ToolSpec;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::ThreadGoal;
-use codex_protocol::protocol::ThreadGoalStatus;
-use codex_protocol::protocol::validate_thread_goal_objective;
+use agent_core_extension_api::FunctionCallError;
+use agent_core_extension_api::JsonToolOutput;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolOutput;
+use agent_core_extension_api::ToolSpec;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::ThreadGoal;
+use agent_core_protocol::protocol::ThreadGoalStatus;
+use agent_core_protocol::protocol::validate_thread_goal_objective;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -35,7 +35,7 @@ pub(crate) struct GoalToolExecutor {
     pub(crate) execution_allowed: bool,
     kind: GoalToolKind,
     thread_id: ThreadId,
-    state_db: Arc<codex_state::StateRuntime>,
+    state_db: Arc<agent_core_state::StateRuntime>,
     accounting_state: Arc<GoalAccountingState>,
     analytics: GoalAnalytics,
     event_emitter: GoalEventEmitter,
@@ -80,7 +80,7 @@ enum CompletionBudgetReport {
 impl GoalToolExecutor {
     pub(crate) fn get(
         thread_id: ThreadId,
-        state_db: Arc<codex_state::StateRuntime>,
+        state_db: Arc<agent_core_state::StateRuntime>,
         accounting_state: Arc<GoalAccountingState>,
         analytics: GoalAnalytics,
         event_emitter: GoalEventEmitter,
@@ -101,7 +101,7 @@ impl GoalToolExecutor {
 
     pub(crate) fn create(
         runtime: &GoalRuntimeHandle,
-        state_db: Arc<codex_state::StateRuntime>,
+        state_db: Arc<agent_core_state::StateRuntime>,
         analytics: GoalAnalytics,
         event_emitter: GoalEventEmitter,
         metrics: GoalMetrics,
@@ -122,7 +122,7 @@ impl GoalToolExecutor {
 
     pub(crate) fn update(
         thread_id: ThreadId,
-        state_db: Arc<codex_state::StateRuntime>,
+        state_db: Arc<agent_core_state::StateRuntime>,
         accounting_state: Arc<GoalAccountingState>,
         analytics: GoalAnalytics,
         event_emitter: GoalEventEmitter,
@@ -166,7 +166,7 @@ impl ToolExecutor for GoalToolExecutor {
     fn handle<'a>(
         &'a self,
         invocation: ToolCall<'a>,
-    ) -> codex_extension_api::ToolExecutorFuture<'a> {
+    ) -> agent_core_extension_api::ToolExecutorFuture<'a> {
         Box::pin(async move {
             if !self.execution_allowed {
                 return Err(FunctionCallError::RespondToModel(
@@ -224,7 +224,7 @@ impl GoalToolExecutor {
             .insert_thread_goal(
                 self.thread_id,
                 request.objective.as_str(),
-                codex_state::ThreadGoalStatus::Active,
+                agent_core_state::ThreadGoalStatus::Active,
                 request.token_budget,
             )
             .await
@@ -288,9 +288,9 @@ impl GoalToolExecutor {
 
         self.account_active_goal_progress(
             match args.status {
-                ThreadGoalStatus::Complete => codex_state::GoalAccountingMode::ActiveOrComplete,
+                ThreadGoalStatus::Complete => agent_core_state::GoalAccountingMode::ActiveOrComplete,
                 ThreadGoalStatus::Blocked | ThreadGoalStatus::Paused => {
-                    codex_state::GoalAccountingMode::ActiveOrStopped
+                    agent_core_state::GoalAccountingMode::ActiveOrStopped
                 }
                 ThreadGoalStatus::Active
                 | ThreadGoalStatus::UsageLimited
@@ -308,7 +308,7 @@ impl GoalToolExecutor {
             .thread_goals()
             .update_thread_goal(
                 self.thread_id,
-                codex_state::GoalUpdate {
+                agent_core_state::GoalUpdate {
                     objective: None,
                     status: Some(state_status_from_protocol(args.status)),
                     token_budget: None,
@@ -356,7 +356,7 @@ impl GoalToolExecutor {
 
     async fn account_active_goal_progress(
         &self,
-        mode: codex_state::GoalAccountingMode,
+        mode: agent_core_state::GoalAccountingMode,
         event_id: &str,
         budget_limited_goal_disposition: BudgetLimitedGoalDisposition,
     ) -> Result<Option<ThreadGoal>, FunctionCallError> {
@@ -393,7 +393,7 @@ impl GoalToolExecutor {
                 FunctionCallError::RespondToModel(format!("failed to account goal progress: {err}"))
             })?;
         Ok(match outcome {
-            codex_state::GoalAccountingOutcome::Updated(goal) => {
+            agent_core_state::GoalAccountingOutcome::Updated(goal) => {
                 self.metrics
                     .record_terminal_if_status_changed(previous_status, &goal);
                 self.analytics
@@ -417,14 +417,14 @@ impl GoalToolExecutor {
                 );
                 Some(goal)
             }
-            codex_state::GoalAccountingOutcome::Unchanged(_) => None,
+            agent_core_state::GoalAccountingOutcome::Unchanged(_) => None,
         })
     }
 
     async fn current_goal_status_for_metrics(
         &self,
         expected_goal_id: Option<&str>,
-    ) -> Result<Option<codex_state::ThreadGoalStatus>, FunctionCallError> {
+    ) -> Result<Option<agent_core_state::ThreadGoalStatus>, FunctionCallError> {
         let goal = self
             .state_db
             .thread_goals()
@@ -502,9 +502,9 @@ impl GoalToolResponse {
 }
 
 pub(crate) async fn fill_empty_thread_preview_if_possible(
-    state_db: &codex_state::StateRuntime,
+    state_db: &agent_core_state::StateRuntime,
     thread_id: ThreadId,
-    goal: &codex_state::ThreadGoal,
+    goal: &agent_core_state::ThreadGoal,
 ) {
     if let Err(err) = state_db
         .set_thread_preview_if_empty(thread_id, goal.objective.as_str())
@@ -516,7 +516,7 @@ pub(crate) async fn fill_empty_thread_preview_if_possible(
     }
 }
 
-pub(crate) fn protocol_goal_from_state(goal: codex_state::ThreadGoal) -> ThreadGoal {
+pub(crate) fn protocol_goal_from_state(goal: agent_core_state::ThreadGoal) -> ThreadGoal {
     ThreadGoal {
         thread_id: goal.thread_id,
         objective: goal.objective,
@@ -529,27 +529,27 @@ pub(crate) fn protocol_goal_from_state(goal: codex_state::ThreadGoal) -> ThreadG
     }
 }
 
-fn protocol_status_from_state(status: codex_state::ThreadGoalStatus) -> ThreadGoalStatus {
+fn protocol_status_from_state(status: agent_core_state::ThreadGoalStatus) -> ThreadGoalStatus {
     match status {
-        codex_state::ThreadGoalStatus::Active => ThreadGoalStatus::Active,
-        codex_state::ThreadGoalStatus::Paused => ThreadGoalStatus::Paused,
-        codex_state::ThreadGoalStatus::Blocked => ThreadGoalStatus::Blocked,
-        codex_state::ThreadGoalStatus::UsageLimited => ThreadGoalStatus::UsageLimited,
-        codex_state::ThreadGoalStatus::BudgetLimited => ThreadGoalStatus::BudgetLimited,
-        codex_state::ThreadGoalStatus::Complete => ThreadGoalStatus::Complete,
+        agent_core_state::ThreadGoalStatus::Active => ThreadGoalStatus::Active,
+        agent_core_state::ThreadGoalStatus::Paused => ThreadGoalStatus::Paused,
+        agent_core_state::ThreadGoalStatus::Blocked => ThreadGoalStatus::Blocked,
+        agent_core_state::ThreadGoalStatus::UsageLimited => ThreadGoalStatus::UsageLimited,
+        agent_core_state::ThreadGoalStatus::BudgetLimited => ThreadGoalStatus::BudgetLimited,
+        agent_core_state::ThreadGoalStatus::Complete => ThreadGoalStatus::Complete,
     }
 }
 
 pub(crate) fn state_status_from_protocol(
     status: ThreadGoalStatus,
-) -> codex_state::ThreadGoalStatus {
+) -> agent_core_state::ThreadGoalStatus {
     match status {
-        ThreadGoalStatus::Active => codex_state::ThreadGoalStatus::Active,
-        ThreadGoalStatus::Paused => codex_state::ThreadGoalStatus::Paused,
-        ThreadGoalStatus::Blocked => codex_state::ThreadGoalStatus::Blocked,
-        ThreadGoalStatus::UsageLimited => codex_state::ThreadGoalStatus::UsageLimited,
-        ThreadGoalStatus::BudgetLimited => codex_state::ThreadGoalStatus::BudgetLimited,
-        ThreadGoalStatus::Complete => codex_state::ThreadGoalStatus::Complete,
+        ThreadGoalStatus::Active => agent_core_state::ThreadGoalStatus::Active,
+        ThreadGoalStatus::Paused => agent_core_state::ThreadGoalStatus::Paused,
+        ThreadGoalStatus::Blocked => agent_core_state::ThreadGoalStatus::Blocked,
+        ThreadGoalStatus::UsageLimited => agent_core_state::ThreadGoalStatus::UsageLimited,
+        ThreadGoalStatus::BudgetLimited => agent_core_state::ThreadGoalStatus::BudgetLimited,
+        ThreadGoalStatus::Complete => agent_core_state::ThreadGoalStatus::Complete,
     }
 }
 

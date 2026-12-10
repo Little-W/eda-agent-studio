@@ -7,12 +7,12 @@
 use super::resume_preparation::RuntimeOverrides;
 use super::*;
 #[cfg(test)]
-use codex_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerSource;
 use futures::TryFutureExt;
 
 async fn build_config_on_runtime_worker(
     builder: ConfigBuilder,
-    application_network_policy: codex_http_client::NetworkPolicy,
+    application_network_policy: agent_core_http_client::NetworkPolicy,
     error_context: String,
 ) -> Result<Config> {
     // Tokio stores the task output inline even when it boxes the future. Keep the large
@@ -138,13 +138,13 @@ impl App {
         overrides.cwd = Some(cwd.clone());
         let cwd_display = cwd.display().to_string();
         // A remote app server's execution config can name a home on another machine.
-        let codex_home = if target.uses_remote_workspace() {
-            &local.codex_home
+        let agent_core_home = if target.uses_remote_workspace() {
+            &local.agent_core_home
         } else {
-            &base.codex_home
+            &base.agent_core_home
         };
         let builder = ConfigBuilder::default()
-            .codex_home(codex_home.to_path_buf())
+            .agent_core_home(agent_core_home.to_path_buf())
             .cli_overrides(self.cli_kv_overrides.clone())
             .harness_overrides(overrides)
             .loader_overrides(self.loader_overrides.clone())
@@ -177,7 +177,7 @@ impl App {
         overrides.permission_profile = None;
         overrides.default_permissions = Some(profile_id.to_string());
         let builder = ConfigBuilder::default()
-            .codex_home(self.config.codex_home.to_path_buf())
+            .agent_core_home(self.config.agent_core_home.to_path_buf())
             .cli_overrides(self.cli_kv_overrides.clone())
             .harness_overrides(overrides)
             .loader_overrides(self.loader_overrides.clone())
@@ -1275,7 +1275,7 @@ impl App {
         if let Some(name) = self.local_settings.tui.theme.as_deref()
             && let Some(theme) = crate::render::highlight::resolve_theme_by_name(
                 name,
-                Some(&self.local_settings.codex_home),
+                Some(&self.local_settings.agent_core_home),
             )
         {
             crate::render::highlight::set_syntax_theme(theme);
@@ -1285,7 +1285,7 @@ impl App {
         let auto_theme_name = crate::render::highlight::adaptive_default_theme_name();
         if let Some(theme) = crate::render::highlight::resolve_theme_by_name(
             auto_theme_name,
-            Some(&self.local_settings.codex_home),
+            Some(&self.local_settings.agent_core_home),
         ) {
             crate::render::highlight::set_syntax_theme(theme);
         }
@@ -1439,7 +1439,7 @@ impl App {
     pub(super) async fn verify_windows_sandbox_mode_after_setup(
         &mut self,
         app_server: &mut AppServerSession,
-        requested_mode: codex_app_server_protocol::WindowsSandboxSetupMode,
+        requested_mode: agent_core_app_server_protocol::WindowsSandboxSetupMode,
     ) -> bool {
         if !self.refresh_windows_sandbox_config(app_server).await {
             return false;
@@ -1486,7 +1486,7 @@ fn approvals_reviewer_from_effective_config(
     effective_config
         .config
         .approvals_reviewer
-        .map(codex_app_server_protocol::ApprovalsReviewer::to_core)
+        .map(agent_core_app_server_protocol::ApprovalsReviewer::to_core)
 }
 
 fn approval_policy_from_effective_config(
@@ -1522,10 +1522,10 @@ mod tests {
     use crate::app::test_support::make_test_app;
     use crate::legacy_core::config::edit::ConfigEdit;
     use crate::test_support::PathBufExt;
-    use codex_config::ConfigLayerEntry;
-    use codex_config::ConfigLayerStack;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::openai_models::ReasoningEffortPreset;
+    use agent_core_config::ConfigLayerEntry;
+    use agent_core_config::ConfigLayerStack;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::openai_models::ReasoningEffortPreset;
     use crossterm::event::KeyCode;
     use crossterm::event::KeyEvent;
     use pretty_assertions::assert_eq;
@@ -1733,7 +1733,7 @@ mod tests {
         );
         let profile_path = test_path_buf("/tmp/work.config.toml").abs();
         let profile = "work"
-            .parse::<codex_config::ProfileV2Name>()
+            .parse::<agent_core_config::ProfileV2Name>()
             .expect("valid profile name");
         for (key, expected) in [
             (
@@ -1802,7 +1802,7 @@ mod tests {
             vec![
                 ConfigLayerEntry::new(
                     ConfigLayerSource::SessionFlags,
-                    codex_config::build_cli_overrides_layer(&cli),
+                    agent_core_config::build_cli_overrides_layer(&cli),
                 ),
                 ConfigLayerEntry::new(
                     ConfigLayerSource::LegacyManagedConfigTomlFromMdm,
@@ -1847,8 +1847,8 @@ mod tests {
     #[tokio::test]
     async fn refresh_in_memory_config_from_disk_loads_latest_apps_state() -> Result<()> {
         let mut app = make_test_app().await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
         let app_id = "unit_test_refresh_in_memory_config_connector".to_string();
 
         assert_eq!(app_enabled_in_effective_config(&app.config, &app_id), None);
@@ -1889,15 +1889,15 @@ mod tests {
     async fn refresh_in_memory_config_from_disk_keeps_cloud_requirements_for_thread_transitions()
     -> Result<()> {
         let mut app = make_test_app().await;
-        let codex_home = tempdir()?;
-        let required_policy = codex_protocol::protocol::AskForApproval::Never;
+        let agent_core_home = tempdir()?;
+        let required_policy = agent_core_protocol::protocol::AskForApproval::Never;
         let cloud_config_bundle =
-            codex_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_requirement(
+            agent_core_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"allowed_approval_policies = ["never"]"#,
             );
 
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .cloud_config_bundle(cloud_config_bundle.clone())
             .build()
@@ -1906,7 +1906,7 @@ mod tests {
         app.cloud_config_bundle = cloud_config_bundle;
         let app_id = "unit_test_cloud_requirements_reload_marker";
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             format!(
                 r#"
 [apps.{app_id}]
@@ -1946,19 +1946,19 @@ enabled = false
     #[tokio::test]
     async fn new_session_and_config_rebuilds_keep_the_live_application_network_policy() -> Result<()>
     {
-        use codex_http_client::ClientRouteClass;
-        use codex_http_client::DestinationPolicy;
-        use codex_http_client::HttpError;
-        use codex_http_client::NetworkPolicyController;
-        use codex_http_client::NetworkPolicyDenied;
+        use agent_core_http_client::ClientRouteClass;
+        use agent_core_http_client::DestinationPolicy;
+        use agent_core_http_client::HttpError;
+        use agent_core_http_client::NetworkPolicyController;
+        use agent_core_http_client::NetworkPolicyDenied;
         use wiremock::Mock;
         use wiremock::MockServer;
         use wiremock::ResponseTemplate;
         use wiremock::matchers::method;
 
         let mut app = make_test_app().await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
         let controller = NetworkPolicyController::default();
         let denied = DestinationPolicy::Restricted {
             allowed_hosts: Default::default(),
@@ -2019,9 +2019,9 @@ enabled = false
     async fn refresh_in_memory_config_from_disk_best_effort_keeps_current_config_on_error()
     -> Result<()> {
         let mut app = make_test_app().await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
-        std::fs::write(codex_home.path().join("config.toml"), "[broken")?;
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+        std::fs::write(agent_core_home.path().join("config.toml"), "[broken")?;
         let original_config = app.config.clone();
 
         app.refresh_in_memory_config_from_disk_best_effort("starting a new thread")
@@ -2070,11 +2070,11 @@ enabled = false
         assert_eq!(app.chat_widget.config_ref().cwd.to_path_buf(), next_cwd);
         assert_eq!(app.config.cwd, original_cwd);
 
-        std::fs::write(app.config.codex_home.join("config.toml"), "")?;
+        std::fs::write(app.config.agent_core_home.join("config.toml"), "")?;
         crate::legacy_core::config::set_project_trust_level(
-            &app.config.codex_home,
+            &app.config.agent_core_home,
             &next_cwd,
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .map_err(std::io::Error::other)?;
         let mut server = crate::start_embedded_app_server_for_picker(&app.config).await?;
@@ -2111,16 +2111,16 @@ enabled = false
         let mut expected_widget_settings = app.chat_widget.local_settings.clone();
         expected_widget_settings.tui.terminal_resize_reflow_max_rows = Some(9000);
         expected_widget_settings.tui.session_picker_view =
-            Some(codex_config::types::SessionPickerViewMode::Comfortable);
-        expected_widget_settings.tui.resume_cwd = Some(codex_config::types::ResumeCwdMode::Current);
+            Some(agent_core_config::types::SessionPickerViewMode::Comfortable);
+        expected_widget_settings.tui.resume_cwd = Some(agent_core_config::types::ResumeCwdMode::Current);
         expected_widget_settings.tui.status_line_provider =
-            Some(Box::new(codex_config::types::StatusLineSelection::Builtin(
-                codex_config::types::BuiltinStatusLine::Default,
+            Some(Box::new(agent_core_config::types::StatusLineSelection::Builtin(
+                agent_core_config::types::BuiltinStatusLine::Default,
             )));
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             r#"
 [tui]
 terminal_resize_reflow_max_rows = 9000
@@ -2139,7 +2139,7 @@ theme = "dracula"
         );
         assert_eq!(
             app.local_settings.tui.session_picker_view,
-            Some(codex_config::types::SessionPickerViewMode::Comfortable)
+            Some(agent_core_config::types::SessionPickerViewMode::Comfortable)
         );
         assert_eq!(app.local_settings.tui.theme.as_deref(), Some("dracula"));
         assert_eq!(app.chat_widget.local_settings, expected_widget_settings);
@@ -2153,7 +2153,7 @@ theme = "dracula"
         let effective_config: ConfigReadResponse = serde_json::from_value(serde_json::json!({
             "config": {
                 "approval_policy": AskForApproval::OnRequest,
-                "approvals_reviewer": codex_app_server_protocol::ApprovalsReviewer::AutoReview,
+                "approvals_reviewer": agent_core_app_server_protocol::ApprovalsReviewer::AutoReview,
                 "sandbox_mode": AppServerSandboxMode::WorkspaceWrite,
                 "features": {
                     "guardian_approval": false,
@@ -2191,7 +2191,7 @@ theme = "dracula"
         let mut app = make_test_app().await;
         let server = crate::start_embedded_app_server_for_picker(&app.config).await?;
         let home = tempdir()?;
-        app.config.codex_home = home.path().to_path_buf().abs();
+        app.config.agent_core_home = home.path().to_path_buf().abs();
         let config_path = home.path().join("config.toml");
         std::fs::write(&config_path, "[tui]\ntheme = 'dracula'\n")?;
         app.refresh_in_memory_config_from_disk().await?;
@@ -2210,9 +2210,9 @@ theme = "dracula"
     -> Result<()> {
         let mut app = make_test_app().await;
         app.sync_tui_theme_selection("dracula".to_string());
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
-        std::fs::write(codex_home.path().join("config.toml"), "[broken")?;
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+        std::fs::write(agent_core_home.path().join("config.toml"), "[broken")?;
         let current_config = app.config.clone();
 
         let resume_config = app
@@ -2230,9 +2230,9 @@ theme = "dracula"
     #[tokio::test]
     async fn rebuild_config_for_resume_or_fallback_errors_when_cwd_changes() -> Result<()> {
         let mut app = make_test_app().await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
-        std::fs::write(codex_home.path().join("config.toml"), "[broken")?;
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+        std::fs::write(agent_core_home.path().join("config.toml"), "[broken")?;
         let next_cwd_tmp = tempdir()?;
         let next_cwd = next_cwd_tmp.path().to_path_buf();
 

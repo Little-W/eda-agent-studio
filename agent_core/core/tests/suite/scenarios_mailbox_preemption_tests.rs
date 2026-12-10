@@ -1,13 +1,13 @@
 //! Mailbox scheduling preserves deferred responses and drains graceful interrupts.
 //! Queued mail reaches the next request without losing completed response items.
 
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_features::Feature;
-use codex_protocol::AgentPath;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_features::Feature;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -406,7 +406,7 @@ async fn mailbox_preemption_retains_final_without_reopening_for_queue_only_mail(
             "{event:?}"
         );
         if let EventMsg::ItemCompleted(item) = event
-            && let codex_protocol::items::TurnItem::AgentMessage(message) = &item.item
+            && let agent_core_protocol::items::TurnItem::AgentMessage(message) = &item.item
         {
             completed_messages.push(message.id.clone());
         }

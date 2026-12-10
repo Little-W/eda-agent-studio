@@ -25,8 +25,8 @@ use std::sync::Arc;
 use std::sync::RwLock;
 use url::Url;
 
-pub use codex_network_policy_types::CredentialAuthMethod;
-pub use codex_network_policy_types::CredentialProviderConfig;
+pub use agent_core_network_policy_types::CredentialAuthMethod;
+pub use agent_core_network_policy_types::CredentialProviderConfig;
 pub use environment::CredentialBrokerContext;
 pub use environment::CredentialBrokerEnvironment;
 pub use environment::brokered_credential_binding_env_keys;

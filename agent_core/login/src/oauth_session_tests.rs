@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::Utc;
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;
@@ -185,7 +185,7 @@ async fn expired_tokens_refresh_once_when_the_response_omits_rotation_and_expiry
 
     let other = OAuthSessionManager::new(
         client.state.config.clone(),
-        client.state.codex_home.clone(),
+        client.state.agent_core_home.clone(),
         transport_default_auth_route_config().http_client_factory(),
         keyring.clone(),
     )
@@ -504,13 +504,13 @@ async fn query_credentials_are_not_exposed_by_echoed_errors_or_truncated_request
 
 #[tokio::test]
 async fn gateway_credentials_use_a_dedicated_encrypted_file_and_reload_large_tokens() {
-    let codex_home = tempfile::tempdir().expect("Codex home");
+    let agent_core_home = tempfile::tempdir().expect("Codex home");
     let keyring = Arc::new(MockKeyringStore::default());
     let access_token = "gateway-token-".repeat(/*n*/ 512);
     let config = loopback_config();
     let client = OAuthSessionManager::new(
         config.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         transport_default_auth_route_config().http_client_factory(),
         keyring.clone(),
     )
@@ -525,16 +525,16 @@ async fn gateway_credentials_use_a_dedicated_encrypted_file_and_reload_large_tok
         .expect("save encrypted provider OAuth token");
     assert_eq!(keyring.saved_value(&client.credential_id()), None);
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join("secrets/gateway_oauth.age")
             .is_file()
     );
-    assert!(!codex_home.path().join("secrets/codex_auth.age").exists());
+    assert!(!agent_core_home.path().join("secrets/codex_auth.age").exists());
 
     let reloaded = OAuthSessionManager::new(
         config,
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         transport_default_auth_route_config().http_client_factory(),
         keyring,
     )

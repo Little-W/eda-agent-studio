@@ -10,18 +10,18 @@
 //! module.
 
 use chrono::DateTime;
-use codex_protocol::ThreadId;
-use codex_protocol::items::ReasoningItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::parse_hook_prompt_message;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::ReasoningItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::parse_hook_prompt_message;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use tokio::fs::File;
@@ -488,7 +488,7 @@ impl LegacyRolloutCanonicalizer {
         timestamp: &str,
         item: RolloutItem,
     ) -> ThreadStoreResult<()> {
-        let item = match codex_rollout::persisted_rollout_item(&item, ThreadHistoryMode::Paginated)
+        let item = match agent_core_rollout::persisted_rollout_item(&item, ThreadHistoryMode::Paginated)
         {
             Some(Cow::Borrowed(_)) => item,
             Some(Cow::Owned(item)) => item,

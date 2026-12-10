@@ -1,25 +1,25 @@
 use assert_matches::assert_matches;
-use codex_core::CodexThread;
-use codex_core::RecoverTurnRequest;
-use codex_core::SuspendTurnOutcome;
-use codex_core::TurnInputRequest;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_features::Feature;
-use codex_history::RolloutItem;
+use agent_core_core::CodexThread;
+use agent_core_core::RecoverTurnRequest;
+use agent_core_core::SuspendTurnOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_protocol::RequestCountry;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::RequestCountry;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -184,7 +184,7 @@ async fn start_active_tree(
                 .expect("enable multi-agent v2 for the suspension test");
         });
     if let Some(gate) = finishing {
-        let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+        let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
         extensions.turn_lifecycle_contributor(gate.clone());
         extensions.thread_lifecycle_contributor(Arc::new(ThreadIdle));
         builder = builder.with_extensions(Arc::new(extensions.build()));
@@ -230,7 +230,7 @@ async fn start_active_tree(
             text_elements: Vec::new(),
         }]))
         .await?;
-    let codex_core::TurnInputSubmission::Started { turn_id, .. } = submitted else {
+    let agent_core_core::TurnInputSubmission::Started { turn_id, .. } = submitted else {
         panic!("expected a started root turn");
     };
     let child_id = tokio::time::timeout(Duration::from_secs(10), created_threads.recv()).await??;
@@ -306,7 +306,7 @@ async fn root_turn_suspension_preserves_unfinished_turn_history(fail_child_write
             .await
             .expect("read closed child writer");
     assert!(child_rollout.lines().any(|line| matches!(
-        codex_rollout::parse_rollout_line(line)
+        agent_core_rollout::parse_rollout_line(line)
             .expect("parse child rollout")
             .item,
         RolloutItem::EventMsg { event: EventMsg::TurnAborted(_), .. }
@@ -318,7 +318,7 @@ async fn root_turn_suspension_preserves_unfinished_turn_history(fail_child_write
     let items = rollout
         .lines()
         .map(|line| {
-            codex_rollout::parse_rollout_line(line)
+            agent_core_rollout::parse_rollout_line(line)
                 .expect("parse durable rollout")
                 .item
         })
@@ -352,7 +352,7 @@ async fn root_turn_suspension_preserves_unfinished_turn_history(fail_child_write
     assert_eq!(
         resumed
             .codex
-            .recover_turn_if_idle(codex_core::RecoverTurnRequest {
+            .recover_turn_if_idle(agent_core_core::RecoverTurnRequest {
                 turn_id: turn_id.clone(),
                 thread_settings: Default::default(),
                 trace: None,
@@ -361,7 +361,7 @@ async fn root_turn_suspension_preserves_unfinished_turn_history(fail_child_write
             })
             .await
             .expect("recover the unfinished turn"),
-        codex_core::StartIfIdleSubmission::Started {
+        agent_core_core::StartIfIdleSubmission::Started {
             root_turn_id: turn_id.clone(),
             turn_id: turn_id.clone()
         },
@@ -422,7 +422,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
                     .thread_manager
                     .try_evict_v2_thread(Arc::clone(&worker))
                     .await?,
-                codex_core::ThreadEvictionOutcome::Evicted
+                agent_core_core::ThreadEvictionOutcome::Evicted
             );
         }
         ChildHandoff::ParentWriterClosed => {
@@ -452,7 +452,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
     };
     assert_eq!(
         tree,
-        codex_core::SuspendedAgentTree {
+        agent_core_core::SuspendedAgentTree {
             root_turn_id: None,
             wake_root_after: scenario.wakes_root().then(|| root_turn.clone()),
             child_turns,
@@ -463,7 +463,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
     } else {
         (&source.codex, "/root/worker")
     };
-    let (history, _, _) = codex_rollout::RolloutRecorder::load_rollout_items(
+    let (history, _, _) = agent_core_rollout::RolloutRecorder::load_rollout_items(
         &parent.rollout_path().expect("closed parent writer"),
     )
     .await?;
@@ -474,7 +474,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
                 ResponseItem::AgentMessage {
                     author, content, ..
                 } if author == sender => {
-                    codex_protocol::models::plaintext_agent_message_content(content)
+                    agent_core_protocol::models::plaintext_agent_message_content(content)
                 }
                 _ => None,
             },
@@ -534,7 +534,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
         // The cold worker has one child slot. Load the grandchild through its real
         // parent and release the parent's slot before admitting the grandchild.
         let leaf_id =
-            codex_protocol::ThreadId::from_string(gate.child.get().expect("finishing leaf ID"))?;
+            agent_core_protocol::ThreadId::from_string(gate.child.get().expect("finishing leaf ID"))?;
         let unrelated = replacement
             .thread_manager
             .start_thread(replacement.start_thread_options().await)
@@ -580,7 +580,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
             RequestCountry::default()
         );
         assert_matches!(loaded.thread.recover_turn_if_idle(RecoverTurnRequest { turn_id: worker_turn.clone(), thread_settings: Default::default(), trace: None, prompt_cache_ttl: None, cyber_access_program: None }).await?,
-            codex_core::StartIfIdleSubmission::Started { turn_id, .. } if turn_id == worker_turn);
+            agent_core_core::StartIfIdleSubmission::Started { turn_id, .. } if turn_id == worker_turn);
         Arc::clone(&loaded.thread)
     } else {
         assert_eq!(
@@ -597,7 +597,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
             1
         );
         assert_matches!(root.continue_turn_if_idle(TurnInputRequest::user_input(vec![]), root_turn.clone()).await?,
-            codex_core::TurnInputSubmission::Started { turn_id, .. } if turn_id != root_turn);
+            agent_core_core::TurnInputSubmission::Started { turn_id, .. } if turn_id != root_turn);
         root
     };
     wait_for_event(&parent, |event| matches!(event, EventMsg::TurnComplete(_))).await;
@@ -616,7 +616,7 @@ async fn graceful_suspend_preserves_a_finishing_child_result(
 
 #[tokio::test]
 async fn suspended_tree_records_the_original_unfinished_turns() -> anyhow::Result<()> {
-    use codex_core::SuspendedAgentTree;
+    use agent_core_core::SuspendedAgentTree;
 
     let source_server = start_mock_server().await;
     let (source, root_turn, child, child_turn) = start_active_tree(

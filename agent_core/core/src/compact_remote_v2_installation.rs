@@ -8,7 +8,7 @@ use crate::context::world_state::split_prefix_updates;
 use crate::context_manager::updates::merge_world_state_updates;
 use crate::session::CompactedHistoryInstallation;
 use crate::session::PrefixCompactionInstallation;
-use codex_rollout_trace::CompactionCheckpointTracePayload;
+use agent_core_rollout_trace::CompactionCheckpointTracePayload;
 
 #[cfg(test)]
 #[path = "compact_remote_v2_installation_tests.rs"]
@@ -132,7 +132,7 @@ async fn build_and_install_compaction(
         )
     } else {
         let mut request = crate::hook_runtime::sampling::SamplingRequest::new(
-            codex_hooks::SamplingKind::ForegroundCompaction,
+            agent_core_hooks::SamplingKind::ForegroundCompaction,
         );
         let attempt = run_remote_compact_v2_attempt(
             &mut request,

@@ -2,9 +2,9 @@ use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolPayload;
 use crate::tools::flat_tool_name;
 use crate::tools::handlers::unified_exec::ExecCommandArgs;
-use codex_memories_read::usage::MEMORIES_USAGE_METRIC;
-use codex_memories_read::usage::memories_usage_from_command;
-use codex_protocol::MemoryVersion;
+use agent_core_memories_read::usage::MEMORIES_USAGE_METRIC;
+use agent_core_memories_read::usage::memories_usage_from_command;
+use agent_core_protocol::MemoryVersion;
 
 pub(crate) fn emit_metric_for_tool_read(invocation: &ToolInvocation, success: bool) {
     let Some(command) = shell_script_for_invocation(invocation) else {

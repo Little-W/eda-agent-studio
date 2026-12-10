@@ -11,27 +11,27 @@ mod runtime_catalog;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_api::ApiError;
-use codex_api::Provider;
-use codex_api::SharedAuthProvider;
-use codex_api::TransportError;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_TERRA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_GLOBAL_GPT_5_6_LUNA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_GLOBAL_GPT_5_6_TERRA_MODEL_ID;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_protocol::account::ProviderAccount;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelsResponse;
+use agent_core_api::ApiError;
+use agent_core_api::Provider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_api::TransportError;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_TERRA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_GLOBAL_GPT_5_6_LUNA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_GLOBAL_GPT_5_6_TERRA_MODEL_ID;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_protocol::account::ProviderAccount;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelsResponse;
 
 use crate::ProviderCapabilities;
 use crate::RemoteCompactionSupport;
@@ -66,7 +66,7 @@ pub(super) enum BedrockEndpoint {
 /// Runtime provider for Amazon Bedrock's OpenAI-compatible endpoints.
 #[derive(Clone, Debug)]
 pub(crate) struct AmazonBedrockModelProvider {
-    http_client_factory: codex_http_client::HttpClientFactory,
+    http_client_factory: agent_core_http_client::HttpClientFactory,
     pub(crate) info: ModelProviderInfo,
     aws: ModelProviderAwsAuthInfo,
     endpoint: BedrockEndpoint,
@@ -119,8 +119,8 @@ impl AmazonBedrockModelProvider {
                     .with_network_policy(manager.application_network_policy())
             })
             .unwrap_or_else(|| {
-                codex_http_client::HttpClientFactory::new(
-                    codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+                agent_core_http_client::HttpClientFactory::new(
+                    agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
                 )
             });
         let auth_manager = auth_manager_for_provider(auth_manager, &provider_info);
@@ -456,9 +456,9 @@ impl ModelProvider for AmazonBedrockModelProvider {
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
         let origin = if config_model_catalog.is_some() {
-            codex_models_manager::ModelOrigin::ExplicitConfig
+            agent_core_models_manager::ModelOrigin::ExplicitConfig
         } else {
-            codex_models_manager::ModelOrigin::Provider
+            agent_core_models_manager::ModelOrigin::Provider
         };
         Arc::new(StaticModelsManager::new(
             /*auth_manager*/ None,
@@ -484,10 +484,10 @@ mod error_tests;
 mod tests {
     use std::num::NonZeroU64;
 
-    use codex_login::auth::BedrockAccessKeysAuth;
-    use codex_login::auth::BedrockApiKeyAuth;
-    use codex_model_provider_info::AwsAuthRefreshConfig;
-    use codex_protocol::config_types::ModelProviderAuthInfo;
+    use agent_core_login::auth::BedrockAccessKeysAuth;
+    use agent_core_login::auth::BedrockApiKeyAuth;
+    use agent_core_model_provider_info::AwsAuthRefreshConfig;
+    use agent_core_protocol::config_types::ModelProviderAuthInfo;
     use http::HeaderValue;
     use pretty_assertions::assert_eq;
 

@@ -1,11 +1,11 @@
 //! Check budgets and prepare response interceptors before sending model requests.
-use codex_extension_api::ModelRequestContributor;
-use codex_extension_api::ModelRequestInput;
-use codex_extension_api::ModelRequestKind;
-use codex_extension_api::ModelResponseInterceptor;
-use codex_extension_api::ModelResponseStream;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_extension_api::ModelRequestContributor;
+use agent_core_extension_api::ModelRequestInput;
+use agent_core_extension_api::ModelRequestKind;
+use agent_core_extension_api::ModelResponseInterceptor;
+use agent_core_extension_api::ModelResponseStream;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
 

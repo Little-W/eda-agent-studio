@@ -2,23 +2,23 @@ use crate::McpRefreshReason;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::MAX_SELECTED_CAPABILITY_ROOTS;
-use codex_exec_server::SelectedCapabilityRootsStatus;
-use codex_execpolicy::Policy;
-use codex_features::Feature;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::SandboxEnforcement;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::sandbox::SandboxType;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::MAX_SELECTED_CAPABILITY_ROOTS;
+use agent_core_exec_server::SelectedCapabilityRootsStatus;
+use agent_core_execpolicy::Policy;
+use agent_core_features::Feature;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::SandboxEnforcement;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::sandbox::SandboxType;
 
 use crate::config::ConstraintError;
 use crate::config::ConstraintResult;
@@ -92,7 +92,7 @@ pub(super) fn validate_environment_configs(
                         field_name: "environments",
                         candidate: "environment configuration".to_string(),
                         allowed: format!("valid environment configuration ({error})"),
-                        requirement_source: codex_config::RequirementSource::Unknown,
+                        requirement_source: agent_core_config::RequirementSource::Unknown,
                     }
                 })?;
             }
@@ -116,7 +116,7 @@ pub(super) fn ensure_configs_stay_owner_provided(
             field_name: "environments",
             candidate: environment.environment_id.clone(),
             allowed: "owner-provided environment configuration".to_string(),
-            requirement_source: codex_config::RequirementSource::Unknown,
+            requirement_source: agent_core_config::RequirementSource::Unknown,
         });
     }
     Ok(())
@@ -128,7 +128,7 @@ fn validate_environment_config(
     features: &ManagedFeatures,
 ) -> CodexResult<()> {
     if features.enabled(Feature::CodexHooks) {
-        codex_hooks::validate_environment_hooks(
+        agent_core_hooks::validate_environment_hooks(
             &selection.environment_id,
             &selection.cwd,
             &config.environment_hooks,
@@ -156,7 +156,7 @@ fn validate_environment_config(
             policy,
             config.permission_profile.permission_profile(),
             &Policy::empty(),
-            codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+            agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
         )
         .map_err(|error| {
             CodexErr::InvalidRequest(format!("invalid environment network policy: {error}"))

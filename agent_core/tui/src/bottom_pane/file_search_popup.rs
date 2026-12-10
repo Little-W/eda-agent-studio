@@ -1,8 +1,8 @@
 //! Display file completions while preserving the full path used for insertion.
 //! Narrow rows retain the filename; fuzzy highlights refer to the displayed text.
 
-use codex_file_search::FileMatch;
-use codex_utils_fuzzy_match::fuzzy_match;
+use agent_core_file_search::FileMatch;
+use agent_core_utils_fuzzy_match::fuzzy_match;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::Line;
@@ -189,7 +189,7 @@ impl WidgetRef for &FileSearchPopup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_file_search::MatchType;
+    use agent_core_file_search::MatchType;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
 
@@ -221,11 +221,11 @@ mod tests {
             for path in &paths {
                 std::fs::write(root.path().join(path), "").unwrap();
             }
-            let mut matches = codex_file_search::run(
+            let mut matches = agent_core_file_search::run(
                 "parser",
                 vec![root.path().to_path_buf()],
-                codex_file_search::FileSearchOptions {
-                    index_unit: Some(codex_file_search::IndexUnit::Scalar),
+                agent_core_file_search::FileSearchOptions {
+                    index_unit: Some(agent_core_file_search::IndexUnit::Scalar),
                     ..Default::default()
                 },
                 /*cancel_flag*/ None,

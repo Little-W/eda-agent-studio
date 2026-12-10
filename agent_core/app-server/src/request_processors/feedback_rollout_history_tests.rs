@@ -1,6 +1,6 @@
 use super::*;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;

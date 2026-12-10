@@ -3,9 +3,9 @@ use std::time::Duration;
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
@@ -114,11 +114,11 @@ async fn app_server_uses_configured_notes_backend_for_context_window_hints(
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
-    let config = load_default_config_for_test(&codex_home).await;
-    let mut model = codex_core::test_support::construct_model_info_offline("mock-model", &config);
+    let agent_core_home = TempDir::new()?;
+    let config = load_default_config_for_test(&agent_core_home).await;
+    let mut model = agent_core_core::test_support::construct_model_info_offline("mock-model", &config);
     model.supports_experimental_context = supports_experimental_context;
-    let catalog_path = codex_home.path().join("models.json");
+    let catalog_path = agent_core_home.path().join("models.json");
     std::fs::write(
         &catalog_path,
         serde_json::to_vec(&json!({"models": [model]}))?,
@@ -137,11 +137,11 @@ async fn app_server_uses_configured_notes_backend_for_context_window_hints(
             "[features.context_management]\nexperimental_mode = false\n\n[features.token_budget]\nenabled = true\nuse_history_notes_extension = {use_history_notes_extension}\n\n[mcp_servers.notes]\nurl = \"{}/mcp\"\nstartup_timeout_sec = 10\n",
             server.uri(),
         ))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&backend, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&backend, agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized()
         .await?;
@@ -338,14 +338,14 @@ async fn history_notes_and_async_message_emit_control_tool_analytics() -> Result
     sequence.push(responses::sse(vec![responses::ev_completed("resp-final")]));
     let response_mock = responses::mount_sse_sequence(&server, sequence).await;
 
-    let codex_home = TempDir::new()?;
-    let config = load_default_config_for_test(&codex_home).await;
-    let mut model = codex_core::test_support::construct_model_info_offline("mock-model", &config);
+    let agent_core_home = TempDir::new()?;
+    let config = load_default_config_for_test(&agent_core_home).await;
+    let mut model = agent_core_core::test_support::construct_model_info_offline("mock-model", &config);
     model.supports_experimental_context = true;
     model
         .experimental_supported_tools
         .push("send_user_message_async".to_string());
-    let catalog_path = codex_home.path().join("models.json");
+    let catalog_path = agent_core_home.path().join("models.json");
     std::fs::write(
         &catalog_path,
         serde_json::to_vec(&json!({"models": [model]}))?,
@@ -363,11 +363,11 @@ async fn history_notes_and_async_message_emit_control_tool_analytics() -> Result
         .with_extra_config(
             "[features.token_budget]\nenabled = true\nuse_history_notes_extension = true",
         )
-        .write(codex_home.path())?;
-    mount_analytics_capture(&backend, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&backend, agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .without_managed_config()
         .build_initialized()

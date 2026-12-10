@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use codex_protocol::models::PermissionProfile;
-use codex_windows_sandbox::environment_transport;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_windows_sandbox::environment_transport;
 use pretty_assertions::assert_eq;
 
 use crate::MxcCommand;

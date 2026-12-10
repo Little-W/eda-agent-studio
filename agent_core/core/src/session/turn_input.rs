@@ -33,31 +33,31 @@ use crate::context::world_state::AdditionalContextState;
 use crate::state::ActiveTurn;
 use crate::state::TurnState;
 use crate::tasks::RegularTask;
-use codex_extension_api::NativeRealtimeOrigin;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_history::SenderUserMessages;
-use codex_history::UserInputOrigin;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::NonSteerableTurnKind;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::turn_input::AnnotatedResponseItem;
-use codex_protocol::turn_input::NotSubmittedReason;
-use codex_protocol::turn_input::ResponsesApiClientMetadataUpdate;
-type SubmittedTurnInput = codex_protocol::turn_input::TurnInput<ResolvedUserInput>;
-use codex_protocol::turn_input::TurnInputMode;
-type TurnInputRequest = codex_protocol::turn_input::TurnInputRequest<ResolvedUserInput>;
-use codex_protocol::turn_input::TurnInputSubmission;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_user_input::ResolvedUserInput;
+use agent_core_extension_api::NativeRealtimeOrigin;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::SenderUserMessages;
+use agent_core_history::UserInputOrigin;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::NonSteerableTurnKind;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::turn_input::AnnotatedResponseItem;
+use agent_core_protocol::turn_input::NotSubmittedReason;
+use agent_core_protocol::turn_input::ResponsesApiClientMetadataUpdate;
+type SubmittedTurnInput = agent_core_protocol::turn_input::TurnInput<ResolvedUserInput>;
+use agent_core_protocol::turn_input::TurnInputMode;
+type TurnInputRequest = agent_core_protocol::turn_input::TurnInputRequest<ResolvedUserInput>;
+use agent_core_protocol::turn_input::TurnInputSubmission;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_user_input::ResolvedUserInput;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -313,7 +313,7 @@ pub(super) async fn admit(
     let goal_daybreak = request
         .turn_extension_init
         .as_mut()
-        .and_then(codex_extension_api::ExtensionDataInit::remove::<GoalDaybreakAdmission>);
+        .and_then(agent_core_extension_api::ExtensionDataInit::remove::<GoalDaybreakAdmission>);
     if goal_daybreak.is_some() {
         // Only Core's goal-specific idle entry point can supply this attachment.
         // It supplies no other data, so consuming it must not clear host defaults.
@@ -930,7 +930,7 @@ impl Session {
     pub(crate) async fn record_started_turn(
         &self,
         turn_id: &str,
-        attribution: Option<codex_history::TurnAttribution>,
+        attribution: Option<agent_core_history::TurnAttribution>,
     ) {
         let mut state = self.state.lock().await;
         state.last_started_turn_id = Some(turn_id.to_owned());
@@ -1003,7 +1003,7 @@ impl Session {
         let mut options = state
             .turn_attribution
             .as_ref()
-            .map(codex_history::TurnAttribution::start_options)
+            .map(agent_core_history::TurnAttribution::start_options)
             .unwrap_or_default();
         options.cyber_access_program = state
             .reference_context_item()

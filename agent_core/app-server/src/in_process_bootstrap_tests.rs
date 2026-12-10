@@ -5,26 +5,26 @@ use super::configure;
 use crate::config_manager::ConfigManager;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_core::config::set_project_trust_level;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPermit;
-use codex_http_client::NetworkPolicyDenied;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_model_provider::DEFAULT_CHATGPT_BASE_URL;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPermit;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_model_provider::DEFAULT_CHATGPT_BASE_URL;
+use agent_core_protocol::config_types::TrustLevel;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 
@@ -46,7 +46,7 @@ async fn bootstrap_discovery_survives_identity_installation_but_account_access_i
     let home = tempfile::tempdir()?;
     let overrides = LoaderOverrides::without_managed_config_for_tests();
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(overrides.clone())
         .build()
         .await?;
@@ -54,7 +54,7 @@ async fn bootstrap_discovery_survives_identity_installation_but_account_access_i
     let auth_config = policy.bind_bootstrap_auth(config.auth_config());
     let bootstrap = auth_config.auth_route_config.http_client_factory().clone();
     let bundle_url =
-        codex_backend_client::Client::new(config.chatgpt_base_url.clone(), bootstrap.clone())
+        agent_core_backend_client::Client::new(config.chatgpt_base_url.clone(), bootstrap.clone())
             .config_bundle_url()
             .parse()?;
     let content_url = "https://chatgpt.com/backend-api/codex/responses".parse()?;
@@ -166,7 +166,7 @@ async fn startup_reloads_the_callers_selected_project() -> anyhow::Result<()> {
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let mut config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(home.clone())
+            .agent_core_home(home.clone())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(selected.clone()),
                 ..Default::default()

@@ -2,17 +2,17 @@ use super::account_processor::EnterpriseLoginCompletion;
 use super::account_processor::EnterpriseLoginTarget;
 use super::thread_input::ensure_direct_input_allowed;
 use super::*;
-use codex_config::types::McpServerAuth;
-use codex_core::McpRefreshReason;
-use codex_extension_api::McpServerContributionContext;
-use codex_mcp::McpServerKey;
-use codex_mcp::McpServerSource;
-use codex_mcp::ReadResourceRequestParams;
-use codex_mcp::ema_auth_scope;
-use codex_mcp::resolve_oauth_callback;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_rmcp_client::EnterpriseOAuthLoginRequest;
-use codex_rmcp_client::McpRequestTrace;
+use agent_core_config::types::McpServerAuth;
+use agent_core_core::McpRefreshReason;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_mcp::McpServerKey;
+use agent_core_mcp::McpServerSource;
+use agent_core_mcp::ReadResourceRequestParams;
+use agent_core_mcp::ema_auth_scope;
+use agent_core_mcp::resolve_oauth_callback;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_rmcp_client::EnterpriseOAuthLoginRequest;
+use agent_core_rmcp_client::McpRequestTrace;
 use std::future::Future;
 
 use crate::thread_state::ThreadStateManager;
@@ -167,7 +167,7 @@ impl McpRequestProcessor {
                 (mcp_config, runtime_context)
             }
         };
-        let effective_servers = codex_mcp::effective_mcp_servers(&mcp_config, auth.as_ref());
+        let effective_servers = agent_core_mcp::effective_mcp_servers(&mcp_config, auth.as_ref());
         let key = mcp_config
             .mcp_server_catalog
             .resolve_server_key(&name, environment_id.as_deref());
@@ -298,7 +298,7 @@ impl McpRequestProcessor {
                 discover_supported_scopes(
                     &server.transport,
                     Arc::clone(&http_client),
-                    codex_rmcp_client::OAuthDiscoveryTimeout::Requested,
+                    agent_core_rmcp_client::OAuthDiscoveryTimeout::Requested,
                     redirect_mode,
                 )
                 .await
@@ -408,7 +408,7 @@ impl McpRequestProcessor {
     async fn list_mcp_server_status_response(
         &self,
         params: ListMcpServerStatusParams,
-        thread: Option<Arc<codex_core::CodexThread>>,
+        thread: Option<Arc<agent_core_core::CodexThread>>,
     ) -> Result<ListMcpServerStatusResponse, JSONRPCErrorError> {
         let detail = match params.detail.unwrap_or(McpServerStatusDetail::Full) {
             McpServerStatusDetail::Full => McpSnapshotDetail::Full,
@@ -488,7 +488,7 @@ impl McpRequestProcessor {
                 Some(thread) => thread.mcp_connection_statuses(&mcp_config).await,
                 None => HashMap::new(),
             };
-            let mut servers = codex_mcp::effective_mcp_servers(&mcp_config, auth.as_ref());
+            let mut servers = agent_core_mcp::effective_mcp_servers(&mcp_config, auth.as_ref());
             let selected = params.server_name.as_deref().map(|name| {
                 mcp_config
                     .mcp_server_catalog
@@ -645,7 +645,7 @@ impl McpRequestProcessor {
         } = params;
         let mut resource_params = ReadResourceRequestParams::new(uri);
         let mut meta = meta.unwrap_or_default();
-        let is_codex_apps = server == codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
+        let is_codex_apps = server == agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
         if is_codex_apps && origin_call_id.is_some() && environment_id.is_some() {
             return Err(invalid_request(
                 "originCallId requires the unscoped codex_apps registration",
@@ -654,7 +654,7 @@ impl McpRequestProcessor {
         let reserved_key = meta.iter().find_map(|(key, value)| match key.as_str() {
             "x-codex-turn-metadata"
             | MCP_THREAD_ID_META_KEY
-            | codex_mcp::MCP_CONNECTION_LEASE_META_KEY => Some(key.as_str()),
+            | agent_core_mcp::MCP_CONNECTION_LEASE_META_KEY => Some(key.as_str()),
             "connector_id" | "link_id" if is_codex_apps => Some(key.as_str()),
             // This legacy routing hint can override an explicit app and account target.
             "_codex_apps" if is_codex_apps && value.get("resource_uri").is_some() => {
@@ -848,7 +848,7 @@ impl McpRequestProcessor {
 }
 
 fn mcp_operation_error(error: anyhow::Error) -> JSONRPCErrorError {
-    match codex_rmcp_client::mcp_error(&error) {
+    match agent_core_rmcp_client::mcp_error(&error) {
         Some(error) => JSONRPCErrorError {
             code: i64::from(error.code.0),
             message: error.message.to_string(),

@@ -1,11 +1,11 @@
 [package]
-name = "codex-exec-server-protocol"
+name = "agent-core-exec-server-protocol"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_exec_server_protocol"
+name = "agent_core_exec_server_protocol"
 path = "src/lib.rs"
 doctest = false
 
@@ -14,18 +14,18 @@ workspace = true
 
 [dependencies]
 base64 = { workspace = true }
-codex-file-system = { workspace = true }
-codex-install-context = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-protocol = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-skills = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-file-system = { workspace = true }
+agent-core-install-context = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-skills = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["arbitrary_precision", "raw_value"] }
 
 [target.'cfg(windows)'.dependencies]
-codex-mxc-sandbox = { workspace = true }
+agent-core-mxc-sandbox = { workspace = true }
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }

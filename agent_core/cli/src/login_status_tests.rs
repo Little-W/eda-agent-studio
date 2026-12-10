@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use codex_login::WorkloadIdentityAccount;
+use agent_core_login::WorkloadIdentityAccount;
 
 use super::workload_identity_status;
 

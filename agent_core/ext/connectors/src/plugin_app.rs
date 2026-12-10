@@ -1,9 +1,9 @@
-use codex_connectors::parse_plugin_app_config;
-use codex_core_plugins::ResolvedExecutorPlugin;
-use codex_file_system::ReadFileOptions;
-use codex_plugin::AppDeclaration;
-use codex_plugin::PluginResourceLocator;
-use codex_utils_path_uri::PathUri;
+use agent_core_connectors::parse_plugin_app_config;
+use agent_core_core_plugins::ResolvedExecutorPlugin;
+use agent_core_file_system::ReadFileOptions;
+use agent_core_plugin::AppDeclaration;
+use agent_core_plugin::PluginResourceLocator;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 use thiserror::Error;
 

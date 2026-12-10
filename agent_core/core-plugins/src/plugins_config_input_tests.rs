@@ -3,8 +3,8 @@
 use super::PluginsConfigInput;
 use crate::remote::fetch_recommended_plugins;
 use crate::test_support::test_http_client_factory;
-use codex_config::ConfigLayerStack;
-use codex_login::CodexAuth;
+use agent_core_config::ConfigLayerStack;
+use agent_core_login::CodexAuth;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use wiremock::Mock;

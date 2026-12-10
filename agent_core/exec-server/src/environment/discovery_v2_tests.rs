@@ -5,10 +5,10 @@ use super::DiscoverV2CapabilitiesResponse;
 use super::Environment;
 use crate::CAPABILITIES_DISCOVER_V2_METHOD;
 use crate::client_api::ExecServerTransportParams;
-use codex_config::ScopedSkillsConfig;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ScopedSkillsConfig;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_utils_path_uri::PathUri;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -113,7 +113,7 @@ async fn discovery_checks_version_and_retries_disconnect(
     }
     assert_eq!(response?, DiscoverV2CapabilitiesResponse::default());
     let mut sandbox = crate::FileSystemSandboxContext::from_permission_profile(
-        codex_protocol::models::PermissionProfile::read_only(),
+        agent_core_protocol::models::PermissionProfile::read_only(),
         params.cwd.clone(),
     );
     sandbox.windows_sandbox_selection = crate::WindowsSandboxSelection::Mxc;

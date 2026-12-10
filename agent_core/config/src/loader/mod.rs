@@ -77,16 +77,16 @@ use crate::strict_config::unknown_feature_toml_value_field;
 use crate::strict_config::unknown_tui_toml_value_path;
 use crate::thread_config::ThreadConfigContext;
 use crate::thread_config::ThreadConfigLoader;
-use codex_file_system::ExecutorFileSystem;
-use codex_git_utils::resolve_root_git_project_for_trust;
-use codex_network_proxy::is_credential_broker_provider_env_key;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::protocol::AskForApproval;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_git_utils::resolve_root_git_project_for_trust;
+use agent_core_network_proxy::is_credential_broker_provider_env_key;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::PathUri;
 use dunce::canonicalize as normalize_path;
 use serde::Deserialize;
 use std::io;
@@ -184,7 +184,7 @@ const PROJECT_LOCAL_CONFIG_DENYLIST: &[&str] = &[
 #[allow(clippy::too_many_arguments)]
 pub async fn load_config_layers_state(
     fs: &dyn ExecutorFileSystem,
-    codex_home: &Path,
+    agent_core_home: &Path,
     cwd: Option<AbsolutePathBuf>,
     cli_overrides: &[(String, TomlValue)],
     options: impl Into<ConfigLoadOptions>,
@@ -235,7 +235,7 @@ pub async fn load_config_layers_state(
             ConfigLayerSource::PackagedDefaults { file },
             config,
             raw_toml.to_owned(),
-            AbsolutePathBuf::from_absolute_path(codex_home)?,
+            AbsolutePathBuf::from_absolute_path(agent_core_home)?,
         )
     };
     let active_user_profile = overrides.user_config_profile.clone();
@@ -253,7 +253,7 @@ pub async fn load_config_layers_state(
         cloud_config_binding = snapshot.binding;
         applied_config_server = snapshot.config_server;
         if let Some(bundle) = snapshot.bundle.map_err(io::Error::other)? {
-            let cloud_config_base_dir = AbsolutePathBuf::from_absolute_path(codex_home)?;
+            let cloud_config_base_dir = AbsolutePathBuf::from_absolute_path(agent_core_home)?;
             let bundle_layers = if strict_config {
                 CloudConfigBundleLayers::from_bundle_strict_config(bundle, &cloud_config_base_dir)?
             } else {
@@ -271,7 +271,7 @@ pub async fn load_config_layers_state(
     let (config_requirements_toml, loaded_config_layers, requirements_layers) =
         managed_requirements::load_requirements_from_sources(
             fs,
-            codex_home,
+            agent_core_home,
             &overrides,
             strict_config,
             bundle_requirements_layers,
@@ -299,7 +299,7 @@ pub async fn load_config_layers_state(
         let base_dir = cwd
             .as_ref()
             .map(AbsolutePathBuf::as_path)
-            .unwrap_or(codex_home);
+            .unwrap_or(agent_core_home);
         if strict_config {
             validate_cli_overrides_strictly(&cli_overrides_layer, base_dir)?;
         }
@@ -332,8 +332,8 @@ pub async fn load_config_layers_state(
     // Add the base user config layer. When profile-v2 is selected, add the
     // profile config as a second user layer on top so the profile only needs to
     // contain overrides.
-    let active_user_file = overrides.user_config_path(codex_home)?;
-    let base_user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, codex_home);
+    let active_user_file = overrides.user_config_path(agent_core_home)?;
+    let base_user_file = AbsolutePathBuf::resolve_path_against_base(CONFIG_TOML_FILE, agent_core_home);
     let base_user_layer = load_user_config_layer(
         fs,
         &base_user_file,
@@ -400,7 +400,7 @@ pub async fn load_config_layers_state(
         project_discovery::merge_managed_config_for_discovery(
             &mut merged_so_far,
             &loaded_config_layers,
-            codex_home,
+            agent_core_home,
         )?;
 
         let project_root_markers = match project_root_markers_from_config(&merged_so_far) {
@@ -422,7 +422,7 @@ pub async fn load_config_layers_state(
             &trusted_broker_config,
             &cwd,
             &project_root_markers,
-            codex_home,
+            agent_core_home,
             &active_user_file,
         )
         .await
@@ -453,7 +453,7 @@ pub async fn load_config_layers_state(
             &cwd,
             &project_trust_context.project_root,
             &project_trust_context,
-            codex_home,
+            agent_core_home,
             strict_config,
         )
         .await?;
@@ -527,7 +527,7 @@ pub async fn load_config_layers_state(
         // relies on AbsolutePathBufGuard to resolve `~/`, we must supply a
         // value for base_dir. Preserve that same base on the layer so later
         // raw-TOML diagnostics parse with the same path semantics.
-        let raw_toml_base_dir = AbsolutePathBuf::from_absolute_path(codex_home)?;
+        let raw_toml_base_dir = AbsolutePathBuf::from_absolute_path(agent_core_home)?;
         let managed_config = resolve_relative_paths_in_config_toml(
             config.managed_config,
             raw_toml_base_dir.as_path(),
@@ -829,23 +829,23 @@ fn system_requirements_toml_file_with_overrides(
 ///
 /// Filesystem or managed-preference errors are returned so callers can conservatively avoid
 /// assuming that administrator-controlled configuration is absent.
-pub fn has_local_managed_configuration(codex_home: &Path) -> io::Result<bool> {
+pub fn has_local_managed_configuration(agent_core_home: &Path) -> io::Result<bool> {
     let system_requirements_file = system_requirements_toml_file()?;
     has_local_managed_configuration_with_system_requirements_path(
-        codex_home,
+        agent_core_home,
         system_requirements_file.as_path(),
     )
 }
 
 fn has_local_managed_configuration_with_system_requirements_path(
-    codex_home: &Path,
+    agent_core_home: &Path,
     system_requirements_path: &Path,
 ) -> io::Result<bool> {
     #[cfg(windows)]
-    let _ = codex_home;
+    let _ = agent_core_home;
 
     #[cfg(not(windows))]
-    if layer_io::managed_config_default_path(codex_home).try_exists()? {
+    if layer_io::managed_config_default_path(agent_core_home).try_exists()? {
         return Ok(true);
     }
 
@@ -970,7 +970,7 @@ fn windows_program_data_dir_from_known_folder() -> io::Result<PathBuf> {
 
 fn requirements_layers_from_legacy_scheme(
     loaded_config_layers: LoadedConfigLayers,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> io::Result<Vec<RequirementsLayerEntry>> {
     // List the file-backed legacy layer first because requirements layers are
     // composed lowest-precedence to highest-precedence, and MDM has higher
@@ -984,7 +984,7 @@ fn requirements_layers_from_legacy_scheme(
     let layer_count =
         usize::from(managed_config.is_some()) + usize::from(managed_config_from_mdm.is_some());
     let mut layers = Vec::with_capacity(layer_count);
-    let codex_home = AbsolutePathBuf::from_absolute_path(codex_home)?;
+    let agent_core_home = AbsolutePathBuf::from_absolute_path(agent_core_home)?;
     for (source, config, base_dir) in managed_config
         .map(|c| {
             let base_dir = c.file.parent().ok_or_else(|| {
@@ -1008,7 +1008,7 @@ fn requirements_layers_from_legacy_scheme(
             (
                 RequirementSource::LegacyManagedConfigTomlFromMdm,
                 config.managed_config,
-                codex_home.clone(),
+                agent_core_home.clone(),
             )
         }))
     {
@@ -1890,7 +1890,7 @@ async fn load_project_layers(
     cwd: &AbsolutePathBuf,
     project_root: &AbsolutePathBuf,
     trust_context: &ProjectTrustContext,
-    codex_home: &Path,
+    agent_core_home: &Path,
     strict_config: bool,
 ) -> io::Result<LoadedProjectLayers> {
     let discovered = discover_project_layers(
@@ -1898,7 +1898,7 @@ async fn load_project_layers(
         cwd,
         project_root,
         trust_context,
-        codex_home,
+        agent_core_home,
         strict_config,
     )
     .await?;
@@ -1936,10 +1936,10 @@ async fn discover_project_layers(
     cwd: &AbsolutePathBuf,
     project_root: &AbsolutePathBuf,
     trust_context: &ProjectTrustContext,
-    codex_home: &Path,
+    agent_core_home: &Path,
     strict_config: bool,
 ) -> io::Result<DiscoveredProjectLayers> {
-    let codex_home_abs = AbsolutePathBuf::from_absolute_path(codex_home)?;
+    let codex_home_abs = AbsolutePathBuf::from_absolute_path(agent_core_home)?;
     let codex_home_normalized =
         normalize_path(codex_home_abs.as_path()).unwrap_or_else(|_| codex_home_abs.to_path_buf());
     let mut dirs = cwd

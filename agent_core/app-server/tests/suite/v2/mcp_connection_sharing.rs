@@ -8,16 +8,16 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::ThreadUnsubscribeStatus;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeStatus;
 use core_test_support::skip_if_remote;
 use core_test_support::stdio_server_bin;
 use pretty_assertions::assert_eq;
@@ -30,8 +30,8 @@ async fn stdio_sharing_follows_protocol_and_enablement_for_loaded_chats() -> Res
     skip_if_remote!(Ok(()), "the local stdio executable is a host-local fixture");
     for (modern, modern_without_sharing) in [(false, false), (true, false), (true, true)] {
         let responses = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-        let codex_home = TempDir::new()?;
-        let lease_log = codex_home.path().join("leases.jsonl");
+        let agent_core_home = TempDir::new()?;
+        let lease_log = agent_core_home.path().join("leases.jsonl");
         let command = toml::Value::String(stdio_server_bin()?);
         // Exercise both pool-driven protocol selection and modern connections without pooling.
         let mut config = format!("[features]\nmcp_2026_07_28 = {modern_without_sharing}\n");
@@ -56,9 +56,9 @@ async fn stdio_sharing_follows_protocol_and_enablement_for_loaded_chats() -> Res
         MockResponsesConfig::new(&responses.uri())
             .with_root_config("thread_unload_delay_secs = 0")
             .with_extra_config(&config)
-            .write(codex_home.path())?;
+            .write(agent_core_home.path())?;
         let mut app = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized()
             .await?;
         set_sharing(&mut app, /*enabled*/ true).await?;

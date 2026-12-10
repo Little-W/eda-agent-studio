@@ -2,25 +2,25 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
 use axum::http::HeaderValue;
-use codex_analytics::AppServerRpcTransport;
-use codex_login::default_client::SetOriginatorError;
-use codex_login::default_client::USER_AGENT_SUFFIX;
-use codex_login::default_client::get_codex_user_agent;
-use codex_login::default_client::set_default_client_residency_requirement;
-use codex_login::default_client::set_default_originator;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_analytics::AppServerRpcTransport;
+use agent_core_login::default_client::SetOriginatorError;
+use agent_core_login::default_client::USER_AGENT_SUFFIX;
+use agent_core_login::default_client::get_codex_user_agent;
+use agent_core_login::default_client::set_default_client_residency_requirement;
+use agent_core_login::default_client::set_default_originator;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
 
 use super::*;
 use crate::message_processor::ConnectionSessionState;
 use crate::message_processor::InitializedConnectionSessionState;
 use crate::transport::ConnectionOrigin;
 
-const NON_ORIGINATING_CLIENT_NAMES: &[&str] = &["codex_app_server_daemon", "codex-backend"];
+const NON_ORIGINATING_CLIENT_NAMES: &[&str] = &["agent_core_app_server_daemon", "codex-backend"];
 
 #[derive(Clone)]
 pub(crate) struct InitializeRequestProcessor {
-    gateway_login_control: Arc<codex_login::GatewayLoginControl>,
+    gateway_login_control: Arc<agent_core_login::GatewayLoginControl>,
     gateway_login_initialized: Arc<std::sync::OnceLock<()>>,
     outgoing: Arc<OutgoingMessageSender>,
     analytics_events_client: AnalyticsEventsClient,
@@ -32,7 +32,7 @@ pub(crate) struct InitializeRequestProcessor {
 impl InitializeRequestProcessor {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
-        gateway_login_control: Arc<codex_login::GatewayLoginControl>,
+        gateway_login_control: Arc<agent_core_login::GatewayLoginControl>,
         outgoing: Arc<OutgoingMessageSender>,
         analytics_events_client: AnalyticsEventsClient,
         config: Arc<Config>,
@@ -80,7 +80,7 @@ impl InitializeRequestProcessor {
         let experimental_api_enabled = capabilities.experimental_api;
         let request_attestation = capabilities.request_attestation;
         let extensions = capabilities.extensions.as_ref();
-        let mut client_mcp_extensions = codex_mcp::client_mcp_extensions(
+        let mut client_mcp_extensions = agent_core_mcp::client_mcp_extensions(
             extensions,
             capabilities.mcp_server_openai_form_elicitation,
         );
@@ -104,7 +104,7 @@ impl InitializeRequestProcessor {
         let user_verification_enabled = experimental_api_enabled
             && matches!(
                 (session.origin, name.as_str()),
-                (ConnectionOrigin::InProcess, "codex-tui")
+                (ConnectionOrigin::InProcess, "agent-core-tui")
                     | (ConnectionOrigin::Stdio, "Codex Desktop")
             )
             && tokio::task::spawn_blocking(self.user_verification.device_supported)
@@ -127,7 +127,7 @@ impl InitializeRequestProcessor {
         let originator = name.clone();
         let user_agent_suffix = format!("{name}; {version}");
         let mutates_global_identity = !NON_ORIGINATING_CLIENT_NAMES.contains(&name.as_str());
-        let codex_home = self.config.codex_home.clone();
+        let agent_core_home = self.config.agent_core_home.clone();
         if session
             .initialize(InitializedConnectionSessionState {
                 experimental_api_enabled,
@@ -199,10 +199,10 @@ impl InitializeRequestProcessor {
         if matches!(session.origin, ConnectionOrigin::Stdio) && name == "Codex Desktop" {
             // Uninstall ownership must not depend on account sign-in or sandbox setup.
             // Keep this bounded attempt ahead of the response; background registration can race uninstall.
-            let home = codex_home.clone();
+            let home = agent_core_home.clone();
             if !matches!(
                 tokio::task::spawn_blocking(move || {
-                    codex_windows_sandbox::register_desktop_installation(&home)
+                    agent_core_windows_sandbox::register_desktop_installation(&home)
                 })
                 .await,
                 Ok(Ok(()))
@@ -214,7 +214,7 @@ impl InitializeRequestProcessor {
         let user_agent = get_codex_user_agent();
         let response = InitializeResponse {
             user_agent,
-            codex_home,
+            agent_core_home,
             platform_family: std::env::consts::FAMILY.to_string(),
             platform_os: std::env::consts::OS.to_string(),
         };

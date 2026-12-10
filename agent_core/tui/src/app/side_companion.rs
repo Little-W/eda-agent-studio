@@ -10,10 +10,10 @@ use crate::history_cell::FinalMessageSeparator;
 use crate::history_cell::HistoryCell;
 use crate::transcript_view::TranscriptView;
 use chrono::Local;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStatus;
-use codex_protocol::items::AsyncUserInputQuestion;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_protocol::items::AsyncUserInputQuestion;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -252,7 +252,7 @@ impl SideCompanion {
                 duration_ms,
                 ..
             } => {
-                if *status == codex_app_server_protocol::CommandExecutionStatus::InProgress {
+                if *status == agent_core_app_server_protocol::CommandExecutionStatus::InProgress {
                     return false;
                 }
                 let complete = |cell: &mut crate::exec_cell::ExecCell| {

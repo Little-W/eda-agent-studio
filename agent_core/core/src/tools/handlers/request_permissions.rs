@@ -1,8 +1,8 @@
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsArgs;
-use codex_sandboxing::policy_transforms::normalize_additional_permissions_with_context;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsArgs;
+use agent_core_sandboxing::policy_transforms::normalize_additional_permissions_with_context;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use serde_json::Value;
 
 use crate::function_tool::FunctionCallError;
@@ -20,8 +20,8 @@ use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
 use crate::tools::registry::with_updated_function_input;
 use crate::tools::sandboxing::ApprovalAction;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use serde::Deserialize;
 
 #[derive(Default)]
@@ -96,7 +96,7 @@ impl ToolExecutor<ToolInvocation> for RequestPermissionsHandler {
         create_request_permissions_tool(self.per_environment_context)
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

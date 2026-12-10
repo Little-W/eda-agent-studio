@@ -15,20 +15,20 @@ use crate::workspace::remove_memory_symlinks;
 use crate::workspace::reset_memory_workspace_baseline;
 use crate::workspace::validate_consolidation_artifacts_for_version;
 use crate::workspace::write_workspace_diff;
-use codex_config::Constrained;
-use codex_core::config::Config;
-use codex_features::Feature;
-use codex_model_provider::ModelProvider;
-use codex_protocol::MemoryVersion;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
-use codex_state::MemoryStore;
-use codex_state::Stage1Output;
+use agent_core_config::Constrained;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
+use agent_core_model_provider::ModelProvider;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_state::MemoryStore;
+use agent_core_state::Stage1Output;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -59,7 +59,7 @@ pub async fn run(
         return;
     };
     let root = config
-        .codex_home
+        .agent_core_home
         .join(config.memories.version.directory_name());
     let max_raw_memories = config.memories.max_raw_memories_for_consolidation;
     let max_unused_days = config.memories.max_unused_days;
@@ -239,7 +239,7 @@ mod job {
                 "failed_claim"
             })?;
         let (token, watermark) = match claim {
-            codex_state::Phase2JobClaimOutcome::Claimed {
+            agent_core_state::Phase2JobClaimOutcome::Claimed {
                 ownership_token,
                 input_watermark,
             } => {
@@ -250,13 +250,13 @@ mod job {
                 );
                 (ownership_token, input_watermark)
             }
-            codex_state::Phase2JobClaimOutcome::SkippedRetryUnavailable => {
+            agent_core_state::Phase2JobClaimOutcome::SkippedRetryUnavailable => {
                 return Err("skipped_retry_unavailable");
             }
-            codex_state::Phase2JobClaimOutcome::SkippedCooldown => {
+            agent_core_state::Phase2JobClaimOutcome::SkippedCooldown => {
                 return Err("skipped_cooldown");
             }
-            codex_state::Phase2JobClaimOutcome::SkippedRunning => return Err("skipped_running"),
+            agent_core_state::Phase2JobClaimOutcome::SkippedRunning => return Err("skipped_running"),
         };
 
         Ok(Claim { token, watermark })
@@ -293,7 +293,7 @@ mod job {
         db: &MemoryStore,
         claim: &Claim,
         completion_watermark: i64,
-        selected_outputs: &[codex_state::Stage1Output],
+        selected_outputs: &[agent_core_state::Stage1Output],
         reason: &'static str,
     ) -> bool {
         context.counter(MEMORY_PHASE_TWO_JOBS, /*inc*/ 1, &[("status", reason)]);
@@ -313,7 +313,7 @@ mod agent {
         provider: &dyn ModelProvider,
     ) -> Option<Config> {
         let root = config
-            .codex_home
+            .agent_core_home
             .join(config.memories.version.directory_name());
         let mut agent_config = config.clone();
 
@@ -388,12 +388,12 @@ mod agent {
         context: Arc<MemoryStartupContext>,
         claim: Claim,
         new_watermark: i64,
-        selected_outputs: Vec<codex_state::Stage1Output>,
-        memory_root: codex_utils_absolute_path::AbsolutePathBuf,
+        selected_outputs: Vec<agent_core_state::Stage1Output>,
+        memory_root: agent_core_utils_absolute_path::AbsolutePathBuf,
         version: MemoryVersion,
         agent: SpawnedConsolidationAgent,
         workspace_lock: Arc<MemoryWorkspaceLock>,
-        phase_two_e2e_timer: Option<codex_otel::Timer>,
+        phase_two_e2e_timer: Option<agent_core_otel::Timer>,
     ) {
         tokio::spawn(async move {
             let _workspace_lock = workspace_lock;
@@ -501,7 +501,7 @@ mod agent {
         db: MemoryStore,
         token: String,
         thread_id: ThreadId,
-        thread: &codex_core::CodexThread,
+        thread: &agent_core_core::CodexThread,
     ) -> AgentStatus {
         let mut heartbeat_interval =
             tokio::time::interval(Duration::from_secs(crate::stage_two::JOB_HEARTBEAT_SECONDS));
@@ -573,7 +573,7 @@ mod workspace_roots_tests;
 
 pub(super) fn get_watermark(
     claimed_watermark: i64,
-    latest_memories: &[codex_state::Stage1Output],
+    latest_memories: &[agent_core_state::Stage1Output],
 ) -> i64 {
     latest_memories
         .iter()

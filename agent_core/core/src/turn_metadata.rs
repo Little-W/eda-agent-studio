@@ -27,23 +27,23 @@ use crate::responses_metadata::subagent_metadata_kind;
 use crate::sandbox_tags::SandboxTags;
 use crate::sandbox_tags::record_policy_metadata;
 use crate::session::step_settings::ResolvedStepSettings;
-use codex_file_system::WindowsSandboxSelection;
-use codex_git_utils::GitHeadState;
-use codex_git_utils::GitWorktreeStatus;
-use codex_git_utils::SanitizedGitUrl;
-use codex_git_utils::get_head_state;
-use codex_git_utils::get_worktree_status_in_repo;
-use codex_git_utils::observe_git_remote_urls;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::turn_input::ResponsesApiClientMetadataUpdate;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_git_discovery::GitRootDiscovery;
+use agent_core_file_system::WindowsSandboxSelection;
+use agent_core_git_utils::GitHeadState;
+use agent_core_git_utils::GitWorktreeStatus;
+use agent_core_git_utils::SanitizedGitUrl;
+use agent_core_git_utils::get_head_state;
+use agent_core_git_utils::get_worktree_status_in_repo;
+use agent_core_git_utils::observe_git_remote_urls;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::turn_input::ResponsesApiClientMetadataUpdate;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_git_discovery::GitRootDiscovery;
 use futures::FutureExt;
 use futures::future::FusedFuture;
 
@@ -200,7 +200,7 @@ pub(crate) struct TurnMetadataState {
     user_input_requested_during_turn: AtomicBool,
 }
 
-impl codex_analytics::TurnAnalyticsMetadata for TurnMetadataState {
+impl agent_core_analytics::TurnAnalyticsMetadata for TurnMetadataState {
     fn root_turn_id(&self) -> Option<String> {
         TurnMetadataState::root_turn_id(self)
     }

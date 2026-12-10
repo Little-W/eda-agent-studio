@@ -90,7 +90,7 @@ pub(super) async fn try_submit_user_turn(
             | Ok((UserMessageAdmission::Queued(_), _))
     ) {
         for item in items {
-            if let codex_app_server_protocol::UserInput::LocalImage { path, .. } = item {
+            if let agent_core_app_server_protocol::UserInput::LocalImage { path, .. } = item {
                 app.app_event_tx.pasted_images.keep(path);
             }
         }

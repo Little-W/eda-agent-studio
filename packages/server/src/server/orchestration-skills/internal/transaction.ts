@@ -130,7 +130,7 @@ function selectionsEqual(left: SkillSelection, right: SkillSelection): boolean {
 
 /**
  * Ordered roots for transaction capture and recovery. Pre-0.17 manifests
- * recorded `[agents, claude, codex]` at indices 0–2, so `codexDir` stays at
+ * recorded `[agents, claude, agent_core]` at indices 0–2, so `agentCoreDir` stays at
  * index 2 and newer install roots follow at index 3+.
  */
 function skillRoots(targets: SkillTargets): string[] {
@@ -138,7 +138,7 @@ function skillRoots(targets: SkillTargets): string[] {
   return [
     ...(agentsDir ? [agentsDir] : []),
     ...(claudeDir ? [claudeDir] : []),
-    targets.codexDir,
+    targets.agentCoreDir,
     ...additionalInstallDirs,
   ];
 }

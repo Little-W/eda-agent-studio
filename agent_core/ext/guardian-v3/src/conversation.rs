@@ -3,23 +3,23 @@ use std::sync::Arc;
 
 use crate::LiveRetrievalBinding;
 use crate::inbox::ActorInbox;
-use codex_analytics::GuardianReviewSessionKind;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_core::guardian_review::GuardianReviewSession;
-use codex_core::guardian_review::PreparedGuardianContext;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::IsolatedSessionExtensions;
-use codex_extension_api::SessionIsolation;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPolicy;
-use codex_guardian_reviewer::ReviewerTasks;
-use codex_message_board::AgentMessageBoard;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_analytics::GuardianReviewSessionKind;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_core::guardian_review::GuardianReviewSession;
+use agent_core_core::guardian_review::PreparedGuardianContext;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::IsolatedSessionExtensions;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPolicy;
+use agent_core_guardian_reviewer::ReviewerTasks;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TruncationPolicy;
 use tokio_util::sync::CancellationToken;
 use tokio_util::sync::DropGuard;
 
@@ -75,9 +75,9 @@ impl Conversation {
             options.config.feedback_enabled = false;
             options
                 .thread_extension_init
-                .insert(codex_core::guardian_review::ShadowReviewSession);
+                .insert(agent_core_core::guardian_review::ShadowReviewSession);
         }
-        options.initial_history = codex_history::InitialHistory::New;
+        options.initial_history = agent_core_history::InitialHistory::New;
         let mut registry = ExtensionRegistryBuilder::<Config>::default();
         crate::install_retrieval_tools(&mut registry);
         options
@@ -87,7 +87,7 @@ impl Conversation {
         let allowed = LiveRetrievalBinding::tool_names()
             .chain(["exec", "wait"].map(ToolName::plain))
             .collect();
-        options.thread_source = Some(codex_protocol::protocol::ThreadSource::GuardianReview);
+        options.thread_source = Some(agent_core_protocol::protocol::ThreadSource::GuardianReview);
         options.client_mcp_extensions = Default::default();
         options.session_source = Some(SessionSource::Internal(InternalSessionSource::Guardian));
         options
@@ -101,7 +101,7 @@ impl Conversation {
         });
         options
             .thread_extension_init
-            .insert(codex_core::guardian_review::reviewer_headers(
+            .insert(agent_core_core::guardian_review::reviewer_headers(
                 &options.config,
             ));
         let stop_guard = stop.clone().drop_guard();

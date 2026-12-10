@@ -1,11 +1,11 @@
 //! Enterprise authentication and revocation preserve ordinary tools and accumulated history.
 
 use anyhow::Result;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_login::CodexAuth;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::McpStartupStatus;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::McpStartupStatus;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
@@ -154,12 +154,12 @@ async fn enterprise_lifecycle_preserves_history_and_ordinary_tools(
 ) -> Result<()> {
     use base64::Engine;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
-    use codex_login::AuthCredentialsStoreMode;
-    use codex_login::AuthKeyringBackendKind;
-    use codex_login::AuthManager;
-    use codex_login::AuthRouteConfig;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
+    use agent_core_login::AuthCredentialsStoreMode;
+    use agent_core_login::AuthKeyringBackendKind;
+    use agent_core_login::AuthManager;
+    use agent_core_login::AuthRouteConfig;
     use serde_json::json;
     use std::sync::Arc;
     use wiremock::Mock;
@@ -299,8 +299,8 @@ url = "{resource}"
 http_headers = {{ Authorization = "Bearer ordinary-access" }}
 "#
     );
-    let delivered_policy = codex_config::CloudConfigBundlePolicy::default();
-    let mut snapshot = codex_config::CloudConfigBundleSnapshot {
+    let delivered_policy = agent_core_config::CloudConfigBundlePolicy::default();
+    let mut snapshot = agent_core_config::CloudConfigBundleSnapshot {
         bundle: Ok(Some(
             CloudConfigBundleFixture::enterprise_config(policy).into_bundle(),
         )),
@@ -311,7 +311,7 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
     let test = test_codex()
         .with_home(home)
         .with_auth_manager(auth)
-        .with_cloud_config_bundle(codex_config::CloudConfigBundleLoader::from_snapshot(
+        .with_cloud_config_bundle(agent_core_config::CloudConfigBundleLoader::from_snapshot(
             snapshot,
         ))
         .with_config(move |config| {
@@ -320,24 +320,24 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
             config.model_provider.include_internal_metadata = true;
             config
                 .features
-                .enable(codex_features::Feature::ConnectorToolResultPassthrough)
+                .enable(agent_core_features::Feature::ConnectorToolResultPassthrough)
                 .expect("enable connector result capture");
             config
                 .features
-                .enable(codex_features::Feature::ExecutedToolCallMetadata)
+                .enable(agent_core_features::Feature::ExecutedToolCallMetadata)
                 .expect("enable tool-call metadata");
             if matches!(scenario, EnterpriseLifecycle::RefreshPermissions) {
-                config.permissions.approval_policy = codex_config::Constrained::allow_any(
-                    codex_protocol::protocol::AskForApproval::Never,
+                config.permissions.approval_policy = agent_core_config::Constrained::allow_any(
+                    agent_core_protocol::protocol::AskForApproval::Never,
                 );
                 config
                     .permissions
-                    .set_permission_profile(codex_protocol::models::PermissionProfile::Disabled)
+                    .set_permission_profile(agent_core_protocol::models::PermissionProfile::Disabled)
                     .expect("full access");
-                config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::User;
+                config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::User;
                 config
                     .features
-                    .enable(codex_features::Feature::ToolCallMcpElicitation)
+                    .enable(agent_core_features::Feature::ToolCallMcpElicitation)
                     .expect("MCP approval prompts");
             }
         })
@@ -355,10 +355,10 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
     .await;
     assert!(startup.failed.is_empty(), "{startup:?}");
     if matches!(scenario, EnterpriseLifecycle::RefreshPermissions) {
-        use codex_protocol::protocol::AskForApproval;
-        use codex_protocol::protocol::ElicitationAction;
-        use codex_protocol::protocol::Op;
-        use codex_protocol::protocol::ThreadSettingsOverrides;
+        use agent_core_protocol::protocol::AskForApproval;
+        use agent_core_protocol::protocol::ElicitationAction;
+        use agent_core_protocol::protocol::Op;
+        use agent_core_protocol::protocol::ThreadSettingsOverrides;
         use core_test_support::wait_for_event;
 
         // Force a new manager while still in full access. A queued settings update
@@ -372,7 +372,7 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
             .mcp_server_status_snapshot(
                 "ordinary",
                 /*environment_id*/ None,
-                codex_mcp::McpSnapshotDetail::ToolsAndAuthOnly,
+                agent_core_mcp::McpSnapshotDetail::ToolsAndAuthOnly,
                 /*expected_registration*/ None,
             )
             .await?;
@@ -477,15 +477,15 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
         enterprise.disabled_tools = Some(vec!["calendar_create_event".into()]);
         enterprise.tools.insert(
             "calendar_list_events".into(),
-            codex_config::McpServerToolConfig {
-                approval_mode: Some(codex_config::AppToolApproval::Prompt),
+            agent_core_config::McpServerToolConfig {
+                approval_mode: Some(agent_core_config::AppToolApproval::Prompt),
                 ..Default::default()
             },
         );
         next.mcp_servers.set(servers)?;
         assert_eq!(
             test.codex.refresh_mcp_config(current, next).await,
-            codex_core::ConfigRefreshOutcome::Published
+            agent_core_core::ConfigRefreshOutcome::Published
         );
         let error = test
             .codex
@@ -525,8 +525,8 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
         )
         .await;
         test.codex
-            .start_or_steer_turn(codex_core::TurnInputRequest::user_input(vec![
-                codex_protocol::user_input::UserInput::Text {
+            .start_or_steer_turn(agent_core_core::TurnInputRequest::user_input(vec![
+                agent_core_protocol::user_input::UserInput::Text {
                     text: "List my work events.".into(),
                     text_elements: Vec::new(),
                 },
@@ -661,7 +661,7 @@ http_headers = {{ Authorization = "Bearer ordinary-access" }}
                 CloudConfigBundleFixture::enterprise_requirement("[features]\nuse_xaa = false\n")
                     .into_bundle();
             delivered_policy.observe_remote_bundle(&denied);
-            let mut snapshot = codex_config::CloudConfigBundleSnapshot {
+            let mut snapshot = agent_core_config::CloudConfigBundleSnapshot {
                 bundle: Ok(Some(denied)),
                 binding: None,
                 config_server: None,

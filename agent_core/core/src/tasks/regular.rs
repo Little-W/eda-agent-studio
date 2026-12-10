@@ -1,11 +1,11 @@
 use crate::agent::helper_daybreak::turn::SavedProgramResolution;
 use std::sync::Arc;
 
-use codex_async_utils::OrCancelExt;
-use codex_extension_api::TurnStartPhase;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_extension_api::TurnStartPhase;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use futures::future::BoxFuture;
 use tokio_util::sync::CancellationToken;
 
@@ -19,7 +19,7 @@ use crate::session::turn::run_hooks_and_record_input_entries;
 use crate::session::turn::run_turn;
 use crate::session::turn_context::TurnContext;
 use crate::state::TaskKind;
-use codex_thread_store::PersistContext;
+use agent_core_thread_store::PersistContext;
 use tracing::Instrument;
 use tracing::trace_span;
 
@@ -60,7 +60,7 @@ impl SessionTask for RegularTask {
         if ctx
             .config
             .features
-            .enabled(codex_features::Feature::CriticalPathTiming)
+            .enabled(agent_core_features::Feature::CriticalPathTiming)
             && !matches!(
                 ctx.session_source,
                 SessionSource::Internal(InternalSessionSource::MemoryConsolidation)

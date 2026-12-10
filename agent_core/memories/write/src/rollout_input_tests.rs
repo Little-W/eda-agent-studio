@@ -10,7 +10,7 @@ async fn recent_rollout_items_bound_history_and_preserve_newest_records() -> any
     let metadata = serde_json::json!({
         "timestamp": "2026-10-12T00:00:00Z",
         "type": "session_meta",
-        "payload": codex_rollout::SessionMeta::default()
+        "payload": agent_core_rollout::SessionMeta::default()
     });
     writeln!(file, "{metadata}")?;
     let old = serde_json::json!({
@@ -37,7 +37,7 @@ async fn recent_rollout_items_bound_history_and_preserve_newest_records() -> any
             ]}
         });
         writeln!(file, "{line}")?;
-        newest.push(codex_rollout::decode_rollout_line(line)?.item);
+        newest.push(agent_core_rollout::decode_rollout_line(line)?.item);
     }
     drop(file);
 
@@ -51,7 +51,7 @@ async fn recent_rollout_items_bound_history_and_preserve_newest_records() -> any
     })?;
     assert!(retained_bytes <= MAX_ROLLOUT_BYTES);
     let older_item_bytes =
-        serde_json::to_vec(&codex_rollout::parse_rollout_line(&old)?.item)?.len();
+        serde_json::to_vec(&agent_core_rollout::parse_rollout_line(&old)?.item)?.len();
     assert!(retained_bytes + older_item_bytes > MAX_ROLLOUT_BYTES);
 
     let mut metadata = metadata;

@@ -1,87 +1,87 @@
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_config::McpServerConfig;
-use codex_core::CodexThread;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::config::TokenBudgetConfig;
-use codex_extension_api::ContentItemKind;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::ToolStartInput;
-use codex_extension_api::TurnContextContributionInput;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::openai_models::ApprovalMessages;
-use codex_protocol::openai_models::CodeModeToolMessages;
-use codex_protocol::openai_models::CollaborationModeMessages;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ConfirmationPolicies;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::McpResourceToolMessages;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelTokenBudgetConfig;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::MultiAgentMessages;
-use codex_protocol::openai_models::MultiAgentModeMessages;
-use codex_protocol::openai_models::MultiAgentRoleMessages;
-use codex_protocol::openai_models::MultiAgentToolMessages;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::openai_models::ToolMessages;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SafetyBufferingEvent;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputEvent;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_tools::ConversationHistory;
-use codex_tools::JsonToolOutput;
-use codex_tools::ToolCall;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExecutorFuture;
-use codex_tools::ToolName;
-use codex_tools::ToolOutput;
-use codex_tools::ToolSpec;
-use codex_utils_image::data_url_from_bytes;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::truncate_text;
+use agent_core_config::McpServerConfig;
+use agent_core_core::CodexThread;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_extension_api::ContentItemKind;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_extension_api::TurnContextContributionInput;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::openai_models::ApprovalMessages;
+use agent_core_protocol::openai_models::CodeModeToolMessages;
+use agent_core_protocol::openai_models::CollaborationModeMessages;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ConfirmationPolicies;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::McpResourceToolMessages;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelTokenBudgetConfig;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::MultiAgentMessages;
+use agent_core_protocol::openai_models::MultiAgentModeMessages;
+use agent_core_protocol::openai_models::MultiAgentRoleMessages;
+use agent_core_protocol::openai_models::MultiAgentToolMessages;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::ToolMessages;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SafetyBufferingEvent;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputEvent;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_tools::ConversationHistory;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::ToolCall;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExecutorFuture;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolOutput;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_image::data_url_from_bytes;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::truncate_text;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
 use core_test_support::responses::ResponsesRequest;
@@ -542,7 +542,7 @@ async fn tool_result_history_keeps_originating_model_across_switch_and_replay() 
     test.codex.shutdown_and_wait().await?;
     let rollout_path = test.codex.rollout_path().expect("rollout path");
     async fn saved_outputs(path: &std::path::Path) -> Result<Vec<(Value, Option<usize>)>> {
-        let history = codex_rollout::RolloutRecorder::get_rollout_history(path).await?;
+        let history = agent_core_rollout::RolloutRecorder::get_rollout_history(path).await?;
         Ok(history
             .get_rollout_items()
             .iter()
@@ -583,7 +583,7 @@ async fn tool_result_history_keeps_originating_model_across_switch_and_replay() 
             .resume_legacy_thread_from_rollout(
                 replay_config.clone(),
                 rollout_path.clone(),
-                codex_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy")),
+                agent_core_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy")),
                 /*parent_trace*/ None,
                 ClientMcpExtensions::default(),
             )
@@ -685,7 +685,7 @@ async fn custom_tool_output_replay_preserves_originating_budget() -> Result<()> 
 
     test.codex.shutdown_and_wait().await?;
     let rollout_path = test.codex.rollout_path().expect("rollout path");
-    let history = codex_rollout::RolloutRecorder::get_rollout_history(&rollout_path).await?;
+    let history = agent_core_rollout::RolloutRecorder::get_rollout_history(&rollout_path).await?;
     let saved = history
         .get_rollout_items()
         .iter()
@@ -717,7 +717,7 @@ async fn custom_tool_output_replay_preserves_originating_budget() -> Result<()> 
         .resume_legacy_thread_from_rollout(
             replay_config.clone(),
             rollout_path.clone(),
-            codex_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy")),
+            agent_core_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy")),
             /*parent_trace*/ None,
             ClientMcpExtensions::default(),
         )
@@ -1173,7 +1173,7 @@ async fn active_model_switch_updates_core_context_from_captured_settings(
         .build_with_auto_env(&server)
         .await?;
     let mut collaboration_mode = test.codex.config_snapshot().await.collaboration_mode;
-    collaboration_mode.mode = codex_protocol::config_types::ModeKind::Plan;
+    collaboration_mode.mode = agent_core_protocol::config_types::ModeKind::Plan;
     test.codex
         .update_thread_settings(ThreadSettingsOverrides {
             collaboration_mode: Some(collaboration_mode),
@@ -1796,12 +1796,12 @@ async fn captured_model_enables_and_executes_code_mode() -> Result<()> {
                 .set_permission_profile(PermissionProfile::Disabled)
                 .expect("test permissions");
             for model in &mut config.model_catalog.as_mut().expect("models").models {
-                model.input_modalities = vec![codex_protocol::openai_models::InputModality::Text];
+                model.input_modalities = vec![agent_core_protocol::openai_models::InputModality::Text];
                 model.supports_image_detail_original = false;
                 if model.slug == MODEL_B {
                     model
                         .input_modalities
-                        .push(codex_protocol::openai_models::InputModality::Image);
+                        .push(agent_core_protocol::openai_models::InputModality::Image);
                     model.supports_image_detail_original = true;
                     model.tool_mode = Some(ToolMode::CodeModeOnly);
                 }
@@ -2701,7 +2701,7 @@ async fn request_preference_activation_keeps_admitted_model_metadata() -> Result
         .get_models_manager()
         .list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(refresh.requests().len(), 1);
@@ -2806,8 +2806,8 @@ async fn captured_step_controls_exec_completion_and_write_stdin_output() -> Resu
                 .expect("test permissions");
             for model in &mut config.model_catalog.as_mut().expect("models").models {
                 model.shell_type = ConfigShellToolType::UnifiedExec;
-                model.truncation_policy = codex_protocol::openai_models::TruncationPolicyConfig {
-                    mode: codex_protocol::openai_models::TruncationMode::Bytes,
+                model.truncation_policy = agent_core_protocol::openai_models::TruncationPolicyConfig {
+                    mode: agent_core_protocol::openai_models::TruncationMode::Bytes,
                     limit: match model.slug.as_str() {
                         MODEL_B => 400,
                         MODEL_C => 800,
@@ -2934,14 +2934,14 @@ async fn captured_step_controls_mcp_output_limit(supports_images: bool) -> Resul
         .with_config(move |config| {
             for model in &mut config.model_catalog.as_mut().expect("models").models {
                 model.supports_image_detail_original = model.slug != MODEL_B;
-                model.input_modalities = vec![codex_protocol::openai_models::InputModality::Text];
+                model.input_modalities = vec![agent_core_protocol::openai_models::InputModality::Text];
                 if model.slug != MODEL_B || supports_images {
                     model
                         .input_modalities
-                        .push(codex_protocol::openai_models::InputModality::Image);
+                        .push(agent_core_protocol::openai_models::InputModality::Image);
                 }
-                model.truncation_policy = codex_protocol::openai_models::TruncationPolicyConfig {
-                    mode: codex_protocol::openai_models::TruncationMode::Bytes,
+                model.truncation_policy = agent_core_protocol::openai_models::TruncationPolicyConfig {
+                    mode: agent_core_protocol::openai_models::TruncationMode::Bytes,
                     limit: if model.slug == MODEL_B { 80 } else { 8_000 },
                 };
             }
@@ -3051,11 +3051,11 @@ impl ToolExecutor for SettingsEcho {
     }
 
     fn spec(&self) -> ToolSpec {
-        ToolSpec::Function(codex_tools::ResponsesApiTool {
+        ToolSpec::Function(agent_core_tools::ResponsesApiTool {
             name: "extension_settings".to_string(),
             description: "Report the settings received by this extension.".to_string(),
             strict: false,
-            parameters: codex_tools::JsonSchema::default(),
+            parameters: agent_core_tools::JsonSchema::default(),
             output_schema: None,
             defer_loading: None,
         })

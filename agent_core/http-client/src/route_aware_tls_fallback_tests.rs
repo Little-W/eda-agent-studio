@@ -394,7 +394,7 @@ fn use_native_tls_for_direct_route(pool: &RouteAwareClientPool) {
 }
 
 fn spawn_successful_tls_fallback_server() -> io::Result<SuccessfulTlsFallbackServer> {
-    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
+    agent_core_utils_rustls_provider::ensure_rustls_crypto_provider();
     let CertifiedKey { cert, signing_key } =
         generate_simple_self_signed(vec!["127.0.0.1".to_string()]).map_err(io::Error::other)?;
     let certificate_pem = cert.pem();

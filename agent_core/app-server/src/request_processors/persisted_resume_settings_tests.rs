@@ -2,20 +2,20 @@
 
 use super::PersistedResumeSettings;
 use super::latest_persisted_resume_settings;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::protocol::TurnContextItem;
-use codex_rollout::RolloutItem;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_rollout::RolloutItem;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 fn cwd() -> AbsolutePathBuf {
@@ -85,7 +85,7 @@ fn turn_context_item(
         realtime_active: None,
         cyber_access_program: None,
         effort: None,
-        summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+        summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
     })
 }
 

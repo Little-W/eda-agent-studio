@@ -1,12 +1,12 @@
 use std::path::Path;
 
-use codex_app_server_protocol::ThreadHistoryChangeSet;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStatus;
-use codex_protocol::ThreadId;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::realtime::RealtimeItem;
-use codex_state::SqlitePoolWriteExt;
+use agent_core_app_server_protocol::ThreadHistoryChangeSet;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_state::SqlitePoolWriteExt;
 
 use super::LocalThreadStore;
 use crate::ThreadStoreError;
@@ -145,7 +145,7 @@ WHERE thread_id = ?
     // is gone, a batch already read from the deleted file must not recreate history.
     if projection_state.is_none()
         && let Some(rollout_path) = rollout_path
-        && codex_rollout::existing_rollout_path(rollout_path)
+        && agent_core_rollout::existing_rollout_path(rollout_path)
             .await
             .is_none()
     {

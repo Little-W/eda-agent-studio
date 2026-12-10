@@ -1,17 +1,17 @@
 [package]
-name = "codex-execpolicy"
+name = "agent-core-execpolicy"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Codex exec policy: prefix-based Starlark rules for command decisions."
 
 [lib]
-name = "codex_execpolicy"
+name = "agent_core_execpolicy"
 path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "codex-execpolicy"
+name = "agent-core-execpolicy"
 path = "src/main.rs"
 
 [lints]
@@ -20,8 +20,8 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-codex-execpolicy-rules = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
+agent-core-execpolicy-rules = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 multimap = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

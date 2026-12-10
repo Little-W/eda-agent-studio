@@ -3,24 +3,24 @@ use std::time::Duration;
 
 use anyhow::Context;
 use clap::Args;
-use codex_app_server::AppServerRuntimeOptions;
-use codex_app_server::AppServerTransport;
-use codex_app_server_daemon::LifecycleCommand as AppServerLifecycleCommand;
-use codex_app_server_daemon::LifecycleOutput as AppServerLifecycleOutput;
-use codex_app_server_daemon::LifecycleStatus as AppServerLifecycleStatus;
-use codex_app_server_daemon::RemoteControlReadyOutput as AppServerRemoteControlReadyOutput;
-use codex_app_server_daemon::RemoteControlReadyStatus as AppServerRemoteControlReadyStatus;
-use codex_app_server_daemon::RemoteControlStartOutput as AppServerRemoteControlStartOutput;
-use codex_app_server_protocol::RemoteControlConnectionStatus;
-use codex_app_server_protocol::RemoteControlPairingStartResponse;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::LoaderOverrides;
-use codex_core::config::ConfigBuilder;
-use codex_features::Feature;
-use codex_protocol::protocol::SessionSource;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
-use codex_websocket_auth::WebsocketAuthSettings;
+use agent_core_app_server::AppServerRuntimeOptions;
+use agent_core_app_server::AppServerTransport;
+use agent_core_app_server_daemon::LifecycleCommand as AppServerLifecycleCommand;
+use agent_core_app_server_daemon::LifecycleOutput as AppServerLifecycleOutput;
+use agent_core_app_server_daemon::LifecycleStatus as AppServerLifecycleStatus;
+use agent_core_app_server_daemon::RemoteControlReadyOutput as AppServerRemoteControlReadyOutput;
+use agent_core_app_server_daemon::RemoteControlReadyStatus as AppServerRemoteControlReadyStatus;
+use agent_core_app_server_daemon::RemoteControlStartOutput as AppServerRemoteControlStartOutput;
+use agent_core_app_server_protocol::RemoteControlConnectionStatus;
+use agent_core_app_server_protocol::RemoteControlPairingStartResponse;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_features::Feature;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_websocket_auth::WebsocketAuthSettings;
 use serde::Serialize;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -84,12 +84,12 @@ pub(crate) async fn run(
                 command.json,
                 "Starting app-server daemon with remote control enabled...",
             )?;
-            let daemon = match codex_app_server_daemon::start_with_features(&Default::default())
+            let daemon = match agent_core_app_server_daemon::start_with_features(&Default::default())
                 .await
             {
                 Ok(daemon) => daemon,
                 #[cfg(windows)]
-                Err(error) if error.is::<codex_app_server_daemon::DetachedLaunchRestricted>() => {
+                Err(error) if error.is::<agent_core_app_server_daemon::DetachedLaunchRestricted>() => {
                     return run_foreground_remote_control(
                         command.json,
                         arg0_paths,
@@ -107,7 +107,7 @@ pub(crate) async fn run(
                 )
                 .await;
             }
-            let remote_control = codex_app_server_daemon::enable_remote_control_on_socket(
+            let remote_control = agent_core_app_server_daemon::enable_remote_control_on_socket(
                 &daemon.socket_path,
                 FOREGROUND_SOCKET_CONNECT_TIMEOUT,
                 FOREGROUND_SOCKET_CONNECT_RETRY_DELAY,
@@ -128,16 +128,16 @@ pub(crate) async fn run(
                 command.json,
                 "Starting app-server daemon with remote control enabled...",
             )?;
-            let output = codex_app_server_daemon::ensure_remote_control_ready().await?;
+            let output = agent_core_app_server_daemon::ensure_remote_control_ready().await?;
             print_remote_control_start_output(&output, command.json)?;
         }
         Some(RemoteControlSubcommand::Stop) => {
             print_remote_control_progress(command.json, "Stopping remote control...")?;
-            let output = codex_app_server_daemon::run(AppServerLifecycleCommand::Stop).await?;
+            let output = agent_core_app_server_daemon::run(AppServerLifecycleCommand::Stop).await?;
             print_remote_control_stop_output(&output, command.json)?;
         }
         Some(RemoteControlSubcommand::Pair) => {
-            let output = codex_app_server_daemon::start_remote_control_pairing().await?;
+            let output = agent_core_app_server_daemon::start_remote_control_pairing().await?;
             print_remote_control_pairing_output(&output, command.json)?;
         }
         None => unreachable!("bare remote-control returned before explicit subcommand dispatch"),
@@ -147,14 +147,14 @@ pub(crate) async fn run(
 
 async fn daemon_eligible(root_config_overrides: &CliConfigOverrides) -> anyhow::Result<bool> {
     if !root_config_overrides.raw_overrides.is_empty()
-        || codex_login::is_workload_identity_selected()
-        || std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).is_some()
+        || agent_core_login::is_workload_identity_selected()
+        || std::env::var_os(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).is_some()
     {
         return Ok(false);
     }
 
     #[cfg(windows)]
-    if codex_app_server_daemon::is_elevated()? {
+    if agent_core_app_server_daemon::is_elevated()? {
         return Ok(false);
     }
 
@@ -162,7 +162,7 @@ async fn daemon_eligible(root_config_overrides: &CliConfigOverrides) -> anyhow::
         return Ok(false);
     };
     Ok(config.features.enabled(Feature::DaemonAutoStart)
-        && !codex_tui::uses_wsl_drvfs(&config.codex_home))
+        && !agent_core_tui::uses_wsl_drvfs(&config.agent_core_home))
 }
 
 fn print_remote_control_progress(json: bool, message: &str) -> anyhow::Result<()> {
@@ -203,12 +203,12 @@ async fn run_foreground_remote_control(
         socket_path: socket_path.clone(),
     };
     let runtime_options = AppServerRuntimeOptions {
-        remote_control_startup_mode: codex_app_server::RemoteControlStartupMode::EnabledEphemeral,
+        remote_control_startup_mode: agent_core_app_server::RemoteControlStartupMode::EnabledEphemeral,
         install_shutdown_signal_handler: false,
         ..Default::default()
     };
     let (stop_rx, stop_signal_task) = foreground_stop_signal();
-    let app_server = codex_app_server::run_main_with_transport_options(
+    let app_server = agent_core_app_server::run_main_with_transport_options(
         arg0_paths,
         root_config_overrides,
         LoaderOverrides::default(),
@@ -348,7 +348,7 @@ async fn abort_foreground_app_server(app_server_task: JoinHandle<std::io::Result
 async fn wait_for_foreground_remote_control_ready(
     socket_path: AbsolutePathBuf,
 ) -> anyhow::Result<AppServerRemoteControlReadyStatus> {
-    codex_app_server_daemon::enable_remote_control_on_socket(
+    agent_core_app_server_daemon::enable_remote_control_on_socket(
         socket_path.as_path(),
         FOREGROUND_SOCKET_CONNECT_TIMEOUT,
         FOREGROUND_SOCKET_CONNECT_RETRY_DELAY,

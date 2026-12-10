@@ -27,7 +27,7 @@ async fn local_thread_sections_require_sqlite_and_preserve_section_identity() {
         })
     ));
 
-    let runtime = codex_state::StateRuntime::init(
+    let runtime = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -36,7 +36,7 @@ async fn local_thread_sections_require_sqlite_and_preserve_section_identity() {
     let store = LocalThreadStore::new(config, Some(runtime));
     assert!(store.supports_thread_sections());
 
-    let appearance = codex_state::ThreadSectionAppearance {
+    let appearance = agent_core_state::ThreadSectionAppearance {
         icon: Some("folder".to_string()),
         color: Some("purple".to_string()),
     };

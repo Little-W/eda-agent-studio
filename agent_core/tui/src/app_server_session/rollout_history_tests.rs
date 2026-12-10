@@ -6,9 +6,9 @@ use crate::legacy_core::config::Config;
 use crate::legacy_core::config::ConfigBuilder;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::create_fake_rollout;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_features::Feature;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_features::Feature;
+use agent_core_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
@@ -16,7 +16,7 @@ use tempfile::TempDir;
 
 async fn build_config(temp_dir: &TempDir) -> Config {
     ConfigBuilder::default()
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .build()
         .await
         .expect("config should build")
@@ -47,7 +47,7 @@ async fn resume_with_saved_server_profile() -> Result<()> {
     )?;
     let config = build_config(&home).await;
     let client_config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .cli_overrides(vec![(
             "default_permissions".to_string(),
             ":workspace".into(),
@@ -88,19 +88,19 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         Some(":workspace".to_string())
     );
     server
-        .thread_settings_update(codex_app_server_protocol::ThreadSettingsUpdateParams {
+        .thread_settings_update(agent_core_app_server_protocol::ThreadSettingsUpdateParams {
             thread_id: thread_id.to_string(),
             permissions: Some("server-only".into()),
-            approval_policy: Some(codex_app_server_protocol::AskForApproval::Never),
-            approvals_reviewer: Some(codex_app_server_protocol::ApprovalsReviewer::AutoReview),
+            approval_policy: Some(agent_core_app_server_protocol::AskForApproval::Never),
+            approvals_reviewer: Some(agent_core_app_server_protocol::ApprovalsReviewer::AutoReview),
             ..Default::default()
         })
         .await?;
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
         loop {
-            if let Some(codex_app_server_client::AppServerEvent::ServerNotification(notification)) =
+            if let Some(agent_core_app_server_client::AppServerEvent::ServerNotification(notification)) =
                 server.next_event().await.map(|event| event.event)
-                && let codex_app_server_protocol::ServerNotification::ThreadSettingsUpdated(
+                && let agent_core_app_server_protocol::ServerNotification::ThreadSettingsUpdated(
                     settings,
                 ) = *notification
                 && settings.thread_id == thread_id.to_string()
@@ -141,8 +141,8 @@ async fn resume_with_saved_server_profile() -> Result<()> {
             ),
             (
                 Some("server-only".to_string()),
-                codex_app_server_protocol::AskForApproval::Never,
-                codex_protocol::config_types::ApprovalsReviewer::AutoReview,
+                agent_core_app_server_protocol::AskForApproval::Never,
+                agent_core_protocol::config_types::ApprovalsReviewer::AutoReview,
             ),
         );
     }
@@ -158,7 +158,7 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         .await?;
     assert_eq!(
         local_fork.session.approvals_reviewer,
-        codex_protocol::config_types::ApprovalsReviewer::AutoReview
+        agent_core_protocol::config_types::ApprovalsReviewer::AutoReview
     );
     server.thread_params_mode = ThreadParamsMode::Remote;
     // With no new selection, remote forks retain the saved profile.
@@ -184,11 +184,11 @@ async fn resume_with_saved_server_profile() -> Result<()> {
     );
     assert_eq!(
         forked.session.approval_policy,
-        codex_app_server_protocol::AskForApproval::Never
+        agent_core_app_server_protocol::AskForApproval::Never
     );
     assert_eq!(
         forked.session.approvals_reviewer,
-        codex_protocol::config_types::ApprovalsReviewer::AutoReview
+        agent_core_protocol::config_types::ApprovalsReviewer::AutoReview
     );
     let side = server
         .fork_side_thread(
@@ -205,10 +205,10 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         "server-only"
     );
     let explicit_config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(crate::legacy_core::config::ConfigOverrides {
-            sandbox_mode: Some(codex_protocol::config_types::SandboxMode::ReadOnly),
-            approval_policy: Some(codex_protocol::protocol::AskForApproval::OnRequest),
+            sandbox_mode: Some(agent_core_protocol::config_types::SandboxMode::ReadOnly),
+            approval_policy: Some(agent_core_protocol::protocol::AskForApproval::OnRequest),
             ..Default::default()
         })
         .build()
@@ -223,11 +223,11 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         .await?;
     assert_eq!(
         explicit_fork.session.approval_policy,
-        codex_app_server_protocol::AskForApproval::OnRequest
+        agent_core_app_server_protocol::AskForApproval::OnRequest
     );
     assert_eq!(
         explicit_fork.session.permission_profile,
-        codex_protocol::models::PermissionProfile::read_only()
+        agent_core_protocol::models::PermissionProfile::read_only()
     );
     server.shutdown().await?;
     let extra = tempfile::tempdir()?;
@@ -237,7 +237,7 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         ..Default::default()
     };
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(overrides.clone())
         .build()
         .await?;
@@ -259,7 +259,7 @@ async fn resume_with_saved_server_profile() -> Result<()> {
         config
             .workspace_roots
             .iter()
-            .map(codex_utils_path_uri::PathUri::from_abs_path)
+            .map(agent_core_utils_path_uri::PathUri::from_abs_path)
             .collect::<Vec<_>>()
     );
     assert!(
@@ -275,11 +275,11 @@ async fn resume_with_saved_server_profile() -> Result<()> {
 
 #[tokio::test]
 async fn viewing_thread_reads_history_without_resuming_it() -> Result<()> {
-    let codex_home = tempfile::tempdir()?;
-    let config = build_config(&codex_home).await;
+    let agent_core_home = tempfile::tempdir()?;
+    let config = build_config(&agent_core_home).await;
     let thread_id = ThreadId::from_string(
         &create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Saved user message",
@@ -319,11 +319,11 @@ fn only_active_writer_failures_offer_read_only_view() {
 
 #[tokio::test]
 async fn legacy_resume_preserves_history_mode_after_picker_server_replacement() -> Result<()> {
-    let codex_home = tempfile::tempdir().expect("tempdir");
-    let config = build_config(&codex_home).await;
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
+    let config = build_config(&agent_core_home).await;
     let thread_id = ThreadId::from_string(
         &create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Saved user message",
@@ -362,12 +362,12 @@ async fn cached_legacy_resume_revalidates_history_across_migration_settings() ->
     for (startup_enabled, workspace_enabled) in
         [(false, false), (false, true), (true, false), (true, true)]
     {
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         // Keep the large setup futures off the test thread's stack.
-        let config = Box::pin(build_config(&codex_home)).await;
+        let config = Box::pin(build_config(&agent_core_home)).await;
         let legacy_thread_id = ThreadId::from_string(
             &create_fake_rollout(
-                codex_home.path(),
+                agent_core_home.path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Saved legacy user message",
@@ -390,7 +390,7 @@ async fn cached_legacy_resume_revalidates_history_across_migration_settings() ->
         }
         // Keep the real startup worker from migrating the legacy fixture before selection.
         let maintenance_guard =
-            codex_rollout::try_acquire_rollout_maintenance_lock(codex_home.path())?
+            agent_core_rollout::try_acquire_rollout_maintenance_lock(agent_core_home.path())?
                 .expect("acquire rollout maintenance lock");
         let mut app_server =
             Box::pin(crate::start_embedded_app_server_for_picker(&startup_config)).await?;
@@ -410,7 +410,7 @@ async fn cached_legacy_resume_revalidates_history_across_migration_settings() ->
             // Resume must acquire its guard before waiting for metadata revalidation.
             assert!(resume.as_mut().now_or_never().is_none());
             assert!(
-                codex_rollout::try_acquire_rollout_maintenance_lock(codex_home.path())?.is_none()
+                agent_core_rollout::try_acquire_rollout_maintenance_lock(agent_core_home.path())?.is_none()
             );
             resume.await?
         };
@@ -423,11 +423,11 @@ async fn cached_legacy_resume_revalidates_history_across_migration_settings() ->
 
 #[tokio::test]
 async fn rollout_maintenance_contention_disables_cached_legacy_resume_shortcut() -> Result<()> {
-    let codex_home = tempfile::tempdir().expect("tempdir");
-    let config = build_config(&codex_home).await;
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
+    let config = build_config(&agent_core_home).await;
     let thread_id = ThreadId::from_string(
         &create_fake_paginated_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Saved paginated user message",
@@ -439,7 +439,7 @@ async fn rollout_maintenance_contention_disables_cached_legacy_resume_shortcut()
     let mut app_server = crate::start_embedded_app_server_for_picker(&config).await?;
     app_server.remember_thread_history_mode(thread_id, ThreadHistoryMode::Legacy);
     let _maintenance_guard =
-        codex_rollout::try_acquire_rollout_maintenance_lock(codex_home.path())?
+        agent_core_rollout::try_acquire_rollout_maintenance_lock(agent_core_home.path())?
             .expect("acquire rollout maintenance lock");
     let next_request_id = app_server.next_request_id;
 
@@ -468,12 +468,12 @@ async fn rollout_maintenance_contention_disables_cached_legacy_resume_shortcut()
 
 #[tokio::test]
 async fn stale_legacy_history_mode_is_revalidated_before_resume() -> Result<()> {
-    let codex_home = tempfile::tempdir().expect("tempdir");
-    let config = build_config(&codex_home).await;
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
+    let config = build_config(&agent_core_home).await;
     let local_settings = crate::test_support::client_settings(&config);
     let thread_id = ThreadId::from_string(
         &create_fake_paginated_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Saved paginated user message",

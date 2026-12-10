@@ -78,80 +78,80 @@ use crate::text_formatting::proper_join;
 use crate::token_usage::TokenUsage;
 use crate::token_usage::TokenUsageInfo;
 use crate::version::CODEX_CLI_VERSION;
-use codex_app_server_protocol::AddCreditsNudgeCreditType;
-use codex_app_server_protocol::AddCreditsNudgeEmailStatus;
-use codex_app_server_protocol::AppSummary;
-use codex_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-use codex_app_server_protocol::CommandExecutionSource as ExecCommandSource;
-use codex_app_server_protocol::CreditsSnapshot;
-use codex_app_server_protocol::ErrorNotification;
-use codex_app_server_protocol::FileChangeRequestApprovalParams;
-use codex_app_server_protocol::GuardianApprovalReviewAction;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::McpServerElicitationRequestParams;
-use codex_app_server_protocol::McpServerStatusDetail;
-use codex_app_server_protocol::ModelVerification as AppServerModelVerification;
-use codex_app_server_protocol::RateLimitReachedType;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RequestId as AppServerRequestId;
-use codex_app_server_protocol::ReviewTarget;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SkillMetadata;
-use codex_app_server_protocol::ThreadGoal as AppThreadGoal;
-use codex_app_server_protocol::ThreadGoalStatus as AppThreadGoalStatus;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
-use codex_app_server_protocol::ThreadTokenUsage;
-use codex_app_server_protocol::ToolRequestUserInputParams;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnPlanStepStatus;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_app_server_protocol::WindowsSandboxSetupMode;
-use codex_config::Constrained;
-use codex_config::ConstraintResult;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::Notifications;
-use codex_connectors::AppInfo;
-use codex_features::Feature;
-use codex_git_utils::current_branch_name;
-use codex_git_utils::get_git_repo_root;
-use codex_git_utils::local_git_branches;
-use codex_git_utils::recent_commits;
-use codex_otel::RuntimeMetricsSummary;
-use codex_otel::SessionTelemetry;
-use codex_plugin::PluginCapabilitySummary;
-use codex_protocol::ThreadId;
-use codex_protocol::account::PlanType;
-use codex_protocol::approvals::GuardianAssessmentAction;
-use codex_protocol::approvals::GuardianAssessmentDecisionSource;
-use codex_protocol::approvals::GuardianAssessmentEvent;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::Settings;
+use agent_core_app_server_protocol::AddCreditsNudgeCreditType;
+use agent_core_app_server_protocol::AddCreditsNudgeEmailStatus;
+use agent_core_app_server_protocol::AppSummary;
+use agent_core_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+use agent_core_app_server_protocol::CommandExecutionSource as ExecCommandSource;
+use agent_core_app_server_protocol::CreditsSnapshot;
+use agent_core_app_server_protocol::ErrorNotification;
+use agent_core_app_server_protocol::FileChangeRequestApprovalParams;
+use agent_core_app_server_protocol::GuardianApprovalReviewAction;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequestParams;
+use agent_core_app_server_protocol::McpServerStatusDetail;
+use agent_core_app_server_protocol::ModelVerification as AppServerModelVerification;
+use agent_core_app_server_protocol::RateLimitReachedType;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RequestId as AppServerRequestId;
+use agent_core_app_server_protocol::ReviewTarget;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SkillMetadata;
+use agent_core_app_server_protocol::ThreadGoal as AppThreadGoal;
+use agent_core_app_server_protocol::ThreadGoalStatus as AppThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadSettingsUpdatedNotification;
+use agent_core_app_server_protocol::ThreadTokenUsage;
+use agent_core_app_server_protocol::ToolRequestUserInputParams;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnPlanStepStatus;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::WindowsSandboxSetupMode;
+use agent_core_config::Constrained;
+use agent_core_config::ConstraintResult;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::Notifications;
+use agent_core_connectors::AppInfo;
+use agent_core_features::Feature;
+use agent_core_git_utils::current_branch_name;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_git_utils::local_git_branches;
+use agent_core_git_utils::recent_commits;
+use agent_core_otel::RuntimeMetricsSummary;
+use agent_core_otel::SessionTelemetry;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::approvals::GuardianAssessmentAction;
+use agent_core_protocol::approvals::GuardianAssessmentDecisionSource;
+use agent_core_protocol::approvals::GuardianAssessmentEvent;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::Settings;
 #[cfg(target_os = "windows")]
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::plan_tool::PlanItemArg as UpdatePlanItemArg;
-use codex_protocol::plan_tool::StepStatus as UpdatePlanItemStatus;
-use codex_protocol::request_permissions::RequestPermissionsEvent;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::plan_tool::PlanItemArg as UpdatePlanItemArg;
+use agent_core_protocol::plan_tool::StepStatus as UpdatePlanItemStatus;
+use agent_core_protocol::request_permissions::RequestPermissionsEvent;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -463,17 +463,17 @@ use crate::streaming::controller::StreamController;
 use crate::workspace_command::WorkspaceCommandRunner;
 
 use chrono::Local;
-use codex_app_server_protocol::AskForApproval;
-use codex_file_search::FileMatch;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::plan_tool::StepStatus;
-use codex_protocol::plan_tool::UpdatePlanArgs;
-use codex_utils_approval_presets::ApprovalPreset;
-use codex_utils_approval_presets::builtin_approval_presets;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_file_search::FileMatch;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::plan_tool::StepStatus;
+use agent_core_protocol::plan_tool::UpdatePlanArgs;
+use agent_core_utils_approval_presets::ApprovalPreset;
+use agent_core_utils_approval_presets::builtin_approval_presets;
 use strum::IntoEnumIterator;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -502,7 +502,7 @@ pub(crate) struct ChatWidgetInit {
     pub(crate) requires_openai_auth: bool,
     pub(crate) has_codex_backend_auth: bool,
     pub(crate) model_catalog: Arc<ModelCatalog>,
-    pub(crate) feedback: codex_feedback::CodexFeedback,
+    pub(crate) feedback: agent_core_feedback::CodexFeedback,
     pub(crate) is_first_run: bool,
     pub(crate) status_account_display: Option<StatusAccountDisplay>,
     pub(crate) initial_plan_type: Option<PlanType>,
@@ -530,7 +530,7 @@ pub(crate) enum ExternalEditorState {
 /// intent (`Op` submissions and `AppEvent` requests).
 ///
 /// It is not responsible for running the agent itself; it reflects progress by updating UI state
-/// and by sending requests back to codex-core.
+/// and by sending requests back to agent-core-core.
 ///
 /// Quit/interrupt behavior intentionally spans layers: the bottom pane owns local input routing
 /// (which view gets Ctrl+C), while `ChatWidget` owns process-level decisions such as interrupting
@@ -546,7 +546,7 @@ pub(crate) struct ChatWidget {
     transcript: TranscriptState,
     config: Config,
     pub(crate) local_settings: crate::local_settings::LocalSettings,
-    pub(crate) config_panel_tui: codex_config::types::Tui,
+    pub(crate) config_panel_tui: agent_core_config::types::Tui,
     pub(crate) config_panel_reasoning_summary: Option<(BackendId, Option<ReasoningSummary>)>,
     raw_output_mode: bool,
     /// Runtime value resolved by core. `config.service_tier` remains the explicit user choice.
@@ -691,7 +691,7 @@ pub(crate) struct ChatWidget {
     // Active hook runs render in a dedicated live cell so they can run alongside tools.
     active_hook_cell: Option<HookCell>,
     // Reused for built-in pet CDN requests so redirects remain route-aware.
-    pub(crate) pet_http_client: codex_http_client::RouteAwareClientPool,
+    pub(crate) pet_http_client: agent_core_http_client::RouteAwareClientPool,
     // Ambient companion rendered over the transcript area, never inside the footer rows.
     ambient_pet: Option<crate::pets::AmbientPet>,
     configured_pet_load_generation: ConfiguredPetLoadGeneration,
@@ -711,7 +711,7 @@ pub(crate) struct ChatWidget {
     read_only_history: bool,
     thread_settings_confirmed: bool,
     confirmed_permissions: Option<Arc<crate::session_state::ConfirmedPermissions>>,
-    provider_error: Option<codex_app_server_protocol::ModelProviderError>,
+    provider_error: Option<agent_core_app_server_protocol::ModelProviderError>,
     /// Covers both queued and executing forks so repeated shortcuts cannot queue another one.
     pub(crate) fork_in_progress: bool,
     misalignment_policy_violation: Option<misalignment_policy::MisalignmentViolation>,
@@ -761,7 +761,7 @@ pub(crate) struct ChatWidget {
     turn_runtime_metrics: RuntimeMetricsSummary,
     last_rendered_width: std::cell::Cell<Option<u16>>,
     // Feedback sink for /feedback
-    feedback: codex_feedback::CodexFeedback,
+    feedback: agent_core_feedback::CodexFeedback,
     // Current session rollout path (if known)
     current_rollout_path: Option<PathBuf>,
     // Working directory of the displayed session.
@@ -961,7 +961,7 @@ fn patch_approval_request_from_params(
 }
 
 fn request_permissions_from_params(
-    params: codex_app_server_protocol::PermissionsRequestApprovalParams,
+    params: agent_core_app_server_protocol::PermissionsRequestApprovalParams,
 ) -> std::io::Result<RequestPermissionsEvent> {
     Ok(RequestPermissionsEvent {
         turn_id: params.turn_id,
@@ -1097,8 +1097,8 @@ impl ChatWidget {
         let snapshot = self.feedback.snapshot(self.thread_id);
         #[cfg(target_os = "windows")]
         let include_windows_sandbox_log =
-            codex_windows_sandbox::current_log_file_path_for_codex_home(
-                &self.local_settings.codex_home,
+            agent_core_windows_sandbox::current_log_file_path_for_codex_home(
+                &self.local_settings.agent_core_home,
             )
             .is_file();
         #[cfg(not(target_os = "windows"))]

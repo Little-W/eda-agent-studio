@@ -11,12 +11,12 @@ use std::sync::RwLock;
 use std::time::Duration;
 
 use arc_swap::ArcSwapOption;
-use codex_config::ScopedSkillsConfig;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::shell_environment::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
+use agent_core_config::ScopedSkillsConfig;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::shell_environment::CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR;
 
 use crate::CapabilityRootsDiscoverParams;
 use crate::CapabilityRootsDiscoverResponse;
@@ -198,12 +198,12 @@ impl EnvironmentManager {
     /// environments. Otherwise this preserves the legacy
     /// `CODEX_EXEC_SERVER_URL` behavior.
     pub async fn prepare_from_codex_home(
-        codex_home: impl AsRef<std::path::Path>,
+        agent_core_home: impl AsRef<std::path::Path>,
     ) -> Result<PreparedEnvironmentManager, ExecServerError> {
         let source = if let Some(config) = noise_environment_config_from_env()? {
             PreparedEnvironmentSource::Noise(config)
         } else {
-            let provider = environment_provider_from_codex_home(codex_home.as_ref())?;
+            let provider = environment_provider_from_codex_home(agent_core_home.as_ref())?;
             PreparedEnvironmentSource::Snapshot(provider.snapshot().await?)
         };
         Ok(PreparedEnvironmentManager { source })
@@ -211,11 +211,11 @@ impl EnvironmentManager {
 
     /// Builds a manager from `CODEX_HOME` with an explicit outbound HTTP policy.
     pub async fn from_codex_home(
-        codex_home: impl AsRef<std::path::Path>,
+        agent_core_home: impl AsRef<std::path::Path>,
         local_runtime_paths: Option<ExecServerRuntimeOptions>,
         http_client_factory: HttpClientFactory,
     ) -> Result<Self, ExecServerError> {
-        Self::prepare_from_codex_home(codex_home)
+        Self::prepare_from_codex_home(agent_core_home)
             .await?
             .build(local_runtime_paths, http_client_factory)
     }
@@ -1263,10 +1263,10 @@ mod tests {
     use crate::environment_provider::EnvironmentDefault;
     use crate::environment_provider::EnvironmentProviderEntry;
     use crate::environment_provider::EnvironmentProviderSnapshot;
-    use codex_config::ScopedSkillsConfig;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_config::ScopedSkillsConfig;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
     use tokio::net::TcpListener;
     use tokio::time::timeout;
@@ -1817,8 +1817,8 @@ mod tests {
 
     #[tokio::test]
     async fn selected_capability_inspection_keeps_stdio_environment_lazy() {
-        use codex_protocol::capabilities::CapabilityRootLocation;
-        use codex_protocol::capabilities::SelectedCapabilityRoot;
+        use agent_core_protocol::capabilities::CapabilityRootLocation;
+        use agent_core_protocol::capabilities::SelectedCapabilityRoot;
 
         let transport = ExecServerTransportParams::StdioCommand {
             command: StdioExecServerCommand {
@@ -2015,7 +2015,7 @@ mod tests {
             .to_abs_path()
             .expect_err("sandbox cwd should not be native to this host");
         let sandbox = crate::FileSystemSandboxContext::from_permission_profile(
-            codex_protocol::models::PermissionProfile::workspace_write(),
+            agent_core_protocol::models::PermissionProfile::workspace_write(),
             sandbox_cwd.clone(),
         );
 
@@ -2056,15 +2056,15 @@ mod tests {
     #[tokio::test]
     async fn test_environment_rejects_sandboxed_filesystem_without_runtime_paths() {
         let environment = Environment::default_for_tests();
-        let path = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
+        let path = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
             std::env::current_exe().expect("current exe").as_path(),
         )
         .expect("absolute current exe");
-        let path = codex_utils_path_uri::PathUri::from_abs_path(&path);
+        let path = agent_core_utils_path_uri::PathUri::from_abs_path(&path);
         let sandbox = crate::FileSystemSandboxContext::from_permission_profile(
-            codex_protocol::models::PermissionProfile::from_runtime_permissions(
-                &codex_protocol::permissions::FileSystemSandboxPolicy::restricted(Vec::new()),
-                codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+            agent_core_protocol::models::PermissionProfile::from_runtime_permissions(
+                &agent_core_protocol::permissions::FileSystemSandboxPolicy::restricted(Vec::new()),
+                agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
             ),
             PathUri::from_host_native_path(std::env::current_dir().expect("read current dir"))
                 .expect("cwd URI"),

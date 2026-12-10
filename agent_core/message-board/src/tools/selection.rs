@@ -47,7 +47,7 @@ impl MessageBoardTool {
     ];
 
     /// Bundled schema for discovery before a caller has been bound to a board.
-    pub fn spec(self) -> codex_tools::ToolSpec {
+    pub fn spec(self) -> agent_core_tools::ToolSpec {
         super::spec::tool(
             self, /*namespace*/ None, /*namespace_description*/ "",
             /*description_override*/ None,

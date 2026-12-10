@@ -1,7 +1,7 @@
 //! Provider admission failures keep history readable and drafts recoverable.
 
 use super::*;
-use codex_app_server_protocol::ModelProviderError;
+use agent_core_app_server_protocol::ModelProviderError;
 
 impl ChatWidget {
     pub(super) fn provider_error_message(&self, error: &ModelProviderError) -> String {

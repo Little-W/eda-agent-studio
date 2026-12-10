@@ -3,27 +3,27 @@
 use super::AppServerSession;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use codex_app_server_client::AppServerPath;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::FsCreateDirectoryParams;
-use codex_app_server_protocol::FsCreateDirectoryResponse;
-use codex_app_server_protocol::FsGetMetadataParams;
-use codex_app_server_protocol::FsGetMetadataResponse;
-use codex_app_server_protocol::FsReadFileParams;
-use codex_app_server_protocol::FsReadFileResponse;
-use codex_app_server_protocol::FsRemoveParams;
-use codex_app_server_protocol::FsRemoveResponse;
-use codex_app_server_protocol::FsWriteFileParams;
-use codex_app_server_protocol::FsWriteFileResponse;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::RequestId;
-use codex_protocol::ThreadId;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::FsCreateDirectoryParams;
+use agent_core_app_server_protocol::FsCreateDirectoryResponse;
+use agent_core_app_server_protocol::FsGetMetadataParams;
+use agent_core_app_server_protocol::FsGetMetadataResponse;
+use agent_core_app_server_protocol::FsReadFileParams;
+use agent_core_app_server_protocol::FsReadFileResponse;
+use agent_core_app_server_protocol::FsRemoveParams;
+use agent_core_app_server_protocol::FsRemoveResponse;
+use agent_core_app_server_protocol::FsWriteFileParams;
+use agent_core_app_server_protocol::FsWriteFileResponse;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use serde::de::DeserializeOwned;
@@ -59,7 +59,7 @@ impl AppServerFileSystem {
         // to a different operating system from the TUI.
         #[derive(serde::Deserialize)]
         struct Workspace {
-            environments: Option<Vec<codex_app_server_protocol::ThreadEnvironment>>,
+            environments: Option<Vec<agent_core_app_server_protocol::ThreadEnvironment>>,
         }
         #[derive(serde::Deserialize)]
         struct Response {
@@ -70,7 +70,7 @@ impl AppServerFileSystem {
             .request_handle
             .request_typed(ClientRequest::ThreadRead {
                 request_id,
-                params: codex_app_server_protocol::ThreadReadParams {
+                params: agent_core_app_server_protocol::ThreadReadParams {
                     thread_id: source.to_string(),
                     include_turns: false,
                 },
@@ -268,11 +268,11 @@ impl AppServerFileSystem {
         // fs/changed notifications use client-native absolute paths. If we can't represent
         // this directory, don't register a watch whose notifications we can't decode.
         let path = AbsolutePathBuf::from_absolute_path_checked(path.as_str())?;
-        let _: codex_app_server_protocol::FsWatchResponse = self
+        let _: agent_core_app_server_protocol::FsWatchResponse = self
             .request_handle
             .request_typed(ClientRequest::FsWatch {
                 request_id: RequestId::String(format!("tui-fs-{}", Uuid::new_v4())),
-                params: codex_app_server_protocol::FsWatchParams {
+                params: agent_core_app_server_protocol::FsWatchParams {
                     watch_id: id.to_string(),
                     path,
                 },
@@ -282,11 +282,11 @@ impl AppServerFileSystem {
     }
 
     pub(crate) async fn unwatch_document(&self, id: Uuid) {
-        let _: Result<codex_app_server_protocol::FsUnwatchResponse, _> = self
+        let _: Result<agent_core_app_server_protocol::FsUnwatchResponse, _> = self
             .request_handle
             .request_typed(ClientRequest::FsUnwatch {
                 request_id: RequestId::String(format!("tui-fs-{}", Uuid::new_v4())),
-                params: codex_app_server_protocol::FsUnwatchParams {
+                params: agent_core_app_server_protocol::FsUnwatchParams {
                     watch_id: id.to_string(),
                 },
             })

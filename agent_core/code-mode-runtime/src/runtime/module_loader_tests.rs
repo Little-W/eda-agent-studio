@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::mpsc as std_mpsc;
 
-use codex_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::CodeModeToolResult;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::sync::mpsc;

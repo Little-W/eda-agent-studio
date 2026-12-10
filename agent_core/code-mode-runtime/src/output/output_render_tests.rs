@@ -7,11 +7,11 @@ use crate::output::OutputOmission;
 use crate::output::output_collection::BoundedOutput;
 use crate::output::output_collection::MAX_AUDIO_BYTES;
 use crate::output::output_collection::MAX_OUTPUT_BYTES;
-use codex_code_mode_protocol::DEFAULT_MAX_OUTPUT_TOKENS_PER_EXEC_CALL;
-use codex_code_mode_protocol::FunctionCallOutputContentItem as Item;
-use codex_code_mode_protocol::ImageDetail;
-use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES;
-use codex_utils_output_truncation::OutputBoundary;
+use agent_core_code_mode_protocol::DEFAULT_MAX_OUTPUT_TOKENS_PER_EXEC_CALL;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem as Item;
+use agent_core_code_mode_protocol::ImageDetail;
+use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES;
+use agent_core_utils_output_truncation::OutputBoundary;
 use pretty_assertions::assert_eq;
 
 fn text(value: &str) -> Item {

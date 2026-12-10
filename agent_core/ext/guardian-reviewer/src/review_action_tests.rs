@@ -8,9 +8,9 @@ use crate::guardian_approval_request_to_json;
 use crate::guardian_assessment_action;
 use crate::guardian_request_target_item_id;
 use crate::guardian_request_turn_id;
-use codex_protocol::approvals::GuardianAssessmentAction;
-use codex_protocol::models::SandboxPermissions;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::approvals::GuardianAssessmentAction;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 #[test_case::test_case(SandboxPermissions::UseDefault)]

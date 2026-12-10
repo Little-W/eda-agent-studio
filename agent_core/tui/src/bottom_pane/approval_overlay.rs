@@ -38,25 +38,25 @@ use crate::keymap::ListKeymap;
 use crate::render::highlight::highlight_bash_to_lines;
 use crate::render::renderable::ColumnRenderable;
 use crate::render::renderable::Renderable;
-use codex_app_server_protocol::AdditionalPermissionProfile;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionApprovalKind;
-use codex_app_server_protocol::FileChangeApprovalDecision;
-use codex_app_server_protocol::FileSystemAccessMode;
-use codex_app_server_protocol::FileSystemPath;
-use codex_app_server_protocol::FileSystemSandboxEntry;
-use codex_app_server_protocol::FileSystemSpecialPath;
-use codex_app_server_protocol::McpServerElicitationAction;
-use codex_app_server_protocol::NetworkApprovalContext;
-use codex_app_server_protocol::NetworkApprovalProtocol;
-use codex_app_server_protocol::NetworkPolicyRuleAction;
-use codex_app_server_protocol::RequestId;
-use codex_features::Features;
-use codex_protocol::ThreadId;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::AdditionalPermissionProfile;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionApprovalKind;
+use agent_core_app_server_protocol::FileChangeApprovalDecision;
+use agent_core_app_server_protocol::FileSystemAccessMode;
+use agent_core_app_server_protocol::FileSystemPath;
+use agent_core_app_server_protocol::FileSystemSandboxEntry;
+use agent_core_app_server_protocol::FileSystemSpecialPath;
+use agent_core_app_server_protocol::McpServerElicitationAction;
+use agent_core_app_server_protocol::NetworkApprovalContext;
+use agent_core_app_server_protocol::NetworkApprovalProtocol;
+use agent_core_app_server_protocol::NetworkPolicyRuleAction;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_features::Features;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -475,7 +475,7 @@ impl ApprovalOverlay {
         self.app_event_tx.request_permissions_response(
             thread_id,
             call_id.to_string(),
-            codex_protocol::request_permissions::RequestPermissionsResponse {
+            agent_core_protocol::request_permissions::RequestPermissionsResponse {
                 permissions: granted_permissions,
                 scope,
                 strict_auto_review,
@@ -1164,19 +1164,19 @@ mod tests {
     use super::*;
     use crate::app_event::AppEvent;
     use crate::keymap::RuntimeKeymap;
-    use codex_app_server_protocol::AdditionalFileSystemPermissions;
-    use codex_app_server_protocol::AdditionalNetworkPermissions;
-    use codex_app_server_protocol::ExecPolicyAmendment;
-    use codex_app_server_protocol::NetworkApprovalProtocol;
-    use codex_app_server_protocol::NetworkPolicyAmendment;
-    use codex_config::types::KeybindingSpec;
-    use codex_config::types::KeybindingsSpec;
-    use codex_config::types::TuiKeymap;
-    use codex_protocol::models::FileSystemPermissions;
-    use codex_protocol::models::NetworkPermissions;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_absolute_path::test_support::PathExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_app_server_protocol::AdditionalFileSystemPermissions;
+    use agent_core_app_server_protocol::AdditionalNetworkPermissions;
+    use agent_core_app_server_protocol::ExecPolicyAmendment;
+    use agent_core_app_server_protocol::NetworkApprovalProtocol;
+    use agent_core_app_server_protocol::NetworkPolicyAmendment;
+    use agent_core_config::types::KeybindingSpec;
+    use agent_core_config::types::KeybindingsSpec;
+    use agent_core_config::types::TuiKeymap;
+    use agent_core_protocol::models::FileSystemPermissions;
+    use agent_core_protocol::models::NetworkPermissions;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_absolute_path::test_support::PathExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use crossterm::event::KeyModifiers;
     use insta::assert_snapshot;
     use pretty_assertions::assert_eq;

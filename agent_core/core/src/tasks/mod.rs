@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_diagnostics::Gauge;
-use codex_extension_api::ThreadIdleCause;
+use agent_core_diagnostics::Gauge;
+use agent_core_extension_api::ThreadIdleCause;
 use futures::future::BoxFuture;
 use tokio::sync::Mutex;
 use tokio::sync::MutexGuard;
@@ -46,37 +46,37 @@ use crate::state::RunningTask;
 use crate::state::TaskKind;
 use crate::turn_diff_tracker::TurnDiffTracker;
 use crate::turn_milestones::TurnMilestoneWatches;
-use codex_analytics::IncompleteReason;
-use codex_analytics::TurnProfileFact;
-use codex_analytics::TurnTokenUsageFact;
-use codex_context_fragments::RenderedFragment;
-use codex_otel::SessionTelemetry;
-use codex_otel::TURN_E2E_DURATION_METRIC;
-use codex_otel::TURN_MEMORY_METRIC;
-use codex_otel::TURN_NETWORK_PROXY_METRIC;
-use codex_otel::TURN_TOOL_CALL_METRIC;
-use codex_otel::TURN_UNIFIED_EXEC_RUNNING_PROCESSES_METRIC;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnDiffEvent;
-use codex_protocol::protocol::WarningEvent;
-use codex_protocol::turn_input::NotSubmittedReason;
-use codex_protocol::turn_input::TurnInputSubmission;
-use codex_thread_store::PersistContext;
+use agent_core_analytics::IncompleteReason;
+use agent_core_analytics::TurnProfileFact;
+use agent_core_analytics::TurnTokenUsageFact;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TURN_E2E_DURATION_METRIC;
+use agent_core_otel::TURN_MEMORY_METRIC;
+use agent_core_otel::TURN_NETWORK_PROXY_METRIC;
+use agent_core_otel::TURN_TOOL_CALL_METRIC;
+use agent_core_otel::TURN_UNIFIED_EXEC_RUNNING_PROCESSES_METRIC;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnDiffEvent;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_protocol::turn_input::NotSubmittedReason;
+use agent_core_protocol::turn_input::TurnInputSubmission;
+use agent_core_thread_store::PersistContext;
 
 pub(crate) use admission::HostTurnStarted;
-use codex_features::Feature;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
+use agent_core_features::Feature;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
 pub(crate) use compact::CompactTask;
 pub(crate) use regular::RegularTask;
 pub(crate) use review::ReviewTask;
@@ -368,7 +368,7 @@ impl Session {
         self.emit_turn_start_lifecycle(
             turn_context.as_ref(),
             Some(&token_usage_at_turn_start),
-            codex_extension_api::TurnStartPhase::BeforeTaskRegistration,
+            agent_core_extension_api::TurnStartPhase::BeforeTaskRegistration,
         )
         .await;
 
@@ -458,7 +458,7 @@ impl Session {
             codex.turn.token_usage.total_tokens = field::Empty,
         );
         let storage_originator = AuthStorageOriginator::from_client_name(&turn_context.originator);
-        let span_link = codex_otel::SpanLink::capture(&task_span);
+        let span_link = agent_core_otel::SpanLink::capture(&task_span);
         let task_future = async move {
             let ctx_for_finish = Arc::clone(&ctx);
             let mut _tool_result_capture = None;
@@ -572,7 +572,7 @@ impl Session {
     pub(crate) fn has_outstanding_durable_sleep(&self) -> bool {
         self.services
             .thread_extension_data
-            .get::<codex_extension_items::sleep::SleepItem>()
+            .get::<agent_core_extension_items::sleep::SleepItem>()
             .is_some()
     }
 
@@ -648,7 +648,7 @@ impl Session {
         turn_context
             .turn_metadata_state
             .update_responsesapi_client_metadata(
-                codex_protocol::turn_input::ResponsesApiClientMetadataUpdate {
+                agent_core_protocol::turn_input::ResponsesApiClientMetadataUpdate {
                     replacement: Some(start_options.inherited_client_metadata),
                     ..Default::default()
                 },

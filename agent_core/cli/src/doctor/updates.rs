@@ -9,11 +9,11 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use codex_core::config::Config;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::RouteAwareClientPool;
-use codex_install_context::InstallContext;
-use codex_install_context::InstallMethod;
+use agent_core_core::config::Config;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_install_context::InstallContext;
+use agent_core_install_context::InstallMethod;
 use http::Method;
 use serde::Deserialize;
 #[cfg(target_os = "macos")]
@@ -60,7 +60,7 @@ pub(super) async fn updates_check(config: &Config) -> DoctorCheck {
         ),
         format!("update action: {}", update_action_label(&install_context)),
     ];
-    let version_file = config.codex_home.join(VERSION_FILE_NAME);
+    let version_file = config.agent_core_home.join(VERSION_FILE_NAME);
     push_cached_version_details(&mut details, &version_file);
 
     let mut status = CheckStatus::Ok;
@@ -501,8 +501,8 @@ mod tests {
 
     #[tokio::test]
     async fn version_http_probe_decodes_json_and_rejects_invalid_responses() {
-        use codex_http_client::HttpClientFactory;
-        use codex_http_client::OutboundProxyPolicy;
+        use agent_core_http_client::HttpClientFactory;
+        use agent_core_http_client::OutboundProxyPolicy;
         use wiremock::Mock;
         use wiremock::MockServer;
         use wiremock::ResponseTemplate;

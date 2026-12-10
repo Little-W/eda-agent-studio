@@ -3,16 +3,16 @@
 use crate::config::Config;
 use crate::runtime_auth::RuntimeAuthSlot;
 use crate::runtime_auth::runtime_for_config;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthManager;
-use codex_model_provider::ModelCatalogFactory;
-use codex_model_provider::ProviderAuthContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::ModelCatalogFactory;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use std::sync::Arc;
 
 /// The startup catalog and the credential/runtime owner used to construct it.
@@ -100,7 +100,7 @@ pub fn build_models_manager(
             .filter(|_| config.features.enabled(Feature::RuntimeAgentInstances))
             .map(|runtime| (runtime, config.runtime_auth_mode)),
     };
-    ModelCatalogSettings::disk(config.codex_home.to_path_buf()).build(
+    ModelCatalogSettings::disk(config.agent_core_home.to_path_buf()).build(
         auth.model_provider(config.model_provider.clone()),
         config.model_catalog.clone(),
         config.features.enabled(Feature::ApiKeyModelDiscovery),

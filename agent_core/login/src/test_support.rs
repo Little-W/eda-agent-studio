@@ -8,9 +8,9 @@ use crate::AuthRouteConfig;
 use crate::CodexAuth;
 use crate::auth::AgentIdentityAuth;
 use crate::auth::AgentIdentityAuthRecord;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_protocol::account::PlanType as AccountPlanType;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_protocol::account::PlanType as AccountPlanType;
 use std::sync::Arc;
 
 /// Creates an authentication manager with optional credentials for cross-crate tests.
@@ -21,7 +21,7 @@ pub fn auth_manager_from_optional_auth(auth: Option<CodexAuth>) -> Arc<AuthManag
 /// Creates an authentication manager with initialized Agent Identity credentials for tests.
 pub async fn auth_manager_with_agent_identity() -> std::io::Result<Arc<AuthManager>> {
     let key_material =
-        codex_agent_identity::generate_agent_key_material().map_err(std::io::Error::other)?;
+        agent_core_agent_identity::generate_agent_key_material().map_err(std::io::Error::other)?;
     let auth = AgentIdentityAuth::from_record(
         AgentIdentityAuthRecord {
             agent_runtime_id: "test-agent-runtime-id".to_string(),

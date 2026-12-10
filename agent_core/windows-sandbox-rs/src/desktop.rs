@@ -113,7 +113,7 @@ impl DesktopPolicy {
                 request.command_cwd,
                 request.permissions,
                 request.env_map,
-                request.codex_home,
+                request.agent_core_home,
                 runtime,
             )
         });

@@ -4,12 +4,12 @@ use crate::manifest::PluginManifest;
 use crate::manifest::PluginManifestFormat;
 use crate::manifest::load_plugin_manifest;
 use crate::manifest::parse_plugin_manifest;
-use codex_plugin::PluginId;
-use codex_plugin::validate_plugin_segment;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_plugins::AgentPluginSchemaStatus;
-use codex_utils_plugins::agent_plugin_schema_status;
-use codex_utils_plugins::find_plugin_manifest_path;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::validate_plugin_segment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_plugins::AgentPluginSchemaStatus;
+use agent_core_utils_plugins::agent_plugin_schema_status;
+use agent_core_utils_plugins::find_plugin_manifest_path;
 use serde::Deserialize;
 use serde_json::Value as JsonValue;
 use sha2::Digest;
@@ -22,15 +22,15 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub use codex_core_plugin_common::installed::DEFAULT_PLUGIN_VERSION;
-pub use codex_core_plugin_common::installed::PLUGINS_CACHE_DIR;
+pub use agent_core_core_plugin_common::installed::DEFAULT_PLUGIN_VERSION;
+pub use agent_core_core_plugin_common::installed::PLUGINS_CACHE_DIR;
 pub const PLUGINS_DATA_DIR: &str = "plugins/data";
 const AGENT_PLUGINS_DATA_DIR: &str = "agent-plugins";
-use codex_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_FILE;
-use codex_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_SCHEMA_VERSION;
+use agent_core_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_FILE;
+use agent_core_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_SCHEMA_VERSION;
 const DEFAULT_AGENT_PLUGIN_VERSION: &str = "1.0.0";
 
-use codex_core_plugin_common::installed::RemotePluginInstallMetadata;
+use agent_core_core_plugin_common::installed::RemotePluginInstallMetadata;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginInstallResult {
@@ -42,7 +42,7 @@ pub struct PluginInstallResult {
 #[derive(Debug, Clone)]
 pub struct PluginStore {
     pub(crate) manifest_cache: Arc<ManifestCache>,
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     root: AbsolutePathBuf,
     data_root: AbsolutePathBuf,
 }
@@ -66,7 +66,7 @@ impl ActivePluginInstallation {
                 ));
             }
         };
-        codex_core_plugin_common::installed::parse_remote_plugin_id(&contents)
+        agent_core_core_plugin_common::installed::parse_remote_plugin_id(&contents)
             .map(Some)
             .map_err(PluginStoreError::Invalid)
     }
@@ -79,23 +79,23 @@ enum InstallManifest<'a> {
 }
 
 impl PluginStore {
-    pub fn new(codex_home: PathBuf) -> Self {
-        Self::try_new(codex_home)
+    pub fn new(agent_core_home: PathBuf) -> Self {
+        Self::try_new(agent_core_home)
             .unwrap_or_else(|err| panic!("plugin cache root should be absolute: {err}"))
     }
 
-    pub fn try_new(codex_home: PathBuf) -> Result<Self, PluginStoreError> {
-        let root = AbsolutePathBuf::from_absolute_path_checked(codex_home.join(PLUGINS_CACHE_DIR))
+    pub fn try_new(agent_core_home: PathBuf) -> Result<Self, PluginStoreError> {
+        let root = AbsolutePathBuf::from_absolute_path_checked(agent_core_home.join(PLUGINS_CACHE_DIR))
             .map_err(|err| PluginStoreError::io("failed to resolve plugin cache root", err))?;
         let data_root =
-            AbsolutePathBuf::from_absolute_path_checked(codex_home.join(PLUGINS_DATA_DIR))
+            AbsolutePathBuf::from_absolute_path_checked(agent_core_home.join(PLUGINS_DATA_DIR))
                 .map_err(|err| PluginStoreError::io("failed to resolve plugin data root", err))?;
-        let codex_home = AbsolutePathBuf::from_absolute_path_checked(codex_home)
+        let agent_core_home = AbsolutePathBuf::from_absolute_path_checked(agent_core_home)
             .map_err(|err| PluginStoreError::io("failed to resolve Codex home", err))?;
 
         Ok(Self {
             manifest_cache: Arc::new(ManifestCache::default()),
-            codex_home,
+            agent_core_home,
             root,
             data_root,
         })
@@ -105,8 +105,8 @@ impl PluginStore {
         &self.root
     }
 
-    pub(crate) fn codex_home(&self) -> &AbsolutePathBuf {
-        &self.codex_home
+    pub(crate) fn agent_core_home(&self) -> &AbsolutePathBuf {
+        &self.agent_core_home
     }
 
     pub fn plugin_base_root(&self, plugin_id: &PluginId) -> AbsolutePathBuf {
@@ -148,7 +148,7 @@ impl PluginStore {
     }
 
     pub fn active_plugin_version(&self, plugin_id: &PluginId) -> Option<String> {
-        codex_core_plugin_common::installed::active_plugin_version(
+        agent_core_core_plugin_common::installed::active_plugin_version(
             &self.plugin_base_root(plugin_id),
         )
     }
@@ -459,7 +459,7 @@ fn hex_prefix(bytes: &[u8], count: usize) -> String {
 }
 
 pub fn validate_plugin_version_segment(plugin_version: &str) -> Result<(), String> {
-    codex_core_plugin_common::installed::validate_plugin_version_segment(plugin_version)
+    agent_core_core_plugin_common::installed::validate_plugin_version_segment(plugin_version)
 }
 
 fn plugin_manifest_for_source(
@@ -471,7 +471,7 @@ fn plugin_manifest_for_source(
             .ok_or_else(|| PluginStoreError::Invalid("missing or invalid plugin.json".to_string())),
         InstallManifest::Fallback(contents) => parse_plugin_manifest(
             source_path,
-            &source_path.join(".codex-plugin/plugin.json"),
+            &source_path.join(".agent-core-plugin/plugin.json"),
             contents,
         )
         .map_err(|err| PluginStoreError::Invalid(format!("failed to parse plugin.json: {err}"))),
@@ -598,7 +598,7 @@ fn replace_plugin_root_atomically(
             (relative_path, contents)
         }
         InstallManifest::Fallback(contents) => (
-            PathBuf::from(".codex-plugin/plugin.json"),
+            PathBuf::from(".agent-core-plugin/plugin.json"),
             contents.as_bytes().to_vec(),
         ),
     };
@@ -606,7 +606,7 @@ fn replace_plugin_root_atomically(
     if let InstallManifest::Fallback(contents) = manifest {
         // Inject the generated manifest into Store's existing atomic copy so install does not
         // mutate the original source or require a second staging directory.
-        let manifest_path = staged_version_root.join(".codex-plugin/plugin.json");
+        let manifest_path = staged_version_root.join(".agent-core-plugin/plugin.json");
         let Some(manifest_parent) = manifest_path.parent() else {
             return Err(PluginStoreError::Invalid(
                 "plugin manifest path has no parent".to_string(),
@@ -730,7 +730,7 @@ fn old_plugin_version_would_stay_active(old_version: &str, new_version: &str) ->
 }
 
 fn compare_plugin_versions(left: &str, right: &str) -> Ordering {
-    codex_core_plugin_common::installed::compare_plugin_versions(left, right)
+    agent_core_core_plugin_common::installed::compare_plugin_versions(left, right)
 }
 
 fn copy_dir_recursive(source: &Path, target: &Path) -> Result<(), PluginStoreError> {

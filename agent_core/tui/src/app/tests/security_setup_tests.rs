@@ -6,10 +6,10 @@ use crate::security_setup::Identity;
 use crate::status::StatusAccountDisplay;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::AccountUpdatedNotification;
-use codex_app_server_protocol::AuthMode;
-use codex_login::AuthCredentialsStoreMode;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::AccountUpdatedNotification;
+use agent_core_app_server_protocol::AuthMode;
+use agent_core_login::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -22,11 +22,11 @@ async fn security_setup_fetch_with_default_features_uses_authenticated_codex_end
     app.config.chatgpt_base_url = backend.uri();
     app.config.cli_auth_credentials_store_mode = AuthCredentialsStoreMode::File;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         format!("chatgpt_base_url = {:?}\n", backend.uri()),
     )?;
     write_chatgpt_auth(
-        &app.config.codex_home,
+        &app.config.agent_core_home,
         ChatGptAuthFixture::new("test-token")
             .email("user@example.com")
             .account_id("account")
@@ -44,7 +44,7 @@ async fn security_setup_fetch_with_default_features_uses_authenticated_codex_end
         .and(wiremock::matchers::header("ChatGPT-Account-ID", "account"))
         .and(wiremock::matchers::header(
             "User-Agent",
-            codex_login::default_client::get_codex_user_agent(),
+            agent_core_login::default_client::get_codex_user_agent(),
         ))
         .respond_with(wiremock::ResponseTemplate::new(200).set_body_json(json!({
             "notice": {
@@ -174,7 +174,7 @@ async fn security_setup_fetch_with_default_features_uses_authenticated_codex_end
                 request_id: uuid::Uuid::new_v4(),
                 email: Some("stale@example.com".into()),
                 workspace: Some("stale-account".into()),
-                plan_type: codex_protocol::account::PlanType::Plus,
+                plan_type: agent_core_protocol::account::PlanType::Plus,
             },
         )
         .await?;
@@ -210,7 +210,7 @@ async fn security_setup_skips_unavailable_or_mismatched_server_notice() -> Resul
         app.config.chatgpt_base_url = backend.uri();
         app.config.cli_auth_credentials_store_mode = AuthCredentialsStoreMode::File;
         write_chatgpt_auth(
-            &app.config.codex_home,
+            &app.config.agent_core_home,
             ChatGptAuthFixture::new("saved-token")
                 .account_id("saved-account")
                 .chatgpt_user_id("saved-user"),

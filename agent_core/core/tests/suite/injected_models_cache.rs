@@ -1,7 +1,7 @@
 //! Integration coverage for model catalogs supplied through the public cache interface.
 
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
@@ -10,30 +10,30 @@ use std::sync::atomic::Ordering;
 use anyhow::Result;
 use base64::Engine;
 use chrono::Utc;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::built_in_model_providers;
-use codex_models_manager::cache::ModelsCache;
-use codex_models_manager::cache::ModelsCacheEntry;
-use codex_models_manager::cache::ModelsCacheError;
-use codex_models_manager::cache::ModelsCacheFuture;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::ModelsEndpointClient;
-use codex_models_manager::manager::ModelsEndpointFuture;
-use codex_models_manager::manager::ModelsEndpointResponse;
-use codex_models_manager::manager::OpenAiModelsManager;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::error::Result as CoreResult;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_models_manager::cache::ModelsCache;
+use agent_core_models_manager::cache::ModelsCacheEntry;
+use agent_core_models_manager::cache::ModelsCacheError;
+use agent_core_models_manager::cache::ModelsCacheFuture;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::ModelsEndpointClient;
+use agent_core_models_manager::manager::ModelsEndpointFuture;
+use agent_core_models_manager::manager::ModelsEndpointResponse;
+use agent_core_models_manager::manager::OpenAiModelsManager;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::error::Result as CoreResult;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -208,7 +208,7 @@ async fn run_agent_with_model(models_manager: SharedModelsManager, model_slug: &
         .with_config(|config| {
             config
                 .features
-                .enable(codex_features::Feature::RuntimeAgentInstances)
+                .enable(agent_core_features::Feature::RuntimeAgentInstances)
                 .expect("test config should allow enabling runtime auth");
             // Model inference uses a third-party fixture; a custom ChatGPT base must not block startup.
             config.chatgpt_base_url = "https://custom.example.test/backend-api".to_string();
@@ -219,7 +219,7 @@ async fn run_agent_with_model(models_manager: SharedModelsManager, model_slug: &
         .get_models_manager()
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert!(
@@ -267,7 +267,7 @@ async fn injected_cache_hit_drives_agent_model_selection() -> Result<()> {
             identity: Some("test-provider".to_string()),
             fetched_at: Utc::now(),
             etag: None,
-            client_version: Some(codex_models_manager::client_version_to_whole()),
+            client_version: Some(agent_core_models_manager::client_version_to_whole()),
             models: vec![remote_model(model_slug)],
         }),
         load_error: false,
@@ -348,7 +348,7 @@ async fn threads_follow_provider_changes_and_preserve_host_cache_policy(
             config.model_provider = info;
             config
                 .features
-                .enable(codex_features::Feature::RuntimeAgentInstances)
+                .enable(agent_core_features::Feature::RuntimeAgentInstances)
                 .expect("runtime identity feature should be available");
             config.model = None;
         })
@@ -358,7 +358,7 @@ async fn threads_follow_provider_changes_and_preserve_host_cache_policy(
     let mut disabled = test.config.clone();
     disabled
         .features
-        .disable(codex_features::Feature::RuntimeAgentInstances)?;
+        .disable(agent_core_features::Feature::RuntimeAgentInstances)?;
     let sibling = test
         .thread_manager
         .start_thread(StartThreadOptions::new(disabled))
@@ -445,7 +445,7 @@ async fn initialization_preserves_a_concurrent_refresh() -> Result<()> {
         let manager = manager.clone();
         async move {
             manager
-                .ensure_initialized(codex_core::test_support::default_http_client_factory())
+                .ensure_initialized(agent_core_core::test_support::default_http_client_factory())
                 .await;
         }
     });
@@ -458,7 +458,7 @@ async fn initialization_preserves_a_concurrent_refresh() -> Result<()> {
         Duration::from_secs(/*secs*/ 10),
         manager.list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         ),
     )
     .await
@@ -536,7 +536,7 @@ async fn account_switch_during_cache_store_preserves_new_catalog_for_next_turn()
             manager
                 .list_models(
                     RefreshStrategy::Online,
-                    codex_core::test_support::default_http_client_factory(),
+                    agent_core_core::test_support::default_http_client_factory(),
                 )
                 .await
         }
@@ -572,7 +572,7 @@ async fn account_switch_during_cache_store_preserves_new_catalog_for_next_turn()
         Duration::from_secs(/*secs*/ 10),
         manager.list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         ),
     )
     .await

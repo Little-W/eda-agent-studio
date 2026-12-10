@@ -5,24 +5,24 @@ use app_test_support::create_command_execution_sse_response;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::create_mock_responses_server_sequence;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ReviewDelivery;
-use codex_app_server_protocol::ReviewStartParams;
-use codex_app_server_protocol::ReviewStartResponse;
-use codex_app_server_protocol::ReviewTarget;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ReviewDelivery;
+use agent_core_app_server_protocol::ReviewStartParams;
+use agent_core_app_server_protocol::ReviewStartResponse;
+use agent_core_app_server_protocol::ReviewTarget;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_features::Feature;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -59,11 +59,11 @@ async fn review_start_runs_review_turn_and_emits_code_review_item(
     .to_string();
     let server = create_mock_responses_server_repeating_assistant(&review_payload).await;
 
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri())?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = start_default_thread(&mut mcp).await?;
@@ -169,15 +169,15 @@ async fn review_start_exec_approval_item_id_matches_command_execution_item() -> 
     ];
     let server = create_mock_responses_server_sequence(responses).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_provider_name("Mock provider")
         .with_approval_policy("on-request")
         .disable_feature(Feature::ShellSnapshot)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = start_default_thread(&mut mcp).await?;
@@ -233,7 +233,7 @@ async fn review_start_exec_approval_item_id_matches_command_execution_item() -> 
 
     mcp.send_response(
         request_id,
-        serde_json::json!({ "decision": codex_protocol::protocol::ReviewDecision::Approved }),
+        serde_json::json!({ "decision": agent_core_protocol::protocol::ReviewDecision::Approved }),
     )
     .await?;
     timeout(
@@ -248,11 +248,11 @@ async fn review_start_exec_approval_item_id_matches_command_execution_item() -> 
 #[tokio::test]
 async fn review_start_rejects_empty_base_branch() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri())?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = start_default_thread(&mut mcp).await?;
@@ -284,11 +284,11 @@ async fn review_start_rejects_empty_base_branch() -> Result<()> {
 #[tokio::test]
 async fn review_start_rejects_empty_commit_sha() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri())?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = start_default_thread(&mut mcp).await?;
@@ -321,11 +321,11 @@ async fn review_start_rejects_empty_commit_sha() -> Result<()> {
 #[tokio::test]
 async fn review_start_rejects_empty_custom_instructions() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri())?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread_id = start_default_thread(&mut mcp).await?;
@@ -372,9 +372,9 @@ async fn start_default_thread(mcp: &mut TestAppServer) -> Result<String> {
     Ok(thread.id)
 }
 
-fn create_config_toml(codex_home: &std::path::Path, server_uri: &str) -> std::io::Result<()> {
+fn create_config_toml(agent_core_home: &std::path::Path, server_uri: &str) -> std::io::Result<()> {
     MockResponsesConfig::new(server_uri)
         .with_provider_name("Mock provider")
         .disable_feature(Feature::ShellSnapshot)
-        .write(codex_home)
+        .write(agent_core_home)
 }

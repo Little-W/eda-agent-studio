@@ -1,9 +1,9 @@
 //! Converts supported cloud transcript events without interpreting executor paths locally.
 
-use codex_app_server_protocol as protocol;
-use codex_cloud_client as cloud;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::MessagePhase;
+use agent_core_app_server_protocol as protocol;
+use agent_core_cloud_client as cloud;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::MessagePhase;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::bail;
 

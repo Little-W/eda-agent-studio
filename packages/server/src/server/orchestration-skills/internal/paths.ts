@@ -24,6 +24,6 @@ export function resolveSkillTargets(home: string = os.homedir()): SkillTargets {
       path.join(home, ".claude", "skills"),
       path.join(home, ".gemini", "config", "skills"),
     ],
-    codexDir: path.join(home, ".eda-agent-studio", "agent_core", "skills"),
+    agentCoreDir: path.join(home, ".eda-agent-studio", "agent_core", "skills"),
   };
 }

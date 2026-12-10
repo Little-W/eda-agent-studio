@@ -1,12 +1,12 @@
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ResponseItem;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ResponseItem;
 
 pub(crate) fn without_notification_media(notification: ServerNotification) -> ServerNotification {
     match notification {

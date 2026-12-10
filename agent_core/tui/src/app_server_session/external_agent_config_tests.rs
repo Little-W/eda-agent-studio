@@ -3,9 +3,9 @@
 use super::*;
 use crate::external_agent_config_migration::flow::ExternalAgentConfigMigrationFlowOutcome;
 use crate::external_agent_config_migration::flow::handle_external_agent_config_migration_prompt;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::ServerNotification;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::ServerNotification;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;

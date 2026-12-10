@@ -4,13 +4,13 @@ use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::ensure;
 use clap::Parser;
-use codex_network_proxy::ConfigReloader;
-use codex_network_proxy::ConfigReloaderFuture;
-use codex_network_proxy::ConfigState;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::NetworkProxyState;
-use codex_network_proxy::Platform;
-use codex_network_proxy::StaticNetworkProxyConfig;
+use agent_core_network_proxy::ConfigReloader;
+use agent_core_network_proxy::ConfigReloaderFuture;
+use agent_core_network_proxy::ConfigState;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkProxyState;
+use agent_core_network_proxy::Platform;
+use agent_core_network_proxy::StaticNetworkProxyConfig;
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -19,7 +19,7 @@ use tracing_subscriber::EnvFilter;
 const MAX_CONFIG_BYTES: usize = 1024 * 1024;
 
 #[derive(Debug, Parser)]
-#[command(name = "codex-network-proxy", about = "Codex network policy proxy")]
+#[command(name = "agent-core-network-proxy", about = "Codex network policy proxy")]
 struct Args {
     /// Standalone JSON configuration containing a `network` object.
     #[arg(long, value_name = "PATH")]

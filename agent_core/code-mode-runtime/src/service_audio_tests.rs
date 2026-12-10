@@ -11,9 +11,9 @@ use crate::WaitOutcome;
 use crate::WaitRequest;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeSessionOptions;
-use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeSessionOptions;
+use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES;
 use pretty_assertions::assert_eq;
 
 const SHORT_AUDIO_OMISSION_TEXT: &str =

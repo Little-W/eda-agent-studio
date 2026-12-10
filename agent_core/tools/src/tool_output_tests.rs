@@ -1,7 +1,7 @@
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseInputItem;
 use pretty_assertions::assert_eq;
 
 use super::response_input_to_code_mode_result;

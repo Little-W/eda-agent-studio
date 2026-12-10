@@ -4,8 +4,8 @@
 use super::StatuslineState;
 use crate::bottom_pane::StatusLineItem;
 use crate::ui_tree::UiTree;
-use codex_protocol::protocol::RateLimitWindow;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::protocol::RateLimitWindow;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::fmt::Write as _;
 use std::path::Path;
 use strum::IntoEnumIterator;
@@ -20,8 +20,8 @@ fn statusline_typescript_contract_matches_the_bundled_reference() -> color_eyre:
     }
 
     let home = AbsolutePathBuf::try_from(output.path().to_path_buf())?;
-    codex_skills::install_system_skills(&home)?;
-    let reference = codex_skills::system_cache_root_dir(&home)
+    agent_core_skills::install_system_skills(&home)?;
+    let reference = agent_core_skills::system_cache_root_dir(&home)
         .join("create-statusline/references/statusline.d.ts");
     let reference = std::fs::read_to_string(reference.as_path())?;
     for name in [

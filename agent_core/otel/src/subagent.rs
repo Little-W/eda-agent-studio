@@ -7,11 +7,11 @@ use crate::MULTI_AGENT_TURN_LIFECYCLE_METRIC;
 use crate::SessionTelemetry;
 use crate::bounded_originator_tag_value;
 use crate::events::shared::trace_event;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::TurnAbortReason;
 use strum_macros::IntoStaticStr;
 
 /// A child turn attempt can be suspended and later started again on another worker.

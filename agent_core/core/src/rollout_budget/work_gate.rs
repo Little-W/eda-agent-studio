@@ -2,10 +2,10 @@
 
 use super::ThreadBudgetPolicy;
 use crate::client_common::SamplingCharge;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::protocol::SessionSource;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
 
@@ -36,7 +36,7 @@ impl RolloutWorkGate {
 pub(super) fn defer_compaction_start(
     _policy: &ThreadBudgetPolicy,
     _source: &SessionSource,
-    _phase: codex_analytics::CompactionPhase,
+    _phase: agent_core_analytics::CompactionPhase,
 ) -> bool {
     false
 }
@@ -52,7 +52,7 @@ impl WorkCheckpoint {
         false
     }
 
-    pub(crate) fn should_return(&self, _outcome: &codex_hooks::StopOutcome) -> bool {
+    pub(crate) fn should_return(&self, _outcome: &agent_core_hooks::StopOutcome) -> bool {
         false
     }
 }

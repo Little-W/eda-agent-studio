@@ -8,7 +8,7 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_core::config::load_global_mcp_servers;
+use agent_core_core::config::load_global_mcp_servers;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -134,7 +134,7 @@ impl Fixture {
     }
 
     async fn start(&self) -> Result<Login> {
-        let mut child = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+        let mut child = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
             .kill_on_drop(true)
             .current_dir(self.home.path())
             .env("CODEX_HOME", self.home.path())
@@ -290,7 +290,7 @@ async fn add_persists_client_secret_for_subsequent_login_without_disclosure() ->
         .await;
     let output = timeout(
         TEST_TIMEOUT,
-        Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+        Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
             .kill_on_drop(true)
             .current_dir(fixture.home.path())
             .env("CODEX_HOME", fixture.home.path())

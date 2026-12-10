@@ -6,18 +6,18 @@ use super::read_only_user_turn;
 use super::write_fallback_oauth_tokens;
 use std::sync::Arc;
 
-use codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
-use codex_config::McpServerConfig;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::McpStartupFailureReason;
-use codex_protocol::protocol::McpStartupStatus;
-use codex_rmcp_client::stored_oauth_credentials;
+use agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID;
+use agent_core_config::McpServerConfig;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::McpStartupFailureReason;
+use agent_core_protocol::protocol::McpStartupStatus;
+use agent_core_rmcp_client::stored_oauth_credentials;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -41,7 +41,7 @@ enum ConfigRefreshPath {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[serial(codex_home)]
+#[serial(agent_core_home)]
 async fn rejected_refresh_requires_reauthentication_after_runtime_rebuild() -> anyhow::Result<()> {
     skip_if_no_network!(Ok(()));
 
@@ -257,7 +257,7 @@ async fn http_auth_challenge_reaches_agent_tool_call_events_without_replay() -> 
 #[test_case(ConfigRefreshPath::Runtime; "runtime configuration refresh")]
 #[test_case(ConfigRefreshPath::Mcp; "MCP configuration refresh")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[serial(codex_home)]
+#[serial(agent_core_home)]
 async fn oauth_mode_refresh_replaces_the_live_connection(
     refresh_path: ConfigRefreshPath,
 ) -> anyhow::Result<()> {

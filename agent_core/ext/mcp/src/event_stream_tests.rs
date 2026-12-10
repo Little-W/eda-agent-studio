@@ -19,26 +19,26 @@ use axum::response::IntoResponse;
 use axum::response::sse::Event;
 use axum::response::sse::Sse;
 use axum::routing::post;
-use codex_config::McpServerTransportConfig;
-use codex_core::config::ConfigBuilder;
-use codex_core::plugins_manager_for_config;
-use codex_exec_server_test_support::environment_manager_without_environments;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::CodexAppsResourceListParams;
-use codex_mcp::EffectiveMcpServer;
-use codex_mcp::McpEventNotification;
-use codex_mcp::McpResourceClient;
-use codex_mcp::McpRuntime;
-use codex_mcp::McpRuntimeContext;
-use codex_mcp::McpRuntimeInput;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::McpStartupPolicy;
-use codex_mcp::ResolvedMcpCatalog;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::plugins_manager_for_config;
+use agent_core_exec_server_test_support::environment_manager_without_environments;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::CodexAppsResourceListParams;
+use agent_core_mcp::EffectiveMcpServer;
+use agent_core_mcp::McpEventNotification;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp::McpRuntime;
+use agent_core_mcp::McpRuntimeContext;
+use agent_core_mcp::McpRuntimeInput;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::McpStartupPolicy;
+use agent_core_mcp::ResolvedMcpCatalog;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -232,7 +232,7 @@ impl Fixture {
         let auth =
             AuthManager::from_auth_for_testing_with_home(auth_value.clone(), home.path().into());
         let config = ConfigBuilder::default()
-            .codex_home(home.path().into())
+            .agent_core_home(home.path().into())
             .fallback_cwd(Some(home.path().into()))
             .cli_overrides(vec![
                 (
@@ -252,7 +252,7 @@ impl Fixture {
             .await?;
         let plugins = plugins_manager_for_config(&config, Arc::clone(&auth));
         let mut config = config.to_mcp_config(&plugins).await;
-        let mut server_config = codex_mcp::hosted_plugin_runtime_mcp_server_config(
+        let mut server_config = agent_core_mcp::hosted_plugin_runtime_mcp_server_config(
             &url, /*apps_mcp_product_sku*/ None, /*originator*/ None,
         );
         let McpServerTransportConfig::StreamableHttp {
@@ -283,7 +283,7 @@ impl Fixture {
             plugins_available: false,
             ready_selected_capability_roots: Vec::new(),
             mcp_servers: HashMap::from([(
-                codex_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME),
+                agent_core_mcp::McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME),
                 EffectiveMcpServer::from_host_config(server_config.clone()),
             )]),
             submit_id: "test".into(),
@@ -296,7 +296,7 @@ impl Fixture {
             .with_connection_pool(Default::default()),
             codex_apps_tools_cache: Default::default(),
             tool_catalog_cache: Default::default(),
-            codex_apps_tools_cache_key: codex_mcp::codex_apps_tools_cache_key(Some(&auth_value)),
+            codex_apps_tools_cache_key: agent_core_mcp::codex_apps_tools_cache_key(Some(&auth_value)),
             client_mcp_extensions: Default::default(),
             auth: Some(auth_value.clone()),
             auth_manager: Some(Arc::clone(&auth)),
@@ -595,7 +595,7 @@ async fn apps_resource_discovery_discards_page_after_account_switch() -> Result<
         .set_external_auth(Arc::new(StaticAuth(next_auth.clone())))
         .await?;
     fixture.runtime_input.codex_apps_tools_cache_key =
-        codex_mcp::codex_apps_tools_cache_key(Some(&next_auth));
+        agent_core_mcp::codex_apps_tools_cache_key(Some(&next_auth));
     fixture.runtime_input.auth = Some(next_auth);
     timeout(WAIT, fixture.runtime.replace(fixture.runtime_input)).await?;
     assert!(previous_auth != reader.auth_cache_key_for_server(CODEX_APPS_MCP_SERVER_NAME));

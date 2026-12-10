@@ -27,40 +27,40 @@ use crate::error_code::method_not_found;
 use crate::thread_sample::SampleTask;
 use crate::thread_sample::SampleThread;
 use crate::thread_sample::generate_sample;
-use codex_app_server_protocol::SelectedCapabilityRoot;
-use codex_app_server_protocol::ThreadHistoryMode as ApiThreadHistoryMode;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadItemOutputDeferral;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListAnchor;
-use codex_app_server_protocol::ThreadItemsListCursor;
-use codex_app_server_protocol::ThreadRevertParams;
-use codex_app_server_protocol::ThreadRevertResponse;
-use codex_app_server_protocol::ThreadRevertedNotification;
-use codex_app_server_protocol::ThreadSampleParams;
-use codex_app_server_protocol::ThreadSampleResponse;
-use codex_app_server_protocol::ThreadSearchPartialNotification;
-use codex_app_server_protocol::ThreadSection;
-use codex_app_server_protocol::ThreadSectionAppearance;
-use codex_app_server_protocol::ThreadSectionChangedNotification;
-use codex_app_server_protocol::ThreadSectionMoveParams;
-use codex_app_server_protocol::ThreadSectionMoveResponse;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ThreadIdleCause;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::plain_output_text;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_thread_store::LocalHistoryAccount;
-use codex_thread_store::PendingDaybreakPreference;
-use codex_thread_store::PersistContext;
-use codex_thread_store::StoredThreadSearchResult;
-use codex_thread_store::ThreadSearchObserver;
-use codex_thread_store::ThreadSearchSourceKind;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::SelectedCapabilityRoot;
+use agent_core_app_server_protocol::ThreadHistoryMode as ApiThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItemOutputDeferral;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListAnchor;
+use agent_core_app_server_protocol::ThreadItemsListCursor;
+use agent_core_app_server_protocol::ThreadRevertParams;
+use agent_core_app_server_protocol::ThreadRevertResponse;
+use agent_core_app_server_protocol::ThreadRevertedNotification;
+use agent_core_app_server_protocol::ThreadSampleParams;
+use agent_core_app_server_protocol::ThreadSampleResponse;
+use agent_core_app_server_protocol::ThreadSearchPartialNotification;
+use agent_core_app_server_protocol::ThreadSection;
+use agent_core_app_server_protocol::ThreadSectionAppearance;
+use agent_core_app_server_protocol::ThreadSectionChangedNotification;
+use agent_core_app_server_protocol::ThreadSectionMoveParams;
+use agent_core_app_server_protocol::ThreadSectionMoveResponse;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ThreadIdleCause;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::plain_output_text;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_thread_store::LocalHistoryAccount;
+use agent_core_thread_store::PendingDaybreakPreference;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::StoredThreadSearchResult;
+use agent_core_thread_store::ThreadSearchObserver;
+use agent_core_thread_store::ThreadSearchSourceKind;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use std::ops::ControlFlow;
 use tokio::sync::mpsc;
 
@@ -243,7 +243,7 @@ fn collect_resume_override_mismatches(
         }
     }
     if let Some(requested_review_policy) = request.approvals_reviewer.as_ref() {
-        let active_review_policy: codex_app_server_protocol::ApprovalsReviewer =
+        let active_review_policy: agent_core_app_server_protocol::ApprovalsReviewer =
             config_snapshot.approvals_reviewer.into();
         if requested_review_policy != &active_review_policy {
             mismatch_details.push(format!(
@@ -487,7 +487,7 @@ fn validate_dynamic_tools(tools: &[DynamicToolSpec]) -> Result<(), String> {
             ));
         }
 
-        if let Err(err) = codex_tools::parse_tool_input_schema(&tool.input_schema) {
+        if let Err(err) = agent_core_tools::parse_tool_input_schema(&tool.input_schema) {
             return Err(format!(
                 "dynamic tool input schema is not supported for {name}: {err}"
             ));
@@ -578,7 +578,7 @@ pub(crate) struct ThreadRequestProcessor {
 /// Whether resume attaches a client or restores a cold runtime during daemon startup.
 pub(crate) enum ThreadResumeTarget {
     Client(ConnectionRequestId),
-    DaemonRecovery(Option<codex_app_server_transport::daemon_recovery::InterruptedTurn>),
+    DaemonRecovery(Option<agent_core_app_server_transport::daemon_recovery::InterruptedTurn>),
 }
 
 /// Outcome of trying to satisfy a resume request from an already loaded thread.
@@ -1277,7 +1277,7 @@ impl ThreadRequestProcessor {
             outgoing: Arc::clone(&self.outgoing),
             pending_thread_unloads: Arc::clone(&self.pending_thread_unloads),
             thread_watch_manager: self.thread_watch_manager.clone(),
-            codex_home: self.config.codex_home.to_path_buf(),
+            agent_core_home: self.config.agent_core_home.to_path_buf(),
             skills_watcher: Arc::clone(&self.skills_watcher),
             turn_cost_worker: self.turn_cost_worker.clone(),
         }
@@ -1354,7 +1354,7 @@ impl ThreadRequestProcessor {
         } = params;
         if matches!(
             history_mode,
-            Some(codex_app_server_protocol::ThreadHistoryMode::Paginated)
+            Some(agent_core_app_server_protocol::ThreadHistoryMode::Paginated)
         ) && !self.thread_store.supports_paginated_history_lists()
         {
             return Err(invalid_request(
@@ -1479,7 +1479,7 @@ impl ThreadRequestProcessor {
     async fn request_trace_context(
         &self,
         request_id: &ConnectionRequestId,
-    ) -> Option<codex_protocol::protocol::W3cTraceContext> {
+    ) -> Option<agent_core_protocol::protocol::W3cTraceContext> {
         self.outgoing.request_trace_context(request_id).await
     }
 
@@ -1508,8 +1508,8 @@ impl ThreadRequestProcessor {
         dynamic_tools: Option<Vec<DynamicToolSpec>>,
         selected_capability_roots: Vec<SelectedCapabilityRoot>,
         history_mode: Option<ThreadHistoryMode>,
-        session_start_source: Option<codex_app_server_protocol::ThreadStartSource>,
-        thread_source: Option<codex_protocol::protocol::ThreadSource>,
+        session_start_source: Option<agent_core_app_server_protocol::ThreadStartSource>,
+        thread_source: Option<agent_core_protocol::protocol::ThreadSource>,
         project_id: Option<String>,
         daybreak_enabled: Option<bool>,
         daybreak_program_propagation_enrolled: Option<bool>,
@@ -1535,9 +1535,9 @@ impl ThreadRequestProcessor {
         // permissions after managed constraints can imply project trust.
         let effective_permission_profile = config.permissions.effective_permission_profile();
         let effective_permissions_trust_project = match &effective_permission_profile {
-            codex_protocol::models::PermissionProfile::Disabled
-            | codex_protocol::models::PermissionProfile::External { .. } => true,
-            codex_protocol::models::PermissionProfile::Managed { .. } => {
+            agent_core_protocol::models::PermissionProfile::Disabled
+            | agent_core_protocol::models::PermissionProfile::External { .. } => true,
+            agent_core_protocol::models::PermissionProfile::Managed { .. } => {
                 effective_permission_profile
                     .file_system_sandbox_policy()
                     .can_write_local_path_with_cwd(config.cwd.as_path(), config.cwd.as_path())
@@ -1555,8 +1555,8 @@ impl ThreadRequestProcessor {
             let current_cli_overrides = config_manager.current_cli_overrides();
             let cli_overrides_with_trust;
             let cli_overrides_for_reload = if let Err(err) =
-                codex_core::config::set_project_trust_level(
-                    &listener_task_context.codex_home,
+                agent_core_core::config::set_project_trust_level(
+                    &listener_task_context.agent_core_home,
                     trust_target.as_path(),
                     TrustLevel::Trusted,
                 ) {
@@ -1610,7 +1610,7 @@ impl ThreadRequestProcessor {
             })
             .collect::<Vec<_>>();
         if let Ok(Some(err)) =
-            codex_core::check_execpolicy_for_warnings(&config.config_layer_stack).await
+            agent_core_core::check_execpolicy_for_warnings(&config.config_layer_stack).await
         {
             config_warnings.push(crate::exec_policy_config_warning(&err));
         }
@@ -1649,7 +1649,7 @@ impl ThreadRequestProcessor {
         });
         let mut thread_extension_init = ExtensionDataInit::new();
         if experimental_raw_events {
-            thread_extension_init.insert(codex_core::UsageAttributionPolicy::Retain);
+            thread_extension_init.insert(agent_core_core::UsageAttributionPolicy::Retain);
         }
         if !selected_capability_roots.is_empty() {
             thread_extension_init.insert(selected_capability_roots);
@@ -1685,10 +1685,10 @@ impl ThreadRequestProcessor {
             .start_thread(StartThreadOptions {
                 allow_provider_model_fallback,
                 initial_history: match session_start_source
-                    .unwrap_or(codex_app_server_protocol::ThreadStartSource::Startup)
+                    .unwrap_or(agent_core_app_server_protocol::ThreadStartSource::Startup)
                 {
-                    codex_app_server_protocol::ThreadStartSource::Startup => InitialHistory::New,
-                    codex_app_server_protocol::ThreadStartSource::Clear => InitialHistory::Cleared,
+                    agent_core_app_server_protocol::ThreadStartSource::Startup => InitialHistory::New,
+                    agent_core_app_server_protocol::ThreadStartSource::Clear => InitialHistory::Cleared,
                 },
                 history_mode,
                 thread_source,
@@ -1851,8 +1851,8 @@ impl ThreadRequestProcessor {
         service_tier: Option<Option<String>>,
         cwd: Option<String>,
         runtime_workspace_roots: Option<Vec<AbsolutePathBuf>>,
-        approval_policy: Option<codex_app_server_protocol::AskForApproval>,
-        approvals_reviewer: Option<codex_app_server_protocol::ApprovalsReviewer>,
+        approval_policy: Option<agent_core_app_server_protocol::AskForApproval>,
+        approvals_reviewer: Option<agent_core_app_server_protocol::ApprovalsReviewer>,
         sandbox: Option<SandboxMode>,
         permissions: Option<String>,
         base_instructions: Option<String>,
@@ -1867,9 +1867,9 @@ impl ThreadRequestProcessor {
             workspace_roots: runtime_workspace_roots,
             default_permissions: permissions,
             approval_policy: approval_policy
-                .map(codex_app_server_protocol::AskForApproval::to_core),
+                .map(agent_core_app_server_protocol::AskForApproval::to_core),
             approvals_reviewer: approvals_reviewer
-                .map(codex_app_server_protocol::ApprovalsReviewer::to_core),
+                .map(agent_core_app_server_protocol::ApprovalsReviewer::to_core),
             sandbox_mode: sandbox.map(SandboxMode::to_core),
             codex_linux_sandbox_exe: self.arg0_paths.codex_linux_sandbox_exe.clone(),
             base_instructions,
@@ -2026,7 +2026,7 @@ impl ThreadRequestProcessor {
         let ThreadSetNameParams { thread_id, name } = params;
         let thread_id = ThreadId::from_string(&thread_id)
             .map_err(|err| invalid_request(format!("invalid thread id: {err}")))?;
-        let Some(name) = codex_core::util::normalize_thread_name(&name) else {
+        let Some(name) = agent_core_core::util::normalize_thread_name(&name) else {
             return Err(invalid_request("thread name must not be empty"));
         };
 
@@ -2085,12 +2085,12 @@ impl ThreadRequestProcessor {
             internal_error(format!("failed to clear memory rows in memories db: {err}"))
         })?;
 
-        clear_memory_roots_contents(&self.config.codex_home)
+        clear_memory_roots_contents(&self.config.agent_core_home)
             .await
             .map_err(|err| {
                 internal_error(format!(
                     "failed to clear memory directories under {}: {err}",
-                    self.config.codex_home.display()
+                    self.config.agent_core_home.display()
                 ))
             })?;
 
@@ -2422,13 +2422,13 @@ impl ThreadRequestProcessor {
             loop {
                 let page = self
                     .thread_store
-                    .list_turns(codex_thread_store::ListTurnsParams {
+                    .list_turns(agent_core_thread_store::ListTurnsParams {
                         thread_id,
                         include_archived: false,
                         cursor: cursor.clone(),
                         page_size: THREAD_TURNS_MAX_LIMIT,
-                        sort_direction: codex_thread_store::SortDirection::Desc,
-                        items_view: codex_thread_store::StoredTurnItemsView::NotLoaded,
+                        sort_direction: agent_core_thread_store::SortDirection::Desc,
+                        items_view: agent_core_thread_store::StoredTurnItemsView::NotLoaded,
                     })
                     .await?;
                 for turn in page.turns {
@@ -2467,7 +2467,7 @@ impl ThreadRequestProcessor {
 
         let revert_result = self
             .thread_store
-            .revert_thread(codex_thread_store::RevertThreadParams {
+            .revert_thread(agent_core_thread_store::RevertThreadParams {
                 thread_id,
                 before_turn_id,
                 multi_agent_version: thread.multi_agent_version(),
@@ -2484,10 +2484,10 @@ impl ThreadRequestProcessor {
                     .update_thread_read_state(
                         thread_id,
                         &revision,
-                        codex_state::ReadStateOperation::Read,
+                        agent_core_state::ReadStateOperation::Read,
                     )
                     .await
-                    .map(|update| matches!(update, codex_state::ReadStateUpdate::Applied(_))),
+                    .map(|update| matches!(update, agent_core_state::ReadStateUpdate::Applied(_))),
                 Ok(None) => Ok(false),
                 Err(err) => Err(err),
             };
@@ -3748,7 +3748,7 @@ impl ThreadRequestProcessor {
         &self,
         thread_id: ThreadId,
         params: &ThreadResumeInitialTurnsPageParams,
-    ) -> Result<codex_app_server_protocol::TurnsPage, JSONRPCErrorError> {
+    ) -> Result<agent_core_app_server_protocol::TurnsPage, JSONRPCErrorError> {
         self.paginated_thread_turns_list_response(
             thread_id,
             /*cursor*/ None,
@@ -3764,7 +3764,7 @@ impl ThreadRequestProcessor {
         &self,
         thread_id: ThreadId,
         params: &ThreadResumeInitialTurnsPageParams,
-    ) -> Result<codex_app_server_protocol::TurnsPage, JSONRPCErrorError> {
+    ) -> Result<agent_core_app_server_protocol::TurnsPage, JSONRPCErrorError> {
         // A running resume overlays the newest live turn on this durable page.
         // Reserve one row so the overlay keeps the requested limit and the
         // durable next cursor still starts after the last returned stored turn.
@@ -5249,8 +5249,8 @@ impl ThreadRequestProcessor {
                 .map_err(thread_store_resume_read_error)?;
             if let Some(current_path) = current_thread.rollout_path.as_ref()
                 && !path_utils::paths_match_after_normalization(
-                    codex_rollout::plain_rollout_path(requested_path).as_path(),
-                    codex_rollout::plain_rollout_path(current_path).as_path(),
+                    agent_core_rollout::plain_rollout_path(requested_path).as_path(),
+                    agent_core_rollout::plain_rollout_path(current_path).as_path(),
                 )
             {
                 return Err(invalid_request(format!(
@@ -5571,7 +5571,7 @@ impl ThreadRequestProcessor {
             }
             options
                 .thread_extension_init
-                .insert(codex_core::compact::AutoCompactionDisabled);
+                .insert(agent_core_core::compact::AutoCompactionDisabled);
             if experimental_disable_prediction_mcp
                 && let Some(parent) = loaded_parent.as_ref()
                 && parent
@@ -5587,7 +5587,7 @@ impl ThreadRequestProcessor {
             {
                 options
                     .thread_extension_init
-                    .insert(codex_core::McpServersDisabled);
+                    .insert(agent_core_core::McpServersDisabled);
             }
             options
                 .config
@@ -5630,21 +5630,21 @@ impl ThreadRequestProcessor {
         let source_thread_name = source_thread
             .name
             .as_deref()
-            .and_then(codex_core::util::normalize_thread_name);
+            .and_then(agent_core_core::util::normalize_thread_name);
         let mut prepared_fork = if paginated_source {
             let boundary = match (last_turn_id.as_deref(), before_turn_id.as_deref()) {
                 (Some(turn_id), None) => {
-                    codex_thread_store::ForkBoundary::ThroughTurn(turn_id.to_string())
+                    agent_core_thread_store::ForkBoundary::ThroughTurn(turn_id.to_string())
                 }
                 (None, Some(turn_id)) => {
-                    codex_thread_store::ForkBoundary::BeforeTurn(turn_id.to_string())
+                    agent_core_thread_store::ForkBoundary::BeforeTurn(turn_id.to_string())
                 }
-                (None, None) => codex_thread_store::ForkBoundary::Latest,
+                (None, None) => agent_core_thread_store::ForkBoundary::Latest,
                 (Some(_), Some(_)) => unreachable!("fork boundaries are mutually exclusive"),
             };
             Some(
                 self.thread_store
-                    .prepare_fork(codex_thread_store::PrepareForkParams {
+                    .prepare_fork(agent_core_thread_store::PrepareForkParams {
                         thread_id: source_thread_id,
                         boundary,
                     })
@@ -5905,7 +5905,7 @@ impl ThreadRequestProcessor {
                 .fork_prepared_thread(
                     fork_options,
                     prepared_fork,
-                    codex_thread_store::InheritedHistoryVisibility::Full,
+                    agent_core_thread_store::InheritedHistoryVisibility::Full,
                 )
                 .await
         } else {
@@ -6286,7 +6286,7 @@ impl ThreadRequestProcessor {
                 if let Some(account) = &account
                     && !account
                         .includes(
-                            &self.config.codex_home,
+                            &self.config.agent_core_home,
                             it.thread_id,
                             it.rollout_path.as_deref(),
                             &page_thread_ids,
@@ -6537,7 +6537,7 @@ pub(super) fn build_thread_resume_initial_turns_page(
     has_live_running_thread: bool,
     active_turn: Option<Turn>,
     params: &ThreadResumeInitialTurnsPageParams,
-) -> Result<codex_app_server_protocol::TurnsPage, JSONRPCErrorError> {
+) -> Result<agent_core_app_server_protocol::TurnsPage, JSONRPCErrorError> {
     build_thread_turns_page_response(
         items,
         loaded_status,
@@ -6628,7 +6628,7 @@ fn paginated_history_list_error(err: ThreadStoreError) -> JSONRPCErrorError {
 }
 
 fn stored_thread_item_to_api_item(
-    stored_item: &codex_thread_store::StoredThreadItem,
+    stored_item: &agent_core_thread_store::StoredThreadItem,
 ) -> Result<ThreadItem, JSONRPCErrorError> {
     let payload = serde_json::from_slice(&stored_item.item_json).map_err(|err| {
         internal_error(format!(
@@ -6646,7 +6646,7 @@ fn stored_thread_item_to_api_item(
 fn defer_item_output(item: &mut ThreadItemPayload, options: &ThreadItemOutputDeferral) -> bool {
     match item {
         ThreadItemPayload::CommandExecution {
-            status: codex_app_server_protocol::CommandExecutionStatus::Completed,
+            status: agent_core_app_server_protocol::CommandExecutionStatus::Completed,
             exit_code: Some(0),
             aggregated_output,
             ..
@@ -6659,7 +6659,7 @@ fn defer_item_output(item: &mut ThreadItemPayload, options: &ThreadItemOutputDef
         }
         ThreadItemPayload::McpToolCall {
             server,
-            status: codex_app_server_protocol::McpToolCallStatus::Completed,
+            status: agent_core_app_server_protocol::McpToolCallStatus::Completed,
             result: Some(result),
             error: None,
             app_context,
@@ -6680,7 +6680,7 @@ fn defer_item_output(item: &mut ThreadItemPayload, options: &ThreadItemOutputDef
     true
 }
 
-fn is_deferrable_mcp_result(result: &codex_app_server_protocol::McpToolCallResult) -> bool {
+fn is_deferrable_mcp_result(result: &agent_core_app_server_protocol::McpToolCallResult) -> bool {
     if result.structured_content.is_some() || result.meta.is_some() {
         return false;
     }
@@ -6695,7 +6695,7 @@ fn is_deferrable_mcp_result(result: &codex_app_server_protocol::McpToolCallResul
 }
 
 fn stored_thread_item_to_entry(
-    stored_item: codex_thread_store::StoredThreadItem,
+    stored_item: agent_core_thread_store::StoredThreadItem,
 ) -> Result<ThreadItemEntry, JSONRPCErrorError> {
     let item = stored_thread_item_to_api_item(&stored_item)?;
     Ok(ThreadItemEntry {
@@ -6907,7 +6907,7 @@ fn thread_from_stored_thread(
     thread: StoredThread,
     fallback_provider: &str,
     fallback_cwd: &AbsolutePathBuf,
-) -> Result<(Thread, Option<codex_thread_store::StoredThreadHistory>), JSONRPCErrorError> {
+) -> Result<(Thread, Option<agent_core_thread_store::StoredThreadHistory>), JSONRPCErrorError> {
     let path = thread.rollout_path;
     let git_info = thread.git_info.map(|info| ApiGitInfo {
         sha: info.commit_hash.map(|sha| sha.0),
@@ -7029,9 +7029,9 @@ fn preview_from_rollout_items(items: &[RolloutItem]) -> String {
     items
         .iter()
         .find_map(|item| match item {
-            RolloutItem::ResponseItem(item) => match codex_core::parse_turn_item(&item.item) {
-                Some(codex_protocol::items::TurnItem::UserMessage(user)) => {
-                    codex_protocol::protocol::user_message_preview(
+            RolloutItem::ResponseItem(item) => match agent_core_core::parse_turn_item(&item.item) {
+                Some(agent_core_protocol::items::TurnItem::UserMessage(user)) => {
+                    agent_core_protocol::protocol::user_message_preview(
                         &user.as_legacy_user_message_event(),
                     )
                 }

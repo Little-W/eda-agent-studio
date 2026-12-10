@@ -10,15 +10,15 @@ use crate::test_support::TEST_CURATED_PLUGIN_SHA;
 use crate::test_support::write_curated_plugin_sha_with;
 use crate::test_support::write_openai_api_curated_marketplace;
 use crate::test_support::write_openai_curated_marketplace;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::NoiseChannelPublicKey;
-use codex_exec_server::NoiseRendezvousConnectBundle;
-use codex_exec_server::NoiseRendezvousConnectProvider;
-use codex_exec_server_test_support::environment_manager_without_environments;
-use codex_plugin::PluginLoadOutcome;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::NoiseChannelPublicKey;
+use agent_core_exec_server::NoiseRendezvousConnectBundle;
+use agent_core_exec_server::NoiseRendezvousConnectProvider;
+use agent_core_exec_server_test_support::environment_manager_without_environments;
+use agent_core_plugin::PluginLoadOutcome;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;
@@ -54,8 +54,8 @@ fn loaded_plugin(config_name: &str, root: &Path, enabled: bool) -> LoadedPlugin 
         error: None,
     }
 }
-fn synced_plugin_root(codex_home: &Path, marketplace: &str, plugin_name: &str) -> AbsolutePathBuf {
-    let synced_root = curated_plugins_repo_path(codex_home);
+fn synced_plugin_root(agent_core_home: &Path, marketplace: &str, plugin_name: &str) -> AbsolutePathBuf {
+    let synced_root = curated_plugins_repo_path(agent_core_home);
     match marketplace {
         OPENAI_CURATED_MARKETPLACE_NAME => {
             write_openai_curated_marketplace(&synced_root, &[plugin_name])
@@ -67,31 +67,31 @@ fn synced_plugin_root(codex_home: &Path, marketplace: &str, plugin_name: &str) -
     }
     let plugin_id =
         PluginId::new(plugin_name.to_string(), marketplace.to_string()).expect("plugin id");
-    let root = PluginStore::new(codex_home.to_path_buf()).plugin_root(
+    let root = PluginStore::new(agent_core_home.to_path_buf()).plugin_root(
         &plugin_id,
         &curated_plugin_cache_version(TEST_CURATED_PLUGIN_SHA),
     );
     fs::create_dir_all(root.as_path()).expect("create cached plugin root");
     root
 }
-fn cached_remote_plugin_root(codex_home: &Path, plugin_name: &str) -> AbsolutePathBuf {
+fn cached_remote_plugin_root(agent_core_home: &Path, plugin_name: &str) -> AbsolutePathBuf {
     let plugin_id = PluginId::new(
         plugin_name.to_string(),
         REMOTE_GLOBAL_MARKETPLACE_NAME.to_string(),
     )
     .expect("plugin id");
-    let root = PluginStore::new(codex_home.to_path_buf()).plugin_root(&plugin_id, "1.2.3");
+    let root = PluginStore::new(agent_core_home.to_path_buf()).plugin_root(&plugin_id, "1.2.3");
     fs::create_dir_all(root.as_path()).expect("create cached remote plugin root");
     root
 }
-fn installed_remote_plugin_root(codex_home: &Path, plugin_name: &str) -> AbsolutePathBuf {
-    let root = cached_remote_plugin_root(codex_home, plugin_name);
+fn installed_remote_plugin_root(agent_core_home: &Path, plugin_name: &str) -> AbsolutePathBuf {
+    let root = cached_remote_plugin_root(agent_core_home, plugin_name);
     let plugin_id = PluginId::new(
         plugin_name.to_string(),
         REMOTE_GLOBAL_MARKETPLACE_NAME.to_string(),
     )
     .expect("plugin id");
-    PluginStore::new(codex_home.to_path_buf())
+    PluginStore::new(agent_core_home.to_path_buf())
         .write_remote_plugin_id(&plugin_id, "plugins~Plugin_sample")
         .expect("write remote plugin id");
     root
@@ -112,9 +112,9 @@ fn resolves_primary_runtime_scripts_from_the_installed_plugin_cache() {
     let temp = TempDir::new().expect("temp dir");
     let marketplace_root = temp.path().join("openai-primary-runtime");
     let source_root = marketplace_root.join("plugins/presentations");
-    fs::create_dir_all(source_root.join(".codex-plugin")).expect("create manifest directory");
+    fs::create_dir_all(source_root.join(".agent-core-plugin")).expect("create manifest directory");
     fs::write(
-        source_root.join(".codex-plugin/plugin.json"),
+        source_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"presentations","version":"0.1.29"}"#,
     )
     .expect("write plugin manifest");
@@ -182,10 +182,10 @@ fn resolves_primary_runtime_scripts_from_the_installed_plugin_cache() {
         })
     );
 }
-fn roots_for(codex_home: &Path, plugins: Vec<LoadedPlugin>) -> TrustedPluginRoots {
+fn roots_for(agent_core_home: &Path, plugins: Vec<LoadedPlugin>) -> TrustedPluginRoots {
     TrustedPluginRoots::from_plugin_load_outcome(
         &PluginLoadOutcome::from_plugins(plugins),
-        codex_home,
+        agent_core_home,
     )
 }
 
@@ -272,10 +272,10 @@ fn recognizes_windows_executor_plugin_cache_root() {
         PluginVersionMatch::Exact,
     ));
 }
-fn assert_invalid_metrics_manifest(codex_home: &Path, root: &AbsolutePathBuf, manifest: &str) {
+fn assert_invalid_metrics_manifest(agent_core_home: &Path, root: &AbsolutePathBuf, manifest: &str) {
     fs::write(root.join("analytics.yaml"), manifest).expect("write analytics manifest");
     let roots = roots_for(
-        codex_home,
+        agent_core_home,
         vec![loaded_plugin(
             "sample@openai-curated",
             root.as_path(),
@@ -290,9 +290,9 @@ fn assert_invalid_metrics_manifest(codex_home: &Path, root: &AbsolutePathBuf, ma
         None
     );
 }
-fn assert_untrusted(codex_home: &Path, config_name: &str, root: &Path) {
+fn assert_untrusted(agent_core_home: &Path, config_name: &str, root: &Path) {
     assert!(
-        roots_for(codex_home, vec![loaded_plugin(config_name, root, ENABLED)])
+        roots_for(agent_core_home, vec![loaded_plugin(config_name, root, ENABLED)])
             .roots
             .is_empty()
     );
@@ -1135,7 +1135,7 @@ async fn measurement_target_rejects_inline_commands_and_local_versions() -> anyh
     let cwd = PathUri::from_host_native_path(root.as_path())?;
     for args in [&["node", "-e", "42"][..], &["sh", REFERENCE_HELPER][..]] {
         let command = command(args);
-        let fs = codex_exec_server::LOCAL_FS.as_ref();
+        let fs = agent_core_exec_server::LOCAL_FS.as_ref();
         assert_eq!(
             PluginMeasurementTarget::from_command(&command, &cwd, fs).await,
             None

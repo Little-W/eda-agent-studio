@@ -1,11 +1,11 @@
 use anyhow::Context;
 use std::path::Path;
 
-use codex_app_server_protocol::ServerNotification;
-use codex_core::config::Config;
-use codex_exec_server::BoundOutput;
-use codex_protocol::protocol::SessionConfiguredEvent;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_core::config::Config;
+use agent_core_exec_server::BoundOutput;
+use agent_core_protocol::protocol::SessionConfiguredEvent;
+use agent_core_utils_path_uri::PathUri;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodexStatus {

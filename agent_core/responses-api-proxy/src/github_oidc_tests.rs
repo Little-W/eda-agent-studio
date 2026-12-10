@@ -194,7 +194,7 @@ fn obtains_fresh_subject_tokens_using_github_request_credential() {
 #[test]
 #[tracing_test::traced_test]
 fn rejected_subject_does_not_log_response_or_follow_redirect() {
-    tracing::debug!(target: "codex_http_client::client", "credential log capture sentinel");
+    tracing::debug!(target: "agent_core_http_client::client", "credential log capture sentinel");
     let (server, url) = server();
     let target = url.join("/credential-leak").unwrap();
     let worker = thread::spawn(move || {

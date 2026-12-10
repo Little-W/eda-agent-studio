@@ -20,13 +20,13 @@ use crate::spawn_prep::legacy_session_capability_roots;
 use crate::spawn_prep::prepare_legacy_session_security;
 use crate::spawn_prep::prepare_legacy_spawn_context;
 use anyhow::Result;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_pty::JobObject;
-use codex_utils_pty::ProcessDriver;
-use codex_utils_pty::SpawnedProcess;
-use codex_utils_pty::TerminalSize;
-use codex_utils_pty::WindowsTtyInputNormalizer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_pty::JobObject;
+use agent_core_utils_pty::ProcessDriver;
+use agent_core_utils_pty::SpawnedProcess;
+use agent_core_utils_pty::TerminalSize;
+use agent_core_utils_pty::WindowsTtyInputNormalizer;
 use std::collections::HashMap;
 use std::os::windows::io::AsRawHandle;
 use std::os::windows::io::BorrowedHandle;
@@ -332,7 +332,7 @@ fn resize_conpty_handle(hpc: &Arc<StdMutex<Option<HPCON>>>, size: TerminalSize) 
 pub(crate) async fn spawn_windows_sandbox_session_legacy(
     permission_profile: &PermissionProfile,
     workspace_roots: &[AbsolutePathBuf],
-    codex_home: &Path,
+    agent_core_home: &Path,
     command: Vec<String>,
     cwd: &Path,
     mut env_map: HashMap<String, String>,
@@ -346,7 +346,7 @@ pub(crate) async fn spawn_windows_sandbox_session_legacy(
     let common = prepare_legacy_spawn_context(
         permission_profile,
         workspace_roots,
-        codex_home,
+        agent_core_home,
         cwd,
         &mut env_map,
         &command,
@@ -371,11 +371,11 @@ pub(crate) async fn spawn_windows_sandbox_session_legacy(
         &common.permissions,
         &common.current_dir,
         &env_map,
-        codex_home,
+        agent_core_home,
     );
     let security = prepare_legacy_session_security(
         common.uses_write_capabilities,
-        codex_home,
+        agent_core_home,
         cwd,
         capability_roots,
     )?;
@@ -383,7 +383,7 @@ pub(crate) async fn spawn_windows_sandbox_session_legacy(
 
     apply_legacy_session_acl_rules(
         &common.permissions,
-        codex_home,
+        agent_core_home,
         &common.current_dir,
         &env_map,
         &[],

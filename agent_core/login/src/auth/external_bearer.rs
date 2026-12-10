@@ -2,7 +2,7 @@ use super::manager::CodexAuth;
 use super::manager::ExternalAuth;
 use super::manager::ExternalAuthFuture;
 use super::manager::ExternalAuthRefreshContext;
-use codex_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fmt;
@@ -110,7 +110,7 @@ async fn run_provider_auth_command(
     env: &HashMap<String, OsString>,
 ) -> io::Result<String> {
     let program = resolve_provider_auth_program(&config.command, &config.cwd)?;
-    let mut command = Command::from(codex_utils_process::background_command(&program));
+    let mut command = Command::from(agent_core_utils_process::background_command(&program));
     command
         .args(config.args.iter().map(Deref::deref))
         .envs(env)

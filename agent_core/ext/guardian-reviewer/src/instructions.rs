@@ -1,10 +1,10 @@
 //! Assembles reviewer policy instructions from captured configuration and model messages.
 //! The host supplies guidance for the retrieval tools it installs.
 
-use codex_context_fragments::ContextualUserFragment;
-use codex_prompts::GuardianPolicyInstructions;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::TranscriptFormat;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_prompts::GuardianPolicyInstructions;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::TranscriptFormat;
 
 use crate::guardian_output_contract_prompt;
 

@@ -1,19 +1,19 @@
 //! Exercises thread-owned storage attribution through turn-time MCP authentication recovery.
 
 use anyhow::Result;
-use codex_config::McpServerConfig;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_history::InitialHistory;
-use codex_history::RolloutItem;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::McpServerConfig;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_history::InitialHistory;
+use agent_core_history::RolloutItem;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -102,7 +102,7 @@ async fn recovery_without_a_snapshot_keeps_each_threads_originator() -> Result<(
     config
         .mcp_servers
         .set([("reauth".into(), server_config)].into())?;
-    let metrics = codex_otel::install_global_metrics(MetricsClient::new(
+    let metrics = agent_core_otel::install_global_metrics(MetricsClient::new(
         MetricsConfig::in_memory("test", "test", "1", Default::default()).with_runtime_reader(),
     )?);
     let originators = ["codex_desktop", "codex_vscode"];

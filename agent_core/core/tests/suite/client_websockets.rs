@@ -1,61 +1,61 @@
 #![allow(clippy::unwrap_used)]
 use super::model_request::BudgetCache;
-use codex_api::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
-use codex_api::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
-use codex_core::CodexResponsesMetadata;
-use codex_core::ModelClient;
-use codex_core::ModelClientSession;
-use codex_core::Prompt;
-use codex_core::ResponseEvent;
-use codex_core::TurnInputRequest;
-use codex_core::X_CODEX_ROUTING_HINT_HEADER;
-use codex_core::X_RESPONSESAPI_INCLUDE_TIMING_METRICS_HEADER;
-use codex_core::test_support::EmptyUserInstructionsProvider;
-use codex_core::test_support::with_parent_turn;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ModelRequestContributor;
-use codex_features::Feature;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::WireApi;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::SessionTelemetry;
-use codex_otel::TelemetryAuthMode;
-use codex_otel::current_span_w3c_trace_context;
-use codex_protocol::ResponseItemId;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::account::PlanType;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ExecutedToolCall;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::models::ToolResultSource;
-use codex_protocol::models::ToolResultSources;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::user_input::UserInput;
-use codex_rollout_trace::ConversationPart;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_rollout_trace::RawTraceEventPayload;
-use codex_rollout_trace::TraceWriter;
-use codex_rollout_trace::replay_bundle;
+use agent_core_api::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
+use agent_core_api::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
+use agent_core_core::CodexResponsesMetadata;
+use agent_core_core::ModelClient;
+use agent_core_core::ModelClientSession;
+use agent_core_core::Prompt;
+use agent_core_core::ResponseEvent;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::X_CODEX_ROUTING_HINT_HEADER;
+use agent_core_core::X_RESPONSESAPI_INCLUDE_TIMING_METRICS_HEADER;
+use agent_core_core::test_support::EmptyUserInstructionsProvider;
+use agent_core_core::test_support::with_parent_turn;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ModelRequestContributor;
+use agent_core_features::Feature;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::WireApi;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ExecutedToolCall;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::models::ToolResultSource;
+use agent_core_protocol::models::ToolResultSources;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout_trace::ConversationPart;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_rollout_trace::RawTraceEventPayload;
+use agent_core_rollout_trace::TraceWriter;
+use agent_core_rollout_trace::replay_bundle;
 use core_test_support::TestCodexResponsesRequestKind;
 use core_test_support::ThreadIdle;
 use core_test_support::load_default_config_for_test;
@@ -129,7 +129,7 @@ fn assert_request_trace_matches(body: &serde_json::Value, expected_trace: &W3cTr
 }
 
 struct WebsocketTestHarness {
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     auth_manager: Arc<AuthManager>,
     client: ModelClient,
     outbound_proxy_policy: OutboundProxyPolicy,
@@ -217,7 +217,7 @@ async fn responses_websocket_preserves_credit_usage_metadata() {
     }
     assert_eq!(
         usage_metadata,
-        Some(codex_protocol::ResponseUsageMetadata {
+        Some(agent_core_protocol::ResponseUsageMetadata {
             amount: Some("0.12345678901234567890".to_string()),
             metadata: Some(expected_metadata),
         }),
@@ -323,7 +323,7 @@ async fn responses_websocket_streams_request() {
     );
     assert_eq!(
         handshake.header(USER_AGENT_HEADER),
-        Some(codex_login::default_client::get_codex_user_agent())
+        Some(agent_core_login::default_client::get_codex_user_agent())
     );
     assert_eq!(
         body["client_metadata"]["x-codex-installation-id"].as_str(),
@@ -513,7 +513,7 @@ async fn responses_websocket_reuses_connection_with_per_turn_trace_payloads() {
     assert_eq!(server.handshakes().len(), 1);
     assert_eq!(
         server.single_handshake().header(USER_AGENT_HEADER),
-        Some(codex_login::default_client::get_codex_user_agent())
+        Some(agent_core_login::default_client::get_codex_user_agent())
     );
     let connection = server.single_connection();
     assert_eq!(connection.len(), 2);
@@ -570,7 +570,7 @@ async fn responses_websocket_preconnect_reuses_connection_without_replacing_turn
     let handshake = server.single_handshake();
     assert_eq!(
         handshake.header(USER_AGENT_HEADER),
-        Some(codex_login::default_client::get_codex_user_agent())
+        Some(agent_core_login::default_client::get_codex_user_agent())
     );
     assert_eq!(
         handshake.header("x-codex-window-id"),
@@ -662,7 +662,7 @@ async fn responses_websocket_resume_prewarm_reuses_and_repairs_connection() -> a
     assert_eq!(server.handshakes().len(), 1);
     assert_eq!(
         server.single_handshake().header(USER_AGENT_HEADER),
-        Some(codex_login::default_client::get_codex_user_agent())
+        Some(agent_core_login::default_client::get_codex_user_agent())
     );
     assert_eq!(
         server.single_handshake().header("x-codex-window-id"),
@@ -744,7 +744,7 @@ async fn responses_websocket_request_prewarm_reuses_connection() {
         /*enabled_features*/ &[],
         /*auth*/ None,
         vec![budget.clone()],
-        codex_model_provider::create_model_provider,
+        agent_core_model_provider::create_model_provider,
     )
     .await;
     let mut client_session = harness.client.new_session();
@@ -796,7 +796,7 @@ async fn responses_websocket_request_prewarm_reuses_connection() {
     let handshake = server.single_handshake();
     assert_eq!(
         handshake.header(USER_AGENT_HEADER),
-        Some(codex_login::default_client::get_codex_user_agent())
+        Some(agent_core_login::default_client::get_codex_user_agent())
     );
     assert_eq!(
         handshake.header(OPENAI_BETA_HEADER),
@@ -1020,7 +1020,7 @@ async fn responses_websocket_request_prewarm_traces_logical_request() {
 
     writer.flush().expect("publish the live trace");
     let rollout = replay_bundle(trace_dir.path()).expect("replay trace");
-    let mut reader = codex_rollout_trace::PayloadReader::new(trace_dir.path());
+    let mut reader = agent_core_rollout_trace::PayloadReader::new(trace_dir.path());
     assert_eq!(rollout.inference_calls.len(), 2);
     for (index, response_id, previous, wire_items, prepared_items) in
         [(1, "resp-1", "warm-1", 0, 1), (2, "resp-2", "resp-1", 1, 2)]
@@ -1142,7 +1142,7 @@ async fn responses_websocket_reconnects_after_account_switch() {
                 tokens.account_id = Some("second-account".into());
                 tokens.access_token = "second-account-token".into();
                 std::fs::write(
-                    harness.codex_home.path().join("auth.json"),
+                    harness.agent_core_home.path().join("auth.json"),
                     serde_json::to_vec(&json!({
                         "auth_mode": "chatgpt",
                         "tokens": tokens,
@@ -1234,13 +1234,13 @@ async fn responses_websocket_reconnects_after_account_switch() {
             .expect("metrics snapshot");
         assert_counter(
             &snapshot,
-            codex_otel::WEBSOCKET_CONNECT_COUNT_METRIC,
+            agent_core_otel::WEBSOCKET_CONNECT_COUNT_METRIC,
             ["reauth", "success"],
             &[(["false", "true"], 1), (["true", "true"], 1)],
         );
         assert_counter(
             &snapshot,
-            codex_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
+            agent_core_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
             CONTINUATION_TAGS,
             &[
                 (["full", "other", "generation", "none", "none"], 1),
@@ -1750,7 +1750,7 @@ async fn responses_websocket_emits_reasoning_included_event() {
             harness.summary,
             /*service_tier*/ None,
             &responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");
@@ -1826,7 +1826,7 @@ async fn responses_websocket_emits_rate_limit_events() {
             harness.summary,
             /*service_tier*/ None,
             &responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");
@@ -2069,8 +2069,8 @@ async fn responses_websocket_connection_limit_error_reconnects_and_completes() {
     assert_eq!(
         handshake_user_agents,
         vec![
-            Some(codex_login::default_client::get_codex_user_agent()),
-            Some(codex_login::default_client::get_codex_user_agent()),
+            Some(agent_core_login::default_client::get_codex_user_agent()),
+            Some(agent_core_login::default_client::get_codex_user_agent()),
         ]
     );
 
@@ -2604,7 +2604,7 @@ async fn responses_websocket_v2_after_error_uses_full_create_without_previous_re
             harness.summary,
             /*service_tier*/ None,
             &responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");
@@ -2738,7 +2738,7 @@ async fn responses_websocket_v2_surfaces_terminal_error_without_close_handshake(
             harness.summary,
             /*service_tier*/ None,
             &responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");
@@ -2971,7 +2971,7 @@ async fn websocket_harness_with_provider_options_and_auth(
         enabled_features,
         auth,
         Vec::new(),
-        codex_model_provider::create_model_provider,
+        agent_core_model_provider::create_model_provider,
     )
     .await
 }
@@ -2986,10 +2986,10 @@ async fn websocket_harness_with_provider_factory(
     provider_factory: impl FnOnce(
         ModelProviderInfo,
         Option<Arc<AuthManager>>,
-    ) -> codex_model_provider::SharedModelProvider,
+    ) -> agent_core_model_provider::SharedModelProvider,
 ) -> WebsocketTestHarness {
-    let codex_home = TempDir::new().unwrap();
-    let mut config = load_default_config_for_test(&codex_home).await;
+    let agent_core_home = TempDir::new().unwrap();
+    let mut config = load_default_config_for_test(&agent_core_home).await;
     config.model = Some(MODEL.to_string());
     if runtime_metrics_enabled {
         config
@@ -3013,21 +3013,21 @@ async fn websocket_harness_with_provider_factory(
     let http_client_factory = config.http_client_factory();
     let outbound_proxy_policy = http_client_factory.outbound_proxy_policy();
     let config = Arc::new(config);
-    let model_info = codex_core::test_support::construct_model_info_offline(MODEL, &config);
+    let model_info = agent_core_core::test_support::construct_model_info_offline(MODEL, &config);
     let thread_id = ThreadId::new();
     let session_id = SessionId::new();
     let client_auth_manager = auth.map(|auth| {
-        codex_core::test_support::auth_manager_from_auth_with_home(
+        agent_core_core::test_support::auth_manager_from_auth_with_home(
             auth,
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
         )
     });
     let auth_manager = client_auth_manager.clone().unwrap_or_else(|| {
-        codex_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("Test API Key"))
+        agent_core_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("Test API Key"))
     });
     let exporter = InMemoryMetricExporter::default();
     let metrics = MetricsClient::new(
-        MetricsConfig::in_memory("test", "codex-core", env!("CARGO_PKG_VERSION"), exporter)
+        MetricsConfig::in_memory("test", "agent-core-core", env!("CARGO_PKG_VERSION"), exporter)
             .with_runtime_reader(),
     )
     .expect("in-memory metrics client");
@@ -3051,7 +3051,7 @@ async fn websocket_harness_with_provider_factory(
         .as_ref()
         .filter(|config| !config.uses_credential_export())
         .map(|_| {
-            codex_model_provider::test_support::seed_gateway_auth(
+            agent_core_model_provider::test_support::seed_gateway_auth(
                 &provider,
                 &auth_manager,
                 serde_json::json!({
@@ -3065,7 +3065,7 @@ async fn websocket_harness_with_provider_factory(
         provider_factory(provider.clone(), client_auth_manager),
         AgentIdentityAuthPolicy::JwtOnly,
         thread_id,
-        codex_thread_context_ids_test_support::thread_context_ids(),
+        agent_core_thread_context_ids_test_support::thread_context_ids(),
         SessionSource::Exec,
         "test_originator".to_string(),
         config.model_verbosity,
@@ -3086,7 +3086,7 @@ async fn websocket_harness_with_provider_factory(
     );
 
     WebsocketTestHarness {
-        codex_home,
+        agent_core_home,
         auth_manager,
         client,
         outbound_proxy_policy,
@@ -3107,7 +3107,7 @@ async fn responses_websocket_restored_history_metric(fork: bool) -> anyhow::Resu
 
     let exporter = InMemoryMetricExporter::default();
     let config =
-        MetricsConfig::in_memory("test", "codex-core", "test", exporter).with_runtime_reader();
+        MetricsConfig::in_memory("test", "agent-core-core", "test", exporter).with_runtime_reader();
     let metrics = MetricsClient::new(config)?;
     let warmup = vec![ev_response_created("warmup"), ev_completed("warmup")];
     let turn = vec![ev_response_created("turn"), ev_completed("turn")];
@@ -3118,16 +3118,16 @@ async fn responses_websocket_restored_history_metric(fork: bool) -> anyhow::Resu
     initial.codex.shutdown_and_wait().await?;
 
     let manager = &initial.thread_manager;
-    let mut options = codex_core::StartThreadOptions::new(initial.config.clone());
+    let mut options = agent_core_core::StartThreadOptions::new(initial.config.clone());
     options.config.apps_mcp_product_sku = Some("codex".to_string());
     options.thread_extension_init.insert(metrics);
     let restored = if fork {
         manager
-            .fork_legacy_thread(codex_core::ForkSnapshot::Interrupted, options, rollout_path)
+            .fork_legacy_thread(agent_core_core::ForkSnapshot::Interrupted, options, rollout_path)
             .await?
     } else {
         options.initial_history =
-            codex_rollout::RolloutRecorder::get_rollout_history(&rollout_path).await?;
+            agent_core_rollout::RolloutRecorder::get_rollout_history(&rollout_path).await?;
         manager.start_thread(options).await?
     };
     initial.codex = restored.thread;
@@ -3135,13 +3135,13 @@ async fn responses_websocket_restored_history_metric(fork: bool) -> anyhow::Resu
     let snapshot = initial.codex.session_telemetry().snapshot_metrics()?;
     assert_counter(
         &snapshot,
-        codex_otel::WEBSOCKET_CONNECT_COUNT_METRIC,
+        agent_core_otel::WEBSOCKET_CONNECT_COUNT_METRIC,
         ["product_sku", "reauth", "success"],
         &[(["codex", "false", "true"], 1)],
     );
     assert_counter(
         &snapshot,
-        codex_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
+        agent_core_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
         CONTINUATION_TAGS,
         &[
             (["full", "restored_history", "warmup", "none", "none"], 1),
@@ -3183,7 +3183,7 @@ fn assert_continuation_metrics_with_item_types(
 ) {
     assert_counter(
         &telemetry.snapshot_metrics().expect("metrics snapshot"),
-        codex_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
+        agent_core_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC,
         CONTINUATION_TAGS,
         expected,
     );
@@ -3260,7 +3260,7 @@ async fn stream_until_complete_with_model_info(
             harness.summary,
             /*service_tier*/ None,
             &responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");
@@ -3309,7 +3309,7 @@ async fn stream_until_complete_with_metadata(
             harness.summary,
             service_tier.map(|service_tier| service_tier.request_value().to_string()),
             responses_metadata,
-            &codex_rollout_trace::InferenceTraceContext::disabled(),
+            &agent_core_rollout_trace::InferenceTraceContext::disabled(),
         )
         .await
         .expect("websocket stream failed");

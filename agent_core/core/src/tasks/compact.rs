@@ -7,9 +7,9 @@ use crate::session::TurnInput;
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
 use crate::state::TaskKind;
-use codex_features::Feature;
-use codex_model_provider::RemoteCompactionSupport;
-use codex_user_input::ResolvedUserInput;
+use agent_core_features::Feature;
+use agent_core_model_provider::RemoteCompactionSupport;
+use agent_core_user_input::ResolvedUserInput;
 use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Copy, Default)]

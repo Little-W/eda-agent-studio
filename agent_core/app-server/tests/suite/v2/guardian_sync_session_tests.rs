@@ -2,33 +2,33 @@
 
 use super::*;
 use app_test_support::create_final_assistant_message_sse_response as assistant_response;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::GuardianWarningNotification;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RawResponseItemCompletedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ReviewDelivery;
-use codex_app_server_protocol::ReviewStartParams;
-use codex_app_server_protocol::ReviewStartResponse;
-use codex_app_server_protocol::ReviewTarget;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadGuardianReviewParams;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadInjectItemsParams;
-use codex_app_server_protocol::ThreadInjectItemsResponse;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::ThreadSetNameResponse;
-use codex_app_server_protocol::ThreadSourceKind;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::TurnError;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::GuardianWarningNotification;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RawResponseItemCompletedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ReviewDelivery;
+use agent_core_app_server_protocol::ReviewStartParams;
+use agent_core_app_server_protocol::ReviewStartResponse;
+use agent_core_app_server_protocol::ReviewTarget;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadGuardianReviewParams;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadInjectItemsParams;
+use agent_core_app_server_protocol::ThreadInjectItemsResponse;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::ThreadSetNameResponse;
+use agent_core_app_server_protocol::ThreadSourceKind;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::TurnError;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_protocol::protocol::SubAgentSource;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
 use pretty_assertions::assert_eq;
@@ -93,7 +93,7 @@ async fn unavailable_guardian_board_reports_why_review_preparation_failed() -> R
         .write(home.path())?;
     let mut app = TestAppServer::builder()
         .with_codex_home(home.path())
-        .with_json_logging("warn,codex_core::guardian=info")
+        .with_json_logging("warn,agent_core_core::guardian=info")
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let thread = app
@@ -171,7 +171,7 @@ async fn circuit_break_action_preserves_warning_and_reports_error_in_live_and_sa
         }]);
         let (server, _completions) = start_streaming_sse_server(replies).await;
         let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let mut config = sync_config(server.uri()).with_extra_config(&format!(
             "[mcp_servers.{TEST_SERVER_NAME}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"prompt\""
         ));
@@ -180,9 +180,9 @@ async fn circuit_break_action_preserves_warning_and_reports_error_in_live_and_sa
                 "[auto_review]\ncircuit_break_action = \"{action}\""
             ));
         }
-        config.write(codex_home.path())?;
+        config.write(agent_core_home.path())?;
         let mut app = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized_with_timeout(TIMEOUT)
             .await?;
         let thread = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -233,7 +233,7 @@ async fn circuit_break_action_preserves_warning_and_reports_error_in_live_and_sa
 
         // Restart to read persisted history rather than the in-memory turn summary.
         let mut app = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized_with_timeout(TIMEOUT)
             .await?;
         let read: ThreadReadResponse = app
@@ -272,8 +272,8 @@ async fn managed_reviewer_refreshes_global_instructions_before_reuse() -> Result
     }
     let (server, _completions) = start_streaming_sse_server(responses).await;
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
-    let instructions_path = codex_home.path().join("AGENTS.md");
+    let agent_core_home = TempDir::new()?;
+    let instructions_path = agent_core_home.path().join("AGENTS.md");
     sync_config(server.uri())
         .with_provider_name("OpenAI")
         .enable_feature(Feature::ContentItemKinds)
@@ -281,9 +281,9 @@ async fn managed_reviewer_refreshes_global_instructions_before_reuse() -> Result
         .with_extra_config(&format!(
             "[mcp_servers.{TEST_SERVER_NAME}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"prompt\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let old_instructions = "Keep this project private.";
@@ -419,9 +419,9 @@ async fn managed_reviewers_reuse_fork_and_resume_after_parent_shutdown(
     )
     .await;
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("AGENTS.md"),
+        agent_core_home.path().join("AGENTS.md"),
         "Keep this project private.",
     )?;
     sync_config(server.uri())
@@ -429,9 +429,9 @@ async fn managed_reviewers_reuse_fork_and_resume_after_parent_shutdown(
         .with_extra_config(&format!(
             "[mcp_servers.{TEST_SERVER_NAME}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"prompt\""
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let parent = app
@@ -624,12 +624,12 @@ async fn managed_reviewers_reuse_fork_and_resume_after_parent_shutdown(
         timeout(TIMEOUT, app.read_notification("thread/closed")).await??;
     assert_eq!(closed.thread_id, parent.id);
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
     let metadata = state_db
-        .get_thread(codex_protocol::ThreadId::from_string(&reviewer_id)?)
+        .get_thread(agent_core_protocol::ThreadId::from_string(&reviewer_id)?)
         .await?
         .expect("reviewer metadata should be persisted");
     assert_eq!(
@@ -736,17 +736,17 @@ async fn inline_review_delegate_runs_strict_guardian_assessment() -> Result<()> 
     .await;
     let (mcp_url, mcp_server) =
         start_mcp_server_with_tools(&["js"], /*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     sync_config(&server.uri())
         .with_extra_config(&format!("[mcp_servers.node_repl]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"auto\""))
-        .write(codex_home.path())?;
-    let config = load_default_config_for_test(&codex_home).await;
-    let mut model = codex_core::test_support::construct_model_info_offline(MODEL, &config);
+        .write(agent_core_home.path())?;
+    let config = load_default_config_for_test(&agent_core_home).await;
+    let mut model = agent_core_core::test_support::construct_model_info_offline(MODEL, &config);
     // Strict MCP approvals must work under the inline delegate's `never` policy.
     model.node_repl_auto_review_required = true;
-    write_models_cache_with_models(codex_home.path(), vec![model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model]).await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let parent = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -797,16 +797,16 @@ async fn guardian_review_assesses_allowlisted_calls_and_reuses_private_history_p
     )?;
     let server = responses::start_mock_server().await;
     let requests = responses::mount_sse_sequence(&server, vec![verdict; 3]).await;
-    let codex_home = TempDir::new()?;
-    sync_config(&server.uri()).write(codex_home.path())?;
-    let rules = codex_home.path().join("rules");
+    let agent_core_home = TempDir::new()?;
+    sync_config(&server.uri()).write(agent_core_home.path())?;
+    let rules = agent_core_home.path().join("rules");
     std::fs::create_dir_all(&rules)?;
     std::fs::write(
         rules.join("default.rules"),
         r#"prefix_rule(pattern=["git", "ls-files"], decision="allow")"#,
     )?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let parent = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -1009,7 +1009,7 @@ async fn v3_routes_the_first_live_message_while_the_actor_is_still_sampling(
         resumed.thread
     } else {
         app.start_thread(ThreadStartParams {
-            history_mode: Some(codex_app_server_protocol::ThreadHistoryMode::Paginated),
+            history_mode: Some(agent_core_app_server_protocol::ThreadHistoryMode::Paginated),
             ..Default::default()
         })
         .await?

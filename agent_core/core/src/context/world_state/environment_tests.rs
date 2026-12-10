@@ -3,11 +3,11 @@ use super::super::test_support::render_section_cases;
 use super::*;
 use crate::context::world_state::test_support::FragmentSectionTestExt as _;
 use anyhow::Result;
-use codex_environment_id::RegisteredEnvironmentId;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_environment_id::RegisteredEnvironmentId;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -502,8 +502,8 @@ fn failure_context_is_escaped_incremental_and_cleared_on_recovery() -> Result<()
 
 #[test]
 fn failure_context_limits_total_detail_bytes_at_utf8_boundaries() {
-    use codex_protocol::protocol::EnvironmentConfigState;
-    use codex_protocol::protocol::TurnEnvironmentSelection;
+    use agent_core_protocol::protocol::EnvironmentConfigState;
+    use agent_core_protocol::protocol::TurnEnvironmentSelection;
     let long_error = "界".repeat(300);
     let snapshot = TurnEnvironmentSnapshot {
         environments: [long_error.as_str(), &long_error, &long_error, "abc", "d"]

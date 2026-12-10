@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::ContextWindowId;
-use codex_utils_model_facing_id::ModelFacingIdGenerator;
+use agent_core_utils_model_facing_id::ModelFacingIdGenerator;
 use pretty_assertions::assert_eq;
 
 #[test]

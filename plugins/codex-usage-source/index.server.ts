@@ -5,10 +5,10 @@ import { discover, fetchUsage } from "./server/usage.js";
 export default function contribute(server: PluginServerContext) {
   server.registerUsageSource({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     icon: "icon.svg",
-    provider: "codex",
-    providers: ["codex", "opencode", "pi"],
+    provider: "agent_core",
+    providers: ["agent_core"],
     input: inputSchema,
     discover: (scope) => discover(scope),
     fetch: fetchUsage,

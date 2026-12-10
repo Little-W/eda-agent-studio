@@ -1,6 +1,6 @@
 #![cfg(windows)]
 
-use codex_utils_pty::RawConPty;
+use agent_core_utils_pty::RawConPty;
 use std::ffi::OsStr;
 use std::fs;
 use std::os::windows::ffi::OsStrExt;
@@ -42,7 +42,7 @@ fn conpty_ignores_dll_in_current_directory() -> anyhow::Result<()> {
     let candidate = temp_dir.join("conpty.dll");
     // A kernel32 copy exports the ConPTY functions, so the old bare-name probe
     // would successfully load and retain this repository-controlled file.
-    codex_utils_cargo_bin::copy_executable(
+    agent_core_utils_cargo_bin::copy_executable(
         &PathBuf::from(system_root)
             .join("System32")
             .join("kernel32.dll"),

@@ -1,5 +1,5 @@
 use super::*;
-use codex_protocol::protocol::Product;
+use agent_core_protocol::protocol::Product;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 use tempfile::tempdir;
@@ -285,7 +285,7 @@ fn find_marketplace_plugin_supports_npm_sources() {
       "name": "npm-plugin",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "^1.2.0",
         "registry": "https://npm.example.com"
       }
@@ -307,7 +307,7 @@ fn find_marketplace_plugin_supports_npm_sources() {
             plugin_id: PluginId::new("npm-plugin".to_string(), "codex-curated".to_string())
                 .unwrap(),
             source: MarketplacePluginSource::Npm {
-                package: "@acme/codex-plugin".to_string(),
+                package: "@acme/agent-core-plugin".to_string(),
                 version: Some("^1.2.0".to_string()),
                 registry: Some("https://npm.example.com".to_string()),
             },
@@ -337,7 +337,7 @@ fn find_marketplace_plugin_skips_unsafe_npm_sources() {
       "name": "remote-version",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "https://attacker.example/plugin.tgz",
         "registry": "https://npm.example.com"
       }
@@ -346,7 +346,7 @@ fn find_marketplace_plugin_skips_unsafe_npm_sources() {
       "name": "local-version",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": ".",
         "registry": "https://npm.example.com"
       }
@@ -355,7 +355,7 @@ fn find_marketplace_plugin_skips_unsafe_npm_sources() {
       "name": "plaintext-registry",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "1.2.0",
         "registry": "http://npm.example.com"
       }
@@ -364,7 +364,7 @@ fn find_marketplace_plugin_skips_unsafe_npm_sources() {
       "name": "credential-registry",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "1.2.0",
         "registry": "https://user:password@npm.example.com"
       }
@@ -373,7 +373,7 @@ fn find_marketplace_plugin_skips_unsafe_npm_sources() {
       "name": "dot-package",
       "source": {
         "source": "npm",
-        "package": ".codex-plugin",
+        "package": ".agent-core-plugin",
         "registry": "https://npm.example.com"
       }
     },
@@ -409,7 +409,7 @@ fn find_marketplace_plugin_supports_npm_registry_version_selectors() {
       "name": "dist-tag",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "latest"
       }
     },
@@ -417,7 +417,7 @@ fn find_marketplace_plugin_supports_npm_registry_version_selectors() {
       "name": "comparator-range",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": ">=1.2.7 <1.3.0"
       }
     },
@@ -425,7 +425,7 @@ fn find_marketplace_plugin_supports_npm_registry_version_selectors() {
       "name": "x-range",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "1.2.x"
       }
     },
@@ -433,7 +433,7 @@ fn find_marketplace_plugin_supports_npm_registry_version_selectors() {
       "name": "or-range",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin",
+        "package": "@acme/agent-core-plugin",
         "version": "1.2.7 || >=1.2.9 <2.0.0"
       }
     }
@@ -450,22 +450,22 @@ fn find_marketplace_plugin_supports_npm_registry_version_selectors() {
             .collect::<Vec<_>>(),
         vec![
             MarketplacePluginSource::Npm {
-                package: "@acme/codex-plugin".to_string(),
+                package: "@acme/agent-core-plugin".to_string(),
                 version: Some("latest".to_string()),
                 registry: None,
             },
             MarketplacePluginSource::Npm {
-                package: "@acme/codex-plugin".to_string(),
+                package: "@acme/agent-core-plugin".to_string(),
                 version: Some(">=1.2.7 <1.3.0".to_string()),
                 registry: None,
             },
             MarketplacePluginSource::Npm {
-                package: "@acme/codex-plugin".to_string(),
+                package: "@acme/agent-core-plugin".to_string(),
                 version: Some("1.2.x".to_string()),
                 registry: None,
             },
             MarketplacePluginSource::Npm {
-                package: "@acme/codex-plugin".to_string(),
+                package: "@acme/agent-core-plugin".to_string(),
                 version: Some("1.2.7 || >=1.2.9 <2.0.0".to_string()),
                 registry: None,
             },
@@ -488,7 +488,7 @@ fn find_marketplace_plugin_supports_npm_sources_without_optional_fields() {
       "name": "npm-plugin",
       "source": {
         "source": "npm",
-        "package": "@acme/codex-plugin"
+        "package": "@acme/agent-core-plugin"
       }
     }
   ]
@@ -505,7 +505,7 @@ fn find_marketplace_plugin_supports_npm_sources_without_optional_fields() {
     assert_eq!(
         resolved.source,
         MarketplacePluginSource::Npm {
-            package: "@acme/codex-plugin".to_string(),
+            package: "@acme/agent-core-plugin".to_string(),
             version: None,
             registry: None,
         }
@@ -985,7 +985,7 @@ fn list_marketplaces_supports_repo_root_local_plugin_sources() {
 
         fs::create_dir_all(repo_root.join(".git")).unwrap();
         fs::create_dir_all(repo_root.join(".agents/plugins")).unwrap();
-        fs::create_dir_all(repo_root.join(".codex-plugin")).unwrap();
+        fs::create_dir_all(repo_root.join(".agent-core-plugin")).unwrap();
         fs::write(
             repo_root.join(".agents/plugins/marketplace.json"),
             format!(
@@ -1005,7 +1005,7 @@ fn list_marketplaces_supports_repo_root_local_plugin_sources() {
         )
         .unwrap();
         fs::write(
-            repo_root.join(".codex-plugin/plugin.json"),
+            repo_root.join(".agent-core-plugin/plugin.json"),
             r#"{
   "name":"repo-root-plugin",
   "interface": {
@@ -1884,7 +1884,7 @@ fn list_marketplaces_resolves_plugin_interface_paths_to_absolute() {
     let plugin_root = repo_root.join("plugins/demo-plugin");
     fs::create_dir_all(repo_root.join(".git")).unwrap();
     fs::create_dir_all(repo_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         repo_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -1908,7 +1908,7 @@ fn list_marketplaces_resolves_plugin_interface_paths_to_absolute() {
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "demo-plugin",
   "interface": {
@@ -2020,7 +2020,7 @@ fn list_marketplaces_ignores_plugin_interface_assets_without_dot_slash() {
 
     fs::create_dir_all(repo_root.join(".git")).unwrap();
     fs::create_dir_all(repo_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         repo_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -2038,7 +2038,7 @@ fn list_marketplaces_ignores_plugin_interface_assets_without_dot_slash() {
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "demo-plugin",
   "interface": {

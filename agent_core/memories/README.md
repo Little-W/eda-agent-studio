@@ -2,15 +2,15 @@
 
 This directory owns reusable memory crates and the memory pipeline documentation.
 
-Runtime orchestration for Phase 1 and Phase 2 still lives in `codex-core` under
+Runtime orchestration for Phase 1 and Phase 2 still lives in `agent-core-core` under
 `codex-rs/core/src/memories/`.
 
 ## Crates
 
-- `codex-rs/memories/read` (`codex-memories-read`) owns the read path:
+- `codex-rs/memories/read` (`agent-core-memories-read`) owns the read path:
   memory developer-instruction injection, memory citation parsing, and
   read-usage telemetry classification.
-- `codex-rs/memories/write` (`codex-memories-write`) owns the write path:
+- `codex-rs/memories/write` (`agent-core-memories-write`) owns the write path:
   Phase 1 and Phase 2 prompt rendering, filesystem artifact helpers,
   workspace diff helpers, and extension resource pruning.
 
@@ -97,7 +97,7 @@ What it does:
   - `raw_memories.md` (merged raw memories, stable ascending thread-id order)
   - `rollout_summaries/` (one summary file per selected rollout)
 - keeps the memories root itself as a git-baseline directory, initialized under
-  `~/.codex/memories/.git` by `codex-git-utils`
+  `~/.codex/memories/.git` by `agent-core-git-utils`
 - prunes stale rollout summaries that are no longer selected
 - prunes memory extension resource files older than the extension retention
   window, so cleanup appears in the workspace diff

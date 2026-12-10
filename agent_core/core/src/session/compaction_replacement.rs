@@ -7,11 +7,11 @@ use crate::compact;
 use crate::compact::CompactedHistoryMetadata;
 use crate::context::world_state::WorldStateSnapshot;
 use crate::state::SessionState;
-use codex_history::ResponseItemEnvelope;
-use codex_login::AuthOwner;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_login::AuthOwner;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
 
 pub(crate) struct PrefixCompactionInstallation<'a> {
     pub(crate) prefix: CompactionPrefix,

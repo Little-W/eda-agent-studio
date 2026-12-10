@@ -55,7 +55,7 @@ fn taking_pending_drafts_bounds_question_titles_without_truncating_answers() {
     for (character, retained_count) in [("a", 512), ("界", 170), ("\x07", 0)] {
         let mut editor = editor();
         editor.state.pending[0].question.title =
-            character.repeat(codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
+            character.repeat(agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
         let answer = "typed answer ".repeat(/*n*/ 200);
         editor.handle_paste(answer.clone());
 
@@ -303,9 +303,9 @@ fn buffer_text(buffer: &ratatui::buffer::Buffer) -> String {
 
 #[test]
 fn question_choice_remaps_paging_and_inline_feedback() {
-    use codex_config::types::KeybindingSpec;
-    use codex_config::types::KeybindingsSpec;
-    use codex_config::types::TuiKeymap;
+    use agent_core_config::types::KeybindingSpec;
+    use agent_core_config::types::KeybindingsSpec;
+    use agent_core_config::types::TuiKeymap;
     let mut editor = editor();
     editor.navigate(/*forward*/ true);
     editor.state.pending[1].question.options = Some(

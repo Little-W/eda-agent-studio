@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::config_toml::ConfigToml;
-use codex_network_proxy::ProxySecretSource;
+use agent_core_network_proxy::ProxySecretSource;
 use pretty_assertions::assert_eq;
 
 const SIGNING: &str = r#"

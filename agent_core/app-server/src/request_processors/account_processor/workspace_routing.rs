@@ -4,19 +4,19 @@
 //! Model sessions retain their original bootstrap scope across configuration changes.
 
 use super::*;
-use codex_app_server_protocol::AccountRoutingOverride;
-use codex_app_server_protocol::AccountUpdateReason;
-use codex_backend_client::AccountEntry;
-use codex_config::ConfigLoadError;
-use codex_http_client::NetworkPolicyDenied;
-use codex_login::RefreshTokenError;
-use codex_login::WorkspaceRouting;
-use codex_login::WorkspaceRoutingRequest;
-use codex_login::WorkspaceRoutingResolver;
-use codex_login::auth::RefreshTokenFailedError;
-use codex_model_provider::ProviderAccount;
-use codex_model_provider::ProviderAccountError;
-use codex_model_provider::ProviderAccountState;
+use agent_core_app_server_protocol::AccountRoutingOverride;
+use agent_core_app_server_protocol::AccountUpdateReason;
+use agent_core_backend_client::AccountEntry;
+use agent_core_config::ConfigLoadError;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_login::RefreshTokenError;
+use agent_core_login::WorkspaceRouting;
+use agent_core_login::WorkspaceRoutingRequest;
+use agent_core_login::WorkspaceRoutingResolver;
+use agent_core_login::auth::RefreshTokenFailedError;
+use agent_core_model_provider::ProviderAccount;
+use agent_core_model_provider::ProviderAccountError;
+use agent_core_model_provider::ProviderAccountState;
 use std::future::Future;
 use std::io;
 use std::pin::Pin;
@@ -292,7 +292,7 @@ impl AccountRequestProcessor {
                 user_id: read.user_id,
                 requires_openai_auth: read.account_state.requires_openai_auth,
                 workspace_routing: read.workspace_routing.map(|routing| {
-                    codex_app_server_protocol::WorkspaceRouting {
+                    agent_core_app_server_protocol::WorkspaceRouting {
                         chatgpt_account_id: routing.chatgpt_account_id,
                         backend_origin: routing.backend_origin,
                         account_routing_override: match routing.account_routing_override.as_str() {
@@ -556,7 +556,7 @@ impl AccountRequestProcessor {
                     routing.routing.backend_origin == origin.ascii_serialization()
                 });
                 let workspace_bound = request.previously_routed
-                    || request.provider_base_url == codex_model_provider::CHATGPT_CODEX_BASE_URL
+                    || request.provider_base_url == agent_core_model_provider::CHATGPT_CODEX_BASE_URL
                     || origin == session_bootstrap_origin
                     || (session_bootstrap_origin == bootstrap_origin && selected_backend);
                 if !workspace_bound {

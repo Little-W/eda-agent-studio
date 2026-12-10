@@ -46,16 +46,16 @@ mod test_support;
 #[path = "timestamp_metadata_tests.rs"]
 mod timestamp_metadata_tests;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::realtime::RealtimeItem;
-use codex_rollout::ResponseItemEnvelope;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::StateDbHandle;
-use codex_rollout::WriterLockCoordinator;
-use codex_state::SqliteConfig;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_rollout::ResponseItemEnvelope;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::StateDbHandle;
+use agent_core_rollout::WriterLockCoordinator;
+use agent_core_state::SqliteConfig;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::hash_map::Entry;
@@ -173,7 +173,7 @@ pub struct LocalThreadStore {
 
 type ThreadDataCleanup = dyn Fn(Vec<ThreadId>) -> ThreadStoreFuture<'static, ()> + Send + Sync;
 
-type WriterLockGuard = Arc<codex_rollout::WriterLockGuard>;
+type WriterLockGuard = Arc<agent_core_rollout::WriterLockGuard>;
 
 struct LiveRecorderEntry {
     recorder: RolloutRecorder,
@@ -264,16 +264,16 @@ struct StartupMigrationRetryGate {
 /// as cwd, provider, and memory mode is supplied when live persistence is opened.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalThreadStoreConfig {
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub sqlite: SqliteConfig,
     /// Provider used only when older local metadata does not contain one.
     pub default_model_provider_id: String,
 }
 
 impl LocalThreadStoreConfig {
-    pub fn from_config(config: &impl codex_rollout::RolloutConfigView) -> Self {
+    pub fn from_config(config: &impl agent_core_rollout::RolloutConfigView) -> Self {
         Self {
-            codex_home: config.codex_home().to_path_buf(),
+            agent_core_home: config.agent_core_home().to_path_buf(),
             sqlite: config.sqlite_config().clone(),
             default_model_provider_id: config.model_provider_id().to_string(),
         }
@@ -291,7 +291,7 @@ impl std::fmt::Debug for LocalThreadStore {
 impl LocalThreadStore {
     /// Create a local store using an already initialized state DB handle.
     pub fn new(config: LocalThreadStoreConfig, state_db: Option<StateDbHandle>) -> Self {
-        let writer_lock_coordinator = Arc::new(WriterLockCoordinator::new(&config.codex_home));
+        let writer_lock_coordinator = Arc::new(WriterLockCoordinator::new(&config.agent_core_home));
         Self {
             config,
             live_recorders: Arc::new(Mutex::new(HashMap::new())),
@@ -339,7 +339,7 @@ impl LocalThreadStore {
         }
         self.thread_history_db
             .get_or_try_init(|| async {
-                codex_state::open_thread_history_db(&self.config.sqlite).await
+                agent_core_state::open_thread_history_db(&self.config.sqlite).await
             })
             .await
             .map_err(|err| ThreadStoreError::Internal {
@@ -463,7 +463,7 @@ impl LocalThreadStore {
         if let Ok(rollout_path) = live_writer::rollout_path(self, params.thread_id).await {
             if !params.include_archived
                 && helpers::rollout_path_is_archived(
-                    self.config.codex_home.as_path(),
+                    self.config.agent_core_home.as_path(),
                     rollout_path.as_path(),
                 )
             {
@@ -567,7 +567,7 @@ impl ThreadStore for LocalThreadStore {
         )
     }
 
-    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn codex_state::SessionModelIdStore>> {
+    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn agent_core_state::SessionModelIdStore>> {
         let state_db = self
             .state_db
             .clone()
@@ -905,7 +905,7 @@ impl ThreadStore for LocalThreadStore {
         &self,
         thread_id: ThreadId,
         realtime_session_id: String,
-    ) -> ThreadStoreFuture<'_, Option<Vec<codex_protocol::realtime::RealtimeItem>>> {
+    ) -> ThreadStoreFuture<'_, Option<Vec<agent_core_protocol::realtime::RealtimeItem>>> {
         Box::pin(thread_history::load_realtime_session(
             self,
             thread_id,
@@ -1018,27 +1018,27 @@ mod tests {
     mod delegated_preview_tests;
     use std::sync::Arc;
 
-    use codex_protocol::ThreadId;
-    use codex_protocol::config_types::ReasoningSummary;
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::items::UserMessageItem;
-    use codex_protocol::models::BaseInstructions;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::models::FunctionCallOutputPayload;
-    use codex_protocol::models::MessagePhase;
-    use codex_protocol::models::ResponseItem;
-    use codex_protocol::protocol::AgentMessageEvent;
-    use codex_protocol::protocol::AskForApproval;
-    use codex_protocol::protocol::EventMsg;
-    use codex_protocol::protocol::ItemCompletedEvent;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::ThreadHistoryMode;
-    use codex_protocol::protocol::ThreadMemoryMode;
-    use codex_protocol::protocol::TurnCompleteEvent;
-    use codex_protocol::protocol::TurnContextItem;
-    use codex_protocol::protocol::TurnStartedEvent;
-    use codex_protocol::protocol::UserMessageEvent;
-    use codex_rollout::RolloutItem;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::items::UserMessageItem;
+    use agent_core_protocol::models::BaseInstructions;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::models::FunctionCallOutputPayload;
+    use agent_core_protocol::models::MessagePhase;
+    use agent_core_protocol::models::ResponseItem;
+    use agent_core_protocol::protocol::AgentMessageEvent;
+    use agent_core_protocol::protocol::AskForApproval;
+    use agent_core_protocol::protocol::EventMsg;
+    use agent_core_protocol::protocol::ItemCompletedEvent;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
+    use agent_core_protocol::protocol::ThreadMemoryMode;
+    use agent_core_protocol::protocol::TurnCompleteEvent;
+    use agent_core_protocol::protocol::TurnContextItem;
+    use agent_core_protocol::protocol::TurnStartedEvent;
+    use agent_core_protocol::protocol::UserMessageEvent;
+    use agent_core_rollout::RolloutItem;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
 
@@ -1054,7 +1054,7 @@ mod tests {
     async fn realtime_frames_require_enabled_paginated_local_history() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1085,7 +1085,7 @@ mod tests {
                         realtime_session_id: "call-1".to_string(),
                         observed_at_ms: Some(1),
                         content:
-                            codex_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted,
+                            agent_core_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted,
                     })])
                     .await
                     .unwrap();
@@ -1155,7 +1155,7 @@ mod tests {
         // metadata updates must use LiveThread or call update_thread_metadata explicitly.
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1190,7 +1190,7 @@ mod tests {
     async fn live_thread_observes_appended_items_into_sqlite_metadata() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1225,7 +1225,7 @@ mod tests {
     async fn paginated_resume_prefers_explicit_rollout_path_over_stale_sqlite_path() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1245,7 +1245,7 @@ mod tests {
         tokio::fs::write(&stale_rollout_path, "malformed session metadata\n")
             .await
             .expect("write stale rollout");
-        let builder = codex_state::ThreadMetadataBuilder::new(
+        let builder = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             stale_rollout_path,
             chrono::Utc::now(),
@@ -1312,7 +1312,7 @@ mod tests {
     async fn live_thread_does_not_derive_metadata_from_inherited_items() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1332,7 +1332,7 @@ mod tests {
                 cwd: serde_json::from_value(serde_json::json!(cwd)).expect("absolute cwd"),
                 approval_policy,
                 approvals_reviewer: None,
-                permission_profile: codex_protocol::models::PermissionProfile::Disabled,
+                permission_profile: agent_core_protocol::models::PermissionProfile::Disabled,
                 active_permission_profile: None,
                 model: model.to_string(),
                 comp_hash: None,
@@ -1386,7 +1386,7 @@ mod tests {
         let raw = tokio::fs::read_to_string(&path).await.unwrap();
         let mut lines = raw
             .lines()
-            .map(|line| codex_rollout::parse_rollout_line(line).unwrap());
+            .map(|line| agent_core_rollout::parse_rollout_line(line).unwrap());
         let header = lines.next().expect("session metadata");
         let RolloutItem::SessionMeta(meta) = &header.item else {
             panic!("expected session metadata");
@@ -1427,7 +1427,7 @@ mod tests {
     async fn live_thread_output_advances_updated_at_but_not_recency_at() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1494,7 +1494,7 @@ mod tests {
                     .into(),
                 ),
                 RolloutItem::EventMsg(EventMsg::TokenCount(
-                    codex_protocol::protocol::TokenCountEvent {
+                    agent_core_protocol::protocol::TokenCountEvent {
                         info: None,
                         rate_limits: None,
                     },
@@ -1527,7 +1527,7 @@ mod tests {
     async fn live_thread_shutdown_does_not_materialize_empty_thread_metadata() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1563,7 +1563,7 @@ mod tests {
     async fn live_thread_memory_mode_update_before_rollout_materializes_keeps_history_mode() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1603,7 +1603,7 @@ mod tests {
     async fn live_thread_shutdown_with_buffered_items_materializes_before_metadata_read() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1621,7 +1621,7 @@ mod tests {
 
         live_thread
             .append_items(&[RolloutItem::EventMsg(EventMsg::TokenCount(
-                codex_protocol::protocol::TokenCountEvent {
+                agent_core_protocol::protocol::TokenCountEvent {
                     info: None,
                     rate_limits: None,
                 },
@@ -1647,7 +1647,7 @@ mod tests {
     async fn live_thread_resume_loads_history_before_observing_metadata() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1704,7 +1704,7 @@ mod tests {
         let home = TempDir::new().expect("temp dir");
         let external_home = TempDir::new().expect("external temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1850,7 +1850,7 @@ mod tests {
     async fn attached_creation_and_deletion_coordinate_across_stores() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1964,7 +1964,7 @@ mod tests {
     async fn resume_thread_reopens_live_writer_and_appends_with_stale_sqlite_path() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -2001,7 +2001,7 @@ mod tests {
             .await
             .expect("shutdown initial writer");
 
-        let builder = codex_state::ThreadMetadataBuilder::new(
+        let builder = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             home.path().join("missing-rollout.jsonl"),
             chrono::Utc::now(),
@@ -2631,7 +2631,7 @@ mod tests {
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
-            initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
+            initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: thread_metadata(),
         }

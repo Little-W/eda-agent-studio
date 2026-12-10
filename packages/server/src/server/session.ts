@@ -123,6 +123,10 @@ import {
   type WorkspaceScriptsService,
 } from "./session/workspace-scripts/workspace-scripts-service.js";
 import { toWireDaemonConfig, type DaemonConfigStore } from "./daemon-config-store.js";
+import {
+  deleteOpenAiCustomProvider,
+  upsertOpenAiCustomProvider,
+} from "./agent/openai-custom-provider-config.js";
 import { releaseWorkspaceServicePortPlan } from "./workspace-service-port-registry.js";
 import { getErrorMessage, getErrorMessageOr } from "@getpaseo/protocol/error-utils";
 import { getAgentStatusPriority } from "@getpaseo/protocol/agent-state-bucket";
@@ -3606,12 +3610,97 @@ export class Session {
             },
           });
         });
+      case "agent_core.model_source.openai.upsert.request":
+        return this.handleAgentCoreOpenAiModelSourceUpsert(msg);
+      case "agent_core.model_source.openai.delete.request":
+        return this.handleAgentCoreOpenAiModelSourceDelete(msg);
       case "read_project_config_request":
         return this.projectConfigSession.handleReadProjectConfigRequest(msg);
       case "write_project_config_request":
         return this.projectConfigSession.handleWriteProjectConfigRequest(msg);
       default:
         return this.dispatchDaemonMessage(msg, source);
+    }
+  }
+
+  private async handleAgentCoreOpenAiModelSourceUpsert(
+    msg: Extract<SessionInboundMessage, { type: "agent_core.model_source.openai.upsert.request" }>,
+  ): Promise<void> {
+    try {
+      const saved = await upsertOpenAiCustomProvider({
+        id: msg.source.providerId,
+        name: msg.source.name,
+        baseUrl: msg.source.baseUrl,
+        envKey: msg.source.envKey,
+        apiKey: msg.source.apiKey,
+        clearApiKey: msg.source.clearApiKey,
+        model: msg.source.model,
+        wireApi: msg.source.wireApi,
+        contextWindow: msg.source.contextWindow,
+        maxOutputTokens: msg.source.maxOutputTokens,
+        temperature: msg.source.temperature,
+        topP: msg.source.topP,
+      });
+      const profile = saved.providers.find((provider) => provider.id === msg.source.providerId);
+      if (!profile) throw new Error("The model source could not be saved.");
+      const config = await this.daemonConfigStore.patch({
+        providers: {
+          [msg.source.providerId]: {
+            extends: "agent_core",
+            label: profile.name,
+            description: profile.baseUrl,
+            modelSource: {
+              modelProviderId: profile.id,
+              baseUrl: profile.baseUrl,
+              envKey: profile.envKey ?? msg.source.envKey,
+              wireApi: profile.wireApi,
+              ...(profile.model ? { model: profile.model } : {}),
+              ...(profile.contextWindow ? { contextWindow: profile.contextWindow } : {}),
+              ...(profile.maxOutputTokens ? { maxOutputTokens: profile.maxOutputTokens } : {}),
+              ...(profile.temperature !== undefined ? { temperature: profile.temperature } : {}),
+              ...(profile.topP !== undefined ? { topP: profile.topP } : {}),
+              hasApiKey: profile.hasApiKey,
+            },
+          },
+        },
+      });
+      await this.emit({
+        type: "agent_core.model_source.openai.response",
+        payload: { requestId: msg.requestId, config: toWireDaemonConfig(config), error: null },
+      });
+    } catch (error) {
+      await this.emit({
+        type: "agent_core.model_source.openai.response",
+        payload: {
+          requestId: msg.requestId,
+          config: toWireDaemonConfig(this.daemonConfigStore.get()),
+          error: getErrorMessage(error),
+        },
+      });
+    }
+  }
+
+  private async handleAgentCoreOpenAiModelSourceDelete(
+    msg: Extract<SessionInboundMessage, { type: "agent_core.model_source.openai.delete.request" }>,
+  ): Promise<void> {
+    try {
+      const config = await this.daemonConfigStore.patch({
+        removeProviders: [msg.providerId],
+      });
+      await deleteOpenAiCustomProvider(msg.providerId);
+      await this.emit({
+        type: "agent_core.model_source.openai.response",
+        payload: { requestId: msg.requestId, config: toWireDaemonConfig(config), error: null },
+      });
+    } catch (error) {
+      await this.emit({
+        type: "agent_core.model_source.openai.response",
+        payload: {
+          requestId: msg.requestId,
+          config: toWireDaemonConfig(this.daemonConfigStore.get()),
+          error: getErrorMessage(error),
+        },
+      });
     }
   }
 

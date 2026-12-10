@@ -4,32 +4,32 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::RwLock;
 
-use codex_config::ConfigLayerStack;
-use codex_config::SkillConfigRules;
-use codex_config::bundled_skills_enabled_from_stack;
-use codex_config::skill_config_rules_from_stack;
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessKey;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::LOCAL_FS;
-use codex_protocol::protocol::Product;
-use codex_protocol::protocol::SkillScope;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::SkillConfigRules;
+use agent_core_config::bundled_skills_enabled_from_stack;
+use agent_core_config::skill_config_rules_from_stack;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessKey;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_protocol::protocol::Product;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
 use tokio::sync::OnceCell;
 use tokio::sync::Semaphore;
 use tracing::info;
 use tracing::instrument;
 
-use codex_skills::LoadedSkills;
-use codex_skills::SkillLoadFuture;
-use codex_skills::SkillRootLoadRequest;
-use codex_skills::SkillRootLoader;
-use codex_skills::SkillRootSnapshots;
-use codex_skills::install_system_skills;
+use agent_core_skills::LoadedSkills;
+use agent_core_skills::SkillLoadFuture;
+use agent_core_skills::SkillRootLoadRequest;
+use agent_core_skills::SkillRootLoader;
+use agent_core_skills::SkillRootSnapshots;
+use agent_core_skills::install_system_skills;
 
 use crate::HostSkillsSnapshot;
 use crate::SkillLoadOutcome;
@@ -100,7 +100,7 @@ impl HostSkillsLoadInput {
 ///
 /// Source-specific model exposure remains the responsibility of the skills extension.
 pub struct HostSkillsService {
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     restriction_product: Option<Product>,
     extra_roots: RwLock<Vec<AbsolutePathBuf>>,
     cache_by_cwd: RwLock<HashMap<AbsolutePathBuf, HostSkillsSnapshot>>,
@@ -141,17 +141,17 @@ impl HostSkillsRequest<'_> {
 }
 
 impl HostSkillsService {
-    pub fn new(codex_home: AbsolutePathBuf, bundled_skills_enabled: bool) -> Self {
-        Self::new_with_restriction_product(codex_home, bundled_skills_enabled, Some(Product::Codex))
+    pub fn new(agent_core_home: AbsolutePathBuf, bundled_skills_enabled: bool) -> Self {
+        Self::new_with_restriction_product(agent_core_home, bundled_skills_enabled, Some(Product::Codex))
     }
 
     pub fn new_with_restriction_product(
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
         bundled_skills_enabled: bool,
         restriction_product: Option<Product>,
     ) -> Self {
         let service = Self {
-            codex_home,
+            agent_core_home,
             restriction_product,
             extra_roots: RwLock::new(Vec::new()),
             cache_by_cwd: RwLock::new(HashMap::new()),
@@ -500,7 +500,7 @@ impl HostSkillsService {
     }
 
     fn ensure_system_skills_installed(&self) {
-        if let Err(err) = install_system_skills(&self.codex_home) {
+        if let Err(err) = install_system_skills(&self.agent_core_home) {
             tracing::error!("failed to install system skills: {err}");
         }
     }

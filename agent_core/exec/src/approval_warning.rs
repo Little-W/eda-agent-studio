@@ -1,7 +1,7 @@
 //! Explain how exec handles approvals when the effective settings call for a human.
 
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
 
 pub(super) fn warn_if_human_approval(
     policy: AskForApproval,

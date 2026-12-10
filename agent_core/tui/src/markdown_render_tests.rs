@@ -793,7 +793,7 @@ fn inline_code_and_file_paths_follow_syntax_theme() {
         let theme = if name == "no-markup-color" {
             syntect::highlighting::Theme::default()
         } else {
-            crate::render::highlight::resolve_theme_by_name(name, /*codex_home*/ None)
+            crate::render::highlight::resolve_theme_by_name(name, /*agent_core_home*/ None)
                 .expect("bundled theme")
         };
         let colors = if background == "light" {
@@ -1304,7 +1304,7 @@ fn unordered_list_local_file_link_soft_break_before_colon_stays_inline() {
 #[test]
 fn consecutive_unordered_list_local_file_links_do_not_detach_paths() {
     let text = render_markdown_text_with_width_and_cwd(
-        "- [binary](/Users/example/code/codex/codex-rs/README.md:93)\n  : cli is the top-level multitool binary.\n- [expectations](/Users/example/code/codex/codex-rs/core/README.md:1)\n  : codex-core owns the real runtime behavior.",
+        "- [binary](/Users/example/code/codex/codex-rs/README.md:93)\n  : cli is the top-level multitool binary.\n- [expectations](/Users/example/code/codex/codex-rs/core/README.md:1)\n  : agent-core-core owns the real runtime behavior.",
         Some(72),
         Some(Path::new("/Users/example/code/codex")),
     );
@@ -1322,7 +1322,7 @@ fn consecutive_unordered_list_local_file_links_do_not_detach_paths() {
         rendered,
         vec![
             "• binary (codex-rs/README.md:93): cli is the top-level multitool binary.",
-            "• expectations (codex-rs/core/README.md:1): codex-core owns the real",
+            "• expectations (codex-rs/core/README.md:1): agent-core-core owns the real",
             "  runtime behavior.",
         ]
     );

@@ -1,17 +1,17 @@
 //! Check the default board guidance in a real GV3 reviewer request.
 
-use codex_analytics::GuardianReviewSessionKind;
-use codex_core::guardian_review::prepare_review_prewarm;
-use codex_extension_api::SessionIsolation;
-use codex_extension_api::ToolPolicy;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::user_input::UserInput;
+use agent_core_analytics::GuardianReviewSessionKind;
+use agent_core_core::guardian_review::prepare_review_prewarm;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_extension_api::ToolPolicy;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::*;
 use core_test_support::test_codex::test_codex;
 use core_test_support::wait_for_event;
@@ -38,7 +38,7 @@ async fn blank_retrieval_instructions_use_default_board_guidance() -> anyhow::Re
         })
         .build_with_auto_env(&server)
         .await?;
-    let guidance = codex_guardian_v3::board_retrieval(Some(" "));
+    let guidance = agent_core_guardian_v3::board_retrieval(Some(" "));
     let prepared = prepare_review_prewarm(&test.codex, guidance).await?;
     let (mut options, _state) = prepared
         .thread_options(GuardianReviewSessionKind::TrunkNew, /*snapshot*/ None)

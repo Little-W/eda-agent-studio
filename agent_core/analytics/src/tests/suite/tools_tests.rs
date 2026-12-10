@@ -35,24 +35,24 @@ use crate::tests::support::sample_turn_resolved_config;
 use crate::tests::support::sample_turn_started_notification;
 use crate::tests::support::test_tracking_context;
 use crate::tests::support::test_turn_metadata;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::CommandAction;
-use codex_app_server_protocol::CommandExecutionSource;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ImageGenerationItem;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::McpToolCallAppContext;
-use codex_app_server_protocol::McpToolCallStatus;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStatus as AppServerTurnStatus;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::sandbox::SandboxType;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::CommandAction;
+use agent_core_app_server_protocol::CommandExecutionSource;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ImageGenerationItem;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::McpToolCallAppContext;
+use agent_core_app_server_protocol::McpToolCallStatus;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStatus as AppServerTurnStatus;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::sandbox::SandboxType;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -116,8 +116,8 @@ fn command_execution_event_serializes_expected_shape() {
                 originating_response_id: None,
                 subsequent_response_id: None,
                 app_server_client: CodexAppServerClientMetadata {
-                    product_client_id: "codex_tui".to_string(),
-                    client_name: Some("codex-tui".to_string()),
+                    product_client_id: "agent_core_tui".to_string(),
+                    client_name: Some("agent-core-tui".to_string()),
                     client_version: Some("1.2.3".to_string()),
                     rpc_transport: AppServerRpcTransport::Websocket,
                     experimental_api_enabled: Some(true),
@@ -175,8 +175,8 @@ fn command_execution_event_serializes_expected_shape() {
             "originating_response_id": null,
             "subsequent_response_id": null,
             "app_server_client": {
-                "product_client_id": "codex_tui",
-                "client_name": "codex-tui",
+                "product_client_id": "agent_core_tui",
+                "client_name": "agent-core-tui",
                 "client_version": "1.2.3",
                 "rpc_transport": "websocket",
                 "experimental_api_enabled": true
@@ -346,7 +346,7 @@ async fn item_lifecycle_notifications_publish_command_execution_event() {
                                 &mut item
                             {
                                 *model_context =
-                                    Some(codex_protocol::items::ModelInvocationContext {
+                                    Some(agent_core_protocol::items::ModelInvocationContext {
                                         model_slug: model.to_string(),
                                         reasoning_effort: Some("max".to_string()),
                                     });
@@ -453,7 +453,7 @@ async fn item_lifecycle_notifications_publish_command_execution_event() {
     assert_eq!(payload[0]["event_params"]["execution_duration_ms"], 42);
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["client_name"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(payload[0]["event_params"]["thread_source"], "user");
 }

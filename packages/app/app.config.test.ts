@@ -262,7 +262,7 @@ describe("app icons", () => {
       const copiedBundle = join(root, "ios/Paseo/Paseo.icon");
       const iconJson = JSON.parse(readFileSync(join(copiedBundle, "icon.json"), "utf8"));
       const layer = iconJson.groups?.[0]?.layers?.[0]?.["image-name"];
-      expect(layer).toBe("butterfly.svg");
+      expect(layer).toBe("eda-agent-symbol.svg");
       expect(existsSync(join(copiedBundle, "Assets", layer))).toBe(true);
       expect(existsSync(resolve(__dirname, exp.icon as string))).toBe(true);
     } finally {

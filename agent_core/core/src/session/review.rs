@@ -1,6 +1,6 @@
 use super::step_settings::ResolvedStepSettings;
 use super::*;
-use codex_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::openai_models::ModelOrigin;
 
 /// Spawn a review thread using the given prompt.
 pub(super) async fn spawn_review_thread(
@@ -113,7 +113,7 @@ pub(super) async fn spawn_review_thread(
                     .config
                     .effective_local_windows_sandbox_type(),
                 parent_turn_context.windows_sandbox_level,
-                &codex_utils_path_uri::PathUri::from_abs_path(&parent_turn_context.cwd),
+                &agent_core_utils_path_uri::PathUri::from_abs_path(&parent_turn_context.cwd),
             )
         });
     let turn_metadata_state = Arc::new(TurnMetadataState::new(

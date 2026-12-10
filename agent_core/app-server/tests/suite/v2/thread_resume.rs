@@ -19,122 +19,122 @@ use app_test_support::test_absolute_path;
 use app_test_support::to_response;
 use app_test_support::write_chatgpt_auth;
 use chrono::Utc;
-use codex_app_server_protocol::ActivePermissionProfile;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionRequestApprovalResponse;
-use codex_app_server_protocol::CyberAccessProgram;
-use codex_app_server_protocol::DeprecationNoticeNotification;
-use codex_app_server_protocol::FileChangeApprovalDecision;
-use codex_app_server_protocol::FileChangeRequestApprovalResponse;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::McpToolCallAppContext;
-use codex_app_server_protocol::PatchApplyStatus;
-use codex_app_server_protocol::PatchChangeKind;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::SandboxPolicy as AppSandboxPolicy;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadActiveFlag;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadGoalClearResponse;
-use codex_app_server_protocol::ThreadGoalGetParams;
-use codex_app_server_protocol::ThreadGoalGetResponse;
-use codex_app_server_protocol::ThreadGoalSetResponse;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadGoalUpdatedNotification;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateParams;
-use codex_app_server_protocol::ThreadMetadataUpdateResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeInitialTurnsPageParams;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadSettingsUpdateResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnEnvironmentParams;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::ARCHIVED_SESSIONS_SUBDIR;
-use codex_core::test_support::all_model_presets;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_features::Feature;
-use codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::Settings;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelAccessPrograms;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AgentMessageEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ImageGenerationEndEvent;
-use codex_protocol::protocol::McpInvocation;
-use codex_protocol::protocol::McpToolCallEndEvent;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource as RolloutSessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadRolledBackEvent;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_protocol::protocol::TokenCountEvent;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TokenUsageInfo;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::turn_input::CyberAccessProgram as ProtocolCyberAccessProgram;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::TextElement;
-use codex_rollout::CompactedItem;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::append_rollout_item_to_path;
-use codex_rollout::read_session_meta_line;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathExt;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::ActivePermissionProfile;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalResponse;
+use agent_core_app_server_protocol::CyberAccessProgram;
+use agent_core_app_server_protocol::DeprecationNoticeNotification;
+use agent_core_app_server_protocol::FileChangeApprovalDecision;
+use agent_core_app_server_protocol::FileChangeRequestApprovalResponse;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::McpToolCallAppContext;
+use agent_core_app_server_protocol::PatchApplyStatus;
+use agent_core_app_server_protocol::PatchChangeKind;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::SandboxPolicy as AppSandboxPolicy;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadActiveFlag;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadGoalClearResponse;
+use agent_core_app_server_protocol::ThreadGoalGetParams;
+use agent_core_app_server_protocol::ThreadGoalGetResponse;
+use agent_core_app_server_protocol::ThreadGoalSetResponse;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadGoalUpdatedNotification;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadMetadataGitInfoUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateParams;
+use agent_core_app_server_protocol::ThreadMetadataUpdateResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeInitialTurnsPageParams;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdateResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnEnvironmentParams;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_core::test_support::all_model_presets;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_features::Feature;
+use agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AgentMessageEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ImageGenerationEndEvent;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_protocol::protocol::McpToolCallEndEvent;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource as RolloutSessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadRolledBackEvent;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_protocol::protocol::TokenCountEvent;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TokenUsageInfo;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::turn_input::CyberAccessProgram as ProtocolCyberAccessProgram;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_rollout::CompactedItem;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::append_rollout_item_to_path;
+use agent_core_rollout::read_session_meta_line;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_remote;
@@ -194,7 +194,7 @@ async fn external_goal_daybreak_respects_thread_enrollment(enrolled: bool) -> Re
     .await;
     let home = TempDir::new()?;
     let catalog_path = home.path().join("models.json");
-    let mut catalog = codex_models_manager::bundled_models_response()?;
+    let mut catalog = agent_core_models_manager::bundled_models_response()?;
     let model = catalog
         .models
         .iter_mut()
@@ -334,11 +334,11 @@ enable_request_compression = false
 #[tokio::test]
 async fn independent_cold_resumes_overlap() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&responses.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&responses.uri()).write(agent_core_home.path())?;
     let make_rollout = |preview| {
         create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             preview,
@@ -349,7 +349,7 @@ async fn independent_cold_resumes_overlap() -> Result<()> {
     let slow = make_rollout("slow")?;
     let quick = make_rollout("quick")?;
     let mut client = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
@@ -388,18 +388,18 @@ async fn independent_cold_resumes_overlap() -> Result<()> {
 #[tokio::test]
 async fn thread_resume_paginated_model_context_preserves_original_metadata() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let saved_cwd = normalized_existing_path(codex_home.path())?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let saved_cwd = normalized_existing_path(agent_core_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &conversation_id);
+    let path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &conversation_id);
     let settings: ThreadSettingsAppliedEvent = serde_json::from_value(json!({
         "thread_id": conversation_id,
         "thread_settings": {
@@ -437,7 +437,7 @@ async fn thread_resume_paginated_model_context_preserves_original_metadata() -> 
     .await?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -475,7 +475,7 @@ async fn thread_resume_paginated_model_context_preserves_original_metadata() -> 
     timeout(DEFAULT_READ_TIMEOUT, primary.shutdown_gracefully()).await??;
 
     assert!(
-        !codex_rollout::read_session_meta_line(&path)
+        !agent_core_rollout::read_session_meta_line(&path)
             .await?
             .meta
             .account_scoped,
@@ -483,7 +483,7 @@ async fn thread_resume_paginated_model_context_preserves_original_metadata() -> 
     );
 
     let mut secondary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -520,7 +520,7 @@ async fn thread_resume_paginated_model_context_preserves_original_metadata() -> 
     .await??;
 
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -557,11 +557,11 @@ async fn assert_thread_resume_rejects_writer_owned_by_another_process(
     history_mode: ThreadHistoryMode,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = primary
@@ -587,7 +587,7 @@ async fn assert_thread_resume_rejects_writer_owned_by_another_process(
     let secondary_sqlite_home = TempDir::new()?;
     let secondary_sqlite_home_path = secondary_sqlite_home.path().to_string_lossy();
     let mut secondary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[(
             "CODEX_SQLITE_HOME",
             Some(secondary_sqlite_home_path.as_ref()),
@@ -684,11 +684,11 @@ async fn thread_resume_rejects_unmaterialized_thread(
     exclude_turns: bool,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -731,13 +731,13 @@ async fn thread_resume_rejects_unmaterialized_thread(
 #[tokio::test]
 async fn thread_resume_with_empty_path_uses_running_thread_id() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::FastMode)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -820,9 +820,9 @@ async fn thread_resume_with_empty_path_uses_running_thread_id() -> Result<()> {
     mock_responses_config(&server.uri())
         .enable_feature(Feature::FastMode)
         .with_root_config("service_tier = \"flex\"")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let resumed: ThreadResumeResponse = mcp
@@ -847,14 +847,14 @@ async fn thread_resume_running_thread_uses_cached_instruction_sources() -> Resul
     );
 
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let workspace = TempDir::new()?;
     let project_agents = workspace.path().join("AGENTS.md");
     std::fs::write(&project_agents, "project instructions")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // TODO(anp): Move the cached instruction-source fixture into the auto environment cwd.
         .without_auto_env()
         .build_initialized()
@@ -918,8 +918,8 @@ async fn thread_resume_running_thread_uses_cached_instruction_sources() -> Resul
 #[tokio::test]
 async fn thread_resume_restores_startup_and_updated_runtime_workspace_roots() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let initial_workspace = TempDir::new()?;
     let initial_cwd = normalized_existing_path(initial_workspace.path())?.abs();
@@ -935,7 +935,7 @@ async fn thread_resume_restores_startup_and_updated_runtime_workspace_roots() ->
     }];
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // These compatibility parameters carry host-native paths, not foreign environment paths.
         .without_auto_env()
         .build_initialized()
@@ -1046,7 +1046,7 @@ async fn thread_resume_restores_startup_and_updated_runtime_workspace_roots() ->
     );
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1077,7 +1077,7 @@ async fn cold_resume_workspace_roots_honor_owned_snapshot_and_caller_overrides()
     let server = responses::start_mock_server().await;
     let response_mock =
         responses::mount_sse_sequence(&server, vec![responses::sse_completed("done"); 3]).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("workspace-write")
         .with_extra_config(
@@ -1089,21 +1089,21 @@ exclude_slash_tmp = true
 sandbox = "unelevated"
 "#,
         )
-        .write(codex_home.path())?;
-    let saved_cwd = normalized_existing_path(codex_home.path())?.abs();
+        .write(agent_core_home.path())?;
+    let saved_cwd = normalized_existing_path(agent_core_home.path())?.abs();
     let new_workspace = TempDir::new()?;
     let new_cwd = normalized_existing_path(new_workspace.path())?.abs();
     let extra_workspace = TempDir::new()?;
     let extra_root = extra_workspace.path().abs();
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved workspace selection",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &thread_id);
+    let path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &thread_id);
     let owned: ThreadSettingsAppliedEvent = serde_json::from_value(json!({
         "thread_id": thread_id,
         "thread_settings": {
@@ -1159,7 +1159,7 @@ sandbox = "unelevated"
     .enumerate()
     {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .without_managed_config()
             .build_initialized()
@@ -1255,26 +1255,26 @@ sandbox = "unelevated"
 #[tokio::test]
 async fn resume_and_fork_restore_unnamed_permissions_from_a_legacy_update() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("workspace-write")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let stamp = "2025-01-05T12-00-00";
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         stamp,
         "2025-01-05T12:00:00Z",
         "Unnamed permissions",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), stamp, &thread_id);
+    let path = rollout_path(agent_core_home.path(), stamp, &thread_id);
     let owned: ThreadSettingsAppliedEvent = serde_json::from_value(json!({
         "thread_id": thread_id,
         "thread_settings": {
             "model": "gpt-5.5",
             "model_provider_id": "mock_provider",
-            "cwd": normalized_existing_path(codex_home.path())?,
+            "cwd": normalized_existing_path(agent_core_home.path())?,
             "approval_policy": "never",
             "approvals_reviewer": "user",
             "permission_profile": PermissionProfile::workspace_write(),
@@ -1293,7 +1293,7 @@ async fn resume_and_fork_restore_unnamed_permissions_from_a_legacy_update() -> R
     }
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -1331,9 +1331,9 @@ async fn resume_and_fork_restore_unnamed_permissions_from_a_legacy_update() -> R
 #[tokio::test]
 async fn cold_resume_workspace_roots_validate_foreign_startup_paths() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
-    let local_cwd = normalized_existing_path(codex_home.path())?.abs();
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
+    let local_cwd = normalized_existing_path(agent_core_home.path())?.abs();
     let extra_workspace = TempDir::new()?;
     let extra_root = normalized_existing_path(extra_workspace.path())?.abs();
     let extra_root_string = extra_root.to_string_lossy();
@@ -1349,7 +1349,7 @@ async fn cold_resume_workspace_roots_validate_foreign_startup_paths() -> Result<
         (r"C:\foreign\project", r"C:\foreign\extra")
     };
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // Startup metadata uses the app-server host's paths, not executor paths.
         .without_auto_env()
         .build_initialized()
@@ -1373,14 +1373,14 @@ async fn cold_resume_workspace_roots_validate_foreign_startup_paths() -> Result<
         ),
     ] {
         let thread_id = create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Foreign startup paths",
             Some("mock_provider"),
             /*git_info*/ None,
         )?;
-        let path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &thread_id);
+        let path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &thread_id);
         let contents = std::fs::read_to_string(&path)?;
         let (meta, history) = contents.split_once('\n').expect("rollout metadata line");
         let mut meta: serde_json::Value = serde_json::from_str(meta)?;
@@ -1435,10 +1435,10 @@ async fn thread_resume_preserves_persisted_approvals_reviewer(
     expected_reviewer: ApprovalsReviewer,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
-    let requirements_path = codex_home.path().join("requirements.toml");
+    let requirements_path = agent_core_home.path().join("requirements.toml");
     std::fs::write(
         &requirements_path,
         "[auto_review]\nrequired_on_models = [\"gpt-5.4\"]\n",
@@ -1446,7 +1446,7 @@ async fn thread_resume_preserves_persisted_approvals_reviewer(
 
     let thread_id = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized()
             .await?;
@@ -1491,7 +1491,7 @@ async fn thread_resume_preserves_persisted_approvals_reviewer(
     };
 
     std::fs::write(requirements_path, resumed_requirements)?;
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         config_path,
@@ -1502,7 +1502,7 @@ async fn thread_resume_preserves_persisted_approvals_reviewer(
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1557,8 +1557,8 @@ async fn assert_thread_resume_approval_policy(
     expected_approval_policy: AskForApproval,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join("config.toml");
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(
         &config_path,
         format!(
@@ -1580,7 +1580,7 @@ stream_max_retries = 0
 
     let thread_id = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized()
             .await?;
@@ -1630,7 +1630,7 @@ stream_max_retries = 0
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1652,14 +1652,14 @@ stream_max_retries = 0
 #[tokio::test]
 async fn thread_resume_preserves_goal_first_and_fork_approvals_reviewer() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let (thread_id, fork_thread_id) = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -1744,7 +1744,7 @@ async fn thread_resume_preserves_goal_first_and_fork_approvals_reviewer() -> Res
         (thread.id, fork_thread.id)
     };
 
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         config_path,
@@ -1755,7 +1755,7 @@ async fn thread_resume_preserves_goal_first_and_fork_approvals_reviewer() -> Res
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -1783,12 +1783,12 @@ async fn thread_resume_preserves_goal_first_and_fork_approvals_reviewer() -> Res
 async fn thread_resume_preserves_acknowledged_model_effort_and_approvals_reviewer_update()
 -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let updated_workspace = TempDir::new()?;
     let persisted_cwd = normalized_existing_path(updated_workspace.path())?;
-    let live_cwd = normalized_existing_path(codex_home.path())?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
-    let config_path = codex_home.path().join("config.toml");
+    let live_cwd = normalized_existing_path(agent_core_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
+    let config_path = agent_core_home.path().join("config.toml");
     let config_toml = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         &config_path,
@@ -1800,7 +1800,7 @@ async fn thread_resume_preserves_acknowledged_model_effort_and_approvals_reviewe
 
     let (thread_id, rollout_path) = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized()
             .await?;
 
@@ -1897,7 +1897,7 @@ async fn thread_resume_preserves_acknowledged_model_effort_and_approvals_reviewe
     };
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let resume_id = mcp
@@ -1955,7 +1955,7 @@ async fn thread_resume_preserves_acknowledged_model_effort_and_approvals_reviewe
     append_rollout_item_to_path(&rollout_path, &frozen_context).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let fork_id = mcp
@@ -2035,11 +2035,11 @@ async fn thread_resume_preserves_acknowledged_model_effort_and_approvals_reviewe
 #[tokio::test]
 async fn thread_resume_restores_collaboration_mode_from_legacy_turn_context() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let fixture = setup_rollout_fixture(codex_home.path(), &server.uri()).await?;
+    let agent_core_home = TempDir::new()?;
+    let fixture = setup_rollout_fixture(agent_core_home.path(), &server.uri()).await?;
     mock_responses_config(&server.uri())
         .with_root_config("model_reasoning_effort = \"high\"")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let saved_mode = CollaborationMode {
         mode: ModeKind::Plan,
         settings: Settings {
@@ -2049,7 +2049,7 @@ async fn thread_resume_restores_collaboration_mode_from_legacy_turn_context() ->
         },
     };
     let context = serde_json::from_value(json!({
-        "cwd": codex_home.path(),
+        "cwd": agent_core_home.path(),
         "approval_policy": "never",
         "sandbox_policy": {"type": "read-only"},
         "model": saved_mode.settings.model,
@@ -2071,7 +2071,7 @@ async fn thread_resume_restores_collaboration_mode_from_legacy_turn_context() ->
         }
     )));
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let resume_id = mcp
@@ -2098,20 +2098,20 @@ async fn thread_resume_restores_collaboration_mode_from_legacy_turn_context() ->
 async fn cold_resume_reresolves_persisted_active_permission_profile() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     for history_mode in [ThreadHistoryMode::Legacy, ThreadHistoryMode::Paginated] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let previous_workspace_root = TempDir::new()?;
         let profile_workspace = TempDir::new()?;
-        write_dev_permission_config(&server.uri(), codex_home.path(), ":workspace")?;
+        write_dev_permission_config(&server.uri(), agent_core_home.path(), ":workspace")?;
         let profile_root = serde_json::to_string(profile_workspace.path())?;
         writeln!(
             std::fs::OpenOptions::new()
                 .append(true)
-                .open(codex_home.path().join("config.toml"))?,
+                .open(agent_core_home.path().join("config.toml"))?,
             "\n[permissions.dev.workspace_roots]\n{profile_root} = true"
         )?;
         let thread_id = {
             let mut mcp = TestAppServer::builder()
-                .with_codex_home(codex_home.path())
+                .with_codex_home(agent_core_home.path())
                 .without_managed_config()
                 .build_initialized()
                 .await?;
@@ -2134,9 +2134,9 @@ async fn cold_resume_reresolves_persisted_active_permission_profile() -> Result<
             thread_id
         };
 
-        write_dev_permission_config(&server.uri(), codex_home.path(), ":read-only")?;
+        write_dev_permission_config(&server.uri(), agent_core_home.path(), ":read-only")?;
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -2173,11 +2173,11 @@ async fn cold_resume_reresolves_persisted_active_permission_profile() -> Result<
 async fn cold_resume_with_removed_permission_profile_requires_explicit_selection() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
     for history_mode in [ThreadHistoryMode::Legacy, ThreadHistoryMode::Paginated] {
-        let codex_home = TempDir::new()?;
-        write_dev_permission_config(&server.uri(), codex_home.path(), ":workspace")?;
+        let agent_core_home = TempDir::new()?;
+        write_dev_permission_config(&server.uri(), agent_core_home.path(), ":workspace")?;
         let thread_id = {
             let mut mcp = TestAppServer::builder()
-                .with_codex_home(codex_home.path())
+                .with_codex_home(agent_core_home.path())
                 .without_managed_config()
                 .build_initialized()
                 .await?;
@@ -2188,9 +2188,9 @@ async fn cold_resume_with_removed_permission_profile_requires_explicit_selection
             .with_root_config(&format!(
                 "default_permissions = \"{BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS}\""
             ))
-            .write(codex_home.path())?;
+            .write(agent_core_home.path())?;
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -2233,11 +2233,11 @@ async fn cold_resume_with_removed_permission_profile_requires_explicit_selection
 #[tokio::test]
 async fn cold_resume_permission_overrides_win_over_persisted_profile() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    write_dev_permission_config(&server.uri(), codex_home.path(), ":workspace")?;
+    let agent_core_home = TempDir::new()?;
+    write_dev_permission_config(&server.uri(), agent_core_home.path(), ":workspace")?;
     let thread_id = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -2269,7 +2269,7 @@ async fn cold_resume_permission_overrides_win_over_persisted_profile() -> Result
             .is_none()
             .then(ActivePermissionProfile::read_only);
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -2344,13 +2344,13 @@ async fn cold_resume_without_active_permission_profile_restores_base_permissions
     expected: AppSandboxPolicy,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     // Deny-read and scoped permissions use paths on the app-server host.
     let local = requirements.contains("deny_read") || configured_default == "scoped";
     let thread_id = {
         let mut builder = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config();
         if local {
             builder = builder.without_auto_env();
@@ -2395,10 +2395,10 @@ async fn cold_resume_without_active_permission_profile_restores_base_permissions
 "#,
         );
     }
-    config.write(codex_home.path())?;
-    std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
+    config.write(agent_core_home.path())?;
+    std::fs::write(agent_core_home.path().join("requirements.toml"), requirements)?;
     for _ in 0..2 {
-        let mut builder = TestAppServer::builder().with_codex_home(codex_home.path());
+        let mut builder = TestAppServer::builder().with_codex_home(agent_core_home.path());
         if local {
             builder = builder.without_auto_env();
         }
@@ -2424,11 +2424,11 @@ async fn cold_resume_without_active_permission_profile_restores_base_permissions
 #[tokio::test]
 async fn cold_resume_restores_profile_selected_by_settings_update() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let thread_id = {
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_managed_config()
             .build_initialized()
             .await?;
@@ -2467,9 +2467,9 @@ async fn cold_resume_restores_profile_selected_by_settings_update() -> Result<()
         thread.id
     };
 
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -2524,25 +2524,25 @@ async fn materialize_dev_permission_thread(
 
 fn write_dev_permission_config(
     server_uri: &str,
-    codex_home: &Path,
+    agent_core_home: &Path,
     dev_extends: &str,
 ) -> std::io::Result<()> {
     MockResponsesConfig::new(server_uri)
         .with_root_config("default_permissions = \":danger-full-access\"")
         .with_extra_config(&format!("[permissions.dev]\nextends = \"{dev_extends}\""))
-        .write(codex_home)
+        .write(agent_core_home)
 }
 
 #[tokio::test]
 async fn thread_goal_get_rejects_unmaterialized_thread() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -2586,11 +2586,11 @@ async fn thread_goal_get_rejects_unmaterialized_thread() -> Result<()> {
 async fn unloaded_thread_goal_mutations_respect_parent_ownership() -> Result<()> {
     const TIMESTAMP: &str = "2026-08-20T12-00-00";
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::Goals)
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let child_source = RolloutSessionSource::SubAgent(SubAgentSource::ThreadSpawn {
         parent_thread_id: ThreadId::new(),
         depth: 1,
@@ -2599,7 +2599,7 @@ async fn unloaded_thread_goal_mutations_respect_parent_ownership() -> Result<()>
         agent_role: None,
     });
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -2612,7 +2612,7 @@ async fn unloaded_thread_goal_mutations_respect_parent_ownership() -> Result<()>
         let rejects_mutation = matches!(source, RolloutSessionSource::SubAgent(_))
             && version == Some(MultiAgentVersion::V2);
         let thread_id = create_fake_rollout_with_source(
-            codex_home.path(),
+            agent_core_home.path(),
             TIMESTAMP,
             "2026-08-20T12:00:00Z",
             "Saved task",
@@ -2620,7 +2620,7 @@ async fn unloaded_thread_goal_mutations_respect_parent_ownership() -> Result<()>
             /*git_info*/ None,
             source,
         )?;
-        let path = rollout_path(codex_home.path(), TIMESTAMP, &thread_id);
+        let path = rollout_path(agent_core_home.path(), TIMESTAMP, &thread_id);
         let params = json!({
             "threadId": thread_id,
             "objective": "Original goal",
@@ -2700,12 +2700,12 @@ async fn unloaded_thread_goal_mutations_respect_parent_ownership() -> Result<()>
 #[tokio::test]
 async fn thread_goal_mutations_preserve_authoritative_sqlite_metadata() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Rollout preview",
@@ -2714,12 +2714,12 @@ async fn thread_goal_mutations_preserve_authoritative_sqlite_metadata() -> Resul
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -2786,12 +2786,12 @@ async fn thread_goal_mutations_preserve_authoritative_sqlite_metadata() -> Resul
 #[tokio::test]
 async fn thread_goal_set_repairs_missing_sqlite_metadata() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Rollout preview",
@@ -2800,12 +2800,12 @@ async fn thread_goal_set_repairs_missing_sqlite_metadata() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -2832,8 +2832,8 @@ async fn thread_goal_set_repairs_missing_sqlite_metadata() -> Result<()> {
 #[tokio::test]
 async fn goal_first_live_thread_appears_in_state_db_thread_list() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let codex_home_path = normalized_existing_path(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let codex_home_path = normalized_existing_path(agent_core_home.path())?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
         .write(&codex_home_path)?;
@@ -2906,14 +2906,14 @@ async fn goal_first_live_thread_appears_in_state_db_thread_list() -> Result<()> 
 async fn thread_resume_tracks_thread_initialized_analytics() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_root_config(&format!(r#"chatgpt_base_url = "{}""#, server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let conversation_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -2921,7 +2921,7 @@ async fn thread_resume_tracks_thread_initialized_analytics() -> Result<()> {
         /*git_info*/ None,
     )?;
     set_session_meta_on_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         &conversation_id,
         "user",
@@ -2929,7 +2929,7 @@ async fn thread_resume_tracks_thread_initialized_analytics() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -2967,14 +2967,14 @@ async fn thread_resume_tracks_thread_initialized_analytics() -> Result<()> {
 async fn thread_resume_running_thread_tracks_thread_originator_in_analytics() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .with_root_config(&format!(r#"chatgpt_base_url = "{}""#, server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -3042,13 +3042,13 @@ async fn thread_resume_running_thread_tracks_thread_originator_in_analytics() ->
 }
 
 fn set_session_meta_on_fake_rollout(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     filename_ts: &str,
     thread_id: &str,
     thread_source: &str,
     originator: &str,
 ) -> Result<()> {
-    let path = rollout_path(codex_home, filename_ts, thread_id);
+    let path = rollout_path(agent_core_home, filename_ts, thread_id);
     let contents = std::fs::read_to_string(&path)?;
     let mut lines = contents.lines();
     let session_meta = lines
@@ -3065,9 +3065,9 @@ fn set_session_meta_on_fake_rollout(
 #[tokio::test]
 async fn thread_resume_returns_rollout_history() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let saved_cwd = normalized_existing_path(codex_home.path())?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let saved_cwd = normalized_existing_path(agent_core_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let preview = "Saved user message";
     let text_elements = vec![TextElement::new(
@@ -3075,7 +3075,7 @@ async fn thread_resume_returns_rollout_history() -> Result<()> {
         Some("<note>".into()),
     )];
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         preview,
@@ -3100,13 +3100,13 @@ async fn thread_resume_returns_rollout_history() -> Result<()> {
         },
     }))?;
     append_rollout_item_to_path(
-        &rollout_path(codex_home.path(), "2025-01-05T12-00-00", &conversation_id),
+        &rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &conversation_id),
         &RolloutItem::EventMsg(EventMsg::ThreadSettingsApplied(settings)),
     )
     .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -3289,13 +3289,13 @@ async fn thread_resume_redacts_payloads_for_chatgpt_remote_clients() -> Result<(
 
 async fn resume_redaction_fixture(client_name: Option<&str>) -> Result<ThreadResumeResponse> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let meta_rfc3339 = "2025-01-05T12:00:00Z";
     let conversation_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         meta_rfc3339,
         "Saved user message",
@@ -3303,14 +3303,14 @@ async fn resume_redaction_fixture(client_name: Option<&str>) -> Result<ThreadRes
         /*git_info*/ None,
     )?;
     append_resume_redaction_history(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         meta_rfc3339,
         &conversation_id,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     if let Some(client_name) = client_name {
@@ -3347,12 +3347,12 @@ async fn resume_redaction_fixture(client_name: Option<&str>) -> Result<ThreadRes
 }
 
 fn append_resume_redaction_history(
-    codex_home: &Path,
+    agent_core_home: &Path,
     filename_ts: &str,
     meta_rfc3339: &str,
     conversation_id: &str,
 ) -> Result<()> {
-    let rollout_file_path = rollout_path(codex_home, filename_ts, conversation_id);
+    let rollout_file_path = rollout_path(agent_core_home, filename_ts, conversation_id);
     let persisted_rollout = std::fs::read_to_string(&rollout_file_path)?;
     let appended_rollout = [
         EventMsg::McpToolCallEnd(McpToolCallEndEvent {
@@ -3419,11 +3419,11 @@ fn append_resume_redaction_history(
 #[tokio::test]
 async fn thread_resume_can_skip_turns_for_metadata_only_resume() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -3433,7 +3433,7 @@ async fn thread_resume_can_skip_turns_for_metadata_only_resume() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -3456,11 +3456,11 @@ async fn thread_resume_can_skip_turns_for_metadata_only_resume() -> Result<()> {
 #[tokio::test]
 async fn thread_resume_warns_for_paginated_full_history_hydration() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -3468,7 +3468,7 @@ async fn thread_resume_warns_for_paginated_full_history_hydration() -> Result<()
         /*git_info*/ None,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -3530,12 +3530,12 @@ async fn thread_resume_warns_for_paginated_full_history_hydration() -> Result<()
 #[tokio::test]
 async fn thread_resume_rejects_archived_session_by_id() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "Archived saved user message",
@@ -3543,8 +3543,8 @@ async fn thread_resume_rejects_archived_session_by_id() -> Result<()> {
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let active_rollout_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
-    let archived_dir = codex_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
+    let active_rollout_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
+    let archived_dir = agent_core_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
     std::fs::create_dir_all(&archived_dir)?;
     std::fs::rename(
         &active_rollout_path,
@@ -3552,7 +3552,7 @@ async fn thread_resume_rejects_archived_session_by_id() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -3601,16 +3601,16 @@ async fn thread_resume_keeps_tool_paused_goal_paused() -> Result<()> {
         create_final_assistant_message_sse_response("The goal is paused.")?,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
         .enable_feature(Feature::DefaultModeRequestUserInput)
         .enable_feature(Feature::StepModelSwitching)
-        .write(codex_home.path())?;
-    let collector = super::auth_storage_originator::configure_collector(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    let collector = super::auth_storage_originator::configure_collector(agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -3763,14 +3763,14 @@ async fn thread_resume_keeps_tool_paused_goal_paused() -> Result<()> {
 #[tokio::test]
 async fn thread_goal_set_enforces_configured_maximum_token_budget() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
         .with_extra_config("[goals]\nmax_goal_token_budget = 200")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -3856,13 +3856,13 @@ async fn thread_goal_set_enforces_configured_maximum_token_budget() -> Result<()
 #[tokio::test]
 async fn thread_goal_set_preserves_budget_limited_same_objective() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -3942,13 +3942,13 @@ async fn thread_goal_set_preserves_budget_limited_same_objective() -> Result<()>
 #[tokio::test]
 async fn thread_goal_set_persists_resumable_stopped_statuses() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -4020,12 +4020,12 @@ async fn thread_goal_set_persists_resumable_stopped_statuses() -> Result<()> {
 #[tokio::test]
 async fn thread_goal_set_edits_objective_without_resetting_usage() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "",
@@ -4034,7 +4034,7 @@ async fn thread_goal_set_edits_objective_without_resetting_usage() -> Result<()>
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -4059,7 +4059,7 @@ async fn thread_goal_set_edits_objective_without_resetting_usage() -> Result<()>
     .await??;
 
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -4080,7 +4080,7 @@ async fn thread_goal_set_edits_objective_without_resetting_usage() -> Result<()>
             thread_id,
             /*time_delta_seconds*/ 12,
             /*token_delta*/ 50,
-            codex_state::GoalAccountingMode::ActiveOnly,
+            agent_core_state::GoalAccountingMode::ActiveOnly,
             Some(persisted_goal.goal_id.as_str()),
         )
         .await?;
@@ -4177,9 +4177,9 @@ async fn check_thread_goal_continuation_program(enrolled: bool) -> Result<()> {
         ])),
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model = "gpt-5.4"
@@ -4197,12 +4197,12 @@ enable_request_compression = false
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-test-token").plan_type("pro"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;
@@ -4307,7 +4307,7 @@ enable_request_compression = false
     let get_id = mcp
         .send_raw_request("thread/goal/get", Some(json!({ "threadId": thread.id })))
         .await?;
-    let _: codex_app_server_protocol::ThreadGoalGetResponse =
+    let _: agent_core_app_server_protocol::ThreadGoalGetResponse =
         timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(get_id)).await??;
     release_edited_turn
         .send(())
@@ -4469,15 +4469,15 @@ async fn thread_goal_lifecycle_emits_analytics_and_clear_deletes_goal() -> Resul
         ]),
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Goals)
         .with_root_config(&format!(r#"chatgpt_base_url = "{}""#, server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT.saturating_mul(2))
         .await?;
@@ -4642,7 +4642,7 @@ async fn thread_goal_lifecycle_emits_analytics_and_clear_deletes_goal() -> Resul
             })),
         )
         .await?;
-    let get: codex_app_server_protocol::ThreadGoalGetResponse =
+    let get: agent_core_app_server_protocol::ThreadGoalGetResponse =
         timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(get_id)).await??;
     assert_eq!(None, get.goal);
 
@@ -4664,11 +4664,11 @@ async fn thread_goal_lifecycle_emits_analytics_and_clear_deletes_goal() -> Resul
 #[tokio::test]
 async fn thread_resume_emits_restored_token_usage_before_next_turn() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_rollout_with_token_usage(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -4676,7 +4676,7 @@ async fn thread_resume_emits_restored_token_usage_before_next_turn() -> Result<(
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -4734,17 +4734,17 @@ async fn append_compaction_with_context(path: &Path, cwd: &Path, turn_id: &str) 
 #[tokio::test]
 async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: bool) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &conversation_id);
+    let path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &conversation_id);
     let canonical_turn_id = "persisted-token-usage-turn";
     append_rollout_item_to_path(
         &path,
@@ -4760,7 +4760,7 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: b
     )
     .await?;
     if compacted {
-        append_compaction_with_context(&path, codex_home.path(), canonical_turn_id).await?;
+        append_compaction_with_context(&path, agent_core_home.path(), canonical_turn_id).await?;
     }
     append_rollout_item_to_path(
         &path,
@@ -4786,7 +4786,7 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: b
     )
     .await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -4838,7 +4838,7 @@ async fn cold_paginated_resume_restores_usage_without_loading_turns(compacted: b
     app_server.shutdown_gracefully().await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     for (method, params) in [
@@ -4870,20 +4870,20 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous(
     rolled_back: bool,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let filename_ts = "2025-01-05T12-00-00";
     let conversation_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     if rolled_back {
-        append_compaction_with_context(&path, codex_home.path(), "rolled-back-turn").await?;
+        append_compaction_with_context(&path, agent_core_home.path(), "rolled-back-turn").await?;
         append_rollout_item_to_path(
             &path,
             &RolloutItem::EventMsg(EventMsg::ThreadRolledBack(ThreadRolledBackEvent {
@@ -4926,7 +4926,7 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous(
     )
     .await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -4968,11 +4968,11 @@ async fn cold_paginated_resume_omits_usage_when_its_turn_is_ambiguous(
 #[tokio::test]
 async fn thread_resume_skips_restored_token_usage_when_turns_are_excluded() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let conversation_id = create_fake_rollout_with_token_usage(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -4980,7 +4980,7 @@ async fn thread_resume_skips_restored_token_usage_when_turns_are_excluded() -> R
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5039,19 +5039,19 @@ async fn thread_resume_skips_restored_token_usage_when_turns_are_excluded() -> R
 #[tokio::test]
 async fn thread_resume_token_usage_replay_ignores_stale_interrupted_tail_turn() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let meta_rfc3339 = "2025-01-05T12:00:00Z";
     let conversation_id = create_fake_rollout_with_token_usage(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         meta_rfc3339,
         "Saved user message",
         Some("mock_provider"),
     )?;
-    let rollout_file_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_file_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     let persisted_rollout = std::fs::read_to_string(&rollout_file_path)?;
     let stale_turn_id = "incomplete-turn-after-token-usage";
     let appended_rollout = [
@@ -5090,7 +5090,7 @@ async fn thread_resume_token_usage_replay_ignores_stale_interrupted_tail_turn() 
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5130,19 +5130,19 @@ async fn thread_resume_token_usage_replay_ignores_stale_interrupted_tail_turn() 
 #[tokio::test]
 async fn thread_resume_token_usage_replay_can_belong_to_interrupted_turn() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let meta_rfc3339 = "2025-01-05T12:00:00Z";
     let conversation_id = create_fake_rollout_with_token_usage(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         meta_rfc3339,
         "Saved user message",
         Some("mock_provider"),
     )?;
-    let rollout_file_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_file_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     let persisted_rollout = std::fs::read_to_string(&rollout_file_path)?;
     let interrupted_turn_id = "interrupted-turn-with-token-usage";
     let appended_rollout = [
@@ -5225,7 +5225,7 @@ async fn thread_resume_token_usage_replay_can_belong_to_interrupted_turn() -> Re
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5264,12 +5264,12 @@ async fn thread_resume_token_usage_replay_can_belong_to_interrupted_turn() -> Re
 #[tokio::test]
 async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     mock_responses_config(&server.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
-    let repo_path = codex_home.path().join("repo");
+    let repo_path = agent_core_home.path().join("repo");
     std::fs::create_dir_all(&repo_path)?;
     assert!(
         Command::new("git")
@@ -5326,7 +5326,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
 
     let thread_id = Uuid::new_v4().to_string();
     let conversation_id = ThreadId::from_string(&thread_id)?;
-    let rollout_path = rollout_path(codex_home.path(), "2025-01-05T12-00-00", &thread_id);
+    let rollout_path = rollout_path(agent_core_home.path(), "2025-01-05T12-00-00", &thread_id);
     let rollout_dir = rollout_path.parent().expect("rollout parent directory");
     std::fs::create_dir_all(rollout_dir)?;
     let session_meta = SessionMeta {
@@ -5397,7 +5397,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
             + "\n",
     )?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -5406,7 +5406,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
         .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5451,13 +5451,13 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
 async fn thread_resume_and_read_interrupt_incomplete_rollout_turn_when_thread_is_idle() -> Result<()>
 {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let meta_rfc3339 = "2025-01-05T12:00:00Z";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         meta_rfc3339,
         "Saved user message",
@@ -5465,7 +5465,7 @@ async fn thread_resume_and_read_interrupt_incomplete_rollout_turn_when_thread_is
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_file_path = rollout_path(codex_home.path(), filename_ts, &conversation_id);
+    let rollout_file_path = rollout_path(agent_core_home.path(), filename_ts, &conversation_id);
     let persisted_rollout = std::fs::read_to_string(&rollout_file_path)?;
     let turn_id = "incomplete-turn";
     let appended_rollout = [
@@ -5504,7 +5504,7 @@ async fn thread_resume_and_read_interrupt_incomplete_rollout_turn_when_thread_is
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5561,12 +5561,12 @@ async fn thread_resume_and_read_interrupt_incomplete_rollout_turn_when_thread_is
 #[tokio::test]
 async fn thread_resume_checkpoints_settings_without_advancing_recency() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let rollout = setup_rollout_fixture(codex_home.path(), &server.uri()).await?;
+    let agent_core_home = TempDir::new()?;
+    let rollout = setup_rollout_fixture(agent_core_home.path(), &server.uri()).await?;
     let thread_id = rollout.conversation_id.clone();
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5616,7 +5616,7 @@ async fn thread_resume_checkpoints_settings_without_advancing_recency() -> Resul
         .send_thread_resume_request(ThreadResumeParams {
             thread_id: "not-a-valid-thread-id".to_string(),
             path: Some(normalized_existing_path(&rollout.rollout_file_path)?),
-            cwd: Some(codex_home.path().to_string_lossy().to_string()),
+            cwd: Some(agent_core_home.path().to_string_lossy().to_string()),
             ..Default::default()
         })
         .await?;
@@ -5624,7 +5624,7 @@ async fn thread_resume_checkpoints_settings_without_advancing_recency() -> Resul
         timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(resume_id)).await??;
     assert_eq!(
         cwd,
-        AbsolutePathBuf::from_absolute_path(codex_home.path())?.into()
+        AbsolutePathBuf::from_absolute_path(agent_core_home.path())?.into()
     );
 
     let turn_id = mcp
@@ -5672,11 +5672,11 @@ async fn thread_resume_checkpoints_settings_without_advancing_recency() -> Resul
 #[tokio::test]
 async fn thread_resume_keeps_in_flight_turn_streaming() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5770,11 +5770,11 @@ async fn thread_resume_rejects_history_when_thread_is_running() -> Result<()> {
     .set_delay(std::time::Duration::from_millis(500));
     let _first_response_mock = responses::mount_sse_once(&server, first_body).await;
     let _second_response_mock = responses::mount_response_once(&server, second_response).await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5889,11 +5889,11 @@ async fn thread_resume_rejects_mismatched_path_for_running_thread_id() -> Result
     .set_delay(std::time::Duration::from_millis(500));
     let _first_response_mock = responses::mount_sse_once(&server, first_body).await;
     let _second_response_mock = responses::mount_response_once(&server, second_response).await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -5985,7 +5985,7 @@ async fn thread_resume_rejects_mismatched_path_for_running_thread_id() -> Result
     }
 
     let stale_thread_id = Uuid::new_v4().to_string();
-    let stale_path = rollout_path(codex_home.path(), "2025-01-01T00-00-00", &stale_thread_id);
+    let stale_path = rollout_path(agent_core_home.path(), "2025-01-01T00-00-00", &stale_thread_id);
     std::fs::create_dir_all(stale_path.parent().expect("stale path parent"))?;
     let thread_uuid = Uuid::parse_str(&stale_thread_id)?;
     let mut stale_file = std::fs::File::create(&stale_path)?;
@@ -5996,7 +5996,7 @@ async fn thread_resume_rejects_mismatched_path_for_running_thread_id() -> Result
             "session_id": thread_uuid,
             "id": thread_uuid,
             "timestamp": "2025-01-01T00:00:00Z",
-            "cwd": codex_home.path(),
+            "cwd": agent_core_home.path(),
             "originator": "test_originator",
             "cli_version": "test_version",
             "source": "cli",
@@ -6074,11 +6074,11 @@ async fn thread_resume_rejoins_running_paginated_thread_with_initial_page() -> R
         ],
     ])
     .await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -6218,8 +6218,8 @@ async fn thread_resume_rejoins_running_paginated_thread_with_initial_page() -> R
         "hot paginated resume should wait for a real token usage update"
     );
 
-    let history_db = codex_state::open_thread_history_db(
-        &codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+    let history_db = agent_core_state::open_thread_history_db(
+        &agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
     )
     .await?;
     for (exclude_turns, items_view) in [
@@ -6346,11 +6346,11 @@ async fn thread_resume_can_skip_turns_when_thread_is_running() -> Result<()> {
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -6426,11 +6426,11 @@ async fn thread_resume_replays_pending_command_execution_request_approval() -> R
         create_final_assistant_message_sse_response("done")?,
     ];
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -6549,8 +6549,8 @@ async fn thread_resume_replays_pending_file_change_request_approval() -> Result<
     );
 
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let workspace = tmp.path().join("workspace");
     std::fs::create_dir(&workspace)?;
 
@@ -6567,10 +6567,10 @@ async fn thread_resume_replays_pending_file_change_request_approval() -> Result<
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
     mock_responses_config(&server.uri())
         .disable_feature(Feature::ShellSnapshot)
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .build_initialized()
         .await?;
 
@@ -6643,7 +6643,7 @@ async fn thread_resume_replays_pending_file_change_request_approval() -> Result<
     let expected_readme_path = workspace.join("README.md");
     let expected_file_change = ThreadItemPayload::FileChange {
         id: "patch-call".to_string(),
-        changes: vec![codex_app_server_protocol::FileUpdateChange {
+        changes: vec![agent_core_app_server_protocol::FileUpdateChange {
             path: expected_readme_path.to_string_lossy().into_owned(),
             kind: PatchChangeKind::Add,
             diff: "new line\n".to_string(),
@@ -6733,15 +6733,15 @@ async fn thread_resume_replays_pending_file_change_request_approval() -> Result<
 #[tokio::test]
 async fn thread_resume_with_overrides_preserves_recency_and_checkpoints_model() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let RestartedThreadFixture {
         mut mcp,
         thread_id,
         rollout_file_path,
         recency_at,
-    } = start_materialized_thread_and_restart(codex_home.path(), "materialize").await?;
+    } = start_materialized_thread_and_restart(agent_core_home.path(), "materialize").await?;
 
     let resume_id = mcp
         .send_thread_resume_request(ThreadResumeParams {
@@ -6798,15 +6798,15 @@ async fn thread_resume_with_overrides_preserves_recency_and_checkpoints_model() 
 #[tokio::test]
 async fn thread_resume_does_not_checkpoint_unchanged_settings() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let RestartedThreadFixture {
         mut mcp,
         thread_id,
         rollout_file_path,
         ..
-    } = start_materialized_thread_and_restart(codex_home.path(), "materialize").await?;
+    } = start_materialized_thread_and_restart(agent_core_home.path(), "materialize").await?;
 
     let (items, _, _) = RolloutRecorder::load_rollout_items(&rollout_file_path).await?;
     let settings_before_resume = items
@@ -6849,18 +6849,18 @@ async fn thread_resume_does_not_checkpoint_unchanged_settings() -> Result<()> {
 #[tokio::test]
 async fn thread_resume_fails_when_required_mcp_server_fails_to_initialize() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    let rollout = setup_rollout_fixture(codex_home.path(), &server.uri()).await?;
+    let agent_core_home = TempDir::new()?;
+    let rollout = setup_rollout_fixture(agent_core_home.path(), &server.uri()).await?;
     mock_responses_config(&server.uri())
         .with_extra_config(
             r#"[mcp_servers.required_broken]
 command = "codex-definitely-not-a-real-binary"
 required = true"#,
         )
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -6912,14 +6912,14 @@ async fn thread_resume_surfaces_cloud_config_bundle_load_errors() -> Result<()> 
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let model_server = create_mock_responses_server_repeating_assistant("Done").await;
     let chatgpt_base_url = format!("{}/backend-api", server.uri());
     mock_responses_config(&model_server.uri())
         .with_root_config(&format!(r#"chatgpt_base_url = "{chatgpt_base_url}""#))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .refresh_token("stale-refresh-token")
             .plan_type("business")
@@ -6929,7 +6929,7 @@ async fn thread_resume_surfaces_cloud_config_bundle_load_errors() -> Result<()> 
         AuthCredentialsStoreMode::File,
     )?;
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-05T12-00-00",
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -6939,7 +6939,7 @@ async fn thread_resume_surfaces_cloud_config_bundle_load_errors() -> Result<()> 
     )?;
     let refresh_token_url = format!("{}/oauth/token", server.uri());
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // Startup falls back to defaults after the 401 and ignores config.toml.
         .with_args(&["-c", &format!("chatgpt_base_url={chatgpt_base_url:?}")])
         .with_env_overrides(&[
@@ -6986,15 +6986,15 @@ async fn thread_resume_surfaces_cloud_config_bundle_load_errors() -> Result<()> 
 #[tokio::test]
 async fn thread_resume_uses_path_over_non_running_thread_id() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let RestartedThreadFixture {
         mut mcp,
         thread_id,
         rollout_file_path,
         ..
-    } = start_materialized_thread_and_restart(codex_home.path(), "materialize").await?;
+    } = start_materialized_thread_and_restart(agent_core_home.path(), "materialize").await?;
 
     let resume_id = mcp
         .send_thread_resume_request(ThreadResumeParams {
@@ -7015,9 +7015,9 @@ async fn thread_resume_uses_path_over_non_running_thread_id() -> Result<()> {
 #[tokio::test]
 async fn thread_resume_can_load_source_by_external_path() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let external_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
         external_home.path(),
         "2025-01-05T12-00-00",
@@ -7029,7 +7029,7 @@ async fn thread_resume_can_load_source_by_external_path() -> Result<()> {
     let thread_path = rollout_path(external_home.path(), "2025-01-05T12-00-00", &thread_id);
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let resume_id = mcp
@@ -7058,12 +7058,12 @@ async fn thread_resume_can_load_source_by_external_path() -> Result<()> {
 #[tokio::test]
 async fn thread_resume_supports_history_and_overrides() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let RestartedThreadFixture {
         mut mcp, thread_id, ..
-    } = start_materialized_thread_and_restart(codex_home.path(), "seed history").await?;
+    } = start_materialized_thread_and_restart(agent_core_home.path(), "seed history").await?;
 
     let history_text = "Hello from history";
     let history = vec![ResponseItem::Message {
@@ -7127,11 +7127,11 @@ struct RestartedThreadFixture {
 }
 
 async fn start_materialized_thread_and_restart(
-    codex_home: &Path,
+    agent_core_home: &Path,
     seed_text: &str,
 ) -> Result<RestartedThreadFixture> {
     let mut first_mcp = TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .build_initialized()
         .await?;
 
@@ -7184,7 +7184,7 @@ async fn start_materialized_thread_and_restart(
     drop(first_mcp);
 
     let second_mcp = TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .build_initialized()
         .await?;
 
@@ -7213,11 +7213,11 @@ async fn thread_resume_accepts_deprecated_personality_override() -> Result<()> {
     ]);
     let response_mock = responses::mount_sse_sequence(&server, vec![first_body, second_body]).await;
 
-    let codex_home = TempDir::new()?;
-    mock_responses_config(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_responses_config(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -7254,7 +7254,7 @@ async fn thread_resume_accepts_deprecated_personality_override() -> Result<()> {
 
     timeout(DEFAULT_READ_TIMEOUT, primary.shutdown_gracefully()).await??;
     let mut secondary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -7335,15 +7335,15 @@ struct RolloutFixture {
     rollout_file_path: PathBuf,
 }
 
-async fn setup_rollout_fixture(codex_home: &Path, server_uri: &str) -> Result<RolloutFixture> {
-    mock_responses_config(server_uri).write(codex_home)?;
+async fn setup_rollout_fixture(agent_core_home: &Path, server_uri: &str) -> Result<RolloutFixture> {
+    mock_responses_config(server_uri).write(agent_core_home)?;
 
     let preview = "Saved user message";
     let filename_ts = "2025-01-05T12-00-00";
     let meta_rfc3339 = "2025-01-05T12:00:00Z";
     let expected_updated_at_rfc3339 = "2025-01-07T00:00:00Z";
     let conversation_id = create_fake_rollout_with_text_elements(
-        codex_home,
+        agent_core_home,
         filename_ts,
         meta_rfc3339,
         preview,
@@ -7351,7 +7351,7 @@ async fn setup_rollout_fixture(codex_home: &Path, server_uri: &str) -> Result<Ro
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let rollout_file_path = rollout_path(codex_home, filename_ts, &conversation_id);
+    let rollout_file_path = rollout_path(agent_core_home, filename_ts, &conversation_id);
     let mut session_meta = read_session_meta_line(&rollout_file_path).await?;
     session_meta.meta.multi_agent_version = Some(MultiAgentVersion::V1);
     append_rollout_item_to_path(
@@ -7410,12 +7410,12 @@ async fn thread_resume_returns_provider_error_even_with_provider_override(
         .build_initialized()
         .await?;
     let expected = if policy_conflict {
-        codex_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
+        agent_core_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
             model_provider: "old_provider".into(),
             required_model_provider: "mock_provider".into(),
         }
     } else {
-        codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+        agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
             model_provider: "old_provider".into(),
         }
     };
@@ -7470,7 +7470,7 @@ async fn thread_resume_returns_provider_error_even_with_provider_override(
             Some(json!({"threadId": thread_id, "includeTurns": true})),
         )
         .await?;
-    let read: codex_app_server_protocol::ThreadReadResponse = client.read_response(id).await?;
+    let read: agent_core_app_server_protocol::ThreadReadResponse = client.read_response(id).await?;
     assert_eq!(read.thread.model_provider, "old_provider");
     // Provider overrides must not bypass admission for the saved provider.
     let id = client

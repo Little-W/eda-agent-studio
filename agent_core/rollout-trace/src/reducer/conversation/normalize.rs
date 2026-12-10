@@ -3,7 +3,7 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::AgentMessageInputContent;
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::Digest;

@@ -1,20 +1,20 @@
 use super::*;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_config::permissions_toml::FilesystemPermissionsToml;
-use codex_config::permissions_toml::NetworkDomainPermissionToml;
-use codex_config::permissions_toml::NetworkDomainPermissionsToml;
-use codex_config::permissions_toml::NetworkToml;
-use codex_config::permissions_toml::NetworkUnixSocketPermissionToml;
-use codex_config::permissions_toml::NetworkUnixSocketPermissionsToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::permissions_toml::WorkspaceRootsToml;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_utils_path_uri::PathConvention;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_config::permissions_toml::FilesystemPermissionsToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionToml;
+use agent_core_config::permissions_toml::NetworkDomainPermissionsToml;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_config::permissions_toml::NetworkUnixSocketPermissionToml;
+use agent_core_config::permissions_toml::NetworkUnixSocketPermissionsToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::permissions_toml::WorkspaceRootsToml;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_utils_path_uri::PathConvention;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use tempfile::TempDir;
@@ -173,7 +173,7 @@ fn network_toml_overlays_unix_socket_permissions_by_path() {
 
     assert_eq!(
         config.unix_sockets,
-        Some(codex_network_proxy::NetworkUnixSocketPermissions {
+        Some(agent_core_network_proxy::NetworkUnixSocketPermissions {
             entries: BTreeMap::from([
                 (
                     "/tmp/base.sock".to_string(),
@@ -374,10 +374,10 @@ fn profile_network_proxy_config_keeps_proxy_disabled_for_proxy_policy() {
     assert!(!config.enable_socks5);
     assert_eq!(
         config.domains,
-        Some(codex_network_proxy::NetworkDomainPermissions {
-            entries: vec![codex_network_proxy::NetworkDomainPermissionEntry {
+        Some(agent_core_network_proxy::NetworkDomainPermissions {
+            entries: vec![agent_core_network_proxy::NetworkDomainPermissionEntry {
                 pattern: "openai.com".to_string(),
-                permission: codex_network_proxy::NetworkDomainPermission::Allow,
+                permission: agent_core_network_proxy::NetworkDomainPermission::Allow,
             }],
         })
     );

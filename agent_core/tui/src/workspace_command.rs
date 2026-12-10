@@ -18,13 +18,13 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CommandExecParams;
-use codex_app_server_protocol::CommandExecResponse;
-use codex_app_server_protocol::PermissionProfileListParams;
-use codex_app_server_protocol::PermissionProfileListResponse;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CommandExecParams;
+use agent_core_app_server_protocol::CommandExecResponse;
+use agent_core_app_server_protocol::PermissionProfileListParams;
+use agent_core_app_server_protocol::PermissionProfileListResponse;
+use agent_core_app_server_protocol::RequestId;
 use futures::future::BoxFuture;
 use uuid::Uuid;
 

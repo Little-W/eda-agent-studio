@@ -34,8 +34,8 @@ use std::time::Duration;
 use tokio::fs;
 use tokio::io::AsyncReadExt;
 
-use codex_config::types::History;
-use codex_config::types::HistoryPersistence;
+use agent_core_config::types::History;
+use agent_core_config::types::HistoryPersistence;
 
 mod batch;
 pub use batch::HistoryBatch;
@@ -67,15 +67,15 @@ pub struct HistoryEntry {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistoryConfig {
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub persistence: HistoryPersistence,
     pub max_bytes: Option<usize>,
 }
 
 impl HistoryConfig {
-    pub fn new(codex_home: impl Into<PathBuf>, history: &History) -> Self {
+    pub fn new(agent_core_home: impl Into<PathBuf>, history: &History) -> Self {
         Self {
-            codex_home: codex_home.into(),
+            agent_core_home: agent_core_home.into(),
             persistence: history.persistence,
             max_bytes: history.max_bytes,
         }
@@ -83,7 +83,7 @@ impl HistoryConfig {
 }
 
 fn history_filepath(config: &HistoryConfig) -> PathBuf {
-    config.codex_home.join(HISTORY_FILENAME)
+    config.agent_core_home.join(HISTORY_FILENAME)
 }
 
 /// Append a `text` entry associated with `conversation_id` to the history file.

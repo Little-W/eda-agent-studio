@@ -1,9 +1,9 @@
 //! Pairs each registered executor ID with the alias assigned by its session's store.
 
-use codex_utils_model_facing_id::ModelIdKind;
+use agent_core_utils_model_facing_id::ModelIdKind;
 
-pub use codex_utils_model_facing_id::ModelEnvironmentId;
-pub use codex_utils_model_facing_id::RegisteredEnvironmentId;
+pub use agent_core_utils_model_facing_id::ModelEnvironmentId;
+pub use agent_core_utils_model_facing_id::RegisteredEnvironmentId;
 
 /// An executor's routing ID and its model-facing ID within one session.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

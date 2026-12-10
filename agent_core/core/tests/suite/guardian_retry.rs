@@ -2,17 +2,17 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::config::Constrained;
-use codex_core::context::UserGoalUpdate;
-use codex_protocol::AgentPath;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SandboxPolicy;
+use agent_core_core::config::Constrained;
+use agent_core_core::context::UserGoalUpdate;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SandboxPolicy;
 use core_test_support::responses::*;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_wine_exec;
@@ -495,8 +495,8 @@ async fn guardian_stale_approval_replaces_review_and_preserves_earlier_context()
         .build_with_auto_env(&server)
         .await?;
     test.codex
-        .start_or_steer_turn(codex_core::TurnInputRequest::user_input(vec![
-            codex_protocol::user_input::UserInput::Text {
+        .start_or_steer_turn(agent_core_core::TurnInputRequest::user_input(vec![
+            agent_core_protocol::user_input::UserInput::Text {
                 text: "Write the earlier marker, then the pending marker, once each.".to_owned(),
                 text_elements: vec![],
             },

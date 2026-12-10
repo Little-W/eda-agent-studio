@@ -4,9 +4,9 @@
 //! guarantees unique IDs, and the renderer orders updates by their displayed names.
 
 use super::EnvironmentState;
-use codex_environment_id::EnvironmentIdPair;
-use codex_environment_id::ModelEnvironmentId;
-use codex_environment_id::RegisteredEnvironmentId;
+use agent_core_environment_id::EnvironmentIdPair;
+use agent_core_environment_id::ModelEnvironmentId;
+use agent_core_environment_id::RegisteredEnvironmentId;
 
 // TODO(anp): Once all supported windows (including resumed ones) use model-facing IDs,
 // replace this enum with Vec<(EnvironmentIdPair, EnvironmentState)>.

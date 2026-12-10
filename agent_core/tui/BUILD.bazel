@@ -2,11 +2,11 @@ load("//:defs.bzl", "MACOS_WEBRTC_RUSTC_LINK_FLAGS", "codex_rust_crate")
 
 codex_rust_crate(
     name = "tui",
-    binaries_with_build_commit = ["codex-tui"],
+    binaries_with_build_commit = ["agent-core-tui"],
     compile_data = glob([
         "assets/**",
     ]),
-    crate_name = "codex_tui",
+    crate_name = "agent_core_tui",
     # Startup reply budgets must not compete with unrelated builds or PTY tests.
     exclusive_linux_cases = {
         "tui-all-test": [
@@ -17,8 +17,8 @@ codex_rust_crate(
     },
     extra_binaries = [
         "//codex-rs/bwrap:bwrap",
-        "//codex-rs/cli:codex",
-        "//codex-rs/linux-sandbox:codex-linux-sandbox",
+        "//codex-rs/cli:agent_core",
+        "//codex-rs/linux-sandbox:agent-core-linux-sandbox",
         "//codex-rs/rmcp-client:test_stdio_server",
     ],
     integration_compile_data_extra = ["src/test_backend.rs"],

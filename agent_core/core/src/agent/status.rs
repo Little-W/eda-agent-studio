@@ -1,5 +1,5 @@
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::EventMsg;
 
 /// Derive the next agent status from a single emitted event.
 /// Returns `None` when the event does not affect status tracking.
@@ -11,8 +11,8 @@ pub(crate) fn agent_status_from_event(msg: &EventMsg) -> Option<AgentStatus> {
             None => AgentStatus::Completed(ev.last_agent_message.clone()),
         }),
         EventMsg::TurnAborted(ev) => match ev.reason {
-            codex_protocol::protocol::TurnAbortReason::Interrupted
-            | codex_protocol::protocol::TurnAbortReason::BudgetLimited => {
+            agent_core_protocol::protocol::TurnAbortReason::Interrupted
+            | agent_core_protocol::protocol::TurnAbortReason::BudgetLimited => {
                 Some(AgentStatus::Interrupted)
             }
             _ => Some(AgentStatus::Errored(format!("{:?}", ev.reason))),

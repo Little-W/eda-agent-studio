@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::extract;
-use codex_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemPayload;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

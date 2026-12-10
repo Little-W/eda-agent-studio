@@ -46,7 +46,7 @@ fn startup_preference_stays_below_both_managed_layers() -> anyhow::Result<()> {
         );
         let mut effective = toml::Value::Table(toml::map::Map::new());
         for layer in projected.config.layers {
-            codex_config::merge_toml_values(&mut effective, &layer.toml);
+            agent_core_config::merge_toml_values(&mut effective, &layer.toml);
         }
         assert_eq!(effective["features"]["prefer_mxc"].as_bool(), Some(false));
         assert_eq!(projected.config.cloud_insertion_index, 0);

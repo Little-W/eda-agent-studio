@@ -11,19 +11,19 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_keyring_store::KeyringStore;
-use codex_model_provider_info::OAuthCredentialsStore;
-use codex_secrets::LocalSecretsNamespace;
-use codex_secrets::SecretName;
-use codex_secrets::SecretScope;
-use codex_secrets::SecretsBackendKind;
-use codex_secrets::SecretsManager;
-use codex_utils_path::write_atomically;
+use agent_core_keyring_store::KeyringStore;
+use agent_core_model_provider_info::OAuthCredentialsStore;
+use agent_core_secrets::LocalSecretsNamespace;
+use agent_core_secrets::SecretName;
+use agent_core_secrets::SecretScope;
+use agent_core_secrets::SecretsBackendKind;
+use agent_core_secrets::SecretsManager;
+use agent_core_utils_path::write_atomically;
 
 use super::StoredToken;
 
-fn open_lock_file(codex_home: &Path, name: &str) -> io::Result<File> {
-    let directory = codex_home.join("secrets");
+fn open_lock_file(agent_core_home: &Path, name: &str) -> io::Result<File> {
+    let directory = agent_core_home.join("secrets");
     std::fs::create_dir_all(&directory)?;
     OpenOptions::new()
         .read(true)
@@ -34,9 +34,9 @@ fn open_lock_file(codex_home: &Path, name: &str) -> io::Result<File> {
 }
 
 // Hold this lock across user approval. Other credentials have independent sign-ins.
-pub(super) fn try_lock_login(codex_home: &Path, credential_id: &str) -> io::Result<File> {
+pub(super) fn try_lock_login(agent_core_home: &Path, credential_id: &str) -> io::Result<File> {
     let name = secret_name(credential_id)?;
-    let file = open_lock_file(codex_home, &format!("{name}.login.lock"))?;
+    let file = open_lock_file(agent_core_home, &format!("{name}.login.lock"))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => Err(io::Error::new(
@@ -47,9 +47,9 @@ pub(super) fn try_lock_login(codex_home: &Path, credential_id: &str) -> io::Resu
     }
 }
 
-pub(super) async fn lock_credentials(codex_home: &Path) -> io::Result<File> {
+pub(super) async fn lock_credentials(agent_core_home: &Path) -> io::Result<File> {
     // Configurations have separate credential entries but rewrite the same store file.
-    let file = open_lock_file(codex_home, "gateway_oauth.lock")?;
+    let file = open_lock_file(agent_core_home, "gateway_oauth.lock")?;
     tokio::time::timeout(Duration::from_secs(/*secs*/ 60), async {
         loop {
             match file.try_lock() {
@@ -79,21 +79,21 @@ pub(super) enum OAuthSessionStorage {
 
 impl OAuthSessionStorage {
     pub(super) fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         mode: OAuthCredentialsStore,
         keyring: Arc<dyn KeyringStore>,
     ) -> Self {
         match mode {
             OAuthCredentialsStore::Keyring => {
                 Self::Keyring(SecretsManager::new_with_keyring_store_and_namespace(
-                    codex_home,
+                    agent_core_home,
                     SecretsBackendKind::Local,
                     keyring,
                     LocalSecretsNamespace::GatewayOAuth,
                 ))
             }
             OAuthCredentialsStore::File => {
-                Self::File(codex_home.join("secrets").join("gateway_oauth.json"))
+                Self::File(agent_core_home.join("secrets").join("gateway_oauth.json"))
             }
         }
     }

@@ -11,23 +11,23 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadReadStateChangedNotification;
-use codex_app_server_protocol::ThreadReadStateUpdateResponse;
-use codex_app_server_protocol::ThreadRevertParams;
-use codex_app_server_protocol::ThreadRevertResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadReadStateChangedNotification;
+use agent_core_app_server_protocol::ThreadReadStateUpdateResponse;
+use agent_core_app_server_protocol::ThreadRevertParams;
+use agent_core_app_server_protocol::ThreadRevertResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -153,12 +153,12 @@ async fn read_state_methods_require_experimental_capability() -> Result<()> {
 #[tokio::test]
 async fn read_state_tracks_terminal_activity_and_reverted_history() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Ready").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let started = server
@@ -195,7 +195,7 @@ async fn read_state_tracks_terminal_activity_and_reverted_history() -> Result<()
         .context("durable completed user thread should have read state")?;
     assert_eq!(
         first.first_unread,
-        Some(codex_app_server_protocol::ThreadUnreadPosition::Turn {
+        Some(agent_core_app_server_protocol::ThreadUnreadPosition::Turn {
             turn_id: completed.turn.id.clone()
         })
     );
@@ -244,7 +244,7 @@ async fn read_state_tracks_terminal_activity_and_reverted_history() -> Result<()
         timeout(TIMEOUT, server.read_response(id)).await??;
     assert_eq!(
         marked.read_state.first_unread,
-        Some(codex_app_server_protocol::ThreadUnreadPosition::ThreadStart)
+        Some(agent_core_app_server_protocol::ThreadUnreadPosition::ThreadStart)
     );
     let changed: ThreadReadStateChangedNotification = timeout(
         TIMEOUT,

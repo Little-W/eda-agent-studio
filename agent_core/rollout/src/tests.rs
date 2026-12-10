@@ -1,7 +1,7 @@
 #![allow(warnings, clippy::all)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use std::ffi::OsStr;
 use std::fs;
 use std::fs::File;
@@ -34,19 +34,19 @@ use crate::list::parse_cursor;
 use crate::list::read_head_for_summary;
 use crate::rollout_date_parts;
 use anyhow::Result;
-use codex_history::CodexHarnessMetadata;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadGoal;
-use codex_protocol::protocol::ThreadGoalStatus;
-use codex_protocol::protocol::ThreadGoalUpdatedEvent;
-use codex_protocol::protocol::UserMessageEvent;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadGoal;
+use agent_core_protocol::protocol::ThreadGoalStatus;
+use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
+use agent_core_protocol::protocol::UserMessageEvent;
 
 const NO_SOURCE_FILTER: &[SessionSource] = &[];
 const TEST_PROVIDER: &str = "test-provider";
@@ -127,8 +127,8 @@ async fn insert_state_db_thread(
     rollout_path: &Path,
     archived: bool,
 ) -> crate::state_db::StateDbHandle {
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.abs()),
         TEST_PROVIDER.to_string(),
     )
     .await
@@ -141,7 +141,7 @@ async fn insert_state_db_thread(
         .with_ymd_and_hms(2025, 1, 3, 12, 0, 0)
         .single()
         .expect("valid datetime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         rollout_path.to_path_buf(),
         created_at,
@@ -377,8 +377,8 @@ async fn find_thread_path_repairs_missing_db_row_after_filesystem_fallback() {
     let fs_rollout_path = home.join(format!("sessions/2025/01/03/rollout-{ts}-{uuid}.jsonl"));
 
     // Create an empty state DB so lookup takes the DB-first path and then falls back to files.
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.abs()),
         TEST_PROVIDER.to_string(),
     )
     .await
@@ -433,8 +433,8 @@ async fn assert_state_db_rollout_path(
     thread_id: ThreadId,
     expected_path: Option<&Path>,
 ) {
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.abs()),
         TEST_PROVIDER.to_string(),
     )
     .await
@@ -1281,7 +1281,7 @@ async fn test_guardian_rollout_uses_compact_preview() {
 
     assert_eq!(
         item.preview.as_deref(),
-        Some(codex_state::GUARDIAN_THREAD_PREVIEW)
+        Some(agent_core_state::GUARDIAN_THREAD_PREVIEW)
     );
     assert_eq!(item.first_user_message, None);
 }

@@ -1,30 +1,30 @@
 use super::thread_input::can_accept_direct_input;
 use super::thread_input::ensure_direct_input_allowed;
 use super::*;
-use codex_app_server_protocol::ImageReference as V2ImageReference;
-use codex_app_server_protocol::ThreadGuardianAssessment;
-use codex_app_server_protocol::ThreadGuardianReviewParams;
-use codex_app_server_protocol::ThreadGuardianReviewResponse;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadPrepareApprovedPlanParams;
-use codex_app_server_protocol::ThreadPrepareApprovedPlanResponse;
-use codex_core::guardian_review::RecordedReviewMode;
-use codex_protocol::AgentPath;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageReference as CoreImageReference;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::turn_input::AnnotatedResponseItem;
-use codex_protocol::turn_input::InjectedResponseItem;
-use codex_protocol::turn_input::ItemRetention;
-use codex_protocol::turn_input::ResponseItemAnnotations;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ImageReference as V2ImageReference;
+use agent_core_app_server_protocol::ThreadGuardianAssessment;
+use agent_core_app_server_protocol::ThreadGuardianReviewParams;
+use agent_core_app_server_protocol::ThreadGuardianReviewResponse;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadPrepareApprovedPlanParams;
+use agent_core_app_server_protocol::ThreadPrepareApprovedPlanResponse;
+use agent_core_core::guardian_review::RecordedReviewMode;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageReference as CoreImageReference;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::turn_input::AnnotatedResponseItem;
+use agent_core_protocol::turn_input::InjectedResponseItem;
+use agent_core_protocol::turn_input::ItemRetention;
+use agent_core_protocol::turn_input::ResponseItemAnnotations;
+use agent_core_utils_path_uri::PathUri;
 
 use crate::image_url::REMOTE_IMAGE_URL_ERROR;
 use crate::image_url::is_remote_image_url;
@@ -132,9 +132,9 @@ struct ThreadSettingsBuildParams {
     method: &'static str,
     disabled_plugin_ids: Option<Vec<String>>,
     environment_override: ThreadEnvironmentOverride,
-    approval_policy: Option<codex_app_server_protocol::AskForApproval>,
-    approvals_reviewer: Option<codex_app_server_protocol::ApprovalsReviewer>,
-    sandbox_policy: Option<codex_app_server_protocol::SandboxPolicy>,
+    approval_policy: Option<agent_core_app_server_protocol::AskForApproval>,
+    approvals_reviewer: Option<agent_core_app_server_protocol::ApprovalsReviewer>,
+    sandbox_policy: Option<agent_core_app_server_protocol::SandboxPolicy>,
     permissions: Option<String>,
     model: Option<String>,
     service_tier: Option<Option<String>>,
@@ -226,7 +226,7 @@ impl TurnRequestProcessor {
                     "Guardian V3 recorded review does not support rootEvidence",
                 ));
             }
-            RecordedReviewMode::Attached(Box::pin(codex_guardian_v3::route_pending_history(
+            RecordedReviewMode::Attached(Box::pin(agent_core_guardian_v3::route_pending_history(
                 Arc::clone(&thread),
             )))
         } else {
@@ -323,7 +323,7 @@ impl TurnRequestProcessor {
                     request_country: None,
                     approvals_reviewer: params
                         .approvals_reviewer
-                        .map(codex_app_server_protocol::ApprovalsReviewer::to_core),
+                        .map(agent_core_app_server_protocol::ApprovalsReviewer::to_core),
                     environments,
                     model: params.model,
                     // Match thread/settings/update: public null does not clear effort.
@@ -568,7 +568,7 @@ impl TurnRequestProcessor {
                 CoreReviewTarget::Custom { instructions }
             }
         };
-        let hint = codex_core::review_prompts::user_facing_hint(&core_target);
+        let hint = agent_core_core::review_prompts::user_facing_hint(&core_target);
         let review_request = ReviewRequest {
             target: core_target,
             user_facing_hint: Some(hint.clone()),
@@ -580,7 +580,7 @@ impl TurnRequestProcessor {
     async fn request_trace_context(
         &self,
         request_id: &ConnectionRequestId,
-    ) -> Option<codex_protocol::protocol::W3cTraceContext> {
+    ) -> Option<agent_core_protocol::protocol::W3cTraceContext> {
         self.outgoing.request_trace_context(request_id).await
     }
 
@@ -684,7 +684,7 @@ impl TurnRequestProcessor {
                 self.track_error_response(&request_id, error, /*error_type*/ None);
             })?;
         // TUI composer prompts carry a client message ID. Helper requests omit it.
-        let inferred_workspace_kind = if app_server_client_name.as_deref() == Some("codex-tui")
+        let inferred_workspace_kind = if app_server_client_name.as_deref() == Some("agent-core-tui")
             && params.client_user_message_id.is_some()
         {
             self.thread_workspace_kind(&thread).await
@@ -825,7 +825,7 @@ impl TurnRequestProcessor {
         if turn_has_input && started {
             let config_snapshot = thread.config_snapshot().await;
             if config_snapshot.are_environments_configured() {
-                codex_memories_write::start_memories_startup_task(
+                agent_core_memories_write::start_memories_startup_task(
                     Arc::clone(&self.thread_manager),
                     thread_id,
                     Arc::clone(&thread),
@@ -916,7 +916,7 @@ impl TurnRequestProcessor {
         &self,
         thread: &CodexThread,
         params: ThreadSettingsBuildParams,
-    ) -> Result<codex_protocol::protocol::ThreadSettingsOverrides, JSONRPCErrorError> {
+    ) -> Result<agent_core_protocol::protocol::ThreadSettingsOverrides, JSONRPCErrorError> {
         let ThreadSettingsBuildParams {
             method,
             disabled_plugin_ids,
@@ -966,9 +966,9 @@ impl TurnRequestProcessor {
             || personality.is_some();
 
         let approval_policy =
-            approval_policy.map(codex_app_server_protocol::AskForApproval::to_core);
+            approval_policy.map(agent_core_app_server_protocol::AskForApproval::to_core);
         let approvals_reviewer =
-            approvals_reviewer.map(codex_app_server_protocol::ApprovalsReviewer::to_core);
+            approvals_reviewer.map(agent_core_app_server_protocol::ApprovalsReviewer::to_core);
         let sandbox_policy = sandbox_policy
             .map(|policy| policy.try_to_core())
             .transpose()
@@ -1039,7 +1039,7 @@ impl TurnRequestProcessor {
                 })?;
         }
 
-        Ok(codex_protocol::protocol::ThreadSettingsOverrides {
+        Ok(agent_core_protocol::protocol::ThreadSettingsOverrides {
             request_country: None,
             disabled_plugin_ids,
             environments: environment_requests,
@@ -1100,7 +1100,7 @@ impl TurnRequestProcessor {
             )
             .await?;
 
-        if thread_settings != codex_protocol::protocol::ThreadSettingsOverrides::default() {
+        if thread_settings != agent_core_protocol::protocol::ThreadSettingsOverrides::default() {
             let (reply, outcome) = oneshot::channel();
             self.submit_core_op(
                 request_id,
@@ -1276,11 +1276,11 @@ impl TurnRequestProcessor {
                     ),
                     NotSubmittedReason::ActiveTurnNotSteerable { turn_kind } => {
                         let (message, turn_steer_error) = match turn_kind {
-                            codex_protocol::protocol::NonSteerableTurnKind::Review => (
+                            agent_core_protocol::protocol::NonSteerableTurnKind::Review => (
                                 "cannot steer a review turn".to_string(),
                                 TurnSteerRequestError::NonSteerableReview,
                             ),
-                            codex_protocol::protocol::NonSteerableTurnKind::Compact => (
+                            agent_core_protocol::protocol::NonSteerableTurnKind::Compact => (
                                 "cannot steer a compact turn".to_string(),
                                 TurnSteerRequestError::NonSteerableCompact,
                             ),
@@ -1697,7 +1697,7 @@ impl TurnRequestProcessor {
             outgoing: Arc::clone(&self.outgoing),
             pending_thread_unloads: Arc::clone(&self.pending_thread_unloads),
             thread_watch_manager: self.thread_watch_manager.clone(),
-            codex_home: self.config.codex_home.to_path_buf(),
+            agent_core_home: self.config.agent_core_home.to_path_buf(),
             skills_watcher: Arc::clone(&self.skills_watcher),
             turn_cost_worker: self.turn_cost_worker.clone(),
         }

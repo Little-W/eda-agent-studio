@@ -16,7 +16,7 @@ use aws_sigv4::http_request::SigningSettings;
 use aws_sigv4::http_request::UriPathNormalizationMode;
 use aws_sigv4::http_request::sign;
 use aws_sigv4::sign::v4;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use rama_core::bytes::Bytes;
 use rama_core::extensions::ExtensionsMut;
 use rama_core::extensions::ExtensionsRef;

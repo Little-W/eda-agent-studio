@@ -23,39 +23,39 @@ use crate::remote_plugin_id_resolver::RemotePluginIdResolver;
 use crate::store::PluginStore;
 use crate::store::plugin_version_for_source;
 use crate::store::plugin_version_for_source_with_fallback_manifest;
-use codex_config::ConfigLayerStack;
-use codex_config::HooksFile;
-use codex_config::SkillConfigRules;
-use codex_config::skill_config_rules_from_stack;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_config::types::PluginConfig;
-use codex_config::types::PluginMcpServerConfig;
-use codex_config::types::PluginsConfigToml;
-use codex_connectors::parse_plugin_app_config;
-use codex_connectors::parse_plugin_app_config_value;
-use codex_mcp::parse_agent_plugin_mcp_config;
-use codex_mcp::parse_plugin_mcp_config;
-use codex_plugin::AppDeclaration;
-use codex_plugin::LoadedPlugin;
-use codex_plugin::PluginCapabilitySummary;
-use codex_plugin::PluginHookSource;
-use codex_plugin::PluginId;
-use codex_plugin::PluginIdError;
-use codex_plugin::app_connector_ids_from_declarations;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::Product;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillRootLoadRequest;
-use codex_skills::SkillRootLoader;
-use codex_skills::SkillRootSnapshots;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
-use codex_utils_plugins::SkillDiscoveryMode;
-use codex_utils_plugins::find_plugin_manifest_path;
-use codex_utils_plugins::migrated_command_skills_root;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::HooksFile;
+use agent_core_config::SkillConfigRules;
+use agent_core_config::skill_config_rules_from_stack;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_config::types::PluginConfig;
+use agent_core_config::types::PluginMcpServerConfig;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_connectors::parse_plugin_app_config;
+use agent_core_connectors::parse_plugin_app_config_value;
+use agent_core_mcp::parse_agent_plugin_mcp_config;
+use agent_core_mcp::parse_plugin_mcp_config;
+use agent_core_plugin::AppDeclaration;
+use agent_core_plugin::LoadedPlugin;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_plugin::PluginHookSource;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginIdError;
+use agent_core_plugin::app_connector_ids_from_declarations;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::Product;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillRootLoadRequest;
+use agent_core_skills::SkillRootLoader;
+use agent_core_skills::SkillRootSnapshots;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
+use agent_core_utils_plugins::SkillDiscoveryMode;
+use agent_core_utils_plugins::find_plugin_manifest_path;
+use agent_core_utils_plugins::migrated_command_skills_root;
 use futures::StreamExt;
 use futures::stream;
 use serde::Deserialize;
@@ -141,7 +141,7 @@ pub(crate) fn log_plugin_load_errors(plugins: &[LoadedPlugin<McpServerConfig>]) 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn load_plugins_from_layer_stack(
     config_layer_stack: &ConfigLayerStack,
-    plugin_policy: &codex_config::types::PluginsConfigToml,
+    plugin_policy: &agent_core_config::types::PluginsConfigToml,
     remote_installed_plugins_snapshot: RemoteInstalledPluginsSnapshot,
     store: &PluginStore,
     plugin_skill_snapshots: Option<&SkillRootSnapshots<PluginSkillRoot>>,
@@ -173,14 +173,14 @@ pub(crate) async fn load_plugins_from_layer_stack(
 
 async fn load_plugins_from_layer_stack_with_scope(
     config_layer_stack: &ConfigLayerStack,
-    plugin_policy: &codex_config::types::PluginsConfigToml,
+    plugin_policy: &agent_core_config::types::PluginsConfigToml,
     extra_plugins: HashMap<String, PluginConfig>,
     store: &PluginStore,
     remote_global_catalog_active: bool,
     scope: PluginLoadScope<'_>,
 ) -> Vec<LoadedPlugin<McpServerConfig>> {
     let mut configured_plugins = merge_configured_plugins_with_remote_installed(
-        configured_plugins_from_stack(config_layer_stack, store.codex_home().as_path()),
+        configured_plugins_from_stack(config_layer_stack, store.agent_core_home().as_path()),
         extra_plugins,
         store,
         remote_global_catalog_active,
@@ -225,7 +225,7 @@ async fn load_plugins_from_layer_stack_with_scope(
 /// Load hooks from enabled plugins without loading their skills, MCP servers, or apps.
 pub async fn load_plugin_hooks_from_layer_stack(
     config_layer_stack: &ConfigLayerStack,
-    plugin_policy: &codex_config::types::PluginsConfigToml,
+    plugin_policy: &agent_core_config::types::PluginsConfigToml,
     extra_plugins: HashMap<String, PluginConfig>,
     store: &PluginStore,
     target_curated_marketplace: TargetCuratedMarketplace,
@@ -406,13 +406,13 @@ pub fn remote_installed_plugins_to_config(
 }
 
 pub fn refresh_curated_plugin_cache(
-    codex_home: &Path,
+    agent_core_home: &Path,
     plugin_version: &str,
     configured_curated_plugin_ids: &[PluginId],
 ) -> Result<bool, String> {
     let cache_plugin_version = curated_plugin_cache_version(plugin_version);
-    let store = PluginStore::try_new(codex_home.to_path_buf()).map_err(|err| err.to_string())?;
-    let curated_marketplace_paths = curated_marketplace_paths_for_cache_refresh(codex_home)?;
+    let store = PluginStore::try_new(agent_core_home.to_path_buf()).map_err(|err| err.to_string())?;
+    let curated_marketplace_paths = curated_marketplace_paths_for_cache_refresh(agent_core_home)?;
     let mut loaded_marketplace_names = HashSet::<String>::new();
     let mut marketplace_plugin_keys = HashSet::<String>::new();
     let mut plugin_sources = HashMap::<String, AbsolutePathBuf>::new();
@@ -497,17 +497,17 @@ pub fn refresh_curated_plugin_cache(
 }
 
 fn curated_marketplace_paths_for_cache_refresh(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<Vec<AbsolutePathBuf>, String> {
     let curated_marketplace_path = AbsolutePathBuf::try_from(
-        codex_home
+        agent_core_home
             .join(".tmp/plugins")
             .join(".agents/plugins/marketplace.json"),
     )
     .map_err(|_| "local curated marketplace is not available".to_string())?;
     let mut paths = vec![curated_marketplace_path];
 
-    let api_marketplace_path = codex_home
+    let api_marketplace_path = agent_core_home
         .join(".tmp/plugins")
         .join(".agents/plugins/api_marketplace.json");
     if api_marketplace_path.is_file() {
@@ -530,12 +530,12 @@ pub fn curated_plugin_cache_version(plugin_version: &str) -> String {
 
 #[cfg(test)]
 pub(crate) fn refresh_non_curated_plugin_cache(
-    codex_home: &Path,
+    agent_core_home: &Path,
     additional_roots: &[AbsolutePathBuf],
     configured_plugin_keys: &[String],
 ) -> Result<bool, String> {
     collapse_non_curated_cache_refresh(refresh_non_curated_plugin_cache_with_mode(
-        codex_home,
+        agent_core_home,
         additional_roots,
         configured_plugin_keys.iter().map(String::as_str),
         NonCuratedCacheRefreshMode::IfVersionChanged,
@@ -544,7 +544,7 @@ pub(crate) fn refresh_non_curated_plugin_cache(
 }
 
 pub(crate) fn refresh_non_curated_plugin_cache_with_mode<'a>(
-    codex_home: &Path,
+    agent_core_home: &Path,
     additional_roots: &[AbsolutePathBuf],
     configured_plugin_keys: impl IntoIterator<Item = &'a str>,
     mode: NonCuratedCacheRefreshMode,
@@ -579,7 +579,7 @@ pub(crate) fn refresh_non_curated_plugin_cache_with_mode<'a>(
         .map(PluginId::as_key)
         .collect::<HashSet<_>>();
 
-    let store = PluginStore::try_new(codex_home.to_path_buf()).map_err(|err| err.to_string())?;
+    let store = PluginStore::try_new(agent_core_home.to_path_buf()).map_err(|err| err.to_string())?;
     let marketplace_outcome = list_marketplaces_with_home(additional_roots, /*home_dir*/ None)
         .map_err(|err| format!("failed to discover marketplaces for cache refresh: {err}"))?;
     let mut plugin_sources = HashMap::<String, (MarketplacePluginSource, Option<String>)>::new();
@@ -650,7 +650,7 @@ pub(crate) fn refresh_non_curated_plugin_cache_with_mode<'a>(
         };
         let refresh_result = (|| -> Result<bool, String> {
             let materialized =
-                materialize_marketplace_plugin_source_with_mode(codex_home, &source, git_mode)
+                materialize_marketplace_plugin_source_with_mode(agent_core_home, &source, git_mode)
                     .map_err(|err| {
                         format!("failed to materialize plugin source for {plugin_key}: {err}")
                     })?;
@@ -735,11 +735,11 @@ fn configured_plugins_from_config_value(
 }
 
 fn configured_plugins_from_codex_home(
-    codex_home: &Path,
+    agent_core_home: &Path,
     read_error_message: &str,
     parse_error_message: &str,
 ) -> HashMap<String, PluginConfig> {
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     let user_config = match fs::read_to_string(&config_path) {
         Ok(user_config) => user_config,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return HashMap::new(),
@@ -802,9 +802,9 @@ fn curated_plugin_ids_from_config_keys(
     configured_curated_plugin_ids
 }
 
-pub fn configured_curated_plugin_ids_from_codex_home(codex_home: &Path) -> Vec<PluginId> {
+pub fn configured_curated_plugin_ids_from_codex_home(agent_core_home: &Path) -> Vec<PluginId> {
     curated_plugin_ids_from_config_keys(configured_plugins_from_codex_home(
-        codex_home,
+        agent_core_home,
         "failed to read user config while refreshing curated plugin cache",
         "failed to parse user config while refreshing curated plugin cache",
     ))
@@ -965,7 +965,7 @@ async fn load_plugin(
 fn apply_plugin_mcp_server_policy(config: &mut McpServerConfig, policy: &PluginMcpServerConfig) {
     config.enabled = policy.enabled && !policy.has_unsupported_ema_auth;
     if policy.has_unsupported_ema_auth {
-        config.auth = codex_config::McpServerAuth::EmaAuth;
+        config.auth = agent_core_config::McpServerAuth::EmaAuth;
     }
     if let Some(approval_mode) = policy.default_tools_approval_mode {
         config.default_tools_approval_mode = Some(approval_mode);
@@ -1219,7 +1219,7 @@ pub(crate) fn load_plugin_hooks(
         Some(PluginManifestHooks::Inline(hooks_files)) => {
             let manifest_path = find_plugin_manifest_path(plugin_root.as_path())
                 .and_then(|path| AbsolutePathBuf::try_from(path).ok())
-                .unwrap_or_else(|| plugin_root.join(".codex-plugin/plugin.json"));
+                .unwrap_or_else(|| plugin_root.join(".agent-core-plugin/plugin.json"));
             for (index, hooks_file) in hooks_files.iter().enumerate() {
                 if hooks_file.hooks.is_empty() {
                     continue;
@@ -1449,9 +1449,9 @@ pub async fn load_configured_plugin_mcp_servers(
     auth_mode: Option<AuthMode>,
     plugin_id: &PluginId,
     config_layer_stack: &ConfigLayerStack,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> HashMap<String, McpServerConfig> {
-    let configured_plugins = configured_plugins_from_stack(config_layer_stack, codex_home);
+    let configured_plugins = configured_plugins_from_stack(config_layer_stack, agent_core_home);
     let plugin_policy = configured_plugins
         .get(&plugin_id.as_key())
         .map(|plugin| &plugin.mcp_servers);
@@ -1468,7 +1468,7 @@ pub fn apply_configured_plugin_mcp_server_policies(
         if let Some(policy) = policies.get(name) {
             server.enabled &= policy.enabled && !policy.has_unsupported_ema_auth;
             if policy.has_unsupported_ema_auth {
-                server.auth = codex_config::McpServerAuth::EmaAuth;
+                server.auth = agent_core_config::McpServerAuth::EmaAuth;
             }
             let declared_approval_mode = server.default_tools_approval_mode.unwrap_or_default();
 
@@ -1767,15 +1767,15 @@ pub struct MaterializedMarketplacePluginSource {
 }
 
 pub fn materialize_marketplace_plugin_source(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source: &MarketplacePluginSource,
 ) -> Result<MaterializedMarketplacePluginSource, String> {
-    materialize_marketplace_plugin_source_with_mode(codex_home, source, PluginGitMode::Manual)
+    materialize_marketplace_plugin_source_with_mode(agent_core_home, source, PluginGitMode::Manual)
 }
 
 /// Applies the initiating operation's Git trust policy throughout plugin materialization.
 pub(crate) fn materialize_marketplace_plugin_source_with_mode(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source: &MarketplacePluginSource,
     mode: PluginGitMode,
 ) -> Result<MaterializedMarketplacePluginSource, String> {
@@ -1790,7 +1790,7 @@ pub(crate) fn materialize_marketplace_plugin_source_with_mode(
             ref_name,
             sha,
         } => {
-            let staging_root = codex_home.join("plugins/.marketplace-plugin-source-staging");
+            let staging_root = agent_core_home.join("plugins/.marketplace-plugin-source-staging");
             fs::create_dir_all(&staging_root).map_err(|err| {
                 format!(
                     "failed to create marketplace plugin source staging directory {}: {err}",
@@ -1807,7 +1807,7 @@ pub(crate) fn materialize_marketplace_plugin_source_with_mode(
                     )
                 })?;
             clone_git_plugin_source(
-                codex_home,
+                agent_core_home,
                 url,
                 ref_name.as_deref(),
                 sha.as_deref(),
@@ -1835,7 +1835,7 @@ pub(crate) fn materialize_marketplace_plugin_source_with_mode(
             registry,
         } => {
             let (path, tempdir) = materialize_npm_plugin_source(
-                codex_home,
+                agent_core_home,
                 package,
                 version.as_deref(),
                 registry.as_deref(),
@@ -1849,7 +1849,7 @@ pub(crate) fn materialize_marketplace_plugin_source_with_mode(
 }
 
 fn clone_git_plugin_source(
-    codex_home: &Path,
+    agent_core_home: &Path,
     url: &str,
     ref_name: Option<&str>,
     sha: Option<&str>,
@@ -1858,7 +1858,7 @@ fn clone_git_plugin_source(
     mode: PluginGitMode,
 ) -> Result<(), String> {
     let clone_cwd = match mode {
-        PluginGitMode::Automatic => Some(codex_home),
+        PluginGitMode::Automatic => Some(agent_core_home),
         PluginGitMode::Manual => None,
     };
     if let Some(sparse_checkout_path) = sparse_checkout_path {

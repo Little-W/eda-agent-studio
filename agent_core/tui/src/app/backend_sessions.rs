@@ -8,8 +8,8 @@ use crate::app_server_session::AppServerSessionEvent;
 use crate::backend_id::BackendId;
 use crate::legacy_core::config::Config;
 use crate::local_settings::LocalSettings;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ServerNotification;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ServerNotification;
 use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::future::Future;
@@ -67,7 +67,7 @@ struct SessionEntry {
     pending_events: VecDeque<AppServerSessionEvent>,
     side_startup: Vec<AppServerSessionEvent>,
     // The displayed session keeps its input states in the App.
-    parked_inputs: HashMap<codex_protocol::ThreadId, crate::chatwidget::ThreadInputState>,
+    parked_inputs: HashMap<agent_core_protocol::ThreadId, crate::chatwidget::ThreadInputState>,
 }
 
 /// A session's stable position in an append-only backend collection.
@@ -133,7 +133,7 @@ impl BackendSessions {
         slot: SessionSlot,
     ) -> (
         &AppServerSession,
-        &mut HashMap<codex_protocol::ThreadId, crate::chatwidget::ThreadInputState>,
+        &mut HashMap<agent_core_protocol::ThreadId, crate::chatwidget::ThreadInputState>,
     ) {
         let entry = &mut self.entries[slot.0];
         (&entry.session, &mut entry.parked_inputs)
@@ -143,7 +143,7 @@ impl BackendSessions {
         &mut self,
         destination: SessionSlot,
         displayed_inputs: &mut HashMap<
-            codex_protocol::ThreadId,
+            agent_core_protocol::ThreadId,
             crate::chatwidget::ThreadInputState,
         >,
     ) {
@@ -155,7 +155,7 @@ impl BackendSessions {
     pub(super) fn parked_inputs_mut(
         &mut self,
         slot: SessionSlot,
-    ) -> &mut HashMap<codex_protocol::ThreadId, crate::chatwidget::ThreadInputState> {
+    ) -> &mut HashMap<agent_core_protocol::ThreadId, crate::chatwidget::ThreadInputState> {
         &mut self.entries[slot.0].parked_inputs
     }
 
@@ -300,7 +300,7 @@ impl BackendSessions {
                 let event = match event {
                     Some(event)
                         if owner != request_owner
-                            && matches!(&event.event, AppServerEvent::ServerRequest(request) if !matches!(request.as_ref(), codex_app_server_protocol::ServerRequest::DynamicToolCall { .. })) =>
+                            && matches!(&event.event, AppServerEvent::ServerRequest(request) if !matches!(request.as_ref(), agent_core_app_server_protocol::ServerRequest::DynamicToolCall { .. })) =>
                     {
                         entry.pending_events.push_back(event);
                         cx.waker().wake_by_ref();

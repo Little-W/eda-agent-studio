@@ -3,13 +3,13 @@
 use super::dependencies::Dependency;
 use super::dependencies::IntegrityCommand;
 use super::dependencies::codex_and_launcher_dependencies;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_sandboxing::SandboxType;
-use codex_shell_command::shell_detect::get_user_home_path;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_sandboxing::SandboxType;
+use agent_core_shell_command::shell_detect::get_user_home_path;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
@@ -35,7 +35,7 @@ pub(super) fn critical_dependencies(
         .map_err(io::Error::other)?;
     let mut dependencies = codex_and_launcher_dependencies(request);
     if let Some(exe) = request.launcher.as_deref()
-        && let Some(bwrap) = codex_linux_sandbox::find_bundled_bwrap_for_exe(
+        && let Some(bwrap) = agent_core_linux_sandbox::find_bundled_bwrap_for_exe(
             &command_cwd.as_path().join(exe),
             command_cwd.as_path(),
             |key| request.env.get(key).map(OsString::from),
@@ -44,7 +44,7 @@ pub(super) fn critical_dependencies(
         dependencies.push(("bundled_bwrap_candidate", Ok(bwrap.into_path_buf())));
     }
     if let Some(path) = &path
-        && let Some(bwrap) = codex_sandboxing::find_executable_in_search_paths(
+        && let Some(bwrap) = agent_core_sandboxing::find_executable_in_search_paths(
             "bwrap",
             std::env::split_paths(path),
             command_cwd.as_path(),
@@ -93,7 +93,7 @@ pub(super) fn prepare_policy(
         });
         let patterns = policy.get_unreadable_globs_with_cwd(cwd.as_path());
         if !patterns.is_empty() {
-            let paths = codex_linux_sandbox::expand_unreadable_globs(
+            let paths = agent_core_linux_sandbox::expand_unreadable_globs(
                 &patterns,
                 cwd.as_path(),
                 policy.glob_scan_max_depth,

@@ -1,9 +1,9 @@
 //! Device proofs travel only in elicitation content, never in diagnostic metadata.
 
-use codex_app_server_protocol::McpServerElicitationAction;
-use codex_app_server_protocol::McpServerElicitationRequestResponse;
-use codex_app_server_protocol::UserVerificationProof;
-use codex_rmcp_client::UserVerificationReason;
+use agent_core_app_server_protocol::McpServerElicitationAction;
+use agent_core_app_server_protocol::McpServerElicitationRequestResponse;
+use agent_core_app_server_protocol::UserVerificationProof;
+use agent_core_rmcp_client::UserVerificationReason;
 use serde::Deserialize;
 use tokio::sync::oneshot;
 

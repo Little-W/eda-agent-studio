@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::ThreadSource;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
 use pretty_assertions::assert_eq;
 use serde_json::to_value;
 use tempfile::TempDir;
@@ -32,7 +32,7 @@ async fn empty_archived_reads_without_sqlite_preserve_source_and_file_time()
     let timestamp = "2026-07-09T00:00:00Z";
     let created_at = DateTime::parse_from_rfc3339(timestamp)?.with_timezone(&Utc);
     let updated_at = DateTime::parse_from_rfc3339("2026-07-10T00:00:00Z")?.with_timezone(&Utc);
-    let directory = home.path().join(codex_rollout::ARCHIVED_SESSIONS_SUBDIR);
+    let directory = home.path().join(agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR);
     fs::create_dir_all(&directory)?;
     let path = directory.join(format!("rollout-2026-07-09T00-00-00-{thread_id}.jsonl"));
     let line = RolloutLine {
@@ -94,7 +94,7 @@ async fn empty_archived_reads_without_sqlite_preserve_source_and_file_time()
         .unarchive_thread(ArchiveThreadParams { thread_id })
         .await?;
     let config = test_config(home.path());
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )

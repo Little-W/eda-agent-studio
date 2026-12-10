@@ -3,22 +3,22 @@
 use super::backend;
 #[cfg(target_os = "linux")]
 use super::dependencies::IntegrityCommand;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
 #[cfg(target_os = "linux")]
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::sandbox::SandboxOverride;
-use codex_sandboxing::FileContentsChecker;
-use codex_sandboxing::SandboxExecRequest;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::sandbox::SandboxOverride;
+use agent_core_sandboxing::FileContentsChecker;
+use agent_core_sandboxing::SandboxExecRequest;
 #[cfg(target_os = "linux")]
-use codex_sandboxing::SandboxIntegrityRequest;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_sandboxing::SandboxIntegrityRequest;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::io;

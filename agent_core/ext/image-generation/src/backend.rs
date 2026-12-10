@@ -1,17 +1,17 @@
-use codex_api::ImageEditRequest;
-use codex_api::ImageGenerationRequest;
-use codex_api::ImageRequestError;
-use codex_api::ImageResponse;
-use codex_api::ImagesClient;
-use codex_api::ReqwestTransport;
-use codex_api::X_CODEX_TURN_METADATA_HEADER;
-use codex_api::map_api_error;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_login::default_client::add_originator_header;
-use codex_login::default_client::create_transport_for_routes_async;
-use codex_model_provider::SharedModelProvider;
-use codex_protocol::error::CodexErr;
+use agent_core_api::ImageEditRequest;
+use agent_core_api::ImageGenerationRequest;
+use agent_core_api::ImageRequestError;
+use agent_core_api::ImageResponse;
+use agent_core_api::ImagesClient;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::X_CODEX_TURN_METADATA_HEADER;
+use agent_core_api::map_api_error;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_login::default_client::create_transport_for_routes_async;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_protocol::error::CodexErr;
 use http::HeaderMap;
 use http::HeaderValue;
 
@@ -78,7 +78,7 @@ impl CodexImagesBackend {
 
     /// Resolves the provider and auth required for the current image API request.
     async fn client(&self) -> Result<ImagesClient<ReqwestTransport>, ImageBackendError> {
-        let setup = codex_model_provider::resolve_request(
+        let setup = agent_core_model_provider::resolve_request(
             self.provider.as_ref(),
             /*scope*/ None,
             /*routing*/ None,

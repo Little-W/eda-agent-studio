@@ -3,18 +3,18 @@
 use crate::session::InputOrigin;
 use crate::session::new_submission_id;
 use crate::session::session::Session;
-use codex_history::RealtimeSessionInputMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HasLegacyEvent;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_rollout::RolloutItem;
-use codex_thread_store::PersistContext;
-use codex_user_input::ResolvedUserInput;
+use agent_core_history::RealtimeSessionInputMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HasLegacyEvent;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_rollout::RolloutItem;
+use agent_core_thread_store::PersistContext;
+use agent_core_user_input::ResolvedUserInput;
 use std::sync::Arc;
 
 #[expect(

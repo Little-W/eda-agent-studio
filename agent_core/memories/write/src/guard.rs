@@ -1,8 +1,8 @@
-use codex_backend_client::Client as BackendClient;
-use codex_core::config::Config;
-use codex_model_provider::ProviderAuthContext;
-use codex_protocol::protocol::RateLimitSnapshot;
-use codex_protocol::protocol::RateLimitWindow;
+use agent_core_backend_client::Client as BackendClient;
+use agent_core_core::config::Config;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_protocol::protocol::RateLimitSnapshot;
+use agent_core_protocol::protocol::RateLimitWindow;
 use tracing::info;
 use tracing::warn;
 

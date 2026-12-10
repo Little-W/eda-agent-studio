@@ -3,11 +3,11 @@
 use super::*;
 use axum::Json;
 use axum::routing::get;
-use codex_app_server_protocol::PluginInstalledResponse;
-use codex_app_server_protocol::PluginReconcileResponse;
-use codex_app_server_protocol::SkillMetadata;
-use codex_app_server_protocol::SkillsListParams;
-use codex_app_server_protocol::SkillsListResponse;
+use agent_core_app_server_protocol::PluginInstalledResponse;
+use agent_core_app_server_protocol::PluginReconcileResponse;
+use agent_core_app_server_protocol::SkillMetadata;
+use agent_core_app_server_protocol::SkillsListParams;
+use agent_core_app_server_protocol::SkillsListResponse;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use pretty_assertions::assert_eq;
@@ -38,7 +38,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     })));
     let mut archive = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::default()));
     for (path, contents) in [
-        (".codex-plugin/plugin.json", r#"{"name":"demo-plugin"}"#),
+        (".agent-core-plugin/plugin.json", r#"{"name":"demo-plugin"}"#),
         ("skills/deploy/SKILL.md", SKILL_CONTENTS),
     ] {
         let mut header = tar::Header::new_gnu();
@@ -83,7 +83,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
         let _ = axum::serve(listener, router).await;
     });
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{base_url}\""))
         .enable_feature(Feature::Apps)
@@ -91,9 +91,9 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
         .enable_feature(Feature::RemotePlugin)
         .disable_feature(Feature::PluginSharing)
         .with_extra_config("[skills]\ninclude_instructions = true")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -101,7 +101,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
         AuthCredentialsStoreMode::File,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .with_env_overrides(&[(
             "CODEX_TEST_ALLOW_HTTP_REMOTE_PLUGIN_BUNDLE_DOWNLOADS",
@@ -124,7 +124,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     read_mcp_skill_resource(&mut app_server, &thread.id).await?;
     let warm_sessions = sessions.load(Ordering::SeqCst);
     assert!(warm_sessions > 0);
-    let warm_skills = list_plugin_skills(&mut app_server, codex_home.path()).await?;
+    let warm_skills = list_plugin_skills(&mut app_server, agent_core_home.path()).await?;
     assert_eq!(warm_skills.len(), 1);
     assert_eq!(warm_skills[0].name, SKILL_NAME);
     assert_eq!(
@@ -142,7 +142,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     read_mcp_skill_resource(&mut app_server, &thread.id).await?;
     assert_eq!(sessions.load(Ordering::SeqCst), warm_sessions);
     assert_eq!(
-        list_plugin_skills(&mut app_server, codex_home.path()).await?,
+        list_plugin_skills(&mut app_server, agent_core_home.path()).await?,
         warm_skills
     );
 
@@ -152,7 +152,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     read_mcp_skill_resource(&mut app_server, &thread.id).await?;
     assert_eq!(sessions.load(Ordering::SeqCst), warm_sessions);
     assert_eq!(
-        list_plugin_skills(&mut app_server, codex_home.path()).await?,
+        list_plugin_skills(&mut app_server, agent_core_home.path()).await?,
         warm_skills
     );
 
@@ -202,7 +202,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     read_mcp_skill_resource(&mut app_server, &thread.id).await?;
     assert_eq!(sessions.load(Ordering::SeqCst), warm_sessions);
     assert_eq!(
-        list_plugin_skills(&mut app_server, codex_home.path()).await?,
+        list_plugin_skills(&mut app_server, agent_core_home.path()).await?,
         warm_skills
     );
 
@@ -216,7 +216,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
     }
     refresh_and_expect_logo(&mut app_server, changed_logo).await?;
     assert!(
-        list_plugin_skills(&mut app_server, codex_home.path())
+        list_plugin_skills(&mut app_server, agent_core_home.path())
             .await?
             .is_empty()
     );
@@ -228,7 +228,7 @@ async fn catalog_metadata_updates_preserve_live_mcp_and_plugin_skills() -> Resul
         SKILL_CONTENTS
     );
     // Restore the plugin, then simulate a different process activating a new bundle.
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/openai-curated-remote/demo-plugin");
     let original_root = plugin_root.join("1.0.0");

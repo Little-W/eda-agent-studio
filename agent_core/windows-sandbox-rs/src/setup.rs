@@ -39,8 +39,8 @@ use anyhow::Result;
 use anyhow::anyhow;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::Foundation::GetLastError;
@@ -55,7 +55,7 @@ pub const ONLINE_USERNAME: &str = "CodexSandboxOnline";
 const ERROR_CANCELLED: u32 = 1223;
 const SECURITY_BUILTIN_DOMAIN_RID: u32 = 0x0000_0020;
 const DOMAIN_ALIAS_RID_ADMINS: u32 = 0x0000_0220;
-const SETUP_EXE_FILENAME: &str = "codex-windows-sandbox-setup.exe";
+const SETUP_EXE_FILENAME: &str = "agent-core-windows-sandbox-setup.exe";
 const USERPROFILE_ROOT_EXCLUSIONS: &[&str] = &[
     ".ssh",
     ".tsh",
@@ -184,31 +184,31 @@ fn run_setup_singleflight(key: String, run: impl FnOnce() -> Result<()>) -> Resu
     result
 }
 
-pub fn sandbox_dir(codex_home: &Path) -> PathBuf {
-    codex_home.join(".sandbox")
+pub fn sandbox_dir(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(".sandbox")
 }
 
-pub fn sandbox_bin_dir(codex_home: &Path) -> PathBuf {
-    codex_home.join(".sandbox-bin")
+pub fn sandbox_bin_dir(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(".sandbox-bin")
 }
 
-pub fn sandbox_secrets_dir(codex_home: &Path) -> PathBuf {
-    codex_home.join(".sandbox-secrets")
+pub fn sandbox_secrets_dir(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(".sandbox-secrets")
 }
 
-pub fn setup_marker_path(codex_home: &Path) -> PathBuf {
-    sandbox_dir(codex_home).join("setup_marker.json")
+pub fn setup_marker_path(agent_core_home: &Path) -> PathBuf {
+    sandbox_dir(agent_core_home).join("setup_marker.json")
 }
 
-pub fn sandbox_users_path(codex_home: &Path) -> PathBuf {
-    sandbox_secrets_dir(codex_home).join("sandbox_users.json")
+pub fn sandbox_users_path(agent_core_home: &Path) -> PathBuf {
+    sandbox_secrets_dir(agent_core_home).join("sandbox_users.json")
 }
 
 pub struct SandboxSetupRequest<'a> {
     pub permissions: &'a ResolvedWindowsSandboxPermissions,
     pub command_cwd: &'a Path,
     pub env_map: &'a HashMap<String, String>,
-    pub codex_home: &'a Path,
+    pub agent_core_home: &'a Path,
     pub proxy_enforced: bool,
 }
 
@@ -226,7 +226,7 @@ pub fn run_setup_refresh(
     workspace_roots: &[AbsolutePathBuf],
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     proxy_enforced: bool,
 ) -> Result<()> {
     let Ok(permissions) =
@@ -245,7 +245,7 @@ pub fn run_setup_refresh(
             permissions: &permissions,
             command_cwd,
             env_map,
-            codex_home,
+            agent_core_home,
             proxy_enforced,
         },
         SetupRootOverrides {
@@ -275,7 +275,7 @@ pub fn run_setup_refresh_with_extra_read_roots(
     workspace_roots: &[AbsolutePathBuf],
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     extra_read_roots: Vec<PathBuf>,
     proxy_enforced: bool,
 ) -> Result<()> {
@@ -291,14 +291,14 @@ pub fn run_setup_refresh_with_extra_read_roots(
     let deny_read_paths =
         setup_refresh_deny_read_paths(permission_profile, workspace_roots, command_cwd)?;
     let runtime = current_setup_runtime();
-    let mut read_roots = gather_read_roots(command_cwd, &permissions, env_map, codex_home, runtime);
+    let mut read_roots = gather_read_roots(command_cwd, &permissions, env_map, agent_core_home, runtime);
     read_roots.extend(extra_read_roots);
     run_setup_refresh_inner(
         SandboxSetupRequest {
             permissions: &permissions,
             command_cwd,
             env_map,
-            codex_home,
+            agent_core_home,
             proxy_enforced,
         },
         SetupRootOverrides {
@@ -350,7 +350,7 @@ fn run_setup_refresh_inner(
         version: SETUP_VERSION,
         offline_username: OFFLINE_USERNAME.to_string(),
         online_username: ONLINE_USERNAME.to_string(),
-        codex_home: request.codex_home.to_path_buf(),
+        agent_core_home: request.agent_core_home.to_path_buf(),
         command_cwd: request.command_cwd.to_path_buf(),
         read_roots,
         write_roots,
@@ -370,15 +370,15 @@ fn run_setup_refresh_inner(
     let json = serde_json::to_vec(&payload)?;
     let b64 = BASE64_STANDARD.encode(json);
     run_setup_singleflight(b64.clone(), || {
-        run_setup_refresh_payload(&b64, request.codex_home)
+        run_setup_refresh_payload(&b64, request.agent_core_home)
     })
 }
 
-fn run_setup_refresh_payload(b64: &str, codex_home: &Path) -> Result<()> {
+fn run_setup_refresh_payload(b64: &str, agent_core_home: &Path) -> Result<()> {
     let exe = find_setup_exe();
-    let sbx_dir = sandbox_dir(codex_home);
+    let sbx_dir = sandbox_dir(agent_core_home);
     let log_path = current_log_file_path(&sbx_dir);
-    let cleared_report = match clear_setup_error_report(codex_home) {
+    let cleared_report = match clear_setup_error_report(agent_core_home) {
         Ok(()) => true,
         Err(err) => {
             log_note(
@@ -389,12 +389,12 @@ fn run_setup_refresh_payload(b64: &str, codex_home: &Path) -> Result<()> {
         }
     };
     // Refresh should never request elevation; ensure verb isn't set and we don't trigger UAC.
-    let mut cmd = codex_utils_process::background_command(&exe);
+    let mut cmd = agent_core_utils_process::background_command(&exe);
     crate::launch_environment::configure_command(&mut cmd, b64)?;
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let cwd = std::env::current_dir().unwrap_or_else(|_| codex_home.to_path_buf());
+    let cwd = std::env::current_dir().unwrap_or_else(|_| agent_core_home.to_path_buf());
     log_note(
         &format!(
             "setup refresh: spawning {} (cwd={}, payload_len={})",
@@ -420,12 +420,12 @@ fn run_setup_refresh_payload(b64: &str, codex_home: &Path) -> Result<()> {
             Some(&sbx_dir),
         );
         return Err(report_helper_failure(
-            codex_home,
+            agent_core_home,
             cleared_report,
             status.code(),
         ));
     }
-    if let Err(err) = clear_setup_error_report(codex_home) {
+    if let Err(err) = clear_setup_error_report(agent_core_home) {
         log_note(
             &format!("setup refresh: failed to clear setup_error.json after success: {err}"),
             Some(&sbx_dir),
@@ -579,11 +579,11 @@ pub(crate) fn current_setup_runtime() -> SetupRuntime {
     }
 }
 
-fn gather_helper_read_roots(codex_home: &Path, runtime: SetupRuntime) -> Vec<PathBuf> {
+fn gather_helper_read_roots(agent_core_home: &Path, runtime: SetupRuntime) -> Vec<PathBuf> {
     if runtime == SetupRuntime::Registered {
         return Vec::new();
     }
-    let helper_dir = helper_bin_dir(codex_home);
+    let helper_dir = helper_bin_dir(agent_core_home);
     let _ = std::fs::create_dir_all(&helper_dir);
     vec![helper_dir]
 }
@@ -592,10 +592,10 @@ fn gather_full_read_roots_for_permissions(
     command_cwd: &Path,
     permissions: &ResolvedWindowsSandboxPermissions,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     runtime: SetupRuntime,
 ) -> Vec<PathBuf> {
-    let mut roots = gather_helper_read_roots(codex_home, runtime);
+    let mut roots = gather_helper_read_roots(agent_core_home, runtime);
     roots.extend(
         WINDOWS_PLATFORM_DEFAULT_READ_ROOTS
             .iter()
@@ -624,7 +624,7 @@ pub(crate) fn gather_read_roots(
     command_cwd: &Path,
     permissions: &ResolvedWindowsSandboxPermissions,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     runtime: SetupRuntime,
 ) -> Vec<PathBuf> {
     if permissions.has_symbolic_root_read_access(command_cwd) {
@@ -632,12 +632,12 @@ pub(crate) fn gather_read_roots(
             command_cwd,
             permissions,
             env_map,
-            codex_home,
+            agent_core_home,
             runtime,
         );
     }
 
-    let mut roots = gather_helper_read_roots(codex_home, runtime);
+    let mut roots = gather_helper_read_roots(agent_core_home, runtime);
     if permissions.include_platform_defaults() {
         roots.extend(
             WINDOWS_PLATFORM_DEFAULT_READ_ROOTS
@@ -673,14 +673,14 @@ pub(crate) fn effective_write_roots_for_setup(
     permissions: &ResolvedWindowsSandboxPermissions,
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     write_roots_override: Option<&[PathBuf]>,
 ) -> Vec<PathBuf> {
     effective_write_roots_for_permissions(
         permissions,
         command_cwd,
         env_map,
-        codex_home,
+        agent_core_home,
         write_roots_override,
     )
 }
@@ -689,7 +689,7 @@ pub(crate) fn effective_write_roots_for_permissions(
     permissions: &ResolvedWindowsSandboxPermissions,
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     write_roots_override: Option<&[PathBuf]>,
 ) -> Vec<PathBuf> {
     let write_roots = if let Some(roots) = write_roots_override {
@@ -701,7 +701,7 @@ pub(crate) fn effective_write_roots_for_permissions(
     let write_roots = filter_user_profile_root(write_roots);
     let write_roots = filter_user_profile_root_exclusions(write_roots);
     let write_roots = filter_ssh_config_dependency_roots(write_roots);
-    filter_sensitive_write_roots(write_roots, codex_home)
+    filter_sensitive_write_roots(write_roots, agent_core_home)
 }
 
 #[derive(Serialize)]
@@ -709,7 +709,7 @@ struct ElevationPayload {
     version: u32,
     offline_username: String,
     online_username: String,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     command_cwd: PathBuf,
     read_roots: Vec<PathBuf>,
     write_roots: Vec<PathBuf>,
@@ -720,7 +720,7 @@ struct ElevationPayload {
     proxy_ports: Vec<u16>,
     #[serde(default)]
     allow_local_binding: bool,
-    otel: Option<codex_otel::StatsigMetricsSettings>,
+    otel: Option<agent_core_otel::StatsigMetricsSettings>,
     real_user: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     user_profile: Option<PathBuf>,
@@ -906,7 +906,7 @@ fn find_setup_exe_for_current_exe(exe: &Path) -> Option<PathBuf> {
 }
 
 fn report_helper_failure(
-    codex_home: &Path,
+    agent_core_home: &Path,
     cleared_report: bool,
     exit_code: Option<i32>,
 ) -> anyhow::Error {
@@ -914,7 +914,7 @@ fn report_helper_failure(
     if !cleared_report {
         return failure(SetupErrorCode::OrchestratorHelperExitNonzero, exit_detail);
     }
-    match read_setup_error_report(codex_home) {
+    match read_setup_error_report(agent_core_home) {
         Ok(Some(report)) => anyhow::Error::new(SetupFailure::from_report(report)),
         Ok(None) => failure(SetupErrorCode::OrchestratorHelperExitNonzero, exit_detail),
         Err(err) => failure(
@@ -924,8 +924,8 @@ fn report_helper_failure(
     }
 }
 
-fn verify_setup_completed(codex_home: &Path) -> Result<()> {
-    if sandbox_setup_is_complete(codex_home) {
+fn verify_setup_completed(agent_core_home: &Path) -> Result<()> {
+    if sandbox_setup_is_complete(agent_core_home) {
         Ok(())
     } else {
         Err(failure(
@@ -942,7 +942,7 @@ mod refresh_tests;
 fn run_setup_exe(
     payload: &ElevationPayload,
     needs_elevation: bool,
-    codex_home: &Path,
+    agent_core_home: &Path,
     retained_handles: &[BorrowedHandle<'_>],
 ) -> Result<()> {
     let payload_json = serde_json::to_string(payload).map_err(|err| {
@@ -955,17 +955,17 @@ fn run_setup_exe(
     if !retained_handles.is_empty() {
         // Service requests are serialized and must not join a bare setup flight
         // whose helper was started without these directory protections.
-        return run_setup_exe_payload(&payload_b64, needs_elevation, codex_home, retained_handles);
+        return run_setup_exe_payload(&payload_b64, needs_elevation, agent_core_home, retained_handles);
     }
     run_setup_singleflight(payload_b64.clone(), || {
-        run_setup_exe_payload(&payload_b64, needs_elevation, codex_home, retained_handles)
+        run_setup_exe_payload(&payload_b64, needs_elevation, agent_core_home, retained_handles)
     })
 }
 
 fn run_setup_exe_payload(
     payload_b64: &str,
     needs_elevation: bool,
-    codex_home: &Path,
+    agent_core_home: &Path,
     retained_handles: &[BorrowedHandle<'_>],
 ) -> Result<()> {
     use windows_sys::Win32::System::Threading::GetExitCodeProcess;
@@ -976,14 +976,14 @@ fn run_setup_exe_payload(
     use windows_sys::Win32::UI::Shell::SHELLEXECUTEINFOW;
     use windows_sys::Win32::UI::Shell::ShellExecuteExW;
     let exe = find_setup_exe();
-    let cleared_report = match clear_setup_error_report(codex_home) {
+    let cleared_report = match clear_setup_error_report(agent_core_home) {
         Ok(()) => true,
         Err(err) => {
             log_note(
                 &format!(
                     "setup orchestrator: failed to clear setup_error.json before launch: {err}"
                 ),
-                Some(&sandbox_dir(codex_home)),
+                Some(&sandbox_dir(agent_core_home)),
             );
             false
         }
@@ -1011,18 +1011,18 @@ fn run_setup_exe_payload(
         })?;
         if !status.success() {
             return Err(report_helper_failure(
-                codex_home,
+                agent_core_home,
                 cleared_report,
                 status.code(),
             ));
         }
-        verify_setup_completed(codex_home)?;
-        if let Err(err) = clear_setup_error_report(codex_home) {
+        verify_setup_completed(agent_core_home)?;
+        if let Err(err) = clear_setup_error_report(agent_core_home) {
             log_note(
                 &format!(
                     "setup orchestrator: failed to clear setup_error.json after success: {err}"
                 ),
-                Some(&sandbox_dir(codex_home)),
+                Some(&sandbox_dir(agent_core_home)),
             );
         }
         return Ok(());
@@ -1062,17 +1062,17 @@ fn run_setup_exe_payload(
         CloseHandle(sei.hProcess);
         if code != 0 {
             return Err(report_helper_failure(
-                codex_home,
+                agent_core_home,
                 cleared_report,
                 Some(code as i32),
             ));
         }
     }
-    verify_setup_completed(codex_home)?;
-    if let Err(err) = clear_setup_error_report(codex_home) {
+    verify_setup_completed(agent_core_home)?;
+    if let Err(err) = clear_setup_error_report(agent_core_home) {
         log_note(
             &format!("setup orchestrator: failed to clear setup_error.json after success: {err}"),
-            Some(&sandbox_dir(codex_home)),
+            Some(&sandbox_dir(agent_core_home)),
         );
     }
     Ok(())
@@ -1105,7 +1105,7 @@ pub(crate) fn run_elevated_setup_with_proxy_settings(
             .socks_ports
             .retain(|port| settings.proxy_ports.contains(port));
         let outcome = crate::provisioning_client::provision_windows_sandbox_via_service(
-            request.codex_home,
+            request.agent_core_home,
             settings,
             listeners,
         )?;
@@ -1130,7 +1130,7 @@ fn run_elevated_setup_inner(
         .permissions
         .validate_elevated_filesystem_policy(request.command_cwd)?;
     // Ensure the shared sandbox directory exists before we send it to the elevated helper.
-    let sbx_dir = sandbox_dir(request.codex_home);
+    let sbx_dir = sandbox_dir(request.agent_core_home);
     std::fs::create_dir_all(&sbx_dir).map_err(|err| {
         failure(
             SetupErrorCode::OrchestratorSandboxDirCreateFailed,
@@ -1148,7 +1148,7 @@ fn run_elevated_setup_inner(
             format!("failed to determine elevation state: {err}"),
         )
     })?;
-    run_setup_exe(&payload, needs_elevation, request.codex_home, &[])
+    run_setup_exe(&payload, needs_elevation, request.agent_core_home, &[])
 }
 
 fn elevated_provisioning_payload(
@@ -1162,8 +1162,8 @@ fn elevated_provisioning_payload(
         version: SETUP_VERSION,
         offline_username: OFFLINE_USERNAME.to_string(),
         online_username: ONLINE_USERNAME.to_string(),
-        codex_home: request.codex_home.to_path_buf(),
-        command_cwd: request.codex_home.to_path_buf(),
+        agent_core_home: request.agent_core_home.to_path_buf(),
+        command_cwd: request.agent_core_home.to_path_buf(),
         read_roots: Vec::new(),
         write_roots: Vec::new(),
         deny_read_paths: Vec::new(),
@@ -1171,7 +1171,7 @@ fn elevated_provisioning_payload(
         proxy_ports: offline_proxy_settings.proxy_ports,
         allow_local_binding: offline_proxy_settings.allow_local_binding,
         real_user,
-        otel: codex_otel::global_statsig_metrics_settings(),
+        otel: agent_core_otel::global_statsig_metrics_settings(),
         user_profile: None,
         mode: SetupMode::InteractiveProvision,
         runtime: SetupRuntime::Legacy,
@@ -1180,12 +1180,12 @@ fn elevated_provisioning_payload(
 }
 
 pub fn run_elevated_provisioning_setup(
-    codex_home: &Path,
+    agent_core_home: &Path,
     real_user: &str,
     settings: crate::WindowsSandboxProvisioningSettings,
 ) -> Result<()> {
     run_elevated_provisioning_setup_with_retained_handles(
-        codex_home,
+        agent_core_home,
         real_user,
         settings,
         current_setup_runtime(),
@@ -1197,15 +1197,15 @@ pub fn run_elevated_provisioning_setup(
 /// itself, so they survive an unexpected exit of the provisioning service.
 /// The runtime must describe the authenticated client, not the shared service image.
 pub fn run_elevated_provisioning_setup_with_retained_handles(
-    codex_home: &Path,
+    agent_core_home: &Path,
     real_user: &str,
     settings: crate::WindowsSandboxProvisioningSettings,
     runtime: SetupRuntime,
     retained_handles: &[BorrowedHandle<'_>],
 ) -> Result<()> {
-    if !codex_home.is_absolute()
+    if !agent_core_home.is_absolute()
         || !matches!(
-            codex_home.components().next(),
+            agent_core_home.components().next(),
             Some(std::path::Component::Prefix(prefix))
                 if matches!(
                     prefix.kind(),
@@ -1217,11 +1217,11 @@ pub fn run_elevated_provisioning_setup_with_retained_handles(
             SetupErrorCode::OrchestratorSandboxDirCreateFailed,
             format!(
                 "sandbox provisioning CODEX_HOME must be an absolute local disk path: {}",
-                codex_home.display()
+                agent_core_home.display()
             ),
         ));
     }
-    let sbx_dir = sandbox_dir(codex_home);
+    let sbx_dir = sandbox_dir(agent_core_home);
     std::fs::create_dir_all(&sbx_dir).map_err(|err| {
         failure(
             SetupErrorCode::OrchestratorSandboxDirCreateFailed,
@@ -1243,15 +1243,15 @@ pub fn run_elevated_provisioning_setup_with_retained_handles(
         version: SETUP_VERSION,
         offline_username: OFFLINE_USERNAME.to_string(),
         online_username: ONLINE_USERNAME.to_string(),
-        codex_home: codex_home.to_path_buf(),
-        command_cwd: codex_home.to_path_buf(),
+        agent_core_home: agent_core_home.to_path_buf(),
+        command_cwd: agent_core_home.to_path_buf(),
         read_roots: Vec::new(),
         write_roots: Vec::new(),
         deny_read_paths: Vec::new(),
         deny_write_paths: Vec::new(),
         proxy_ports: settings.proxy_ports,
         allow_local_binding: settings.allow_local_binding,
-        otel: codex_otel::global_statsig_metrics_settings(),
+        otel: agent_core_otel::global_statsig_metrics_settings(),
         real_user: real_user.to_string(),
         user_profile: std::env::var_os("USERPROFILE")
             .filter(|value| !value.is_empty())
@@ -1263,7 +1263,7 @@ pub fn run_elevated_provisioning_setup_with_retained_handles(
     run_setup_exe(
         &payload,
         /*needs_elevation*/ false,
-        codex_home,
+        agent_core_home,
         retained_handles,
     )
 }
@@ -1277,13 +1277,13 @@ pub(crate) fn build_payload_roots(
         request.permissions,
         request.command_cwd,
         request.env_map,
-        request.codex_home,
+        request.agent_core_home,
         overrides.write_roots.as_deref(),
     );
     let mut read_roots = if let Some(roots) = overrides.read_roots.as_deref() {
         // An explicit override is the split policy's complete readable set. Keep only the
         // helper/platform roots the elevated setup needs; do not re-add legacy cwd/full-read roots.
-        let mut read_roots = gather_helper_read_roots(request.codex_home, runtime);
+        let mut read_roots = gather_helper_read_roots(request.agent_core_home, runtime);
         if overrides.read_roots_include_platform_defaults {
             read_roots.extend(
                 WINDOWS_PLATFORM_DEFAULT_READ_ROOTS
@@ -1298,7 +1298,7 @@ pub(crate) fn build_payload_roots(
             request.command_cwd,
             request.permissions,
             request.env_map,
-            request.codex_home,
+            request.agent_core_home,
             runtime,
         )
     };
@@ -1451,16 +1451,16 @@ fn user_profile_child_name(path: &Path, user_profile: &Path) -> Option<String> {
         .map(str::to_string)
 }
 
-fn filter_sensitive_write_roots(mut roots: Vec<PathBuf>, codex_home: &Path) -> Vec<PathBuf> {
+fn filter_sensitive_write_roots(mut roots: Vec<PathBuf>, agent_core_home: &Path) -> Vec<PathBuf> {
     // Never grant capability write access to CODEX_HOME or anything under CODEX_HOME/.sandbox,
     // CODEX_HOME/.sandbox-bin, or CODEX_HOME/.sandbox-secrets. These locations contain sandbox
     // control/state and helper binaries and must remain tamper-resistant.
-    let codex_home_key = canonical_path_key(codex_home);
-    let sbx_dir_key = canonical_path_key(&sandbox_dir(codex_home));
+    let codex_home_key = canonical_path_key(agent_core_home);
+    let sbx_dir_key = canonical_path_key(&sandbox_dir(agent_core_home));
     let sbx_dir_prefix = format!("{}/", sbx_dir_key.trim_end_matches('/'));
-    let sbx_bin_dir_key = canonical_path_key(&sandbox_bin_dir(codex_home));
+    let sbx_bin_dir_key = canonical_path_key(&sandbox_bin_dir(agent_core_home));
     let sbx_bin_dir_prefix = format!("{}/", sbx_bin_dir_key.trim_end_matches('/'));
-    let secrets_dir_key = canonical_path_key(&sandbox_secrets_dir(codex_home));
+    let secrets_dir_key = canonical_path_key(&sandbox_secrets_dir(agent_core_home));
     let secrets_dir_prefix = format!("{}/", secrets_dir_key.trim_end_matches('/'));
 
     roots.retain(|root| {
@@ -1499,16 +1499,16 @@ mod tests {
     use crate::setup_error::SetupErrorReport;
     use crate::setup_error::extract_failure;
     use crate::setup_error::write_setup_error_report;
-    use codex_protocol::models::ManagedFileSystemPermissions;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
-    use codex_protocol::permissions::project_roots_glob_pattern;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_protocol::models::ManagedFileSystemPermissions;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_protocol::permissions::project_roots_glob_pattern;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use std::collections::HashMap;
     use std::collections::HashSet;
@@ -1533,8 +1533,8 @@ mod tests {
 
     #[test]
     fn setup_completion_requires_ready_artifacts() {
-        let codex_home = TempDir::new().expect("tempdir");
-        let err = verify_setup_completed(codex_home.path())
+        let agent_core_home = TempDir::new().expect("tempdir");
+        let err = verify_setup_completed(agent_core_home.path())
             .expect_err("missing setup artifacts should fail");
 
         assert_eq!(
@@ -1659,7 +1659,7 @@ mod tests {
             permissions: &permissions,
             command_cwd: &command_cwd,
             env_map: &env_map,
-            codex_home: tmp.path(),
+            agent_core_home: tmp.path(),
             proxy_enforced: false,
         };
 
@@ -1673,7 +1673,7 @@ mod tests {
     fn elevated_setup_payload_contains_no_caller_acl_roots() {
         let tmp = TempDir::new().expect("tempdir");
         let command_cwd = tmp.path().join("caller-workspace");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         let permissions = permissions_for(
             &workspace_write_profile(
@@ -1687,7 +1687,7 @@ mod tests {
             permissions: &permissions,
             command_cwd: &command_cwd,
             env_map: &HashMap::new(),
-            codex_home: &codex_home,
+            agent_core_home: &agent_core_home,
             proxy_enforced: false,
         };
 
@@ -1699,7 +1699,7 @@ mod tests {
 
         assert!(matches!(payload.runtime, super::SetupRuntime::Legacy));
         assert_eq!(payload.real_user, r"DOMAIN\alice");
-        assert_eq!(payload.command_cwd, codex_home);
+        assert_eq!(payload.command_cwd, agent_core_home);
         assert_eq!(payload.read_roots, Vec::<PathBuf>::new());
         assert_eq!(payload.write_roots, Vec::<PathBuf>::new());
         assert_eq!(payload.deny_read_paths, Vec::<PathBuf>::new());
@@ -1713,9 +1713,9 @@ mod tests {
     #[test]
     fn report_helper_failure_uses_setup_error_report_when_clear_succeeded() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         write_setup_error_report(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             &SetupErrorReport {
                 code: super::SetupErrorCode::HelperFirewallPolicyAccessFailed,
                 message: "firewall policy unavailable".to_string(),
@@ -1724,7 +1724,7 @@ mod tests {
         .expect("write setup error report");
 
         let err = super::report_helper_failure(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             /*cleared_report*/ true,
             /*exit_code*/ Some(1),
         );
@@ -1742,9 +1742,9 @@ mod tests {
     #[test]
     fn report_helper_failure_ignores_setup_error_report_when_clear_failed() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         write_setup_error_report(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             &SetupErrorReport {
                 code: super::SetupErrorCode::HelperFirewallPolicyAccessFailed,
                 message: "stale report".to_string(),
@@ -1753,7 +1753,7 @@ mod tests {
         .expect("write setup error report");
 
         let err = super::report_helper_failure(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             /*cleared_report*/ false,
             /*exit_code*/ Some(1),
         );
@@ -1772,7 +1772,7 @@ mod tests {
     fn setup_refresh_skips_profiles_without_managed_filesystem_permissions() {
         let tmp = TempDir::new().expect("tempdir");
         let command_cwd = tmp.path().join("workspace");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         let workspace_roots = workspace_roots_for(command_cwd.as_path());
 
@@ -1787,7 +1787,7 @@ mod tests {
                 workspace_roots.as_slice(),
                 command_cwd.as_path(),
                 &HashMap::new(),
-                codex_home.as_path(),
+                agent_core_home.as_path(),
                 /*proxy_enforced*/ false,
             )
             .expect("unsupported profiles do not need setup refresh");
@@ -1797,7 +1797,7 @@ mod tests {
                 workspace_roots.as_slice(),
                 command_cwd.as_path(),
                 &HashMap::new(),
-                codex_home.as_path(),
+                agent_core_home.as_path(),
                 vec![command_cwd.clone()],
                 /*proxy_enforced*/ false,
             )
@@ -1868,7 +1868,7 @@ mod tests {
     fn setup_refresh_rejects_root_globs_before_expansion() {
         let tmp = TempDir::new().expect("tempdir");
         let command_cwd = tmp.path().join("workspace");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         let root = command_cwd.ancestors().last().expect("filesystem root");
         let mut file_system = FileSystemSandboxPolicy::read_only();
@@ -1890,7 +1890,7 @@ mod tests {
                 &workspace_roots,
                 &command_cwd,
                 &env_map,
-                &codex_home,
+                &agent_core_home,
                 /*proxy_enforced*/ false,
             )
             .expect_err("root glob must be rejected before expansion"),
@@ -1899,7 +1899,7 @@ mod tests {
                 &workspace_roots,
                 &command_cwd,
                 &env_map,
-                &codex_home,
+                &agent_core_home,
                 Vec::new(),
                 /*proxy_enforced*/ false,
             )
@@ -1967,7 +1967,7 @@ mod tests {
         fs::create_dir_all(&bin_dir).expect("create bin dir");
         fs::create_dir_all(&resources_dir).expect("create resources dir");
         let exe = bin_dir.join("codex.exe");
-        let setup_exe = resources_dir.join("codex-windows-sandbox-setup.exe");
+        let setup_exe = resources_dir.join("agent-core-windows-sandbox-setup.exe");
         fs::write(&exe, b"codex").expect("write exe");
         fs::write(&setup_exe, b"setup").expect("write setup");
 
@@ -2368,9 +2368,9 @@ mod tests {
     fn expanded_write_roots_still_drop_protected_codex_home() {
         let tmp = TempDir::new().expect("tempdir");
         let user_profile = tmp.path().join("user-profile");
-        let codex_home = user_profile.join("CodexHome");
+        let agent_core_home = user_profile.join("CodexHome");
         let documents = user_profile.join("Documents");
-        fs::create_dir_all(&codex_home).expect("create codex home");
+        fs::create_dir_all(&agent_core_home).expect("create codex home");
         fs::create_dir_all(&documents).expect("create documents");
 
         let mut roots =
@@ -2378,7 +2378,7 @@ mod tests {
         let user_profile_key = super::canonical_path_key(&user_profile);
         roots.retain(|root| super::canonical_path_key(root) != user_profile_key);
         roots.retain(|root| !super::is_user_profile_root_exclusion(root, &user_profile));
-        let roots = super::filter_sensitive_write_roots(roots, &codex_home);
+        let roots = super::filter_sensitive_write_roots(roots, &agent_core_home);
 
         assert_eq!(vec![documents], roots);
     }
@@ -2386,7 +2386,7 @@ mod tests {
     #[test]
     fn gather_read_roots_includes_helper_bin_dir() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let command_cwd = tmp.path().join("workspace");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         let permission_profile = PermissionProfile::read_only();
@@ -2397,11 +2397,11 @@ mod tests {
             &command_cwd,
             &permissions,
             &HashMap::new(),
-            &codex_home,
+            &agent_core_home,
             super::SetupRuntime::Legacy,
         );
         let expected =
-            dunce::canonicalize(helper_bin_dir(&codex_home)).expect("canonical helper dir");
+            dunce::canonicalize(helper_bin_dir(&agent_core_home)).expect("canonical helper dir");
 
         assert!(roots.contains(&expected));
     }
@@ -2438,7 +2438,7 @@ mod tests {
                 permissions: &permissions,
                 command_cwd: tmp.path(),
                 env_map: &HashMap::new(),
-                codex_home: &home,
+                agent_core_home: &home,
                 proxy_enforced: false,
             },
             &super::SetupRootOverrides {
@@ -2457,7 +2457,7 @@ mod tests {
     #[test]
     fn workspace_write_roots_remain_readable() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let command_cwd = tmp.path().join("workspace");
         let writable_root = tmp.path().join("extra-write-root");
         fs::create_dir_all(&command_cwd).expect("create workspace");
@@ -2477,7 +2477,7 @@ mod tests {
             &command_cwd,
             &permissions,
             &HashMap::new(),
-            &codex_home,
+            &agent_core_home,
             super::SetupRuntime::Legacy,
         );
         let expected_writable =
@@ -2489,7 +2489,7 @@ mod tests {
     #[test]
     fn build_payload_roots_preserves_helper_roots_when_read_override_is_provided() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let workspace_root = tmp.path().join("workspace-root");
         let command_cwd = tmp.path().join("workspace");
         let readable_root = tmp.path().join("docs");
@@ -2505,7 +2505,7 @@ mod tests {
                 permissions: &permissions,
                 command_cwd: &command_cwd,
                 env_map: &HashMap::new(),
-                codex_home: &codex_home,
+                agent_core_home: &agent_core_home,
                 proxy_enforced: false,
             },
             &super::SetupRootOverrides {
@@ -2518,7 +2518,7 @@ mod tests {
             super::SetupRuntime::Legacy,
         );
         let expected_helper =
-            dunce::canonicalize(helper_bin_dir(&codex_home)).expect("canonical helper dir");
+            dunce::canonicalize(helper_bin_dir(&agent_core_home)).expect("canonical helper dir");
         let expected_cwd = dunce::canonicalize(&command_cwd).expect("canonical workspace");
         let expected_readable =
             dunce::canonicalize(&readable_root).expect("canonical readable root");
@@ -2537,7 +2537,7 @@ mod tests {
     #[test]
     fn build_payload_roots_replaces_full_read_policy_when_read_override_is_provided() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let workspace_root = tmp.path().join("workspace-root");
         let command_cwd = tmp.path().join("workspace");
         let readable_root = tmp.path().join("docs");
@@ -2553,7 +2553,7 @@ mod tests {
                 permissions: &permissions,
                 command_cwd: &command_cwd,
                 env_map: &HashMap::new(),
-                codex_home: &codex_home,
+                agent_core_home: &agent_core_home,
                 proxy_enforced: false,
             },
             &super::SetupRootOverrides {
@@ -2566,7 +2566,7 @@ mod tests {
             super::SetupRuntime::Legacy,
         );
         let expected_helper =
-            dunce::canonicalize(helper_bin_dir(&codex_home)).expect("canonical helper dir");
+            dunce::canonicalize(helper_bin_dir(&agent_core_home)).expect("canonical helper dir");
         let expected_cwd = dunce::canonicalize(&command_cwd).expect("canonical workspace");
         let expected_readable =
             dunce::canonicalize(&readable_root).expect("canonical readable root");
@@ -2585,11 +2585,11 @@ mod tests {
     #[test]
     fn effective_write_roots_match_payload_filtering_for_overrides() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let command_cwd = tmp.path().join("workspace");
         let extra_root = tmp.path().join("extra-root");
-        let sandbox_root = super::sandbox_dir(&codex_home);
-        fs::create_dir_all(&codex_home).expect("create codex home");
+        let sandbox_root = super::sandbox_dir(&agent_core_home);
+        fs::create_dir_all(&agent_core_home).expect("create codex home");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         fs::create_dir_all(&extra_root).expect("create extra root");
         fs::create_dir_all(&sandbox_root).expect("create sandbox root");
@@ -2603,14 +2603,14 @@ mod tests {
         let override_roots = vec![
             command_cwd.clone(),
             extra_root.clone(),
-            codex_home.clone(),
+            agent_core_home.clone(),
             sandbox_root.clone(),
         ];
         let request = super::SandboxSetupRequest {
             permissions: &permissions,
             command_cwd: &command_cwd,
             env_map: &HashMap::new(),
-            codex_home: &codex_home,
+            agent_core_home: &agent_core_home,
             proxy_enforced: false,
         };
         let overrides = super::SetupRootOverrides {
@@ -2625,7 +2625,7 @@ mod tests {
             &permissions,
             &command_cwd,
             &HashMap::new(),
-            &codex_home,
+            &agent_core_home,
             Some(&override_roots),
         );
         let (_read_roots, payload_write_roots) =
@@ -2633,7 +2633,7 @@ mod tests {
 
         let expected_workspace = dunce::canonicalize(&command_cwd).expect("canonical workspace");
         let expected_extra = dunce::canonicalize(&extra_root).expect("canonical extra root");
-        let forbidden_codex_home = dunce::canonicalize(&codex_home).expect("canonical codex home");
+        let forbidden_codex_home = dunce::canonicalize(&agent_core_home).expect("canonical codex home");
         let forbidden_sandbox = dunce::canonicalize(&sandbox_root).expect("canonical sandbox root");
         assert_eq!(effective_write_roots, payload_write_roots);
         assert!(effective_write_roots.contains(&expected_workspace));
@@ -2645,10 +2645,10 @@ mod tests {
     #[test]
     fn effective_write_roots_use_runtime_workspace_roots_for_workspace_root() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let workspace_root = tmp.path().join("workspace");
         let command_cwd = workspace_root.join("subdir");
-        fs::create_dir_all(&codex_home).expect("create codex home");
+        fs::create_dir_all(&agent_core_home).expect("create codex home");
         fs::create_dir_all(&command_cwd).expect("create command cwd");
 
         let permission_profile = workspace_write_profile(
@@ -2663,7 +2663,7 @@ mod tests {
             &permissions,
             &command_cwd,
             &HashMap::new(),
-            &codex_home,
+            &agent_core_home,
             /*write_roots_override*/ None,
         );
 
@@ -2676,7 +2676,7 @@ mod tests {
     #[test]
     fn payload_deny_write_paths_merge_explicit_and_protected_children() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let command_cwd = tmp.path().join("workspace");
         let extra_write_root = tmp.path().join("extra-write-root");
         let command_git = command_cwd.join(".git");
@@ -2698,7 +2698,7 @@ mod tests {
             permissions: &permissions,
             command_cwd: &command_cwd,
             env_map: &HashMap::new(),
-            codex_home: &codex_home,
+            agent_core_home: &agent_core_home,
             proxy_enforced: false,
         };
 
@@ -2720,7 +2720,7 @@ mod tests {
     #[test]
     fn full_read_roots_preserve_legacy_platform_defaults() {
         let tmp = TempDir::new().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let command_cwd = tmp.path().join("workspace");
         fs::create_dir_all(&command_cwd).expect("create workspace");
         let permission_profile = PermissionProfile::read_only();
@@ -2731,7 +2731,7 @@ mod tests {
             &command_cwd,
             &permissions,
             &HashMap::new(),
-            &codex_home,
+            &agent_core_home,
             super::SetupRuntime::Legacy,
         );
 

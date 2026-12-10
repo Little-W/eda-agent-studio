@@ -4,14 +4,14 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_cloud_config::chatgpt_config_bundle_loader_for_storage_without_cache;
-use codex_config::ConfigLoadOptions;
-use codex_config::ConfigRequirements;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_core::config::bootstrap_auth_config;
-use codex_core::config::load_config_toml_with_layer_stack;
-use codex_windows_sandbox::WindowsSandboxProvisioningSettings;
-use codex_windows_sandbox::WindowsSandboxProxyListeners;
+use agent_core_cloud_config::chatgpt_config_bundle_loader_for_storage_without_cache;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_core::config::bootstrap_auth_config;
+use agent_core_core::config::load_config_toml_with_layer_stack;
+use agent_core_windows_sandbox::WindowsSandboxProvisioningSettings;
+use agent_core_windows_sandbox::WindowsSandboxProxyListeners;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Notify;
@@ -29,7 +29,7 @@ unsafe impl Send for NonOwningImpersonationToken {}
 unsafe impl Sync for NonOwningImpersonationToken {}
 
 pub(crate) fn validate_provisioning_request(
-    codex_home: &Path,
+    agent_core_home: &Path,
     request: &ProvisioningRequest,
     impersonation_token: HANDLE,
 ) -> Result<()> {
@@ -66,7 +66,7 @@ pub(crate) fn validate_provisioning_request(
             },
             result = async {
                 let mut bootstrap_config = load_config_toml_with_layer_stack(
-                    codex_home,
+                    agent_core_home,
                     /*cwd*/ None,
                     Vec::new(),
                     ConfigLoadOptions::default(),
@@ -76,14 +76,14 @@ pub(crate) fn validate_provisioning_request(
                 // Use the default cloud-policy endpoint unless managed requirements override it.
                 bootstrap_config.config_toml.chatgpt_base_url = None;
                 let cloud_config_bundle = chatgpt_config_bundle_loader_for_storage_without_cache(
-                    bootstrap_auth_config(codex_home, &bootstrap_config)
+                    bootstrap_auth_config(agent_core_home, &bootstrap_config)
                         .context("resolve cloud configuration authentication")?,
                     /*enable_codex_api_key_env*/ false,
                 )
                 .await
                 .context("initialize cloud configuration authentication")?;
                 let config = load_config_toml_with_layer_stack(
-                    codex_home,
+                    agent_core_home,
                     /*cwd*/ None,
                     Vec::new(),
                     ConfigLoadOptions {

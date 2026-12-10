@@ -208,7 +208,6 @@ const MutableDaemonProviderModelSchema = z
 const MutableDaemonProviderConfigSchema = z
   .object({
     paseoTools: ProviderPaseoToolsPolicySchema.optional(),
-    enabled: z.boolean().optional(),
     additionalModels: z.array(MutableDaemonProviderModelSchema).optional(),
     shownModels: z.array(z.string()).optional(),
   })
@@ -1950,6 +1949,34 @@ export const SetDaemonConfigRequestMessageSchema = z.object({
   type: z.literal("set_daemon_config_request"),
   requestId: z.string(),
   config: MutableDaemonConfigPatchSchema,
+});
+
+export const AgentCoreOpenAiModelSourceInputSchema = z.object({
+  providerId: z.string().regex(/^api-[a-z0-9-]{1,54}$/),
+  name: z.string().trim().min(1).max(120),
+  baseUrl: z.string().url(),
+  envKey: z.string().regex(/^[A-Z_][A-Z0-9_]*$/),
+  wireApi: z.enum(["chat", "responses"]),
+  model: z.string().trim().min(1).optional(),
+  contextWindow: z.number().int().positive().optional(),
+  maxOutputTokens: z.number().int().positive().optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  topP: z.number().min(0).max(1).optional(),
+  apiKey: z.string().optional(),
+  clearApiKey: z.boolean().optional(),
+});
+export type AgentCoreOpenAiModelSourceInput = z.infer<typeof AgentCoreOpenAiModelSourceInputSchema>;
+
+export const AgentCoreOpenAiModelSourceUpsertRequestSchema = z.object({
+  type: z.literal("agent_core.model_source.openai.upsert.request"),
+  requestId: z.string(),
+  source: AgentCoreOpenAiModelSourceInputSchema,
+});
+
+export const AgentCoreOpenAiModelSourceDeleteRequestSchema = z.object({
+  type: z.literal("agent_core.model_source.openai.delete.request"),
+  requestId: z.string(),
+  providerId: z.string().regex(/^api-[a-z0-9-]{1,54}$/),
 });
 
 export const ReadProjectConfigRequestMessageSchema = z.object({
@@ -3931,6 +3958,8 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentSkillsImportLegacySelectionRequestSchema,
   GetDaemonConfigRequestMessageSchema,
   SetDaemonConfigRequestMessageSchema,
+  AgentCoreOpenAiModelSourceUpsertRequestSchema,
+  AgentCoreOpenAiModelSourceDeleteRequestSchema,
   ReadProjectConfigRequestMessageSchema,
   WriteProjectConfigRequestMessageSchema,
   DictationStreamStartMessageSchema,
@@ -5993,6 +6022,15 @@ export const GetDaemonConfigResponseMessageSchema = z.object({
     .passthrough(),
 });
 
+export const AgentCoreOpenAiModelSourceResponseSchema = z.object({
+  type: z.literal("agent_core.model_source.openai.response"),
+  payload: z.object({
+    requestId: z.string(),
+    config: MutableDaemonConfigSchema.optional(),
+    error: z.string().nullable().optional(),
+  }),
+});
+
 const TailscaleStatusSchema = z.object({
   ip: z.string().nullable(),
   address: z.string().nullable(),
@@ -7652,7 +7690,7 @@ export const UsageReportEntrySchema = z.object({
 });
 /**
  * Sent in the `status` envelope when the daemon updates a cached report on its own, e.g. from a
- * Claude or Codex turn's rate-limit event. Only to sources subscribed to
+ * A provider turn's rate-limit event. Only to sources subscribed to
  * `status.usage_report_changed`.
  */
 export const UsageReportChangedStatusPayloadSchema = z.object({
@@ -8381,6 +8419,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   HubManagementDaemonPermissionsUpdateResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
+  AgentCoreOpenAiModelSourceResponseSchema,
   SetDaemonConfigResponseMessageSchema,
   ReadProjectConfigResponseMessageSchema,
   WriteProjectConfigResponseMessageSchema,

@@ -6,9 +6,9 @@ use super::focus_palette::PtyCodex;
 use super::focus_palette::write_test_config;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_worktree::ManagedWorktree;
-use codex_worktree::WorktreeManager;
-use codex_worktree::WorktreeSettings;
+use agent_core_worktree::ManagedWorktree;
+use agent_core_worktree::WorktreeManager;
+use agent_core_worktree::WorktreeSettings;
 use core_test_support::responses;
 use std::fs;
 use std::path::Path;
@@ -19,7 +19,7 @@ use wiremock::matchers::body_string_contains;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn picker_side_worktree_fork_and_cd_run_on_the_production_stack() -> Result<()> {
-    let start = if codex_utils_cargo_bin::cargo_bin("codex").is_ok() {
+    let start = if agent_core_utils_cargo_bin::cargo_bin("agent_core").is_ok() {
         PtyCodex::start_cli
     } else {
         PtyCodex::start
@@ -57,10 +57,10 @@ async fn picker_side_worktree_fork_and_cd_run_on_the_production_stack() -> Resul
         "commit test repository"
     );
 
-    let codex_home = tempfile::tempdir_in("/tmp")?;
-    write_test_config(codex_home.path(), &root)?;
+    let agent_core_home = tempfile::tempdir_in("/tmp")?;
+    write_test_config(agent_core_home.path(), &root)?;
     let server = responses::start_mock_server().await;
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = fs::read_to_string(&config_path)?
         .replace("model_provider = \"openai\"", "model_provider = \"test\"");
     fs::write(
@@ -91,13 +91,13 @@ async fn picker_side_worktree_fork_and_cd_run_on_the_production_stack() -> Resul
     .await;
 
     let worktrees = WorktreeManager::new(WorktreeSettings::for_cli(
-        codex_home.path(),
+        agent_core_home.path(),
         /*desktop*/ None,
     )?);
     // Both launchers give codex-main and Tokio workers explicit 16 MiB stacks.
     let mut terminal = start(
         &root,
-        codex_home,
+        agent_core_home,
         &[
             "--no-alt-screen",
             "-c",

@@ -10,28 +10,28 @@ pub(super) use telemetry::SampledScore;
 
 use super::request::PreparedRequest;
 use super::score::PendingScore;
-use codex_login::AuthOwner;
+use agent_core_login::AuthOwner;
 use connection_pool::ConnectionPool;
 use std::sync::Arc;
 
-use codex_api::ApiError;
-use codex_api::Reasoning;
-use codex_api::ReasoningContext;
-use codex_api::ResponsesApiRequest;
-use codex_context_fragments::RenderedFragment;
-use codex_core::SharedModelsManager;
-use codex_core::cyber_access_program::ApiKeyCyberAccessPrograms;
-use codex_extension_api::ExtensionMetrics;
-use codex_history::ResponseItemEnvelope;
-use codex_http_client::HttpClientFactory;
-use codex_login::AgentIdentityAuthPolicy;
-use codex_model_provider::SharedModelProvider;
-use codex_model_provider::WorkspaceRoutingContext;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_api::ApiError;
+use agent_core_api::Reasoning;
+use agent_core_api::ReasoningContext;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_core::SharedModelsManager;
+use agent_core_core::cyber_access_program::ApiKeyCyberAccessPrograms;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AgentIdentityAuthPolicy;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_model_provider::WorkspaceRoutingContext;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use thiserror::Error;
 use tokio::sync::Mutex;
 use tokio::sync::oneshot;
@@ -82,7 +82,7 @@ pub struct LunaSamplerConfig {
 
 /// Shutdown must wait for a cancelled stream and any detached usage write.
 pub(super) struct ClassifierUsage {
-    pub(super) thread: Arc<codex_core::CodexThread>,
+    pub(super) thread: Arc<agent_core_core::CodexThread>,
     pub(super) parent_turn_id: String,
     pub(super) _active: tokio::sync::watch::Receiver<bool>,
 }
@@ -90,7 +90,7 @@ pub(super) struct ClassifierUsage {
 /// One tool-less Luna classification request.
 pub struct LunaSamplingRequest {
     /// Generator selected by the owning session for response items.
-    pub context_ids: codex_thread_context_ids::ThreadContextIds,
+    pub context_ids: agent_core_thread_context_ids::ThreadContextIds,
     /// Cyber selection captured from the owning turn; Daybreak reviews use Blue.
     pub cyber_access_program: Option<CyberAccessProgram>,
     /// ID of the response handling the classified tool.
@@ -223,7 +223,7 @@ impl LunaSampler {
     fn auth_owner(&self) -> Option<AuthOwner> {
         let provider = &self.config.provider;
         if provider.info().auth.is_none() {
-            codex_model_provider::request_auth_owner(provider.as_ref())
+            agent_core_model_provider::request_auth_owner(provider.as_ref())
         } else {
             None
         }
@@ -259,7 +259,7 @@ impl LunaSampler {
         Self::assign_item_ids(request, &mut input);
         let tokens = input
             .iter()
-            .map(|item| codex_guardian_context::estimate_input_tokens(&item.item))
+            .map(|item| agent_core_guardian_context::estimate_input_tokens(&item.item))
             .fold(0usize, usize::saturating_add);
         (input, tokens)
     }
@@ -284,6 +284,8 @@ impl LunaSampler {
         let api_request = ResponsesApiRequest {
             request_country: Default::default(),
             model: MODEL.to_owned(),
+            temperature: None,
+            top_p: None,
             input,
             tools: None,
             tool_choice: "none".to_owned(),
@@ -306,7 +308,7 @@ impl LunaSampler {
         };
         execution::SamplingExecution {
             auth_owner,
-            cyber_access_program: codex_guardian_reviewer::guardian_cyber_access_program(
+            cyber_access_program: agent_core_guardian_reviewer::guardian_cyber_access_program(
                 request
                     .cyber_access_program
                     .filter(|_| self.config.inherit_parent_cyber_access_program),
@@ -354,7 +356,7 @@ impl LunaSampler {
         let mut native_replies = Vec::new();
         if self.config.quote_guardian_replies {
             for (index, item) in execution.request.input.iter_mut().enumerate() {
-                if let Some(output) = codex_guardian_context::subagent_reply_output(item) {
+                if let Some(output) = agent_core_guardian_context::subagent_reply_output(item) {
                     native_replies.push((index, std::mem::replace(item, output)));
                 }
             }

@@ -40,7 +40,8 @@ export const messages = defineTranslations({
       shortcutHint: "{{action}} ({{key}})",
       shortcuts: {
         title: "Keyboard shortcuts",
-        detail: "Shortcuts apply inside the Goal panel on desktop and web. Choose Unassigned to turn off a shortcut.",
+        detail:
+          "Shortcuts apply inside the Goal panel on desktop and web. Choose Unassigned to turn off a shortcut.",
         none: "Unassigned",
         assignHint: "Type one letter, or choose Delete or Unassigned.",
         letter: "Shortcut letter",
@@ -79,21 +80,30 @@ export const messages = defineTranslations({
         read: "Could not read the goal on the session host.",
         busy: "The goal for this session is already being updated.",
         unsupported: "This session does not provide the required native /goal interface.",
-        openCodeConnection: "OpenCode goals require a session on the OpenCode server configured in EDA Agent Studio.",
-        openCodeObjective: "OpenCode goals can contain up to 4,000 characters. Use text other than pause, resume, or clear.",
-        claudeObjective: "Claude Code goals can contain up to 4,000 characters. Enter a goal instead of a /goal clear keyword.",
-        claudeVersion: "This Claude Code session uses an unsupported /goal command or transcript format.",
-        claudeTurnActive: "Wait for Claude Code to finish the current turn before changing its goal.",
-        antigravityTurnActive: "Wait for Antigravity to finish the current turn before starting a goal.",
+        openCodeConnection:
+          "OpenCode goals require a session on the OpenCode server configured in EDA Agent Studio.",
+        openCodeObjective:
+          "OpenCode goals can contain up to 4,000 characters. Use text other than pause, resume, or clear.",
+        claudeObjective:
+          "Claude Code goals can contain up to 4,000 characters. Enter a goal instead of a /goal clear keyword.",
+        claudeVersion:
+          "This Claude Code session uses an unsupported /goal command or transcript format.",
+        claudeTurnActive:
+          "Wait for Claude Code to finish the current turn before changing its goal.",
+        antigravityTurnActive:
+          "Wait for Antigravity to finish the current turn before starting a goal.",
         goalChanged: "The goal has changed. Refresh it before trying again.",
-        staleAction: "The goal changed while this action was open. Choose Cancel to return to the latest goal.",
+        staleAction:
+          "The goal changed while this action was open. Choose Cancel to return to the latest goal.",
         noGoal: "This session has no goal.",
         sessionChanged: "The provider session has changed. Refresh the goal.",
-        unconfirmed: "The provider has yet to confirm the goal update. Refresh the panel to check the current goal.",
+        unconfirmed:
+          "The provider has yet to confirm the goal update. Refresh the panel to check the current goal.",
         progressStatus: "The note does not match the current goal status.",
         progressWrite: "Could not save the goal note on this EDA Agent Studio host.",
         goalWrite: "Could not save the plugin goal on this EDA Agent Studio host.",
-        codexHandoff: "EDA Agent Core could not import the goal in its previous state. Open the destination session and try again.",
+        agentCoreHandoff:
+          "EDA Agent Core could not import the goal in its previous state. Open the destination session and try again.",
         objectiveLength: "The goal can contain up to 4,000 characters.",
         readRequest: "Could not read the goal. Try again.",
         changeRequest: "Could not confirm the goal update. Check the /goal result in the chat.",
@@ -176,9 +186,12 @@ export const messages = defineTranslations({
         read: "无法读取会话主机上的目标。",
         busy: "此会话的目标正在更新。",
         unsupported: "当前会话未提供所需的原生 /goal 接口。",
-        openCodeConnection: "OpenCode 目标需要在 EDA Agent Studio 中配置 OpenCode 服务，并连接到该服务上的会话。",
-        openCodeObjective: "OpenCode 目标最多可输入 4,000 个字符，内容不能是 pause、resume 或 clear。",
-        claudeObjective: "Claude Code 目标最多 4,000 个字符。请填写目标，避免使用 /goal 的清除关键词。",
+        openCodeConnection:
+          "OpenCode 目标需要在 EDA Agent Studio 中配置 OpenCode 服务，并连接到该服务上的会话。",
+        openCodeObjective:
+          "OpenCode 目标最多可输入 4,000 个字符，内容不能是 pause、resume 或 clear。",
+        claudeObjective:
+          "Claude Code 目标最多 4,000 个字符。请填写目标，避免使用 /goal 的清除关键词。",
         claudeVersion: "此 Claude Code 会话的 /goal 命令或记录格式暂不兼容。",
         claudeTurnActive: "等 Claude Code 结束当前一轮后，再修改目标。",
         antigravityTurnActive: "等 Antigravity 结束当前一轮后，再启动目标。",
@@ -190,7 +203,7 @@ export const messages = defineTranslations({
         progressStatus: "说明与当前目标状态不符。",
         progressWrite: "无法在此 EDA Agent Studio 主机保存目标说明。",
         goalWrite: "无法在此 EDA Agent Studio 主机保存插件目标。",
-        codexHandoff: "EDA Agent Core 无法按原状态带入目标。请打开目标会话后重试。",
+        agentCoreHandoff: "EDA Agent Core 无法按原状态带入目标。请打开目标会话后重试。",
         objectiveLength: "目标最多可输入 4,000 个字符。",
         readRequest: "暂时无法读取目标，请重试。",
         changeRequest: "无法确认目标更新，请查看聊天中的 /goal 结果。",

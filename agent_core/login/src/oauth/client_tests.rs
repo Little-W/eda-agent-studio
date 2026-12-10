@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use base64::Engine;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::StatusCode;
@@ -252,16 +252,16 @@ fn decode_form(body: &[u8]) -> Value {
 async fn success_body_revocation_preserves_the_policy_error() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let endpoint = format!("http://{}", listener.local_addr().unwrap());
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     controller.publish(
         controller.policy().revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
-    let http = codex_http_client::HttpClientFactory::new(
-        codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+    let http = agent_core_http_client::HttpClientFactory::new(
+        agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
     )
     .with_network_policy(controller.policy())
-    .build_client(&endpoint, codex_http_client::ClientRouteClass::Auth)
+    .build_client(&endpoint, agent_core_http_client::ClientRouteClass::Auth)
     .unwrap();
     let server = async {
         let (mut stream, _) = listener.accept().await.unwrap();
@@ -279,7 +279,7 @@ async fn success_body_revocation_preserves_the_policy_error() {
         tokio::time::sleep(Duration::from_millis(/*millis*/ 50)).await;
         controller.publish(
             controller.policy().revision(),
-            codex_http_client::DestinationPolicy::Restricted {
+            agent_core_http_client::DestinationPolicy::Restricted {
                 allowed_hosts: Default::default(),
             },
         );
@@ -299,8 +299,8 @@ async fn success_body_revocation_preserves_the_policy_error() {
     .unwrap();
     assert!(matches!(
         result,
-        Err(OAuthError::Transport(codex_http_client::HttpError::Policy(
-            codex_http_client::NetworkPolicyDenied::Revoked
+        Err(OAuthError::Transport(agent_core_http_client::HttpError::Policy(
+            agent_core_http_client::NetworkPolicyDenied::Revoked
         )))
     ));
 }

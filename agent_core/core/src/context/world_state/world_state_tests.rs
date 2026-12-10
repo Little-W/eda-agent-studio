@@ -1,10 +1,10 @@
 use super::*;
-use codex_context_fragments::AnnotatedContent;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 use pretty_assertions::assert_ne;
 use serde::Deserialize;
@@ -224,7 +224,7 @@ fn extension_owned_section_uses_its_snapshot_and_renderer() {
 #[test]
 fn extension_owned_section_preserves_typed_content_and_attribution() {
     let image = ContentItem::InputImage {
-        image: codex_protocol::models::ImageReference::File {
+        image: agent_core_protocol::models::ImageReference::File {
             file_id: "extension-image".to_string(),
         },
         detail: None,
@@ -248,7 +248,7 @@ fn extension_owned_section_preserves_typed_content_and_attribution() {
                             ("<extension_test>", "</extension_test>"),
                             body.clone(),
                         )
-                        .with_metadata(codex_protocol::models::ContentItemMetadata::skills()),
+                        .with_metadata(agent_core_protocol::models::ContentItemMetadata::skills()),
                     ),
                 )
             },
@@ -268,7 +268,7 @@ fn extension_owned_section_preserves_typed_content_and_attribution() {
                 AnnotatedContent::from_parts(
                     expected,
                     ContentItemKind("extension_test.instructions".to_string()),
-                    codex_protocol::models::ContentItemMetadata::skills(),
+                    agent_core_protocol::models::ContentItemMetadata::skills(),
                 ),
             )]
         );

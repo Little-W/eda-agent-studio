@@ -1,8 +1,8 @@
 use super::*;
 use crate::CodexHarnessMetadata;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 
 #[test]

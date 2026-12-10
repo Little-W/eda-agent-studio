@@ -3,11 +3,11 @@
 //! Verifies sparse plugin wording, bounded literal bytes, and required runtime fact contracts.
 
 use super::ResolvedModelMessages;
-use codex_protocol::openai_models::GenericPluginMessages;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::PluginMessages;
-use codex_protocol::openai_models::PluginRecommendationMessages;
-use codex_protocol::openai_models::SelectedPluginMessages;
+use agent_core_protocol::openai_models::GenericPluginMessages;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::PluginMessages;
+use agent_core_protocol::openai_models::PluginRecommendationMessages;
+use agent_core_protocol::openai_models::SelectedPluginMessages;
 use pretty_assertions::assert_eq;
 
 #[test]

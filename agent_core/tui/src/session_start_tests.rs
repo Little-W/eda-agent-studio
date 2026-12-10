@@ -2,8 +2,8 @@ use super::*;
 use crate::legacy_core::config::ConfigBuilder;
 use app_test_support::create_fake_rollout;
 use app_test_support::rollout_path;
-use codex_config::LoaderOverrides;
-use codex_protocol::ThreadId;
+use agent_core_config::LoaderOverrides;
+use agent_core_protocol::ThreadId;
 use pretty_assertions::assert_eq;
 use std::cell::Cell;
 use tempfile::TempDir;
@@ -43,15 +43,15 @@ async fn archived_session_requires_confirmation_before_resume_or_fork() -> Resul
         ),
         SessionStartAction::Fork(crate::app_server_session::ForkPermissionMode::InheritSaved),
     ] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await?;
         let timestamp = "2025-01-05T12-00-00";
         let id = create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             timestamp,
             "2025-01-05T12:00:00Z",
             "Archived saved user message",
@@ -59,8 +59,8 @@ async fn archived_session_requires_confirmation_before_resume_or_fork() -> Resul
             /*git_info*/ None,
         )
         .expect("create source rollout");
-        let active_path = rollout_path(codex_home.path(), timestamp, &id);
-        let archived_dir = codex_home.path().join("archived_sessions");
+        let active_path = rollout_path(agent_core_home.path(), timestamp, &id);
+        let archived_dir = agent_core_home.path().join("archived_sessions");
         std::fs::create_dir_all(&archived_dir)?;
         let archived_path = archived_dir.join(active_path.file_name().unwrap());
         std::fs::rename(&active_path, &archived_path)?;

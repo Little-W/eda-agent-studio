@@ -3,12 +3,12 @@
 use super::*;
 use crate::suite::turn_input_submission::RecoveryLifecycleBarrier;
 use crate::suite::turn_input_submission::TestAdmission;
-use codex_core::ThreadEvictionOutcome;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_core::ThreadEvictionOutcome;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::submit_thread_settings;
@@ -318,7 +318,7 @@ async fn idle_eviction_preserves_worker_context_for_followup(
         assert_eq!(suspended.root_turn_id, None);
         assert_eq!(suspended.wake_root_after, None);
         // Only the resumed worker's explicit report should survive the interrupted wake.
-        let (history, _, _) = codex_rollout::RolloutRecorder::load_rollout_items(
+        let (history, _, _) = agent_core_rollout::RolloutRecorder::load_rollout_items(
             &test.codex.rollout_path().expect("root rollout"),
         )
         .await?;

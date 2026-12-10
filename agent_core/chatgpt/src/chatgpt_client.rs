@@ -1,12 +1,12 @@
-use codex_core::config::Config;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_login::CodexAuth;
-use codex_login::default_client::RESIDENCY_HEADER_NAME;
-use codex_login::default_client::create_client_with_chatgpt_cookies;
-use codex_login::default_client::default_headers;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_core::config::Config;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::RESIDENCY_HEADER_NAME;
+use agent_core_login::default_client::create_client_with_chatgpt_cookies;
+use agent_core_login::default_client::default_headers;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use std::sync::Arc;
 
 use anyhow::Context;
@@ -170,11 +170,11 @@ async fn prepare_client_auth(
     auth: &CodexAuth,
     runtime: Option<&(Arc<RuntimeAuthManager>, RuntimeAuthMode)>,
     url: &str,
-) -> anyhow::Result<(HttpClient, codex_model_provider::ResolvedProviderAuth)> {
+) -> anyhow::Result<(HttpClient, agent_core_model_provider::ResolvedProviderAuth)> {
     if runtime.is_some() {
-        codex_model_provider::validate_runtime_destination(Some(url))?;
+        agent_core_model_provider::validate_runtime_destination(Some(url))?;
     }
-    let resolved = codex_model_provider::auth_provider_for_request(
+    let resolved = agent_core_model_provider::auth_provider_for_request(
         auth,
         runtime,
         /*headers*/ &Default::default(),

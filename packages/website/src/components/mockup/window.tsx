@@ -48,7 +48,7 @@ const SCRIPTED_SCENES: Partial<
   Record<MockupStateId, { script: SceneScript; agent: ProviderId; track?: React.ReactNode }>
 > = {
   orchestrate: { script: ORCHESTRATION, agent: "claude", track: <SubagentsTrack /> },
-  extend: { script: PLUGIN_BUILD, agent: "codex" },
+  extend: { script: PLUGIN_BUILD, agent: "agent_core" },
 };
 
 /** A player for the mockup's scenes. It opens on the default scene. */

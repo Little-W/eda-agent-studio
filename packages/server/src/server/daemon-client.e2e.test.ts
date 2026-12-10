@@ -1203,7 +1203,7 @@ test("handles session actions", async () => {
   const cwd = tmpCwd();
   const created = await ctx.client.createAgent({
     config: {
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd,
     },
   });
@@ -1230,7 +1230,7 @@ test("archives agents and excludes them from default listings", async () => {
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1258,7 +1258,7 @@ test("interrupts a running agent before archiving", async () => {
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1299,7 +1299,7 @@ test("send_agent_message auto-unarchives archived agents", async () => {
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1322,7 +1322,7 @@ test("send_agent_message leaves an archived agent archived when its directory is
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1345,7 +1345,7 @@ test("refresh_agent auto-unarchives archived agents", async () => {
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1427,7 +1427,7 @@ test("resume_agent auto-unarchives archived agents", async () => {
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1599,7 +1599,7 @@ test("update_agent persists unloaded title and labels across auto-unarchive", as
   try {
     const created = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
       },
     });
@@ -1884,7 +1884,7 @@ test("creates agent and exercises lifecycle", async () => {
 
   const createRequestId = `create-${Date.now()}`;
   const agent = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd,
     title: "Daemon Client V2",
     requestId: createRequestId,
@@ -1901,7 +1901,7 @@ test("creates agent and exercises lifecycle", async () => {
   const failRequestId = `fail-${Date.now()}`;
   await expect(
     ctx.client.createAgent({
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: "/this/path/does/not/exist/12345",
       title: "Should Fail",
       requestId: failRequestId,
@@ -2094,7 +2094,7 @@ test("handles permission flow", async () => {
   const filePath = path.join(cwd, "permission.txt");
 
   const agent = await ctx.client.createAgent({
-    ...getAskModeConfig("codex"),
+    ...getAskModeConfig("agent_core"),
     cwd,
     title: "Permission Test",
   });
@@ -2167,7 +2167,7 @@ test("handles permission flow", async () => {
 test("exposes raw session events for reachable screens", async () => {
   const cwd = tmpCwd();
   const agent = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd,
     title: "Raw Events Test",
   });
@@ -2241,7 +2241,7 @@ speechTest(
     const voiceCwd = tmpCwd();
     const voiceAgent = await ctx.client.createAgent({
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: voiceCwd,
       },
     });
@@ -2438,7 +2438,7 @@ test("supports git and file operations", async () => {
   writeFileSync(downloadFile, downloadContents, "utf-8");
 
   const agent = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd,
     title: "Git/File Test",
   });

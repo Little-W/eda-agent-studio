@@ -144,14 +144,14 @@ use crate::app_server_session::user_message_submission::active_turn_not_steerabl
 use crate::app_server_session::user_message_submission::active_turn_steer_race;
 use crate::clipboard_copy::worker::PasteSource;
 use crate::test_support::boxed_future;
-use codex_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItem;
 
 async fn drain_managed_worktree_start(app: &mut App, server: &mut AppServerSession) {
     if let Some((mode, name)) = app.pending_start_managed_worktree.take() {
         app.start_managed_worktree(server, mode, name).await;
     }
 }
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 
 use crate::chatwidget::ChatWidgetInit;
 use crate::chatwidget::create_initial_user_message;
@@ -179,80 +179,80 @@ use crate::diff_model::FileChange;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::ConfigOverrides;
 use crate::legacy_core::config::PermissionProfileSnapshot;
-use codex_app_server_client::AppServerPath;
-use codex_app_server_protocol::AdditionalFileSystemPermissions;
-use codex_app_server_protocol::AdditionalNetworkPermissions;
-use codex_app_server_protocol::AdditionalPermissionProfile;
-use codex_app_server_protocol::AgentMessageDeltaNotification;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-use codex_app_server_protocol::FileChangeRequestApprovalParams;
-use codex_app_server_protocol::FileUpdateChange;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::McpServerElicitationRequestParams;
-use codex_app_server_protocol::McpServerStartupState;
-use codex_app_server_protocol::McpServerStatusUpdatedNotification;
-use codex_app_server_protocol::NetworkApprovalContext as AppServerNetworkApprovalContext;
-use codex_app_server_protocol::NetworkApprovalProtocol as AppServerNetworkApprovalProtocol;
-use codex_app_server_protocol::NetworkPolicyAmendment as AppServerNetworkPolicyAmendment;
-use codex_app_server_protocol::NetworkPolicyRuleAction as AppServerNetworkPolicyRuleAction;
-use codex_app_server_protocol::NonSteerableTurnKind as AppServerNonSteerableTurnKind;
-use codex_app_server_protocol::PatchChangeKind;
-use codex_app_server_protocol::PermissionsRequestApprovalParams;
-use codex_app_server_protocol::RequestId as AppServerRequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadArchivedNotification;
-use codex_app_server_protocol::ThreadAttachmentOperation;
-use codex_app_server_protocol::ThreadAttachmentUpdatedNotification;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadSettings;
-use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
-use codex_app_server_protocol::ThreadStartedNotification;
-use codex_app_server_protocol::ThreadTokenUsage;
-use codex_app_server_protocol::ThreadTokenUsageUpdatedNotification;
-use codex_app_server_protocol::ThreadUnarchivedNotification;
-use codex_app_server_protocol::TokenUsageBreakdown;
-use codex_app_server_protocol::ToolRequestUserInputParams;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnError as AppServerTurnError;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_app_server_protocol::UserInput as AppServerUserInput;
-use codex_app_server_protocol::WarningNotification;
-use codex_history::RolloutItem;
-use codex_models_manager::test_support::construct_model_info_offline_for_tests;
-use codex_models_manager::test_support::get_model_offline_for_tests;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::models::NetworkPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MAX_THREAD_GOAL_OBJECTIVE_CHARS;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionSource as RolloutSessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::user_input::TextElement;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_app_server_protocol::AdditionalFileSystemPermissions;
+use agent_core_app_server_protocol::AdditionalNetworkPermissions;
+use agent_core_app_server_protocol::AdditionalPermissionProfile;
+use agent_core_app_server_protocol::AgentMessageDeltaNotification;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+use agent_core_app_server_protocol::FileChangeRequestApprovalParams;
+use agent_core_app_server_protocol::FileUpdateChange;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequestParams;
+use agent_core_app_server_protocol::McpServerStartupState;
+use agent_core_app_server_protocol::McpServerStatusUpdatedNotification;
+use agent_core_app_server_protocol::NetworkApprovalContext as AppServerNetworkApprovalContext;
+use agent_core_app_server_protocol::NetworkApprovalProtocol as AppServerNetworkApprovalProtocol;
+use agent_core_app_server_protocol::NetworkPolicyAmendment as AppServerNetworkPolicyAmendment;
+use agent_core_app_server_protocol::NetworkPolicyRuleAction as AppServerNetworkPolicyRuleAction;
+use agent_core_app_server_protocol::NonSteerableTurnKind as AppServerNonSteerableTurnKind;
+use agent_core_app_server_protocol::PatchChangeKind;
+use agent_core_app_server_protocol::PermissionsRequestApprovalParams;
+use agent_core_app_server_protocol::RequestId as AppServerRequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadArchivedNotification;
+use agent_core_app_server_protocol::ThreadAttachmentOperation;
+use agent_core_app_server_protocol::ThreadAttachmentUpdatedNotification;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadSettings;
+use agent_core_app_server_protocol::ThreadSettingsUpdatedNotification;
+use agent_core_app_server_protocol::ThreadStartedNotification;
+use agent_core_app_server_protocol::ThreadTokenUsage;
+use agent_core_app_server_protocol::ThreadTokenUsageUpdatedNotification;
+use agent_core_app_server_protocol::ThreadUnarchivedNotification;
+use agent_core_app_server_protocol::TokenUsageBreakdown;
+use agent_core_app_server_protocol::ToolRequestUserInputParams;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnError as AppServerTurnError;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::UserInput as AppServerUserInput;
+use agent_core_app_server_protocol::WarningNotification;
+use agent_core_history::RolloutItem;
+use agent_core_models_manager::test_support::construct_model_info_offline_for_tests;
+use agent_core_models_manager::test_support::get_model_offline_for_tests;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::models::NetworkPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MAX_THREAD_GOAL_OBJECTIVE_CHARS;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionSource as RolloutSessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::user_input::TextElement;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use crossterm::event::KeyModifiers;
 use insta::assert_snapshot;
 use pretty_assertions::assert_eq;
@@ -364,7 +364,7 @@ async fn program_status_acknowledges_deliberate_mouse_events() -> Result<()> {
 async fn duplicate_named_resume_renders_error_without_replacing_current_session() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     let label = format!("duplicate-{}", ThreadId::new());
-    let runtime = codex_state::StateRuntime::init(
+    let runtime = agent_core_state::StateRuntime::init(
         app.config.sqlite.clone(),
         app.config.model_provider_id.clone(),
     )
@@ -379,7 +379,7 @@ async fn duplicate_named_resume_renders_error_without_replacing_current_session(
         let filename_ts = "2025-02-01T10-00-00";
         let timestamp = "2025-02-01T10:00:00Z";
         let thread_id = app_test_support::create_fake_rollout(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             filename_ts,
             timestamp,
             &label,
@@ -388,7 +388,7 @@ async fn duplicate_named_resume_renders_error_without_replacing_current_session(
         )
         .expect("materialized rollout should be created");
         let path = app_test_support::rollout_path(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             filename_ts,
             &thread_id,
         );
@@ -396,7 +396,7 @@ async fn duplicate_named_resume_renders_error_without_replacing_current_session(
         thread_ids.push(thread_id);
         let created_at =
             chrono::DateTime::parse_from_rfc3339(timestamp)?.with_timezone(&chrono::Utc);
-        let mut metadata = codex_state::ThreadMetadataBuilder::new(
+        let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             path.to_path_buf(),
             created_at,
@@ -510,7 +510,7 @@ async fn next_thread_settings_updated(
         .await
         .expect("app-server should emit an event")
         .expect("app-server event stream should remain open");
-        if let codex_app_server_client::AppServerEvent::ServerNotification(notification) =
+        if let agent_core_app_server_client::AppServerEvent::ServerNotification(notification) =
             event.event
             && let ServerNotification::ThreadSettingsUpdated(notification) = *notification
             && notification.thread_id == thread_id.to_string()
@@ -543,7 +543,7 @@ async fn handle_mcp_inventory_result_respects_origin_thread() {
             tools: HashMap::new(),
             resources: Vec::new(),
             resource_templates: Vec::new(),
-            auth_status: codex_app_server_protocol::McpAuthStatus::Unsupported,
+            auth_status: agent_core_app_server_protocol::McpAuthStatus::Unsupported,
         }]),
         McpServerStatusDetail::ToolsAndAuthOnly,
         /*thread_id*/ None,
@@ -617,15 +617,15 @@ async fn external_editor_writable_directory_rejected_snapshot() -> Result<()> {
     }
 
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = app.chat_widget.config_ref().codex_home.clone();
+    let agent_core_home = app.chat_widget.config_ref().agent_core_home.clone();
     let fallback_home = dirs::home_dir()
         .expect("home directory")
         .join(".codex")
         .abs();
     let workspace_codex_home = app.chat_widget.config_ref().cwd.join(".codex");
     let permission_profile = PermissionProfile::workspace_write_with(
-        &[codex_home, fallback_home, workspace_codex_home],
-        codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+        &[agent_core_home, fallback_home, workspace_codex_home],
+        agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
         /*exclude_tmpdir_env_var*/ true,
         /*exclude_slash_tmp*/ true,
     );
@@ -683,9 +683,9 @@ async fn enqueue_primary_thread_session_replays_buffered_approval_after_attach()
         .await?;
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ServerRequestResolved(
-                codex_app_server_protocol::ServerRequestResolvedNotification {
+                agent_core_app_server_protocol::ServerRequestResolvedNotification {
                     thread_id: ThreadId::new().to_string(),
                     request_id: AppServerRequestId::Integer(1),
                 },
@@ -891,9 +891,9 @@ async fn background_resolution_keeps_matching_foreground_user_input_visible() ->
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ServerRequestResolved(
-                codex_app_server_protocol::ServerRequestResolvedNotification {
+                agent_core_app_server_protocol::ServerRequestResolvedNotification {
                     thread_id: background_thread.to_string(),
                     request_id: AppServerRequestId::Integer(2),
                 },
@@ -925,7 +925,7 @@ fn set_test_initial_prompt(app: &mut App, initial_prompt: String) {
         has_chatgpt_account: false,
         has_codex_backend_auth: false,
         model_catalog: app.model_catalog.clone(),
-        feedback: codex_feedback::CodexFeedback::new(),
+        feedback: agent_core_feedback::CodexFeedback::new(),
         is_first_run: false,
         status_account_display: None,
         initial_plan_type: None,
@@ -1112,13 +1112,13 @@ async fn history_lookup_response_is_routed_to_requesting_thread() -> Result<()> 
     let thread_id = ThreadId::new();
 
     let local_home = tempfile::tempdir()?;
-    app.local_settings.codex_home = AbsolutePathBuf::from_absolute_path(local_home.path())?;
-    let history_config = codex_message_history::HistoryConfig::new(
-        app.local_settings.codex_home.clone(),
+    app.local_settings.agent_core_home = AbsolutePathBuf::from_absolute_path(local_home.path())?;
+    let history_config = agent_core_message_history::HistoryConfig::new(
+        app.local_settings.agent_core_home.clone(),
         &app.local_settings.history,
     );
-    codex_message_history::append_entry("local prompt", thread_id, &history_config).await?;
-    let (log_id, _) = codex_message_history::history_metadata(&history_config).await;
+    agent_core_message_history::append_entry("local prompt", thread_id, &history_config).await?;
+    let (log_id, _) = agent_core_message_history::history_metadata(&history_config).await;
 
     app.lookup_message_history_entry(thread_id, /*offset*/ 0, log_id)
         .await?;
@@ -1145,7 +1145,7 @@ async fn history_lookup_response_is_routed_to_requesting_thread() -> Result<()> 
         }
     );
 
-    let cursor = codex_message_history::HistoryBatchCursor::new(/*end_offset*/ 1);
+    let cursor = agent_core_message_history::HistoryBatchCursor::new(/*end_offset*/ 1);
     app.lookup_message_history_batch(thread_id, cursor, log_id)
         .await?;
     let app_event = tokio::time::timeout(Duration::from_secs(1), app_event_rx.recv())
@@ -1850,7 +1850,7 @@ async fn replay_thread_snapshot_does_not_submit_queue_before_replay_catches_up()
             turns: Vec::new(),
             events: vec![
                 ThreadBufferedEvent::Notification(Box::new(ServerNotification::ItemCompleted(
-                    codex_app_server_protocol::ItemCompletedNotification::new(
+                    agent_core_app_server_protocol::ItemCompletedNotification::new(
                         thread_id.to_string(),
                         "turn-1".into(),
                         ThreadItemPayload::UserMessage {
@@ -2230,13 +2230,13 @@ async fn collab_receiver_notification_does_not_cache_not_found_thread() {
 
     app.handle_thread_event_now(ThreadBufferedEvent::Notification(Box::new(
         ServerNotification::ItemCompleted(
-            codex_app_server_protocol::ItemCompletedNotification::new(
+            agent_core_app_server_protocol::ItemCompletedNotification::new(
                 ThreadId::new().to_string(),
                 "turn-1".to_string(),
                 ThreadItemPayload::CollabAgentToolCall {
                     id: "send-1".to_string(),
-                    tool: codex_app_server_protocol::CollabAgentTool::SendInput,
-                    status: codex_app_server_protocol::CollabAgentToolCallStatus::Failed,
+                    tool: agent_core_app_server_protocol::CollabAgentTool::SendInput,
+                    status: agent_core_app_server_protocol::CollabAgentToolCallStatus::Failed,
                     sender_thread_id: ThreadId::new().to_string(),
                     receiver_thread_ids: vec![receiver_thread_id.to_string()],
                     prompt: Some("hello".to_string()),
@@ -2244,8 +2244,8 @@ async fn collab_receiver_notification_does_not_cache_not_found_thread() {
                     reasoning_effort: None,
                     agents_states: HashMap::from([(
                         receiver_thread_id.to_string(),
-                        codex_app_server_protocol::CollabAgentState {
-                            status: codex_app_server_protocol::CollabAgentStatus::NotFound,
+                        agent_core_app_server_protocol::CollabAgentState {
+                            status: agent_core_app_server_protocol::CollabAgentStatus::NotFound,
                             message: None,
                         },
                     )]),
@@ -2277,7 +2277,7 @@ async fn archived_untracked_threads_do_not_appear_in_agent_picker() -> Result<()
     let archived_thread_id = ThreadId::new();
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ThreadArchived(ThreadArchivedNotification {
                 thread_id: archived_thread_id.to_string(),
             }),
@@ -2294,7 +2294,7 @@ async fn archived_untracked_threads_do_not_appear_in_agent_picker() -> Result<()
     let attachment_thread_id = ThreadId::new();
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ThreadAttachmentUpdated(ThreadAttachmentUpdatedNotification {
                 thread_id: attachment_thread_id.to_string(),
                 attachment_type: "pull_request".to_string(),
@@ -2355,7 +2355,7 @@ async fn archived_untracked_threads_do_not_appear_in_agent_picker() -> Result<()
     let archived_picker = render_bottom_popup(&app.chat_widget, /*width*/ 80);
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ThreadUnarchived(ThreadUnarchivedNotification {
                 thread_id: archived_thread_id.to_string(),
             }),
@@ -2655,7 +2655,7 @@ async fn open_agent_picker_selects_path_backed_agent() -> Result<()> {
             "turn-1".to_string(),
             ThreadItemPayload::SubAgentActivity {
                 id: "activity".to_string(),
-                kind: codex_app_server_protocol::SubAgentActivityKind::Started,
+                kind: agent_core_app_server_protocol::SubAgentActivityKind::Started,
                 agent_thread_id: waiting.to_string(),
                 agent_path: "/root/review".to_string(),
                 model: None,
@@ -2850,7 +2850,7 @@ fn selected_and_resumed_threads_use_server_capability_for_v1_and_v2_children() -
         let root_thread_id = ThreadId::new();
         let rollout_dir = app
             .config
-            .codex_home
+            .agent_core_home
             .join("sessions")
             .join("2026")
             .join("01")
@@ -2936,7 +2936,7 @@ fn selected_and_resumed_threads_use_server_capability_for_v1_and_v2_children() -
 
         // Cold-resume the persisted V2 root so its children are registered before selection.
         std::fs::write(
-            app.config.codex_home.join("config.toml"),
+            app.config.agent_core_home.join("config.toml"),
             "thread_unload_delay_secs = 0\n",
         )?;
         let mut app_server = Box::pin(crate::start_embedded_app_server_for_picker(
@@ -2962,7 +2962,7 @@ fn selected_and_resumed_threads_use_server_capability_for_v1_and_v2_children() -
             while app_event_rx.try_recv().is_ok() {}
             assert_eq!(
                 app_server.thread_read(child_thread_id, /*include_turns*/ false).await?.status,
-                codex_app_server_protocol::ThreadStatus::NotLoaded
+                agent_core_app_server_protocol::ThreadStatus::NotLoaded
             );
             app.select_agent_thread(&mut tui, &mut app_server, child_thread_id)
                 .await?;
@@ -2993,7 +2993,7 @@ fn selected_and_resumed_threads_use_server_capability_for_v1_and_v2_children() -
             let closed = tokio::time::timeout(Duration::from_secs(/*secs*/ 5), async {
                 while let Some(event) = app_server.next_event().await {
                     if matches!(&event.event,
-                        codex_app_server_client::AppServerEvent::ServerNotification(notification)
+                        agent_core_app_server_client::AppServerEvent::ServerNotification(notification)
                             if matches!(notification.as_ref(), ServerNotification::ThreadClosed(closed)
                                 if closed.thread_id == child_thread_id.to_string()))
                     {
@@ -3012,7 +3012,7 @@ fn selected_and_resumed_threads_use_server_capability_for_v1_and_v2_children() -
             assert_eq!(app.active_thread_id, Some(child_thread_id));
             assert!(!matches!(
                 app_server.thread_read(child_thread_id, /*include_turns*/ false).await?.status,
-                codex_app_server_protocol::ThreadStatus::NotLoaded
+                agent_core_app_server_protocol::ThreadStatus::NotLoaded
             ));
             while let Ok(event) = app_event_rx.try_recv() {
                 if let AppEvent::InsertHistoryCell(cell) = event {
@@ -3204,14 +3204,14 @@ enum DuringOpen {
 async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
     use crate::app_server_session::ResumeModelSettings;
     use crate::app_server_session::SideChatStorage;
-    use codex_app_server_client::AppServerEvent;
+    use agent_core_app_server_client::AppServerEvent;
     use std::io::Write;
 
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let model = core_test_support::responses::start_mock_server().await;
     app_test_support::MockResponsesConfig::new(&model.uri())
         .with_root_config("thread_unload_delay_secs = 0")
-        .write(&app.config.codex_home)?;
+        .write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -3260,7 +3260,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
     server
         .thread_inject_items(
             child,
-            codex_context_fragments::SideConversationPolicy::Attached.fork_items(),
+            agent_core_context_fragments::SideConversationPolicy::Attached.fork_items(),
         )
         .await?;
     let children = [fork.thread.session.thread_id, child];
@@ -3271,7 +3271,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
     writeln!(
         std::fs::OpenOptions::new()
             .append(true)
-            .open(config.codex_home.join("session_index.jsonl"))?,
+            .open(config.agent_core_home.join("session_index.jsonl"))?,
         "{}",
         serde_json::json!({"id": child, "thread_name": "New name", "updated_at": "2020-01-01T00:00:00Z"})
     )?;
@@ -3674,9 +3674,9 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
         return Ok(());
     }
     if matches!(during, DuringOpen::Close | DuringOpen::Approval) {
-        use codex_app_server_protocol::ThreadReadState;
-        use codex_app_server_protocol::ThreadReadStateChangedNotification;
-        use codex_app_server_protocol::ThreadUnreadPosition;
+        use agent_core_app_server_protocol::ThreadReadState;
+        use agent_core_app_server_protocol::ThreadReadStateChangedNotification;
+        use agent_core_app_server_protocol::ThreadUnreadPosition;
 
         let closed = matches!(during, DuringOpen::Close);
         if closed {
@@ -3756,7 +3756,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
             .await?;
     }
     server
-        .thread_settings_update(codex_app_server_protocol::ThreadSettingsUpdateParams {
+        .thread_settings_update(agent_core_app_server_protocol::ThreadSettingsUpdateParams {
             thread_id: child.to_string(),
             approval_policy: Some(AskForApproval::OnRequest),
             ..Default::default()
@@ -3879,7 +3879,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
         "{frame}"
     );
     let saved = server
-        .list_saved_side_chats(parent, app.config.codex_home.as_path())
+        .list_saved_side_chats(parent, app.config.agent_core_home.as_path())
         .await?;
     assert_eq!(
         saved
@@ -3914,7 +3914,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
         .expect("saved child");
     let destination = app
         .config
-        .codex_home
+        .agent_core_home
         .join("archived_sessions")
         .join(rollout.file_name().unwrap());
     std::fs::create_dir_all(&destination)?;
@@ -3962,7 +3962,7 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
     }
     let saved = server
         .request_view()
-        .list_saved_side_chats(parent, app.config.codex_home.as_path())
+        .list_saved_side_chats(parent, app.config.agent_core_home.as_path())
         .await?;
     for chats in [app.sidebar().unwrap().chat_tabs().choices, saved.as_slice()] {
         assert_eq!(
@@ -3986,11 +3986,11 @@ async fn reopen_saved_side_chat(during: DuringOpen) -> Result<()> {
     drain_app_events(&mut app, &mut tui, &mut server, &mut events).await?;
     assert!(app.sidebar().unwrap().chat_tabs().choices.is_empty());
 
-    let other_attachment: codex_app_server_protocol::ThreadForkResponse = server
+    let other_attachment: agent_core_app_server_protocol::ThreadForkResponse = server
         .request_handle()
         .request_typed(ClientRequest::ThreadFork {
             request_id: server.next_request_id(),
-            params: codex_app_server_protocol::ThreadForkParams {
+            params: agent_core_app_server_protocol::ThreadForkParams {
                 thread_id: parent.to_string(),
                 attach_to_source: true,
                 exclude_turns: true,
@@ -4048,7 +4048,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     let model =
         app_test_support::create_mock_responses_server_repeating_assistant("Side answer").await;
     std::fs::write(
-        config.codex_home.join("config.toml"),
+        config.agent_core_home.join("config.toml"),
         // Each thread reloads this footer. Omit the platform-specific working directory.
         format!(
             "openai_base_url = '{}/v1'\ndefault_permissions = ':workspace'\n[permissions.side-reader]\nextends = ':read-only'\n[tui]\nstatus_line = ['model-with-reasoning']",
@@ -4057,7 +4057,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     )?;
     let parent_thread_id = ThreadId::from_string(
         &app_test_support::create_fake_rollout(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Saved user message",
@@ -4068,7 +4068,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     )?;
     let other_thread_id = ThreadId::from_string(
         &app_test_support::create_fake_rollout(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             "2025-01-06T12-00-00",
             "2025-01-06T12:00:00Z",
             "Other task",
@@ -4199,7 +4199,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     loop {
         let event = app_server.next_event().await.expect("app-server event");
         let mut parent_changed = false;
-        if let codex_app_server_client::AppServerEvent::ServerNotification(n) = &event.event {
+        if let agent_core_app_server_client::AppServerEvent::ServerNotification(n) = &event.event {
             saw_thread_started |= matches!(n.as_ref(), ServerNotification::ThreadStarted(started) if started.thread.id == side_thread_id.to_string());
             parent_changed = matches!(n.as_ref(), ServerNotification::ThreadSettingsUpdated(settings)
                 if settings.thread_id == parent_thread_id.to_string()
@@ -4259,7 +4259,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
         .await
         .expect("app-server should emit an event")
         .expect("app-server event stream should remain open");
-        if let codex_app_server_client::AppServerEvent::ServerNotification(notification) =
+        if let agent_core_app_server_client::AppServerEvent::ServerNotification(notification) =
             event.event
         {
             match notification.as_ref() {
@@ -4336,7 +4336,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     app.enqueue_thread_notification(
         parent_thread_id,
         ServerNotification::ThreadProjectUpdated(
-            codex_app_server_protocol::ThreadProjectUpdatedNotification {
+            agent_core_app_server_protocol::ThreadProjectUpdatedNotification {
                 thread_id: parent_thread_id.to_string(),
                 project_id: Some("other-project".into()),
             },
@@ -4852,7 +4852,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     for with_image in [false, true] {
         let before = std::fs::read(&path).ok();
         if with_image {
-            let image_path = app.config.codex_home.join("divider.png");
+            let image_path = app.config.agent_core_home.join("divider.png");
             image::RgbaImage::from_pixel(8, 16, image::Rgba([80, 30, 20, 255]))
                 .save(&image_path)?;
             app.chat_widget.set_pet_image_support_for_tests(
@@ -5171,7 +5171,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
         command: format!("echo {id}"),
         cwd: cwd.clone().into(),
         status,
-        source: codex_app_server_protocol::CommandExecutionSource::UnifiedExecStartup,
+        source: agent_core_app_server_protocol::CommandExecutionSource::UnifiedExecStartup,
         command_actions: Vec::new(),
         model_context: None,
         sandbox_type: None,
@@ -5182,7 +5182,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
         exit_code: None,
         duration_ms: None,
     };
-    use codex_app_server_protocol::CommandExecutionStatus;
+    use agent_core_app_server_protocol::CommandExecutionStatus;
     app.enqueue_thread_notification(parent, turn_started_notification(parent, turn))
         .await?;
     // The second launch commits the first row before focus switches.
@@ -5212,7 +5212,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
         app.enqueue_thread_notification(
             parent,
             ServerNotification::ItemCompleted(
-                codex_app_server_protocol::ItemCompletedNotification::new(
+                agent_core_app_server_protocol::ItemCompletedNotification::new(
                     parent.to_string(),
                     turn.into(),
                     command(id, status),
@@ -5342,7 +5342,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
         app.enqueue_thread_notification(
             thread,
             ServerNotification::ItemCompleted(
-                codex_app_server_protocol::ItemCompletedNotification::new(
+                agent_core_app_server_protocol::ItemCompletedNotification::new(
                     thread.to_string(),
                     "side-turn".to_string(),
                     ThreadItemPayload::UserMessage {
@@ -5860,8 +5860,8 @@ async fn open_agent_picker_prompts_when_subagents_disabled() -> Result<()> {
 #[tokio::test]
 async fn update_memory_settings_persists_and_updates_widget_config() -> Result<()> {
     let (mut app, _app_event_rx, _op_rx) = Box::pin(make_test_app_with_channels()).await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     let mut app_server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
 
     Box::pin(app.update_memory_settings_with_app_server(
@@ -5876,7 +5876,7 @@ async fn update_memory_settings_persists_and_updates_widget_config() -> Result<(
     assert!(!app.chat_widget.config_ref().memories.use_memories);
     assert!(!app.chat_widget.config_ref().memories.generate_memories);
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     let config_value = toml::from_str::<TomlValue>(&config)?;
     let memories = config_value
         .as_table()
@@ -5913,9 +5913,9 @@ fn update_memory_settings_updates_current_thread_memory_mode() -> Result<()> {
 
     runtime.block_on(async {
         let (mut app, _app_event_rx, _op_rx) = Box::pin(make_test_app_with_channels()).await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
-        app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+        app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
         // Seed the previous setting so this test exercises the thread-mode update path.
         app.config.memories.generate_memories = true;
 
@@ -5932,8 +5932,8 @@ fn update_memory_settings_updates_current_thread_memory_mode() -> Result<()> {
         ))
         .await;
 
-        let state_db = codex_state::StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        let state_db = agent_core_state::StateRuntime::init(
+            agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
             app.config.model_provider_id.clone(),
         )
         .await
@@ -5953,11 +5953,11 @@ fn update_memory_settings_updates_current_thread_memory_mode() -> Result<()> {
 async fn reset_memories_clears_local_memory_directories() -> Result<()> {
     Box::pin(async {
         let (mut app, _app_event_rx, _op_rx) = Box::pin(make_test_app_with_channels()).await;
-        let codex_home = tempdir()?;
-        app.config.codex_home = codex_home.path().to_path_buf().abs();
-        app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+        let agent_core_home = tempdir()?;
+        app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+        app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
 
-        let memory_root = codex_home.path().join("memories");
+        let memory_root = agent_core_home.path().join("memories");
         let extensions_root = memory_root.join("extensions");
         std::fs::create_dir_all(memory_root.join("rollout_summaries"))?;
         std::fs::create_dir_all(&extensions_root)?;
@@ -5991,7 +5991,7 @@ async fn server_only_profile_selection_keeps_turns_on_the_selected_profile() -> 
         "default_permissions = \":workspace\"\n[permissions.server-only]\nextends = \":read-only\"\n",
     )?;
     let server_config = ConfigBuilder::default()
-        .codex_home(home.path().into())
+        .agent_core_home(home.path().into())
         .build()
         .await?;
     let mut server = crate::start_embedded_app_server_for_picker(&server_config).await?;
@@ -6132,7 +6132,7 @@ async fn remote_resume_rejects_explicit_permission_override() -> Result<()> {
         home.path().join("config.toml"),
         "default_permissions = \":workspace\"\n",
     )?;
-    app.config.codex_home = home.path().to_path_buf().abs();
+    app.config.agent_core_home = home.path().to_path_buf().abs();
     let mut server = crate::start_embedded_app_server_for_picker(&app.config).await?;
     let backend_id = server.backend_id();
     app.cli_kv_overrides
@@ -6186,8 +6186,8 @@ async fn remote_resume_rejects_explicit_permission_override() -> Result<()> {
 #[tokio::test]
 async fn apply_permission_profile_selection_preserves_loader_overrides() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    let selected_config = codex_home.path().join("work.config.toml");
+    let agent_core_home = tempdir()?;
+    let selected_config = agent_core_home.path().join("work.config.toml");
     std::fs::write(
         &selected_config,
         r#"
@@ -6197,7 +6197,7 @@ default_permissions = "locked-down"
 ":minimal" = "read"
 "#,
     )?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     app.loader_overrides.user_config_path = Some(selected_config.abs());
     app.harness_overrides.sandbox_mode = Some(SandboxMode::WorkspaceWrite);
     app.harness_overrides.permission_profile = Some(PermissionProfile::workspace_write());
@@ -6278,8 +6278,8 @@ default_permissions = "locked-down"
 #[tokio::test]
 async fn update_feature_flags_enabling_guardian_selects_auto_review() -> Result<()> {
     let (mut app, mut app_event_rx, mut op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     let auto_review = auto_review_mode();
     let mut app_server = start_config_write_test_app_server(&app).await?;
 
@@ -6365,7 +6365,7 @@ async fn update_feature_flags_enabling_guardian_selects_auto_review() -> Result<
         .join("\n");
     assert!(rendered.contains("Permissions updated to Approve for me"));
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(config.contains("guardian_approval = true"));
     assert!(config.contains("approvals_reviewer = \"auto_review\""));
     assert!(config.contains("approval_policy = \"on-request\""));
@@ -6378,9 +6378,9 @@ async fn update_feature_flags_enabling_guardian_selects_auto_review() -> Result<
 async fn update_feature_flags_disabling_guardian_clears_review_policy_and_restores_default()
 -> Result<()> {
     let (mut app, mut app_event_rx, mut op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    let config_toml_path = codex_home.path().join("config.toml").abs();
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    let config_toml_path = agent_core_home.path().join("config.toml").abs();
     let config_toml = "approvals_reviewer = \"guardian_subagent\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n\n[features]\nguardian_approval = true\n";
     std::fs::write(config_toml_path.as_path(), config_toml)?;
     let user_config = toml::from_str::<TomlValue>(config_toml)?;
@@ -6458,7 +6458,7 @@ async fn update_feature_flags_disabling_guardian_clears_review_policy_and_restor
         .join("\n");
     assert!(rendered.contains("Permissions updated to Ask for approval"));
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(!config.contains("guardian_approval = true"));
     assert!(!config.contains("approvals_reviewer ="));
     assert!(config.contains("approval_policy = \"on-request\""));
@@ -6471,10 +6471,10 @@ async fn update_feature_flags_disabling_guardian_clears_review_policy_and_restor
 async fn update_feature_flags_enabling_guardian_overrides_explicit_manual_review_policy()
 -> Result<()> {
     let (mut app, _app_event_rx, mut op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     let auto_review = auto_review_mode();
-    let config_toml_path = codex_home.path().join("config.toml").abs();
+    let config_toml_path = agent_core_home.path().join("config.toml").abs();
     let config_toml = "approvals_reviewer = \"user\"\n";
     std::fs::write(config_toml_path.as_path(), config_toml)?;
     let user_config = toml::from_str::<TomlValue>(config_toml)?;
@@ -6526,7 +6526,7 @@ async fn update_feature_flags_enabling_guardian_overrides_explicit_manual_review
         })
     );
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(config.contains("approvals_reviewer = \"auto_review\""));
     assert!(config.contains("guardian_approval = true"));
     assert!(config.contains("approval_policy = \"on-request\""));
@@ -6539,9 +6539,9 @@ async fn update_feature_flags_enabling_guardian_overrides_explicit_manual_review
 async fn update_feature_flags_disabling_guardian_clears_manual_review_policy_without_history()
 -> Result<()> {
     let (mut app, mut app_event_rx, mut op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    let config_toml_path = codex_home.path().join("config.toml").abs();
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    let config_toml_path = agent_core_home.path().join("config.toml").abs();
     let config_toml = "approvals_reviewer = \"user\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n\n[features]\nguardian_approval = true\n";
     std::fs::write(config_toml_path.as_path(), config_toml)?;
     let user_config = toml::from_str::<TomlValue>(config_toml)?;
@@ -6588,7 +6588,7 @@ async fn update_feature_flags_disabling_guardian_clears_manual_review_policy_wit
         "manual review should not emit a permissions history update when the effective state stays default"
     );
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(!config.contains("guardian_approval = true"));
     assert!(!config.contains("approvals_reviewer ="));
     app_server.shutdown().await?;
@@ -6894,7 +6894,7 @@ async fn side_defers_subagent_approval_overlay_until_side_exits() -> Result<()> 
         quiet_thread_id,
         ServerRequest::DynamicToolCall {
             request_id: AppServerRequestId::Integer(99),
-            params: codex_app_server_protocol::DynamicToolCallParams {
+            params: agent_core_app_server_protocol::DynamicToolCallParams {
                 supported_result_format: None,
                 thread_id: quiet_thread_id.to_string(),
                 turn_id: "turn-quiet".to_string(),
@@ -6992,15 +6992,15 @@ async fn inactive_thread_exec_approval_preserves_context() {
     assert_eq!(
         approval.available_decisions,
         vec![
-            codex_app_server_protocol::CommandExecutionApprovalDecision::Accept,
-            codex_app_server_protocol::CommandExecutionApprovalDecision::AcceptForSession,
-            codex_app_server_protocol::CommandExecutionApprovalDecision::ApplyNetworkPolicyAmendment {
+            agent_core_app_server_protocol::CommandExecutionApprovalDecision::Accept,
+            agent_core_app_server_protocol::CommandExecutionApprovalDecision::AcceptForSession,
+            agent_core_app_server_protocol::CommandExecutionApprovalDecision::ApplyNetworkPolicyAmendment {
                 network_policy_amendment: AppServerNetworkPolicyAmendment {
                     host: "example.com".to_string(),
                     action: AppServerNetworkPolicyRuleAction::Allow,
                 },
             },
-            codex_app_server_protocol::CommandExecutionApprovalDecision::Cancel,
+            agent_core_app_server_protocol::CommandExecutionApprovalDecision::Cancel,
         ]
     );
 }
@@ -7056,7 +7056,7 @@ async fn inactive_thread_file_change_approval_recovers_buffered_changes() {
                     kind: PatchChangeKind::Add,
                     diff: "hello\n".to_string(),
                 }],
-                status: codex_app_server_protocol::PatchApplyStatus::InProgress,
+                status: agent_core_app_server_protocol::PatchApplyStatus::InProgress,
             },
             /*started_at_ms*/ 0,
         )),
@@ -7135,7 +7135,7 @@ async fn active_thread_file_change_approval_recovers_buffered_changes() {
                     kind: PatchChangeKind::Add,
                     diff: "hello\n".to_string(),
                 }],
-                status: codex_app_server_protocol::PatchApplyStatus::InProgress,
+                status: agent_core_app_server_protocol::PatchApplyStatus::InProgress,
             },
             /*started_at_ms*/ 0,
         )),
@@ -7156,7 +7156,7 @@ async fn active_thread_file_change_approval_recovers_buffered_changes() {
     };
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
     )
     .await;
     assert!(app.threads.overview.dispatched_requests[&thread_id].is_empty());
@@ -7177,7 +7177,7 @@ async fn active_thread_file_change_approval_recovers_buffered_changes() {
     assert!(app.startup_pending_protected_request);
     app.chat_widget.handle_server_notification(
         ServerNotification::ItemCompleted(
-            codex_app_server_protocol::ItemCompletedNotification::new(
+            agent_core_app_server_protocol::ItemCompletedNotification::new(
                 thread_id.to_string(),
                 "turn-active-approval".to_string(),
                 ThreadItemPayload::AgentMessage {
@@ -7222,7 +7222,7 @@ async fn replayed_file_change_approval_recovers_snapshot_changes() {
                         kind: PatchChangeKind::Add,
                         diff: "hello\n".to_string(),
                     }],
-                    status: codex_app_server_protocol::PatchApplyStatus::InProgress,
+                    status: agent_core_app_server_protocol::PatchApplyStatus::InProgress,
                 }],
             )],
             events: vec![ThreadBufferedEvent::Request(Box::new(
@@ -7265,7 +7265,7 @@ async fn inactive_thread_permissions_approval_preserves_file_system_permissions(
             started_at_ms: 0,
             cwd: test_absolute_path("/tmp").into(),
             reason: Some("Need access to .git".to_string()),
-            permissions: codex_app_server_protocol::RequestPermissionProfile {
+            permissions: agent_core_app_server_protocol::RequestPermissionProfile {
                 network: Some(AdditionalNetworkPermissions {
                     enabled: Some(true),
                 }),
@@ -7376,7 +7376,7 @@ async fn inactive_thread_invalid_url_elicitation_is_declined() {
             op: Op::ResolveElicitation {
                 server_name,
                 request_id: AppServerRequestId::Integer(10),
-                decision: codex_app_server_protocol::McpServerElicitationAction::Decline,
+                decision: agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                 content: None,
                 meta: None,
             },
@@ -7454,9 +7454,9 @@ async fn inactive_thread_started_notification_initializes_replay_session() -> Re
     set_chatgpt_auth(&mut app.chat_widget);
     let mut model = crate::test_support::TEST_MODEL_PRESETS[0].clone();
     model.model = "gpt-agent".into();
-    model.available_access_programs = Some(codex_protocol::openai_models::ModelAccessPrograms {
+    model.available_access_programs = Some(agent_core_protocol::openai_models::ModelAccessPrograms {
         daybreak_availability: Default::default(),
-        cyber: vec![codex_protocol::turn_input::CyberAccessProgram::DaybreakBlue],
+        cyber: vec![agent_core_protocol::turn_input::CyberAccessProgram::DaybreakBlue],
     });
     crate::chatwidget::tests::helpers::set_test_model_catalog(&mut app.chat_widget, vec![model]);
     let temp_dir = tempdir()?;
@@ -7469,8 +7469,8 @@ async fn inactive_thread_started_notification_initializes_replay_session() -> Re
     let primary_session = ThreadSessionState {
         read_only_history: true,
         collaboration_mode: Some(Box::new(CollaborationMode {
-            mode: codex_protocol::config_types::ModeKind::Plan,
-            settings: codex_protocol::config_types::Settings {
+            mode: agent_core_protocol::config_types::ModeKind::Plan,
+            settings: agent_core_protocol::config_types::Settings {
                 model: "parent-model".into(),
                 reasoning_effort: Some(ReasoningEffortConfig::High),
                 developer_instructions: None,
@@ -7502,9 +7502,9 @@ async fn inactive_thread_started_notification_initializes_replay_session() -> Re
         ServerNotification::ThreadStarted(ThreadStartedNotification {
             thread: Thread {
                 originator: None,
-                environments: Some(vec![codex_app_server_protocol::ThreadEnvironment {
+                environments: Some(vec![agent_core_app_server_protocol::ThreadEnvironment {
                     environment_id: "remote".to_string(),
-                    cwd: codex_utils_path_uri::LegacyAppPathString::from_string("/executor/agent"),
+                    cwd: agent_core_utils_path_uri::LegacyAppPathString::from_string("/executor/agent"),
                     runtime_workspace_roots: Vec::new(),
                 }]),
                 id: agent_thread_id.to_string(),
@@ -7527,11 +7527,11 @@ async fn inactive_thread_started_notification_initializes_replay_session() -> Re
                 created_at: 1,
                 updated_at: 2,
                 recency_at: Some(2),
-                status: codex_app_server_protocol::ThreadStatus::Idle,
+                status: agent_core_app_server_protocol::ThreadStatus::Idle,
                 path: Some(rollout_path.clone()),
                 cwd: test_path_buf("/tmp/agent").abs().into(),
                 cli_version: "0.0.0".to_string(),
-                source: codex_app_server_protocol::SessionSource::Unknown,
+                source: agent_core_app_server_protocol::SessionSource::Unknown,
                 can_accept_direct_input: None,
                 thread_source: None,
                 agent_nickname: Some("Robie".to_string()),
@@ -7649,11 +7649,11 @@ async fn inactive_thread_started_notification_preserves_primary_model_when_path_
                 created_at: 1,
                 updated_at: 2,
                 recency_at: Some(2),
-                status: codex_app_server_protocol::ThreadStatus::Idle,
+                status: agent_core_app_server_protocol::ThreadStatus::Idle,
                 path: None,
                 cwd: test_path_buf("/tmp/agent").abs().into(),
                 cli_version: "0.0.0".to_string(),
-                source: codex_app_server_protocol::SessionSource::Unknown,
+                source: agent_core_app_server_protocol::SessionSource::Unknown,
                 can_accept_direct_input: None,
                 thread_source: None,
                 agent_nickname: Some("Robie".to_string()),
@@ -7726,11 +7726,11 @@ async fn thread_read_session_state_does_not_reuse_primary_permission_profile() {
         created_at: 1,
         updated_at: 2,
         recency_at: Some(2),
-        status: codex_app_server_protocol::ThreadStatus::Idle,
+        status: agent_core_app_server_protocol::ThreadStatus::Idle,
         path: None,
         cwd: test_path_buf("/tmp/read").abs().into(),
         cli_version: "0.0.0".to_string(),
-        source: codex_app_server_protocol::SessionSource::Unknown,
+        source: agent_core_app_server_protocol::SessionSource::Unknown,
         can_accept_direct_input: None,
         thread_source: None,
         agent_nickname: None,
@@ -8053,7 +8053,7 @@ async fn side_parent_status_prioritizes_input_over_approval() -> Result<()> {
     app.enqueue_thread_notification(
         parent_thread_id,
         ServerNotification::ServerRequestResolved(
-            codex_app_server_protocol::ServerRequestResolvedNotification {
+            agent_core_app_server_protocol::ServerRequestResolvedNotification {
                 thread_id: parent_thread_id.to_string(),
                 request_id: AppServerRequestId::Integer(2),
             },
@@ -8071,7 +8071,7 @@ async fn side_parent_status_prioritizes_input_over_approval() -> Result<()> {
     app.enqueue_thread_notification(
         parent_thread_id,
         ServerNotification::ServerRequestResolved(
-            codex_app_server_protocol::ServerRequestResolvedNotification {
+            agent_core_app_server_protocol::ServerRequestResolvedNotification {
                 thread_id: parent_thread_id.to_string(),
                 request_id: AppServerRequestId::Integer(1),
             },
@@ -8338,7 +8338,7 @@ async fn primary_thread_ignores_child_mcp_startup_notifications() {
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::McpServerStatusUpdated(McpServerStatusUpdatedNotification {
                 environment_id: None,
                 thread_id: Some(child_thread_id.to_string()),
@@ -8468,7 +8468,7 @@ async fn active_side_thread_renders_live_mcp_startup_notifications() {
     ] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::McpServerStatusUpdated(McpServerStatusUpdatedNotification {
                     environment_id: None,
                     thread_id: Some(side_thread_id.to_string()),
@@ -8710,7 +8710,7 @@ async fn background_side_cleanup_removes_local_state_and_ignores_late_events() -
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(exec_approval_request(
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(exec_approval_request(
             side_thread_id,
             "turn-1",
             "item-1",
@@ -8726,7 +8726,7 @@ async fn background_side_cleanup_removes_local_state_and_ignores_late_events() -
             Op::ExecApproval {
                 id: "approval-1".to_string(),
                 turn_id: None,
-                decision: codex_app_server_protocol::CommandExecutionApprovalDecision::Accept,
+                decision: agent_core_app_server_protocol::CommandExecutionApprovalDecision::Accept,
             },
         )
         .expect("approval resolution should serialize");
@@ -8773,7 +8773,7 @@ async fn active_non_primary_shutdown_target_returns_none_for_non_shutdown_event(
 
     assert_eq!(
         app.active_non_primary_shutdown_target(&ServerNotification::SkillsChanged(
-            codex_app_server_protocol::SkillsChangedNotification {},
+            agent_core_app_server_protocol::SkillsChangedNotification {},
         )),
         None
     );
@@ -9169,7 +9169,7 @@ async fn make_test_app() -> Box<App> {
         skill_load_warnings: SkillLoadWarningState::default(),
         backtrack: BacktrackState::default(),
         backtrack_render_pending: false,
-        feedback: codex_feedback::CodexFeedback::new(),
+        feedback: agent_core_feedback::CodexFeedback::new(),
         feedback_audience: FeedbackAudience::External,
         environment_manager: Arc::new(EnvironmentManager::default_for_tests()),
         app_server_target: crate::AppServerTarget::Embedded,
@@ -9300,7 +9300,7 @@ pub(super) async fn make_test_app_with_channels() -> (
             skill_load_warnings: SkillLoadWarningState::default(),
             backtrack: BacktrackState::default(),
             backtrack_render_pending: false,
-            feedback: codex_feedback::CodexFeedback::new(),
+            feedback: agent_core_feedback::CodexFeedback::new(),
             feedback_audience: FeedbackAudience::External,
             environment_manager: Arc::new(EnvironmentManager::default_for_tests()),
             app_server_target: crate::AppServerTarget::Embedded,
@@ -9399,12 +9399,12 @@ async fn set_thread_goal_draft_materializes_long_objective_and_confirms_before_p
     let response = app_server.thread_goal_get(thread_id).await?;
     let goal = response.goal.expect("goal should be set");
     let saved_objective = goal.objective.clone();
-    let codex_home = app_server
-        .codex_home_path(&app.chat_widget.config_ref().codex_home)
+    let agent_core_home = app_server
+        .codex_home_path(&app.chat_widget.config_ref().agent_core_home)
         .expect("codex home");
-    assert!(goal_files::objective_file_path(&goal.objective, Some(&codex_home)).is_some());
+    assert!(goal_files::objective_file_path(&goal.objective, Some(&agent_core_home)).is_some());
     assert_eq!(
-        goal_files::objective_text_for_edit(&mut app_server, Some(&codex_home), &goal.objective)
+        goal_files::objective_text_for_edit(&mut app_server, Some(&agent_core_home), &goal.objective)
             .await
             .expect("managed goal file should be readable"),
         objective
@@ -9417,10 +9417,10 @@ async fn set_thread_goal_draft_materializes_long_objective_and_confirms_before_p
     let suffix = "attachments/00000000-0000-4000-8000-000000000000/goal-objective.md";
     for path in [
         format!("/tmp/{suffix}"),
-        format!("{codex_home}/../other/{suffix}"),
-        format!("{codex_home}/other/{suffix}"),
+        format!("{agent_core_home}/../other/{suffix}"),
+        format!("{agent_core_home}/other/{suffix}"),
     ] {
-        assert!(!is_managed(&codex_home, &path));
+        assert!(!is_managed(&agent_core_home, &path));
     }
     assert!(!is_managed(
         &AppServerPath::from_app_server("/tmp/codex\\home"),
@@ -9428,7 +9428,7 @@ async fn set_thread_goal_draft_materializes_long_objective_and_confirms_before_p
     ));
     let unix_path = AppServerPath::from_app_server("/tmp/codex\\").join("a");
     assert_eq!(unix_path.as_str(), "/tmp/codex\\/a");
-    let attachments_dir = app.chat_widget.config_ref().codex_home.join("attachments");
+    let attachments_dir = app.chat_widget.config_ref().agent_core_home.join("attachments");
     let attachment_count = std::fs::read_dir(&attachments_dir)?.count();
     let placeholder = "[Pasted Content 5 chars]";
     let paste_draft = crate::goal_files::GoalDraft {
@@ -9655,7 +9655,7 @@ async fn owned_stream_reflows_at_allocated_width_without_reporting_activity() ->
         }
         let delta = |text: &str| match kind {
             "plan" => {
-                ServerNotification::PlanDelta(codex_app_server_protocol::PlanDeltaNotification {
+                ServerNotification::PlanDelta(agent_core_app_server_protocol::PlanDeltaNotification {
                     thread_id: id.to_string(),
                     turn_id: kind.into(),
                     item_id: kind.into(),
@@ -9945,7 +9945,7 @@ async fn copy_picker_opening_preserves_terminal_scrollback_without_reflow() {
     let response = "Existing response\n\n```rust\nkeep_scrollback();\n```";
     app.chat_widget.handle_server_notification(
         ServerNotification::ItemCompleted(
-            codex_app_server_protocol::ItemCompletedNotification::new(
+            agent_core_app_server_protocol::ItemCompletedNotification::new(
                 String::new(),
                 "turn-1".to_string(),
                 serde_json::from_value(serde_json::json!({
@@ -10294,7 +10294,7 @@ pub(super) fn test_turn(turn_id: &str, status: TurnStatus, items: Vec<ThreadItem
     Turn {
         id: turn_id.to_string(),
         root_turn_id: None,
-        items_view: codex_app_server_protocol::TurnItemsView::Full,
+        items_view: agent_core_app_server_protocol::TurnItemsView::Full,
         items: items.into_iter().map(ThreadItem::untimed).collect(),
         status,
         error: None,
@@ -10592,7 +10592,7 @@ async fn local_feedback_saves_a_zip_with_only_consented_logs_and_never_uploads()
             .iter()
             .find(|r| r.method == "feedback/save")
             .unwrap();
-        let save: codex_app_server_protocol::FeedbackSaveParams =
+        let save: agent_core_app_server_protocol::FeedbackSaveParams =
             serde_json::from_value(save.params.clone().unwrap())?;
         assert_eq!(save.feedback.include_logs, include_logs);
         assert_eq!(
@@ -11039,7 +11039,7 @@ async fn backtrack_branch_failure_restores_selected_prompt_snapshot() {
 async fn remote_resume_current_cwd_rejection_snapshot() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         "[tui]\nresume_cwd = \"current\"\n",
     )?;
     app.app_server_target = crate::AppServerTarget::Remote {
@@ -11081,13 +11081,13 @@ async fn remote_resume_current_cwd_rejection_snapshot() -> Result<()> {
 async fn remote_exec_resume_current_cwd_is_rejected() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         "[tui]\nresume_cwd = \"current\"\n",
     )?;
     app.environment_manager = Arc::new(
         EnvironmentManager::create_for_tests(
             Some("ws://127.0.0.1:8765".to_string()),
-            Some(codex_exec_server::ExecServerRuntimeOptions::new(
+            Some(agent_core_exec_server::ExecServerRuntimeOptions::new(
                 std::env::current_exe()?,
                 /*codex_linux_sandbox_exe*/ None,
             )?),
@@ -11130,7 +11130,7 @@ async fn remote_exec_resume_current_cwd_is_rejected() -> Result<()> {
 async fn in_app_resume_session_cwd_without_metadata_is_non_fatal() -> Result<()> {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         "[tui]\nresume_cwd = \"session\"\n",
     )?;
     app.state_db = None;
@@ -11172,9 +11172,9 @@ async fn in_app_resume_session_cwd_without_metadata_is_non_fatal() -> Result<()>
 
 #[tokio::test]
 async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()> {
-    use codex_config::types::BuiltinStatusLine;
-    use codex_config::types::StatusLineProviderId;
-    use codex_config::types::StatusLineSelection;
+    use agent_core_config::types::BuiltinStatusLine;
+    use agent_core_config::types::StatusLineProviderId;
+    use agent_core_config::types::StatusLineSelection;
 
     // Keep the large setup and resume futures off the Windows test stack.
     let (mut app, _app_event_rx, _op_rx) = Box::pin(make_test_app_with_channels()).await;
@@ -11189,7 +11189,7 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
     };
     let filename_timestamp = "2025-01-05T12-00-00";
     let thread_id = app_test_support::create_fake_rollout(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         filename_timestamp,
         "2025-01-05T12:00:00Z",
         "Saved user message",
@@ -11198,7 +11198,7 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
     )
     .expect("materialized rollout should be created");
     let rollout_path = app_test_support::rollout_path(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         filename_timestamp,
         &thread_id,
     );
@@ -11253,8 +11253,8 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
     // Preparing this stored remote from an embedded conversation still uses its client preferences.
     let mut stored = app.backend_settings();
     let remote_home = tempdir()?;
-    let profile = stored.local_settings.codex_home.join("work.config.toml");
-    let managed = stored.local_settings.codex_home.join("managed.toml");
+    let profile = stored.local_settings.agent_core_home.join("work.config.toml");
+    let managed = stored.local_settings.agent_core_home.join("managed.toml");
     std::fs::write(
         &profile,
         "[tui]\nstatus_line_provider = { server = 'work', tool = 'usage' }\n",
@@ -11264,7 +11264,7 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
         user_config_profile: Some("work".parse()?),
         ..LoaderOverrides::with_managed_config_path_for_tests(managed.to_path_buf())
     };
-    stored.config.codex_home = remote_home.path().to_path_buf().abs();
+    stored.config.agent_core_home = remote_home.path().to_path_buf().abs();
     app.app_server_target = crate::AppServerTarget::Embedded;
     let (_, local) = Box::pin(app.resume_config_for_target(
         &mut tui,
@@ -11274,7 +11274,7 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
     ))
     .await
     .expect("prepare stored remote");
-    assert_eq!(local.codex_home, stored.local_settings.codex_home);
+    assert_eq!(local.agent_core_home, stored.local_settings.agent_core_home);
     assert_eq!(
         local.tui.status_line_provider.as_deref(),
         Some(&StatusLineSelection::Mcp(StatusLineProviderId {
@@ -11299,14 +11299,14 @@ async fn remote_resume_keeps_server_only_cwd_out_of_local_config() -> Result<()>
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
     let temp_dir = tempdir()?;
-    let codex_home = temp_dir.path().join("codex-home");
+    let agent_core_home = temp_dir.path().join("agent-core-home");
     let launch_cwd = temp_dir.path().join("launch");
     let active_cwd = temp_dir.path().join("active");
     let session_cwd = temp_dir.path().join("session");
     let explicit_cwd = temp_dir.path().join("explicit");
     let runtime_cwd = temp_dir.path().join("runtime");
     for directory in [
-        &codex_home,
+        &agent_core_home,
         &launch_cwd,
         &active_cwd,
         &session_cwd,
@@ -11330,7 +11330,7 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
         ("session", true, false, true, "runtime"),
     ] {
         std::fs::write(
-            codex_home.join("config.toml"),
+            agent_core_home.join("config.toml"),
             format!("[tui]\nresume_cwd = \"{configured_mode}\"\n"),
         )?;
         for cwd in [
@@ -11341,14 +11341,14 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
             &runtime_cwd,
         ] {
             crate::legacy_core::config::set_project_trust_level(
-                &codex_home,
+                &agent_core_home,
                 cwd,
-                codex_protocol::config_types::TrustLevel::Trusted,
+                agent_core_protocol::config_types::TrustLevel::Trusted,
             )
             .map_err(std::io::Error::other)?;
         }
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.clone())
+            .agent_core_home(agent_core_home.clone())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(active_cwd.clone()),
@@ -11358,7 +11358,7 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
             .await?;
         let filename_timestamp = "2025-01-05T12-00-00";
         let thread_id = app_test_support::create_fake_rollout(
-            &codex_home,
+            &agent_core_home,
             filename_timestamp,
             "2025-01-05T12:00:00Z",
             "Saved user message",
@@ -11367,7 +11367,7 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
         )
         .expect("materialized rollout should be created");
         let rollout_path =
-            app_test_support::rollout_path(&codex_home, filename_timestamp, &thread_id);
+            app_test_support::rollout_path(&agent_core_home, filename_timestamp, &thread_id);
         let mut rollout_lines = std::fs::read_to_string(&rollout_path)?
             .lines()
             .map(serde_json::from_str::<serde_json::Value>)
@@ -11389,7 +11389,7 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
             Arc::new(
                 EnvironmentManager::create_for_tests(
                     Some("ws://127.0.0.1:8765".to_string()),
-                    Some(codex_exec_server::ExecServerRuntimeOptions::new(
+                    Some(agent_core_exec_server::ExecServerRuntimeOptions::new(
                         std::env::current_exe()?,
                         /*codex_linux_sandbox_exe*/ None,
                     )?),
@@ -11433,7 +11433,7 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
         let settings = app.backend_settings();
         // Prepare a destination while another backend owns the displayed configuration.
         let other_home = tempdir()?;
-        app.config.codex_home = other_home.path().to_path_buf().abs();
+        app.config.agent_core_home = other_home.path().to_path_buf().abs();
         let active_settings = (app.config.clone(), app.local_settings.clone());
         let active_thread_id = app.chat_widget.thread_id();
         app.chat_widget
@@ -11496,24 +11496,24 @@ async fn in_app_resume_uses_configured_or_explicit_cwd() -> Result<()> {
 #[tokio::test]
 async fn remembered_current_cwd_stays_at_launch_across_in_app_resumes() -> Result<()> {
     let temp_dir = tempdir()?;
-    let codex_home = temp_dir.path().join("codex-home");
+    let agent_core_home = temp_dir.path().join("agent-core-home");
     let launch_cwd = temp_dir.path().join("launch");
     let active_cwd = temp_dir.path().join("active");
     let first_session_cwd = temp_dir.path().join("first-session");
     let second_session_cwd = temp_dir.path().join("second-session");
-    std::fs::create_dir_all(&codex_home)?;
+    std::fs::create_dir_all(&agent_core_home)?;
     std::fs::create_dir_all(&launch_cwd)?;
     std::fs::create_dir_all(&active_cwd)?;
     std::fs::create_dir_all(&first_session_cwd)?;
     std::fs::create_dir_all(&second_session_cwd)?;
     crate::legacy_core::config::set_project_trust_level(
-        &codex_home,
+        &agent_core_home,
         &launch_cwd,
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(std::io::Error::other)?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .harness_overrides(ConfigOverrides {
             cwd: Some(active_cwd.clone()),
@@ -11528,7 +11528,7 @@ async fn remembered_current_cwd_stays_at_launch_across_in_app_resumes() -> Resul
         &launch_cwd,
     ));
     crate::legacy_core::config::edit::ConfigEditsBuilder::for_config(&config)
-        .set_resume_cwd(codex_config::types::ResumeCwdMode::Current)
+        .set_resume_cwd(agent_core_config::types::ResumeCwdMode::Current)
         .apply()
         .await
         .map_err(std::io::Error::other)?;
@@ -11548,7 +11548,7 @@ async fn remembered_current_cwd_stays_at_launch_across_in_app_resumes() -> Resul
         ),
     ] {
         let thread_id = app_test_support::create_fake_rollout(
-            &codex_home,
+            &agent_core_home,
             filename_timestamp,
             metadata_timestamp,
             "Saved user message",
@@ -11557,7 +11557,7 @@ async fn remembered_current_cwd_stays_at_launch_across_in_app_resumes() -> Resul
         )
         .expect("materialized rollout should be created");
         let rollout_path =
-            app_test_support::rollout_path(&codex_home, filename_timestamp, &thread_id);
+            app_test_support::rollout_path(&agent_core_home, filename_timestamp, &thread_id);
         let mut rollout_lines = std::fs::read_to_string(&rollout_path)?
             .lines()
             .map(serde_json::from_str::<serde_json::Value>)
@@ -11628,16 +11628,16 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place() -> Res
 }
 
 async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario() -> Result<()> {
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::items::UserMessageItem;
-    use codex_protocol::models::ImageReference;
-    use codex_protocol::protocol::ItemCompletedEvent;
-    use codex_protocol::user_input::UserInput;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::items::UserMessageItem;
+    use agent_core_protocol::models::ImageReference;
+    use agent_core_protocol::protocol::ItemCompletedEvent;
+    use agent_core_protocol::user_input::UserInput;
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     let config = app.chat_widget.config_ref().clone();
     let filename_ts = "2025-01-05T12-00-00";
     let source_thread_id = app_test_support::create_fake_paginated_rollout(
-        config.codex_home.as_path(),
+        config.agent_core_home.as_path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "unused preview",
@@ -11646,7 +11646,7 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario
     )
     .expect("materialized rollout should be created");
     let source_path =
-        app_test_support::rollout_path(config.codex_home.as_path(), filename_ts, &source_thread_id);
+        app_test_support::rollout_path(config.agent_core_home.as_path(), filename_ts, &source_thread_id);
     let session_meta = std::fs::read_to_string(&source_path)?
         .lines()
         .next()
@@ -11720,20 +11720,20 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario
                 time_to_first_token_ms: None,
             })),
         ] {
-            codex_rollout::append_rollout_item_to_path(&source_path, &item).await?;
+            agent_core_rollout::append_rollout_item_to_path(&source_path, &item).await?;
         }
     }
 
     let source_thread_id = ThreadId::from_string(&source_thread_id)?;
     // The only loaded item from turn-0 was recorded after turn-3 began.
     // The first rewind drops it, so it cannot anchor the second rewind.
-    codex_rollout::append_rollout_item_to_path(
+    agent_core_rollout::append_rollout_item_to_path(
         &source_path,
         &RolloutItem::EventMsg(EventMsg::ItemCompleted(ItemCompletedEvent {
             content_token_count: None,
             thread_id: source_thread_id,
             turn_id: "turn-0".into(),
-            item: TurnItem::Reasoning(codex_protocol::items::ReasoningItem {
+            item: TurnItem::Reasoning(agent_core_protocol::items::ReasoningItem {
                 id: "late-result".into(),
                 summary_text: Vec::new(),
                 raw_content: Vec::new(),
@@ -11748,7 +11748,7 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario
     // Inline hydration's row cap leaves the oldest prompt on an unloaded page.
     let mut local_settings = crate::test_support::client_settings(&config);
     local_settings.transcript_mode = crate::transcript_mode::TranscriptMode::Terminal;
-    local_settings.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
+    local_settings.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
     local_settings.tui.terminal_resize_reflow_max_rows = Some(3);
     let started = app_server
         .resume_thread(
@@ -11783,7 +11783,7 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario
         ));
         for item in selected_turn.items {
             store.push_notification(ServerNotification::ItemCompleted(
-                codex_app_server_protocol::ItemCompletedNotification::new(
+                agent_core_app_server_protocol::ItemCompletedNotification::new(
                     source_thread_id.to_string(),
                     selected_turn.id.clone(),
                     item.payload,
@@ -11810,7 +11810,7 @@ async fn prompt_edit_reverts_earlier_and_first_visible_prompts_in_place_scenario
         .thread_goal_set(
             source_thread_id,
             Some("Keep this goal".into()),
-            Some(codex_app_server_protocol::ThreadGoalStatus::Paused),
+            Some(agent_core_app_server_protocol::ThreadGoalStatus::Paused),
             /*token_budget*/ None,
         )
         .await?
@@ -12121,7 +12121,7 @@ async fn replay_thread_snapshot_replays_turn_history_in_order() {
                 Turn {
                     id: "turn-1".to_string(),
                     root_turn_id: None,
-                    items_view: codex_app_server_protocol::TurnItemsView::Full,
+                    items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                     items: vec![ThreadItem::untimed(ThreadItemPayload::UserMessage {
                         id: "user-1".to_string(),
                         client_id: None,
@@ -12139,7 +12139,7 @@ async fn replay_thread_snapshot_replays_turn_history_in_order() {
                 Turn {
                     id: "turn-2".to_string(),
                     root_turn_id: None,
-                    items_view: codex_app_server_protocol::TurnItemsView::Full,
+                    items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                     items: vec![
                         ThreadItem::untimed(ThreadItemPayload::UserMessage {
                             id: "user-2".to_string(),
@@ -12238,14 +12238,14 @@ async fn replace_chat_widget_reseeds_collab_agent_metadata_for_replay() {
             turns: Vec::new(),
             events: vec![ThreadBufferedEvent::Notification(Box::new(
                 ServerNotification::ItemStarted(
-                    codex_app_server_protocol::ItemStartedNotification::new(
+                    agent_core_app_server_protocol::ItemStartedNotification::new(
                         "thread-1".to_string(),
                         "turn-1".to_string(),
                         ThreadItemPayload::CollabAgentToolCall {
                             id: "wait-1".to_string(),
-                            tool: codex_app_server_protocol::CollabAgentTool::Wait,
+                            tool: agent_core_app_server_protocol::CollabAgentTool::Wait,
                             status:
-                                codex_app_server_protocol::CollabAgentToolCallStatus::InProgress,
+                                agent_core_app_server_protocol::CollabAgentToolCallStatus::InProgress,
                             sender_thread_id: ThreadId::new().to_string(),
                             receiver_thread_ids: vec![receiver_thread_id.to_string()],
                             prompt: None,
@@ -12519,7 +12519,7 @@ async fn override_turn_context_sends_thread_settings_update() {
             Some(ApprovalsReviewer::AutoReview),
             /*permission_profile*/ None,
             Some(ActivePermissionProfile::new(
-                codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE,
+                agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE,
             )),
             Some("gpt-5.4".to_string()),
             Some(Some(ReasoningEffortConfig::High)),
@@ -12574,7 +12574,7 @@ async fn override_turn_context_sends_thread_settings_update() {
 
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::ThreadSettingsUpdated(notification),
             )),
         )
@@ -12610,7 +12610,7 @@ async fn override_turn_context_sends_thread_settings_update() {
                 .as_ref()
                 .expect("active profile")
                 .id,
-            codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
+            agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
         );
     })
     .await;
@@ -12736,7 +12736,7 @@ async fn selecting_cyber_model_defaults_active_thread_to_auto_review() {
                 .as_ref()
                 .expect("active permission profile")
                 .id,
-            codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
+            agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
         );
         app.enqueue_thread_notification(
             thread_id,
@@ -12769,7 +12769,7 @@ async fn changing_cyber_model_reasoning_preserves_selected_permissions() {
 
         assert!(
             app.apply_permission_profile_selection(PermissionProfileSelection {
-                profile_id: codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
+                profile_id: agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
                     .to_string(),
                 approval_policy: Some(AskForApproval::OnRequest),
                 approvals_reviewer: Some(ApprovalsReviewer::User),
@@ -12877,7 +12877,7 @@ async fn changing_cyber_model_reasoning_preserves_selected_permissions() {
                     .active_permission_profile
                     .expect("active permission profile")
                     .id,
-                codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
+                agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY
             );
             assert_eq!(
                 settings.collaboration_mode.mode,
@@ -12915,11 +12915,11 @@ async fn selecting_cyber_model_falls_back_to_user_when_auto_review_is_unavailabl
 
     assert_eq!(
         params.approval_policy,
-        Some(codex_app_server_protocol::AskForApproval::OnRequest)
+        Some(agent_core_app_server_protocol::AskForApproval::OnRequest)
     );
     assert_eq!(
         params.approvals_reviewer,
-        Some(codex_app_server_protocol::ApprovalsReviewer::User)
+        Some(agent_core_app_server_protocol::ApprovalsReviewer::User)
     );
 }
 
@@ -12927,19 +12927,19 @@ async fn selecting_cyber_model_falls_back_to_user_when_auto_review_is_unavailabl
 async fn selecting_cyber_model_respects_auto_review_requirements() {
     Box::pin(async {
         let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-        let requirements_toml = codex_config::ConfigRequirementsToml {
+        let requirements_toml = agent_core_config::ConfigRequirementsToml {
             allowed_approval_policies: Some(vec![AskForApproval::UnlessTrusted.to_core()]),
             ..Default::default()
         };
-        let mut requirements_with_sources = codex_config::ConfigRequirementsWithSources::default();
+        let mut requirements_with_sources = agent_core_config::ConfigRequirementsWithSources::default();
         requirements_with_sources.merge_unset_fields(
-            codex_config::RequirementSource::Unknown,
+            agent_core_config::RequirementSource::Unknown,
             requirements_toml.clone(),
         );
-        let requirements = codex_config::ConfigRequirements::try_from(requirements_with_sources)
+        let requirements = agent_core_config::ConfigRequirements::try_from(requirements_with_sources)
             .expect("reviewer requirements");
         app.config.config_layer_stack =
-            codex_config::ConfigLayerStack::new(Vec::new(), requirements, requirements_toml)
+            agent_core_config::ConfigLayerStack::new(Vec::new(), requirements, requirements_toml)
                 .expect("auto-review requirements stack");
         app.config
             .permissions
@@ -13100,12 +13100,12 @@ async fn inactive_thread_settings_notification_updates_cached_collaboration_mode
             environments: None,
             cwd: test_absolute_path("/tmp/thread-settings").into(),
             approval_policy: AskForApproval::OnRequest,
-            approvals_reviewer: codex_app_server_protocol::ApprovalsReviewer::AutoReview,
-            sandbox_policy: codex_app_server_protocol::SandboxPolicy::ReadOnly {
+            approvals_reviewer: agent_core_app_server_protocol::ApprovalsReviewer::AutoReview,
+            sandbox_policy: agent_core_app_server_protocol::SandboxPolicy::ReadOnly {
                 network_access: false,
             },
             active_permission_profile: Some(
-                codex_app_server_protocol::ActivePermissionProfile::read_only(),
+                agent_core_app_server_protocol::ActivePermissionProfile::read_only(),
             ),
             model: "gpt-plan".to_string(),
             model_provider: "openai".to_string(),

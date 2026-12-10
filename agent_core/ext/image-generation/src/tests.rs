@@ -1,30 +1,30 @@
 use base64::Engine;
-use codex_api::ImageBackground;
-use codex_api::ImageEditRequest;
-use codex_api::ImageGenerationRequest;
-use codex_api::ImageQuality;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_FS;
-use codex_extension_api::ToolOutput;
-use codex_extension_api::ToolPayload;
-use codex_extension_api::ToolSpec;
-use codex_extension_items::image_generation::ImageGenerationFailure;
-use codex_extension_items::image_generation::ImageGenerationInputImage;
-use codex_protocol::ResponseItemId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::UsageLimitReachedError;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::DEFAULT_IMAGE_DETAIL;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolEnvironment;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_api::ImageBackground;
+use agent_core_api::ImageEditRequest;
+use agent_core_api::ImageGenerationRequest;
+use agent_core_api::ImageQuality;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_extension_api::ToolOutput;
+use agent_core_extension_api::ToolPayload;
+use agent_core_extension_api::ToolSpec;
+use agent_core_extension_items::image_generation::ImageGenerationFailure;
+use agent_core_extension_items::image_generation::ImageGenerationInputImage;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::UsageLimitReachedError;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::DEFAULT_IMAGE_DETAIL;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolEnvironment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use sha2::Digest;
 use sha2::Sha256;
@@ -207,7 +207,7 @@ fn imagegen_code_mode_declaration_describes_generated_image_result() {
     let spec = imagegen_tool_spec(
         /*gif_enabled*/ false, /*per_environment_context*/ true,
     );
-    let definitions = codex_tools::collect_code_mode_tool_definitions(
+    let definitions = agent_core_tools::collect_code_mode_tool_definitions(
         [&spec],
         Default::default(),
         Default::default(),

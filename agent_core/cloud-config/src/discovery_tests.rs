@@ -5,12 +5,12 @@
 use super::DISCOVERY_TIMEOUT;
 use super::resolve_config_server;
 use super::resolve_oauth;
-use codex_config::ConfigServer;
-use codex_config::ConfigServerOAuth;
-use codex_config::OAuthDiscoveryOverrides;
-use codex_login::AuthRouteConfig;
-use codex_login::OAuthSessionConfig;
-use codex_login::test_support::transport_default_auth_route_config;
+use agent_core_config::ConfigServer;
+use agent_core_config::ConfigServerOAuth;
+use agent_core_config::OAuthDiscoveryOverrides;
+use agent_core_login::AuthRouteConfig;
+use agent_core_login::OAuthSessionConfig;
+use agent_core_login::test_support::transport_default_auth_route_config;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -231,7 +231,7 @@ async fn discovery_obeys_local_network_policy_without_requiring_fetched_policy()
         .clone();
     let blocked = allowed
         .clone()
-        .with_network_policy(codex_http_client::NetworkPolicyController::default().policy());
+        .with_network_policy(agent_core_http_client::NetworkPolicyController::default().policy());
     let routes = AuthRouteConfig::from_http_client_factory(blocked.clone())
         .with_local_bootstrap_factory(allowed.clone());
     Mock::given(path("/.well-known/oauth-authorization-server"))

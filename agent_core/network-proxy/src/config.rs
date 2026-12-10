@@ -1,16 +1,16 @@
 mod standalone;
 
-pub use codex_network_policy_types::NetworkDomainPermission;
-pub use codex_network_policy_types::NetworkDomainPermissionEntry;
-pub use codex_network_policy_types::NetworkDomainPermissions;
-pub use codex_network_policy_types::NetworkUnixSocketPermission;
-pub use codex_network_policy_types::NetworkUnixSocketPermissions;
+pub use agent_core_network_policy_types::NetworkDomainPermission;
+pub use agent_core_network_policy_types::NetworkDomainPermissionEntry;
+pub use agent_core_network_policy_types::NetworkDomainPermissions;
+pub use agent_core_network_policy_types::NetworkUnixSocketPermission;
+pub use agent_core_network_policy_types::NetworkUnixSocketPermissions;
 pub use standalone::StaticNetworkProxyConfig;
 
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;

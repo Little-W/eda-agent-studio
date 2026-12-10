@@ -1,8 +1,8 @@
 //! Best-effort classification of shell reads by memory artifact and root version.
 
-use codex_protocol::MemoryVersion;
-use codex_protocol::parse_command::ParsedCommand;
-use codex_shell_command::parse_command::parse_shell_script;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::parse_command::ParsedCommand;
+use agent_core_shell_command::parse_command::parse_shell_script;
 
 pub use crate::metrics::MEMORIES_USAGE_METRIC;
 

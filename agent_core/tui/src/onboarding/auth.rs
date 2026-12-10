@@ -7,17 +7,17 @@
 
 #![allow(clippy::unwrap_used)]
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::AccountLoginCompletedNotification;
-use codex_app_server_protocol::AccountUpdatedNotification;
-use codex_app_server_protocol::AuthMode as ApiAuthMode;
-use codex_app_server_protocol::CancelLoginAccountParams;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::LoginAccountParams;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_login::AuthConfig;
-use codex_login::read_openai_api_key_from_env;
-use codex_protocol::auth::AuthMode;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::AccountLoginCompletedNotification;
+use agent_core_app_server_protocol::AccountUpdatedNotification;
+use agent_core_app_server_protocol::AuthMode as ApiAuthMode;
+use agent_core_app_server_protocol::CancelLoginAccountParams;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::LoginAccountParams;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_login::AuthConfig;
+use agent_core_login::read_openai_api_key_from_env;
+use agent_core_protocol::auth::AuthMode;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -39,7 +39,7 @@ use ratatui::widgets::Paragraph;
 use ratatui::widgets::WidgetRef;
 use ratatui::widgets::Wrap;
 
-use codex_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::ForcedLoginMethod;
 use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::RwLock;
@@ -124,8 +124,8 @@ impl SignInOption {
 }
 
 const API_KEY_DISABLED_MESSAGE: &str = "API key login is disabled.";
-pub(super) fn onboarding_request_id() -> codex_app_server_protocol::RequestId {
-    codex_app_server_protocol::RequestId::String(Uuid::new_v4().to_string())
+pub(super) fn onboarding_request_id() -> agent_core_app_server_protocol::RequestId {
+    agent_core_app_server_protocol::RequestId::String(Uuid::new_v4().to_string())
 }
 
 pub(super) async fn cancel_login_attempt(
@@ -133,7 +133,7 @@ pub(super) async fn cancel_login_attempt(
     login_id: String,
 ) {
     let _ = request_handle
-        .request_typed::<codex_app_server_protocol::CancelLoginAccountResponse>(
+        .request_typed::<agent_core_app_server_protocol::CancelLoginAccountResponse>(
             ClientRequest::CancelLoginAccount {
                 request_id: onboarding_request_id(),
                 params: CancelLoginAccountParams { login_id },
@@ -1332,16 +1332,16 @@ fn show_chatgpt_login_in_browser(
 mod tests {
     use super::*;
     use crate::legacy_core::config::ConfigBuilder;
-    use codex_app_server_client::AppServerRequestHandle;
-    use codex_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
-    use codex_app_server_client::InProcessAppServerClient;
-    use codex_app_server_client::InProcessClientStartArgs;
-    use codex_app_server_client::RemoteAppServerEndpoint;
-    use codex_arg0::Arg0DispatchPaths;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::LoaderOverrides;
-    use codex_features::Feature;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_app_server_client::AppServerRequestHandle;
+    use agent_core_app_server_client::DEFAULT_IN_PROCESS_CHANNEL_CAPACITY;
+    use agent_core_app_server_client::InProcessAppServerClient;
+    use agent_core_app_server_client::InProcessClientStartArgs;
+    use agent_core_app_server_client::RemoteAppServerEndpoint;
+    use agent_core_arg0::Arg0DispatchPaths;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_features::Feature;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use std::sync::Arc;
     use tempfile::TempDir;
@@ -1434,8 +1434,8 @@ mod tests {
     }
 
     pub(super) async fn widget_forced_chatgpt() -> (AuthModeWidget, TempDir) {
-        let codex_home = TempDir::new().unwrap();
-        let codex_home_path = codex_home.path().to_path_buf();
+        let agent_core_home = TempDir::new().unwrap();
+        let codex_home_path = agent_core_home.path().to_path_buf();
         // Embedded startup can refresh cloud config using the host's workload identity.
         let loader_overrides = LoaderOverrides {
             ignore_managed_requirements: true,
@@ -1444,7 +1444,7 @@ mod tests {
         };
         let config = ConfigBuilder::default()
             .loader_overrides(loader_overrides.clone())
-            .codex_home(codex_home_path.clone())
+            .agent_core_home(codex_home_path.clone())
             .build()
             .await
             .unwrap();
@@ -1458,11 +1458,11 @@ mod tests {
             strict_config: false,
             cloud_config_bundle: CloudConfigBundleLoader::default(),
             embedded_network_policy: Default::default(),
-            feedback: codex_feedback::CodexFeedback::new(),
+            feedback: agent_core_feedback::CodexFeedback::new(),
             log_db: None,
             state_db: None,
             environment_manager: Arc::new(
-                codex_app_server_client::EnvironmentManager::default_for_tests(),
+                agent_core_app_server_client::EnvironmentManager::default_for_tests(),
             ),
             config_warnings: Vec::new(),
             session_source: serde_json::from_value(serde_json::json!("cli"))
@@ -1495,7 +1495,7 @@ mod tests {
             animations_enabled: true,
             animations_suppressed: std::cell::Cell::new(false),
         };
-        (widget, codex_home)
+        (widget, agent_core_home)
     }
 
     #[tokio::test]
@@ -1539,7 +1539,7 @@ mod tests {
 
     #[tokio::test]
     async fn bedrock_option_requires_feature_and_api_login_permission() {
-        let (mut widget, codex_home) = widget_forced_chatgpt().await;
+        let (mut widget, agent_core_home) = widget_forced_chatgpt().await;
         widget.auth_config.forced_login_method = None;
         assert_eq!(
             widget.displayed_sign_in_options(),
@@ -1551,12 +1551,12 @@ mod tests {
         );
 
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             "model_provider = \"openai\"\n[features]\nbedrock_setup_wizard = true\n",
         )
         .unwrap();
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .build()
             .await
             .unwrap();

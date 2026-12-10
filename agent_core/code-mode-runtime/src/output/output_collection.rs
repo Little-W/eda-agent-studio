@@ -7,12 +7,12 @@ use std::collections::VecDeque;
 use super::CollectedOutput;
 use super::OutputOmission;
 
-use codex_code_mode_protocol::FunctionCallOutputContentItem as OutputItem;
-use codex_utils_output_truncation::OutputBoundary;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem as OutputItem;
+use agent_core_utils_output_truncation::OutputBoundary;
 
-pub(super) use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_AUDIO_BYTES as MAX_AUDIO_BYTES;
-pub(super) use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
-pub(super) use codex_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES as MAX_IMAGE_BYTES;
+pub(super) use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_AUDIO_BYTES as MAX_AUDIO_BYTES;
+pub(super) use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_BYTES as MAX_OUTPUT_BYTES;
+pub(super) use agent_core_code_mode_protocol::host::BOUNDED_OUTPUT_MAX_IMAGE_BYTES as MAX_IMAGE_BYTES;
 
 /// Limit logical items independently of payload bytes. An observation that
 /// fits this limit must keep its item boundaries even if our storage layout changes.

@@ -4,10 +4,10 @@
 use crate::app_server_session::AppServerSession;
 use crate::app_server_session::AppServerStartedThread;
 use crate::backend_id::BackendId;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_protocol::ThreadId;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::Platform;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::Platform;
 use std::collections::HashMap;
 use std::collections::HashSet;
 

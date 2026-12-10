@@ -6,8 +6,8 @@
 
 use crate::render::highlight::foreground_style_for_scopes_with_theme;
 use crate::render::highlight::highlight_code_to_lines;
-use codex_mermaid::RenderError;
-use codex_mermaid::Role;
+use agent_core_mermaid::RenderError;
+use agent_core_mermaid::Role;
 use ratatui::style::Style;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
@@ -38,7 +38,7 @@ pub(super) fn has_closing_fence(input: &str, range: Range<usize>, content_end: u
 
 pub(super) fn render(source: &str, width: Option<usize>, theme: &Theme) -> Vec<Line<'static>> {
     let width = width.unwrap_or(120);
-    let diagram = match codex_mermaid::render_spans(source, width) {
+    let diagram = match agent_core_mermaid::render_spans(source, width) {
         Ok(diagram) => diagram,
         Err(error) => {
             let notice = match error {

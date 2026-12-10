@@ -1,10 +1,10 @@
 //! Marks assistant evidence used to interpret user replies in Guardian reviews.
 //! Assistant text remains conversational context and never grants authorization.
 
-use codex_history::RetainedUserMessage;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_history::RetainedUserMessage;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 use super::ContextualUserFragment;
 
@@ -35,7 +35,7 @@ impl ContextualUserFragment for GuardianAssistantContext<'_> {
 /// Renders original assistant context through its typed fragment after checking the
 /// whole role-labeled message against the retained evidence budget.
 pub fn render_retained_assistant_context(message: &RetainedUserMessage) -> Option<String> {
-    codex_guardian_context::retained_assistant_message(message)?;
+    agent_core_guardian_context::retained_assistant_message(message)?;
     render_original_assistant_context(message)
 }
 

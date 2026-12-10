@@ -1,8 +1,8 @@
 //! Combines model-visible context with the user request while preserving transcript rendering.
 
-use codex_app_server_protocol::ByteRange;
-use codex_app_server_protocol::TextElement;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ByteRange;
+use agent_core_app_server_protocol::TextElement;
+use agent_core_app_server_protocol::UserInput;
 
 // Context precedes this delimiter so transcript rendering across Codex surfaces can show the user's request.
 const PROMPT_REQUEST_BEGIN: &str = "## My request for Codex:";

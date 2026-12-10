@@ -11,11 +11,11 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
 use tokio_util::task::task_tracker::TaskTrackerToken;
 
-use codex_diagnostics::GaugeGuard;
-use codex_protocol::dynamic_tools::DynamicToolCallResult;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_rmcp_client::ElicitationResponse;
+use agent_core_diagnostics::GaugeGuard;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_rmcp_client::ElicitationResponse;
 use rmcp::model::RequestId;
 use tokio::sync::oneshot;
 
@@ -30,10 +30,10 @@ use crate::session::step_context::StepContext;
 use crate::session::turn_context::TurnContext;
 use crate::session::turn_context::TurnEnvironment;
 use crate::tasks::AnySessionTask;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::TokenUsage;
 
 /// Metadata about the currently running turn.
 pub(crate) struct ActiveTurn {
@@ -104,7 +104,7 @@ pub(crate) enum TaskKind {
 }
 
 pub(crate) struct RunningTask {
-    pub(crate) span_link: Option<codex_otel::SpanLink>,
+    pub(crate) span_link: Option<agent_core_otel::SpanLink>,
     pub(crate) done: Arc<Notify>,
     pub(crate) kind: TaskKind,
     pub(crate) task: Arc<dyn AnySessionTask>,
@@ -120,7 +120,7 @@ pub(crate) struct RunningTask {
     pub(crate) outcome_handoff: Option<TaskTrackerToken>,
     pub(crate) _diagnostics_guard: GaugeGuard,
     // Timer recorded when the task drops to capture the full turn duration.
-    pub(crate) _timer: Option<codex_otel::Timer>,
+    pub(crate) _timer: Option<agent_core_otel::Timer>,
 }
 
 /// Mutable state for a single turn.
@@ -145,7 +145,7 @@ pub(crate) struct TurnState {
 pub(crate) struct PendingApproval {
     pub(crate) command: CommandApproval,
     pub(crate) sender: oneshot::Sender<(ReviewDecision, CommandApproval)>,
-    pub(crate) kind: codex_protocol::approvals::ExecApprovalKind,
+    pub(crate) kind: agent_core_protocol::approvals::ExecApprovalKind,
     // A yielded cell can emit a prompt for its original turn while a later turn services it.
     pub(crate) turn_id: String,
 }
@@ -156,7 +156,7 @@ impl PendingApproval {
     }
 
     pub(crate) fn validate(&self, decision: ReviewDecision) -> ReviewDecision {
-        if self.kind == codex_protocol::approvals::ExecApprovalKind::HumanCommand
+        if self.kind == agent_core_protocol::approvals::ExecApprovalKind::HumanCommand
             && !matches!(
                 decision,
                 ReviewDecision::Approved | ReviewDecision::Denied { .. } | ReviewDecision::Abort

@@ -1,10 +1,10 @@
-use codex_config::McpServerConfig;
-use codex_core_plugin_common::PluginIdentity;
-use codex_exec_server_protocol::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server_protocol::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_config::McpServerConfig;
+use agent_core_core_plugin_common::PluginIdentity;
+use agent_core_exec_server_protocol::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server_protocol::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 
 use crate::ExtensionData;
 use crate::ExtensionDataInit;

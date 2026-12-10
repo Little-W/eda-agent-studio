@@ -1,8 +1,8 @@
 #![allow(clippy::unwrap_used)]
 use anyhow::Context;
-use codex_core::config::ConfigBuilder;
-use codex_core::init_state_db;
-use codex_protocol::ThreadId;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::init_state_db;
+use agent_core_protocol::ThreadId;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex_exec::test_codex_exec;
@@ -199,7 +199,7 @@ async fn exec_resume_last_appends_to_existing_file() -> anyhow::Result<()> {
 
     let output = test
         .cmd_with_server(&server)
-        .env("RUST_LOG", "codex_app_server::outgoing_message=trace")
+        .env("RUST_LOG", "agent_core_app_server::outgoing_message=trace")
         .arg("--skip-git-repo-check")
         .arg(&prompt2)
         .arg("resume")
@@ -266,7 +266,7 @@ async fn exec_resume_last_repairs_rollout_missing_from_state_db() -> anyhow::Res
         .expect("no session file found after first run");
     let thread_id = ThreadId::from_string(&extract_conversation_id(&path))?;
     let config = ConfigBuilder::default()
-        .codex_home(test.home_path().to_path_buf())
+        .agent_core_home(test.home_path().to_path_buf())
         .build()
         .await?;
     let state_db = init_state_db(&config)
@@ -322,7 +322,7 @@ async fn exec_resume_last_trusts_usable_state_db_candidate() -> anyhow::Result<(
     let newer_thread_id = ThreadId::from_string(&extract_conversation_id(&newer_path))?;
 
     let config = ConfigBuilder::default()
-        .codex_home(test.home_path().to_path_buf())
+        .agent_core_home(test.home_path().to_path_buf())
         .build()
         .await?;
     let state_db = init_state_db(&config)
@@ -386,7 +386,7 @@ async fn exec_resume_last_skips_mismatched_state_db_candidate() -> anyhow::Resul
     let newer_thread_id = ThreadId::from_string(&extract_conversation_id(&newer_path))?;
 
     let config = ConfigBuilder::default()
-        .codex_home(test.home_path().to_path_buf())
+        .agent_core_home(test.home_path().to_path_buf())
         .build()
         .await?;
     let state_db = init_state_db(&config)
@@ -829,7 +829,7 @@ async fn exec_resume_adds_only_requested_roots_to_saved_workspace() -> anyhow::R
     let server = responses::start_sse_server().await;
     let _mock = mount_exec_responses(&server, /*count*/ 3).await;
     let cwd =
-        codex_utils_absolute_path::canonicalize_existing_preserving_symlinks(test.cwd_path())?;
+        agent_core_utils_absolute_path::canonicalize_existing_preserving_symlinks(test.cwd_path())?;
     let scratch = cwd.join("scratch");
     let extra = cwd.join("extra");
     std::fs::create_dir(&scratch)?;
@@ -945,8 +945,8 @@ async fn exec_resume_restores_unnamed_read_only_from_legacy_history() -> anyhow:
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn exec_resume_preserves_explicit_legacy_workspace_settings() -> anyhow::Result<()> {
-    use codex_protocol::permissions::FileSystemPath;
-    use codex_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::FileSystemPath;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
 
     skip_if_no_network!(Ok(()));
 
@@ -1015,11 +1015,11 @@ scratch = "write"
 
     let turns = std::fs::read_to_string(path)?
         .lines()
-        .map(serde_json::from_str::<codex_rollout::RolloutItem>)
+        .map(serde_json::from_str::<agent_core_rollout::RolloutItem>)
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .filter_map(|item| match item {
-            codex_rollout::RolloutItem::TurnContext(turn) => Some(turn),
+            agent_core_rollout::RolloutItem::TurnContext(turn) => Some(turn),
             _ => None,
         })
         .collect::<Vec<_>>();
@@ -1299,7 +1299,7 @@ async fn exec_fork_creates_distinct_threads_with_and_without_a_prompt() -> anyho
 
     let source_name = format!("fork-named-{}", Uuid::new_v4());
     let config = ConfigBuilder::default()
-        .codex_home(test.home_path().to_path_buf())
+        .agent_core_home(test.home_path().to_path_buf())
         .build()
         .await?;
     let state_db = init_state_db(&config)

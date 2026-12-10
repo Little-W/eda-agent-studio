@@ -2,11 +2,11 @@
 
 use crate::GuardianRootSnapshot;
 use crate::agent::host::AgentRuntimeServices;
-use codex_guardian_reviewer::ReviewContextPolicy;
-use codex_guardian_reviewer::ReviewDeadline;
-use codex_protocol::SessionId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_guardian_reviewer::ReviewContextPolicy;
+use agent_core_guardian_reviewer::ReviewDeadline;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 
 use crate::codex_thread::GuardianAuthorizationVersion;
 use crate::session::session::Session;
@@ -24,7 +24,7 @@ impl Session {
 
     pub(crate) async fn guardian_root_snapshot(&self) -> Result<Option<GuardianRootSnapshot>> {
         if let Some(provider) = self.host_guardian_context() {
-            let (deadline, cancel) = match codex_guardian_reviewer::root_evidence_limits() {
+            let (deadline, cancel) = match agent_core_guardian_reviewer::root_evidence_limits() {
                 Some(limits) => limits,
                 // Background scoring and prewarm can run outside an approval.
                 None => (

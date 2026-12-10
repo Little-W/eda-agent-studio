@@ -4,13 +4,13 @@ use crate::backend::BundleClient;
 use crate::backend::BundleRequestError;
 use crate::backend::RetryableFailureKind;
 use crate::config_source::BundleSource;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLoadError;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::RefreshTokenError;
-use codex_login::UnauthorizedRecovery;
-use codex_protocol::account::PlanType;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLoadError;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::RefreshTokenError;
+use agent_core_login::UnauthorizedRecovery;
+use agent_core_protocol::account::PlanType;
 use std::sync::Arc;
 
 const CLOUD_CONFIG_BUNDLE_AUTH_RECOVERY_FAILED_MESSAGE: &str = concat!(

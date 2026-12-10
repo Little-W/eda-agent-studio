@@ -3,11 +3,11 @@ use std::sync::Arc;
 use std::sync::PoisonError;
 use std::time::Duration;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeSessionDelegate;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::grpc;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeSessionDelegate;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::grpc;
+use agent_core_protocol::protocol::W3cTraceContext;
 use futures::FutureExt;
 use opentelemetry::context::FutureExt as _;
 use tokio_util::sync::CancellationToken;
@@ -153,7 +153,7 @@ impl SessionInner {
             .or(trace);
         let parent = trace
             .as_ref()
-            .and_then(codex_otel::context_from_w3c_trace_context)
+            .and_then(agent_core_otel::context_from_w3c_trace_context)
             .unwrap_or_default();
         tokio::spawn(
             Arc::clone(self)
@@ -261,7 +261,7 @@ impl SessionInner {
         };
         let parent = trace
             .as_ref()
-            .and_then(codex_otel::context_from_w3c_trace_context)
+            .and_then(agent_core_otel::context_from_w3c_trace_context)
             .unwrap_or_default();
         // Delegate callbacks stay outside the tracked session tasks so shutdown can cancel
         // them without waiting for arbitrary delegate work to complete.

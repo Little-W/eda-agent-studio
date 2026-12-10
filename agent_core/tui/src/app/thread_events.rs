@@ -14,7 +14,7 @@ pub(super) struct ThreadEventSnapshot {
     pub(super) delegated_turns: Vec<String>,
     pub(super) turns: Vec<Turn>,
     pub(super) events: Vec<ThreadBufferedEvent>,
-    pub(super) active_reasoning_item: Option<codex_app_server_protocol::ItemStartedNotification>,
+    pub(super) active_reasoning_item: Option<agent_core_app_server_protocol::ItemStartedNotification>,
     pub(super) input_state: Option<ThreadInputState>,
 }
 
@@ -61,7 +61,7 @@ fn is_voice_handoff_item(item: &ThreadItemPayload) -> bool {
 }
 
 fn hide_private_items_after_voice_handoff(
-    items: &mut Vec<codex_app_server_protocol::ThreadItem>,
+    items: &mut Vec<agent_core_app_server_protocol::ThreadItem>,
     delegated: bool,
 ) {
     let has_marker = items
@@ -107,7 +107,7 @@ pub(super) struct ThreadEventStore {
     pub(super) evicted_active_turn: Option<Box<Turn>>,
     pub(super) buffer_truncated: bool,
     // Retain the active item even if its start falls out of the bounded replay buffer.
-    pub(super) active_reasoning_item: Option<codex_app_server_protocol::ItemStartedNotification>,
+    pub(super) active_reasoning_item: Option<agent_core_app_server_protocol::ItemStartedNotification>,
     // Lifecycle identity must survive bounded replay-buffer eviction.
     pub(super) latest_turn_id: Option<String>,
     pub(super) pending_interrupt_turn_id: Option<String>,
@@ -337,9 +337,9 @@ impl ThreadEventStore {
                 self.pending_interrupt_turn_id = None;
             }
             ServerNotification::ItemStarted(
-                started @ codex_app_server_protocol::ItemStartedNotification {
+                started @ agent_core_app_server_protocol::ItemStartedNotification {
                     item:
-                        codex_app_server_protocol::ThreadItem {
+                        agent_core_app_server_protocol::ThreadItem {
                             payload: ThreadItemPayload::Reasoning { .. },
                             ..
                         },
@@ -441,7 +441,7 @@ impl ThreadEventStore {
         &self,
         turn_id: &str,
         item_id: &str,
-    ) -> Option<Vec<codex_app_server_protocol::FileUpdateChange>> {
+    ) -> Option<Vec<agent_core_app_server_protocol::FileUpdateChange>> {
         file_change_changes(self.buffer.iter(), &self.turns, turn_id, item_id)
     }
 
@@ -662,7 +662,7 @@ pub(super) fn file_change_changes<'a>(
     turns: &'a [Turn],
     turn_id: &str,
     item_id: &str,
-) -> Option<Vec<codex_app_server_protocol::FileUpdateChange>> {
+) -> Option<Vec<agent_core_app_server_protocol::FileUpdateChange>> {
     let event_items = events.rev().filter_map(|event| {
         let ThreadBufferedEvent::Notification(notification) = event else {
             return None;
@@ -692,7 +692,7 @@ pub(super) fn file_change_changes<'a>(
 fn file_change_item_changes(
     item: &ThreadItemPayload,
     item_id: &str,
-) -> Option<Vec<codex_app_server_protocol::FileUpdateChange>> {
+) -> Option<Vec<agent_core_app_server_protocol::FileUpdateChange>> {
     match item {
         ThreadItemPayload::FileChange { id, changes, .. } if id == item_id => Some(changes.clone()),
         _ => None,
@@ -774,34 +774,34 @@ mod tests {
     use super::*;
     use crate::test_support::PathBufExt;
     use crate::test_support::test_path_buf;
-    use codex_app_server_protocol::AskForApproval;
-    use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-    use codex_app_server_protocol::HookCompletedNotification;
-    use codex_app_server_protocol::HookEventName as AppServerHookEventName;
-    use codex_app_server_protocol::HookExecutionMode as AppServerHookExecutionMode;
-    use codex_app_server_protocol::HookHandlerType as AppServerHookHandlerType;
-    use codex_app_server_protocol::HookOutputEntry as AppServerHookOutputEntry;
-    use codex_app_server_protocol::HookOutputEntryKind as AppServerHookOutputEntryKind;
-    use codex_app_server_protocol::HookRunStatus as AppServerHookRunStatus;
-    use codex_app_server_protocol::HookRunSummary as AppServerHookRunSummary;
-    use codex_app_server_protocol::HookScope as AppServerHookScope;
-    use codex_app_server_protocol::HookStartedNotification;
-    use codex_app_server_protocol::ItemCompletedNotification;
-    use codex_app_server_protocol::ItemStartedNotification;
-    use codex_app_server_protocol::McpToolCallProgressNotification;
-    use codex_app_server_protocol::ReasoningSummaryTextDeltaNotification;
-    use codex_app_server_protocol::RequestId as AppServerRequestId;
-    use codex_app_server_protocol::ThreadAttachmentOperation;
-    use codex_app_server_protocol::ThreadAttachmentUpdatedNotification;
-    use codex_app_server_protocol::ThreadItem;
-    use codex_app_server_protocol::ThreadRealtimeAudioChunk;
-    use codex_app_server_protocol::ThreadRealtimeOutputAudioDeltaNotification;
-    use codex_app_server_protocol::TurnCompletedNotification;
-    use codex_app_server_protocol::TurnDiffUpdatedNotification;
-    use codex_app_server_protocol::TurnStartedNotification;
-    use codex_app_server_protocol::UserInput;
-    use codex_config::types::ApprovalsReviewer;
-    use codex_protocol::models::PermissionProfile;
+    use agent_core_app_server_protocol::AskForApproval;
+    use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+    use agent_core_app_server_protocol::HookCompletedNotification;
+    use agent_core_app_server_protocol::HookEventName as AppServerHookEventName;
+    use agent_core_app_server_protocol::HookExecutionMode as AppServerHookExecutionMode;
+    use agent_core_app_server_protocol::HookHandlerType as AppServerHookHandlerType;
+    use agent_core_app_server_protocol::HookOutputEntry as AppServerHookOutputEntry;
+    use agent_core_app_server_protocol::HookOutputEntryKind as AppServerHookOutputEntryKind;
+    use agent_core_app_server_protocol::HookRunStatus as AppServerHookRunStatus;
+    use agent_core_app_server_protocol::HookRunSummary as AppServerHookRunSummary;
+    use agent_core_app_server_protocol::HookScope as AppServerHookScope;
+    use agent_core_app_server_protocol::HookStartedNotification;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
+    use agent_core_app_server_protocol::ItemStartedNotification;
+    use agent_core_app_server_protocol::McpToolCallProgressNotification;
+    use agent_core_app_server_protocol::ReasoningSummaryTextDeltaNotification;
+    use agent_core_app_server_protocol::RequestId as AppServerRequestId;
+    use agent_core_app_server_protocol::ThreadAttachmentOperation;
+    use agent_core_app_server_protocol::ThreadAttachmentUpdatedNotification;
+    use agent_core_app_server_protocol::ThreadItem;
+    use agent_core_app_server_protocol::ThreadRealtimeAudioChunk;
+    use agent_core_app_server_protocol::ThreadRealtimeOutputAudioDeltaNotification;
+    use agent_core_app_server_protocol::TurnCompletedNotification;
+    use agent_core_app_server_protocol::TurnDiffUpdatedNotification;
+    use agent_core_app_server_protocol::TurnStartedNotification;
+    use agent_core_app_server_protocol::UserInput;
+    use agent_core_config::types::ApprovalsReviewer;
+    use agent_core_protocol::models::PermissionProfile;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
 
@@ -839,7 +839,7 @@ mod tests {
         Turn {
             id: turn_id.to_string(),
             root_turn_id: None,
-            items_view: codex_app_server_protocol::TurnItemsView::Full,
+            items_view: agent_core_app_server_protocol::TurnItemsView::Full,
             items: items.into_iter().map(ThreadItem::untimed).collect(),
             status,
             error: None,
@@ -885,7 +885,7 @@ mod tests {
                 execution_mode: AppServerHookExecutionMode::Sync,
                 scope: AppServerHookScope::Turn,
                 source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-                source: codex_app_server_protocol::HookSource::User,
+                source: agent_core_app_server_protocol::HookSource::User,
                 display_order: 0,
                 status: AppServerHookRunStatus::Running,
                 status_message: Some("checking go-workflow input policy".to_string()),
@@ -908,7 +908,7 @@ mod tests {
                 execution_mode: AppServerHookExecutionMode::Sync,
                 scope: AppServerHookScope::Turn,
                 source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-                source: codex_app_server_protocol::HookSource::User,
+                source: agent_core_app_server_protocol::HookSource::User,
                 display_order: 0,
                 status: AppServerHookRunStatus::Stopped,
                 status_message: Some("checking go-workflow input policy".to_string()),
@@ -1033,18 +1033,18 @@ mod tests {
 
         let status = |status| {
             ServerNotification::ThreadStatusChanged(
-                codex_app_server_protocol::ThreadStatusChangedNotification {
+                agent_core_app_server_protocol::ThreadStatusChangedNotification {
                     thread_id: thread_id.to_string(),
                     status,
                 },
             )
         };
-        let idle = status(codex_app_server_protocol::ThreadStatus::Idle);
+        let idle = status(agent_core_app_server_protocol::ThreadStatus::Idle);
         // Before subscription we can see both broadcasts but miss turn-2's start.
         refreshed_store.attachment_prefix = Some(0);
         refreshed_store.push_notification(idle.clone());
         refreshed_store.push_notification(status(
-            codex_app_server_protocol::ThreadStatus::Active {
+            agent_core_app_server_protocol::ThreadStatus::Active {
                 active_flags: Vec::new(),
             },
         ));
@@ -1143,7 +1143,7 @@ mod tests {
             /*approval_id*/ None,
         ));
         store.push_notification(ServerNotification::ServerRequestResolved(
-            codex_app_server_protocol::ServerRequestResolvedNotification {
+            agent_core_app_server_protocol::ServerRequestResolvedNotification {
                 request_id: AppServerRequestId::Integer(1),
                 thread_id: thread_id.to_string(),
             },
@@ -1216,11 +1216,11 @@ mod tests {
     fn thread_event_store_rebase_preserves_mcp_startup_notifications() {
         let thread_id = ThreadId::new();
         let notification = ServerNotification::McpServerStatusUpdated(
-            codex_app_server_protocol::McpServerStatusUpdatedNotification {
+            agent_core_app_server_protocol::McpServerStatusUpdatedNotification {
                 environment_id: None,
                 thread_id: Some(thread_id.to_string()),
                 name: "sentry".to_string(),
-                status: codex_app_server_protocol::McpServerStartupState::Failed,
+                status: agent_core_app_server_protocol::McpServerStartupState::Failed,
                 duration_ms: None,
                 error: Some("sentry is not logged in".to_string()),
                 failure_reason: None,

@@ -1,11 +1,11 @@
 //! Caches item facts and their consumed history position in one transaction.
 //! Equal positions assume the same rollout prefix, including across restarts.
 use anyhow::Result;
-use codex_protocol::ThreadId;
-use codex_state::SqliteConfig;
-use codex_state::SqlitePoolWriteExt;
-use codex_state::retry_on_sqlite_busy;
-use codex_thread_store::TurnItemBatch;
+use agent_core_protocol::ThreadId;
+use agent_core_state::SqliteConfig;
+use agent_core_state::SqlitePoolWriteExt;
+use agent_core_state::retry_on_sqlite_busy;
+use agent_core_thread_store::TurnItemBatch;
 use sqlx::Sqlite;
 use sqlx::SqliteConnection;
 use sqlx::SqlitePool;

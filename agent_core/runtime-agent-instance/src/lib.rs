@@ -19,7 +19,7 @@ pub use bootstrap::RuntimeRegistrationMetadata;
 pub use bootstrap::RuntimeRegistrationRequest;
 pub use bootstrap::RuntimeRegistrationResponse;
 pub use bootstrap::RuntimeRole;
-pub use codex_http_client::is_openai_api_url;
+pub use agent_core_http_client::is_openai_api_url;
 
 pub use auth::RuntimeAuth;
 pub use binding::RuntimeAuthBinding;

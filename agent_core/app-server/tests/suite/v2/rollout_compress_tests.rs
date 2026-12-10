@@ -9,17 +9,17 @@ use app_test_support::TestAppServer;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::rollout_path;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::RolloutCompressResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RolloutCompressResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use tokio::time::timeout;
@@ -29,24 +29,24 @@ const READ_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 20);
 #[tokio::test]
 async fn rollout_compress_runs_after_startup_with_compression_disabled() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&["-c", "features.local_thread_store_compression=false"])
         .build_initialized()
         .await?;
 
     let filename_ts = "2025-01-05T12-00-00";
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_ts,
         "2025-01-05T12:00:00Z",
         "Saved user message",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let path = rollout_path(codex_home.path(), filename_ts, &thread_id);
+    let path = rollout_path(agent_core_home.path(), filename_ts, &thread_id);
     let original = std::fs::read_to_string(&path)?;
     let compressed_path = path.with_extension("jsonl.zst");
     let before: ThreadReadResponse = app_server
@@ -73,14 +73,14 @@ async fn rollout_compress_runs_after_startup_with_compression_disabled() -> Resu
     })
     .await?;
 
-    let mut reader = codex_rollout::open_rollout_line_reader(&path).await?;
+    let mut reader = agent_core_rollout::open_rollout_line_reader(&path).await?;
     let mut lines = Vec::new();
     while let Some(line) = reader.next_line().await? {
         lines.push(line);
     }
     drop(reader);
     assert_eq!(lines.join("\n") + "\n", original);
-    let relative_path = path.strip_prefix(codex_home.path())?.to_path_buf();
+    let relative_path = path.strip_prefix(agent_core_home.path())?.to_path_buf();
     let resumed: ThreadResumeResponse = app_server
         .request(|request_id| ClientRequest::ThreadResume {
             request_id,

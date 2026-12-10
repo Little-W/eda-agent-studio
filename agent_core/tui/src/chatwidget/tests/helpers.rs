@@ -1,9 +1,9 @@
 use super::*;
 use crate::test_support::boxed_future;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ImageGenerationItem;
-use codex_app_server_protocol::PluginAvailability;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ImageGenerationItem;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 
 #[track_caller]
@@ -15,25 +15,25 @@ pub(crate) fn assert_pending_steers_unadmitted(input: &ThreadInputState) {
 
 pub(super) async fn test_config() -> (tempfile::TempDir, Config) {
     // Start from the built-in defaults so tests do not inherit host/system config.
-    let codex_home = tempfile::Builder::new()
+    let agent_core_home = tempfile::Builder::new()
         .prefix("chatwidget-tests-")
         .tempdir()
         .expect("tempdir");
     let mut config = Config::load_default_with_cli_overrides_for_codex_home(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Vec::new(),
     )
     .await
     .expect("config");
     // Keep generic UI snapshots stable when the bundled catalog default changes.
     config.model = Some("gpt-5.6-sol".to_string());
-    config.codex_home = codex_home.path().abs();
-    config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
-    config.log_dir = codex_home.path().join("log");
+    config.agent_core_home = agent_core_home.path().abs();
+    config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
+    config.log_dir = agent_core_home.path().join("log");
     config.cwd = PathBuf::from(test_path_display("/tmp/project")).abs();
     config.config_layer_stack = ConfigLayerStack::default();
     config.startup_warnings.clear();
-    (codex_home, config)
+    (agent_core_home, config)
 }
 
 pub(super) fn test_project_path() -> PathBuf {
@@ -210,7 +210,7 @@ pub(super) fn test_model_catalog(config: &Config) -> Arc<ModelCatalog> {
             Some(config.model_provider_id.clone()),
         )
         .with_collaboration_modes(
-            codex_models_manager::collaboration_mode_presets::builtin_collaboration_mode_presets(),
+            agent_core_models_manager::collaboration_mode_presets::builtin_collaboration_mode_presets(),
         ),
     )
 }
@@ -245,7 +245,7 @@ pub(super) async fn make_chatwidget_manual_with_auth(
     let (tx_raw, rx) = unbounded_channel::<AppEvent>();
     let app_event_tx = AppEventSender::new(tx_raw);
     let (op_tx, op_rx) = unbounded_channel::<Op>();
-    let (codex_home, mut cfg) = test_config().await;
+    let (agent_core_home, mut cfg) = test_config().await;
     let resolved_model = model_override
         .map(str::to_owned)
         .unwrap_or_else(|| get_model_offline_for_tests(cfg.model.as_deref()));
@@ -266,7 +266,7 @@ pub(super) async fn make_chatwidget_manual_with_auth(
         has_chatgpt_account,
         has_codex_backend_auth,
         model_catalog,
-        feedback: codex_feedback::CodexFeedback::new(),
+        feedback: agent_core_feedback::CodexFeedback::new(),
         is_first_run: true,
         status_account_display: None,
         initial_plan_type: None,
@@ -277,7 +277,7 @@ pub(super) async fn make_chatwidget_manual_with_auth(
         session_telemetry,
     };
     let mut widget = ChatWidget::new_with_op_target(common, super::CodexOpTarget::Direct(op_tx));
-    widget.test_codex_home = Some(codex_home);
+    widget.test_codex_home = Some(agent_core_home);
     widget.clock_format = crate::clock_format::ClockFormat::TwentyFourHour;
     widget.windows_sandbox_host = crate::app::WindowsSandboxHost::Local;
     widget.windows_sandbox_config.requirements = Some(None);
@@ -519,8 +519,8 @@ fn thread_id(chat: &ChatWidget) -> String {
     chat.thread_id.map(|id| id.to_string()).unwrap_or_default()
 }
 
-fn token_usage_breakdown(usage: TokenUsage) -> codex_app_server_protocol::TokenUsageBreakdown {
-    codex_app_server_protocol::TokenUsageBreakdown {
+fn token_usage_breakdown(usage: TokenUsage) -> agent_core_app_server_protocol::TokenUsageBreakdown {
+    agent_core_app_server_protocol::TokenUsageBreakdown {
         total_tokens: usage.total_tokens,
         input_tokens: usage.input_tokens,
         cached_input_tokens: usage.cached_input_tokens,
@@ -535,14 +535,14 @@ pub(super) fn handle_token_count(chat: &mut ChatWidget, info: Option<TokenUsageI
         Some(info) => {
             chat.handle_server_notification(
                 ServerNotification::ThreadTokenUsageUpdated(
-                    codex_app_server_protocol::ThreadTokenUsageUpdatedNotification {
+                    agent_core_app_server_protocol::ThreadTokenUsageUpdatedNotification {
                         thread_id: thread_id(chat),
                         turn_id: chat
                             .turn_lifecycle
                             .last_turn_id
                             .clone()
                             .unwrap_or_else(|| "turn-1".to_string()),
-                        token_usage: codex_app_server_protocol::ThreadTokenUsage {
+                        token_usage: agent_core_app_server_protocol::ThreadTokenUsage {
                             total: token_usage_breakdown(info.total_token_usage),
                             last: token_usage_breakdown(info.last_token_usage),
                             model_context_window: info.model_context_window,
@@ -646,7 +646,7 @@ pub(super) fn handle_model_verification(
 pub(crate) fn handle_agent_message_delta(chat: &mut ChatWidget, delta: impl Into<String>) {
     chat.handle_server_notification(
         ServerNotification::AgentMessageDelta(
-            codex_app_server_protocol::AgentMessageDeltaNotification {
+            agent_core_app_server_protocol::AgentMessageDeltaNotification {
                 thread_id: thread_id(chat),
                 turn_id: chat
                     .turn_lifecycle
@@ -982,7 +982,7 @@ pub(super) fn replay_agent_message_delta(
 ) {
     chat.handle_server_notification(
         ServerNotification::AgentMessageDelta(
-            codex_app_server_protocol::AgentMessageDeltaNotification {
+            agent_core_app_server_protocol::AgentMessageDeltaNotification {
                 thread_id: thread_id(chat),
                 turn_id: "turn-1".to_string(),
                 item_id: "msg-1".to_string(),
@@ -1003,7 +1003,7 @@ pub(super) fn begin_exec_with_source(
     // Build the full command vec and parse it using core's parser,
     // then convert to protocol variants for the event payload.
     let command = vec!["bash".to_string(), "-lc".to_string(), raw_cmd.to_string()];
-    let command_actions = codex_shell_command::parse_command::parse_command(&command)
+    let command_actions = agent_core_shell_command::parse_command::parse_command(&command)
         .into_iter()
         .map(|parsed| AppServerCommandAction::from_core_with_cwd(parsed, &chat.config.cwd))
         .collect();
@@ -1011,7 +1011,7 @@ pub(super) fn begin_exec_with_source(
         model_context: None,
         sandbox_type: None,
         id: call_id.to_string(),
-        command: codex_shell_command::parse_command::shlex_join(&command),
+        command: agent_core_shell_command::parse_command::shlex_join(&command),
         cwd: chat.config.cwd.clone().into(),
         process_id: None,
         plugin_id: None,
@@ -1038,7 +1038,7 @@ pub(super) fn begin_unified_exec_startup(
         model_context: None,
         sandbox_type: None,
         id: call_id.to_string(),
-        command: codex_shell_command::parse_command::shlex_join(&command),
+        command: agent_core_shell_command::parse_command::shlex_join(&command),
         cwd: chat.config.cwd.clone().into(),
         process_id: Some(process_id.to_string()),
         plugin_id: None,
@@ -1077,7 +1077,7 @@ pub(super) fn terminal_interaction(
 ) {
     chat.handle_server_notification(
         ServerNotification::TerminalInteraction(
-            codex_app_server_protocol::TerminalInteractionNotification {
+            agent_core_app_server_protocol::TerminalInteractionNotification {
                 thread_id: thread_id(chat),
                 turn_id: chat
                     .turn_lifecycle
@@ -1175,7 +1175,7 @@ pub(super) fn app_server_turn(
     AppServerTurn {
         id: turn_id.to_string(),
         root_turn_id: None,
-        items_view: codex_app_server_protocol::TurnItemsView::Full,
+        items_view: agent_core_app_server_protocol::TurnItemsView::Full,
         items: Vec::new(),
         status,
         error,
@@ -1636,7 +1636,7 @@ pub(super) fn plugins_test_detail(
     summary: PluginSummary,
     description: Option<&str>,
     skills: &[&str],
-    hooks: &[(codex_app_server_protocol::HookEventName, usize)],
+    hooks: &[(agent_core_app_server_protocol::HookEventName, usize)],
     apps: &[&str],
     mcp_servers: &[&str],
 ) -> PluginDetail {
@@ -1663,7 +1663,7 @@ pub(super) fn plugins_test_detail(
             .enumerate()
             .flat_map(|(event_index, (event_name, handler_count))| {
                 (0..*handler_count).map(move |handler_index| {
-                    codex_app_server_protocol::PluginHookSummary {
+                    agent_core_app_server_protocol::PluginHookSummary {
                         key: format!("plugin:{event_index}:{handler_index}"),
                         event_name: *event_name,
                     }
@@ -1760,39 +1760,39 @@ pub(super) fn handle_hook_completed(chat: &mut ChatWidget, run: AppServerHookRun
 
 pub(super) fn hook_run(
     run_id: &str,
-    event_name: codex_app_server_protocol::HookEventName,
-    status: codex_app_server_protocol::HookRunStatus,
+    event_name: agent_core_app_server_protocol::HookEventName,
+    status: agent_core_app_server_protocol::HookRunStatus,
     status_message: &str,
-    entries: Vec<codex_app_server_protocol::HookOutputEntry>,
-) -> codex_app_server_protocol::HookRunSummary {
-    codex_app_server_protocol::HookRunSummary {
+    entries: Vec<agent_core_app_server_protocol::HookOutputEntry>,
+) -> agent_core_app_server_protocol::HookRunSummary {
+    agent_core_app_server_protocol::HookRunSummary {
         id: run_id.to_string(),
         event_name,
-        handler_type: codex_app_server_protocol::HookHandlerType::Command,
-        execution_mode: codex_app_server_protocol::HookExecutionMode::Sync,
-        scope: codex_app_server_protocol::HookScope::Turn,
+        handler_type: agent_core_app_server_protocol::HookHandlerType::Command,
+        execution_mode: agent_core_app_server_protocol::HookExecutionMode::Sync,
+        scope: agent_core_app_server_protocol::HookScope::Turn,
         source_path: PathBuf::from(test_path_display("/tmp/hooks.json"))
             .abs()
             .into(),
-        source: codex_app_server_protocol::HookSource::User,
+        source: agent_core_app_server_protocol::HookSource::User,
         display_order: 0,
         status,
         status_message: Some(status_message.to_string()),
         started_at: 1,
         completed_at: matches!(
             status,
-            codex_app_server_protocol::HookRunStatus::Completed
-                | codex_app_server_protocol::HookRunStatus::Failed
-                | codex_app_server_protocol::HookRunStatus::Blocked
-                | codex_app_server_protocol::HookRunStatus::Stopped
+            agent_core_app_server_protocol::HookRunStatus::Completed
+                | agent_core_app_server_protocol::HookRunStatus::Failed
+                | agent_core_app_server_protocol::HookRunStatus::Blocked
+                | agent_core_app_server_protocol::HookRunStatus::Stopped
         )
         .then_some(11),
         duration_ms: matches!(
             status,
-            codex_app_server_protocol::HookRunStatus::Completed
-                | codex_app_server_protocol::HookRunStatus::Failed
-                | codex_app_server_protocol::HookRunStatus::Blocked
-                | codex_app_server_protocol::HookRunStatus::Stopped
+            agent_core_app_server_protocol::HookRunStatus::Completed
+                | agent_core_app_server_protocol::HookRunStatus::Failed
+                | agent_core_app_server_protocol::HookRunStatus::Blocked
+                | agent_core_app_server_protocol::HookRunStatus::Stopped
         )
         .then_some(10),
         entries,
@@ -1800,7 +1800,7 @@ pub(super) fn hook_run(
 }
 
 pub(super) async fn assert_hook_events(
-    event_name: codex_app_server_protocol::HookEventName,
+    event_name: agent_core_app_server_protocol::HookEventName,
     run_id: &str,
     status_message: &str,
 ) {
@@ -1812,7 +1812,7 @@ pub(super) async fn assert_hook_events(
         hook_run(
             run_id,
             event_name,
-            codex_app_server_protocol::HookRunStatus::Running,
+            agent_core_app_server_protocol::HookRunStatus::Running,
             status_message,
             Vec::new(),
         ),
@@ -1837,13 +1837,13 @@ pub(super) async fn assert_hook_events(
         "hook start should render its status in the activity row: {running}"
     );
 
-    let mut entries = vec![codex_app_server_protocol::HookOutputEntry {
-        kind: codex_app_server_protocol::HookOutputEntryKind::Warning,
+    let mut entries = vec![agent_core_app_server_protocol::HookOutputEntry {
+        kind: agent_core_app_server_protocol::HookOutputEntryKind::Warning,
         text: "Heads up from the hook".to_string(),
     }];
-    if event_name != codex_app_server_protocol::HookEventName::Interrupt {
-        entries.push(codex_app_server_protocol::HookOutputEntry {
-            kind: codex_app_server_protocol::HookOutputEntryKind::Context,
+    if event_name != agent_core_app_server_protocol::HookEventName::Interrupt {
+        entries.push(agent_core_app_server_protocol::HookOutputEntry {
+            kind: agent_core_app_server_protocol::HookOutputEntryKind::Context,
             text: "Remember the startup checklist.".to_string(),
         });
     }
@@ -1852,7 +1852,7 @@ pub(super) async fn assert_hook_events(
         hook_run(
             run_id,
             event_name,
-            codex_app_server_protocol::HookRunStatus::Completed,
+            agent_core_app_server_protocol::HookRunStatus::Completed,
             status_message,
             entries,
         ),

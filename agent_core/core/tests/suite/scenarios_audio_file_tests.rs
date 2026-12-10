@@ -3,12 +3,12 @@
 use super::super::audio_duration_store::TestAudioDurationStore;
 use super::*;
 use anyhow::Context as _;
-use codex_attachment_store::UploadContent;
-use codex_attachment_store::UploadRequest;
-use codex_protocol::models::AudioReference;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::turn_input::TurnInputSubmission;
+use agent_core_attachment_store::UploadContent;
+use agent_core_attachment_store::UploadRequest;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::turn_input::TurnInputSubmission;
 use core_test_support::responses;
 use core_test_support::responses::mount_response_sequence;
 use pretty_assertions::assert_eq;
@@ -124,7 +124,7 @@ async fn tool_audio_store_id_survives_rollout_and_next_request(
                 model.tool_mode = Some(mode);
                 model.use_responses_lite = mode == ToolMode::CodeMode;
                 model.truncation_policy =
-                    codex_protocol::openai_models::TruncationPolicyConfig::tokens(
+                    agent_core_protocol::openai_models::TruncationPolicyConfig::tokens(
                         /*limit*/ 50,
                     );
             })
@@ -231,7 +231,7 @@ async fn tool_audio_store_id_survives_rollout_and_next_request(
         .await?;
     let stored = restarted
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id: test.session_configured.thread_id,
             include_archived: true,
         })
@@ -240,7 +240,7 @@ async fn tool_audio_store_id_survives_rollout_and_next_request(
         .thread_manager
         .resume_thread_with_history(
             restarted.config.clone(),
-            codex_history::InitialHistory::Resumed(codex_history::ResumedHistory {
+            agent_core_history::InitialHistory::Resumed(agent_core_history::ResumedHistory {
                 history_revision: None,
                 conversation_id: stored.thread_id,
                 history: Arc::new(stored.items),
@@ -337,7 +337,7 @@ async fn tool_audio_store_id_survives_rollout_and_next_request(
                 ephemeral: false,
                 content: UploadContent::ToolAudio {
                     declared_mime_type: "audio/wav".into(),
-                    data: codex_utils_audio::decode_audio(&wav)?.1,
+                    data: agent_core_utils_audio::decode_audio(&wav)?.1,
                 },
             }],
             "expected one upload across execution and resume",
@@ -1190,7 +1190,7 @@ async fn paginated_resume_filters_audio_rejected_before_and_after_compaction() -
     let mut page = String::new();
     let mut at_checkpoint = false;
     for line in fs::read_to_string(&path)?.lines() {
-        let record = codex_rollout::parse_rollout_line(line)?;
+        let record = agent_core_rollout::parse_rollout_line(line)?;
         if let RolloutItem::Compacted(compacted) = &record.item {
             assert_eq!(
                 compacted

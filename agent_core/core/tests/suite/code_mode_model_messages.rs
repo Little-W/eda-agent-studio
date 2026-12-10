@@ -1,10 +1,10 @@
 //! Wait descriptions and parameter schemas resolve independently without changing other tools.
 
 use anyhow::Result;
-use codex_features::Feature;
-use codex_protocol::openai_models::ToolMessages;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_features::Feature;
+use agent_core_protocol::openai_models::ToolMessages;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
 use core_test_support::responses;
 use core_test_support::responses::mount_sse_sequence;
 use core_test_support::responses::sse_completed;

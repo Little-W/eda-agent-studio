@@ -1,10 +1,10 @@
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeSessionDelegate;
-use codex_code_mode::CodeModeToolResult;
-use codex_code_mode::NotificationFuture;
-use codex_code_mode::ToolInvocationFuture;
-use codex_protocol::ToolName;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeSessionDelegate;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_code_mode::NotificationFuture;
+use agent_core_code_mode::ToolInvocationFuture;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::sync::Semaphore;

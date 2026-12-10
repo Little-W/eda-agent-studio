@@ -15,7 +15,7 @@ fn submission(message_id: &str) -> protocol::TurnStartParams {
         thread_id: "t".into(),
         client_user_message_id: Some(message_id.into()),
         model: Some("chosen-model".into()),
-        effort: Some(codex_protocol::openai_models::ReasoningEffort::High),
+        effort: Some(agent_core_protocol::openai_models::ReasoningEffort::High),
         turn_trigger: Some("user".into()),
         input: vec![protocol::UserInput::Text {
             text: "hello".into(),
@@ -30,7 +30,7 @@ async fn native_submission_uses_one_admission_and_keeps_preflight_guards() -> Re
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()

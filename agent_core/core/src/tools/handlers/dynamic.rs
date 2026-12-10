@@ -14,26 +14,26 @@ use crate::tools::registry::ToolExecutor;
 use crate::tools::registry::ToolExposure;
 use crate::tools::registry::function_hook_tool_name;
 use crate::tools::registry::function_post_tool_use_payload;
-use codex_async_utils::OrCancelExt;
-use codex_code_mode::CodeModeToolResult;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolCallResult;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-use codex_protocol::items::DynamicToolCallItem;
-use codex_protocol::items::DynamicToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSearchSourceInfo;
-use codex_tools::ToolSpec;
-use codex_tools::default_namespace_description;
-use codex_tools::dynamic_tool_to_responses_api_tool;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+use agent_core_protocol::items::DynamicToolCallItem;
+use agent_core_protocol::items::DynamicToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSearchSourceInfo;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::default_namespace_description;
+use agent_core_tools::dynamic_tool_to_responses_api_tool;
 use serde_json::Value;
 use std::time::Instant;
 use tokio::sync::oneshot;
@@ -120,7 +120,7 @@ impl ToolExecutor<ToolInvocation> for DynamicToolHandler {
         )
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

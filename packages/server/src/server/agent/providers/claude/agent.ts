@@ -1104,7 +1104,7 @@ function coerceSessionMetadata(metadata: AgentMetadata | undefined): Partial<Age
   }
 
   const result: Partial<AgentSessionConfig> = {};
-  if (metadata.provider === "claude" || metadata.provider === "codex") {
+  if (metadata.provider === "claude" || metadata.provider === "agent_core") {
     result.provider = metadata.provider;
   }
   if (typeof metadata.cwd === "string") {
@@ -6656,7 +6656,7 @@ class ClaudeAgentSession implements AgentSession {
     const normalizedBlock = normalizeClaudeAdvisorToolResultBlock(block);
 
     // Pull image blocks out of the result so base64 never reaches the tool output, and render each
-    // one as an assistant_message markdown image after the tool_call (matching how Codex emits).
+    // one as an assistant_message markdown image after the tool_call (matching how Agent Core emits).
     const { images, text } = splitClaudeToolResultImages(normalizedBlock.content);
     const output = this.buildToolOutput(text, normalizedBlock, entry);
 

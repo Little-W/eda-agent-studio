@@ -6,13 +6,13 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::error::SandboxErr;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_protocol::protocol::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::error::SandboxErr;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use landlock::ABI;
 #[allow(unused_imports)]

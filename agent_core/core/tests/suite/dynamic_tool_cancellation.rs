@@ -1,26 +1,26 @@
 //! Dynamic-call cancellation settles live events, persisted history, and model context.
 
 use anyhow::Result;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::items::DynamicToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::items::DynamicToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses;
 use core_test_support::responses::ev_completed;
@@ -335,7 +335,7 @@ async fn terminated_cell_persists_failure_and_excludes_late_reply_from_context()
     let rollout = std::fs::read_to_string(thread.rollout_path().unwrap())?;
     let completions: Vec<_> = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .filter_map(|line| match line.item {

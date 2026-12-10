@@ -1,5 +1,5 @@
 use super::*;
-use codex_protocol::openai_models::AsyncClassifierMode;
+use agent_core_protocol::openai_models::AsyncClassifierMode;
 use test_case::test_case;
 
 #[test_case(GuardianRisk::Low, ThreadLifecycle::New, ModelReviewRequirement::Optional; "low")]

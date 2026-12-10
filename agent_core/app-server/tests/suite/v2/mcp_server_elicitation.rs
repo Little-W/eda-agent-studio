@@ -15,34 +15,34 @@ use axum::http::StatusCode;
 use axum::http::Uri;
 use axum::http::header::AUTHORIZATION;
 use axum::routing::get;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::McpElicitationSchema;
-use codex_app_server_protocol::McpServerElicitationAction;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::McpServerElicitationRequestParams;
-use codex_app_server_protocol::McpServerElicitationRequestResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerRequestResolvedNotification;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
-use codex_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
-use codex_protocol::mcp_approval_meta as approval_meta;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::McpElicitationSchema;
+use agent_core_app_server_protocol::McpServerElicitationAction;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequestParams;
+use agent_core_app_server_protocol::McpServerElicitationRequestResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerRequestResolvedNotification;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_mcp::MCP_TOOL_CODEX_APPS_META_KEY;
+use agent_core_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
+use agent_core_protocol::mcp_approval_meta as approval_meta;
 use core_test_support::assert_regex_match;
 use core_test_support::responses;
 use core_test_support::responses::ResponseMock;
@@ -175,7 +175,7 @@ async fn mcp_server_form_elicitation_round_trip_in_full_access() -> Result<()> {
             model: Some("mock-model".to_string()),
             approval_policy: Some(AskForApproval::Never),
             sandbox: Some(SandboxMode::DangerFullAccess),
-            thread_source: Some(codex_app_server_protocol::ThreadSource::User),
+            thread_source: Some(agent_core_app_server_protocol::ThreadSource::User),
             ..Default::default()
         },
     )
@@ -351,10 +351,10 @@ async fn mcp_server_strict_auto_review(scenario: Review) -> Result<()> {
 async fn openai_form_capability_follows_the_turn_starting_connection() -> Result<()> {
     let (responses_server, response_mock, apps_server_url, apps_server_handle) =
         start_elicitation_services(ElicitationScenario::OpenAiForm).await?;
-    let codex_home = TempDir::new()?;
-    write_config_toml(codex_home.path(), &responses_server.uri(), &apps_server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_config_toml(agent_core_home.path(), &responses_server.uri(), &apps_server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -362,7 +362,7 @@ async fn openai_form_capability_follows_the_turn_starting_connection() -> Result
         AuthCredentialsStoreMode::File,
     )?;
 
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut supported_client = connect_websocket(bind_addr).await?;
     initialize_websocket_client(
         &mut supported_client,
@@ -690,8 +690,8 @@ impl ElicitationRoundTripFixture {
     ) -> Result<Self> {
         let (responses_server, response_mock, apps_server_url, apps_server_handle) =
             start_elicitation_services(scenario).await?;
-        let codex_home = TempDir::new()?;
-        write_config_toml(codex_home.path(), &responses_server.uri(), &apps_server_url)?;
+        let agent_core_home = TempDir::new()?;
+        write_config_toml(agent_core_home.path(), &responses_server.uri(), &apps_server_url)?;
         let strict = if let ElicitationScenario::Strict(strict) = scenario {
             Some(strict)
         } else {
@@ -703,10 +703,10 @@ impl ElicitationRoundTripFixture {
             _ => "",
         };
         if !requirements.is_empty() {
-            std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
+            std::fs::write(agent_core_home.path().join("requirements.toml"), requirements)?;
         }
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new("chatgpt-token")
                 .account_id("account-123")
                 .chatgpt_user_id("user-123")
@@ -715,7 +715,7 @@ impl ElicitationRoundTripFixture {
         )?;
 
         let mut mcp = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build()
             .await?;
         let mut extensions = HashMap::from([(
@@ -809,7 +809,7 @@ impl ElicitationRoundTripFixture {
 
         Ok(Self {
             mcp,
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
             response_mock,
             _responses_server: responses_server,
             scenario,
@@ -1496,12 +1496,12 @@ async fn list_directory_connectors(
 }
 
 fn write_config_toml(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     responses_server_uri: &str,
     apps_server_url: &str,
 ) -> std::io::Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"
 model = "mock-model"

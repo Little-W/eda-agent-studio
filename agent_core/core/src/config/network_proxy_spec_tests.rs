@@ -1,19 +1,19 @@
 use super::*;
 use crate::config::EnvironmentNetworkConfigError;
 use crate::config::validate_environment_network_policy;
-use codex_config::NetworkDomainPermissionToml;
-use codex_config::NetworkDomainPermissionsToml;
-use codex_execpolicy::Decision::Allow;
-use codex_execpolicy::NetworkRuleProtocol::Https;
-use codex_network_proxy::LocalBindingPolicy::DefaultFalse;
-use codex_network_proxy::LocalBindingPolicy::RequireTrue;
-use codex_network_proxy::NetworkDomainPermission;
-use codex_network_proxy::NetworkUnixSocketPermission;
-use codex_network_proxy::NetworkUnixSocketPermissions;
-use codex_network_proxy::RemoteCredentialMasking;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_config::NetworkDomainPermissionToml;
+use agent_core_config::NetworkDomainPermissionsToml;
+use agent_core_execpolicy::Decision::Allow;
+use agent_core_execpolicy::NetworkRuleProtocol::Https;
+use agent_core_network_proxy::LocalBindingPolicy::DefaultFalse;
+use agent_core_network_proxy::LocalBindingPolicy::RequireTrue;
+use agent_core_network_proxy::NetworkDomainPermission;
+use agent_core_network_proxy::NetworkUnixSocketPermission;
+use agent_core_network_proxy::NetworkUnixSocketPermissions;
+use agent_core_network_proxy::RemoteCredentialMasking;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 
 fn domain_permissions(
@@ -52,7 +52,7 @@ async fn saved_grant_cannot_open_loopback_under_fixed_allowlist() -> anyhow::Res
     let mut saved = Policy::empty();
     saved.add_network_rule(
         "127.0.0.1",
-        codex_execpolicy::NetworkRuleProtocol::Http,
+        agent_core_execpolicy::NetworkRuleProtocol::Http,
         Allow,
         /*justification*/ None,
     )?;
@@ -75,7 +75,7 @@ async fn saved_grant_cannot_open_loopback_under_fixed_allowlist() -> anyhow::Res
             NetworkProxyAuditMetadata::default(),
         )
         .await?;
-    let request = codex_http_client::HttpClientBuilder::new()
+    let request = agent_core_http_client::HttpClientBuilder::new()
         .build_direct()?
         .get(format!("http://{}/", proxy.proxy().http_addr()))
         .header(http::header::HOST, listener.local_addr()?.to_string())
@@ -132,7 +132,7 @@ async fn attachment_socket_grants_respect_configured_restrictions_at_remote_laun
             false,
         ),
     ] {
-        let configured: codex_config::permissions_toml::NetworkToml = toml::from_str(toml)?;
+        let configured: agent_core_config::permissions_toml::NetworkToml = toml::from_str(toml)?;
         let controller = NetworkProxySpec::from_config_and_constraints(
             configured.to_network_proxy_config(),
             Some(NetworkConstraints {
@@ -270,11 +270,11 @@ fn windows_sandbox_proxy_listeners_preserve_effective_protocol_roles() {
         spec.windows_sandbox_proxy_listeners()
             .expect("effective proxy listeners should resolve"),
         (
-            codex_windows_sandbox::WindowsSandboxProvisioningSettings {
+            agent_core_windows_sandbox::WindowsSandboxProvisioningSettings {
                 proxy_ports: vec![3128, 48081],
                 allow_local_binding: true,
             },
-            codex_windows_sandbox::WindowsSandboxProxyListeners {
+            agent_core_windows_sandbox::WindowsSandboxProxyListeners {
                 http_ports: vec![48081],
                 socks_ports: vec![3128],
             },
@@ -837,7 +837,7 @@ fn requirements_denylist_expansion_keeps_user_entries_mutable() {
 #[tokio::test]
 async fn environment_local_binding_preserves_explicit_denials_and_inherits_omitted_settings()
 -> anyhow::Result<()> {
-    let managed: codex_config::ConfigRequirementsToml = toml::from_str(
+    let managed: agent_core_config::ConfigRequirementsToml = toml::from_str(
         r#"
         [experimental_network]
         enabled = true
@@ -1028,9 +1028,9 @@ async fn environment_local_binding_preserves_explicit_denials_and_inherits_omitt
                     continue;
                 };
                 let decision = decider
-                    .decide(codex_network_proxy::NetworkPolicyRequest::new(
-                        codex_network_proxy::NetworkPolicyRequestArgs {
-                            protocol: codex_network_proxy::NetworkProtocol::HttpsConnect,
+                    .decide(agent_core_network_proxy::NetworkPolicyRequest::new(
+                        agent_core_network_proxy::NetworkPolicyRequestArgs {
+                            protocol: agent_core_network_proxy::NetworkProtocol::HttpsConnect,
                             host: "10.0.0.1".to_string(),
                             port: 443,
                             environment_id: None,
@@ -1048,7 +1048,7 @@ async fn environment_local_binding_preserves_explicit_denials_and_inherits_omitt
                     } else {
                         NetworkDecision::deny_with_source(
                             "not_allowed_local",
-                            codex_network_proxy::NetworkDecisionSource::BaselinePolicy,
+                            agent_core_network_proxy::NetworkDecisionSource::BaselinePolicy,
                         )
                     },
                     "{name}"

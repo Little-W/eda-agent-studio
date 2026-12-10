@@ -8,9 +8,9 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use chrono::DateTime;
 use chrono::Duration as ChronoDuration;
 use chrono::Utc;
-use codex_config::AbsolutePathBuf;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundlePolicyRevision;
+use agent_core_config::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundlePolicyRevision;
 use hmac::Hmac;
 use hmac::Mac;
 use serde::Deserialize;
@@ -40,15 +40,15 @@ pub(super) struct CloudConfigBundleCache {
 }
 
 impl CloudConfigBundleCache {
-    pub(super) fn new(codex_home: AbsolutePathBuf) -> Self {
+    pub(super) fn new(agent_core_home: AbsolutePathBuf) -> Self {
         Self {
-            path: codex_home.join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME),
+            path: agent_core_home.join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME),
         }
     }
 
-    pub(super) fn for_source(codex_home: AbsolutePathBuf, namespace: &str) -> Self {
+    pub(super) fn for_source(agent_core_home: AbsolutePathBuf, namespace: &str) -> Self {
         Self {
-            path: codex_home.join(format!("managed-config-{namespace}.json")),
+            path: agent_core_home.join(format!("managed-config-{namespace}.json")),
         }
     }
 

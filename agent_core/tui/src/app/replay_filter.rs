@@ -1,9 +1,9 @@
 //! Helpers for deciding which buffered events to replay when switching threads.
 
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadItemPayload;
 use std::collections::HashSet;
 
 use super::ThreadBufferedEvent;

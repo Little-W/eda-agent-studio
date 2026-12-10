@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { within } from "@testing-library/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { Text } from "react-native";
 import { i18n as testI18n } from "@/i18n/i18next";
 import { ProviderRow } from "./provider-row";
@@ -23,24 +24,20 @@ afterEach(() => {
 
 const ICON = <Text testID="provider-icon">*</Text>;
 
-function mount(summary: RowSummary, options: { enabled?: boolean; label?: string } = {}) {
+function mount(summary: RowSummary, options: { label?: string } = {}) {
   const onOpen = vi.fn();
-  const onToggle = vi.fn();
-  const label = options.label ?? "Claude";
+  const label = options.label ?? "OpenAI OAuth";
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() =>
     root.render(
       <ProviderRow
-        provider="claude"
+        provider="agent_core"
         label={label}
         icon={ICON}
         summary={summary}
-        enabled={options.enabled ?? true}
-        toggling={false}
         onOpen={onOpen}
-        onToggle={onToggle}
       />,
     ),
   );
@@ -49,20 +46,14 @@ function mount(summary: RowSummary, options: { enabled?: boolean; label?: string
   return {
     view,
     onOpen,
-    onToggle,
-    row: () => view.getByTestId("provider-row-claude"),
+    row: () => view.getByTestId("provider-row-agent_core"),
     opener: () => view.getByRole("button", { name: `${label} provider details` }),
-    toggle: () => view.queryByRole("switch", { name: `Enable ${label}` }),
   };
 }
 
-function pressEnter(target: HTMLElement) {
+async function pressEnter(target: HTMLElement) {
   target.focus();
-  for (const type of ["keydown", "keyup"]) {
-    target.dispatchEvent(
-      new KeyboardEvent(type, { key: "Enter", bubbles: true, cancelable: true }),
-    );
-  }
+  await userEvent.keyboard("{Enter}");
 }
 
 function textOrder(row: HTMLElement, texts: string[]): number[] {
@@ -71,55 +62,46 @@ function textOrder(row: HTMLElement, texts: string[]): number[] {
 }
 
 describe("provider row", () => {
-  it("names the provider with its label and says Disabled when it is off", () => {
-    const row = mount({ kind: "disabled" }, { enabled: false, label: "Codex" });
-    expect(row.row().textContent).toContain("Codex");
-    expect(row.view.getByText("Disabled")).toBeTruthy();
-    expect(row.toggle()?.getAttribute("aria-checked")).toBe("false");
+  it("names the model source and does not render an enable switch", () => {
+    const row = mount({ kind: "ready", version: null, models: 0 });
+    expect(row.row().textContent).toContain("OpenAI OAuth");
+    expect(row.view.queryByRole("switch")).toBeNull();
   });
 
-  it("composes the row as icon, label, version and models, then switch", () => {
+  it("keeps a supplied status summary readable without adding an enable switch", () => {
+    const row = mount({ kind: "disabled" }, { label: "Legacy source" });
+    expect(row.row().textContent).toContain("Legacy source");
+    expect(row.view.getByText("Disabled")).toBeTruthy();
+    expect(row.view.queryByRole("switch")).toBeNull();
+  });
+
+  it("composes the row as icon, label, version, and model count", () => {
     const row = mount({ kind: "ready", version: "2.1.321", models: 3 });
     const element = row.row();
     expect(row.view.getByText("2.1.321 · 3 models")).toBeTruthy();
-    const [icon, label, summary] = textOrder(element, ["*", "Claude", "2.1.321 · 3 models"]);
+    const [icon, label, summary] = textOrder(element, ["*", "OpenAI OAuth", "2.1.321 · 3 models"]);
     expect(icon).toBeLessThan(label);
     expect(label).toBeLessThan(summary);
-    const toggle = row.toggle();
-    expect(toggle).not.toBeNull();
-    expect(
-      row.view.getByText("2.1.321 · 3 models").compareDocumentPosition(toggle as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(row.view.queryByRole("switch")).toBeNull();
   });
 
   it("asks its host to open the provider when the row is pressed", () => {
-    const row = mount({ kind: "disabled" }, { enabled: false });
+    const row = mount({ kind: "ready", version: null, models: 0 });
     act(() => row.opener().click());
-    expect(row.onOpen).toHaveBeenCalledWith("claude");
+    expect(row.onOpen).toHaveBeenCalledWith("agent_core");
   });
 
-  it("keeps the switch out of the row's button, so Enter on the switch only toggles", () => {
+  it("opens the source row with the keyboard", async () => {
     const row = mount({ kind: "ready", version: null, models: 3 });
-    const toggle = row.toggle() as HTMLElement;
-    expect(row.opener().contains(toggle)).toBe(false);
-    // Dispatched in one act, so the test ends before the Switch's animation runs a frame.
-    act(() => pressEnter(toggle));
-    expect(row.onToggle).toHaveBeenCalledWith("claude", false);
-    expect(row.onOpen).not.toHaveBeenCalled();
-  });
-
-  it("toggles the provider from the switch without opening it", () => {
-    const row = mount({ kind: "ready", version: null, models: 3 });
-    act(() => row.toggle()?.click());
-    expect(row.onToggle).toHaveBeenCalledWith("claude", false);
-    expect(row.onOpen).not.toHaveBeenCalled();
+    await pressEnter(row.opener());
+    expect(row.onOpen).toHaveBeenCalledWith("agent_core");
+    expect(row.view.queryByRole("switch")).toBeNull();
   });
 
   it("leaves the state line readable to screen readers, and the name to the row's button", () => {
     const row = mount({ kind: "failing", message: "opencode exited with code 1" });
     expect(row.view.getByText("opencode exited with code 1").closest("[aria-hidden]")).toBeNull();
-    expect(row.view.getByText("Claude").closest("[aria-hidden]")).not.toBeNull();
+    expect(row.view.getByText("OpenAI OAuth").closest("[aria-hidden]")).not.toBeNull();
   });
 
   it("says an update is available after the version", () => {
@@ -137,15 +119,15 @@ describe("provider row", () => {
   it("shows the error in the hint", () => {
     const row = mount({ kind: "failing", message: "opencode exited with code 1" });
     expect(row.view.getByText("opencode exited with code 1")).toBeTruthy();
-    expect(row.toggle()).not.toBeNull();
+    expect(row.view.queryByRole("switch")).toBeNull();
   });
 
-  it("offers no switch on a provider that is not installed", () => {
+  it("shows an unavailable source without an enable switch", () => {
     const row = mount({ kind: "notInstalled" });
     expect(row.view.getByText("Not installed")).toBeTruthy();
-    expect(row.toggle()).toBeNull();
+    expect(row.view.queryByRole("switch")).toBeNull();
     act(() => row.opener().click());
-    expect(row.onOpen).toHaveBeenCalledWith("claude");
+    expect(row.onOpen).toHaveBeenCalledWith("agent_core");
   });
 
   it("keeps the row as tall while its line loads as once it has arrived", () => {

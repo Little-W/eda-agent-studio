@@ -1,8 +1,8 @@
 //! Prepares Guardian review requests using current bindings without dispatching or remembering approval.
 
-use codex_mcp::ToolInfo;
-use codex_protocol::protocol::McpInvocation;
-use codex_tools::FunctionCallError;
+use agent_core_mcp::ToolInfo;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_tools::FunctionCallError;
 
 use super::build_guardian_mcp_tool_review_request;
 use super::capture_environment_permissions;

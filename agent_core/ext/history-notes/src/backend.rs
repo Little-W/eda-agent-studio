@@ -3,7 +3,7 @@
 
 use crate::requests::Namespace;
 use crate::tools::ToolResponse;
-use codex_tools::ToolExposure;
+use agent_core_tools::ToolExposure;
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -11,13 +11,13 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_client::HttpTransport;
-use codex_client::RequestBody;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_login::default_client::create_transport_for_routes_async;
-use codex_model_provider::SharedModelProvider;
-use codex_utils_output_truncation::TruncationPolicy;
+use agent_core_client::HttpTransport;
+use agent_core_client::RequestBody;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::default_client::create_transport_for_routes_async;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_utils_output_truncation::TruncationPolicy;
 use http::HeaderValue;
 use http::Method;
 use serde_json::Value;
@@ -91,7 +91,7 @@ impl HttpBackend {
         };
         arguments_object.insert("context".to_string(), json!(self.context.as_ref()));
 
-        let setup = codex_model_provider::resolve_request(
+        let setup = agent_core_model_provider::resolve_request(
             self.provider.as_ref(),
             /*scope*/ None,
             /*routing*/ None,

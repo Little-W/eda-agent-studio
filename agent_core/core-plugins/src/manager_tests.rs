@@ -33,32 +33,32 @@ use crate::test_support::write_curated_plugin_sha_with as write_curated_plugin_s
 use crate::test_support::write_file;
 use crate::test_support::write_openai_api_curated_marketplace;
 use crate::test_support::write_openai_curated_marketplace;
-use codex_config::AppToolApproval;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_config::McpServerConfig;
-use codex_config::McpServerOAuthConfig;
-use codex_config::McpServerToolConfig;
-use codex_config::RequirementSource;
-use codex_config::RequirementsLayerEntry;
-use codex_config::SkillConfigRules;
-use codex_config::compose_requirements;
-use codex_config::types::McpServerTransportConfig;
-use codex_login::CodexAuth;
-use codex_login::test_support::auth_manager_with_agent_identity;
-use codex_model_provider::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_plugin::AppDeclaration;
-use codex_plugin::PluginId;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::Product;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_config::AppToolApproval;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::McpServerConfig;
+use agent_core_config::McpServerOAuthConfig;
+use agent_core_config::McpServerToolConfig;
+use agent_core_config::RequirementSource;
+use agent_core_config::RequirementsLayerEntry;
+use agent_core_config::SkillConfigRules;
+use agent_core_config::compose_requirements;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_login::CodexAuth;
+use agent_core_login::test_support::auth_manager_with_agent_identity;
+use agent_core_model_provider::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_plugin::AppDeclaration;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::Product;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::path::Path;
@@ -89,7 +89,7 @@ fn unrestricted_config_layer_stack() -> ConfigLayerStack {
 }
 
 fn config_layer_stack_with_requirements(
-    codex_home: &Path,
+    agent_core_home: &Path,
     user_config: &str,
     requirements: &str,
 ) -> ConfigLayerStack {
@@ -102,7 +102,7 @@ fn config_layer_stack_with_requirements(
     let requirements_toml = with_sources.clone().into_toml();
     let requirements = ConfigRequirements::try_from(with_sources).expect("normalize requirements");
     let config_file =
-        AbsolutePathBuf::try_from(codex_home.join(CONFIG_TOML_FILE)).expect("absolute config path");
+        AbsolutePathBuf::try_from(agent_core_home.join(CONFIG_TOML_FILE)).expect("absolute config path");
     ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
             ConfigLayerSource::User {
@@ -118,13 +118,13 @@ fn config_layer_stack_with_requirements(
 }
 
 fn plugins_config_input_with_requirements(
-    codex_home: &Path,
+    agent_core_home: &Path,
     user_config: &str,
     requirements: &str,
 ) -> PluginsConfigInput {
     PluginsConfigInput::new(
-        config_layer_stack_with_requirements(codex_home, user_config, requirements),
-        toml::from_str::<codex_config::config_toml::ConfigToml>(user_config)
+        config_layer_stack_with_requirements(agent_core_home, user_config, requirements),
+        toml::from_str::<agent_core_config::config_toml::ConfigToml>(user_config)
             .unwrap()
             .plugins,
         String::new(),
@@ -143,7 +143,7 @@ fn local_remote_plugin_version_requires_a_materialized_package_and_matching_iden
     let key = "sample@openai-curated-remote";
     let id = PluginId::parse(key).unwrap();
     let root = manager.store.plugin_root(&id, "1.0.0");
-    let manifest = root.join(".codex-plugin/plugin.json");
+    let manifest = root.join(".agent-core-plugin/plugin.json");
     write_file(&manifest, r#"{"name":"sample","version":"1.0.0"}"#);
 
     assert_eq!(manager.local_remote_plugin_version(key, "owner"), None);
@@ -238,9 +238,9 @@ fn marketplace_source_refresh_notifies_only_after_installed_cache_changes() {
 
 #[tokio::test]
 async fn marketplace_policy_projection_disables_installed_plugin_and_invalidates_cache() {
-    let codex_home = TempDir::new().expect("create Codex home");
+    let agent_core_home = TempDir::new().expect("create Codex home");
     write_plugin(
-        &codex_home.path().join("plugins/cache/company"),
+        &agent_core_home.path().join("plugins/cache/company"),
         "sample/local",
         "sample",
     );
@@ -253,7 +253,7 @@ source = "https://github.com/example/company.git"
 enabled = true
 "#;
     let allowed = plugins_config_input_with_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         user_config,
         r#"
 [marketplaces]
@@ -265,7 +265,7 @@ url = "https://github.com/example/company.git"
 "#,
     );
     let blocked = plugins_config_input_with_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         user_config,
         r#"
 [marketplaces]
@@ -276,7 +276,7 @@ source = "git"
 url = "https://github.com/example/other.git"
 "#,
     );
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
 
     let allowed_outcome = manager.plugins_for_config(&allowed).await;
     assert_eq!(allowed_outcome.plugins().len(), 1);
@@ -288,8 +288,8 @@ url = "https://github.com/example/other.git"
 
 #[tokio::test]
 async fn plugin_read_rejects_marketplace_blocked_by_requirements() {
-    let codex_home = TempDir::new().expect("create Codex home");
-    let marketplace_root = codex_home.path().join("marketplace");
+    let agent_core_home = TempDir::new().expect("create Codex home");
+    let marketplace_root = agent_core_home.path().join("marketplace");
     write_plugin(&marketplace_root, "sample", "sample");
     write_file(
         &marketplace_root.join(".agents/plugins/marketplace.json"),
@@ -304,7 +304,7 @@ async fn plugin_read_rejects_marketplace_blocked_by_requirements() {
 }"#,
     );
     let config = plugins_config_input_with_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         "",
         r#"
 [marketplaces]
@@ -315,7 +315,7 @@ restrict_to_allowed_sources = true
         AbsolutePathBuf::try_from(marketplace_root.join(".agents/plugins/marketplace.json"))
             .expect("absolute marketplace path");
 
-    let err = test_plugins_manager(codex_home.path().to_path_buf())
+    let err = test_plugins_manager(agent_core_home.path().to_path_buf())
         .read_plugin_for_config(
             &config,
             &PluginReadRequest {
@@ -333,8 +333,8 @@ restrict_to_allowed_sources = true
 
 #[test]
 fn marketplace_policy_filters_discovered_marketplaces_by_configured_name() {
-    let codex_home = TempDir::new().expect("create Codex home");
-    let repo_root = codex_home.path().join("repo");
+    let agent_core_home = TempDir::new().expect("create Codex home");
+    let repo_root = agent_core_home.path().join("repo");
     let subdirectory = repo_root.join("worktree/subdirectory");
     fs::create_dir_all(&subdirectory).expect("create input subdirectory");
     write_plugin(&repo_root, "sample", "sample");
@@ -354,7 +354,7 @@ fn marketplace_policy_filters_discovered_marketplaces_by_configured_name() {
     let repo_root = AbsolutePathBuf::try_from(repo_root).expect("absolute repository root");
     let subdirectory =
         AbsolutePathBuf::try_from(subdirectory).expect("absolute input subdirectory");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let user_config = format!(
         r#"
 [marketplaces.company]
@@ -364,7 +364,7 @@ source = {:?}
         repo_root.as_path()
     );
     let allowed = plugins_config_input_with_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         &user_config,
         &format!(
             r#"
@@ -379,7 +379,7 @@ path = {:?}
         ),
     );
     let blocked = plugins_config_input_with_requirements(
-        codex_home.path(),
+        agent_core_home.path(),
         &user_config,
         &format!(
             r#"
@@ -430,7 +430,7 @@ async fn list_marketplaces_skips_manifests_for_discarded_rows_without_changing_p
   ]
 }"#,
     );
-    write_file(&shared.join("shared/.codex-plugin/plugin.json"), "{");
+    write_file(&shared.join("shared/.agent-core-plugin/plugin.json"), "{");
     write_file(
         &repo.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -441,7 +441,7 @@ async fn list_marketplaces_skips_manifests_for_discarded_rows_without_changing_p
   ]
 }"#,
     );
-    write_file(&repo.join("shadowed/.codex-plugin/plugin.json"), "{");
+    write_file(&repo.join("shadowed/.agent-core-plugin/plugin.json"), "{");
     write_plugin_with_version(&repo, "repo-only", "repo-only", Some("2.0.0"));
     write_file(
         &tmp.path().join(CONFIG_TOML_FILE),
@@ -507,14 +507,14 @@ source = {shared:?}
     });
 }
 
-fn write_auth_projection_plugin(codex_home: &Path, name: &str, include_app: bool) {
-    let plugin_root = codex_home
+fn write_auth_projection_plugin(agent_core_home: &Path, name: &str, include_app: bool) {
+    let plugin_root = agent_core_home
         .join("plugins/cache")
         .join("test")
         .join(name)
         .join("local");
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         &format!(r#"{{"name":"{name}"}}"#),
     );
     write_file(
@@ -531,12 +531,12 @@ fn write_auth_projection_plugin(codex_home: &Path, name: &str, include_app: bool
         ),
     );
     if include_app {
-        write_auth_projection_app(codex_home, name, name);
+        write_auth_projection_app(agent_core_home, name, name);
     }
 }
 
-fn write_auth_projection_app(codex_home: &Path, plugin_name: &str, app_name: &str) {
-    let plugin_root = codex_home
+fn write_auth_projection_app(agent_core_home: &Path, plugin_name: &str, app_name: &str) {
+    let plugin_root = agent_core_home
         .join("plugins/cache")
         .join("test")
         .join(plugin_name)
@@ -555,7 +555,7 @@ fn app_declaration(name: &str, connector_id: &str) -> AppDeclaration {
     }
 }
 
-async fn auth_projection_config(codex_home: &Path) -> PluginsConfigInput {
+async fn auth_projection_config(agent_core_home: &Path) -> PluginsConfigInput {
     let config_toml = r#"[features]
 plugins = true
 
@@ -566,8 +566,8 @@ enabled = true
 enabled = true
 "#
     .to_string();
-    write_file(&codex_home.join(CONFIG_TOML_FILE), &config_toml);
-    load_config(codex_home, codex_home).await
+    write_file(&agent_core_home.join(CONFIG_TOML_FILE), &config_toml);
+    load_config(agent_core_home, agent_core_home).await
 }
 
 fn sorted_effective_mcp_server_names(outcome: &PluginLoadOutcome) -> Vec<String> {
@@ -582,12 +582,12 @@ fn sorted_effective_mcp_server_names(outcome: &PluginLoadOutcome) -> Vec<String>
 
 #[tokio::test]
 async fn plugin_auth_projection_hides_apps_without_chatgpt_auth() {
-    let codex_home = TempDir::new().unwrap();
-    write_auth_projection_plugin(codex_home.path(), "sample", /*include_app*/ true);
-    write_auth_projection_plugin(codex_home.path(), "docs", /*include_app*/ false);
-    let config = auth_projection_config(codex_home.path()).await;
+    let agent_core_home = TempDir::new().unwrap();
+    write_auth_projection_plugin(agent_core_home.path(), "sample", /*include_app*/ true);
+    write_auth_projection_plugin(agent_core_home.path(), "docs", /*include_app*/ false);
+    let config = auth_projection_config(agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::ApiKey),
     );
@@ -610,12 +610,12 @@ async fn plugin_auth_projection_hides_apps_without_chatgpt_auth() {
 
 #[tokio::test]
 async fn plugin_auth_projection_hides_matching_mcp_with_chatgpt_apps_route() {
-    let codex_home = TempDir::new().unwrap();
-    write_auth_projection_plugin(codex_home.path(), "sample", /*include_app*/ true);
-    write_auth_projection_plugin(codex_home.path(), "docs", /*include_app*/ false);
-    let config = auth_projection_config(codex_home.path()).await;
+    let agent_core_home = TempDir::new().unwrap();
+    write_auth_projection_plugin(agent_core_home.path(), "sample", /*include_app*/ true);
+    write_auth_projection_plugin(agent_core_home.path(), "docs", /*include_app*/ false);
+    let config = auth_projection_config(agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -657,8 +657,8 @@ async fn agent_plugin_app_routing_respects_marketplace_and_auth() {
         ("test", false, true),
         ("test", false, false),
     ] {
-        let codex_home = TempDir::new().unwrap();
-        let plugin_root = codex_home
+        let agent_core_home = TempDir::new().unwrap();
+        let plugin_root = agent_core_home
             .path()
             .join("plugins/cache")
             .join(marketplace)
@@ -679,7 +679,7 @@ async fn agent_plugin_app_routing_respects_marketplace_and_auth() {
             &format!(
                 "[features]\nplugins = true\napps = {apps_enabled}\n[plugins.\"sample@{marketplace}\"]\nenabled = true\n"
             ),
-            codex_home.path(),
+            agent_core_home.path(),
             Some(AuthMode::Chatgpt),
         )
         .await;
@@ -718,12 +718,12 @@ async fn agent_plugin_app_routing_respects_marketplace_and_auth() {
 
 #[tokio::test]
 async fn plugin_auth_projection_hides_dual_surface_mcp_with_agent_identity_apps_route() {
-    let codex_home = TempDir::new().unwrap();
-    write_auth_projection_plugin(codex_home.path(), "sample", /*include_app*/ true);
-    write_auth_projection_plugin(codex_home.path(), "docs", /*include_app*/ false);
-    let config = auth_projection_config(codex_home.path()).await;
+    let agent_core_home = TempDir::new().unwrap();
+    write_auth_projection_plugin(agent_core_home.path(), "sample", /*include_app*/ true);
+    write_auth_projection_plugin(agent_core_home.path(), "docs", /*include_app*/ false);
+    let config = auth_projection_config(agent_core_home.path()).await;
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager_with_agent_identity()
             .await
@@ -744,13 +744,13 @@ async fn plugin_auth_projection_hides_dual_surface_mcp_with_agent_identity_apps_
 
 #[tokio::test]
 async fn plugin_auth_projection_keeps_non_conflicting_mcp_with_chatgpt_apps_route() {
-    let codex_home = TempDir::new().unwrap();
-    write_auth_projection_plugin(codex_home.path(), "sample", /*include_app*/ false);
-    write_auth_projection_app(codex_home.path(), "sample", "sample_app");
-    write_auth_projection_plugin(codex_home.path(), "docs", /*include_app*/ false);
-    let config = auth_projection_config(codex_home.path()).await;
+    let agent_core_home = TempDir::new().unwrap();
+    write_auth_projection_plugin(agent_core_home.path(), "sample", /*include_app*/ false);
+    write_auth_projection_app(agent_core_home.path(), "sample", "sample_app");
+    write_auth_projection_plugin(agent_core_home.path(), "docs", /*include_app*/ false);
+    let config = auth_projection_config(agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -779,15 +779,15 @@ async fn plugin_auth_projection_keeps_non_conflicting_mcp_with_chatgpt_apps_rout
 
 #[tokio::test]
 async fn plugin_auth_projection_preserves_duplicate_connector_declaration_names() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test")
         .join("sample")
         .join("local");
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -823,7 +823,7 @@ async fn plugin_auth_projection_preserves_duplicate_connector_declaration_names(
 }"#,
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -831,9 +831,9 @@ plugins = true
 enabled = true
 "#,
     );
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -862,14 +862,14 @@ enabled = true
 
 #[tokio::test]
 async fn plugin_auth_projection_reprojects_cached_plugins_when_auth_changes() {
-    let codex_home = TempDir::new().unwrap();
-    write_auth_projection_plugin(codex_home.path(), "sample", /*include_app*/ true);
-    write_auth_projection_plugin(codex_home.path(), "docs", /*include_app*/ false);
-    let config = auth_projection_config(codex_home.path()).await;
+    let agent_core_home = TempDir::new().unwrap();
+    write_auth_projection_plugin(agent_core_home.path(), "sample", /*include_app*/ true);
+    write_auth_projection_plugin(agent_core_home.path(), "docs", /*include_app*/ false);
+    let config = auth_projection_config(agent_core_home.path()).await;
     let auth_manager = test_auth_manager(/*auth_mode*/ None);
     set_test_auth_mode(&auth_manager, Some(AuthMode::Chatgpt)).await;
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     );
@@ -947,13 +947,13 @@ fn write_plugin_with_version(
     manifest_version: Option<&str>,
 ) {
     let plugin_root = root.join(dir_name);
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::create_dir_all(plugin_root.join("skills")).unwrap();
     let version = manifest_version
         .map(|manifest_version| format!(r#","version":"{manifest_version}""#))
         .unwrap_or_default();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(r#"{{"name":"{manifest_name}"{version}}}"#),
     )
     .unwrap();
@@ -1021,18 +1021,18 @@ fn plugin_config_toml(enabled: bool, plugins_feature_enabled: bool) -> String {
 
 async fn load_plugins_from_config(
     config_toml: &str,
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_mode: Option<AuthMode>,
 ) -> PluginLoadOutcome {
-    write_file(&codex_home.join(CONFIG_TOML_FILE), config_toml);
-    let config = load_config(codex_home, codex_home).await;
-    test_plugins_manager_with_options(codex_home.to_path_buf(), Some(Product::Codex), auth_mode)
+    write_file(&agent_core_home.join(CONFIG_TOML_FILE), config_toml);
+    let config = load_config(agent_core_home, agent_core_home).await;
+    test_plugins_manager_with_options(agent_core_home.to_path_buf(), Some(Product::Codex), auth_mode)
         .plugins_for_config(&config)
         .await
 }
 
-async fn load_config(codex_home: &Path, cwd: &Path) -> PluginsConfigInput {
-    load_plugins_config_input(codex_home, cwd).await
+async fn load_config(agent_core_home: &Path, cwd: &Path) -> PluginsConfigInput {
+    load_plugins_config_input(agent_core_home, cwd).await
 }
 
 fn remote_installed_linear_plugin() -> RemoteInstalledPlugin {
@@ -1056,11 +1056,11 @@ fn remote_installed_plugin_in_marketplace(
         name: name.to_string(),
         installed_at: None,
         enabled: true,
-        install_policy: codex_app_server_protocol::PluginInstallPolicy::Available,
+        install_policy: agent_core_app_server_protocol::PluginInstallPolicy::Available,
         install_policy_source: None,
         must_show_installation_interstitial: None,
-        auth_policy: codex_app_server_protocol::PluginAuthPolicy::OnUse,
-        availability: codex_app_server_protocol::PluginAvailability::Available,
+        auth_policy: agent_core_app_server_protocol::PluginAuthPolicy::OnUse,
+        availability: agent_core_app_server_protocol::PluginAvailability::Available,
         disabled_reason: None,
         eligible_plan_types: None,
         interface: None,
@@ -1068,9 +1068,9 @@ fn remote_installed_plugin_in_marketplace(
     }
 }
 
-fn write_cached_plugin(codex_home: &Path, marketplace_name: &str, plugin_name: &str) {
+fn write_cached_plugin(agent_core_home: &Path, marketplace_name: &str, plugin_name: &str) {
     write_plugin_with_version(
-        &codex_home
+        &agent_core_home
             .join("plugins/cache")
             .join(marketplace_name)
             .join(plugin_name),
@@ -1092,14 +1092,14 @@ async fn loaded_plugin_names(manager: &PluginsManager, config: &PluginsConfigInp
 
 #[tokio::test]
 async fn load_plugins_loads_default_skills_and_mcp_servers() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample",
   "description": "Plugin that includes the sample MCP server and Skills"
@@ -1137,7 +1137,7 @@ async fn load_plugins_loads_default_skills_and_mcp_servers() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         Some(AuthMode::Chatgpt),
     )
     .await;
@@ -1229,14 +1229,14 @@ async fn load_plugins_loads_default_skills_and_mcp_servers() {
 
 #[tokio::test]
 async fn load_plugins_loads_manifest_mcp_server_objects() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/counter-sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "counter-sample",
   "version": "1.1.1",
@@ -1258,7 +1258,7 @@ plugins = true
 enabled = true
 "#;
     let outcome =
-        load_plugins_from_config(config_toml, codex_home.path(), /*auth_mode*/ None).await;
+        load_plugins_from_config(config_toml, agent_core_home.path(), /*auth_mode*/ None).await;
 
     assert_eq!(outcome.plugins()[0].error, None);
     assert_eq!(
@@ -1299,14 +1299,14 @@ enabled = true
 
 #[tokio::test]
 async fn load_plugins_applies_plugin_mcp_server_policy() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample"
 }"#,
@@ -1346,7 +1346,7 @@ output_token_limit = 12000
 "#;
 
     let outcome =
-        load_plugins_from_config(config_toml, codex_home.path(), /*auth_mode*/ None).await;
+        load_plugins_from_config(config_toml, agent_core_home.path(), /*auth_mode*/ None).await;
     let server = outcome.plugins()[0]
         .mcp_servers
         .get("sample")
@@ -1370,11 +1370,11 @@ output_token_limit = 12000
 
 #[tokio::test]
 async fn remote_installed_plugin_preserves_configured_mcp_server_policy() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/openai-curated-remote/linear/local");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
     write_file(
         &plugin_root.join(".mcp.json"),
         r#"{
@@ -1387,7 +1387,7 @@ async fn remote_installed_plugin_preserves_configured_mcp_server_policy() {
 }"#,
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -1402,9 +1402,9 @@ approval_mode = "approve"
 "#,
     );
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -1437,16 +1437,16 @@ approval_mode = "approve"
 
 #[tokio::test]
 async fn remote_installed_cache_ignores_plugins_missing_local_cache() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 "#,
     );
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     manager.write_remote_installed_plugins_cache(vec![remote_installed_linear_plugin()]);
 
     let outcome = manager.plugins_for_config(&config).await;
@@ -1455,9 +1455,9 @@ plugins = true
 
 #[tokio::test]
 async fn installed_plugin_telemetry_metadata_collects_capabilities() {
-    let codex_home = TempDir::new().unwrap();
-    write_cached_plugin(codex_home.path(), "test", "sample");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    write_cached_plugin(agent_core_home.path(), "test", "sample");
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let plugin_id = PluginId::parse("sample@test").expect("plugin id should parse");
 
     let metadata = manager
@@ -1488,8 +1488,8 @@ async fn installed_agent_plugin_telemetry_metadata_uses_portable_capabilities() 
         ("skills/direct/SKILL.md", true),
         ("skills/group/nested/SKILL.md", false),
     ] {
-        let codex_home = TempDir::new().unwrap();
-        let plugin_root = codex_home
+        let agent_core_home = TempDir::new().unwrap();
+        let plugin_root = agent_core_home
             .path()
             .join("plugins/cache/test/agent-plugin/local");
         write_file(
@@ -1505,14 +1505,14 @@ async fn installed_agent_plugin_telemetry_metadata_uses_portable_capabilities() 
             r#"{"$schema":"https://agent-plugins.org/schemas/1.0.0/mcp.schema.json","mcpServers":{"portable":{"type":"stdio","command":"echo"}}}"#,
         );
         write_file(
-            &plugin_root.join(".codex-plugin/plugin.json"),
+            &plugin_root.join(".agent-core-plugin/plugin.json"),
             r#"{"apps":"./.app.json"}"#,
         );
         write_file(
             &plugin_root.join(".app.json"),
             r#"{"apps":{"legacy":{"id":"connector_legacy"}}}"#,
         );
-        let manager = test_plugins_manager(codex_home.path().to_path_buf());
+        let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
         let plugin_id = PluginId::parse("agent-plugin@test").expect("plugin id should parse");
 
         let metadata = manager
@@ -1540,14 +1540,14 @@ async fn installed_agent_plugin_telemetry_metadata_uses_portable_capabilities() 
 
 #[tokio::test]
 async fn installed_plugin_telemetry_metadata_resolves_persisted_remote_identity() {
-    let codex_home = TempDir::new().unwrap();
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
+    let agent_core_home = TempDir::new().unwrap();
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
     let plugin_id =
         PluginId::parse("linear@openai-curated-remote").expect("plugin id should parse");
-    PluginStore::new(codex_home.path().to_path_buf())
+    PluginStore::new(agent_core_home.path().to_path_buf())
         .write_remote_plugin_id(&plugin_id, "plugins~Plugin_linear")
         .expect("persist remote plugin id");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
 
     let metadata = manager
         .telemetry_metadata_for_installed_plugin(&plugin_id)
@@ -1573,13 +1573,13 @@ async fn installed_plugin_telemetry_metadata_resolves_persisted_remote_identity(
 
 #[test]
 fn plugin_telemetry_ignores_local_marketplace_sidecars() {
-    let codex_home = TempDir::new().unwrap();
-    write_cached_plugin(codex_home.path(), "test", "sample");
+    let agent_core_home = TempDir::new().unwrap();
+    write_cached_plugin(agent_core_home.path(), "test", "sample");
     let plugin_id = PluginId::parse("sample@test").expect("plugin id should parse");
-    PluginStore::new(codex_home.path().to_path_buf())
+    PluginStore::new(agent_core_home.path().to_path_buf())
         .write_remote_plugin_id(&plugin_id, "plugins~Plugin_sample")
         .expect("persist remote plugin id");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
 
     assert_eq!(
         manager.telemetry_metadata_for_plugin_id(&plugin_id),
@@ -1593,14 +1593,14 @@ fn plugin_telemetry_ignores_local_marketplace_sidecars() {
 
 #[tokio::test]
 async fn installed_plugin_telemetry_metadata_prefers_remote_snapshot_identity() {
-    let codex_home = TempDir::new().unwrap();
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
+    let agent_core_home = TempDir::new().unwrap();
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
     let plugin_id =
         PluginId::parse("linear@openai-curated-remote").expect("plugin id should parse");
-    PluginStore::new(codex_home.path().to_path_buf())
+    PluginStore::new(agent_core_home.path().to_path_buf())
         .write_remote_plugin_id(&plugin_id, "plugins~Plugin_stale")
         .expect("persist remote plugin id");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     manager.write_remote_installed_plugins_cache(vec![remote_installed_linear_plugin()]);
 
     let metadata = manager
@@ -1627,8 +1627,8 @@ async fn installed_plugin_telemetry_metadata_prefers_remote_snapshot_identity() 
 
 #[tokio::test]
 async fn installed_plugin_telemetry_metadata_accepts_authoritative_remote_identity() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let plugin_id =
         PluginId::parse("linear@openai-curated-remote").expect("plugin id should parse");
 
@@ -1648,8 +1648,8 @@ async fn installed_plugin_telemetry_metadata_accepts_authoritative_remote_identi
 
 #[test]
 fn capability_summary_telemetry_metadata_uses_local_identity() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let summary = PluginCapabilitySummary {
         config_name: "linear@openai-curated-remote".to_string(),
         display_name: "Linear".to_string(),
@@ -1676,14 +1676,14 @@ fn capability_summary_telemetry_metadata_uses_local_identity() {
 
 #[test]
 fn capability_summary_telemetry_metadata_resolves_persisted_remote_identity() {
-    let codex_home = TempDir::new().unwrap();
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
+    let agent_core_home = TempDir::new().unwrap();
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
     let plugin_id =
         PluginId::parse("linear@openai-curated-remote").expect("plugin id should parse");
-    PluginStore::new(codex_home.path().to_path_buf())
+    PluginStore::new(agent_core_home.path().to_path_buf())
         .write_remote_plugin_id(&plugin_id, "plugins~Plugin_linear")
         .expect("persist remote plugin id");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let summary = PluginCapabilitySummary {
         config_name: "linear@openai-curated-remote".to_string(),
         display_name: "Linear".to_string(),
@@ -1708,9 +1708,9 @@ fn capability_summary_telemetry_metadata_resolves_persisted_remote_identity() {
 
 #[tokio::test]
 async fn remote_installed_cache_prefers_local_curated_conflicts_when_remote_plugin_disabled() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = false
@@ -1725,15 +1725,15 @@ enabled = true
 enabled = true
 "#,
     );
-    write_cached_plugin(codex_home.path(), "openai-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated", "calendar");
-    write_cached_plugin(codex_home.path(), "openai-api-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "remote-only");
+    write_cached_plugin(agent_core_home.path(), "openai-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated", "calendar");
+    write_cached_plugin(agent_core_home.path(), "openai-api-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "remote-only");
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -1754,9 +1754,9 @@ enabled = true
 
 #[tokio::test]
 async fn api_curated_plugin_does_not_suppress_remote_curated_conflict_for_chatgpt() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = false
@@ -1765,12 +1765,12 @@ remote_plugin = false
 enabled = true
 "#,
     );
-    write_cached_plugin(codex_home.path(), "openai-api-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-api-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -1784,9 +1784,9 @@ enabled = true
 
 #[tokio::test]
 async fn remote_global_catalog_ignores_local_curated_plugins() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -1800,15 +1800,15 @@ enabled = true
 enabled = true
 "#,
     );
-    write_cached_plugin(codex_home.path(), "openai-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-api-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated", "calendar");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "remote-only");
+    write_cached_plugin(agent_core_home.path(), "openai-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-api-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated", "calendar");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "remote-only");
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -1828,9 +1828,9 @@ enabled = true
 
 #[tokio::test]
 async fn non_chatgpt_auth_rejects_cached_remote_curated_plugins_after_auth_switch() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -1841,15 +1841,15 @@ enabled = true
 enabled = true
 "#,
     );
-    write_cached_plugin(codex_home.path(), "openai-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-api-curated", "linear");
-    write_cached_plugin(codex_home.path(), "openai-curated-remote", "remote-only");
+    write_cached_plugin(agent_core_home.path(), "openai-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-api-curated", "linear");
+    write_cached_plugin(agent_core_home.path(), "openai-curated-remote", "remote-only");
 
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let auth_manager = test_auth_manager(/*auth_mode*/ None);
     set_test_auth_mode(&auth_manager, Some(AuthMode::Chatgpt)).await;
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     );
@@ -1892,12 +1892,12 @@ enabled = true
 
 #[tokio::test]
 async fn build_remote_installed_plugin_marketplaces_from_cache_uses_remote_metadata() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let mut plugin = remote_installed_linear_plugin();
-    plugin.install_policy = codex_app_server_protocol::PluginInstallPolicy::InstalledByDefault;
-    plugin.auth_policy = codex_app_server_protocol::PluginAuthPolicy::OnInstall;
-    plugin.interface = Some(codex_app_server_protocol::PluginInterface {
+    plugin.install_policy = agent_core_app_server_protocol::PluginInstallPolicy::InstalledByDefault;
+    plugin.auth_policy = agent_core_app_server_protocol::PluginAuthPolicy::OnInstall;
+    plugin.interface = Some(agent_core_app_server_protocol::PluginInterface {
         display_name: Some("Linear".to_string()),
         short_description: Some("Track remote work".to_string()),
         long_description: None,
@@ -1936,11 +1936,11 @@ async fn build_remote_installed_plugin_marketplaces_from_cache_uses_remote_metad
     assert_eq!(plugin.enabled, true);
     assert_eq!(
         plugin.install_policy,
-        codex_app_server_protocol::PluginInstallPolicy::InstalledByDefault
+        agent_core_app_server_protocol::PluginInstallPolicy::InstalledByDefault
     );
     assert_eq!(
         plugin.auth_policy,
-        codex_app_server_protocol::PluginAuthPolicy::OnInstall
+        agent_core_app_server_protocol::PluginAuthPolicy::OnInstall
     );
     assert_eq!(plugin.keywords, vec!["issues".to_string()]);
     assert_eq!(
@@ -1971,8 +1971,8 @@ async fn build_remote_installed_plugin_marketplaces_from_cache_uses_remote_metad
 // Display-resolution changes alone must not invalidate effective runtime metadata.
 #[tokio::test]
 async fn unresolved_display_assets_does_not_satisfy_display_cache_reads() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let auth = manager.auth_manager.auth_cached();
     let plugins = vec![remote_installed_linear_plugin()];
     let generation = manager
@@ -2045,8 +2045,8 @@ async fn unresolved_display_assets_does_not_satisfy_display_cache_reads() {
 
 #[tokio::test]
 async fn publish_catalog_changes_without_invalidating_the_installed_runtime() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let auth = manager.auth_manager.auth_cached();
     let generation = manager
         .prepare_remote_installed_plugins_cache_generation(auth.as_ref())
@@ -2121,8 +2121,8 @@ fn active_directory_upgrade_is_retained_until_the_host_can_be_notified() {
 
 #[tokio::test]
 async fn build_remote_installed_plugin_marketplaces_from_cache_filters_by_marketplace_name() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     manager.write_remote_installed_plugins_cache(vec![
         remote_installed_plugin_in_marketplace(
             "workspace-linear",
@@ -2152,15 +2152,15 @@ async fn build_remote_installed_plugin_marketplaces_from_cache_filters_by_market
 
 #[tokio::test]
 async fn load_plugins_resolves_disabled_skill_names_against_loaded_plugin_skills() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
     let skill_path = plugin_root.join("skills/sample-search/SKILL.md");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -2179,7 +2179,7 @@ enabled = false
 enabled = true
 "#;
     let outcome =
-        load_plugins_from_config(config_toml, codex_home.path(), /*auth_mode*/ None).await;
+        load_plugins_from_config(config_toml, agent_core_home.path(), /*auth_mode*/ None).await;
     let skill_path = std::fs::canonicalize(skill_path)
         .expect("skill path should canonicalize")
         .abs();
@@ -2194,14 +2194,14 @@ enabled = true
 
 #[tokio::test]
 async fn load_plugins_ignores_unknown_disabled_skill_names() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -2220,7 +2220,7 @@ enabled = false
 enabled = true
 "#;
     let outcome =
-        load_plugins_from_config(config_toml, codex_home.path(), /*auth_mode*/ None).await;
+        load_plugins_from_config(config_toml, agent_core_home.path(), /*auth_mode*/ None).await;
 
     assert!(outcome.plugins()[0].disabled_skill_paths.is_empty());
     assert!(outcome.plugins()[0].has_enabled_skills);
@@ -2240,14 +2240,14 @@ enabled = true
 
 #[tokio::test]
 async fn plugin_telemetry_metadata_uses_default_mcp_config_path() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample"
 }"#,
@@ -2288,14 +2288,14 @@ async fn plugin_telemetry_metadata_uses_default_mcp_config_path() {
 
 #[tokio::test]
 async fn plugin_capability_summary_uses_manifest_mcp_server_objects() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/counter-sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "counter-sample",
   "version": "1.1.1",
@@ -2332,14 +2332,14 @@ async fn plugin_capability_summary_uses_manifest_mcp_server_objects() {
 
 #[tokio::test]
 async fn capability_summary_sanitizes_plugin_descriptions_to_one_line() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample",
   "description": "Plugin that\n includes   the sample\tserver"
@@ -2352,7 +2352,7 @@ async fn capability_summary_sanitizes_plugin_descriptions_to_one_line() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         /*auth_mode*/ None,
     )
     .await;
@@ -2369,15 +2369,15 @@ async fn capability_summary_sanitizes_plugin_descriptions_to_one_line() {
 
 #[tokio::test]
 async fn capability_summary_truncates_overlong_plugin_descriptions() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
     let too_long = "x".repeat(MAX_CAPABILITY_SUMMARY_DESCRIPTION_LEN + 1);
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         &format!(
             r#"{{
   "name": "sample",
@@ -2392,7 +2392,7 @@ async fn capability_summary_truncates_overlong_plugin_descriptions() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         /*auth_mode*/ None,
     )
     .await;
@@ -2425,14 +2425,14 @@ async fn load_plugins_uses_manifest_configured_component_paths() {
             &["skills/abc", "skills/edk"][..],
         ),
     ] {
-        let codex_home = TempDir::new().unwrap();
-        let plugin_root = codex_home
+        let agent_core_home = TempDir::new().unwrap();
+        let plugin_root = agent_core_home
             .path()
             .join("plugins/cache")
             .join("test/sample/local");
 
         write_file(
-            &plugin_root.join(".codex-plugin/plugin.json"),
+            &plugin_root.join(".agent-core-plugin/plugin.json"),
             &format!(
                 r#"{{
   "name": "sample",
@@ -2506,7 +2506,7 @@ async fn load_plugins_uses_manifest_configured_component_paths() {
         );
         let outcome = load_plugins_from_config(
             &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-            codex_home.path(),
+            agent_core_home.path(),
             Some(AuthMode::Chatgpt),
         )
         .await;
@@ -2561,11 +2561,11 @@ async fn load_plugins_uses_manifest_configured_component_paths() {
 
 #[tokio::test]
 async fn install_plugin_materializes_default_command_skills() {
-    let codex_home = TempDir::new().unwrap();
-    let source_root = codex_home.path().join("source/sample");
+    let agent_core_home = TempDir::new().unwrap();
+    let source_root = agent_core_home.path().join("source/sample");
 
     write_file(
-        &source_root.join(".codex-plugin/plugin.json"),
+        &source_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample",
   "skills": "./custom-skills/"
@@ -2589,10 +2589,10 @@ async fn install_plugin_materializes_default_command_skills() {
         &format!("---\ndescription: Oversized\n---\n{}", "x".repeat(4_000)),
     );
     write_file(
-        &source_root.join(".codex-plugin/migrated-command-skills/undeclared-command/SKILL.md"),
+        &source_root.join(".agent-core-plugin/migrated-command-skills/undeclared-command/SKILL.md"),
         "---\nname: undeclared-command\ndescription: undeclared command\n---\n",
     );
-    let result = PluginStore::new(codex_home.path().to_path_buf())
+    let result = PluginStore::new(agent_core_home.path().to_path_buf())
         .install(
             source_root.abs(),
             PluginId::parse("sample@test").expect("plugin id should parse"),
@@ -2600,7 +2600,7 @@ async fn install_plugin_materializes_default_command_skills() {
         .unwrap();
     let migrated_skill = result
         .installed_path
-        .join(".codex-plugin/migrated-command-skills/source-command-pr-review/SKILL.md");
+        .join(".agent-core-plugin/migrated-command-skills/source-command-pr-review/SKILL.md");
     let expected_migrated_skill = "---\nname: \"source-command-pr-review\"\ndescription: \"Review a pull request\"\n---\n\n# source-command-pr-review\n\nUse this skill when the user asks to run the migrated source command `pr-review`.\n\n## Command Template\n\nInspect the proposed changes.\n";
     assert_eq!(
         fs::read_to_string(&migrated_skill).unwrap(),
@@ -2609,13 +2609,13 @@ async fn install_plugin_materializes_default_command_skills() {
     assert!(
         !result
             .installed_path
-            .join(".codex-plugin/migrated-command-skills/undeclared-command")
+            .join(".agent-core-plugin/migrated-command-skills/undeclared-command")
             .exists()
     );
     assert!(
         !result
             .installed_path
-            .join(".codex-plugin/migrated-command-skills/source-command-oversized")
+            .join(".agent-core-plugin/migrated-command-skills/source-command-oversized")
             .exists()
     );
 
@@ -2655,7 +2655,7 @@ async fn install_plugin_materializes_default_command_skills() {
             .unwrap(),
             AbsolutePathBuf::from_absolute_path_checked(
                 fs::canonicalize(result.installed_path.join(
-                    ".codex-plugin/migrated-command-skills/source-command-summarize/SKILL.md"
+                    ".agent-core-plugin/migrated-command-skills/source-command-summarize/SKILL.md"
                 ))
                 .unwrap()
             )
@@ -2666,10 +2666,10 @@ async fn install_plugin_materializes_default_command_skills() {
 
 #[test]
 fn install_plugin_ignores_invalid_commands_manifest_field() {
-    let codex_home = TempDir::new().unwrap();
-    let source_root = codex_home.path().join("source/sample");
+    let agent_core_home = TempDir::new().unwrap();
+    let source_root = agent_core_home.path().join("source/sample");
     write_file(
-        &source_root.join(".codex-plugin/plugin.json"),
+        &source_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","commands":{}}"#,
     );
     write_file(
@@ -2677,7 +2677,7 @@ fn install_plugin_ignores_invalid_commands_manifest_field() {
         "---\ndescription: Review\n---\nReview the current change.\n",
     );
 
-    let result = PluginStore::new(codex_home.path().to_path_buf())
+    let result = PluginStore::new(agent_core_home.path().to_path_buf())
         .install(
             source_root.abs(),
             PluginId::parse("sample@test").expect("plugin id should parse"),
@@ -2687,23 +2687,23 @@ fn install_plugin_ignores_invalid_commands_manifest_field() {
     assert!(
         !result
             .installed_path
-            .join(".codex-plugin/migrated-command-skills")
+            .join(".agent-core-plugin/migrated-command-skills")
             .exists()
     );
 }
 
 #[test]
 fn install_plugin_ignores_command_migration_errors() {
-    let codex_home = TempDir::new().unwrap();
-    let source_root = codex_home.path().join("source/sample");
+    let agent_core_home = TempDir::new().unwrap();
+    let source_root = agent_core_home.path().join("source/sample");
     write_file(
-        &source_root.join(".codex-plugin/plugin.json"),
+        &source_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","commands":"./commands/review.md"}"#,
     );
     fs::create_dir_all(source_root.join("commands")).unwrap();
     fs::write(source_root.join("commands/review.md"), [0xff]).unwrap();
 
-    let result = PluginStore::new(codex_home.path().to_path_buf())
+    let result = PluginStore::new(agent_core_home.path().to_path_buf())
         .install(
             source_root.abs(),
             PluginId::parse("sample@test").expect("plugin id should parse"),
@@ -2715,8 +2715,8 @@ fn install_plugin_ignores_command_migration_errors() {
 
 #[tokio::test]
 async fn load_plugin_skills_dedupes_overlapping_manifest_roots() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local")
@@ -2791,14 +2791,14 @@ async fn load_plugin_skills_dedupes_overlapping_manifest_roots() {
 
 #[tokio::test]
 async fn load_plugins_ignores_manifest_component_paths_without_dot_slash() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample",
   "skills": "custom-skills",
@@ -2859,7 +2859,7 @@ async fn load_plugins_ignores_manifest_component_paths_without_dot_slash() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         Some(AuthMode::Chatgpt),
     )
     .await;
@@ -2910,14 +2910,14 @@ async fn load_plugins_ignores_manifest_component_paths_without_dot_slash() {
 
 #[tokio::test]
 async fn load_plugins_ignores_invalid_manifest_skills_shape() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample",
   "skills": { "path": "./custom-skills/" }
@@ -2934,7 +2934,7 @@ async fn load_plugins_ignores_invalid_manifest_skills_shape() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         /*auth_mode*/ None,
     )
     .await;
@@ -2948,14 +2948,14 @@ async fn load_plugins_ignores_invalid_manifest_skills_shape() {
 
 #[tokio::test]
 async fn load_plugins_preserves_disabled_plugins_without_effective_contributions() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -2974,7 +2974,7 @@ async fn load_plugins_preserves_disabled_plugins_without_effective_contributions
         &plugin_config_toml(
             /*enabled*/ false, /*plugins_feature_enabled*/ true,
         ),
-        codex_home.path(),
+        agent_core_home.path(),
         /*auth_mode*/ None,
     )
     .await;
@@ -3006,18 +3006,18 @@ async fn load_plugins_preserves_disabled_plugins_without_effective_contributions
 
 #[tokio::test]
 async fn effective_apps_dedupes_connector_ids_across_plugins() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_a_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_a_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/plugin-a/local");
-    let plugin_b_root = codex_home
+    let plugin_b_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/plugin-b/local");
 
     write_file(
-        &plugin_a_root.join(".codex-plugin/plugin.json"),
+        &plugin_a_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"plugin-a"}"#,
     );
     write_file(
@@ -3031,7 +3031,7 @@ async fn effective_apps_dedupes_connector_ids_across_plugins() {
 }"#,
     );
     write_file(
-        &plugin_b_root.join(".codex-plugin/plugin.json"),
+        &plugin_b_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"plugin-b"}"#,
     );
     write_file(
@@ -3069,7 +3069,7 @@ async fn effective_apps_dedupes_connector_ids_across_plugins() {
         toml::to_string(&Value::Table(root)).expect("plugin test config should serialize");
 
     let outcome =
-        load_plugins_from_config(&config_toml, codex_home.path(), Some(AuthMode::Chatgpt)).await;
+        load_plugins_from_config(&config_toml, agent_core_home.path(), Some(AuthMode::Chatgpt)).await;
 
     assert_eq!(
         outcome.effective_apps(),
@@ -3082,14 +3082,14 @@ async fn effective_apps_dedupes_connector_ids_across_plugins() {
 
 #[tokio::test]
 async fn effective_apps_preserves_app_config_order() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -3111,7 +3111,7 @@ async fn effective_apps_preserves_app_config_order() {
 
     let outcome = load_plugins_from_config(
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
-        codex_home.path(),
+        agent_core_home.path(),
         Some(AuthMode::Chatgpt),
     )
     .await;
@@ -3127,7 +3127,7 @@ async fn effective_apps_preserves_app_config_order() {
 
 #[test]
 fn capability_index_filters_inactive_and_zero_capability_plugins() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let connector = |id: &str| AppConnectorId(id.to_string());
     let app = |name: &str, connector_id: &str| app_declaration(name, connector_id);
     let http_server = |url: &str| McpServerConfig {
@@ -3169,7 +3169,7 @@ fn capability_index_filters_inactive_and_zero_capability_plugins() {
                 .to_string(),
         ),
         manifest_description: None,
-        root: AbsolutePathBuf::try_from(codex_home.path().join(dir_name)).unwrap(),
+        root: AbsolutePathBuf::try_from(agent_core_home.path().join(dir_name)).unwrap(),
         enabled: true,
         skill_roots: Vec::new(),
         skill_discovery_mode: SkillDiscoveryMode::Recursive,
@@ -3195,7 +3195,7 @@ fn capability_index_filters_inactive_and_zero_capability_plugins() {
     };
     let outcome = PluginLoadOutcome::from_plugins(vec![
         LoadedPlugin {
-            skill_roots: vec![codex_home.path().join("skills-plugin/skills").abs()],
+            skill_roots: vec![agent_core_home.path().join("skills-plugin/skills").abs()],
             has_enabled_skills: true,
             ..plugin("skills@test", "skills-plugin", "skills-plugin")
         },
@@ -3215,7 +3215,7 @@ fn capability_index_filters_inactive_and_zero_capability_plugins() {
         plugin("empty@test", "empty-plugin", "empty-plugin"),
         LoadedPlugin {
             enabled: false,
-            skill_roots: vec![codex_home.path().join("disabled-plugin/skills").abs()],
+            skill_roots: vec![agent_core_home.path().join("disabled-plugin/skills").abs()],
             apps: vec![app("hidden", "connector_hidden")],
             ..plugin("disabled@test", "disabled-plugin", "disabled-plugin")
         },
@@ -3252,14 +3252,14 @@ fn capability_index_filters_inactive_and_zero_capability_plugins() {
 
 #[tokio::test]
 async fn load_plugins_returns_empty_when_feature_disabled() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -3267,14 +3267,14 @@ async fn load_plugins_returns_empty_when_feature_disabled() {
         "---\nname: sample-search\ndescription: search sample data\n---\n",
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &plugin_config_toml(
             /*enabled*/ true, /*plugins_feature_enabled*/ false,
         ),
     );
 
-    let config = load_config(codex_home.path(), codex_home.path()).await;
-    let outcome = test_plugins_manager(codex_home.path().to_path_buf())
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
+    let outcome = test_plugins_manager(agent_core_home.path().to_path_buf())
         .plugins_for_config(&config)
         .await;
 
@@ -3283,13 +3283,13 @@ async fn load_plugins_returns_empty_when_feature_disabled() {
 
 #[tokio::test]
 async fn plugin_cache_reuses_effective_configurations() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
     write_plugin(
-        codex_home.path().join("plugins/cache/test").as_path(),
+        agent_core_home.path().join("plugins/cache/test").as_path(),
         "sample/local",
         "sample",
     );
@@ -3304,7 +3304,7 @@ async fn plugin_cache_reuses_effective_configurations() {
 }"#,
     );
 
-    let user_file = codex_home.path().join(CONFIG_TOML_FILE).abs();
+    let user_file = agent_core_home.path().join(CONFIG_TOML_FILE).abs();
     let user_config: toml::Value = toml::from_str(&plugin_config_toml(
         /*enabled*/ true, /*plugins_feature_enabled*/ true,
     ))
@@ -3334,7 +3334,7 @@ async fn plugin_cache_reuses_effective_configurations() {
             stack(session_config),
             stack(session_config)
                 .effective_config()
-                .try_into::<codex_config::config_toml::ConfigToml>()
+                .try_into::<agent_core_config::config_toml::ConfigToml>()
                 .unwrap()
                 .plugins,
             String::new(),
@@ -3345,7 +3345,7 @@ async fn plugin_cache_reuses_effective_configurations() {
             /*product_sku*/ None,
         )
     };
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
 
     let first_config = config(r#"model = "first""#);
     let second_config = config(
@@ -3411,8 +3411,8 @@ approval_mode = "prompt""#
 
 #[tokio::test]
 async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() {
-    let codex_home = TempDir::new().unwrap();
-    let cache_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let cache_root = agent_core_home
         .path()
         .join("plugins/cache/openai-curated-remote");
     for name in ["sample", "other"] {
@@ -3422,9 +3422,9 @@ async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() 
             &format!(r#"{{"apps":{{"{name}":{{"id":"connector_{name}"}}}}}}"#),
         );
     }
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -3474,7 +3474,7 @@ async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() 
         ("", vec![other, sample]),
     ] {
         write_file(&config_path, policy);
-        let config = load_config(codex_home.path(), codex_home.path()).await;
+        let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
         let loaded = manager.plugins_for_config(&config).await;
         assert_active_plugins(&loaded, expected_names);
     }
@@ -3484,7 +3484,7 @@ async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() 
     // must distinguish cache entries as host enablement changes.
     for enabled in [true, false] {
         let mut restricted_config = plugins_config_input_with_requirements(
-            codex_home.path(),
+            agent_core_home.path(),
             &format!(
                 "[plugins._default]\nenabled = false\n[plugins.\"sample@openai-curated-remote\"]\nenabled = {enabled}"
             ),
@@ -3494,7 +3494,7 @@ async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() 
         assert!(
             configured_plugins_from_stack(
                 &restricted_config.config_layer_stack,
-                codex_home.path(),
+                agent_core_home.path(),
             )
             .is_empty()
         );
@@ -3505,13 +3505,13 @@ async fn plugin_defaults_resolve_remote_enablement_and_separate_cache_entries() 
 
     let mut disabled_plugin = remote_installed_plugin("sample");
     disabled_plugin.enabled = false;
-    disabled_plugin.availability = codex_app_server_protocol::PluginAvailability::DisabledByAdmin;
+    disabled_plugin.availability = agent_core_app_server_protocol::PluginAvailability::DisabledByAdmin;
     manager.write_remote_installed_plugins_cache(vec![disabled_plugin]);
     write_file(
         &config_path,
         "[plugins._default]\nenabled = false\n[plugins.\"sample@openai-curated-remote\"]\nenabled = true",
     );
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let loaded = manager.plugins_for_config(&config).await;
     assert_active_plugins(&loaded, Vec::new());
 }
@@ -3529,12 +3529,12 @@ async fn skill_roots_resolve_remote_plugin_identity_from_authoritative_source() 
             Some("plugins~Plugin_sample"),
         ),
     ] {
-        let codex_home = TempDir::new().unwrap();
-        let plugin_root = codex_home
+        let agent_core_home = TempDir::new().unwrap();
+        let plugin_root = agent_core_home
             .path()
             .join("plugins/cache/openai-curated-remote/sample/local");
         write_plugin(
-            codex_home
+            agent_core_home
                 .path()
                 .join("plugins/cache/openai-curated-remote")
                 .as_path(),
@@ -3546,7 +3546,7 @@ async fn skill_roots_resolve_remote_plugin_identity_from_authoritative_source() 
             "---\nname: search\ndescription: first\n---\n",
         );
         write_file(
-            &codex_home.path().join(CONFIG_TOML_FILE),
+            &agent_core_home.path().join(CONFIG_TOML_FILE),
             r#"[features]
 plugins = true
 remote_plugin = true
@@ -3558,12 +3558,12 @@ enabled = true
 
         let plugin_id =
             PluginId::parse("sample@openai-curated-remote").expect("remote plugin id should parse");
-        PluginStore::new(codex_home.path().to_path_buf())
+        PluginStore::new(agent_core_home.path().to_path_buf())
             .write_remote_plugin_id(&plugin_id, "plugins~Plugin_persisted")
             .expect("persist remote plugin id");
-        let config = load_config(codex_home.path(), codex_home.path()).await;
+        let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
         let manager = test_plugins_manager_with_options(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             Some(Product::Codex),
             Some(AuthMode::Chatgpt),
         );
@@ -3600,10 +3600,10 @@ enabled = true
 
 #[tokio::test]
 async fn connector_snapshot_combines_plugin_exclusions_with_current_account_ownership() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     );
@@ -3649,8 +3649,8 @@ async fn connector_snapshot_combines_plugin_exclusions_with_current_account_owne
 
 #[test]
 fn loaded_plugins_cache_evicts_least_recently_used_configuration() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let keys = (0..=LOADED_PLUGINS_CACHE_CAPACITY)
         .map(|index| PluginLoadCacheKey {
             configured_plugins: HashMap::from([(
@@ -3705,8 +3705,8 @@ fn loaded_plugins_cache_evicts_least_recently_used_configuration() {
 
 #[test]
 fn loaded_plugins_cache_invalidation_rejects_stale_load_completion() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let cache_key = PluginLoadCacheKey {
         configured_plugins: HashMap::new(),
         plugin_policy: PluginsConfigToml::default(),
@@ -3729,9 +3729,9 @@ fn loaded_plugins_cache_invalidation_rejects_stale_load_completion() {
 
 #[tokio::test]
 async fn plugins_for_config_discards_in_flight_load_after_account_change() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_GLOBAL_MARKETPLACE_NAME,
         "remote-only",
     );
@@ -3747,7 +3747,7 @@ async fn plugins_for_config_discards_in_flight_load_after_account_change() {
     );
     let auth_manager = test_auth_manager(Some(AuthMode::ChatgptAuthTokens));
     let manager = Arc::new(test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     ));
@@ -3785,14 +3785,14 @@ async fn plugins_for_config_discards_in_flight_load_after_account_change() {
 
 #[tokio::test]
 async fn load_plugins_rejects_invalid_plugin_keys() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
 
@@ -3810,7 +3810,7 @@ async fn load_plugins_rejects_invalid_plugin_keys() {
 
     let outcome = load_plugins_from_config(
         &toml::to_string(&Value::Table(root)).expect("plugin test config should serialize"),
-        codex_home.path(),
+        agent_core_home.path(),
         /*auth_mode*/ None,
     )
     .await;
@@ -3883,8 +3883,8 @@ async fn install_plugin_updates_config_with_relative_path_and_plugin_key() {
 
 #[tokio::test]
 async fn strict_install_requires_allowed_local_marketplace_to_be_added_first() {
-    let codex_home = TempDir::new().expect("create Codex home");
-    let marketplace_root = codex_home.path().join("company-marketplace");
+    let agent_core_home = TempDir::new().expect("create Codex home");
+    let marketplace_root = agent_core_home.path().join("company-marketplace");
     write_plugin(&marketplace_root, "sample", "sample");
     write_file(
         &marketplace_root.join(".agents/plugins/marketplace.json"),
@@ -3911,11 +3911,11 @@ source = "local"
 path = {marketplace_root:?}
 "#
     );
-    let config = config_layer_stack_with_requirements(codex_home.path(), "", &requirements);
+    let config = config_layer_stack_with_requirements(agent_core_home.path(), "", &requirements);
     let marketplace_path =
         AbsolutePathBuf::try_from(marketplace_root.join(".agents/plugins/marketplace.json"))
             .expect("absolute marketplace path");
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
 
     let err = manager
         .install_plugin(
@@ -3932,7 +3932,7 @@ path = {marketplace_root:?}
         PluginInstallError::Marketplace(MarketplaceError::InvalidMarketplaceFile { .. })
     ));
     assert!(err.to_string().contains("must be added to config"));
-    assert!(!codex_home.path().join(CONFIG_TOML_FILE).exists());
+    assert!(!agent_core_home.path().join(CONFIG_TOML_FILE).exists());
 
     let user_config = format!(
         r#"
@@ -3941,9 +3941,9 @@ source_type = "local"
 source = {marketplace_root:?}
 "#
     );
-    write_file(&codex_home.path().join(CONFIG_TOML_FILE), &user_config);
+    write_file(&agent_core_home.path().join(CONFIG_TOML_FILE), &user_config);
     let config =
-        config_layer_stack_with_requirements(codex_home.path(), &user_config, &requirements);
+        config_layer_stack_with_requirements(agent_core_home.path(), &user_config, &requirements);
     let outcome = manager
         .install_plugin(
             &config,
@@ -4120,7 +4120,7 @@ async fn install_plugin_writes_marketplace_manifest_fallback_when_missing_plugin
             auth_policy: MarketplacePluginAuthPolicy::OnInstall,
         }
     );
-    assert!(!plugin_root.join(".codex-plugin/plugin.json").exists());
+    assert!(!plugin_root.join(".agent-core-plugin/plugin.json").exists());
     assert!(
         !tmp.path()
             .join("plugins/.marketplace-plugin-source-staging")
@@ -4146,7 +4146,7 @@ async fn install_plugin_writes_marketplace_manifest_fallback_when_missing_plugin
     assert_eq!(interface.developer_name.as_deref(), Some("Byron Grogan"));
     assert_eq!(interface.category.as_deref(), Some("code-review"));
     let fallback_json: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(installed_path.join(".codex-plugin/plugin.json")).unwrap(),
+        &fs::read_to_string(installed_path.join(".agent-core-plugin/plugin.json")).unwrap(),
     )
     .unwrap();
     assert_eq!(
@@ -4157,7 +4157,7 @@ async fn install_plugin_writes_marketplace_manifest_fallback_when_missing_plugin
     assert_eq!(
         fs::read_to_string(
             installed_path
-                .join(".codex-plugin/migrated-command-skills/source-command-review/SKILL.md")
+                .join(".agent-core-plugin/migrated-command-skills/source-command-review/SKILL.md")
         )
         .unwrap(),
         "---\nname: \"source-command-review\"\ndescription: \"Review code\"\n---\n\n# source-command-review\n\nUse this skill when the user asks to run the migrated source command `review`.\n\n## Command Template\n\nReview the current change.\n"
@@ -4220,7 +4220,7 @@ async fn install_plugin_supports_git_subdir_marketplace_sources() {
             auth_policy: MarketplacePluginAuthPolicy::OnInstall,
         }
     );
-    assert!(installed_path.join(".codex-plugin/plugin.json").is_file());
+    assert!(installed_path.join(".agent-core-plugin/plugin.json").is_file());
 }
 
 #[tokio::test]
@@ -4274,7 +4274,7 @@ async fn install_plugin_supports_relative_git_subdir_marketplace_sources() {
             auth_policy: MarketplacePluginAuthPolicy::OnInstall,
         }
     );
-    assert!(installed_path.join(".codex-plugin/plugin.json").is_file());
+    assert!(installed_path.join(".agent-core-plugin/plugin.json").is_file());
 }
 
 #[tokio::test]
@@ -4641,7 +4641,7 @@ async fn read_plugin_for_config_filters_mcp_servers_for_codex_backend_auth() {
 }"#,
     );
     write_file(
-        &repo_root.join("sample-plugin/.codex-plugin/plugin.json"),
+        &repo_root.join("sample-plugin/.agent-core-plugin/plugin.json"),
         r#"{"name":"sample-plugin"}"#,
     );
     write_file(
@@ -4840,7 +4840,7 @@ async fn agent_plugin_read_and_tool_suggestions_use_portable_capabilities_only()
         r#"{"$schema":"https://agent-plugins.org/schemas/1.0.0/mcp.schema.json","mcpServers":{"portable":{"type":"stdio","command":"echo"}}}"#,
     );
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"apps":"./.app.json","hooks":"./hooks/hooks.json"}"#,
     );
     write_file(
@@ -4922,7 +4922,7 @@ async fn read_plugin_for_config_does_not_fallback_from_invalid_plugin_manifest()
   ]
 }"#,
     );
-    write_file(&plugin_root.join(".codex-plugin/plugin.json"), "{");
+    write_file(&plugin_root.join(".agent-core-plugin/plugin.json"), "{");
     write_file(
         &tmp.path().join(CONFIG_TOML_FILE),
         r#"[features]
@@ -4971,7 +4971,7 @@ async fn read_plugin_for_config_uses_user_layer_skill_settings_only() {
 }"#,
     );
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"enabled-plugin"}"#,
     );
     write_file(
@@ -5118,7 +5118,7 @@ async fn read_plugin_for_config_installed_git_source_reads_from_cache_without_cl
     );
     let cached_plugin_root = tmp.path().join("plugins/cache/debug/toolkit/local");
     write_file(
-        &cached_plugin_root.join(".codex-plugin/plugin.json"),
+        &cached_plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "toolkit",
   "description": "Cached toolkit plugin",
@@ -5295,7 +5295,7 @@ async fn list_marketplaces_installed_git_source_reads_metadata_from_cache_withou
     );
     let cached_plugin_root = tmp.path().join("plugins/cache/debug/toolkit/local");
     write_file(
-        &cached_plugin_root.join(".codex-plugin/plugin.json"),
+        &cached_plugin_root.join(".agent-core-plugin/plugin.json"),
         r##"{
   "name": "toolkit",
   "interface": {
@@ -5402,7 +5402,7 @@ plugins = true
 "#,
     );
     fs::create_dir_all(curated_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         curated_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -5420,7 +5420,7 @@ plugins = true
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"linear"}"#,
     )
     .unwrap();
@@ -5768,7 +5768,7 @@ source = "/tmp/debug"
 "#,
     );
     fs::create_dir_all(marketplace_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         marketplace_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -5786,7 +5786,7 @@ source = "/tmp/debug"
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )
     .unwrap();
@@ -5846,7 +5846,7 @@ async fn configured_marketplace_upgrade_invalidates_cached_tool_suggest_metadata
     );
     write_curated_plugin(&remote_repo, "sample");
     write_file(
-        &remote_repo.join("plugins/sample/.codex-plugin/plugin.json"),
+        &remote_repo.join("plugins/sample/.agent-core-plugin/plugin.json"),
         r#"{"name":"sample","description":"Before upgrade"}"#,
     );
     init_git_repo(&remote_repo);
@@ -5902,7 +5902,7 @@ source = "{remote_repo_url}"
     );
 
     write_file(
-        &remote_repo.join("plugins/sample/.codex-plugin/plugin.json"),
+        &remote_repo.join("plugins/sample/.agent-core-plugin/plugin.json"),
         r#"{"name":"sample","description":"After upgrade"}"#,
     );
     run_git(&remote_repo, &["add", "."]);
@@ -5944,7 +5944,7 @@ source = "/tmp/debug"
 "#,
     );
     fs::create_dir_all(marketplace_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         marketplace_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -5962,7 +5962,7 @@ source = "/tmp/debug"
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )
     .unwrap();
@@ -6002,7 +6002,7 @@ plugins = true
 "#,
     );
     fs::create_dir_all(marketplace_root.join(".agents/plugins")).unwrap();
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::write(
         marketplace_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -6020,7 +6020,7 @@ plugins = true
     )
     .unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )
     .unwrap();
@@ -6328,7 +6328,7 @@ plugins = true
     Mock::given(method("GET"))
         .and(path("/backend-api/plugins/featured"))
         .and(query_param("platform", "codex"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"["codex-plugin"]"#))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"["agent-core-plugin"]"#))
         .mount(&server)
         .await;
 
@@ -6345,7 +6345,7 @@ plugins = true
         .await
         .unwrap();
 
-    assert_eq!(featured_plugin_ids, vec!["codex-plugin".to_string()]);
+    assert_eq!(featured_plugin_ids, vec!["agent-core-plugin".to_string()]);
 }
 
 #[tokio::test]
@@ -7042,8 +7042,8 @@ enabled = true
 
 #[tokio::test]
 async fn non_curated_plugin_cache_refresh_preserves_manual_priority() {
-    let codex_home = TempDir::new().unwrap();
-    let marketplace_root = codex_home.path().join("marketplace");
+    let agent_core_home = TempDir::new().unwrap();
+    let marketplace_root = agent_core_home.path().join("marketplace");
     fs::create_dir_all(marketplace_root.join(".git")).unwrap();
     write_plugin_with_version(
         &marketplace_root,
@@ -7062,7 +7062,7 @@ async fn non_curated_plugin_cache_refresh_preserves_manual_priority() {
 }"#,
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -7070,7 +7070,7 @@ plugins = true
 enabled = true
 "#,
     );
-    let config = load_plugins_config_input(codex_home.path(), &marketplace_root).await;
+    let config = load_plugins_config_input(agent_core_home.path(), &marketplace_root).await;
     let context = PluginMarketplaceContext {
         global_config: config.clone(),
         scopes: vec![PluginMarketplaceScope {
@@ -7079,7 +7079,7 @@ enabled = true
         }],
         load_errors: Vec::new(),
     };
-    let manager = Arc::new(test_plugins_manager(codex_home.path().to_path_buf()));
+    let manager = Arc::new(test_plugins_manager(agent_core_home.path().to_path_buf()));
     manager
         .non_curated_cache_refresh_state
         .write()
@@ -7485,15 +7485,15 @@ fn refresh_non_curated_plugin_cache_continues_after_plugin_error() {
 
 #[tokio::test]
 async fn load_plugins_uses_project_config_files() {
-    let codex_home = TempDir::new().unwrap();
-    let project_root = codex_home.path().join("project");
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let project_root = agent_core_home.path().join("project");
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
 
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     );
     write_file(
@@ -7520,11 +7520,11 @@ async fn load_plugins_uses_project_config_files() {
         &stack,
         &stack
             .effective_config()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins,
         crate::remote_plugin_id_resolver::RemoteInstalledPluginsSnapshot::default(),
-        &PluginStore::new(codex_home.path().to_path_buf()),
+        &PluginStore::new(agent_core_home.path().to_path_buf()),
         /*plugin_skill_snapshots*/ None,
         Some(Product::Codex),
         /*remote_global_catalog_active*/ false,
@@ -7543,13 +7543,13 @@ async fn load_plugins_uses_project_config_files() {
 
 #[tokio::test]
 async fn plugin_hooks_for_layer_stack_loads_configured_plugin_hooks() {
-    let codex_home = TempDir::new().unwrap();
-    let plugin_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join("test/sample/local");
     write_plugin(
-        codex_home.path().join("plugins/cache/test").as_path(),
+        agent_core_home.path().join("plugins/cache/test").as_path(),
         "sample/local",
         "sample",
     );
@@ -7571,12 +7571,12 @@ async fn plugin_hooks_for_layer_stack_loads_configured_plugin_hooks() {
 }"#,
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &plugin_config_toml(/*enabled*/ true, /*plugins_feature_enabled*/ true),
     );
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
 
-    let outcome = test_plugins_manager(codex_home.path().to_path_buf())
+    let outcome = test_plugins_manager(agent_core_home.path().to_path_buf())
         .plugin_hooks_for_layer_stack(&config.config_layer_stack, &config)
         .await;
 
@@ -7590,9 +7590,9 @@ async fn plugin_hooks_for_layer_stack_loads_configured_plugin_hooks() {
 
 #[tokio::test]
 async fn plugin_hooks_for_layer_stack_follow_auth_mode_and_provider() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"model_provider = "amazon-bedrock"
 
 [features]
@@ -7610,9 +7610,9 @@ enabled = true
         OPENAI_CURATED_MARKETPLACE_NAME,
         OPENAI_API_CURATED_MARKETPLACE_NAME,
     ] {
-        write_cached_plugin(codex_home.path(), marketplace_name, "linear");
+        write_cached_plugin(agent_core_home.path(), marketplace_name, "linear");
         write_file(
-            &codex_home
+            &agent_core_home
                 .path()
                 .join("plugins/cache")
                 .join(marketplace_name)
@@ -7633,10 +7633,10 @@ enabled = true
 }"#,
         );
     }
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     );
@@ -7766,9 +7766,9 @@ fn remote_installed_plugins_cache_refresh_coalesces_materializations() {
 
 #[tokio::test]
 async fn background_remote_installed_bundle_sync_stays_deduped() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = true
@@ -7790,15 +7790,15 @@ remote_plugin = true
         .mount(&server)
         .await;
 
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     config.chatgpt_base_url = format!("{}/backend-api", server.uri());
     let first_manager = std::sync::Arc::new(test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     ));
     let second_manager = std::sync::Arc::new(test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     ));
@@ -7826,17 +7826,17 @@ remote_plugin = true
 
 #[tokio::test]
 async fn reconcile_remote_installed_plugins_reports_cached_state_changes() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         "[features]\nplugins = true\n",
     );
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_WORKSPACE_MARKETPLACE_NAME,
         "linear",
     );
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/workspace-directory/linear/local");
     write_file(
@@ -7848,12 +7848,12 @@ async fn reconcile_remote_installed_plugins_reports_cached_state_changes() {
         r#"{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"echo hook"}]}]}}"#,
     );
     let server = MockServer::start().await;
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     config.chatgpt_base_url = format!("{}/backend-api", server.uri());
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let auth = auth_manager.auth_cached().expect("test ChatGPT auth");
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager,
     );
@@ -7880,7 +7880,7 @@ async fn reconcile_remote_installed_plugins_reports_cached_state_changes() {
         if enabled.is_none() {
             // Fail cleanup before it reaches the bundle; removal hints must survive.
             write_file(
-                &codex_home
+                &agent_core_home
                     .path()
                     .join("plugins/cache/openai-curated-remote"),
                 "not a directory",
@@ -7941,22 +7941,22 @@ async fn reconcile_remote_installed_plugins_reports_cached_state_changes() {
 
 #[tokio::test]
 async fn reconcile_remote_installed_plugins_rejects_incomplete_snapshot_without_cleanup() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = true
 "#,
     );
-    write_cached_plugin(codex_home.path(), REMOTE_GLOBAL_MARKETPLACE_NAME, "linear");
+    write_cached_plugin(agent_core_home.path(), REMOTE_GLOBAL_MARKETPLACE_NAME, "linear");
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_WORKSPACE_SHARED_WITH_ME_MARKETPLACE_NAME,
         "malformed",
     );
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_WORKSPACE_MARKETPLACE_NAME,
         "renamed-malformed",
     );
@@ -7966,7 +7966,7 @@ remote_plugin = true
         REMOTE_WORKSPACE_SHARED_WITH_ME_MARKETPLACE_NAME.to_string(),
     )
     .expect("valid malformed plugin id");
-    PluginStore::new(codex_home.path().to_path_buf())
+    PluginStore::new(agent_core_home.path().to_path_buf())
         .write_remote_plugin_id(&malformed_plugin_id, malformed_remote_plugin_id)
         .expect("persist malformed plugin identity");
 
@@ -8013,12 +8013,12 @@ remote_plugin = true
         .mount(&server)
         .await;
 
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     config.chatgpt_base_url = format!("{}/backend-api", server.uri());
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let auth = auth_manager.auth_cached().expect("test ChatGPT auth");
     let manager = std::sync::Arc::new(test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager,
     ));
@@ -8055,7 +8055,7 @@ remote_plugin = true
             .clone(),
         Some(vec![previous_malformed])
     );
-    let plugin_cache_root = codex_home.path().join("plugins/cache");
+    let plugin_cache_root = agent_core_home.path().join("plugins/cache");
     let renamed_malformed_cache = plugin_cache_root
         .join(REMOTE_WORKSPACE_MARKETPLACE_NAME)
         .join("renamed-malformed");
@@ -8073,13 +8073,13 @@ remote_plugin = true
 
 #[tokio::test]
 async fn failed_installed_plugin_pagination_preserves_inventory_and_releases_mutation_gate() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         "[features]\nplugins = true\nremote_plugin = true\n",
     );
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_GLOBAL_MARKETPLACE_NAME,
         "retained",
     );
@@ -8094,12 +8094,12 @@ async fn failed_installed_plugin_pagination_preserves_inventory_and_releases_mut
         .expect(4)
         .mount(&server)
         .await;
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     config.chatgpt_base_url = format!("{}/backend-api", server.uri());
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let auth = auth_manager.auth_cached().expect("test ChatGPT auth");
     let manager = Arc::new(test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager,
     ));
@@ -8148,7 +8148,7 @@ async fn failed_installed_plugin_pagination_preserves_inventory_and_releases_mut
         Some(previous_inventory),
     );
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join("plugins/cache/openai-curated-remote/retained")
             .exists()
@@ -8158,8 +8158,8 @@ async fn failed_installed_plugin_pagination_preserves_inventory_and_releases_mut
 
 #[test]
 fn reconciliation_fences_refresh_publication_and_recovers_after_cancellation() {
-    let codex_home = TempDir::new().unwrap();
-    let manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let agent_core_home = TempDir::new().unwrap();
+    let manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let reconcile_generation = manager
         .begin_remote_installed_plugins_reconcile(/*auth*/ None)
         .expect("begin reconciliation");

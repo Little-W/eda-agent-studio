@@ -85,7 +85,7 @@ async fn device_login_reports_network_policy_denial_for_either_endpoint() {
         config.token_url.as_str(),
         config.device_authorization_url.as_deref().unwrap(),
     ] {
-        let policy = codex_http_client::NetworkPolicy::unmanaged()
+        let policy = agent_core_http_client::NetworkPolicy::unmanaged()
             .restrict_to_endpoints([url::Url::parse(allowed).unwrap()].into());
         let factory = transport_default_auth_route_config()
             .http_client_factory()
@@ -107,7 +107,7 @@ async fn device_login_reports_network_policy_denial_for_either_endpoint() {
             .unwrap_err();
         assert_eq!(
             error.to_string(),
-            codex_http_client::NetworkPolicyDenied::Destination.to_string()
+            agent_core_http_client::NetworkPolicyDenied::Destination.to_string()
         );
     }
 }

@@ -8,18 +8,18 @@ use crate::phase1_output::output_schema;
 use crate::rollout_input::sanitize_response_item_for_memories;
 use crate::runtime::MemoryStartupContext;
 use crate::runtime::StageOneRequestContext;
-use codex_config::types::MemoriesConfig;
-use codex_core::Prompt;
-use codex_core::config::Config;
-use codex_protocol::MemoryVersion;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TokenUsage;
-use codex_rollout::INTERACTIVE_SESSION_SOURCES;
-use codex_rollout::RolloutItem;
-use codex_secrets::redact_secrets;
+use agent_core_config::types::MemoriesConfig;
+use agent_core_core::Prompt;
+use agent_core_core::config::Config;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_rollout::INTERACTIVE_SESSION_SOURCES;
+use agent_core_rollout::RolloutItem;
+use agent_core_secrets::redact_secrets;
 use futures::StreamExt;
 use std::path::Path;
 use std::sync::Arc;
@@ -118,7 +118,7 @@ pub async fn prune(context: &MemoryStartupContext, config: &Config) {
 async fn claim_startup_jobs(
     context: &MemoryStartupContext,
     memories_config: &MemoriesConfig,
-) -> Option<Vec<codex_state::Stage1JobClaim>> {
+) -> Option<Vec<agent_core_state::Stage1JobClaim>> {
     let Some(state_db) = context.memory_store().await else {
         // This should not happen.
         warn!("state db unavailable while claiming phase-1 startup jobs; skipping");
@@ -133,7 +133,7 @@ async fn claim_startup_jobs(
     match state_db
         .claim_stage1_jobs_for_startup(
             context.thread_id(),
-            codex_state::Stage1StartupClaimParams {
+            agent_core_state::Stage1StartupClaimParams {
                 scan_limit: crate::stage_one::THREAD_SCAN_LIMIT,
                 max_claimed: memories_config.max_rollouts_per_startup,
                 max_age_days: memories_config.max_rollout_age_days,
@@ -172,7 +172,7 @@ async fn build_request_context(
 async fn run_jobs(
     context: Arc<MemoryStartupContext>,
     config: Arc<Config>,
-    claimed_candidates: Vec<codex_state::Stage1JobClaim>,
+    claimed_candidates: Vec<agent_core_state::Stage1JobClaim>,
     stage_one_context: StageOneRequestContext,
 ) -> Vec<JobResult> {
     futures::stream::iter(claimed_candidates)
@@ -195,7 +195,7 @@ mod job {
     pub(crate) async fn run(
         context: &MemoryStartupContext,
         config: &Config,
-        claim: codex_state::Stage1JobClaim,
+        claim: agent_core_state::Stage1JobClaim,
         stage_one_context: &StageOneRequestContext,
     ) -> JobResult {
         let claimed_thread = claim.thread;
@@ -269,7 +269,7 @@ mod job {
         let thread_manager = Arc::clone(&context.thread_manager);
         git_probe.spawn(async move {
             let root = thread_manager.discover_git_root(cwd.clone()).await?;
-            codex_git_utils::probe_worktree_changes(&cwd, &root).await
+            agent_core_git_utils::probe_worktree_changes(&cwd, &root).await
         });
         let rollout_items = crate::rollout_input::read_recent_rollout_items(rollout_path).await?;
         let rollout_contents = match config.memories.version {
@@ -333,7 +333,7 @@ mod job {
 
         pub(crate) async fn failed(
             context: &MemoryStartupContext,
-            thread_id: codex_protocol::ThreadId,
+            thread_id: agent_core_protocol::ThreadId,
             ownership_token: &str,
             reason: &str,
         ) {
@@ -352,7 +352,7 @@ mod job {
 
         pub(crate) async fn no_output(
             context: &MemoryStartupContext,
-            thread_id: codex_protocol::ThreadId,
+            thread_id: agent_core_protocol::ThreadId,
             ownership_token: &str,
         ) -> JobOutcome {
             let Some(state_db) = context.memory_store().await else {
@@ -372,7 +372,7 @@ mod job {
 
         pub(crate) async fn success(
             context: &MemoryStartupContext,
-            thread_id: codex_protocol::ThreadId,
+            thread_id: agent_core_protocol::ThreadId,
             ownership_token: &str,
             source_updated_at: i64,
             raw_memory: &str,
@@ -405,7 +405,7 @@ mod job {
     /// Serializes filtered stage-1 memory items for prompt inclusion.
     pub(super) fn serialize_filtered_rollout_response_items(
         items: &[RolloutItem],
-    ) -> codex_protocol::error::Result<String> {
+    ) -> agent_core_protocol::error::Result<String> {
         let filtered = items
             .iter()
             .filter_map(|item| match item {
@@ -582,9 +582,9 @@ fn emit_metrics(context: &StageOneRequestContext, counts: &Stats) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::AgentPath;
-    use codex_protocol::protocol::InterAgentCommunication;
-    use codex_protocol::security_risk::SecurityRiskScore;
+    use agent_core_protocol::AgentPath;
+    use agent_core_protocol::protocol::InterAgentCommunication;
+    use agent_core_protocol::security_risk::SecurityRiskScore;
     use pretty_assertions::assert_eq;
     use std::collections::BTreeMap;
 
@@ -682,8 +682,8 @@ mod tests {
                     call_id: Some("call_123".to_string()),
                     name: None,
                     namespace: None,
-                    output: codex_protocol::models::FunctionCallOutputPayload {
-                        body: codex_protocol::models::FunctionCallOutputBody::Text(
+                    output: agent_core_protocol::models::FunctionCallOutputPayload {
+                        body: agent_core_protocol::models::FunctionCallOutputBody::Text(
                             r#"{"token":"sk-abcdefghijklmnopqrstuvwxyz123456"}"#.to_string(),
                         ),
                         success: Some(true),

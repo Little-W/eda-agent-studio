@@ -3,12 +3,12 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
 use core_test_support::responses::ev_completed;
@@ -65,9 +65,9 @@ async fn canonical_plugin_disable_overrides_shared_connector_and_can_be_cleared(
         let root = home
             .path()
             .join(format!("plugins/cache/{marketplace}/{name}/local"));
-        std::fs::create_dir_all(root.join(".codex-plugin"))?;
+        std::fs::create_dir_all(root.join(".agent-core-plugin"))?;
         std::fs::write(
-            root.join(".codex-plugin/plugin.json"),
+            root.join(".agent-core-plugin/plugin.json"),
             format!(r#"{{"name":"{name}"}}"#),
         )?;
         std::fs::write(

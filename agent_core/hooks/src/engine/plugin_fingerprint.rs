@@ -8,7 +8,7 @@ use std::fs;
 use std::io;
 use std::io::Read;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use sha2::Digest;
 use sha2::Sha256;
 

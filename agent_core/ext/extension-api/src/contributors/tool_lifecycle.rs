@@ -2,16 +2,16 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use codex_config::McpServerConfig;
-use codex_file_system::ExecutorFileSystem;
-use codex_mcp::McpServerSource;
-use codex_mcp::PreparedMcpCall;
-use codex_mcp::ResolvedMcpServer;
-use codex_protocol::mcp::CallToolResult;
-use codex_tools::ToolCallSource;
-use codex_tools::ToolName;
-use codex_tools::ToolPayload;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::McpServerConfig;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_mcp::McpServerSource;
+use agent_core_mcp::PreparedMcpCall;
+use agent_core_mcp::ResolvedMcpServer;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_tools::ToolCallSource;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolPayload;
+use agent_core_utils_path_uri::PathUri;
 
 use crate::ConversationHistorySnapshot;
 use crate::ExtensionData;
@@ -176,13 +176,13 @@ pub struct ToolStartInput<'a> {
     pub call_id: &'a str,
     /// Responses item that issued this call or started its code-mode cell.
     /// Hosts preserve the original wrapper identity across yields and waits.
-    pub originating_item_id: Option<&'a codex_protocol::ResponseItemId>,
+    pub originating_item_id: Option<&'a agent_core_protocol::ResponseItemId>,
     /// Tool name as routed by the host.
     pub tool_name: &'a ToolName,
     /// Read-only metadata and provenance from the exact MCP call that will execute.
     pub mcp_tool: Option<&'a McpToolContext>,
     /// Resolves evidence from the issuing step only when awaited; `None` prevents cached approval.
-    pub permissions: crate::ExtensionFuture<'a, Option<codex_guardian_context::PermissionContext>>,
+    pub permissions: crate::ExtensionFuture<'a, Option<agent_core_guardian_context::PermissionContext>>,
     /// Finalized tool arguments, including any pre-tool-use hook rewrites.
     ///
     /// Payloads can contain sensitive plaintext and must not be logged.

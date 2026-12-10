@@ -1,8 +1,8 @@
 //! Outgoing context-tool definitions follow the captured acting model.
 
 use super::*;
-use codex_protocol::openai_models::ContextManagementToolMessages;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ContextManagementToolMessages;
+use agent_core_protocol::openai_models::ModelInfo;
 use pretty_assertions::assert_eq;
 
 fn configure_tools(model: &mut ModelInfo, description: &str) {
@@ -60,7 +60,7 @@ async fn catalog_context_tool_definitions_follow_captured_models() -> Result<()>
     test.submit_text_turn("Begin work.").await?;
     core_test_support::submit_thread_settings(
         &test.codex,
-        codex_protocol::protocol::ThreadSettingsOverrides {
+        agent_core_protocol::protocol::ThreadSettingsOverrides {
             model: Some("context-tools-updated".to_string()),
             ..Default::default()
         },

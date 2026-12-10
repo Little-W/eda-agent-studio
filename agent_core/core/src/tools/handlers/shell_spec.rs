@@ -1,9 +1,9 @@
 use super::ENVIRONMENT_ID_DESCRIPTION;
 use super::LEGACY_ENVIRONMENT_ID_DESCRIPTION;
 use super::unified_exec::ExecCommandHandlerOptions;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
 use serde_json::Value;
 use serde_json::json;
 use std::collections::BTreeMap;

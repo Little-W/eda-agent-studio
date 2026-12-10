@@ -7,7 +7,7 @@ use tempfile::TempDir;
 #[cfg(any(unix, windows))]
 use tokio::time::sleep;
 
-use codex_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR;
+use agent_core_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR;
 
 use super::PidBackend;
 use super::PidCommandKind;
@@ -245,7 +245,7 @@ async fn stop_waits_for_live_reservation_to_resolve() {
 async fn start_retries_stale_empty_pid_file_under_its_own_lock() {
     let temp_dir = TempDir::new().expect("temp dir");
     let state_dir = temp_dir.path().join("state");
-    codex_uds::prepare_private_socket_directory(&state_dir)
+    agent_core_uds::prepare_private_socket_directory(&state_dir)
         .await
         .expect("private state directory");
     let pid_file = state_dir.join("app-server.pid");
@@ -290,7 +290,7 @@ async fn legacy_launch_clears_recovery_best_effort() {
         let home = TempDir::new().expect("temp dir");
         let state_dir = home.path().join("app-server-daemon");
         std::fs::create_dir_all(&state_dir).expect("state dir");
-        let recovery_file = codex_app_server_transport::daemon_recovery_file_path(home.path());
+        let recovery_file = agent_core_app_server_transport::daemon_recovery_file_path(home.path());
         if snapshot_is_directory {
             std::fs::create_dir(&recovery_file).expect("invalid snapshot directory");
         } else {
@@ -360,7 +360,7 @@ async fn pid_record_captures_the_resolved_launch_binary() {
         (&original, "#!/bin/sh\nexec sleep 30\n"),
         (&replacement, "#!/bin/sh\n# replacement\nexec sleep 30\n"),
     ] {
-        codex_utils_cargo_bin::write_executable(path, bytes).expect("binary");
+        agent_core_utils_cargo_bin::write_executable(path, bytes).expect("binary");
     }
     let selected = temp.path().join("current-codex");
     std::os::unix::fs::symlink(&original, &selected).expect("selected binary");
@@ -873,7 +873,7 @@ async fn managed_children_launch_in_workdir_without_changing_private_state_direc
             .await
             .expect("stop managed child");
         launched_in_workdir.expect("child did not write its relative marker in workdir");
-        codex_uds::prepare_private_socket_directory(&state_dir)
+        agent_core_uds::prepare_private_socket_directory(&state_dir)
             .await
             .expect("state directory remains private");
         assert!(!backend.pid_file.exists());
@@ -889,7 +889,7 @@ async fn failed_updater_handoff_preserves_predecessor_record() {
     let elevated = is_elevated_test_process().expect("query administrator membership");
     let temp = TempDir::new().expect("temp");
     let state_dir = temp.path().join("state");
-    codex_uds::prepare_private_socket_directory(&state_dir)
+    agent_core_uds::prepare_private_socket_directory(&state_dir)
         .await
         .expect("private state directory");
     let backend = PidBackend::new_update_loop(

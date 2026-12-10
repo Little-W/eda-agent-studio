@@ -11,5 +11,5 @@ codex_rust_crate(
             "Cargo.toml",
         ],
     ),
-    crate_name = "codex_skills",
+    crate_name = "agent_core_skills",
 )

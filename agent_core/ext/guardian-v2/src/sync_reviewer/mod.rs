@@ -5,33 +5,33 @@
 use std::sync::Arc;
 use std::sync::Weak;
 
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::config::TokenBudgetConfig;
-use codex_core::guardian_review::GuardianReviewSession;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::SessionIsolation;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadReadyInput;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TurnAbortInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_guardian_reviewer::ReviewBlocking;
-use codex_guardian_reviewer::ReviewBlockingTurn;
-use codex_guardian_reviewer::ReviewDenials;
-use codex_guardian_reviewer::ReviewerPool;
-use codex_guardian_reviewer::ReviewerTasks;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_core::guardian_review::GuardianReviewSession;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadReadyInput;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TurnAbortInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_guardian_reviewer::ReviewBlocking;
+use agent_core_guardian_reviewer::ReviewBlockingTurn;
+use agent_core_guardian_reviewer::ReviewDenials;
+use agent_core_guardian_reviewer::ReviewerPool;
+use agent_core_guardian_reviewer::ReviewerTasks;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadSource;
 
 mod conversation_history;
 mod reviewer_config;
@@ -53,7 +53,7 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
             }
             input
                 .thread_store
-                .insert(codex_guardian_reviewer::ReviewerConfig::<Config>(
+                .insert(agent_core_guardian_reviewer::ReviewerConfig::<Config>(
                     reviewer_config::build_reviewer_config,
                 ));
             let manager = self.thread_manager.clone();
@@ -84,7 +84,7 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
                             let (mut options, state) = context.thread_options(kind, snapshot).await;
                             if matches!(
                                 kind,
-                                codex_analytics::GuardianReviewSessionKind::EphemeralForked
+                                agent_core_analytics::GuardianReviewSessionKind::EphemeralForked
                             ) {
                                 options.config.ephemeral = true;
                             }
@@ -94,16 +94,16 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
                             // This is the backend reviewer model, independent of current login.
                             // Core checks the selected model and auth on each request attempt.
                             options.thread_extension_init.insert(
-                                codex_core::guardian_review::reviewer_headers(&options.config),
+                                agent_core_core::guardian_review::reviewer_headers(&options.config),
                             );
                             options
                                 .thread_extension_init
                                 .insert(SessionIsolation::Isolated);
-                            let mut tool_policy = codex_guardian_reviewer::reviewer_tool_policy();
+                            let mut tool_policy = agent_core_guardian_reviewer::reviewer_tool_policy();
                             if options
                                 .config
                                 .features
-                                .enabled(codex_features::Feature::GuardianConversationHistoryTools)
+                                .enabled(agent_core_features::Feature::GuardianConversationHistoryTools)
                             {
                                 let parent = manager
                                     .get_thread(ThreadId::from_string(&parent_thread_id)?)
@@ -116,13 +116,13 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
                                 extensions.tool_contributor(history_tools.clone());
                                 extensions.turn_lifecycle_contributor(history_tools);
                                 options.thread_extension_init.insert(
-                                    codex_extension_api::IsolatedSessionExtensions(Arc::new(
+                                    agent_core_extension_api::IsolatedSessionExtensions(Arc::new(
                                         extensions.build(),
                                     )),
                                 );
                                 tool_policy.allowed_tools.get_or_insert_default().extend(
                                     ["search_messages", "read_messages"].map(|name| {
-                                        codex_extension_api::ToolName::namespaced(
+                                        agent_core_extension_api::ToolName::namespaced(
                                             "user_message",
                                             name,
                                         )
@@ -159,7 +159,7 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
             if input.session_source.is_internal()
                 || input
                     .thread_store
-                    .get::<Arc<dyn codex_core::guardian_review::AttachedReviewer>>()
+                    .get::<Arc<dyn agent_core_core::guardian_review::AttachedReviewer>>()
                     .is_some()
                 || !matches!(
                     input.config.permissions.approval_policy.value(),
@@ -195,9 +195,9 @@ impl ThreadLifecycleContributor<Config> for GuardianExtension {
             tokio::spawn(async move {
                 let _task = task;
                 let prepare = async {
-                    let context = codex_core::guardian_review::prepare_review_prewarm(
+                    let context = agent_core_core::guardian_review::prepare_review_prewarm(
                         &parent,
-                        codex_core::guardian_review::ReviewRetrieval::ConversationHistory,
+                        agent_core_core::guardian_review::ReviewRetrieval::ConversationHistory,
                     )
                     .await?;
                     let key = context.reuse_key(/*previous*/ None);

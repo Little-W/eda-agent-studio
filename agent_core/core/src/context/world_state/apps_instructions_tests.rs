@@ -4,9 +4,9 @@ use super::*;
 use crate::context::world_state::WorldState;
 use crate::context::world_state::WorldStateSnapshot;
 use crate::context::world_state::test_support::render_section_cases;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::models::ResponseItem;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -93,7 +93,7 @@ fn legacy_guidance_is_reused_or_retired_by_catalog_intent() {
     ] {
         let legacy: ResponseItem =
             ContextualUserFragment::into(AppsInstructions(retained.to_string()));
-        let mut model = codex_models_manager::model_info::model_info_from_slug("gpt-5.5");
+        let mut model = agent_core_models_manager::model_info::model_info_from_slug("gpt-5.5");
         model.model_messages =
             Some(serde_json::from_value(json!({"apps": {"usage_instructions": catalog}})).unwrap());
         let mut world_state = WorldState::default();
@@ -220,7 +220,7 @@ fn catalog_guidance_updates_clears_and_returns_to_bundled() {
         (false, Some(""), Some(removal.as_str())),
         (true, Some(""), None),
     ] {
-        let mut model = codex_models_manager::model_info::model_info_from_slug("gpt-5.5");
+        let mut model = agent_core_models_manager::model_info::model_info_from_slug("gpt-5.5");
         model.model_messages =
             Some(serde_json::from_value(json!({"apps": {"usage_instructions": catalog}})).unwrap());
         let resolved = ResolvedModelMessages::from_model(&model)
@@ -395,7 +395,7 @@ fn retained_catalog_guidance_recovers_legacy_snapshots_and_repairs_lost_updates(
         ),
         (true, "", removal),
     ] {
-        let mut model = codex_models_manager::model_info::model_info_from_slug("gpt-5.5");
+        let mut model = agent_core_models_manager::model_info::model_info_from_slug("gpt-5.5");
         model.model_messages =
             Some(serde_json::from_value(json!({"apps": {"usage_instructions": text}})).unwrap());
         let resolved = ResolvedModelMessages::from_model(&model)

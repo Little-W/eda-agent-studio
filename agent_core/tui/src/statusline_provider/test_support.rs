@@ -3,11 +3,11 @@
 
 use super::ProviderId;
 use super::StatuslineProvider;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::CloudClient;
-use codex_app_server_client::CloudCommand;
-use codex_app_server_client::CloudOperation;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::CloudClient;
+use agent_core_app_server_client::CloudCommand;
+use agent_core_app_server_client::CloudOperation;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

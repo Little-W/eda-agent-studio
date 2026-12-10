@@ -5,9 +5,9 @@ use super::*;
 use crate::backend_id::BackendId;
 use crate::keymap::ListAction;
 use crate::sidebar_chooser::AgentRow;
-use codex_app_server_protocol::CollabAgentStatus;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::CollabAgentStatus;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::ThreadStatus;
 use std::collections::HashSet;
 
 #[path = "sidebar_agent_status.rs"]
@@ -243,7 +243,7 @@ impl App {
     pub(in crate::app) fn restore_sidebar_agent_outcomes(
         &mut self,
         root: ThreadId,
-        turns: &[codex_app_server_protocol::Turn],
+        turns: &[agent_core_app_server_protocol::Turn],
         source: OutcomeReplay,
     ) {
         let mut restored = HashMap::new();

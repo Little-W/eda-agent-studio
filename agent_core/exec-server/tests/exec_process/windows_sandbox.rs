@@ -1,15 +1,15 @@
 //! Shared Windows sandbox behavior over the real exec-server RPC connection.
 
 use super::*;
-use codex_exec_server::ExecEnvPolicy;
-use codex_protocol::config_types::ShellEnvironmentPolicyInherit;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_exec_server::ExecEnvPolicy;
+use agent_core_protocol::config_types::ShellEnvironmentPolicyInherit;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 
 #[cfg(windows)]
@@ -18,9 +18,9 @@ use pretty_assertions::assert_eq;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[serial_test::serial(remote_exec_server)]
 async fn native_windows_skips_owned_proxy_before_brokering(proxy_enabled: bool) -> Result<()> {
-    use codex_network_proxy::NetworkProxyConfig;
-    use codex_network_proxy::RemoteNetworkProxyConfig;
-    use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
+    use agent_core_network_proxy::NetworkProxyConfig;
+    use agent_core_network_proxy::RemoteNetworkProxyConfig;
+    use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
 
     const API_KEY: &str = "sk-proj-executor-only-0000000000000000000000000000000000";
     let context = create_process_context(/*use_remote*/ true).await?;
@@ -98,7 +98,7 @@ async fn powershell_alias_falls_back_without_primary_runtime_over_rpc(
         PermissionProfile::read_only(),
         cwd.clone(),
     );
-    sandbox.windows_sandbox_selection = codex_exec_server::WindowsSandboxSelection::Mxc;
+    sandbox.windows_sandbox_selection = agent_core_exec_server::WindowsSandboxSelection::Mxc;
     let started = environment
         .get_exec_backend()
         .start(ExecParams {
@@ -129,7 +129,7 @@ async fn powershell_alias_falls_back_without_primary_runtime_over_rpc(
         .await?;
     assert_eq!(
         started.sandbox_type,
-        Some(codex_sandboxing::SandboxType::WindowsMxc)
+        Some(agent_core_sandboxing::SandboxType::WindowsMxc)
     );
     let (stdout, stderr, exit_code, exited) = collect_process_output_from_events_with_timeout(
         started.process,
@@ -143,15 +143,15 @@ async fn powershell_alias_falls_back_without_primary_runtime_over_rpc(
     Ok(())
 }
 
-#[test_case::test_case(WindowsSandboxSelection::Mxc, codex_sandboxing::SandboxType::WindowsMxc, NetworkSandboxPolicy::Restricted; "mxc")]
-#[test_case::test_case(WindowsSandboxSelection::Elevated, codex_sandboxing::SandboxType::WindowsRestrictedToken, NetworkSandboxPolicy::Restricted; "elevated")]
-#[test_case::test_case(WindowsSandboxSelection::Elevated, codex_sandboxing::SandboxType::WindowsRestrictedToken, NetworkSandboxPolicy::Enabled; "elevated_with_managed_proxy")]
+#[test_case::test_case(WindowsSandboxSelection::Mxc, agent_core_sandboxing::SandboxType::WindowsMxc, NetworkSandboxPolicy::Restricted; "mxc")]
+#[test_case::test_case(WindowsSandboxSelection::Elevated, agent_core_sandboxing::SandboxType::WindowsRestrictedToken, NetworkSandboxPolicy::Restricted; "elevated")]
+#[test_case::test_case(WindowsSandboxSelection::Elevated, agent_core_sandboxing::SandboxType::WindowsRestrictedToken, NetworkSandboxPolicy::Enabled; "elevated_with_managed_proxy")]
 #[cfg_attr(not(windows), ignore = "requires a native Windows sandbox")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[serial_test::serial(remote_exec_server)]
 async fn tmpdir_uses_command_environment_over_rpc(
     selection: WindowsSandboxSelection,
-    expected_type: codex_sandboxing::SandboxType,
+    expected_type: agent_core_sandboxing::SandboxType,
     network_policy: NetworkSandboxPolicy,
 ) -> Result<()> {
     if selection == WindowsSandboxSelection::Mxc {
@@ -159,7 +159,7 @@ async fn tmpdir_uses_command_environment_over_rpc(
     }
     #[cfg(windows)]
     let _account_guard = if selection == WindowsSandboxSelection::Elevated {
-        let guard = codex_windows_sandbox_test_support::WindowsSandboxAccountTestGuard::acquire()?;
+        let guard = agent_core_windows_sandbox_test_support::WindowsSandboxAccountTestGuard::acquire()?;
         // The RPC server re-enters this test executable, as in file_system_windows.
         let executable = std::env::current_exe()?;
         let resources = executable
@@ -171,10 +171,10 @@ async fn tmpdir_uses_command_environment_over_rpc(
         {
             return Err(error).context("create Windows sandbox test resources");
         }
-        for name in ["codex-windows-sandbox-setup", "codex-command-runner"] {
-            let source = codex_utils_cargo_bin::cargo_bin(name)?;
+        for name in ["agent-core-windows-sandbox-setup", "agent-core-command-runner"] {
+            let source = agent_core_utils_cargo_bin::cargo_bin(name)?;
             let destination = resources.join(std::path::Path::new(name).with_extension("exe"));
-            if let Err(error) = codex_utils_cargo_bin::copy_executable(&source, &destination)
+            if let Err(error) = agent_core_utils_cargo_bin::copy_executable(&source, &destination)
                 && !(error.kind() == std::io::ErrorKind::PermissionDenied && destination.is_file())
             {
                 return Err(error).with_context(|| format!("stage Windows sandbox helper {name}"));
@@ -217,9 +217,9 @@ async fn tmpdir_uses_command_environment_over_rpc(
     ]);
     // With network access enabled, only proxy enforcement selects the offline account.
     let (network_proxy, proxy_probe) = if network_policy.is_enabled() {
-        use codex_network_proxy::NetworkProxyConfig;
-        use codex_network_proxy::RemoteNetworkProxyConfig;
-        use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
+        use agent_core_network_proxy::NetworkProxyConfig;
+        use agent_core_network_proxy::RemoteNetworkProxyConfig;
+        use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
 
         let mut config = NetworkProxyConfig {
             enabled: true,

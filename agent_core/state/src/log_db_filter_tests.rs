@@ -1,4 +1,4 @@
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -8,13 +8,13 @@ use super::*;
 
 #[tokio::test]
 async fn sqlite_sink_filters_noisy_targets_without_dropping_useful_diagnostics() {
-    let codex_home =
+    let agent_core_home =
         std::env::temp_dir().join(format!("codex-state-log-db-filter-{}", Uuid::new_v4()));
-    let _cleanup = scopeguard::guard(codex_home.clone(), |codex_home| {
-        let _ = std::fs::remove_dir_all(codex_home);
+    let _cleanup = scopeguard::guard(agent_core_home.clone(), |agent_core_home| {
+        let _ = std::fs::remove_dir_all(agent_core_home);
     });
     let runtime = StateRuntime::init(
-        crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+        crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
         "test-provider".to_string(),
     )
     .await
@@ -55,41 +55,41 @@ async fn sqlite_sink_filters_noisy_targets_without_dropping_useful_diagnostics()
     tracing::debug!(target: "tokio_graceful::trigger", "retained-trigger-debug");
     tracing::trace!(target: "tokio_graceful::shutdown", "retained-shutdown-trace");
     tracing::debug!(
-        target: "codex_rmcp_client::oauth",
+        target: "agent_core_rmcp_client::oauth",
         "dropped-codex-rmcp-client-debug"
     );
     tracing::info!(
-        target: "codex_rmcp_client::oauth",
+        target: "agent_core_rmcp_client::oauth",
         "retained-codex-rmcp-client-info"
     );
-    tracing::trace!(target: "codex_http_client::transport", "dropped-request-body");
-    tracing::debug!(target: "codex_http_client::transport", "retained-request-diagnostic");
-    tracing::trace!(target: "codex_api::sse", "dropped-sse-parent");
-    tracing::trace!(target: "codex_api::sse::responses", "dropped-sse-payload");
-    tracing::debug!(target: "codex_api::sse::responses", "retained-sse-diagnostic");
-    tracing::trace!(target: "codex_state", "retained-trace");
+    tracing::trace!(target: "agent_core_http_client::transport", "dropped-request-body");
+    tracing::debug!(target: "agent_core_http_client::transport", "retained-request-diagnostic");
+    tracing::trace!(target: "agent_core_api::sse", "dropped-sse-parent");
+    tracing::trace!(target: "agent_core_api::sse::responses", "dropped-sse-payload");
+    tracing::debug!(target: "agent_core_api::sse::responses", "retained-sse-diagnostic");
+    tracing::trace!(target: "agent_core_state", "retained-trace");
     tracing::trace!(
-        target: "codex_tui::streaming::controller",
+        target: "agent_core_tui::streaming::controller",
         "dropped-controller-trace"
     );
     tracing::debug!(
-        target: "codex_tui::streaming::controller",
+        target: "agent_core_tui::streaming::controller",
         "retained-controller-debug"
     );
     tracing::trace!(
-        target: "codex_tui::streaming::table_holdback",
+        target: "agent_core_tui::streaming::table_holdback",
         "dropped-table-holdback-trace"
     );
     tracing::debug!(
-        target: "codex_tui::streaming::table_holdback",
+        target: "agent_core_tui::streaming::table_holdback",
         "retained-table-holdback-debug"
     );
     tracing::trace!(
-        target: "codex_tui::streaming::commit_tick",
+        target: "agent_core_tui::streaming::commit_tick",
         "retained-commit-tick-trace"
     );
     tracing::trace!(
-        target: "codex_api::responses_websocket_timing",
+        target: "agent_core_api::responses_websocket_timing",
         payload = "complete timing payload",
         "dropped-websocket-timing"
     );
@@ -140,33 +140,33 @@ async fn sqlite_sink_filters_noisy_targets_without_dropping_useful_diagnostics()
             ),
             (
                 "INFO",
-                "codex_rmcp_client::oauth",
+                "agent_core_rmcp_client::oauth",
                 Some("retained-codex-rmcp-client-info")
             ),
             (
                 "DEBUG",
-                "codex_http_client::transport",
+                "agent_core_http_client::transport",
                 Some("retained-request-diagnostic")
             ),
             (
                 "DEBUG",
-                "codex_api::sse::responses",
+                "agent_core_api::sse::responses",
                 Some("retained-sse-diagnostic")
             ),
-            ("TRACE", "codex_state", Some("retained-trace")),
+            ("TRACE", "agent_core_state", Some("retained-trace")),
             (
                 "DEBUG",
-                "codex_tui::streaming::controller",
+                "agent_core_tui::streaming::controller",
                 Some("retained-controller-debug"),
             ),
             (
                 "DEBUG",
-                "codex_tui::streaming::table_holdback",
+                "agent_core_tui::streaming::table_holdback",
                 Some("retained-table-holdback-debug"),
             ),
             (
                 "TRACE",
-                "codex_tui::streaming::commit_tick",
+                "agent_core_tui::streaming::commit_tick",
                 Some("retained-commit-tick-trace"),
             ),
         ]

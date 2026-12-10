@@ -8,7 +8,7 @@ use crate::SectionContributor;
 use crate::SectionError;
 use crate::SectionInput;
 use crate::SectionScope;
-use codex_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItem;
 
 /// Authorization state that changes on genuine user input or history resets.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]

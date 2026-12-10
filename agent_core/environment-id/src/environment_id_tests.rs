@@ -2,11 +2,11 @@
 
 use super::*;
 use anyhow::Result;
-use codex_protocol::SessionId;
-use codex_state::SessionModelIdMapping;
-use codex_state::SqliteConfig;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::SessionId;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_state::SqliteConfig;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

@@ -3,10 +3,10 @@
 
 use crate::legacy_core::config::Config;
 use crate::legacy_core::config::ConfigOverrides;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_config::ConfigLayerSource;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_config::ConfigLayerSource;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -75,12 +75,12 @@ pub(crate) fn initial_resume_update(
     let requested: HashSet<_> = config
         .workspace_roots
         .iter()
-        .map(codex_utils_absolute_path::AbsolutePathBuf::as_path)
+        .map(agent_core_utils_absolute_path::AbsolutePathBuf::as_path)
         .collect();
     let active: HashSet<_> = response
         .runtime_workspace_roots
         .iter()
-        .map(codex_utils_path_uri::LegacyAppPathString::as_path)
+        .map(agent_core_utils_path_uri::LegacyAppPathString::as_path)
         .collect();
     if response.cwd.as_path() != config.cwd.as_path()
         || !active.is_subset(&requested)

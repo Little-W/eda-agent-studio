@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::legacy_core::config::ConfigBuilder;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -27,9 +27,9 @@ async fn collaboration_catalog_is_optional_and_refetched_on_bootstrap() -> Resul
     .map(|reply| (reply, None))
     .chain(["ollama", "lmstudio"].map(|id| (Some(json!({"result": {"data": []}})), Some(id))))
     {
-        let codex_home = tempfile::tempdir()?;
+        let agent_core_home = tempfile::tempdir()?;
         let mut config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .harness_overrides(crate::legacy_core::config::ConfigOverrides {
                 model_provider: launch_provider.map(str::to_owned),
                 ..Default::default()

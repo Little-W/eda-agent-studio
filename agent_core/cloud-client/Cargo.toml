@@ -1,5 +1,5 @@
 [package]
-name = "codex-cloud-client"
+name = "agent-core-cloud-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,8 +14,8 @@ workspace = true
 [dependencies]
 async-stream = { workspace = true }
 bytes = { workspace = true }
-codex-http-client = { workspace = true }
-codex-websocket-client = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-websocket-client = { workspace = true }
 futures = { workspace = true }
 http = { workspace = true }
 http-body-util = "0.1.3"

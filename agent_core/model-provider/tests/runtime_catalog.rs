@@ -2,20 +2,20 @@
 #![cfg(test)]
 
 use base64::Engine;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::ProviderAuthContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -240,7 +240,7 @@ async fn check_catalog(server: &str) {
 }
 
 fn tls_config() -> (String, Arc<rustls::ServerConfig>) {
-    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
+    agent_core_utils_rustls_provider::ensure_rustls_crypto_provider();
     let mut ca_params = rcgen::CertificateParams::default();
     ca_params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
     ca_params.key_usages = vec![rcgen::KeyUsagePurpose::KeyCertSign];

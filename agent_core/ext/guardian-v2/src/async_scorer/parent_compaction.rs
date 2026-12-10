@@ -1,10 +1,10 @@
 //! Selects the Luna checkpoint once under the session's context mode.
 //! Sampling and fast approval share eligibility; legacy omission stays distinct from rejection.
 
-use codex_core::context::GuardianContextMode;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_extension_api::ResponseItem;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_extension_api::ResponseItem;
+use agent_core_protocol::protocol::TruncationPolicy;
 
 use super::config::GuardianV2Config;
 use super::config::MAX_MODEL_CONTEXT_ITEM_TOKENS;
@@ -63,7 +63,7 @@ pub(super) fn select_parent_compaction(
 // An unusable latest compaction must never fall back to an older one. Missing
 // encrypted content is rejected here; only legacy callers may omit that checkpoint.
 fn encrypted_parent_compaction(
-    checkpoint: Option<codex_history::CompactionCheckpoint<'_>>,
+    checkpoint: Option<agent_core_history::CompactionCheckpoint<'_>>,
     max_parent_compaction_tokens: usize,
 ) -> Result<Option<ResponseItem>, ParentCompactionError> {
     // Keep the previous maximum configured wire allowance as a separate hard
@@ -79,7 +79,7 @@ fn encrypted_parent_compaction(
     let item = checkpoint.item;
     let serialized = serde_json::to_vec(item).map_err(|_| ParentCompactionError::Serialization)?;
     if serialized.len() > max_compaction_bytes
-        || codex_guardian_context::estimate_input_tokens_from_serialized_len(item, serialized.len())
+        || agent_core_guardian_context::estimate_input_tokens_from_serialized_len(item, serialized.len())
             > max_parent_compaction_tokens
     {
         return Err(ParentCompactionError::Oversized);

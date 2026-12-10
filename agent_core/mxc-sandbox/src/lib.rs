@@ -18,12 +18,12 @@ use std::path::PathBuf;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 #[cfg(windows)]
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_windows_sandbox::environment_transport;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_windows_sandbox::environment_transport;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -96,7 +96,7 @@ pub fn create_command_args(args: CreateMxcCommandArgsParams<'_>) -> Result<Vec<S
     )?;
     // The workload environment can omit or override the host's CODEX_HOME.
     #[cfg(windows)]
-    let codex_home = match std::env::var("CODEX_HOME").as_deref() {
+    let agent_core_home = match std::env::var("CODEX_HOME").as_deref() {
         Ok(home) if !home.is_empty() => std::fs::canonicalize(home)
             .ok()
             .filter(|home| home.is_dir()),
@@ -104,9 +104,9 @@ pub fn create_command_args(args: CreateMxcCommandArgsParams<'_>) -> Result<Vec<S
     }
     .and_then(|home| AbsolutePathBuf::from_absolute_path(home).ok());
     #[cfg(not(windows))]
-    let codex_home: Option<AbsolutePathBuf> = None;
+    let agent_core_home: Option<AbsolutePathBuf> = None;
     Ok(std::iter::once(CODEX_WINDOWS_MXC_ARG1)
-        .chain(codex_home.as_deref().and_then(Path::to_str))
+        .chain(agent_core_home.as_deref().and_then(Path::to_str))
         .map(str::to_owned)
         .collect())
 }
@@ -128,19 +128,19 @@ pub fn is_available() -> bool {
 /// Reuses MXC's resolution without adding native grants or protections.
 #[cfg(windows)]
 pub fn prepare_file_system_policy(
-    policy: codex_protocol::permissions::FileSystemSandboxPolicy,
+    policy: agent_core_protocol::permissions::FileSystemSandboxPolicy,
     env: &HashMap<String, String>,
     policy_cwd: &AbsolutePathBuf,
     command_cwd: &Path,
-) -> Result<codex_protocol::permissions::FileSystemSandboxPolicy> {
-    use codex_utils_path_uri::PathUri;
+) -> Result<agent_core_protocol::permissions::FileSystemSandboxPolicy> {
+    use agent_core_utils_path_uri::PathUri;
 
     let env_entries = env
         .iter()
         .map(|(key, value)| format!("{key}={value}"))
         .collect::<Vec<_>>();
     let mut policy = policy::materialize_temporary_paths(policy, &env_entries)?;
-    let denied = codex_windows_sandbox::resolve_windows_deny_read_paths(&policy, policy_cwd)
+    let denied = agent_core_windows_sandbox::resolve_windows_deny_read_paths(&policy, policy_cwd)
         .map_err(anyhow::Error::msg)?;
     policy = policy.with_expanded_deny_globs(denied);
     if policy.has_full_disk_write_access() {

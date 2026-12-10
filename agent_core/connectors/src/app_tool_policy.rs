@@ -1,11 +1,11 @@
-use codex_config::AppsRequirementsToml;
-use codex_config::ConfigLayerMetadata;
-use codex_config::ConfigLayerStack;
-use codex_config::TomlValue;
-use codex_config::merge_toml_values;
-use codex_config::types::AppToolApproval;
-use codex_config::types::AppsConfigToml;
-use codex_config::types::PluginsConfigToml;
+use agent_core_config::AppsRequirementsToml;
+use agent_core_config::ConfigLayerMetadata;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::TomlValue;
+use agent_core_config::merge_toml_values;
+use agent_core_config::types::AppToolApproval;
+use agent_core_config::types::AppsConfigToml;
+use agent_core_config::types::PluginsConfigToml;
 use serde::Deserialize;
 use std::collections::HashMap;
 

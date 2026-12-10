@@ -5,13 +5,13 @@ use std::sync::Mutex;
 use std::sync::PoisonError;
 use std::sync::Weak;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadGoal;
-use codex_protocol::protocol::ThreadGoalStatus;
-use codex_protocol::protocol::ThreadGoalUpdatedEvent;
-use codex_protocol::protocol::validate_thread_goal_objective;
-use codex_rollout::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadGoal;
+use agent_core_protocol::protocol::ThreadGoalStatus;
+use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
+use agent_core_protocol::protocol::validate_thread_goal_objective;
+use agent_core_rollout::RolloutItem;
 
 use crate::runtime::GoalDaybreakSelection;
 use crate::runtime::GoalRuntimeHandle;
@@ -61,7 +61,7 @@ pub struct GoalSetRequest<'a> {
 #[derive(Clone, Debug)]
 pub struct GoalSetOutcome {
     pub goal: ThreadGoal,
-    state_goal: codex_state::ThreadGoal,
+    state_goal: agent_core_state::ThreadGoal,
     previous_goal: Option<PreviousGoalSnapshot>,
 }
 
@@ -131,7 +131,7 @@ impl GoalService {
 
     pub async fn get_thread_goal(
         &self,
-        state_db: &codex_state::StateRuntime,
+        state_db: &agent_core_state::StateRuntime,
         thread_id: ThreadId,
     ) -> Result<Option<ThreadGoal>, GoalServiceError> {
         state_db
@@ -147,7 +147,7 @@ impl GoalService {
     /// the goal unchanged. Recorded user intent remains valid if the database write fails.
     pub async fn set_thread_goal(
         &self,
-        state_db: &codex_state::StateRuntime,
+        state_db: &agent_core_state::StateRuntime,
         request: GoalSetRequest<'_>,
         record_user_instruction: impl Future<Output = Result<(), GoalServiceError>> + Send,
     ) -> Result<GoalSetOutcome, GoalServiceError> {
@@ -213,11 +213,11 @@ impl GoalService {
         // not invent a snapshot when resuming older goals without live provenance.
         let first_activation = match existing_goal.as_ref() {
             None => {
-                status.unwrap_or(codex_state::ThreadGoalStatus::Active)
-                    == codex_state::ThreadGoalStatus::Active
+                status.unwrap_or(agent_core_state::ThreadGoalStatus::Active)
+                    == agent_core_state::ThreadGoalStatus::Active
             }
             Some(goal) => {
-                status == Some(codex_state::ThreadGoalStatus::Active)
+                status == Some(agent_core_state::ThreadGoalStatus::Active)
                     && runtime
                         .as_ref()
                         .is_some_and(|runtime| runtime.daybreak_awaits_activation(&goal.goal_id))
@@ -239,7 +239,7 @@ impl GoalService {
                     .thread_goals()
                     .update_thread_goal(
                         thread_id,
-                        codex_state::GoalUpdate {
+                        agent_core_state::GoalUpdate {
                             objective: Some(objective.to_string()),
                             status,
                             token_budget,
@@ -262,7 +262,7 @@ impl GoalService {
                     .replace_thread_goal(
                         thread_id,
                         objective,
-                        status.unwrap_or(codex_state::ThreadGoalStatus::Active),
+                        status.unwrap_or(agent_core_state::ThreadGoalStatus::Active),
                         token_budget.flatten().or(max_goal_token_budget),
                     )
                     .await
@@ -283,7 +283,7 @@ impl GoalService {
                 .thread_goals()
                 .update_thread_goal(
                     thread_id,
-                    codex_state::GoalUpdate {
+                    agent_core_state::GoalUpdate {
                         objective: None,
                         status,
                         token_budget,
@@ -303,7 +303,7 @@ impl GoalService {
         };
 
         if let Some(runtime) = runtime.as_ref() {
-            if first_activation && goal.status == codex_state::ThreadGoalStatus::Active {
+            if first_activation && goal.status == agent_core_state::ThreadGoalStatus::Active {
                 runtime.set_daybreak_snapshot(
                     &goal.goal_id,
                     daybreak.map(GoalDaybreakSelection::Saved),
@@ -327,7 +327,7 @@ impl GoalService {
     /// Records a clear instruction even when no goal exists, then deletes goal state under the mutation permit.
     pub async fn clear_thread_goal(
         &self,
-        state_db: &codex_state::StateRuntime,
+        state_db: &agent_core_state::StateRuntime,
         thread_id: ThreadId,
         record_user_instruction: impl Future<Output = Result<(), GoalServiceError>> + Send,
     ) -> Result<bool, GoalServiceError> {

@@ -11,9 +11,9 @@ use crate::statusline_provider::ProviderLookupError;
 use crate::statusline_provider::StatuslineProvider;
 use crate::statusline_provider::discovery::DiscoveryUpdate;
 use crate::statusline_provider::discovery::refresh_statusline_providers;
-use codex_config::types::BuiltinStatusLine;
-use codex_config::types::StatusLineProviderId;
-use codex_config::types::StatusLineSelection;
+use agent_core_config::types::BuiltinStatusLine;
+use agent_core_config::types::StatusLineProviderId;
+use agent_core_config::types::StatusLineSelection;
 use futures::StreamExt;
 use tokio_util::task::AbortOnDropHandle;
 

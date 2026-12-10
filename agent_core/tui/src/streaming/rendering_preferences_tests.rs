@@ -2,7 +2,7 @@ use super::StreamCore;
 use super::render_source;
 use crate::history_cell::HistoryRenderMode;
 use crate::markdown_render::preferences;
-use codex_config::types::TuiRendering;
+use agent_core_config::types::TuiRendering;
 use pretty_assertions::assert_eq;
 
 #[test]

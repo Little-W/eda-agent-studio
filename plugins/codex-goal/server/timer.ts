@@ -13,7 +13,7 @@ export const goalTimer = z.object({
   status: goalSchema.shape.status,
   seconds: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
-  /** Time carried into a Codex Goal. Codex then reports the rest from its own timer. */
+  /** Time carried into an Agent Core Goal. Agent Core then reports the rest from its timer. */
   nativeBase: z.number().int().nonnegative().optional(),
 });
 export type GoalTimer = z.infer<typeof goalTimer>;
@@ -34,15 +34,112 @@ function elapsedSince(timer: GoalTimer, turnStartedAt: number | null, now: numbe
 }
 
 export function liveTimerSeconds(timer: GoalTimer, turnStartedAt: number | null, now: number) {
-  return timer.status === "active" && turnStartedAt !== null ? timer.seconds + elapsedSince(timer, turnStartedAt, now) : null;
+  return timer.status === "active" && turnStartedAt !== null
+    ? timer.seconds + elapsedSince(timer, turnStartedAt, now)
+    : null;
 }
 
 function commit(timer: GoalTimer, turnStartedAt: number | null, now: number): GoalTimer {
-  return { ...timer, seconds: timer.seconds + elapsedSince(timer, turnStartedAt, now), updatedAt: now };
+  return {
+    ...timer,
+    seconds: timer.seconds + elapsedSince(timer, turnStartedAt, now),
+    updatedAt: now,
+  };
+}
+
+function continuesGoal(
+  timer: GoalTimer | null,
+  goal: NonNullable<GoalSnapshot["goal"]>,
+  sameSession: boolean,
+  intent: TimerIntent,
+  previousGoalId?: string,
+) {
+  if (!timer) return false;
+  if (!sameSession) {
+    return (
+      timer.status !== "complete" && (intent === "handoff" || timer.objective === goal.objective)
+    );
+  }
+  if (timer.goalId === goal.id) return true;
+  return (
+    intent !== "observe" &&
+    intent !== "create" &&
+    timer.goalId === previousGoalId &&
+    timer.status !== "complete"
+  );
+}
+
+function createNativeTimer(
+  timer: GoalTimer | null,
+  continues: boolean,
+  sameSession: boolean,
+  goal: NonNullable<GoalSnapshot["goal"]>,
+  identity: Pick<GoalTimer, "objective" | "goalId" | "provider" | "threadId">,
+): GoalTimer | null {
+  const native = goal as typeof goal & { updatedAtMs?: number };
+  if (typeof goal.seconds !== "number" || typeof native.updatedAtMs !== "number") return null;
+
+  let nativeBase = 0;
+  if (continues && timer) {
+    if (sameSession && timer.goalId === goal.id && timer.nativeBase !== undefined) {
+      nativeBase = timer.nativeBase;
+    } else {
+      nativeBase = Math.max(0, timer.seconds - goal.seconds);
+    }
+  }
+  return {
+    ...identity,
+    status: goal.status,
+    seconds: nativeBase + goal.seconds,
+    updatedAt: native.updatedAtMs,
+    nativeBase,
+  };
+}
+
+function startTimer(
+  goal: NonNullable<GoalSnapshot["goal"]>,
+  identity: Pick<GoalTimer, "objective" | "goalId" | "provider" | "threadId">,
+  intent: TimerIntent,
+  turnStartedAt: number | null,
+  now: number,
+): GoalTimer {
+  const updatedAt =
+    intent === "observe" && goal.status === "active" && turnStartedAt !== null
+      ? turnStartedAt
+      : now;
+  return { ...identity, status: goal.status, seconds: 0, updatedAt };
+}
+
+function continueTimer(
+  timer: GoalTimer,
+  identity: Pick<GoalTimer, "objective" | "goalId" | "provider" | "threadId">,
+  goal: NonNullable<GoalSnapshot["goal"]>,
+  sameSession: boolean,
+  turnStartedAt: number | null,
+  turnEnded: boolean,
+  now: number,
+): GoalTimer {
+  const { nativeBase: _, ...own } = timer;
+  let folded: GoalTimer;
+  if (!sameSession) {
+    folded = { ...own, updatedAt: now };
+  } else if (turnEnded || timer.status !== goal.status) {
+    folded = commit(own, turnStartedAt, now);
+  } else {
+    folded = own;
+  }
+  return { ...folded, ...identity, status: goal.status };
 }
 
 export function syncTimer({
-  timer, snapshot, provider, intent, turnStartedAt, now, turnEnded = false, previousGoalId,
+  timer,
+  snapshot,
+  provider,
+  intent,
+  turnStartedAt,
+  now,
+  turnEnded = false,
+  previousGoalId,
 }: {
   timer: GoalTimer | null;
   snapshot: GoalSnapshot;
@@ -61,39 +158,39 @@ export function syncTimer({
     // Keep the time with the Goal, so another provider can continue it after a switch.
     return timer && sameSession && turnEnded ? commit(timer, turnStartedAt, now) : timer;
   }
-  const continues = timer && (
-    (sameSession
-      ? timer.goalId === goal.id ||
-        (intent !== "observe" && intent !== "create" && timer.goalId === previousGoalId && timer.status !== "complete")
-      : timer.status !== "complete" && (intent === "handoff" || timer.objective === goal.objective))
-  );
-  const identity = { objective: goal.objective, goalId: goal.id, provider, threadId: snapshot.threadId };
-  const native = goal as typeof goal & { updatedAtMs?: number };
-  if (provider === "codex" && typeof goal.seconds === "number" && typeof native.updatedAtMs === "number") {
-    let nativeBase = 0;
-    if (continues) {
-      nativeBase = sameSession && timer.goalId === goal.id && timer.nativeBase !== undefined ? timer.nativeBase :
-        Math.max(0, timer.seconds - goal.seconds);
-    }
-    return { ...identity, status: goal.status, seconds: nativeBase + goal.seconds, updatedAt: native.updatedAtMs, nativeBase };
+  const continues = continuesGoal(timer, goal, sameSession, intent, previousGoalId);
+  const identity = {
+    objective: goal.objective,
+    goalId: goal.id,
+    provider,
+    threadId: snapshot.threadId,
+  };
+  if (
+    provider === "agent_core" &&
+    typeof goal.seconds === "number" &&
+    typeof (goal as typeof goal & { updatedAtMs?: number }).updatedAtMs === "number"
+  ) {
+    return createNativeTimer(timer, continues, sameSession, goal, identity);
   }
-  if (!continues) {
-    // A Goal found during its running turn has been active since that turn started.
-    const updatedAt = intent === "observe" && goal.status === "active" && turnStartedAt !== null ? turnStartedAt : now;
-    return { ...identity, status: goal.status, seconds: 0, updatedAt };
-  }
-  // Time from another session stops at the switch and resumes from the adoption.
-  const { nativeBase: _, ...own } = timer;
-  const folded = !sameSession ? { ...own, updatedAt: now } :
-    turnEnded || timer.status !== goal.status ? commit(own, turnStartedAt, now) : own;
-  return { ...folded, ...identity, status: goal.status };
+  if (!continues || !timer) return startTimer(goal, identity, intent, turnStartedAt, now);
+  return continueTimer(timer, identity, goal, sameSession, turnStartedAt, turnEnded, now);
 }
 
 /** Folds a finished turn into the time without changing which Goal the timer follows. */
 export function commitTurn(
-  timer: GoalTimer | null, provider: string, threadId: string | null, turnStartedAt: number | null, now: number,
+  timer: GoalTimer | null,
+  provider: string,
+  threadId: string | null,
+  turnStartedAt: number | null,
+  now: number,
 ) {
-  if (!timer || timer.provider !== provider || timer.threadId !== threadId || timer.nativeBase !== undefined) return timer;
+  if (
+    !timer ||
+    timer.provider !== provider ||
+    timer.threadId !== threadId ||
+    timer.nativeBase !== undefined
+  )
+    return timer;
   return commit(timer, turnStartedAt, now);
 }
 
@@ -101,10 +198,24 @@ export function sameTimer(left: GoalTimer | null, right: GoalTimer | null) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function applyTimer(snapshot: GoalSnapshot, timer: GoalTimer | null, turnStartedAt: number | null, now: number) {
-  if (!snapshot.goal || !timer) return { ...snapshot, liveSeconds: snapshot.goal ? snapshot.liveSeconds : null };
-  const { updatedAtMs: _, ...goal } = snapshot.goal as typeof snapshot.goal & { updatedAtMs?: number };
-  const liveSeconds = timer.nativeBase === undefined ? liveTimerSeconds(timer, turnStartedAt, now) :
-    snapshot.liveSeconds === null ? null : timer.nativeBase + snapshot.liveSeconds;
+export function applyTimer(
+  snapshot: GoalSnapshot,
+  timer: GoalTimer | null,
+  turnStartedAt: number | null,
+  now: number,
+) {
+  if (!snapshot.goal || !timer)
+    return { ...snapshot, liveSeconds: snapshot.goal ? snapshot.liveSeconds : null };
+  const { updatedAtMs: _, ...goal } = snapshot.goal as typeof snapshot.goal & {
+    updatedAtMs?: number;
+  };
+  let liveSeconds: number | null;
+  if (timer.nativeBase === undefined) {
+    liveSeconds = liveTimerSeconds(timer, turnStartedAt, now);
+  } else if (snapshot.liveSeconds === null) {
+    liveSeconds = null;
+  } else {
+    liveSeconds = timer.nativeBase + snapshot.liveSeconds;
+  }
   return { ...snapshot, goal: { ...goal, seconds: timer.seconds }, liveSeconds };
 }

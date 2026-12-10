@@ -2,13 +2,13 @@
 
 use super::*;
 use base64::Engine;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthManager;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthManager;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashSet;
@@ -52,8 +52,8 @@ async fn helpers_use_captured_auth_and_strip_cross_origin_proofs() {
             })))
             .expect(1).mount(&server).await;
         let home = tempfile::TempDir::new().unwrap();
-        let mut config = codex_core::config::ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+        let mut config = agent_core_core::config::ConfigBuilder::default()
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await
             .unwrap();
@@ -187,8 +187,8 @@ async fn connector_requests_reject_unsupported_openai_destinations() {
             "https://future.openai.com/backend-api",
         ] {
             let home = tempfile::TempDir::new().unwrap();
-            let mut config = codex_core::config::ConfigBuilder::default()
-                .codex_home(home.path().to_path_buf())
+            let mut config = agent_core_core::config::ConfigBuilder::default()
+                .agent_core_home(home.path().to_path_buf())
                 .build()
                 .await
                 .unwrap();
@@ -215,11 +215,11 @@ async fn connector_requests_reject_unsupported_openai_destinations() {
             );
 
             // Keep a broken validation path from sending the test credential to the network.
-            let controller = codex_http_client::NetworkPolicyController::default();
+            let controller = agent_core_http_client::NetworkPolicyController::default();
             config.application_network_policy = controller.policy();
             assert!(controller.publish(
                 config.application_network_policy.revision(),
-                codex_http_client::DestinationPolicy::Restricted {
+                agent_core_http_client::DestinationPolicy::Restricted {
                     allowed_hosts: Default::default(),
                 },
             ));
@@ -247,9 +247,9 @@ async fn connector_requests_reject_unsupported_openai_destinations() {
                 assert!(
                     matches!(
                         error
-                            .downcast_ref::<codex_protocol::error::CodexErr>()
-                            .map(codex_protocol::error::CodexErr::details),
-                        Some(codex_protocol::error::CodexErrorDetails::UnsupportedOperation(_))
+                            .downcast_ref::<agent_core_protocol::error::CodexErr>()
+                            .map(agent_core_protocol::error::CodexErr::details),
+                        Some(agent_core_protocol::error::CodexErrorDetails::UnsupportedOperation(_))
                     ),
                     "{base_url} ({mode:?}): {error:#}",
                 );

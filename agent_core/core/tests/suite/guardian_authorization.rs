@@ -2,28 +2,28 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::GuardianContextMode;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_core::context::UserGoalUpdate;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_core::context::UserGoalUpdate;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::skip_if_sandbox;
@@ -186,7 +186,7 @@ async fn guardian_revalidates_owning_session_before_allow(
                     .expect("enable test feature");
             }
         })
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .build_with_auto_env(&server)
         .await?;
     if review_mode == GuardianContextMode::Legacy {

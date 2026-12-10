@@ -3,7 +3,7 @@
 //! batched removals and duplicate completion notifications until the next repaint.
 
 use super::App;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use std::collections::HashSet;
 
 impl App {

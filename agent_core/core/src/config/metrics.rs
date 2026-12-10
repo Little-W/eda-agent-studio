@@ -1,11 +1,11 @@
 //! Metrics derived from loaded configuration at session start.
 
 use super::Config;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_features::FEATURES;
-use codex_features::Stage;
-use codex_otel::SessionTelemetry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_features::FEATURES;
+use agent_core_features::Stage;
+use agent_core_otel::SessionTelemetry;
 
 pub(crate) fn emit_session_start_metrics(config: &Config, telemetry: &SessionTelemetry) {
     for feature in FEATURES {

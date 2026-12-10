@@ -3,7 +3,7 @@
 #![cfg(test)]
 
 use super::*;
-use codex_model_provider::validate_runtime_environment;
+use agent_core_model_provider::validate_runtime_environment;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -35,7 +35,7 @@ fn realtime_rejects_a_different_registration_environment() {
         ("https://chatgpt-staging.com/backend-api", true),
     ] {
         let runtime = RuntimeAuthManager::for_codex(
-            AuthManager::from_auth_for_testing(codex_login::CodexAuth::from_api_key("test-key")),
+            AuthManager::from_auth_for_testing(agent_core_login::CodexAuth::from_api_key("test-key")),
             chatgpt_base_url,
             &uuid::Uuid::nil().to_string(),
         );

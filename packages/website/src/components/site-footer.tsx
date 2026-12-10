@@ -63,7 +63,6 @@ export function SiteFooter({ width = "default", sponsors = true }: SiteFooterPro
         <p className={COLUMN_HEADING_CLASS}>{t("footer.agents")}</p>
         <div className="space-y-2">
           {page("/claude-code", "Claude Code")}
-          {page("/codex", "Codex")}
           {page("/opencode", "OpenCode")}
           {page("/antigravity", "Antigravity")}
           {page("/muse-code", "Muse Code")}

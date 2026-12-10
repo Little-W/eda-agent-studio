@@ -12,27 +12,27 @@ use crate::exec_env::CODEX_VERSION_ENV_VAR;
 use crate::sandboxing::SandboxPermissions;
 use crate::shell::Shell;
 use crate::shell::ShellType;
-use codex_apply_patch::CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS_ENV_VAR;
-use codex_core_plugins::PLUGIN_METRICS_OUTPUT_ENV_VAR;
-use codex_file_system::WindowsSandboxSelection;
+use agent_core_apply_patch::CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS_ENV_VAR;
+use agent_core_core_plugins::PLUGIN_METRICS_OUTPUT_ENV_VAR;
+use agent_core_file_system::WindowsSandboxSelection;
 #[cfg(unix)]
-use codex_install_context::InstallContext;
+use agent_core_install_context::InstallContext;
 #[cfg(target_os = "macos")]
-use codex_network_proxy::CODEX_PROXY_GIT_SSH_COMMAND_MARKER;
-use codex_network_proxy::CREDENTIAL_BROKER_ACTIVE_ENV_KEY;
-use codex_network_proxy::CUSTOM_CA_ENV_KEYS;
-use codex_network_proxy::PROXY_ACTIVE_ENV_KEY;
-use codex_network_proxy::PROXY_ENV_KEYS;
+use agent_core_network_proxy::CODEX_PROXY_GIT_SSH_COMMAND_MARKER;
+use agent_core_network_proxy::CREDENTIAL_BROKER_ACTIVE_ENV_KEY;
+use agent_core_network_proxy::CUSTOM_CA_ENV_KEYS;
+use agent_core_network_proxy::PROXY_ACTIVE_ENV_KEY;
+use agent_core_network_proxy::PROXY_ENV_KEYS;
 #[cfg(target_os = "macos")]
-use codex_network_proxy::PROXY_GIT_SSH_COMMAND_ENV_KEY;
-pub(crate) use codex_network_proxy::is_managed_proxy_env_var;
-pub(crate) use codex_network_proxy::strip_managed_proxy_env;
-use codex_protocol::shell_environment::is_non_inheritable_env_var;
-use codex_shell_command::shell_snapshot::SNAPSHOT_BROKERED_UNSET_ENV_PREFIX;
-use codex_shell_command::shell_snapshot::SNAPSHOT_BROKERED_VALUE_ENV_PREFIX;
-use codex_shell_command::shell_snapshot::build_brokered_credential_exports;
-use codex_shell_command::shell_snapshot::posix_env_path_expansion_function;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::PROXY_GIT_SSH_COMMAND_ENV_KEY;
+pub(crate) use agent_core_network_proxy::is_managed_proxy_env_var;
+pub(crate) use agent_core_network_proxy::strip_managed_proxy_env;
+use agent_core_protocol::shell_environment::is_non_inheritable_env_var;
+use agent_core_shell_command::shell_snapshot::SNAPSHOT_BROKERED_UNSET_ENV_PREFIX;
+use agent_core_shell_command::shell_snapshot::SNAPSHOT_BROKERED_VALUE_ENV_PREFIX;
+use agent_core_shell_command::shell_snapshot::build_brokered_credential_exports;
+use agent_core_shell_command::shell_snapshot::posix_env_path_expansion_function;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -154,7 +154,7 @@ pub(crate) fn prepare_powershell_command_for_windows_sandbox(
         sandbox_requested,
         windows_sandbox,
         environment_is_remote,
-        codex_shell_command::shell_detect::fallback_powershell_shell_for_windows_sandbox,
+        agent_core_shell_command::shell_detect::fallback_powershell_shell_for_windows_sandbox,
     )
 }
 
@@ -164,7 +164,7 @@ fn prepare_powershell_command_for_windows_sandbox_with_fallback(
     sandbox_requested: bool,
     windows_sandbox: WindowsSandboxSelection,
     environment_is_remote: bool,
-    find_fallback: impl FnOnce(&Path) -> Option<codex_shell_command::shell_detect::DetectedShell>,
+    find_fallback: impl FnOnce(&Path) -> Option<agent_core_shell_command::shell_detect::DetectedShell>,
 ) -> Vec<String> {
     if shell_type != Some(&ShellType::PowerShell)
         || !sandbox_requested
@@ -212,14 +212,14 @@ pub(crate) fn prepare_brokered_shell_snapshot_env(
                 !key.starts_with(SNAPSHOT_BROKERED_VALUE_ENV_PREFIX)
                     && !key.starts_with(SNAPSHOT_BROKERED_UNSET_ENV_PREFIX)
             });
-            for key in codex_network_proxy::brokered_credential_value_env_keys(env) {
+            for key in agent_core_network_proxy::brokered_credential_value_env_keys(env) {
                 if is_valid_shell_variable_name(&key)
                     && let Some(value) = env.get(&key).cloned()
                 {
                     env.insert(format!("{SNAPSHOT_BROKERED_VALUE_ENV_PREFIX}{key}"), value);
                 }
             }
-            for key in codex_network_proxy::brokered_credential_marker_env_keys(env) {
+            for key in agent_core_network_proxy::brokered_credential_marker_env_keys(env) {
                 if !is_valid_shell_variable_name(&key) {
                     continue;
                 }
@@ -323,7 +323,7 @@ pub(crate) fn maybe_wrap_shell_lc_with_snapshot(
         && command[0] == shell_path.as_ref()
         && matches!(session_shell.shell_type, ShellType::Bash | ShellType::Zsh);
     let original_shell_is_zsh = command_uses_session_zsh
-        || codex_shell_command::shell_detect::detect_shell_type(&command[0])
+        || agent_core_shell_command::shell_detect::detect_shell_type(&command[0])
             == Some(ShellType::Zsh);
     let brokered_zsh_flag = if flag == "-lc" { "-lfc" } else { "-fc" };
     let original_shell_flag = if brokered && original_shell_is_zsh {
@@ -539,7 +539,7 @@ fn build_proxy_env_exports(env: &HashMap<String, String>) -> (String, String) {
     let mut keys = PROXY_ENV_KEYS
         .iter()
         .copied()
-        .chain(codex_network_proxy::brokered_credential_env_keys(env))
+        .chain(agent_core_network_proxy::brokered_credential_env_keys(env))
         .chain(CUSTOM_CA_ENV_KEYS)
         .chain(
             env.get(CREDENTIAL_BROKER_ACTIVE_ENV_KEY)
@@ -801,7 +801,7 @@ mod prepare_powershell_command_tests {
             windows_sandbox,
             /*environment_is_remote*/ false,
             |_| {
-                Some(codex_shell_command::shell_detect::DetectedShell {
+                Some(agent_core_shell_command::shell_detect::DetectedShell {
                     shell_type: ShellType::PowerShell,
                     shell_path: fallback_path.clone(),
                 })
@@ -839,7 +839,7 @@ mod prepare_powershell_command_tests {
             /*environment_is_remote*/ true,
             |_| {
                 discovery_called = true;
-                Some(codex_shell_command::shell_detect::DetectedShell {
+                Some(agent_core_shell_command::shell_detect::DetectedShell {
                     shell_type: ShellType::PowerShell,
                     shell_path: std::path::PathBuf::from(r"C:\Program Files\PowerShell\7\pwsh.exe"),
                 })

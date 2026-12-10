@@ -1,10 +1,10 @@
 use crate::HookContext;
-use codex_protocol::ThreadId;
-use codex_protocol::items::HookPromptFragment;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_output_truncation::formatted_truncate_text;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::HookPromptFragment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_output_truncation::formatted_truncate_text;
 use tokio::fs;
 use tracing::warn;
 use uuid::Uuid;

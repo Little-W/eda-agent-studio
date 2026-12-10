@@ -64,8 +64,8 @@ impl BlockingHttpService<'_> {
 
     fn settings(&self) -> OtelSettings {
         OtelSettings {
-            http_client_factory: codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            http_client_factory: agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ),
             headers_helper: None,
             environment: self.environment.to_string(),

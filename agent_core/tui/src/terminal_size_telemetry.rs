@@ -1,7 +1,7 @@
 //! Shared terminal-cell buckets and best-effort observations using the existing metrics provider.
 
 use crate::legacy_core::config::Config;
-use codex_config::types::OtelExporterKind;
+use agent_core_config::types::OtelExporterKind;
 use ratatui::layout::Size;
 
 pub(crate) type LaunchTags = Vec<(&'static str, &'static str)>;
@@ -49,7 +49,7 @@ pub(crate) fn read_size() -> Size {
 
 pub(crate) fn record(context: &LaunchTags, config: &Config, reason: &'static str, size: Size) {
     if !context.is_empty()
-        && let Some(metrics) = codex_otel::global()
+        && let Some(metrics) = agent_core_otel::global()
     {
         let mut labels = context.clone();
         labels.extend(tags(size));

@@ -18,15 +18,15 @@ use wiremock::matchers::path;
 #[tokio::test]
 async fn cli_cloud_checks_policy_for_the_workspace_selected_at_connect() -> Result<()> {
     let home = tempfile::tempdir()?;
-    let overrides = codex_config::LoaderOverrides::without_managed_config_for_tests();
+    let overrides = agent_core_config::LoaderOverrides::without_managed_config_for_tests();
     let mut config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .loader_overrides(overrides.clone())
         .without_project_context()
         .build()
         .await?;
-    config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     // Select another account after loading the startup configuration.
     std::fs::write(
         home.path().join("auth.json"),
@@ -45,15 +45,15 @@ async fn cli_cloud_checks_policy_for_the_workspace_selected_at_connect() -> Resu
         /*strict_config*/ false,
         async |_, auth, _| {
             assert_eq!(auth.get_account_id().as_deref(), Some("new-workspace"));
-            let mut bundle = codex_config::CloudConfigBundle::default();
+            let mut bundle = agent_core_config::CloudConfigBundle::default();
             bundle.requirements_toml.enterprise_managed.push(
-                codex_config::CloudRequirementsFragment {
+                agent_core_config::CloudRequirementsFragment {
                     id: "requirements".into(),
                     name: "New workspace policy".into(),
                     contents: "allowed_approval_policies = [\"never\"]".into(),
                 },
             );
-            Ok(codex_config::CloudConfigBundleLoader::new(
+            Ok(agent_core_config::CloudConfigBundleLoader::new(
                 std::future::ready(Ok(Some(bundle))),
             ))
         },
@@ -74,7 +74,7 @@ async fn rejected_rename_preserves_loaded_cloud_thread_name() -> Result<()> {
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()
@@ -149,12 +149,12 @@ async fn failed_archive_loaded_list_tracks_attachment_not_cached_metadata() -> R
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let mut config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()
         .await?;
-    config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     let storage = config.auth_config();
     let token = "e30.e30.sig";
     let account = "synthetic-account";
@@ -165,7 +165,7 @@ async fn failed_archive_loaded_list_tracks_attachment_not_cached_metadata() -> R
         },
         "last_refresh": "2026-01-01T00:00:00Z",
     }))?;
-    codex_login::save_auth(
+    agent_core_login::save_auth(
         home.path(),
         &auth,
         storage.auth_credentials_store_mode,
@@ -291,7 +291,7 @@ async fn failed_archive_loaded_list_tracks_attachment_not_cached_metadata() -> R
     assert!(notifications.try_recv().is_err());
     let login = idle::Login {
         storage,
-        mode: codex_protocol::auth::AuthMode::Chatgpt,
+        mode: agent_core_protocol::auth::AuthMode::Chatgpt,
         token: token.into(),
         account: account.into(),
         permit: config
@@ -395,7 +395,7 @@ async fn failed_archive_loaded_list_tracks_attachment_not_cached_metadata() -> R
             Arc::clone(&requests.client),
             if outcome == "pat" {
                 idle::Login {
-                    mode: codex_protocol::auth::AuthMode::PersonalAccessToken,
+                    mode: agent_core_protocol::auth::AuthMode::PersonalAccessToken,
                     ..login.clone()
                 }
             } else {
@@ -652,7 +652,7 @@ async fn assert_abandoned_request_unblocks_worker(
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()
@@ -811,8 +811,8 @@ async fn native_reply_events() -> Result<(Box<cloud::TranscriptEvent>, cloud::Ev
         .mount(&server)
         .await;
     let native = cloud::Client::new(
-        &codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        &agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         &server.uri(),
         cloud::Credentials::new("synthetic-bearer", "synthetic-account")?,
@@ -965,8 +965,8 @@ async fn prepared_resume_keeps_the_previous_stream_until_handoff() -> Result<()>
         }))
     };
     let native = Arc::new(cloud::Client::new(
-        &codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        &agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         &server.uri(),
         cloud::Credentials::new("synthetic-bearer", "synthetic-account")?,
@@ -1203,7 +1203,7 @@ async fn accepted_idle_reconnect_reports_changed_login() -> Result<()> {
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()
@@ -1220,7 +1220,7 @@ async fn accepted_idle_reconnect_reports_changed_login() -> Result<()> {
         )?),
         idle::Login {
             storage: config.auth_config(),
-            mode: codex_protocol::auth::AuthMode::Chatgpt,
+            mode: agent_core_protocol::auth::AuthMode::Chatgpt,
             token: "synthetic-bearer".into(),
             account: "synthetic-account".into(),
             permit: factory.network_policy().acquire(&server.uri().parse()?)?,
@@ -1258,7 +1258,7 @@ async fn accepted_idle_reconnect_reports_changed_login() -> Result<()> {
     );
 
     Arc::make_mut(&mut replies.idle.as_mut().unwrap().login).mode =
-        codex_protocol::auth::AuthMode::PersonalAccessToken;
+        agent_core_protocol::auth::AuthMode::PersonalAccessToken;
     replies.active = Some(Attachment {
         turn: None,
         identified: Vec::new(),

@@ -8,7 +8,7 @@ use crate::facts::CustomAnalyticsFact;
 use crate::facts::ExternalAgentConfigImportCompletedInput;
 use crate::facts::ExternalAgentConfigImportFailureInput;
 use crate::reducer::AnalyticsReducer;
-use codex_login::default_client::originator;
+use agent_core_login::default_client::originator;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

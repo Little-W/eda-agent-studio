@@ -9,15 +9,15 @@ exports_files(
 
 codex_rust_crate(
     name = "exec-server",
-    crate_name = "codex_exec_server",
+    crate_name = "agent_core_exec_server",
     crate_srcs = glob([
         "src/**/*.rs",
         "tests/unit/**/*.rs",
     ]),
     extra_binaries = [
         "//codex-rs/bwrap:bwrap",
-        "//codex-rs/windows-sandbox-rs:codex-command-runner",
-        "//codex-rs/windows-sandbox-rs:codex-windows-sandbox-setup",
+        "//codex-rs/windows-sandbox-rs:agent-core-command-runner",
+        "//codex-rs/windows-sandbox-rs:agent-core-windows-sandbox-setup",
     ],
     integration_compile_data_extra = [
         "src/proto/codex.exec_server.relay.v1.rs",

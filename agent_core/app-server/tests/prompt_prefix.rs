@@ -9,10 +9,10 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -28,7 +28,7 @@ async fn prompt_prefix_matches_release() -> Result<()> {
     let catalog_dir = TempDir::new()?;
     let catalog_path = catalog_dir.path().join("models.json");
     const MODEL: &str = "gpt-6-astra";
-    let catalog = codex_models_manager::bundled_models_response()?;
+    let catalog = agent_core_models_manager::bundled_models_response()?;
     std::fs::write(&catalog_path, serde_json::to_vec(&catalog)?)?;
     let mut prefixes = Vec::new();
 

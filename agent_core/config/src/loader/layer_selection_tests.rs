@@ -23,8 +23,8 @@ use crate::loader::test_support::TestFileSystem;
 use crate::loader::test_support::load_layers;
 use crate::loader::test_support::write_project_config;
 use crate::test_support::CloudConfigBundleFixture;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::io;
 use std::path::Path;
@@ -69,12 +69,12 @@ invalid = ["#,
 #[tokio::test]
 async fn ignore_project_config_skips_project_discovery() -> std::io::Result<()> {
     let tmp = tempdir().expect("tempdir");
-    let codex_home = tmp.path().join("home");
+    let agent_core_home = tmp.path().join("home");
     let workspace = tmp.path().join("workspace");
-    tokio::fs::create_dir_all(codex_home.as_path()).await?;
+    tokio::fs::create_dir_all(agent_core_home.as_path()).await?;
     tokio::fs::create_dir_all(workspace.join(".git")).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &workspace,
         TrustLevel::Trusted,
         /*project_root_markers*/ None,
@@ -92,7 +92,7 @@ invalid = ["#,
     let cwd = AbsolutePathBuf::from_absolute_path(&workspace)?;
     let layers = load_config_layers_state(
         &TestFileSystem,
-        &codex_home,
+        &agent_core_home,
         Some(cwd),
         &[(
             "model".to_string(),
@@ -184,9 +184,9 @@ fn windows_system_config_toml_file_uses_expected_suffix() {
 #[tokio::test]
 async fn default_windows_managed_config_is_ignored_with_warning() {
     let tmp = tempdir().expect("tempdir");
-    let codex_home = tmp.path().join("codex-home");
-    std::fs::create_dir_all(&codex_home).expect("create codex home");
-    let managed_config_path = codex_home.join("managed_config.toml");
+    let agent_core_home = tmp.path().join("agent-core-home");
+    std::fs::create_dir_all(&agent_core_home).expect("create codex home");
+    let managed_config_path = agent_core_home.join("managed_config.toml");
     std::fs::write(
         &managed_config_path,
         r#"
@@ -196,7 +196,7 @@ sandbox_mode = "danger-full-access"
 "#,
     )
     .expect("write default legacy managed config");
-    std::fs::write(codex_home.join(CONFIG_TOML_FILE), r#"model = "user-model""#)
+    std::fs::write(agent_core_home.join(CONFIG_TOML_FILE), r#"model = "user-model""#)
         .expect("write user config");
 
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
@@ -205,7 +205,7 @@ sandbox_mode = "danger-full-access"
     overrides.system_requirements_path = Some(tmp.path().join("requirements.toml"));
     let stack = load_config_layers_state(
         &TestFileSystem,
-        &codex_home,
+        &agent_core_home,
         /*cwd*/ None,
         &[],
         overrides,
@@ -235,20 +235,20 @@ sandbox_mode = "danger-full-access"
 #[test]
 fn windows_local_managed_configuration_ignores_legacy_file_but_detects_requirements() {
     let tmp = tempdir().expect("tempdir");
-    let codex_home = tmp.path().join("codex-home");
-    std::fs::create_dir_all(&codex_home).expect("create codex home");
-    std::fs::write(codex_home.join("managed_config.toml"), "")
+    let agent_core_home = tmp.path().join("agent-core-home");
+    std::fs::create_dir_all(&agent_core_home).expect("create codex home");
+    std::fs::write(agent_core_home.join("managed_config.toml"), "")
         .expect("write default legacy managed config");
     let system_requirements_path = tmp.path().join("requirements.toml");
 
     let legacy_only = has_local_managed_configuration_with_system_requirements_path(
-        &codex_home,
+        &agent_core_home,
         &system_requirements_path,
     )
     .expect("check legacy-only managed configuration");
     std::fs::write(&system_requirements_path, "").expect("write system requirements");
     let with_system_requirements = has_local_managed_configuration_with_system_requirements_path(
-        &codex_home,
+        &agent_core_home,
         &system_requirements_path,
     )
     .expect("check system managed configuration");
@@ -256,11 +256,11 @@ fn windows_local_managed_configuration_ignores_legacy_file_but_detects_requireme
     assert_eq!((legacy_only, with_system_requirements), (false, true));
 }
 
-async fn load_work_profile(codex_home: &Path, base_config: &str) -> io::Result<ConfigLayerStack> {
-    std::fs::write(codex_home.join(CONFIG_TOML_FILE), base_config)
+async fn load_work_profile(agent_core_home: &Path, base_config: &str) -> io::Result<ConfigLayerStack> {
+    std::fs::write(agent_core_home.join(CONFIG_TOML_FILE), base_config)
         .expect("write default user config");
     std::fs::write(
-        codex_home.join("work.config.toml"),
+        agent_core_home.join("work.config.toml"),
         r#"model = "gpt-work-v2""#,
     )
     .expect("write selected user config");
@@ -268,13 +268,13 @@ async fn load_work_profile(codex_home: &Path, base_config: &str) -> io::Result<C
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
     overrides.user_config_path = Some(AbsolutePathBuf::resolve_path_against_base(
         "work.config.toml",
-        codex_home,
+        agent_core_home,
     ));
     overrides.user_config_profile = Some("work".parse().expect("profile-v2 name"));
 
     load_config_layers_state(
         &TestFileSystem,
-        codex_home,
+        agent_core_home,
         /*cwd*/ None,
         &[],
         overrides,

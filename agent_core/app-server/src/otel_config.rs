@@ -1,15 +1,15 @@
 //! Maps OTEL requirements and masks exporter credentials in app-server responses.
 
-use codex_app_server_protocol::OtelExporter;
-use codex_app_server_protocol::OtelHttpProtocol;
-use codex_app_server_protocol::OtelRequirements;
-use codex_app_server_protocol::OtelTlsConfig;
-use codex_app_server_protocol::OtelToolResultLogConfig;
-use codex_app_server_protocol::SerdeRedactedString;
-use codex_config::OtelRequirementsToml;
-use codex_config::types::OtelExporterKind;
-use codex_config::types::OtelHttpProtocol as CoreOtelHttpProtocol;
-use codex_config::types::OtelTlsConfig as CoreOtelTlsConfig;
+use agent_core_app_server_protocol::OtelExporter;
+use agent_core_app_server_protocol::OtelHttpProtocol;
+use agent_core_app_server_protocol::OtelRequirements;
+use agent_core_app_server_protocol::OtelTlsConfig;
+use agent_core_app_server_protocol::OtelToolResultLogConfig;
+use agent_core_app_server_protocol::SerdeRedactedString;
+use agent_core_config::OtelRequirementsToml;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_config::types::OtelHttpProtocol as CoreOtelHttpProtocol;
+use agent_core_config::types::OtelTlsConfig as CoreOtelTlsConfig;
 use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 

@@ -1,13 +1,13 @@
 use anyhow::Result;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxKind;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath::Root;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::permissions::ReadDenyMatcher;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxKind;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath::Root;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::ReadDenyMatcher;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
@@ -180,7 +180,7 @@ pub fn resolve_workload_temp_paths(
     file_system: &mut FileSystemSandboxPolicy,
     workload_env: &HashMap<String, String>,
 ) {
-    use codex_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
 
     file_system.entries = std::mem::take(&mut file_system.entries)
         .into_iter()
@@ -210,11 +210,11 @@ pub fn resolve_workload_temp_paths(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::models::ManagedFileSystemPermissions;
-    use codex_protocol::permissions::FileSystemAccessMode;
-    use codex_protocol::permissions::FileSystemSandboxEntry;
-    use codex_protocol::permissions::FileSystemSpecialPath;
-    use codex_protocol::permissions::project_roots_glob_pattern;
+    use agent_core_protocol::models::ManagedFileSystemPermissions;
+    use agent_core_protocol::permissions::FileSystemAccessMode;
+    use agent_core_protocol::permissions::FileSystemSandboxEntry;
+    use agent_core_protocol::permissions::FileSystemSpecialPath;
+    use agent_core_protocol::permissions::project_roots_glob_pattern;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
 
@@ -268,9 +268,9 @@ mod tests {
     fn explicit_empty_or_missing_override_does_not_fall_back_to_temp() {
         let dir = TempDir::new().unwrap();
         let cwd = dir.path().join("work");
-        let codex_home = dir.path().join("codex-home");
+        let agent_core_home = dir.path().join("agent-core-home");
         let temp = dir.path().join("temp");
-        for path in [&cwd, &codex_home, &temp] {
+        for path in [&cwd, &agent_core_home, &temp] {
             std::fs::create_dir_all(path).unwrap();
         }
         let env = HashMap::from([("Temp".into(), temp.to_string_lossy().into_owned())]);
@@ -300,7 +300,7 @@ mod tests {
                     &permissions,
                     &cwd,
                     &env,
-                    &codex_home,
+                    &agent_core_home,
                     Some(&overrides)
                 )
                 .is_empty(),

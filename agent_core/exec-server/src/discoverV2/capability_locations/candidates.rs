@@ -6,9 +6,9 @@ use super::MAX_LOCATIONS;
 use super::discover_cached_plugins;
 use crate::LocalFileSystem;
 use crate::SkillDiscoveryRoot;
-use codex_file_system::ExecutorFileSystem;
-use codex_file_watcher::WatchPath;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_file_watcher::WatchPath;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 
 const MAX_LOCATION_WARNINGS: usize = 64;

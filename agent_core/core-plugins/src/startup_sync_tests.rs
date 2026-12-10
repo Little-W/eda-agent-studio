@@ -2,9 +2,9 @@ use super::*;
 use crate::git_policy::REPOSITORY_LOCAL_GIT_ENVIRONMENT_VARIABLES;
 use crate::test_support::RecordingHttpClientSelector;
 use crate::test_support::recorded_http_client_urls;
-use codex_http_client::DestinationPolicy::Restricted;
-use codex_http_client::NetworkPolicyDenied::Destination;
-use codex_http_client::RouteAwareRequestError::Policy;
+use agent_core_http_client::DestinationPolicy::Restricted;
+use agent_core_http_client::NetworkPolicyDenied::Destination;
+use agent_core_http_client::RouteAwareRequestError::Policy;
 use pretty_assertions::assert_eq;
 use std::ffi::OsStr;
 use std::io::Write;
@@ -117,7 +117,7 @@ fn pretrust_startup_sync_uses_installed_git_with_hostile_path() {
         for plugin in plugins {
             assert!(
                 curated_plugins_repo_path(&home)
-                    .join(format!("plugins/{plugin}/.codex-plugin/plugin.json"))
+                    .join(format!("plugins/{plugin}/.agent-core-plugin/plugin.json"))
                     .is_file()
             );
         }
@@ -188,7 +188,7 @@ async fn backup_archive_routes_metadata_and_backend_supplied_download_urls() {
         .expect("backup archive download should succeed");
 
     assert_eq!(body, b"archive");
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     let allowed_hosts = Default::default();
     controller.publish(policy.revision(), Restricted { allowed_hosts });
@@ -212,7 +212,7 @@ fn git_command_sanitizes_ambient_repository_environment() {
         command.get_args().collect::<Vec<_>>(),
         [
             OsStr::new("-c"),
-            OsStr::new(codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG),
+            OsStr::new(agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG),
         ]
     );
 
@@ -232,10 +232,10 @@ fn git_command_sanitizes_ambient_repository_environment() {
 #[test]
 fn pretrust_git_sync_ignores_repository_local_transport_config() {
     let fixture = tempdir().expect("tempdir");
-    let codex_home = fixture.path().join("codex-home");
+    let agent_core_home = fixture.path().join("agent-core-home");
     let repository = fixture.path().join("untrusted-project");
     let marker = fixture.path().join("transport-config-ran");
-    std::fs::create_dir_all(&codex_home).expect("create Codex home");
+    std::fs::create_dir_all(&agent_core_home).expect("create Codex home");
     std::fs::create_dir_all(&repository).expect("create repository");
     run_git(&repository, &["init", "--quiet"]);
 
@@ -277,7 +277,7 @@ fn pretrust_git_sync_ignores_repository_local_transport_config() {
         ),
     );
 
-    let err = sync_openai_plugins_repo_via_git(&codex_home, &git_wrapper)
+    let err = sync_openai_plugins_repo_via_git(&agent_core_home, &git_wrapper)
         .expect_err("isolated probe should use the missing global-config remote");
 
     assert!(err.contains("git ls-remote curated plugins repo"));
@@ -387,7 +387,7 @@ async fn ordinary_clone_rejects_tracked_embedded_bare_repository() {
         "startup Git must reject the repository before executing its helper"
     );
 
-    let apply_error = codex_git_utils::apply_git_patch(&codex_git_utils::ApplyGitRequest {
+    let apply_error = agent_core_git_utils::apply_git_patch(&agent_core_git_utils::ApplyGitRequest {
         cwd: nested.clone(),
         diff: String::new(),
         revert: false,
@@ -395,8 +395,8 @@ async fn ordinary_clone_rejects_tracked_embedded_bare_repository() {
     })
     .expect_err("patch root discovery should reject the tracked embedded repository");
     assert!(apply_error.to_string().contains("not a git repository"));
-    assert!(codex_git_utils::collect_git_info(&nested).await.is_none());
-    assert!(codex_git_utils::git_diff_to_remote(&nested).await.is_none());
+    assert!(agent_core_git_utils::collect_git_info(&nested).await.is_none());
+    assert!(agent_core_git_utils::git_diff_to_remote(&nested).await.is_none());
     assert!(
         !marker.exists(),
         "Rust-owned Git inspection must not execute the tracked helper"
@@ -417,7 +417,7 @@ async fn ordinary_clone_rejects_tracked_embedded_bare_repository() {
     );
 
     let explicit_environment = Command::new("git")
-        .args(["-c", codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG])
+        .args(["-c", agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG])
         .args(["rev-parse", "--git-dir"])
         .env("GIT_DIR", &nested)
         .current_dir(&clone)
@@ -438,7 +438,7 @@ fn write_file(path: &Path, contents: &str) {
 fn write_curated_plugin(root: &Path, plugin_name: &str) {
     let plugin_root = root.join("plugins").join(plugin_name);
     write_file(
-        &plugin_root.join(".codex-plugin/plugin.json"),
+        &plugin_root.join(".agent-core-plugin/plugin.json"),
         &format!(r#"{{"name":"{plugin_name}"}}"#),
     );
 }
@@ -475,15 +475,15 @@ fn write_openai_curated_marketplace(root: &Path, plugin_names: &[&str]) {
     }
 }
 
-fn write_curated_plugin_sha(codex_home: &Path) {
+fn write_curated_plugin_sha(agent_core_home: &Path) {
     write_file(
-        &codex_home.join(".tmp/plugins.sha"),
+        &agent_core_home.join(".tmp/plugins.sha"),
         &format!("{TEST_CURATED_PLUGIN_SHA}\n"),
     );
 }
 
-fn has_plugins_clone_dirs(codex_home: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(codex_home.join(".tmp")) else {
+fn has_plugins_clone_dirs(agent_core_home: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(agent_core_home.join(".tmp")) else {
         return false;
     };
 
@@ -499,7 +499,7 @@ fn has_plugins_clone_dirs(codex_home: &Path) -> bool {
 
 #[cfg(unix)]
 fn write_executable_script(path: &Path, contents: &str) {
-    codex_utils_cargo_bin::write_executable(path, contents).expect("write script");
+    agent_core_utils_cargo_bin::write_executable(path, contents).expect("write script");
 }
 
 #[cfg(unix)]
@@ -579,7 +579,7 @@ async fn mount_export_archive(server: &MockServer, bytes: Vec<u8>) -> String {
 }
 
 async fn run_sync_with_transport_overrides(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     git_binary: impl Into<String>,
     api_base_url: impl Into<String>,
     backup_archive_api_url: impl Into<String>,
@@ -590,7 +590,7 @@ async fn run_sync_with_transport_overrides(
     tokio::task::spawn_blocking(move || {
         let git_binary = PathBuf::from(git_binary);
         sync_openai_plugins_repo_with_transport_overrides(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             Some(git_binary.as_path()),
             &api_base_url,
             &backup_archive_api_url,
@@ -602,7 +602,7 @@ async fn run_sync_with_transport_overrides(
 }
 
 async fn run_sync_without_git(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     api_base_url: impl Into<String>,
     backup_archive_api_url: impl Into<String>,
 ) -> Result<String, String> {
@@ -610,7 +610,7 @@ async fn run_sync_without_git(
     let backup_archive_api_url = backup_archive_api_url.into();
     tokio::task::spawn_blocking(move || {
         sync_openai_plugins_repo_with_transport_overrides(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             /*git_binary*/ None,
             &api_base_url,
             &backup_archive_api_url,
@@ -622,13 +622,13 @@ async fn run_sync_without_git(
 }
 
 async fn run_http_sync(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     api_base_url: impl Into<String>,
 ) -> Result<String, String> {
     let api_base_url = api_base_url.into();
     tokio::task::spawn_blocking(move || {
         sync_openai_plugins_repo_via_http(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             &api_base_url,
             &crate::test_support::test_http_client_factory(),
         )
@@ -641,7 +641,7 @@ fn assert_curated_gmail_repo(repo_path: &Path) {
     assert!(repo_path.join(".agents/plugins/marketplace.json").is_file());
     assert!(
         repo_path
-            .join("plugins/gmail/.codex-plugin/plugin.json")
+            .join("plugins/gmail/.agent-core-plugin/plugin.json")
             .is_file()
     );
 }
@@ -741,11 +741,11 @@ if [ "$1" = "-C" ] && [ "$3" = "fetch" ]; then
   exit 0
 fi
 if [ "$1" = "-C" ] && [ "$3" = "reset" ]; then
-  mkdir -p "$2/.agents/plugins" "$2/plugins/gmail/.codex-plugin"
+  mkdir -p "$2/.agents/plugins" "$2/plugins/gmail/.agent-core-plugin"
   cat > "$2/.agents/plugins/marketplace.json" <<'EOF'
 {{"name":"openai-curated","plugins":[{{"name":"gmail","source":{{"source":"local","path":"./plugins/gmail"}}}}]}}
 EOF
-  printf '%s\n' '{{"name":"gmail"}}' > "$2/plugins/gmail/.codex-plugin/plugin.json"
+  printf '%s\n' '{{"name":"gmail"}}' > "$2/plugins/gmail/.agent-core-plugin/plugin.json"
   exit 0
 fi
 if [ "$1" = "-C" ] && [ "$3" = "clean" ]; then
@@ -820,7 +820,7 @@ fn sync_openai_plugins_repo_via_git_succeeds_with_local_rewritten_remote() {
     let work_repo = repo_root.path().join("work/plugins");
     let remote_repo = repo_root.path().join("remotes/openai/plugins.git");
     std::fs::create_dir_all(work_repo.join(".agents/plugins")).expect("create marketplace dir");
-    std::fs::create_dir_all(work_repo.join("plugins/gmail/.codex-plugin"))
+    std::fs::create_dir_all(work_repo.join("plugins/gmail/.agent-core-plugin"))
         .expect("create plugin dir");
     std::fs::write(
         work_repo.join(".agents/plugins/marketplace.json"),
@@ -828,7 +828,7 @@ fn sync_openai_plugins_repo_via_git_succeeds_with_local_rewritten_remote() {
     )
     .expect("write marketplace");
     std::fs::write(
-        work_repo.join("plugins/gmail/.codex-plugin/plugin.json"),
+        work_repo.join("plugins/gmail/.agent-core-plugin/plugin.json"),
         r#"{"name":"gmail"}"#,
     )
     .expect("write plugin manifest");
@@ -948,7 +948,7 @@ fn sync_openai_plugins_repo_via_git_succeeds_with_local_rewritten_remote() {
     assert_eq!(synced_sha, updated_sha);
     assert!(
         curated_plugins_repo_path(tmp.path())
-            .join("plugins/linear/.codex-plugin/plugin.json")
+            .join("plugins/linear/.agent-core-plugin/plugin.json")
             .is_file()
     );
     assert_eq!(
@@ -1182,8 +1182,8 @@ if [ "$1" = "-C" ] && [ "$3" = "fetch" ]; then
   exit 0
 fi
 if [ "$1" = "-C" ] && [ "$3" = "reset" ]; then
-  mkdir -p "$2/plugins/linear/.codex-plugin"
-  printf '%s\n' '{{"name":"linear"}}' > "$2/plugins/linear/.codex-plugin/plugin.json"
+  mkdir -p "$2/plugins/linear/.agent-core-plugin"
+  printf '%s\n' '{{"name":"linear"}}' > "$2/plugins/linear/.agent-core-plugin/plugin.json"
   exit 0
 fi
 if [ "$1" = "-C" ] && [ "$3" = "clean" ]; then
@@ -1322,7 +1322,7 @@ async fn sync_openai_plugins_repo_skips_export_archive_when_snapshot_exists() {
     write_openai_curated_marketplace(&curated_root, &["linear"]);
     write_curated_plugin_sha(tmp.path());
 
-    let plugin_manifest_path = curated_root.join("plugins/linear/.codex-plugin/plugin.json");
+    let plugin_manifest_path = curated_root.join("plugins/linear/.agent-core-plugin/plugin.json");
     let original_manifest =
         std::fs::read_to_string(&plugin_manifest_path).expect("read existing plugin manifest");
 
@@ -1429,7 +1429,7 @@ fn curated_repo_zipball_bytes(sha: &str) -> Vec<u8> {
         .expect("write marketplace");
     writer
         .start_file(
-            format!("{root}/plugins/gmail/.codex-plugin/plugin.json"),
+            format!("{root}/plugins/gmail/.agent-core-plugin/plugin.json"),
             options,
         )
         .expect("start plugin manifest entry");
@@ -1477,7 +1477,7 @@ fn curated_repo_backup_archive_zip_bytes(sha: &str) -> Vec<u8> {
         )
         .expect("write marketplace");
     writer
-        .start_file("plugins/plugins/gmail/.codex-plugin/plugin.json", options)
+        .start_file("plugins/plugins/gmail/.agent-core-plugin/plugin.json", options)
         .expect("start plugin manifest entry");
     writer
         .write_all(br#"{"name":"gmail"}"#)

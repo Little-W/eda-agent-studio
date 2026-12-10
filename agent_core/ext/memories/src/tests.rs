@@ -1,23 +1,23 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::NoopTurnItemEmitter;
-use codex_extension_api::PromptSlot;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPayload;
-use codex_protocol::models::ContentItem;
-use codex_tools::ToolOutput;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::PathExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
-use codex_utils_output_truncation::TruncationPolicy;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::NoopTurnItemEmitter;
+use agent_core_extension_api::PromptSlot;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPayload;
+use agent_core_protocol::models::ContentItem;
+use agent_core_tools::ToolOutput;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
+use agent_core_utils_output_truncation::TruncationPolicy;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -61,10 +61,10 @@ fn tools_are_not_contributed_when_disabled() {
     let extension = MemoriesExtension::default();
     let thread_store = ExtensionData::new("thread");
     thread_store.insert(MemoriesExtensionConfig {
-        version: codex_protocol::MemoryVersion::V1,
+        version: agent_core_protocol::MemoryVersion::V1,
         enabled: false,
         dedicated_tools: true,
-        codex_home: test_path_buf("/tmp/codex-home").abs(),
+        agent_core_home: test_path_buf("/tmp/agent-core-home").abs(),
     });
 
     assert!(
@@ -79,10 +79,10 @@ fn tools_are_not_contributed_when_dedicated_tools_disabled() {
     let extension = MemoriesExtension::default();
     let thread_store = ExtensionData::new("thread");
     thread_store.insert(MemoriesExtensionConfig {
-        version: codex_protocol::MemoryVersion::V1,
+        version: agent_core_protocol::MemoryVersion::V1,
         enabled: true,
         dedicated_tools: false,
-        codex_home: test_path_buf("/tmp/codex-home").abs(),
+        agent_core_home: test_path_buf("/tmp/agent-core-home").abs(),
     });
 
     assert!(
@@ -97,10 +97,10 @@ fn tools_are_contributed_when_enabled_with_dedicated_tools() {
     let extension = MemoriesExtension::default();
     let thread_store = ExtensionData::new("thread");
     thread_store.insert(MemoriesExtensionConfig {
-        version: codex_protocol::MemoryVersion::V1,
+        version: agent_core_protocol::MemoryVersion::V1,
         enabled: true,
         dedicated_tools: true,
-        codex_home: test_path_buf("/tmp/codex-home").abs(),
+        agent_core_home: test_path_buf("/tmp/agent-core-home").abs(),
     });
 
     let tool_names = extension
@@ -122,15 +122,15 @@ fn tools_are_contributed_when_enabled_with_dedicated_tools() {
 
 #[test]
 fn install_registers_dedicated_tool_contributor() {
-    let mut builder = ExtensionRegistryBuilder::<codex_core::config::Config>::new();
+    let mut builder = ExtensionRegistryBuilder::<agent_core_core::config::Config>::new();
     crate::install(&mut builder, /*metrics_client*/ None);
     let registry = builder.build();
     let thread_store = ExtensionData::new("thread");
     thread_store.insert(MemoriesExtensionConfig {
-        version: codex_protocol::MemoryVersion::V1,
+        version: agent_core_protocol::MemoryVersion::V1,
         enabled: true,
         dedicated_tools: true,
-        codex_home: test_path_buf("/tmp/codex-home").abs(),
+        agent_core_home: test_path_buf("/tmp/agent-core-home").abs(),
     });
 
     let tool_names = registry
@@ -154,7 +154,7 @@ fn install_registers_dedicated_tool_contributor() {
 #[test]
 fn ad_hoc_tool_definition_includes_filename_contract() {
     let tool = memory_tool(
-        Path::new("/tmp/codex-home/memories"),
+        Path::new("/tmp/agent-core-home/memories"),
         crate::ADD_AD_HOC_NOTE_TOOL_NAME,
     );
     let spec = serde_json::to_value(tool.spec()).expect("serialize tool spec");
@@ -188,10 +188,10 @@ async fn prompt_contribution_uses_memory_summary_when_enabled() {
     let extension = MemoriesExtension::default();
     let thread_store = ExtensionData::new("thread");
     thread_store.insert(MemoriesExtensionConfig {
-        version: codex_protocol::MemoryVersion::V1,
+        version: agent_core_protocol::MemoryVersion::V1,
         enabled: true,
         dedicated_tools: false,
-        codex_home: tempdir.path().abs(),
+        agent_core_home: tempdir.path().abs(),
     });
 
     let fragments = extension
@@ -229,9 +229,9 @@ async fn add_ad_hoc_note_tool_creates_note_file() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload: payload.clone(),
@@ -277,9 +277,9 @@ async fn add_ad_hoc_note_tool_rejects_paths_as_filenames() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload,
@@ -326,9 +326,9 @@ async fn read_tool_reads_memory_file() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload: payload.clone(),
@@ -445,9 +445,9 @@ async fn search_tool_accepts_multiple_queries() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload: payload.clone(),
@@ -523,9 +523,9 @@ async fn search_tool_accepts_windowed_all_match_mode() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload: payload.clone(),
@@ -581,9 +581,9 @@ async fn search_tool_rejects_legacy_single_query() {
             codex_turn_metadata: None,
             truncation_policy: TruncationPolicy::Bytes(1024),
             source: ToolCallSource::Direct,
-            conversation_history: codex_extension_api::ConversationHistory::default(),
+            conversation_history: agent_core_extension_api::ConversationHistory::default(),
             turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-            attachment_store: codex_core::passthrough_image_store(),
+            attachment_store: agent_core_core::passthrough_image_store(),
             ephemeral: false,
             environments: Vec::new(),
             payload,

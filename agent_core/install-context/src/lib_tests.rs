@@ -90,8 +90,8 @@ fn code_mode_host_program_ignores_resource_directory_and_uses_legacy_binary() ->
 
 #[test]
 fn detects_standalone_install_from_release_layout() -> std::io::Result<()> {
-    let codex_home = tempfile::tempdir()?;
-    let release_dir = codex_home
+    let agent_core_home = tempfile::tempdir()?;
+    let release_dir = agent_core_home
         .path()
         .join("packages/standalone/releases/1.2.3-x86_64-unknown-linux-musl");
     let resources_dir = release_dir.join(RESOURCES_DIRNAME);
@@ -113,7 +113,7 @@ fn detects_standalone_install_from_release_layout() -> std::io::Result<()> {
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ Some(codex_home.path()),
+        /*agent_core_home*/ Some(agent_core_home.path()),
     );
     assert_eq!(
         context,
@@ -147,8 +147,8 @@ fn detects_standalone_install_from_release_layout() -> std::io::Result<()> {
 
 #[test]
 fn standalone_rg_falls_back_when_resources_are_missing() -> std::io::Result<()> {
-    let codex_home = tempfile::tempdir()?;
-    let release_dir = codex_home
+    let agent_core_home = tempfile::tempdir()?;
+    let release_dir = agent_core_home
         .path()
         .join("packages/standalone/releases/1.2.3-x86_64-unknown-linux-musl");
     fs::create_dir_all(&release_dir)?;
@@ -159,7 +159,7 @@ fn standalone_rg_falls_back_when_resources_are_missing() -> std::io::Result<()> 
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ Some(codex_home.path()),
+        /*agent_core_home*/ Some(agent_core_home.path()),
     );
     assert_eq!(context.rg_command(), default_rg_command());
     Ok(())
@@ -209,7 +209,7 @@ fn detects_package_layout_independently_from_install_method() -> std::io::Result
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ None,
+        /*agent_core_home*/ None,
     );
     assert_eq!(
         context,
@@ -281,8 +281,8 @@ fn code_mode_host_program_accepts_symlinks_to_files() -> std::io::Result<()> {
 
 #[test]
 fn standalone_package_layout_keeps_standalone_install_method() -> std::io::Result<()> {
-    let codex_home = tempfile::tempdir()?;
-    let package_dir = codex_home
+    let agent_core_home = tempfile::tempdir()?;
+    let package_dir = agent_core_home
         .path()
         .join("packages/standalone/releases/1.2.3-x86_64-unknown-linux-musl");
     let bin_dir = package_dir.join(BIN_DIRNAME);
@@ -306,7 +306,7 @@ fn standalone_package_layout_keeps_standalone_install_method() -> std::io::Resul
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ Some(codex_home.path()),
+        /*agent_core_home*/ Some(agent_core_home.path()),
     );
     assert_eq!(
         context,
@@ -379,7 +379,7 @@ fn standalone_package_rg_falls_back_when_codex_path_is_missing() -> std::io::Res
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ None,
+        /*agent_core_home*/ None,
     );
     assert_eq!(context.rg_command(), default_rg_command());
     Ok(())
@@ -405,7 +405,7 @@ fn bundled_file_lookups_ignore_directories() -> std::io::Result<()> {
         /*is_macos*/ false,
         /*current_exe*/ Some(&exe_path),
         /*method_override*/ None,
-        /*codex_home*/ None,
+        /*agent_core_home*/ None,
     );
     assert_eq!(
         context.code_mode_host_program_from_exe(Some(&fallback_exe_path)),
@@ -503,7 +503,7 @@ fn brew_is_detected_on_macos_prefixes() {
         /*is_macos*/ true,
         /*current_exe*/ Some(Path::new("/opt/homebrew/bin/codex")),
         /*method_override*/ None,
-        /*codex_home*/ None,
+        /*agent_core_home*/ None,
     );
     assert_eq!(
         context,

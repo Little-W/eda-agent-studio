@@ -1,6 +1,6 @@
 //! Rollouts store a UUIDv7 string or a window allocation. Request metadata uses its display form.
 
-use codex_utils_model_facing_id::ModelFacingId;
+use agent_core_utils_model_facing_id::ModelFacingId;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;

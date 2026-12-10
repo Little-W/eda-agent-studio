@@ -114,7 +114,7 @@ impl InstallationRecord {
     pub fn admit_owner(&self, owner: &InstallationRecord, family: &str) -> Result<()> {
         ensure!(
             self.user_sid == owner.user_sid
-                && self.codex_home == owner.codex_home
+                && self.agent_core_home == owner.agent_core_home
                 && self.runtime()?.package_family.eq_ignore_ascii_case(family),
             "registered sandbox resources belong to a different owner or package"
         );

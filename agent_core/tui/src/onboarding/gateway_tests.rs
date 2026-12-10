@@ -3,8 +3,8 @@
 use super::*;
 use crate::app::provider::rpc::list_providers;
 use crate::app::provider::rpc::write_provider;
-use codex_app_server_protocol::CustomGatewaySettingsParams;
-use codex_app_server_protocol::ProviderSettingsPatch;
+use agent_core_app_server_protocol::CustomGatewaySettingsParams;
+use agent_core_app_server_protocol::ProviderSettingsPatch;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyModifiers;
 use pretty_assertions::assert_eq;
@@ -84,7 +84,7 @@ async fn create_highlights_the_saved_gateway_until_explicitly_selected() -> colo
     widget.gateway_setup_enabled = true;
     write_provider(
         &widget.app_server_request_handle,
-        codex_app_server_protocol::ModelProviderConfigWriteParams {
+        agent_core_app_server_protocol::ModelProviderConfigWriteParams {
             settings: ProviderSettingsPatch::CustomGateway(CustomGatewaySettingsParams {
                 name: Some("Office".into()),
                 base_url: Some(Some("https://office.example.test/v1".into())),

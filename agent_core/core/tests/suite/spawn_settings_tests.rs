@@ -1,13 +1,13 @@
 //! Spawn reports captured child settings even when the runtime leaves the manager during startup.
 
 use super::*;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_protocol::protocol::CollabAgentRef;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_protocol::protocol::CollabAgentRef;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -95,7 +95,7 @@ async fn spawn_reports_effective_settings_after_child_runtime_is_removed() -> Re
                 .features
                 .disable(Feature::MultiAgentV2)
                 .expect("use V1 spawn");
-            let role_path = config.codex_home.join("custom-role.toml");
+            let role_path = config.agent_core_home.join("custom-role.toml");
             fs::write(
                 &role_path,
                 format!(
@@ -133,7 +133,7 @@ async fn spawn_reports_effective_settings_after_child_runtime_is_removed() -> Re
     let (child_id, child) = timeout(Duration::from_secs(/*secs*/ 10), removed_rx).await??;
     assert!(matches!(
         test.thread_manager.get_thread(child_id).await,
-        Err(error) if matches!(error.details(), codex_protocol::error::CodexErrorDetails::ThreadNotFound(id) if *id == child_id)
+        Err(error) if matches!(error.details(), agent_core_protocol::error::CodexErrorDetails::ThreadNotFound(id) if *id == child_id)
     ));
     let spawn = wait_for_event_match(&test.codex, |event| match event {
         EventMsg::ItemCompleted(completed) => match &completed.item {

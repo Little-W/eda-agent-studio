@@ -142,8 +142,8 @@ async fn startup_submission_thread_change_preserves_only_editable_text() {
     let mut pump = tests::quiet_startup_test_pump();
     let mut tui = crate::tui::test_support::make_test_tui().expect("create test terminal");
     for destination in [
-        codex_protocol::ThreadId::new(),
-        codex_protocol::ThreadId::new(),
+        agent_core_protocol::ThreadId::new(),
+        agent_core_protocol::ThreadId::new(),
     ] {
         let selection = SessionSelection::Resume(crate::resume_picker::SessionTarget {
             backend_id: crate::backend_id::BackendId::new(),

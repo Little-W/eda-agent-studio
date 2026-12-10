@@ -2,10 +2,10 @@ use clap::Args;
 use clap::FromArgMatches;
 use clap::Parser;
 use clap::ValueEnum;
-use codex_protocol::protocol::ThreadSource;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::CloudOptions;
-use codex_utils_cli::SharedCliOptions;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::CloudOptions;
+use agent_core_utils_cli::SharedCliOptions;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
@@ -13,7 +13,7 @@ use std::path::PathBuf;
     version,
     mut_arg("cloud", |arg| arg.global(true)),
     mut_arg("cloud_env", |arg| arg.global(true)),
-    override_usage = "codex exec [OPTIONS] [PROMPT]\n       codex exec [OPTIONS] <COMMAND> [ARGS]"
+    override_usage = "agent_core exec [OPTIONS] [PROMPT]\n       agent_core exec [OPTIONS] <COMMAND> [ARGS]"
 )]
 pub struct Cli {
     /// Action to perform. If omitted, runs a new non-interactive session.
@@ -43,7 +43,7 @@ pub struct Cli {
     )]
     pub remote_auth_token_env: Option<String>,
 
-    /// Error out when config.toml contains fields that are not recognized by this version of Codex.
+    /// Error out when config.toml contains fields that are not recognized by this version of Agent Core.
     #[arg(long = "strict-config", global = true, default_value_t = false)]
     pub strict_config: bool,
 
@@ -59,7 +59,7 @@ pub struct Cli {
     #[arg(long, value_enum, value_name = "PROGRAM", global = true)]
     pub cyber_access_program: Option<CyberAccessProgramCliArg>,
 
-    /// Allow running Codex outside a Git repository.
+    /// Allow running Agent Core outside a Git repository.
     #[arg(long = "skip-git-repo-check", global = true, default_value_t = false)]
     pub skip_git_repo_check: bool,
 
@@ -72,7 +72,7 @@ pub struct Cli {
     #[arg(long = "ephemeral", global = true, default_value_t = false)]
     pub ephemeral: bool,
 
-    /// Do not load `$CODEX_HOME/config.toml`; auth still uses `CODEX_HOME`.
+    /// Do not load `$EDA_AGENT_CORE_HOME/config.toml`; authentication uses the configured OAuth storage.
     #[arg(long = "ignore-user-config", global = true, default_value_t = false)]
     pub ignore_user_config: bool,
 
@@ -125,7 +125,7 @@ pub enum CyberAccessProgramCliArg {
     DaybreakRed,
 }
 
-impl From<CyberAccessProgramCliArg> for codex_app_server_protocol::CyberAccessProgram {
+impl From<CyberAccessProgramCliArg> for agent_core_app_server_protocol::CyberAccessProgram {
     fn from(value: CyberAccessProgramCliArg) -> Self {
         match value {
             CyberAccessProgramCliArg::Standard => Self::Standard,

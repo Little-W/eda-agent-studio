@@ -2,36 +2,36 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use codex_config::McpServerConfig;
-use codex_config::McpServerOAuthConfig;
-use codex_config::McpServerTransportConfig;
-use codex_config::load_global_mcp_servers;
-use codex_login::default_client::is_first_party_originator;
-use codex_login::default_client::originator;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::request_user_input::RequestUserInputArgs;
-use codex_protocol::request_user_input::RequestUserInputQuestion;
-use codex_protocol::request_user_input::RequestUserInputQuestionOption;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_rmcp_client::McpOAuthClientRegistration;
-use codex_rmcp_client::OAuthDiscoveryTimeout;
-use codex_rmcp_client::StreamableHttpRedirectMode;
-use codex_rmcp_client::perform_oauth_login;
+use agent_core_config::McpServerConfig;
+use agent_core_config::McpServerOAuthConfig;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_config::load_global_mcp_servers;
+use agent_core_login::default_client::is_first_party_originator;
+use agent_core_login::default_client::originator;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::request_user_input::RequestUserInputArgs;
+use agent_core_protocol::request_user_input::RequestUserInputQuestion;
+use agent_core_protocol::request_user_input::RequestUserInputQuestionOption;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_rmcp_client::McpOAuthClientRegistration;
+use agent_core_rmcp_client::OAuthDiscoveryTimeout;
+use agent_core_rmcp_client::StreamableHttpRedirectMode;
+use agent_core_rmcp_client::perform_oauth_login;
 use tokio_util::sync::CancellationToken;
 use tracing::warn;
 
 use crate::config::edit::ConfigEditsBuilder;
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
-use codex_mcp::ElicitationReviewerHandle;
-use codex_mcp::McpOAuthLoginSupport;
-use codex_mcp::McpPermissionPromptAutoApproveContext;
-use codex_mcp::mcp_permission_prompt_is_auto_approved;
-use codex_mcp::oauth_login_support;
-use codex_mcp::resolve_oauth_scopes;
-use codex_mcp::should_retry_without_scopes;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillToolDependency;
+use agent_core_mcp::ElicitationReviewerHandle;
+use agent_core_mcp::McpOAuthLoginSupport;
+use agent_core_mcp::McpPermissionPromptAutoApproveContext;
+use agent_core_mcp::mcp_permission_prompt_is_auto_approved;
+use agent_core_mcp::oauth_login_support;
+use agent_core_mcp::resolve_oauth_scopes;
+use agent_core_mcp::should_retry_without_scopes;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillToolDependency;
 
 const SKILL_MCP_DEPENDENCY_PROMPT_ID: &str = "skill_mcp_dependency_install";
 const MCP_DEPENDENCY_OPTION_INSTALL: &str = "Install";
@@ -54,7 +54,7 @@ pub(crate) async fn maybe_prompt_and_install_mcp_dependencies(
     if mentioned_skills.is_empty()
         || !config
             .features
-            .enabled(codex_features::Feature::SkillMcpDependencyInstall)
+            .enabled(agent_core_features::Feature::SkillMcpDependencyInstall)
     {
         return;
     }
@@ -123,8 +123,8 @@ async fn maybe_install_mcp_dependencies(
     }
 
     let config = turn_context.config.as_ref();
-    let codex_home = config.codex_home.clone();
-    let mut servers = match load_global_mcp_servers(&codex_home).await {
+    let agent_core_home = config.agent_core_home.clone();
+    let mut servers = match load_global_mcp_servers(&agent_core_home).await {
         Ok(servers) => servers,
         Err(err) => {
             warn!("failed to load MCP servers while installing skill dependencies: {err}");
@@ -145,7 +145,7 @@ async fn maybe_install_mcp_dependencies(
         return;
     }
 
-    if let Err(err) = ConfigEditsBuilder::new(&codex_home)
+    if let Err(err) = ConfigEditsBuilder::new(&agent_core_home)
         .replace_mcp_servers(&servers)
         .apply()
         .await
@@ -403,7 +403,7 @@ fn mcp_dependency_to_server_config(
                 http_headers_helper: None,
                 http_headers_helper_env_vars: None,
             },
-            environment_id: codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+            environment_id: agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
             enabled: true,
             required: false,
             startup_readiness: Default::default(),
@@ -444,7 +444,7 @@ fn mcp_dependency_to_server_config(
                 env_vars: Vec::new(),
                 cwd: None,
             },
-            environment_id: codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+            environment_id: agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
             enabled: true,
             required: false,
             startup_readiness: Default::default(),

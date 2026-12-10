@@ -4,9 +4,9 @@
 
 use std::time::Duration;
 
-use codex_code_mode_protocol::CodeModeProcessMetrics;
-use codex_code_mode_protocol::CodeModeProcessMetricsSample;
-use codex_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::CodeModeProcessMetrics;
+use agent_core_code_mode_protocol::CodeModeProcessMetricsSample;
+use agent_core_code_mode_protocol::grpc;
 use tonic::Code;
 
 use super::GrpcCallKind;

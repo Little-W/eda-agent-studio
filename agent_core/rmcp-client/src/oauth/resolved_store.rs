@@ -4,12 +4,12 @@
 use super::telemetry;
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_keyring_store::KeyringStore;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_otel::auth_storage::Operation;
-use codex_otel::auth_storage::Store;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_keyring_store::KeyringStore;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_otel::auth_storage::Operation;
+use agent_core_otel::auth_storage::Store;
 use rmcp::transport::auth::AuthError;
 
 use super::FallbackTokenEntry;

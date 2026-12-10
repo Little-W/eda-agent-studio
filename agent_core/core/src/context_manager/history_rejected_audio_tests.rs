@@ -1,9 +1,9 @@
 #![cfg(test)]
 
 use super::*;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 
 fn file_audio(file_id: &str) -> ContentItem {
@@ -48,7 +48,7 @@ fn rejected_file_audio_id(error: &CodexErrorDetails, items: &[ResponseItem]) -> 
 
 #[test]
 fn previously_accepted_file_only_disambiguates_clip_specific_errors() {
-    let mut context = codex_history::RetainedContext::default();
+    let mut context = agent_core_history::RetainedContext::default();
     let good = message(vec![file_audio("file_a")]);
     let evidence = pending_audio_confirmation(
         /*previous*/ None,
@@ -59,7 +59,7 @@ fn previously_accepted_file_only_disambiguates_clip_specific_errors() {
     )
     .expect("new audio");
     context.record(
-        &codex_history::RetainedContextEvent::AcceptedFileAudio {
+        &agent_core_history::RetainedContextEvent::AcceptedFileAudio {
             evidence: evidence.into(),
         },
         &thread_context_ids(),
@@ -179,7 +179,7 @@ fn attributes_audio_error_only_to_one_visible_file_audio() {
 }
 
 fn unknown_file_error() -> CodexErrorDetails {
-    CodexErrorDetails::UnexpectedStatus(codex_protocol::error::UnexpectedResponseError {
+    CodexErrorDetails::UnexpectedStatus(agent_core_protocol::error::UnexpectedResponseError {
         status: http::StatusCode::NOT_FOUND,
         body: serde_json::json!({"error": {"message": "Invalid input: Unknown `file_id` in input content."}}).to_string(),
         url: None,

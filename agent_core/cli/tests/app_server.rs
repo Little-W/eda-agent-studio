@@ -7,9 +7,9 @@ use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home)
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home)
         .env_remove("CODEX_ACCESS_TOKEN")
         .env_remove("CODEX_API_KEY")
         .env_remove("OPENAI_API_KEY")
@@ -21,15 +21,15 @@ fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
 
 #[test]
 fn strict_config_rejects_unknown_config_fields_for_app_server() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"
 foo = "bar"
 "#,
     )?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args(["app-server", "--strict-config", "--listen", "off"])
         .assert()
         .failure()
@@ -58,7 +58,7 @@ fn app_server_preserves_config_overrides_across_subcommand() -> Result<()> {
 
 #[test]
 fn agents_accept_interactive_configuration_overrides() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     for args in [
         ["-c", "features.multi_agent_mode=true", "agents"].as_slice(),
@@ -71,7 +71,7 @@ fn agents_accept_interactive_configuration_overrides() -> Result<()> {
         ["--approve-for-me", "agents"].as_slice(),
         ["--cd", ".", "agents"].as_slice(),
     ] {
-        let mut cmd = codex_command(codex_home.path())?;
+        let mut cmd = codex_command(agent_core_home.path())?;
         cmd.env("TERM", "xterm-256color").args(args);
 
         cmd.assert()
@@ -84,7 +84,7 @@ fn agents_accept_interactive_configuration_overrides() -> Result<()> {
 
 #[test]
 fn agents_reject_inputs_that_cannot_be_applied() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     for (args, expected_error) in [
         (
@@ -118,7 +118,7 @@ fn agents_reject_inputs_that_cannot_be_applied() -> Result<()> {
             "cannot apply local provider or additional-directory overrides",
         ),
     ] {
-        let mut cmd = codex_command(codex_home.path())?;
+        let mut cmd = codex_command(agent_core_home.path())?;
         cmd.args(args)
             .assert()
             .failure()
@@ -130,8 +130,8 @@ fn agents_reject_inputs_that_cannot_be_applied() -> Result<()> {
 
 #[test]
 fn app_server_emits_json_info_events() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let event = app_server_json_shutdown_event("codex", &["app-server"], codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let event = app_server_json_shutdown_event("codex", &["app-server"], agent_core_home.path())?;
 
     assert_eq!(
         event,
@@ -143,7 +143,7 @@ fn app_server_emits_json_info_events() -> Result<()> {
                 "remaining_connection_count": 0,
                 "shutdown_forced": false,
             },
-            "target": "codex_app_server",
+            "target": "agent_core_app_server",
         })
     );
 
@@ -213,7 +213,7 @@ fn print_startup_config_preserves_project_login_restrictions() -> Result<()> {
     let home = TempDir::new()?;
     let project = TempDir::new()?;
     let project_key =
-        serde_json::to_string(&codex_config::loader::project_trust_key(project.path()))?;
+        serde_json::to_string(&agent_core_config::loader::project_trust_key(project.path()))?;
     std::fs::write(
         home.path().join("config.toml"),
         format!("[projects.{project_key}]\ntrust_level = \"trusted\"\n"),
@@ -311,7 +311,7 @@ async fn print_startup_config_is_independent_of_a_locked_history_database() -> R
 
     let home = TempDir::new()?;
     let sqlite = TempDir::new()?;
-    let binary = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let binary = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let mut command = Command::new(&binary);
     command
         .env("CODEX_HOME", home.path())
@@ -327,8 +327,8 @@ async fn print_startup_config_is_independent_of_a_locked_history_database() -> R
     let baseline = timeout(Duration::from_secs(10), command.output()).await??;
     assert!(baseline.status.success());
     let path = sqlite.path().join("state_5.sqlite");
-    let sqlite_config = codex_state::SqliteConfig::new_for_testing(
-        codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(sqlite.path())?,
+    let sqlite_config = agent_core_state::SqliteConfig::new_for_testing(
+        agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(sqlite.path())?,
     );
     let pool = sqlite_config.open_read_write_pool(&path).await?;
     let mut database = pool.acquire().await?;

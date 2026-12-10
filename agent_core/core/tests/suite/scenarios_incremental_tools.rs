@@ -1,28 +1,28 @@
 //! Request-history coverage for incremental tools on Responses and Responses Lite.
 
 use anyhow::Result;
-use codex_config::types::McpServerConfig;
-use codex_core::ForkSnapshot;
-use codex_core::McpServersDisabled;
-use codex_core::compact::AutoCompactionDisabled;
-use codex_features::Feature;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-use codex_model_provider_info::GCP_PROVIDER_ID;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::TOOL_INCREMENTAL_UPDATES_METRIC;
-use codex_otel::TOOL_REGISTRATIONS_METRIC;
-use codex_otel::TOOL_SPEC_DESCRIPTION_BYTES_METRIC;
-use codex_protocol::config_types::ToolExposureSurface;
-use codex_protocol::openai_models::CodeModeToolMessages;
-use codex_protocol::openai_models::IncrementalToolMessages;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_config::types::McpServerConfig;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::McpServersDisabled;
+use agent_core_core::compact::AutoCompactionDisabled;
+use agent_core_features::Feature;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_model_provider_info::GCP_PROVIDER_ID;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::TOOL_INCREMENTAL_UPDATES_METRIC;
+use agent_core_otel::TOOL_REGISTRATIONS_METRIC;
+use agent_core_otel::TOOL_SPEC_DESCRIPTION_BYTES_METRIC;
+use agent_core_protocol::config_types::ToolExposureSurface;
+use agent_core_protocol::openai_models::CodeModeToolMessages;
+use agent_core_protocol::openai_models::IncrementalToolMessages;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -215,7 +215,7 @@ async fn incremental_tools_append_changed_catalog_without_rewriting_history(
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )

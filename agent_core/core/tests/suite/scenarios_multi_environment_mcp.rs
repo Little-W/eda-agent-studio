@@ -2,20 +2,20 @@
 
 use super::*;
 use anyhow::Context;
-use codex_config::Constrained;
-use codex_protocol::approvals::ElicitationAction;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_config::Constrained;
+use agent_core_protocol::approvals::ElicitationAction;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
 use core_test_support::responses::ev_function_call;
@@ -34,12 +34,12 @@ use wiremock::matchers::path;
 
 struct NotesMetadata;
 
-impl codex_extension_api::ToolLifecycleContributor for NotesMetadata {
+impl agent_core_extension_api::ToolLifecycleContributor for NotesMetadata {
     fn mcp_tool_request_meta(
         &self,
-        _thread: &codex_extension_api::ExtensionData,
-        _turn: &codex_extension_api::ExtensionData,
-        tool: &codex_extension_api::McpToolContext,
+        _thread: &agent_core_extension_api::ExtensionData,
+        _turn: &agent_core_extension_api::ExtensionData,
+        tool: &agent_core_extension_api::McpToolContext,
     ) -> Option<(&'static str, Value)> {
         (tool.plugin_id.as_deref() == Some("env-a:notes"))
             .then_some(("x-notes-preview", json!(true)))
@@ -47,8 +47,8 @@ impl codex_extension_api::ToolLifecycleContributor for NotesMetadata {
 
     fn on_mcp_tool_result<'a>(
         &'a self,
-        input: codex_extension_api::McpToolResultInput<'a>,
-    ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+        input: agent_core_extension_api::McpToolResultInput<'a>,
+    ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
         if input.call_id.starts_with("plugin-") {
             assert_eq!(
                 self.mcp_tool_request_meta(input.thread_store, input.turn_store, input.mcp_tool)
@@ -68,9 +68,9 @@ async fn same_named_executor_mcps_keep_calls_and_approvals_separate() -> Result<
     let second_endpoint = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
     extensions.tool_lifecycle_contributor(Arc::new(NotesMetadata));
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut extensions,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let test = test_codex()
         .with_exec_server_url("none")
@@ -176,9 +176,9 @@ async fn same_named_executor_mcps_keep_calls_and_approvals_separate() -> Result<
         )?;
         // Keep config-backed docs and add a separate plugin-backed server on each executor.
         let plugin_root = home.path().join("plugins/cache/market/notes/1.0.0");
-        fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+        fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
         fs::write(
-            plugin_root.join(".codex-plugin/plugin.json"),
+            plugin_root.join(".agent-core-plugin/plugin.json"),
             json!({"name": "notes", "description": "Save notes on this computer."}).to_string(),
         )?;
         fs::write(
@@ -189,8 +189,8 @@ async fn same_named_executor_mcps_keep_calls_and_approvals_separate() -> Result<
             }}})
             .to_string(),
         )?;
-        let mut executor = Command::from(codex_utils_process::background_command(
-            codex_utils_cargo_bin::cargo_bin("codex")?,
+        let mut executor = Command::from(agent_core_utils_process::background_command(
+            agent_core_utils_cargo_bin::cargo_bin("codex")?,
         ))
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .env("CODEX_HOME", home.path())

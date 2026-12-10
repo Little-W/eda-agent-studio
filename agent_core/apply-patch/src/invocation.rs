@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use codex_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::ExecutorFileSystem;
 use tree_sitter::Parser;
 use tree_sitter::Query;
 use tree_sitter::QueryCursor;
@@ -19,8 +19,8 @@ use crate::parser::Hunk;
 use crate::parser::ParseError;
 use crate::parser::parse_patch;
 use crate::unified_diff_from_chunks;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use std::str::Utf8Error;
 use tree_sitter::LanguageError;
 
@@ -155,7 +155,7 @@ pub async fn maybe_parse_apply_patch_verified(
     argv: &[String],
     cwd: &PathUri,
     fs: &dyn ExecutorFileSystem,
-    sandbox: Option<&codex_exec_server::FileSystemSandboxContext>,
+    sandbox: Option<&agent_core_exec_server::FileSystemSandboxContext>,
 ) -> MaybeApplyPatchVerified {
     match maybe_parse_apply_patch(argv, cwd) {
         MaybeApplyPatch::Body(args) => verify_apply_patch_args(args, cwd, fs, sandbox).await,
@@ -172,7 +172,7 @@ pub async fn verify_apply_patch_args(
     args: ApplyPatchArgs,
     cwd: &PathUri,
     fs: &dyn ExecutorFileSystem,
-    sandbox: Option<&codex_exec_server::FileSystemSandboxContext>,
+    sandbox: Option<&agent_core_exec_server::FileSystemSandboxContext>,
 ) -> MaybeApplyPatchVerified {
     match try_verify_apply_patch_args(args, cwd, fs, sandbox).await {
         Ok(action) => MaybeApplyPatchVerified::Body(action),
@@ -184,7 +184,7 @@ async fn try_verify_apply_patch_args(
     args: ApplyPatchArgs,
     cwd: &PathUri,
     fs: &dyn ExecutorFileSystem,
-    sandbox: Option<&codex_exec_server::FileSystemSandboxContext>,
+    sandbox: Option<&agent_core_exec_server::FileSystemSandboxContext>,
 ) -> Result<ApplyPatchAction, ApplyPatchError> {
     let ApplyPatchArgs {
         patch,
@@ -410,7 +410,7 @@ fn extract_apply_patch_from_bash(
 mod tests {
     use super::*;
     use assert_matches::assert_matches;
-    use codex_exec_server::LOCAL_FS;
+    use agent_core_exec_server::LOCAL_FS;
     use pretty_assertions::assert_eq;
     use std::fs;
     use std::path::PathBuf;

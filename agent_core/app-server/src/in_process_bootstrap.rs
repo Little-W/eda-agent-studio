@@ -3,8 +3,8 @@
 //! Caller credential storage remains intact; initialization receives the effective URL and residency.
 
 use crate::config_manager::ConfigManager;
-use codex_core::config::Config;
-use codex_login::AuthManager;
+use agent_core_core::config::Config;
+use agent_core_login::AuthManager;
 use std::io::Error as IoError;
 use std::io::Result as IoResult;
 use std::sync::Arc;
@@ -12,23 +12,23 @@ use std::sync::Arc;
 /// Policy shared by transports created before and owned by the embedded app-server.
 #[derive(Clone, Default)]
 pub struct EmbeddedNetworkPolicy {
-    pub(crate) effective: codex_http_client::NetworkPolicyController,
-    pub(crate) local: codex_http_client::NetworkPolicyController,
+    pub(crate) effective: agent_core_http_client::NetworkPolicyController,
+    pub(crate) local: agent_core_http_client::NetworkPolicyController,
 }
 
 impl EmbeddedNetworkPolicy {
     /// Loads the local rules for cloud bootstrap; all other traffic starts unavailable.
-    pub async fn load(overrides: &codex_config::LoaderOverrides) -> Self {
+    pub async fn load(overrides: &agent_core_config::LoaderOverrides) -> Self {
         let policy = Self::default();
         let _ = policy.refresh_local(overrides).await;
         policy
     }
 
     /// Updates bootstrap clients with the current local administrator network rules.
-    pub async fn refresh_local(&self, overrides: &codex_config::LoaderOverrides) -> IoResult<()> {
+    pub async fn refresh_local(&self, overrides: &agent_core_config::LoaderOverrides) -> IoResult<()> {
         let revision = self.local.policy().revision();
-        let application = codex_config::loader::load_local_application_requirements(
-            codex_exec_server::LOCAL_FS.as_ref(),
+        let application = agent_core_config::loader::load_local_application_requirements(
+            agent_core_exec_server::LOCAL_FS.as_ref(),
             overrides,
         )
         .await
@@ -39,7 +39,7 @@ impl EmbeddedNetworkPolicy {
             crate::config_manager::application_network::destination_policy(application.as_ref()),
         ) {
             return Err(IoError::other(
-                codex_http_client::NetworkPolicyDenied::Revoked,
+                agent_core_http_client::NetworkPolicyDenied::Revoked,
             ));
         }
         Ok(())
@@ -48,8 +48,8 @@ impl EmbeddedNetworkPolicy {
     /// Attaches the live application policy before an environment can start connecting.
     pub fn bind(
         &self,
-        factory: codex_http_client::HttpClientFactory,
-    ) -> codex_http_client::HttpClientFactory {
+        factory: agent_core_http_client::HttpClientFactory,
+    ) -> agent_core_http_client::HttpClientFactory {
         factory.with_network_policy(self.effective.policy())
     }
 
@@ -76,21 +76,21 @@ impl EmbeddedNetworkPolicy {
     /// Limits cloud discovery and each authentication request to their exact local-policy endpoints.
     pub fn bind_bootstrap_auth(
         &self,
-        mut auth: codex_login::AuthConfig,
-    ) -> codex_login::AuthConfig {
+        mut auth: agent_core_login::AuthConfig,
+    ) -> agent_core_login::AuthConfig {
         let factory = auth
             .auth_route_config
             .http_client_factory()
             .clone()
             .with_network_policy(self.local.policy());
-        let endpoint = codex_backend_client::Client::new(
+        let endpoint = agent_core_backend_client::Client::new(
             auth.chatgpt_base_url
                 .as_deref()
                 .unwrap_or("https://chatgpt.com/backend-api/"),
             factory.clone(),
         )
         .config_bundle_url();
-        auth.auth_route_config = codex_login::AuthRouteConfig::from_http_client_factory(
+        auth.auth_route_config = agent_core_login::AuthRouteConfig::from_http_client_factory(
             factory.clone().with_network_policy(
                 self.local
                     .policy()
@@ -113,7 +113,7 @@ pub(super) async fn configure(
         .await?
         .config;
     let caller_auth = config.auth_config();
-    let bootstrap_auth = codex_login::AuthConfig {
+    let bootstrap_auth = agent_core_login::AuthConfig {
         chatgpt_base_url: Some(bootstrap_config.chatgpt_base_url.clone()),
         forced_login_method: bootstrap_config.forced_login_method,
         forced_chatgpt_workspace_id: bootstrap_config.forced_chatgpt_workspace_id.clone(),
@@ -139,7 +139,7 @@ pub(super) async fn configure(
         .await?
         .config;
     config.validate_windows_mxc_requirement_from(&policy_config)?;
-    let auth_config = codex_login::AuthConfig {
+    let auth_config = agent_core_login::AuthConfig {
         chatgpt_base_url: Some(policy_config.chatgpt_base_url.clone()),
         forced_login_method: policy_config.forced_login_method,
         forced_chatgpt_workspace_id: policy_config.forced_chatgpt_workspace_id.clone(),
@@ -175,7 +175,7 @@ pub(super) async fn configure(
     config_manager
         .update_managed_config_loader(policy_auth_manager, config)
         .await;
-    codex_login::default_client::set_default_client_residency_requirement(
+    agent_core_login::default_client::set_default_client_residency_requirement(
         config.enforce_residency.value(),
     );
     Ok(auth_manager)

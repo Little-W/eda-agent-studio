@@ -64,7 +64,7 @@ async fn wait_overlaps_hold_on_same_gate() -> anyhow::Result<()> {
         tracing_opentelemetry::layer()
             .with_tracer(provider.tracer("mcp-refresh-test"))
             .with_filter(tracing_subscriber::filter::filter_fn(
-                codex_otel::OtelProvider::trace_export_filter,
+                agent_core_otel::OtelProvider::trace_export_filter,
             )),
     );
     let _interest_cache_guard =

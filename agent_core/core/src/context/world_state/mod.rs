@@ -23,12 +23,12 @@ mod top_level_tools;
 
 use crate::AgentSessionReader;
 use crate::context::ContextualUserFragment;
-use codex_extension_api::PreviousWorldStateSection;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ResponseItem;
+use agent_core_extension_api::PreviousWorldStateSection;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ResponseItem;
 use indexmap::IndexMap;
 use serde::Deserialize;
 use serde::Serialize;
@@ -333,7 +333,7 @@ struct WorldStateContextFragment {
 }
 
 impl ContextualUserFragment for WorldStateContextFragment {
-    fn content_metadata(&self) -> codex_protocol::models::ContentItemMetadata {
+    fn content_metadata(&self) -> agent_core_protocol::models::ContentItemMetadata {
         self.fragment.metadata().clone()
     }
 

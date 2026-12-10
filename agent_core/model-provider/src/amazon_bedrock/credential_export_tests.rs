@@ -4,9 +4,9 @@ use std::sync::Arc;
 use std::task::Context;
 use std::task::Waker;
 
-use codex_model_provider_info::AwsAuthRefreshConfig;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::AwsAuthRefreshConfig;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -275,7 +275,7 @@ async fn credential_export_reuses_cache_and_coalesces_refreshes() -> io::Result<
     );
     let exporter = Arc::new(exporter);
     provider.credential_export = Some(exporter.clone());
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     provider.http_client_factory = provider
         .http_client_factory
@@ -283,7 +283,7 @@ async fn credential_export_reuses_cache_and_coalesces_refreshes() -> io::Result<
         .with_network_policy(policy.clone());
     controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Restricted {
+        agent_core_http_client::DestinationPolicy::Restricted {
             allowed_hosts: Default::default(),
         },
     );
@@ -304,7 +304,7 @@ async fn credential_export_reuses_cache_and_coalesces_refreshes() -> io::Result<
     );
     controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
     {
         let first = provider.recover_from_unauthorized();

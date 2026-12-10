@@ -4,10 +4,10 @@
 //! catalogs and executor metadata live together in thread extension data.
 
 use crate::PluginProviders;
-use codex_core::config::Config;
-use codex_core_plugins::ExecutorPluginProvider;
-use codex_exec_server::EnvironmentManager;
-use codex_extension_api::ExtensionRegistryBuilder;
+use agent_core_core::config::Config;
+use agent_core_core_plugins::ExecutorPluginProvider;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_extension_api::ExtensionRegistryBuilder;
 use std::sync::Arc;
 
 pub(crate) struct PluginContributor {

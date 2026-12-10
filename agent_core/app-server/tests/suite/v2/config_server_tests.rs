@@ -4,16 +4,16 @@ use super::https_mock::tls_listener;
 use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::LogoutAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_config::test_support::CloudConfigBundleFixture;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::LogoutAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::test_support::CloudConfigBundleFixture;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -316,7 +316,7 @@ async fn stdin_token_startup(
         .expect(u64::from(matches!(expected, SkipPolicy | LoadPolicy)))
         .mount_as_scoped(&registry)
         .await;
-    let mut child = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut child = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .current_dir(home.path())
         .env("CODEX_HOME", home.path())
         .env("CODEX_CA_CERTIFICATE", ca)

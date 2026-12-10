@@ -41,21 +41,32 @@ describe("resolveTerminalProfiles", () => {
   // adoption on the id would never match a real user's config.
   it("appends the sentinel for a generated id, keying on the command instead", () => {
     const persisted = [
-      { id: "profile_1739308800000_a1b2c3", name: "Codex", command: "codex", args: ["--yolo"] },
+      {
+        id: "profile_1739308800000_a1b2c3",
+        name: "Agent Core",
+        command: "agent_core",
+        args: ["--yolo"],
+      },
     ];
     const result = resolveTerminalProfiles(persisted);
     expect(result[0]?.args).toEqual(["--yolo", PROMPT_SENTINEL]);
   });
 
   it("appends the sentinel after the user's own args, preserving them", () => {
-    const persisted = [{ id: "codex", name: "Codex", command: "codex", args: ["--yolo"] }];
+    const persisted = [
+      { id: "agent_core", name: "Agent Core", command: "agent_core", args: ["--yolo"] },
+    ];
     const result = resolveTerminalProfiles(persisted);
     expect(result[0]?.args).toEqual(["--yolo", PROMPT_SENTINEL]);
   });
 
   it("appends the sentinel for an absolute path to a known agent", () => {
     const persisted = [
-      { id: "profile_1739308800001_d4e5f6", name: "Codex", command: "/usr/local/bin/codex" },
+      {
+        id: "profile_1739308800001_d4e5f6",
+        name: "Agent Core",
+        command: "/usr/local/bin/agent_core",
+      },
     ];
     const result = resolveTerminalProfiles(persisted);
     expect(result[0]?.args).toEqual([PROMPT_SENTINEL]);
@@ -75,7 +86,12 @@ describe("resolveTerminalProfiles", () => {
 
   it("does not append when the profile already carries a sentinel", () => {
     const persisted = [
-      { id: "codex", name: "Codex", command: "codex", args: [PROMPT_SENTINEL, "--yolo"] },
+      {
+        id: "agent_core",
+        name: "Agent Core",
+        command: "agent_core",
+        args: [PROMPT_SENTINEL, "--yolo"],
+      },
     ];
     const result = resolveTerminalProfiles(persisted);
     expect(result[0]).toBe(persisted[0]);
@@ -99,11 +115,11 @@ describe("resolveTerminalProfiles", () => {
     expect(result[1]).toBe(otherAgent);
   });
 
-  it("default profiles include claude, codex, opencode", () => {
+  it("default profiles include claude, opencode, and pi", () => {
     const ids = DEFAULT_TERMINAL_PROFILES.map((p) => p.id);
     expect(ids).toContain("claude");
-    expect(ids).toContain("codex");
     expect(ids).toContain("opencode");
+    expect(ids).toContain("pi");
   });
 
   it("claude profile has the correct icon", () => {
@@ -122,8 +138,8 @@ describe("resolveTerminalProfiles", () => {
 
   it("ships the prompt form each CLI actually accepts", () => {
     const byId = new Map(DEFAULT_TERMINAL_PROFILES.map((profile) => [profile.id, profile]));
-    // claude, codex, and pi take the prompt as a trailing positional.
-    for (const id of ["claude", "codex", "pi"]) {
+    // claude and pi take the prompt as a trailing positional.
+    for (const id of ["claude", "pi"]) {
       expect(byId.get(id)?.args).toEqual(["{{{prompt}}}"]);
     }
     // opencode's positional is the project directory, so the prompt is a flag.
@@ -143,7 +159,7 @@ describe("resolveTerminalProfiles", () => {
   });
 
   it.each([
-    ["codex", ["--profile", "work", "login"]],
+    ["agent_core", ["--profile", "work", "login"]],
     ["opencode", ["--model", "anthropic/claude", "run"]],
   ])("does not adopt %s when a subcommand follows global options", (command, args) => {
     const persisted = { id: "profile_generated", name: command, command, args };
@@ -153,7 +169,7 @@ describe("resolveTerminalProfiles", () => {
   });
 
   it.each([
-    ["codex", ["--profile", "work"]],
+    ["agent_core", ["--profile", "work"]],
     ["opencode", ["--model", "anthropic/claude"]],
     ["pi", ["--thinking", "high"]],
   ])("adopts %s when global options are the only existing args", (command, args) => {
@@ -162,11 +178,6 @@ describe("resolveTerminalProfiles", () => {
     ]);
 
     expect(resolved?.args).toEqual([...args, expect.stringContaining("{{{prompt}}}")]);
-  });
-
-  it("codex profile has the correct icon", () => {
-    const codex = DEFAULT_TERMINAL_PROFILES.find((p) => p.id === "codex");
-    expect(codex?.icon).toBe("codex");
   });
 
   it("opencode profile has the correct icon", () => {
@@ -178,7 +189,7 @@ describe("resolveTerminalProfiles", () => {
 describe("guessTerminalProfileIcon", () => {
   it.each([
     ["claude", "claude"],
-    ["codex", "codex"],
+    ["agent_core", "agent_core"],
     ["opencode", "opencode"],
     ["copilot", "copilot"],
     ["kiro", "kiro"],
@@ -190,9 +201,9 @@ describe("guessTerminalProfileIcon", () => {
     ["grok", "grok"],
     ["kimi", "kimi"],
     ["Claude", "claude"],
-    ["CODEX", "codex"],
+    ["AGENT_CORE", "agent_core"],
     ["/usr/local/bin/claude", "claude"],
-    ["C:\\\\Program Files\\\\Codex\\\\codex.exe", "codex"],
+    ["C:\\\\Program Files\\\\Agent Core\\\\agent_core.exe", "agent_core"],
     ["/usr/local/bin/gemini", "gemini"],
     ["agy", "agy"],
     ["/usr/local/bin/agy", "agy"],

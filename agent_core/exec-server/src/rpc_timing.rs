@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use codex_exec_server_protocol::ProcessStartErrorData;
+use agent_core_exec_server_protocol::ProcessStartErrorData;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -43,7 +43,7 @@ impl RpcCompletion {
         };
         tracing::event!(
             name: "codex.exec_server.response_received",
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             tracing::Level::INFO,
             event.name = "codex.exec_server.response_received",
             rpc.method = method,

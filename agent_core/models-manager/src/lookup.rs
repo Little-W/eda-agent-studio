@@ -10,9 +10,9 @@ use chrono::Utc;
 use crate::catalog::CatalogSelection;
 use crate::catalog::CatalogState;
 
-pub use codex_otel::CatalogLookupPurpose;
-use codex_otel::CatalogLookupResult;
-use codex_otel::CatalogLookupSource;
+pub use agent_core_otel::CatalogLookupPurpose;
+use agent_core_otel::CatalogLookupResult;
+use agent_core_otel::CatalogLookupSource;
 
 /// Where the cache adapter retrieved this candidate. Only used during the read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +99,7 @@ impl LookupOutcome {
             rows.borrow_mut()
                 .push((self.0.as_str(), self.1.as_str(), purpose.as_str()))
         });
-        codex_otel::record_model_catalog_lookup(purpose, self.0, self.1);
+        agent_core_otel::record_model_catalog_lookup(purpose, self.0, self.1);
     }
 }
 

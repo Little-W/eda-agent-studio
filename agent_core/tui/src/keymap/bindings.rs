@@ -6,8 +6,8 @@
 
 use super::RuntimeKeymap;
 use crate::key_hint::KeyBinding;
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use std::sync::Arc;
 
 /// Runtime context in which a keymap action is active.

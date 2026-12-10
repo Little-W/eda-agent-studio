@@ -9,8 +9,8 @@ use crate::AppServerTarget;
 use crate::backend_id::BackendId;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::ConfigOverrides;
-use codex_config::LoaderOverrides;
-use codex_exec_server::EnvironmentManager;
+use agent_core_config::LoaderOverrides;
+use agent_core_exec_server::EnvironmentManager;
 use futures::TryStreamExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -26,9 +26,9 @@ async fn global_inventory_ignores_the_startup_projects_overrides() -> Result<()>
     std::fs::write(project.join(".git/HEAD"), "ref: refs/heads/main\n")?;
     std::fs::create_dir(project.join(".codex"))?;
     let package = home.join("plugins/cache/local/daily/local");
-    std::fs::create_dir_all(package.join(".codex-plugin"))?;
+    std::fs::create_dir_all(package.join(".agent-core-plugin"))?;
     std::fs::write(
-        package.join(".codex-plugin/plugin.json"),
+        package.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"daily"}"#,
     )?;
     let missing = temp.path().join("missing-mcp-fixture");
@@ -77,7 +77,7 @@ command = {replacement}
         ),
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.clone())
+        .agent_core_home(home.clone())
         .harness_overrides(ConfigOverrides {
             cwd: Some(project.clone()),
             ..Default::default()

@@ -16,7 +16,7 @@ mod targets;
 mod tool_result;
 
 use crate::metrics::Result as MetricsResult;
-use codex_protocol::auth::AuthMode;
+use agent_core_protocol::auth::AuthMode;
 use serde::Serialize;
 use strum_macros::Display;
 
@@ -56,7 +56,7 @@ pub use crate::trace_context::traceparent_context_from_env;
 pub use crate::trace_context::validate_tracestate_entries;
 pub use crate::trace_context::validate_tracestate_member;
 pub use crate::trace_context::w3c_trace_context_from_context;
-pub use codex_utils_string::sanitize_metric_tag_value;
+pub use agent_core_utils_string::sanitize_metric_tag_value;
 
 #[derive(Debug, Clone, Serialize, Display)]
 #[serde(rename_all = "snake_case")]

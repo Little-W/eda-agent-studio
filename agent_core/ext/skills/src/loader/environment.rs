@@ -1,19 +1,19 @@
 use std::collections::HashMap;
 use std::io;
 
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::EnvironmentAccessExt;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_protocol::protocol::Product;
-use codex_skills::EnvironmentSkillMetadata;
-use codex_skills::ParsedSkillFrontmatter;
-use codex_skills::SkillDependencies;
-use codex_skills::SkillPolicy;
-use codex_skills::parse_skill_frontmatter_metadata;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::EnvironmentAccessExt;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_protocol::protocol::Product;
+use agent_core_skills::EnvironmentSkillMetadata;
+use agent_core_skills::ParsedSkillFrontmatter;
+use agent_core_skills::SkillDependencies;
+use agent_core_skills::SkillPolicy;
+use agent_core_skills::parse_skill_frontmatter_metadata;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use futures::StreamExt;
 
 use super::MAX_QUALIFIED_NAME_LEN;
@@ -27,7 +27,7 @@ use super::discovery::discover_skills;
 use super::metadata::sanitize_single_line;
 use super::metadata::validate_len;
 use super::namespace::SkillNamespaceResolver;
-use codex_skills::parse_skill_metadata;
+use agent_core_skills::parse_skill_metadata;
 
 struct ParsedEnvironmentSkill {
     path_to_skills_md: PathUri,

@@ -1,9 +1,9 @@
 //! Stateless selection of original host-verified question/answer records.
 //! Omit a record atomically when it cannot fit; never truncate a restriction out of a grant.
 
-use codex_history::RetainedContext;
-use codex_history::RetainedContextEntry;
-use codex_history::VerifiedAnswer;
+use agent_core_history::RetainedContext;
+use agent_core_history::RetainedContextEntry;
+use agent_core_history::VerifiedAnswer;
 
 use crate::GuardianRootMessage;
 use crate::retained_instructions::source_order_labels;

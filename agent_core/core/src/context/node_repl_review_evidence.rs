@@ -1,9 +1,9 @@
 //! Chooses REPL evidence capture mode from the issuing turn.
 //! The reviewer extension owns the bounded store and immutable snapshots.
 
-use codex_features::Feature;
-pub(crate) use codex_guardian_context::NodeReplReviewEvidenceMode;
-pub use codex_guardian_reviewer::NodeReplReviewEvidence;
+use agent_core_features::Feature;
+pub(crate) use agent_core_guardian_context::NodeReplReviewEvidenceMode;
+pub use agent_core_guardian_reviewer::NodeReplReviewEvidence;
 
 use crate::session::turn_context::TurnContext;
 

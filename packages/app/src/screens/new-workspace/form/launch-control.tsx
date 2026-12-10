@@ -109,8 +109,8 @@ function TriggerIcon({
 /**
  * The form control choosing what New workspace submits to: the chat agent,
  * or a terminal. One trigger shaped like every other field trigger, opening
- * a menu whose Chat and Terminal groups are what keep a terminal profile named
- * "Codex" from reading as a chat Codex agent.
+ * a menu whose Chat and Terminal groups distinguish agent sessions from
+ * terminal profiles.
  */
 export function LaunchControl({
   serverId,
@@ -131,9 +131,8 @@ export function LaunchControl({
     [selectedProfile, target],
   );
 
-  // A profile's own name and logo say nothing about where it runs: a row
-  // reading "(openai logo) Codex" is indistinguishable from a chat Codex agent.
-  // Leading with the noun fixes that, and de-emphasising the profile name keeps
+  // A profile's own name and logo say nothing about where it runs. Leading
+  // with the noun makes the launch type clear, and de-emphasising the profile name keeps
   // "Terminal" the thing you read first.
   const triggerLabel =
     target.kind === "chat" ? t("newWorkspace.launch.chat") : t("newWorkspace.launch.terminal");
@@ -190,7 +189,7 @@ export function LaunchControl({
         {/* Chat leads with no label of its own: a group label over a single row
             is noise, and the sheet title already says what the menu is on
             compact. Terminal keeps its label because that grouping is what
-            stops a profile named Codex reading as a chat Codex agent. */}
+            keeps the destination clear for every profile name. */}
         <DropdownMenuItem
           testID="new-workspace-launch-option-chat"
           onSelect={selectChat}

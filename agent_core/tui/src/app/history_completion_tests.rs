@@ -3,9 +3,9 @@
 #![cfg(test)]
 
 use super::*;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStatus;
 use pretty_assertions::assert_eq;
 
 fn payloads(turn: &Turn, items: &[ThreadItem]) -> Vec<(String, ThreadItemPayload)> {

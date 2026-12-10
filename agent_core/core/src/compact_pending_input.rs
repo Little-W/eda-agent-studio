@@ -1,8 +1,8 @@
 //! Retains bounded unsampled mail and positions summaries before it and subsequent caller input.
 //! Delivery is proven only by a regular inference checkpoint, never by compactor output.
 
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::ResponseItem;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::ResponseItem;
 
 use crate::context_manager::estimate_item_token_count;
 use crate::context_manager::sampled_through;

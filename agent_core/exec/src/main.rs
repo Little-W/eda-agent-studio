@@ -2,25 +2,25 @@
 // MessageProcessor::handle_initialized_client_request future.
 #![recursion_limit = "256"]
 
-//! Entry-point for the `codex-exec` binary.
+//! Entry-point for the `agent-core-exec` binary.
 //!
-//! When this CLI is invoked normally, it parses the standard `codex-exec` CLI
+//! When this CLI is invoked normally, it parses the standard `agent-core-exec` CLI
 //! options and launches the non-interactive Codex agent. However, if it is
-//! invoked with arg0 as `codex-linux-sandbox`, we instead treat the invocation
-//! as a request to run the logic for the standalone `codex-linux-sandbox`
+//! invoked with arg0 as `agent-core-linux-sandbox`, we instead treat the invocation
+//! as a request to run the logic for the standalone `agent-core-linux-sandbox`
 //! executable. The helper applies the requested Linux sandbox policy before
 //! starting the command.
 //!
 //! This allows us to ship a completely separate set of functionality as part
-//! of the `codex-exec` binary.
+//! of the `agent-core-exec` binary.
 use clap::CommandFactory;
 use clap::Parser;
-use codex_arg0::Arg0DispatchPaths;
-use codex_arg0::arg0_dispatch_or_else;
-use codex_exec::Cli;
-use codex_exec::run_main;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::collect_config_overrides;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_arg0::arg0_dispatch_or_else;
+use agent_core_exec::Cli;
+use agent_core_exec::run_main;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::collect_config_overrides;
 use std::ffi::OsString;
 
 #[derive(Parser, Debug)]
@@ -40,7 +40,7 @@ fn parse_cli(args: impl IntoIterator<Item = impl Into<OsString>>) -> anyhow::Res
     }
     let mut inner = top_cli.inner;
     inner.shared.override_usage =
-        codex_utils_cli::OverrideUsage::capture(&top_cli.config_overrides)
+        agent_core_utils_cli::OverrideUsage::capture(&top_cli.config_overrides)
             .map_err(anyhow::Error::msg)?;
     inner
         .config_overrides

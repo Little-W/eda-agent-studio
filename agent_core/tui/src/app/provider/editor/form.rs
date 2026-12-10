@@ -2,17 +2,17 @@
 
 use super::super::Field;
 use super::super::provider_fields;
-use codex_app_server_protocol::BedrockProviderId;
-use codex_app_server_protocol::BedrockSettingsParams;
-use codex_app_server_protocol::CustomGatewaySettingsParams;
-use codex_app_server_protocol::GcpProviderId;
-use codex_app_server_protocol::GcpSettingsParams;
-use codex_app_server_protocol::ModelProviderConfigWriteParams;
-use codex_app_server_protocol::ModelProviderSummary;
-use codex_app_server_protocol::ProviderSettings;
-use codex_app_server_protocol::ProviderSettingsPatch;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_app_server_protocol::BedrockProviderId;
+use agent_core_app_server_protocol::BedrockSettingsParams;
+use agent_core_app_server_protocol::CustomGatewaySettingsParams;
+use agent_core_app_server_protocol::GcpProviderId;
+use agent_core_app_server_protocol::GcpSettingsParams;
+use agent_core_app_server_protocol::ModelProviderConfigWriteParams;
+use agent_core_app_server_protocol::ModelProviderSummary;
+use agent_core_app_server_protocol::ProviderSettings;
+use agent_core_app_server_protocol::ProviderSettingsPatch;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 

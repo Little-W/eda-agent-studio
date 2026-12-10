@@ -3,12 +3,12 @@
 
 use super::LocalAgentControl;
 use crate::agent::types::AgentExecutionGuard;
-use codex_protocol::error::AgentErrorContext;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::error::AgentErrorContext;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
 use std::sync::Arc;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicUsize;

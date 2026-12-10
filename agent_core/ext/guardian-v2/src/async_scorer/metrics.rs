@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use codex_api::ApiError;
-use codex_api::TransportError;
-use codex_core::context::GuardianContextMode;
-use codex_extension_api::ExtensionMetrics;
+use agent_core_api::ApiError;
+use agent_core_api::TransportError;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_extension_api::ExtensionMetrics;
 
 use super::decisions::DecisionsError;
 use super::probe_shadow::ProbeComparison;
@@ -146,7 +146,7 @@ pub(super) fn record_fast_decision(
 
 pub(super) fn record_section_costs(
     metrics: Option<&dyn ExtensionMetrics>,
-    costs: impl IntoIterator<Item = (&'static str, codex_guardian_context::SectionCost)>,
+    costs: impl IntoIterator<Item = (&'static str, agent_core_guardian_context::SectionCost)>,
 ) {
     let Some(metrics) = metrics else {
         return;
@@ -154,9 +154,9 @@ pub(super) fn record_section_costs(
     for (section, cost) in costs {
         for (measurement, value) in cost.measurements() {
             metrics.histogram_with_boundaries(
-                codex_guardian_context::SECTION_COST_METRIC,
+                agent_core_guardian_context::SECTION_COST_METRIC,
                 i64::try_from(value).unwrap_or(i64::MAX),
-                codex_guardian_context::SECTION_COST_BOUNDARIES,
+                agent_core_guardian_context::SECTION_COST_BOUNDARIES,
                 &[
                     ("target", "async"),
                     ("section", section),
@@ -185,13 +185,13 @@ pub(super) fn record_request_tokens(
         if component == "total" {
             tags.push((
                 "token_bucket",
-                codex_guardian_context::request_token_bucket(total),
+                agent_core_guardian_context::request_token_bucket(total),
             ));
         }
         metrics.histogram_with_boundaries(
-            codex_guardian_context::REQUEST_TOKENS_METRIC,
+            agent_core_guardian_context::REQUEST_TOKENS_METRIC,
             i64::try_from(tokens).unwrap_or(i64::MAX),
-            codex_guardian_context::REQUEST_TOKENS_BOUNDARIES,
+            agent_core_guardian_context::REQUEST_TOKENS_BOUNDARIES,
             &tags,
         );
     }

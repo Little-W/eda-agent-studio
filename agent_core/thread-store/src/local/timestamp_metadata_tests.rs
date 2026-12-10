@@ -4,7 +4,7 @@ use super::test_support::test_config;
 use super::test_support::write_session_file_with_history_mode;
 use super::*;
 use chrono::Utc;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TokenUsage;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -12,7 +12,7 @@ async fn activity_updates_repair_missing_rows_then_touch_only_activity_columns()
     for history_mode in [ThreadHistoryMode::Legacy, ThreadHistoryMode::Paginated] {
         let home = tempfile::TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )

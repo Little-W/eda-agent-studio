@@ -113,7 +113,7 @@ async fn service_tier_commands_and_saved_selection_respect_independent_speed_pol
         let mut preset = get_available_model(&chat, "gpt-5.5");
         preset.service_tiers = ["priority", "ultrafast"]
             .into_iter()
-            .map(|tier| codex_protocol::openai_models::ModelServiceTier {
+            .map(|tier| agent_core_protocol::openai_models::ModelServiceTier {
                 id: tier.to_string(),
                 name: tier.to_string(),
                 description: format!("{tier} processing"),
@@ -586,7 +586,7 @@ async fn queued_bare_rename_drains_next_input_after_name_update() {
 
     chat.handle_server_notification(
         ServerNotification::ThreadNameUpdated(
-            codex_app_server_protocol::ThreadNameUpdatedNotification {
+            agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                 thread_id: thread_id.to_string(),
                 thread_name: Some("Queued rename".to_string()),
             },
@@ -670,7 +670,7 @@ async fn queued_inline_rename_does_not_drain_again_before_turn_started() {
 
     chat.handle_server_notification(
         ServerNotification::ThreadNameUpdated(
-            codex_app_server_protocol::ThreadNameUpdatedNotification {
+            agent_core_app_server_protocol::ThreadNameUpdatedNotification {
                 thread_id: thread_id.to_string(),
                 thread_name: Some("Queued rename".to_string()),
             },
@@ -763,7 +763,7 @@ async fn ctrl_d_with_modal_open_does_not_quit() {
 #[tokio::test]
 async fn slash_init_does_not_depend_on_loaded_instruction_sources() {
     let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
-    chat.instruction_source_paths = vec![codex_utils_path_uri::PathUri::from_abs_path(
+    chat.instruction_source_paths = vec![agent_core_utils_path_uri::PathUri::from_abs_path(
         &chat.config.cwd.join("project-instructions.md"),
     )];
 
@@ -857,7 +857,7 @@ async fn goal_slash_command_emits_attached_images() {
     let thread_id = ThreadId::new();
     chat.thread_id = Some(thread_id);
     let remote_url = "https://example.com/goal.png".to_string();
-    let local_image = chat.config.codex_home.join("goal-local.png");
+    let local_image = chat.config.agent_core_home.join("goal-local.png");
     std::fs::write(&local_image, b"png bytes").expect("write local image");
     let placeholder = "[Image #2]";
     let command = format!("/goal literal {placeholder} describe {placeholder}");
@@ -1028,7 +1028,7 @@ async fn queued_goal_slash_command_preserves_large_paste() {
     let thread_id = ThreadId::new();
     chat.thread_id = Some(thread_id);
     handle_turn_started(&mut chat, "turn-1");
-    let paste = "x".repeat(codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
+    let paste = "x".repeat(agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
 
     queue_goal_with_large_paste(&mut chat, paste.clone());
 
@@ -1049,7 +1049,7 @@ async fn queued_goal_slash_command_restores_large_paste_for_edit() {
     let thread_id = ThreadId::new();
     chat.thread_id = Some(thread_id);
     handle_turn_started(&mut chat, "turn-1");
-    let paste = "x".repeat(codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
+    let paste = "x".repeat(agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
 
     queue_goal_with_large_paste(&mut chat, paste.clone());
     chat.handle_key_event(KeyEvent::new(KeyCode::Up, KeyModifiers::ALT));
@@ -1069,7 +1069,7 @@ async fn interrupt_disambiguates_same_sized_goal_pastes() {
     let (mut chat, _rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     chat.set_feature_enabled(Feature::Goals, /*enabled*/ true);
     handle_turn_started(&mut chat, "turn-1");
-    let first = "a".repeat(codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
+    let first = "a".repeat(agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS + 1);
     let second = "b".repeat(first.len());
 
     queue_goal_with_large_paste(&mut chat, first);
@@ -2209,7 +2209,7 @@ async fn assert_daybreak_catalog_and_account_gates(provider_id: &str) {
     if provider_id == "proxy" {
         for capability in [None, Some(false)] {
             chat.config.model_provider.capabilities =
-                Some(codex_model_provider_info::ModelProviderCapabilities {
+                Some(agent_core_model_provider_info::ModelProviderCapabilities {
                     cyber_access_programs: capability,
                     ..Default::default()
                 });
@@ -2220,7 +2220,7 @@ async fn assert_daybreak_catalog_and_account_gates(provider_id: &str) {
             assert!(chat.daybreak_command_description().is_none());
         }
         chat.config.model_provider.capabilities =
-            Some(codex_model_provider_info::ModelProviderCapabilities {
+            Some(agent_core_model_provider_info::ModelProviderCapabilities {
                 cyber_access_programs: Some(true),
                 ..Default::default()
             });
@@ -2235,9 +2235,9 @@ async fn assert_daybreak_catalog_and_account_gates(provider_id: &str) {
     assert!(!chat.daybreak_account_eligible());
     chat.config.model_provider_id = provider_id.into();
     let mut model = crate::test_support::TEST_MODEL_PRESETS[0].clone();
-    model.available_access_programs = Some(codex_protocol::openai_models::ModelAccessPrograms {
+    model.available_access_programs = Some(agent_core_protocol::openai_models::ModelAccessPrograms {
         daybreak_availability: Default::default(),
-        cyber: vec![codex_protocol::turn_input::CyberAccessProgram::Standard],
+        cyber: vec![agent_core_protocol::turn_input::CyberAccessProgram::Standard],
     });
     set_test_model_catalog(&mut chat, vec![model.clone()]);
 
@@ -2282,7 +2282,7 @@ async fn assert_daybreak_catalog_and_account_gates(provider_id: &str) {
         .as_mut()
         .unwrap()
         .cyber
-        .push(codex_protocol::turn_input::CyberAccessProgram::DaybreakBlue);
+        .push(agent_core_protocol::turn_input::CyberAccessProgram::DaybreakBlue);
     set_test_model_catalog(&mut chat, vec![model]);
     chat.has_chatgpt_account = false;
     chat.status_account_display = Some(StatusAccountDisplay::ApiKey);
@@ -2599,8 +2599,8 @@ async fn copy_shortcut_can_be_remapped() {
             .set_composer_text(String::new(), Vec::new(), Vec::new());
     }
     let mut keymap_config = chat.config_ref().tui_keymap.clone();
-    keymap_config.global.copy = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("alt-v".to_string()),
+    keymap_config.global.copy = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("alt-v".to_string()),
     ));
     let runtime_keymap =
         crate::keymap::RuntimeKeymap::from_config(&keymap_config).expect("valid copy remap");
@@ -2751,13 +2751,13 @@ async fn active_goal_without_follow_up_suppresses_agent_turn_complete_notificati
     chat.set_feature_enabled(Feature::Goals, /*enabled*/ true);
     chat.handle_server_notification(
         ServerNotification::ThreadGoalUpdated(
-            codex_app_server_protocol::ThreadGoalUpdatedNotification {
+            agent_core_app_server_protocol::ThreadGoalUpdatedNotification {
                 thread_id: "thread-1".to_string(),
                 turn_id: None,
-                goal: codex_app_server_protocol::ThreadGoal {
+                goal: agent_core_app_server_protocol::ThreadGoal {
                     thread_id: "thread-1".to_string(),
                     objective: "finish the benchmark".to_string(),
-                    status: codex_app_server_protocol::ThreadGoalStatus::Active,
+                    status: agent_core_app_server_protocol::ThreadGoalStatus::Active,
                     token_budget: None,
                     tokens_used: 0,
                     time_used_seconds: 0,

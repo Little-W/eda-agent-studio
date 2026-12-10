@@ -2,7 +2,7 @@
 //! Hosts serialize reviews and checkpoint commits, and supply opaque completed history.
 //! An exclusive continuation can take the history without advancing live progress.
 
-use codex_guardian_context::TranscriptCursor;
+use agent_core_guardian_context::TranscriptCursor;
 
 /// A completed history and the transcript progress that produced it.
 #[derive(Clone)]

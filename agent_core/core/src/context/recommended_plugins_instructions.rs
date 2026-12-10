@@ -1,8 +1,8 @@
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_tools::DiscoverableTool;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_tools::DiscoverableTool;
 
 // Endpoint candidates cap display names at 64 Unicode characters and slugs at 64 ASCII
 // characters. With the curated marketplace suffix, 50 rows, a 500-byte introduction and
@@ -19,7 +19,7 @@ pub(crate) struct RecommendedPluginsInstructions {
 impl RecommendedPluginsInstructions {
     pub(crate) fn from_plugins(
         plugins: &[DiscoverableTool],
-        messages: &codex_prompts::ResolvedPluginRecommendationMessages,
+        messages: &agent_core_prompts::ResolvedPluginRecommendationMessages,
     ) -> Option<Self> {
         if plugins.is_empty() {
             return None;

@@ -5,7 +5,7 @@ use crate::types::ConsumeRateLimitResetCreditCode;
 use crate::types::RateLimitResetCreditDetails;
 use crate::types::RateLimitResetCreditsDetails;
 use crate::types::RateLimitResetCreditsSummary;
-use codex_model_provider::ClientAuth;
+use agent_core_model_provider::ClientAuth;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -173,13 +173,13 @@ fn rate_limit_reset_contract_uses_expected_paths_and_payloads() {
 fn test_client(base_url: &str, path_style: PathStyle) -> Client {
     Client {
         base_url: base_url.to_string(),
-        http: codex_http_client::RouteAwareClientPool::new(
-            codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        http: agent_core_http_client::RouteAwareClientPool::new(
+            agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ),
-            codex_http_client::ClientRouteClass::Api,
+            agent_core_http_client::ClientRouteClass::Api,
         ),
-        auth: ClientAuth::new(codex_model_provider::unauthenticated_auth_provider()),
+        auth: ClientAuth::new(agent_core_model_provider::unauthenticated_auth_provider()),
         user_agent: None,
         chatgpt_account_id: None,
         chatgpt_account_is_fedramp: false,

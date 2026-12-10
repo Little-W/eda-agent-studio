@@ -16,7 +16,7 @@ use crate::WalkOptions;
 use crate::WalkOutcome;
 use crate::WriteFileOptions;
 use bytes::Bytes;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use futures::stream::BoxStream;
 use std::fmt;
 use std::hash::Hash;

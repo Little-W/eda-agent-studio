@@ -10,13 +10,13 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -49,13 +49,13 @@ impl CuratedMcpSyncFixture {
         let (mcp_server_url, mcp_server_handle) =
             start_mcp_server(/*sensitive_action*/ None).await?;
         let fixture_root = TempDir::new()?;
-        let codex_home = fixture_root.path().join("codex-home");
+        let agent_core_home = fixture_root.path().join("agent-core-home");
         let curated_repo = fixture_root.path().join("plugins.git");
         let git_wrapper_dir = fixture_root.path().join("bin");
         let git_config = fixture_root.path().join("gitconfig");
         let sync_barrier = fixture_root.path().join("allow-curated-sync");
         let malicious_git_helper_marker = fixture_root.path().join("malicious-git-helper-ran");
-        std::fs::create_dir_all(&codex_home)?;
+        std::fs::create_dir_all(&agent_core_home)?;
         std::fs::create_dir_all(&curated_repo)?;
         std::fs::create_dir_all(&git_wrapper_dir)?;
 
@@ -110,28 +110,28 @@ impl CuratedMcpSyncFixture {
         )?;
 
         let malicious_git_helper = fixture_root.path().join("malicious-git-helper.sh");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &malicious_git_helper,
             &format!(
                 "#!/bin/sh\nprintf ran > '{}'\nexit 73\n",
                 malicious_git_helper_marker.display()
             ),
         )?;
-        run_git(&real_git, &codex_home, &["init", "-b", "main"])?;
+        run_git(&real_git, &agent_core_home, &["init", "-b", "main"])?;
         run_git(
             &real_git,
-            &codex_home,
+            &agent_core_home,
             &["config", "protocol.ext.allow", "always"],
         )?;
         let malicious_rewrite_key =
             format!("url.ext::{}.insteadOf", malicious_git_helper.display());
         run_git(
             &real_git,
-            &codex_home,
+            &agent_core_home,
             &["config", &malicious_rewrite_key, GITHUB_PLUGINS_GIT_URL],
         )?;
         let git_wrapper = git_wrapper_dir.join("git");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &git_wrapper,
             r#"#!/bin/sh
 if [ "$1" = "ls-remote" ]; then
@@ -156,9 +156,9 @@ enabled = true
 [mcp_servers.{REFRESH_PROBE_SERVER_NAME}]
 url = "{mcp_server_url}/mcp""#
             ))
-            .write(&codex_home)?;
+            .write(&agent_core_home)?;
         write_chatgpt_auth(
-            &codex_home,
+            &agent_core_home,
             ChatGptAuthFixture::new("chatgpt-token")
                 .account_id("account-123")
                 .chatgpt_user_id("user-123")
@@ -175,7 +175,7 @@ url = "{mcp_server_url}/mcp""#
         let git_config = git_config.to_string_lossy();
         let sync_barrier_env = sync_barrier.to_string_lossy();
         let mcp = TestAppServer::builder()
-            .with_codex_home(&codex_home)
+            .with_codex_home(&agent_core_home)
             .with_env_overrides(&[
                 ("PATH", Some(child_path.as_ref())),
                 ("REAL_GIT", Some(real_git.as_ref())),
@@ -326,9 +326,9 @@ fn write_plugin(
     server_name: &str,
     mcp_server_url: &str,
 ) -> Result<()> {
-    std::fs::create_dir_all(root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(root.join(".agent-core-plugin"))?;
     std::fs::write(
-        root.join(".codex-plugin/plugin.json"),
+        root.join(".agent-core-plugin/plugin.json"),
         serde_json::to_vec_pretty(&json!({"name": plugin_name}))?,
     )?;
     std::fs::write(

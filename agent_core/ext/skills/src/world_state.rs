@@ -1,10 +1,10 @@
-use codex_extension_api::PreviousWorldStateSection;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_CLOSE_TAG;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_extension_api::PreviousWorldStateSection;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_CLOSE_TAG;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
 use serde::Serialize;
 use serde_json::json;
 

@@ -77,7 +77,7 @@ fn os_discovery_is_cached_without_freezing_user_agent_overrides() {
         ("getconf", "64\n"),
     ] {
         let script = temp.path().join(program);
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &script,
             &format!(
                 "#!/bin/sh\nprintf '{program}\\n' >> \"${PROBE_DIR}/calls\"\nprintf '{output}'\n"
@@ -92,7 +92,7 @@ fn os_discovery_is_cached_without_freezing_user_agent_overrides() {
                 module_path!(),
                 "::os_discovery_is_cached_without_freezing_user_agent_overrides"
             )
-            .trim_start_matches("codex_login::"),
+            .trim_start_matches("agent_core_login::"),
             "--nocapture",
         ])
         .env(PROBE_DIR, temp.path())
@@ -110,7 +110,7 @@ fn os_discovery_is_cached_without_freezing_user_agent_overrides() {
 #[test]
 fn is_first_party_originator_matches_known_values() {
     assert_eq!(is_first_party_originator(DEFAULT_ORIGINATOR), true);
-    assert_eq!(is_first_party_originator("codex-tui"), true);
+    assert_eq!(is_first_party_originator("agent-core-tui"), true);
     assert_eq!(is_first_party_originator("codex_vscode"), true);
     assert_eq!(is_first_party_originator("Codex Something Else"), true);
     assert_eq!(is_first_party_originator("codex_cli"), false);
@@ -403,9 +403,9 @@ async fn signed_reject_routes_preserve_invalid_ca_errors() {
         assert!(
             matches!(
                 error,
-                codex_http_client::HttpError::Route(
-                    codex_http_client::RouteAwareClientPoolError::Build(
-                        codex_http_client::BuildRouteAwareHttpClientError::CustomCa(_)
+                agent_core_http_client::HttpError::Route(
+                    agent_core_http_client::RouteAwareClientPoolError::Build(
+                        agent_core_http_client::BuildRouteAwareHttpClientError::CustomCa(_)
                     )
                 )
             ),

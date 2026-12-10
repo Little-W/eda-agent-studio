@@ -5,7 +5,7 @@ use std::str::FromStr;
 use strum::IntoEnumIterator;
 
 use crate::terminal_hyperlinks::HyperlinkLine;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 use super::multi_select_picker::MultiSelectItem;
 use super::status_line_from_segments;

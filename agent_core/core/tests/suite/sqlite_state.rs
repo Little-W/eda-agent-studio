@@ -1,35 +1,35 @@
 use anyhow::Result;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_history::RolloutLine;
-use codex_login::CodexAuth;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceTool;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_web_search_extension::install as install_web_search_extension;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_history::RolloutLine;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_web_search_extension::install as install_web_search_extension;
 use core_test_support::responses;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -101,7 +101,7 @@ async fn thread_creator_survives_resume_and_forks_use_current_auth() -> Result<(
         let thread_id = test.session_configured.thread_id;
         let rollout_path = test.codex.rollout_path().expect("rollout path");
         test.codex.shutdown_and_wait().await?;
-        let meta = codex_rollout::read_session_meta_line(&rollout_path)
+        let meta = agent_core_rollout::read_session_meta_line(&rollout_path)
             .await?
             .meta;
         let stored = test
@@ -133,7 +133,7 @@ async fn thread_creator_survives_resume_and_forks_use_current_auth() -> Result<(
             .await?;
         resumed.submit_turn("resume under another account").await?;
         resumed.codex.shutdown_and_wait().await?;
-        let meta = codex_rollout::read_session_meta_line(&rollout_path)
+        let meta = agent_core_rollout::read_session_meta_line(&rollout_path)
             .await?
             .meta;
         let stored = resumed
@@ -155,7 +155,7 @@ async fn thread_creator_survives_resume_and_forks_use_current_auth() -> Result<(
         let fork = resumed
             .thread_manager
             .fork_legacy_thread(
-                codex_core::ForkSnapshot::Interrupted,
+                agent_core_core::ForkSnapshot::Interrupted,
                 StartThreadOptions::new(resumed.config.clone()),
                 rollout_path,
             )
@@ -172,7 +172,7 @@ async fn thread_creator_survives_resume_and_forks_use_current_auth() -> Result<(
         .await;
         let fork_path = fork.thread.rollout_path().expect("fork rollout");
         fork.thread.shutdown_and_wait().await?;
-        let meta = codex_rollout::read_session_meta_line(&fork_path)
+        let meta = agent_core_rollout::read_session_meta_line(&fork_path)
             .await?
             .meta;
         let stored = fork
@@ -358,7 +358,7 @@ async fn resume_restores_dynamic_tools_from_rollout_with_sqlite_enabled() -> Res
         .thread_manager
         .start_thread(StartThreadOptions {
             dynamic_tools: vec![dynamic_tool],
-            history_mode: Some(codex_protocol::protocol::ThreadHistoryMode::Legacy),
+            history_mode: Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy),
             ..StartThreadOptions::new(base_test.config.clone())
         })
         .await?;
@@ -453,7 +453,7 @@ async fn resume_restores_legacy_dynamic_tools_from_rollout_with_sqlite_enabled()
     let started = base_test
         .thread_manager
         .start_thread(StartThreadOptions {
-            history_mode: Some(codex_protocol::protocol::ThreadHistoryMode::Legacy),
+            history_mode: Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy),
             ..StartThreadOptions::new(base_test.config.clone())
         })
         .await?;
@@ -549,8 +549,8 @@ async fn backfill_scans_existing_rollouts() -> Result<()> {
     let rollout_rel_path_for_hook = rollout_rel_path.clone();
 
     let mut builder = test_codex()
-        .with_pre_build_hook(move |codex_home| {
-            let rollout_path = codex_home.join(&rollout_rel_path_for_hook);
+        .with_pre_build_hook(move |agent_core_home| {
+            let rollout_path = agent_core_home.join(&rollout_rel_path_for_hook);
             let parent = rollout_path
                 .parent()
                 .expect("rollout path should have parent");
@@ -567,7 +567,7 @@ async fn backfill_scans_existing_rollouts() -> Result<()> {
                     forked_from_ordinal_exclusive: None,
                     parent_thread_id: None,
                     timestamp: "2026-01-27T12:00:00Z".to_string(),
-                    cwd: codex_home.to_path_buf(),
+                    cwd: agent_core_home.to_path_buf(),
                     runtime_workspace_roots: None,
                     originator: "test".to_string(),
                     cli_version: "test".to_string(),
@@ -627,7 +627,7 @@ async fn backfill_scans_existing_rollouts() -> Result<()> {
     let test = builder.build(&server).await?;
 
     let db_path = test.config.sqlite.state_db_path();
-    let rollout_path = test.config.codex_home.join(&rollout_rel_path);
+    let rollout_path = test.config.agent_core_home.join(&rollout_rel_path);
     let default_provider = test.config.model_provider_id.clone();
 
     for _ in 0..20 {
@@ -787,7 +787,7 @@ async fn standalone_web_search_marks_thread_memory_mode_polluted_when_configured
     .await;
 
     let auth = CodexAuth::from_api_key("dummy");
-    let auth_manager = codex_core::test_support::auth_manager_from_auth(auth.clone());
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth(auth.clone());
     let mut extension_builder = ExtensionRegistryBuilder::<Config>::new();
     install_web_search_extension(&mut extension_builder, auth_manager);
     let mut builder = test_codex()
@@ -996,7 +996,7 @@ async fn tool_call_logs_include_thread_id() -> Result<()> {
     test.submit_turn("run a shell command").await?;
 
     let log_db_layer =
-        codex_state::log_db::start(db.clone(), Arc::new(codex_feedback::CodexFeedback::new()));
+        agent_core_state::log_db::start(db.clone(), Arc::new(agent_core_feedback::CodexFeedback::new()));
     let subscriber = tracing_subscriber::registry().with(log_db_layer.clone());
     let dispatch = tracing::Dispatch::new(subscriber);
     tracing::dispatcher::with_default(&dispatch, || {
@@ -1012,7 +1012,7 @@ async fn tool_call_logs_include_thread_id() -> Result<()> {
 
     let mut found = None;
     for _ in 0..80 {
-        let query = codex_state::LogQuery {
+        let query = agent_core_state::LogQuery {
             descending: true,
             limit: Some(20),
             ..Default::default()

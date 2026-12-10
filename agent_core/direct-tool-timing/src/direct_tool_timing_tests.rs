@@ -1,5 +1,5 @@
 use super::*;
-use codex_utils_critical_path::PathDurations;
+use agent_core_utils_critical_path::PathDurations;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
 

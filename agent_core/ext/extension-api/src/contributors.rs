@@ -3,14 +3,14 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use codex_config::types::PluginsConfigToml;
-use codex_context_fragments::ContextualUserFragment;
-use codex_exec_server_protocol::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server_protocol::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::TokenUsageInfo;
-use codex_tools::ToolExecutor;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_exec_server_protocol::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server_protocol::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::TokenUsageInfo;
+use agent_core_tools::ToolExecutor;
 
 use crate::ExtensionData;
 use crate::ExtensionMetrics;
@@ -401,7 +401,7 @@ pub trait SkillInvocationContributor: Send + Sync {
 #[derive(Clone, Copy)]
 pub struct AccessedSelectedCapabilityRoot<'a> {
     pub root: &'a SelectedCapabilityRoot,
-    pub fs: &'a dyn codex_file_system::EnvironmentAccess,
+    pub fs: &'a dyn agent_core_file_system::EnvironmentAccess,
 }
 
 /// Runtime inputs shared by preparation, tool construction, and later context consumers.

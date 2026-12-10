@@ -1,7 +1,7 @@
 use super::*;
 use crate::AppServerClient;
 use crate::AppServerEvent;
-use codex_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadParams;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -18,12 +18,12 @@ async fn prepared_turns_load_while_the_item_worker_is_busy() -> color_eyre::Resu
     .expect(1)
     .mount(&server)
     .await;
-    let native = codex_cloud_client::Client::new(
-        &codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+    let native = agent_core_cloud_client::Client::new(
+        &agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         &server.uri(),
-        codex_cloud_client::Credentials::new("synthetic-bearer", "synthetic-account")?,
+        agent_core_cloud_client::Credentials::new("synthetic-bearer", "synthetic-account")?,
     )?;
     let (client, mut history, _events) = CloudClient::channel(/*capacity*/ 1);
     let mut handle = client.request_handle();
@@ -207,7 +207,7 @@ async fn cloud_recovery_dispatch_wait_does_not_use_the_attach_budget() {
 
 #[tokio::test]
 async fn native_model_list_bypasses_the_cloud_command_queue() -> color_eyre::Result<()> {
-    use codex_app_server_protocol::ModelListResponse;
+    use agent_core_app_server_protocol::ModelListResponse;
     use wiremock::Mock;
     use wiremock::MockServer;
     use wiremock::ResponseTemplate;
@@ -219,15 +219,15 @@ async fn native_model_list_bypasses_the_cloud_command_queue() -> color_eyre::Res
     let server = MockServer::start().await;
     let home = tempfile::tempdir()?;
     let config = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_owned())
+        .agent_core_home(home.path().to_owned())
         .fallback_cwd(Some(home.path().to_owned()))
         .without_project_context()
         .build()
         .await?;
-    let native = codex_cloud_client::Client::new(
+    let native = agent_core_cloud_client::Client::new(
         &config.http_client_factory(),
         &server.uri(),
-        codex_cloud_client::Credentials::new("synthetic-bearer", "synthetic-account")?,
+        agent_core_cloud_client::Credentials::new("synthetic-bearer", "synthetic-account")?,
     )?;
     let response = serde_json::json!({
         "data": [{

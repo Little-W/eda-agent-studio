@@ -26,13 +26,13 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     let in_memory = matches!(mode, BoardMode::InMemory | BoardMode::Feature);
     let server = responses::start_mock_server().await;
     let home = Arc::new(tempfile::tempdir()?);
-    let sqlite = codex_state::SqliteConfig::new_for_testing(home.path().to_path_buf().try_into()?);
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(home.path().to_path_buf().try_into()?);
     let mut process = None;
     let mut local = None;
     let (url, authorization) = if mode == BoardMode::Feature {
         (String::new(), String::new())
     } else if in_memory {
-        let launched = codex_message_board_mcp::launch_in_memory().await?;
+        let launched = agent_core_message_board_mcp::launch_in_memory().await?;
         let connection = (
             launched.url().to_owned(),
             launched.authorization().to_str()?.to_owned(),
@@ -40,10 +40,10 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
         local = Some(launched);
         connection
     } else {
-        let _state = codex_state::StateRuntime::init(sqlite.clone(), "openai".into()).await?;
-        let command = codex_utils_cargo_bin::cargo_bin("codex-message-board-mcp")?;
+        let _state = agent_core_state::StateRuntime::init(sqlite.clone(), "openai".into()).await?;
+        let command = agent_core_utils_cargo_bin::cargo_bin("agent-core-message-board-mcp")?;
         let mut child =
-            tokio::process::Command::from(codex_utils_process::background_command(command))
+            tokio::process::Command::from(agent_core_utils_process::background_command(command))
                 .arg("--sqlite-home")
                 .arg(sqlite.home())
                 .args(["--listen", "127.0.0.1:0", "--allowed-host", "board.example"])
@@ -70,17 +70,17 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     };
     let endpoint = json!({"url":url,"http_headers":{"Authorization":authorization,"Host":host},"required":true,"default_tools_approval_mode":"approve"});
     if plugin {
-        let manifest = codex_utils_cargo_bin::find_resource!(
-            "../message-board-mcp/plugin/.codex-plugin/plugin.json"
+        let manifest = agent_core_utils_cargo_bin::find_resource!(
+            "../message-board-mcp/plugin/.agent-core-plugin/plugin.json"
         )?;
         let declaration_path =
-            codex_utils_cargo_bin::find_resource!("../message-board-mcp/plugin/.mcp.json")?;
+            agent_core_utils_cargo_bin::find_resource!("../message-board-mcp/plugin/.mcp.json")?;
         let installed = home.path().join("plugins/cache/test/message-board/local");
-        std::fs::create_dir_all(installed.join(".codex-plugin"))?;
-        std::fs::copy(manifest, installed.join(".codex-plugin/plugin.json"))?;
+        std::fs::create_dir_all(installed.join(".agent-core-plugin"))?;
+        std::fs::copy(manifest, installed.join(".agent-core-plugin/plugin.json"))?;
         let mut declaration: Value = serde_json::from_slice(&std::fs::read(declaration_path)?)?;
         if !in_memory {
-            declaration["mcpServers"]["codex_message_board"] = endpoint.clone();
+            declaration["mcpServers"]["agent_core_message_board"] = endpoint.clone();
         }
         std::fs::write(
             installed.join(".mcp.json"),
@@ -99,7 +99,7 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     }
     let configured_endpoint = endpoint.clone();
     let configured_sqlite = sqlite.clone();
-    let configure_board = move |config: &mut codex_core::config::Config| {
+    let configure_board = move |config: &mut agent_core_core::config::Config| {
         configure(config);
         config.sqlite = configured_sqlite.clone();
         config.ephemeral = in_memory;
@@ -114,7 +114,7 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
             // The runner endpoint overrides the packaged plugin endpoint.
             let mut servers = config.mcp_servers.get().clone();
             servers.insert(
-                "codex_message_board".into(),
+                "agent_core_message_board".into(),
                 serde_json::from_value(configured_endpoint.clone()).expect("HTTP config"),
             );
             config.mcp_servers.set(servers).expect("configure endpoint");
@@ -154,10 +154,10 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     if let Some(local) = &local {
         let host = Arc::new(board_host::Host {
             members: [
-                (root_id, codex_protocol::AgentPath::root()),
+                (root_id, agent_core_protocol::AgentPath::root()),
                 (
                     child_id,
-                    codex_protocol::AgentPath::root()
+                    agent_core_protocol::AgentPath::root()
                         .join("worker")
                         .expect("worker path"),
                 ),
@@ -264,7 +264,7 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     if let Some(writer) = writer {
         writer.rollback().await?;
     }
-    let preview = codex_message_board::PostPreview {
+    let preview = agent_core_message_board::PostPreview {
         metadata: serde_json::from_value(post.clone())?,
         text_preview: "Worker's durable decision.".into(),
         n_chars: "Worker's durable decision.".chars().count(),
@@ -301,10 +301,10 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
         "root-read",
     )?;
     assert_eq!(
-        serde_json::from_value::<codex_message_board::Page<codex_message_board::PostPreview>>(
+        serde_json::from_value::<agent_core_message_board::Page<agent_core_message_board::PostPreview>>(
             result
         )?,
-        codex_message_board::Page {
+        agent_core_message_board::Page {
             results: vec![preview],
             next_cursor: None,
         }
@@ -461,7 +461,7 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
     }
     // The endpoint runs on the app host, including when the executor is remote.
     // Exercise authentication and membership through a host-local HTTP client.
-    use codex_rmcp_client::RmcpClient;
+    use agent_core_rmcp_client::RmcpClient;
     let url = endpoint["url"].as_str().context("endpoint URL")?;
     let valid_token = endpoint["http_headers"]["Authorization"]
         .as_str()
@@ -480,9 +480,9 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
             Some(token.to_owned()),
             Some([("Host".into(), host.into())].into()),
             /*env_http_headers*/ None,
-            codex_config::types::OAuthCredentialsStoreMode::File,
+            agent_core_config::types::OAuthCredentialsStoreMode::File,
             Default::default(),
-            codex_exec_server::Environment::default_for_tests().get_http_client(),
+            agent_core_exec_server::Environment::default_for_tests().get_http_client(),
             /*auth_provider*/ None,
         )
         .await?;
@@ -513,7 +513,7 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
                 .await
                 .expect_err("invalid identity must fail");
             assert_eq!(
-                codex_rmcp_client::mcp_error(&error).map(|error| error.code),
+                agent_core_rmcp_client::mcp_error(&error).map(|error| error.code),
                 Some(rmcp::model::ErrorCode::INVALID_PARAMS)
             );
         }
@@ -546,13 +546,13 @@ async fn http_board_is_shared_with_children(mode: BoardMode) -> anyhow::Result<(
 
 #[tokio::test]
 async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
-    use codex_message_board::MessageBoardHost;
-    use codex_rmcp_client::RmcpClient;
+    use agent_core_message_board::MessageBoardHost;
+    use agent_core_rmcp_client::RmcpClient;
     use tokio_util::sync::CancellationToken;
 
-    let caller = codex_protocol::ThreadId::new();
+    let caller = agent_core_protocol::ThreadId::new();
     let host = Arc::new(board_host::Host {
-        members: [(caller, codex_protocol::AgentPath::root())].into(),
+        members: [(caller, agent_core_protocol::AgentPath::root())].into(),
         clock: Default::default(),
         fail_clock: Default::default(),
         agent_path_calls: Default::default(),
@@ -561,7 +561,7 @@ async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
         notifications: Default::default(),
     });
     let host_state = Arc::downgrade(&host);
-    let board = Arc::new(codex_message_board::InMemoryAgentMessageBoard::new(
+    let board = Arc::new(agent_core_message_board::InMemoryAgentMessageBoard::new(
         caller.into(),
         host.clone(),
     ));
@@ -572,7 +572,7 @@ async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
     let cancellation = CancellationToken::new();
     let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await?;
     let url = format!("http://{}/mcp", listener.local_addr()?);
-    let serving = tokio::spawn(codex_message_board_mcp::serve_http(
+    let serving = tokio::spawn(agent_core_message_board_mcp::serve_http(
         listener,
         "shutdown-test-token".into(),
         rmcp::transport::StreamableHttpServerConfig::default()
@@ -589,8 +589,8 @@ async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
                 let path = host.agent_path(caller).await.map_err(|error| {
                     rmcp::ErrorData::invalid_params(error.to_string(), /*data*/ None)
                 })?;
-                Ok(codex_message_board_mcp::MessageBoardMcpServer::new(
-                    &codex_message_board::MessageBoardTool::DISCUSSION,
+                Ok(agent_core_message_board_mcp::MessageBoardMcpServer::new(
+                    &agent_core_message_board::MessageBoardTool::DISCUSSION,
                     board,
                     caller,
                     path,
@@ -604,9 +604,9 @@ async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
         Some("shutdown-test-token".into()),
         /*http_headers*/ None,
         /*env_http_headers*/ None,
-        codex_config::types::OAuthCredentialsStoreMode::File,
+        agent_core_config::types::OAuthCredentialsStoreMode::File,
         Default::default(),
-        codex_exec_server::Environment::default_for_tests().get_http_client(),
+        agent_core_exec_server::Environment::default_for_tests().get_http_client(),
         /*auth_provider*/ None,
     )
     .await?;
@@ -643,15 +643,15 @@ async fn http_shutdown_releases_pending_binding() -> anyhow::Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn http_shutdown_releases_factory_with_keep_alive_connection() -> anyhow::Result<()> {
-    use codex_message_board::MessageBoardHost;
+    use agent_core_message_board::MessageBoardHost;
     use tokio::io::AsyncWriteExt;
     use tokio_util::sync::CancellationToken;
 
     // Exercise the cross-worker race between connection completion and service drop.
     for iteration in 0..256 {
-        let caller = codex_protocol::ThreadId::new();
+        let caller = agent_core_protocol::ThreadId::new();
         let host = Arc::new(board_host::Host {
-            members: [(caller, codex_protocol::AgentPath::root())].into(),
+            members: [(caller, agent_core_protocol::AgentPath::root())].into(),
             clock: Default::default(),
             fail_clock: Default::default(),
             agent_path_calls: Default::default(),
@@ -660,7 +660,7 @@ async fn http_shutdown_releases_factory_with_keep_alive_connection() -> anyhow::
             notifications: Default::default(),
         });
         let host_state = Arc::downgrade(&host);
-        let board = Arc::new(codex_message_board::InMemoryAgentMessageBoard::new(
+        let board = Arc::new(agent_core_message_board::InMemoryAgentMessageBoard::new(
             caller.into(),
             host.clone(),
         ));
@@ -690,7 +690,7 @@ async fn http_shutdown_releases_factory_with_keep_alive_connection() -> anyhow::
             // The completed task retains the open socket until shutdown returns.
             Ok::<_, anyhow::Error>(stream)
         });
-        codex_message_board_mcp::serve_http(
+        agent_core_message_board_mcp::serve_http(
             listener,
             "keep-alive-test-token".into(),
             rmcp::transport::StreamableHttpServerConfig::default()
@@ -702,8 +702,8 @@ async fn http_shutdown_releases_factory_with_keep_alive_connection() -> anyhow::
                     let path = host.agent_path(caller).await.map_err(|error| {
                         rmcp::ErrorData::invalid_params(error.to_string(), /*data*/ None)
                     })?;
-                    Ok(codex_message_board_mcp::MessageBoardMcpServer::new(
-                        &codex_message_board::MessageBoardTool::DISCUSSION,
+                    Ok(agent_core_message_board_mcp::MessageBoardMcpServer::new(
+                        &agent_core_message_board::MessageBoardTool::DISCUSSION,
                         board,
                         caller,
                         path,

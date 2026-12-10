@@ -1,8 +1,8 @@
 use crate::config::OtelTlsConfig;
 use crate::headers_helper::HeadersHelper;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::NetworkPolicyDenied;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use http::Uri;
 use opentelemetry_otlp::OTEL_EXPORTER_OTLP_TIMEOUT;
 use opentelemetry_otlp::OTEL_EXPORTER_OTLP_TIMEOUT_DEFAULT;
@@ -158,7 +158,7 @@ pub(crate) enum HttpExporterTransport {
 /// Install the HTTP transport and return the outer guard, if the SDK still needs one.
 pub(crate) fn configure_http_exporter<B: WithHttpConfig>(
     mut builder: B,
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     tls: Option<&OtelTlsConfig>,
     timeout_var: &str,
     headers_helper: Option<Arc<HeadersHelper>>,
@@ -195,12 +195,12 @@ pub(crate) fn configure_http_exporter<B: WithHttpConfig>(
 }
 
 pub(crate) fn build_async_http_client(
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     tls: Option<&OtelTlsConfig>,
     timeout_var: &str,
     headers_helper: Option<Arc<HeadersHelper>>,
 ) -> Result<crate::network_policy::RuntimeHttpClient, Box<dyn Error>> {
-    let mut config = codex_http_client::HttpClientTlsConfig::default();
+    let mut config = agent_core_http_client::HttpClientTlsConfig::default();
 
     if let Some(tls) = tls {
         if let Some(path) = tls.ca_certificate.as_ref() {
@@ -239,13 +239,13 @@ pub(crate) fn build_async_http_client(
         }
     }
 
-    let mut builder = codex_http_client::HttpClientBuilder::new().without_request_logging();
+    let mut builder = agent_core_http_client::HttpClientBuilder::new().without_request_logging();
     if headers_helper.is_some() {
         // Custom credential headers must never follow a collector redirect.
         builder = builder.without_redirects();
     }
     Ok(crate::network_policy::RuntimeHttpClient {
-        client: builder.build_with_tls(factory, codex_http_client::ClientRouteClass::Other, config),
+        client: builder.build_with_tls(factory, agent_core_http_client::ClientRouteClass::Other, config),
         timeout: resolve_otlp_timeout(timeout_var),
         runtime: match &headers_helper {
             Some(helper) => helper.runtime.clone(),
@@ -291,8 +291,8 @@ fn config_error(message: impl Into<String>) -> Box<dyn Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use pretty_assertions::assert_eq;
     use rcgen::CertifiedKey;
     use rcgen::generate_simple_self_signed;

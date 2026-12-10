@@ -11,8 +11,8 @@ use crate::startup_draft::StartupDraftSessionAction;
 /// Dropping a cancelled worker or undelivered event removes only a clean checkout.
 #[derive(Debug)]
 pub(crate) struct PendingWorktree {
-    pub(in crate::app) manager: codex_worktree::WorktreeManager,
-    pub(in crate::app) checkout: Option<codex_worktree::ManagedWorktree>,
+    pub(in crate::app) manager: agent_core_worktree::WorktreeManager,
+    pub(in crate::app) checkout: Option<agent_core_worktree::ManagedWorktree>,
 }
 
 impl Drop for PendingWorktree {
@@ -31,7 +31,7 @@ impl Drop for PendingWorktree {
 impl App {
     fn agents_overview_retained_worktree_error(
         &mut self,
-        checkout: &codex_worktree::ManagedWorktree,
+        checkout: &agent_core_worktree::ManagedWorktree,
         title: Option<&'static str>,
         reason: impl std::fmt::Display,
     ) {
@@ -96,8 +96,8 @@ impl App {
         app_server: &mut AppServerSession,
         cwd: Option<PathBuf>,
         managed_worktree: Option<(
-            codex_worktree::WorktreeManager,
-            codex_worktree::ManagedWorktree,
+            agent_core_worktree::WorktreeManager,
+            agent_core_worktree::ManagedWorktree,
         )>,
         mut startup_draft: Option<&mut StartupDraftPump>,
     ) -> Result<AppRunControl> {
@@ -312,17 +312,17 @@ impl App {
                 "The source project is not trusted."
             );
             let host = crate::legacy_core::config::load_config_toml_with_layer_stack(
-                &self.config.codex_home,
+                &self.config.agent_core_home,
                 /*cwd*/ None,
                 Vec::new(),
-                codex_config::ConfigLoadOptions::default(),
+                agent_core_config::ConfigLoadOptions::default(),
             )
             .await?;
-            let settings = codex_worktree::WorktreeSettings::for_cli(
-                &self.config.codex_home,
+            let settings = agent_core_worktree::WorktreeSettings::for_cli(
+                &self.config.agent_core_home,
                 host.config_toml.desktop.as_ref(),
             )?;
-            anyhow::Ok(codex_worktree::WorktreeManager::new(settings))
+            anyhow::Ok(agent_core_worktree::WorktreeManager::new(settings))
         }
         .await;
         let manager = match setup {
@@ -338,9 +338,9 @@ impl App {
         let sender = self.app_event_tx.clone();
         tokio::spawn(async move {
             let result = tokio::task::spawn_blocking(move || {
-                codex_worktree::default_worktree_base(config.cwd.as_path())
+                agent_core_worktree::default_worktree_base(config.cwd.as_path())
                     .and_then(|base| {
-                        manager.create(&codex_worktree::CreateWorktree {
+                        manager.create(&agent_core_worktree::CreateWorktree {
                             source_cwd: config.cwd.to_path_buf(),
                             base: Some(base),
                         })

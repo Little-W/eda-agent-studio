@@ -4,7 +4,7 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_config::McpEmaTokenEndpointAuthMethod;
+use agent_core_config::McpEmaTokenEndpointAuthMethod;
 use rmcp::transport::auth::enterprise::EmaError;
 use rmcp::transport::auth::enterprise::EmaExchangeStage;
 use serde_json::Value;

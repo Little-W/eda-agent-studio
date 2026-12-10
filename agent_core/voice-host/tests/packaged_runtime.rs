@@ -8,9 +8,9 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_install_context::InstallContext;
-use codex_realtime_webrtc::VoiceHost;
-use codex_utils_cargo_bin::cargo_bin;
+use agent_core_install_context::InstallContext;
+use agent_core_realtime_webrtc::VoiceHost;
+use agent_core_utils_cargo_bin::cargo_bin;
 use common::voice_host_command;
 use tokio::time::timeout;
 
@@ -47,10 +47,10 @@ async fn relocated_runtime_initializes_closes_and_rejects_duplicate_initializati
             }
         }
     }
-    let helper_source = cargo_bin("codex-voice-host")?;
+    let helper_source = cargo_bin("agent-core-voice-host")?;
     let name = helper_source.file_name().context("helper filename")?;
     fs::create_dir_all(runtime.join("bin"))?;
-    codex_utils_cargo_bin::copy_executable(&helper_source, &runtime.join("bin").join(name))?;
+    agent_core_utils_cargo_bin::copy_executable(&helper_source, &runtime.join("bin").join(name))?;
     fs::create_dir(root.join("bin"))?;
     let app_name = if cfg!(windows) { "codex.exe" } else { "codex" };
     fs::write(root.join("bin").join(app_name), [])?;

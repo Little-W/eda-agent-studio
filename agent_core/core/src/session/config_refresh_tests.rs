@@ -3,24 +3,24 @@
 use super::*;
 use crate::StartThreadOptions;
 use crate::ThreadManager;
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_exec_server::LOCAL_FS;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_exec_server::LOCAL_FS;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn guardian_refresh_reports_a_suspended_live_update() -> anyhow::Result<()> {
     struct TestPolicyLoader {
         home: AbsolutePathBuf,
-        cloud: codex_config::CloudConfigBundleLoader,
+        cloud: agent_core_config::CloudConfigBundleLoader,
     }
     impl crate::GuardianPolicyLoader for TestPolicyLoader {
         fn load_guardian_policy_snapshot(
             &self,
             revision: u64,
-        ) -> BoxFuture<'_, std::io::Result<codex_config::GuardianPolicySnapshot>> {
+        ) -> BoxFuture<'_, std::io::Result<agent_core_config::GuardianPolicySnapshot>> {
             Box::pin(async move {
                 load_guardian_policy_snapshot(
                     LOCAL_FS.as_ref(),
@@ -37,8 +37,8 @@ async fn guardian_refresh_reports_a_suspended_live_update() -> anyhow::Result<()
     const UPDATE_TIMEOUT: Duration = Duration::from_secs(5);
     let home = tempfile::tempdir()?;
     let mut config = crate::config::test_config().await;
-    config.codex_home = home.path().abs();
-    config.cwd = config.codex_home.clone();
+    config.agent_core_home = home.path().abs();
+    config.cwd = config.agent_core_home.clone();
     let policy = CloudConfigBundlePolicy::default();
     let mut cloud = CloudConfigBundleSnapshot {
         bundle: Ok(None),
@@ -49,12 +49,12 @@ async fn guardian_refresh_reports_a_suspended_live_update() -> anyhow::Result<()
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     )
     .with_guardian_policy_loader(Arc::new(TestPolicyLoader {
-        home: config.codex_home.clone(),
-        cloud: codex_config::CloudConfigBundleLoader::from_snapshot(cloud),
+        home: config.agent_core_home.clone(),
+        cloud: agent_core_config::CloudConfigBundleLoader::from_snapshot(cloud),
     }));
 
     manager
@@ -140,7 +140,7 @@ async fn mcp_reload_survives_guardian_only_publications() {
         ));
         let snapshot = load_guardian_policy_snapshot(
             LOCAL_FS.as_ref(),
-            before.codex_home.as_path(),
+            before.agent_core_home.as_path(),
             &LoaderOverrides::without_managed_config_for_tests(),
             &loader,
             revision,
@@ -168,7 +168,7 @@ async fn mcp_reload_survives_guardian_only_publications() {
 
 async fn runtime_servers(session: &Session) -> HashMap<String, McpServerConfig> {
     let config = session.get_config().await;
-    codex_mcp::configured_mcp_servers(
+    agent_core_mcp::configured_mcp_servers(
         &config
             .to_mcp_config(session.services.plugins_manager.as_ref())
             .await,
@@ -180,12 +180,12 @@ async fn runtime_servers(session: &Session) -> HashMap<String, McpServerConfig> 
 #[tokio::test]
 async fn file_reload_restores_host_feature_defaults_after_override_removal(host_default: bool) {
     let (session, _) = make_session_and_context().await;
-    let home = session.codex_home().await;
+    let home = session.agent_core_home().await;
     let file = home.join(CONFIG_TOML_FILE);
     std::fs::create_dir_all(&home).unwrap();
     std::fs::write(&file, "").unwrap();
     let mut initial = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.to_path_buf())
+        .agent_core_home(home.to_path_buf())
         .build()
         .await
         .unwrap();
@@ -228,7 +228,7 @@ async fn reload_user_config_layer_resolves_paths_without_resetting_runtime_setti
     config_file: &str,
 ) {
     let (session, _) = make_session_and_context().await;
-    let home = session.codex_home().await;
+    let home = session.agent_core_home().await;
     let file = home.join(config_file);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     let ordinary =
@@ -239,7 +239,7 @@ async fn reload_user_config_layer_resolves_paths_without_resetting_runtime_setti
     )
     .unwrap();
     let mut initial = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.to_path_buf())
+        .agent_core_home(home.to_path_buf())
         .loader_overrides(LoaderOverrides {
             user_config_path: Some(file.clone()),
             user_config_profile: (config_file != CONFIG_TOML_FILE).then(|| "work".parse().unwrap()),
@@ -295,17 +295,17 @@ async fn reload_user_config_layer_resolves_paths_without_resetting_runtime_setti
 async fn hook_refresh_retries_current_plugin_policy_after_owner_replacement() -> anyhow::Result<()>
 {
     let (session, _) = make_session_and_context().await;
-    let home = session.codex_home().await;
+    let home = session.agent_core_home().await;
     let file = home.join(CONFIG_TOML_FILE);
     let source = tempfile::tempdir()?;
-    std::fs::create_dir_all(source.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(source.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        source.path().join(".codex-plugin/plugin.json"),
+        source.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","hooks":{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo sample"}]}]}}}"#,
     )?;
-    codex_core_plugins::store::PluginStore::new(home.to_path_buf()).install(
+    agent_core_core_plugins::store::PluginStore::new(home.to_path_buf()).install(
         AbsolutePathBuf::try_from(source.path().to_path_buf())?,
-        codex_plugin::PluginId::parse("sample@test")?,
+        agent_core_plugin::PluginId::parse("sample@test")?,
     )?;
     let user_config = "[features]\nplugins = true\nhooks = true\n[plugins.\"sample@test\"]\n";
     std::fs::write(&file, user_config)?;
@@ -319,14 +319,14 @@ async fn hook_refresh_retries_current_plugin_policy_after_owner_replacement() ->
         .session_configuration
         .original_config_do_not_use = Arc::clone(&initial);
     session.refresh_hooks(Arc::clone(&initial)).await;
-    let request = codex_hooks::SessionStartRequest {
+    let request = agent_core_hooks::SessionStartRequest {
         session_id: session.thread_id,
         cwd: initial.cwd.clone(),
         transcript_path: None,
         model: "gpt-5.2".to_string(),
         permission_mode: "default".to_string(),
-        target: codex_hooks::StartHookTarget::SessionStart {
-            source: codex_hooks::SessionStartSource::Startup,
+        target: agent_core_hooks::StartHookTarget::SessionStart {
+            source: agent_core_hooks::SessionStartSource::Startup,
         },
     };
     assert_eq!(session.hooks().preview_session_start(&request).len(), 1);

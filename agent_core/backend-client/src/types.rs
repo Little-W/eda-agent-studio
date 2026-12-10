@@ -1,17 +1,17 @@
-pub use codex_backend_openapi_models::models::ConfigBundleResponse;
-pub use codex_backend_openapi_models::models::CreditStatusDetails;
-pub use codex_backend_openapi_models::models::DeliveredConfigToml;
-pub use codex_backend_openapi_models::models::DeliveredManagedLayers;
-pub use codex_backend_openapi_models::models::DeliveredRequirementsToml;
-pub use codex_backend_openapi_models::models::DeliveredTomlFragment;
-pub use codex_backend_openapi_models::models::PlanType;
-pub use codex_backend_openapi_models::models::RateLimitReachedKind;
-pub use codex_backend_openapi_models::models::RateLimitStatusDetails;
-pub use codex_backend_openapi_models::models::RateLimitStatusPayload;
-pub use codex_backend_openapi_models::models::RateLimitWindowSnapshot;
-pub use codex_backend_openapi_models::models::SpendControlLimitDetails;
+pub use agent_core_backend_openapi_models::models::ConfigBundleResponse;
+pub use agent_core_backend_openapi_models::models::CreditStatusDetails;
+pub use agent_core_backend_openapi_models::models::DeliveredConfigToml;
+pub use agent_core_backend_openapi_models::models::DeliveredManagedLayers;
+pub use agent_core_backend_openapi_models::models::DeliveredRequirementsToml;
+pub use agent_core_backend_openapi_models::models::DeliveredTomlFragment;
+pub use agent_core_backend_openapi_models::models::PlanType;
+pub use agent_core_backend_openapi_models::models::RateLimitReachedKind;
+pub use agent_core_backend_openapi_models::models::RateLimitStatusDetails;
+pub use agent_core_backend_openapi_models::models::RateLimitStatusPayload;
+pub use agent_core_backend_openapi_models::models::RateLimitWindowSnapshot;
+pub use agent_core_backend_openapi_models::models::SpendControlLimitDetails;
 
-use codex_protocol::protocol::RateLimitSnapshot;
+use agent_core_protocol::protocol::RateLimitSnapshot;
 use serde::Deserialize;
 use serde::de::Deserializer;
 use serde_json::Value;
@@ -68,7 +68,7 @@ pub(crate) struct RateLimitStatusWithResetCredits {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub(crate) struct AdditionalRateLimitWithNormalModel {
     #[serde(flatten)]
-    pub details: codex_backend_openapi_models::models::AdditionalRateLimitDetails,
+    pub details: agent_core_backend_openapi_models::models::AdditionalRateLimitDetails,
     pub normal_model_slug: Option<String>,
 }
 
@@ -154,7 +154,7 @@ pub struct AccountEntry {
     pub is_fedramp_compliant_workspace: bool,
     /// Current subscription reported by the accounts endpoint, independent of token claims.
     #[serde(default)]
-    pub plan_type: Option<codex_protocol::account::PlanType>,
+    pub plan_type: Option<agent_core_protocol::account::PlanType>,
     pub workspace_backend_origin: Option<String>,
     pub account_routing_override: Option<String>,
     #[serde(default)]
@@ -203,7 +203,7 @@ struct ChatGptAccountInfo {
     #[serde(default)]
     is_fedramp_compliant_workspace: bool,
     #[serde(default)]
-    plan_type: Option<codex_protocol::account::PlanType>,
+    plan_type: Option<agent_core_protocol::account::PlanType>,
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]

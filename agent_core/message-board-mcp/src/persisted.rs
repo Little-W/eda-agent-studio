@@ -3,14 +3,14 @@
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_message_board::MessageBoardHost;
-use codex_message_board::NotificationDelivery;
-use codex_message_board::PostPreview;
-use codex_message_board_mcp::AppServerNotifications;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_message_board::NotificationDelivery;
+use agent_core_message_board::PostPreview;
+use agent_core_message_board_mcp::AppServerNotifications;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use futures::future::BoxFuture;
 use sqlx::SqlitePool;
 use std::sync::Arc;

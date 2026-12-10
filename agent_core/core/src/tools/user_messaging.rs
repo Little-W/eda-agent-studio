@@ -8,11 +8,11 @@ use crate::session::session::Session;
 use crate::tools::context::ToolCallSource;
 use crate::tools::context::ToolCallState;
 use crate::tools::registry::AnyToolResult;
-use codex_guardian_context::ContextBudgeting;
-use codex_history::RetainedUserMessage;
-use codex_mcp::PreparedMcpCall;
-use codex_protocol::mcp::CallToolResult;
-use codex_tools::ToolName;
+use agent_core_guardian_context::ContextBudgeting;
+use agent_core_history::RetainedUserMessage;
+use agent_core_mcp::PreparedMcpCall;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_tools::ToolName;
 use serde_json::Value;
 use std::sync::Arc;
 use tokio_util::task::task_tracker::TaskTrackerToken;
@@ -76,7 +76,7 @@ pub(crate) fn record_confirmed_code_mode_send(
         return;
     }
     let message = RetainedUserMessage {
-        origin: codex_history::UserInputOrigin::User,
+        origin: agent_core_history::UserInputOrigin::User,
         turn_id: turn_id.to_owned(),
         message_id: Some(call_id.to_owned()),
         text: text.to_owned(),

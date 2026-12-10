@@ -10,9 +10,9 @@ use super::turn::select_program;
 use crate::config::Config;
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
-use codex_features::Feature;
-use codex_login::AuthOwner;
-use codex_protocol::openai_models::SavedDaybreakChoice;
+use agent_core_features::Feature;
+use agent_core_login::AuthOwner;
+use agent_core_protocol::openai_models::SavedDaybreakChoice;
 
 const ACCOUNT_CHANGED: &str =
     "The account for this goal's Daybreak choice has changed. Start a new goal.";
@@ -33,7 +33,7 @@ impl GoalDaybreakSnapshot {
         let owner = eligible_owner(session)?;
         let config = session.get_config().await;
         if !supported_config(&config)
-            || !codex_model_provider::provider_uses_first_party_auth_path(&session.provider().await)
+            || !agent_core_model_provider::provider_uses_first_party_auth_path(&session.provider().await)
         {
             return None;
         }
@@ -85,7 +85,7 @@ impl GoalDaybreakSnapshot {
 
 fn supported_config(config: &Config) -> bool {
     config.features.enabled(Feature::DaybreakProgramPropagation)
-        && config.model_provider_id == codex_model_provider_info::OPENAI_PROVIDER_ID
+        && config.model_provider_id == agent_core_model_provider_info::OPENAI_PROVIDER_ID
         && config
             .model_provider
             .supports_cyber_access_programs(&config.model_provider_id)
@@ -93,5 +93,5 @@ fn supported_config(config: &Config) -> bool {
 
 fn supported_turn(turn: &TurnContext) -> bool {
     supported_config(&turn.config)
-        && codex_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
+        && agent_core_model_provider::provider_uses_first_party_auth_path(turn.provider.info())
 }

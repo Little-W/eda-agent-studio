@@ -40,7 +40,7 @@ fn filter_request_plugin_install_discoverable_tools_for_codex_tui_omits_plugins(
     assert_eq!(
         filter_request_plugin_install_discoverable_tools_for_client(
             discoverable_tools,
-            Some("codex-tui"),
+            Some("agent-core-tui"),
         ),
         vec![connector]
     );

@@ -1,9 +1,9 @@
 #![cfg(test)]
 //! Negotiated callback budgets protect older clients on a shared host.
 
-use codex_code_mode_protocol::grpc as proto;
-use codex_code_mode_protocol::grpc::code_mode_host_server::CodeModeHost;
-use codex_code_mode_protocol::host::LEGACY_MAX_PENDING_DELEGATE_CALLS;
+use agent_core_code_mode_protocol::grpc as proto;
+use agent_core_code_mode_protocol::grpc::code_mode_host_server::CodeModeHost;
+use agent_core_code_mode_protocol::host::LEGACY_MAX_PENDING_DELEGATE_CALLS;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 use tonic::Code;

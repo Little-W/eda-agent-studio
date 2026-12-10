@@ -47,7 +47,7 @@ async fn max_conversation_width_caps_the_inline_frame_without_resizing_the_termi
 async fn max_conversation_width_keeps_fullscreen_shell_links_on_continuation_rows() -> Result<()> {
     use crate::exec_cell::CommandOutput;
     use crate::exec_cell::new_active_exec_command;
-    use codex_app_server_protocol::CommandExecutionSource;
+    use agent_core_app_server_protocol::CommandExecutionSource;
 
     let url = "https://example.invalid/reports/alpha-bravo-charlie-delta-echo-foxtrot-golf";
     let mut cell = new_active_exec_command(
@@ -245,7 +245,7 @@ async fn max_conversation_width_reloads_on_resume_picker_exit() -> Result<()> {
         ("[tui]\nmax_conversation_width = 120\n", 120),
         ("[tui]\n", 160),
     ] {
-        std::fs::write(app.config.codex_home.join("config.toml"), config)?;
+        std::fs::write(app.config.agent_core_home.join("config.toml"), config)?;
         Box::pin(app.apply_resume_picker_selection(
             &mut tui,
             &mut server,
@@ -270,7 +270,7 @@ async fn max_conversation_width_keeps_full_access_dialog_centered_over_capped_ba
 -> Result<()> {
     let mut app = make_test_app().await;
     app.local_settings.tui.max_conversation_width = Some(20);
-    let preset = codex_utils_approval_presets::builtin_approval_presets()
+    let preset = agent_core_utils_approval_presets::builtin_approval_presets()
         .into_iter()
         .find(|preset| preset.id == "full-access")
         .unwrap();
@@ -308,7 +308,7 @@ async fn max_conversation_width_replays_inline_history_on_resume_picker_exit() -
     // A cap above the terminal width changes the preference, but not the layout.
     for (cap, expected) in [(120, vec![]), (40, narrow), (120, wide)] {
         std::fs::write(
-            app.config.codex_home.join("config.toml"),
+            app.config.agent_core_home.join("config.toml"),
             format!("[tui]\nmax_conversation_width = {cap}\n"),
         )?;
         Box::pin(app.apply_resume_picker_selection(

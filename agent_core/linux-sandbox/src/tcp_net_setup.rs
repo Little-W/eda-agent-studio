@@ -4,8 +4,8 @@
 use crate::bwrap::BwrapArgs;
 use crate::exec_util::make_files_inheritable;
 use crate::proxy_lifecycle::move_fd_above_stdio;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
 use std::ffi::OsStr;
 use std::ffi::OsString;
 use std::fs::File;
@@ -114,7 +114,7 @@ fn resolver_readable(
     logical: &Path,
     target: &Path,
 ) -> io::Result<bool> {
-    let denied = codex_protocol::permissions::ReadDenyMatcher::try_new_for_local_paths(policy, cwd)
+    let denied = agent_core_protocol::permissions::ReadDenyMatcher::try_new_for_local_paths(policy, cwd)
         .map_err(io::Error::other)?;
     Ok([logical, target].into_iter().all(|path| {
         !denied
@@ -146,10 +146,10 @@ pub(super) fn receive(fds: Vec<std::os::fd::RawFd>) -> io::Result<[OwnedFd; 3]> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::protocol::FileSystemAccessMode;
-    use codex_protocol::protocol::FileSystemPath;
-    use codex_protocol::protocol::FileSystemSandboxEntry;
-    use codex_protocol::protocol::FileSystemSpecialPath;
+    use agent_core_protocol::protocol::FileSystemAccessMode;
+    use agent_core_protocol::protocol::FileSystemPath;
+    use agent_core_protocol::protocol::FileSystemSandboxEntry;
+    use agent_core_protocol::protocol::FileSystemSpecialPath;
 
     #[test]
     fn minimal_resolver_mount_respects_explicit_denials_and_symlink_targets() {
@@ -164,7 +164,7 @@ mod tests {
         assert!(resolver_readable(&policy, cwd, path, path).unwrap());
         assert!(!resolver_readable(&policy, cwd, path, Path::new("/private/resolv.conf")).unwrap());
         policy.entries.push(FileSystemSandboxEntry::new(
-            codex_utils_absolute_path::AbsolutePathBuf::try_from(path)
+            agent_core_utils_absolute_path::AbsolutePathBuf::try_from(path)
                 .unwrap()
                 .into(),
             FileSystemAccessMode::Deny,

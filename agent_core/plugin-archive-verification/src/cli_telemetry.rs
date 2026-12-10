@@ -1,6 +1,6 @@
 //! Controls archive verification telemetry during a standalone remote install.
 
-use codex_otel::OtelProvider;
+use agent_core_otel::OtelProvider;
 use std::time::Duration;
 use tracing::Dispatch;
 use tracing::instrument::WithSubscriber;

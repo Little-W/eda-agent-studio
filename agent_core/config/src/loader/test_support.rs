@@ -10,35 +10,35 @@ use crate::NoopThreadConfigLoader;
 use crate::config_toml::ConfigToml;
 use crate::config_toml::ProjectConfig;
 use crate::loader::load_config_layers_state;
-use codex_file_system::CopyOptions;
-use codex_file_system::CreateDirectoryOptions;
-use codex_file_system::ExecutorFileSystem;
-use codex_file_system::ExecutorFileSystemFuture;
-use codex_file_system::FileMetadata;
-use codex_file_system::FileSystemReadStream;
-use codex_file_system::FileSystemSandboxContext;
-use codex_file_system::GetMetadataOptions;
-use codex_file_system::ReadDirectoryEntry;
-use codex_file_system::ReadFileOptions;
-use codex_file_system::RemoveOptions;
-use codex_file_system::WalkOptions;
-use codex_file_system::WalkOutcome;
-use codex_file_system::WriteFileOptions;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::CopyOptions;
+use agent_core_file_system::CreateDirectoryOptions;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_file_system::ExecutorFileSystemFuture;
+use agent_core_file_system::FileMetadata;
+use agent_core_file_system::FileSystemReadStream;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_file_system::GetMetadataOptions;
+use agent_core_file_system::ReadDirectoryEntry;
+use agent_core_file_system::ReadFileOptions;
+use agent_core_file_system::RemoveOptions;
+use agent_core_file_system::WalkOptions;
+use agent_core_file_system::WalkOutcome;
+use agent_core_file_system::WriteFileOptions;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use std::collections::HashMap;
 use std::path::Path;
 
 /// Load the configured layers without CLI overrides or thread settings.
 pub(super) async fn load_layers(
-    codex_home: &Path,
+    agent_core_home: &Path,
     cwd: AbsolutePathBuf,
     options: impl Into<ConfigLoadOptions>,
 ) -> std::io::Result<ConfigLayerStack> {
     load_config_layers_state(
         &TestFileSystem,
-        codex_home,
+        agent_core_home,
         Some(cwd),
         &[],
         options,
@@ -164,13 +164,13 @@ impl ExecutorFileSystem for TestFileSystem {
 }
 
 pub(super) async fn write_project_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     project_path: &Path,
     trust_level: TrustLevel,
     project_root_markers: Option<Vec<String>>,
 ) -> std::io::Result<()> {
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         toml::to_string(&ConfigToml {
             projects: Some(HashMap::from([(
                 project_path.to_string_lossy().to_string(),

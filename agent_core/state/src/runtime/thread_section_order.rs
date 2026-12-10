@@ -2,7 +2,7 @@ use super::StateRuntime;
 use crate::sqlite::SqlitePoolWriteExt;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use sqlx::QueryBuilder;
 use sqlx::Sqlite;
 use std::collections::HashMap;

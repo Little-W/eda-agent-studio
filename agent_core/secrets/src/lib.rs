@@ -4,9 +4,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_git_utils::get_git_repo_root;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_keyring_store::KeyringStore;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_keyring_store::KeyringStore;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
@@ -101,38 +101,38 @@ pub struct SecretsManager {
 }
 
 impl SecretsManager {
-    pub fn new(codex_home: PathBuf, backend_kind: SecretsBackendKind) -> Self {
+    pub fn new(agent_core_home: PathBuf, backend_kind: SecretsBackendKind) -> Self {
         let backend: Arc<dyn SecretsBackend> = match backend_kind {
             SecretsBackendKind::Local => {
                 let keyring_store: Arc<dyn KeyringStore> = Arc::new(DefaultKeyringStore);
-                Arc::new(LocalSecretsBackend::new(codex_home, keyring_store))
+                Arc::new(LocalSecretsBackend::new(agent_core_home, keyring_store))
             }
         };
         Self { backend }
     }
 
     pub fn new_with_keyring_store(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         backend_kind: SecretsBackendKind,
         keyring_store: Arc<dyn KeyringStore>,
     ) -> Self {
         let backend: Arc<dyn SecretsBackend> = match backend_kind {
             SecretsBackendKind::Local => {
-                Arc::new(LocalSecretsBackend::new(codex_home, keyring_store))
+                Arc::new(LocalSecretsBackend::new(agent_core_home, keyring_store))
             }
         };
         Self { backend }
     }
 
     pub fn new_with_keyring_store_and_namespace(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         backend_kind: SecretsBackendKind,
         keyring_store: Arc<dyn KeyringStore>,
         namespace: LocalSecretsNamespace,
     ) -> Self {
         let backend: Arc<dyn SecretsBackend> = match backend_kind {
             SecretsBackendKind::Local => Arc::new(LocalSecretsBackend::new_with_namespace(
-                codex_home,
+                agent_core_home,
                 keyring_store,
                 namespace,
             )),
@@ -182,10 +182,10 @@ pub fn environment_id_from_cwd(cwd: &Path) -> String {
 
 /// Computes the OS keyring account name used to store a local namespace's passphrase.
 /// Existing namespaces retain their shared key; gateway credentials use an independent key.
-pub fn compute_keyring_account(codex_home: &Path, namespace: LocalSecretsNamespace) -> String {
-    let canonical = codex_home
+pub fn compute_keyring_account(agent_core_home: &Path, namespace: LocalSecretsNamespace) -> String {
+    let canonical = agent_core_home
         .canonicalize()
-        .unwrap_or_else(|_| codex_home.to_path_buf())
+        .unwrap_or_else(|_| agent_core_home.to_path_buf())
         .to_string_lossy()
         .into_owned();
     let mut hasher = Sha256::new();
@@ -212,7 +212,7 @@ pub(crate) fn keyring_service() -> &'static str {
 mod tests {
     use super::*;
     use crate::local::SECRETS_CACHE_TEST_LOCK;
-    use codex_keyring_store::tests::MockKeyringStore;
+    use agent_core_keyring_store::tests::MockKeyringStore;
     use pretty_assertions::assert_eq;
     use std::sync::PoisonError;
 
@@ -239,10 +239,10 @@ mod tests {
         let _cache_lock = SECRETS_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         let keyring = Arc::new(MockKeyringStore::default());
         let manager = SecretsManager::new_with_keyring_store(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             SecretsBackendKind::Local,
             keyring,
         );

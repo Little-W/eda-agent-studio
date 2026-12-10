@@ -1,7 +1,7 @@
 //! Host-supplied root authorization evidence for Guardian reviews of detached agents.
 
 use crate::GuardianRootSnapshot;
-use codex_protocol::error::Result;
+use agent_core_protocol::error::Result;
 use futures::future::BoxFuture;
 
 /// Reads root authorization evidence for this host-owned child runtime.

@@ -1,10 +1,10 @@
 //! Owns sync reviewer checkpoint policy for each context mode.
 //! Independent review retains thread-owned authorization without parent checkpoints.
 
-use codex_features::Feature;
-use codex_features::Features;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::ResponseItem;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::ResponseItem;
 
 use crate::GuardianContextMode;
 
@@ -37,7 +37,7 @@ impl ReviewContextPolicy {
         if matches!(self, Self::Legacy | Self::Independent) {
             return Ok(None);
         }
-        let Some(checkpoint) = codex_history::CompactionCheckpoint::latest(history) else {
+        let Some(checkpoint) = agent_core_history::CompactionCheckpoint::latest(history) else {
             return Ok(None);
         };
         let valid = checkpoint.is_usable();

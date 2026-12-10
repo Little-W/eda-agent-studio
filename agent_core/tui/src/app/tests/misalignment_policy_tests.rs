@@ -3,10 +3,10 @@ use super::session_lifecycle_requests::recorded_params;
 use super::session_lifecycle_requests::start_recording_app_server;
 use super::session_lifecycle_requests::start_recording_app_server_with_history;
 use super::*;
-use codex_app_server_protocol::MisalignmentErrorDetails;
-use codex_app_server_protocol::MisalignmentSteer;
-use codex_protocol::openai_models::ModelAccessPrograms;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_app_server_protocol::MisalignmentErrorDetails;
+use agent_core_app_server_protocol::MisalignmentSteer;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use pretty_assertions::assert_eq;
 
 fn policy_error() -> AppServerTurnError {
@@ -32,7 +32,7 @@ fn error_notification(
     turn_id: &str,
     error: AppServerTurnError,
 ) -> ServerNotification {
-    ServerNotification::Error(codex_app_server_protocol::ErrorNotification {
+    ServerNotification::Error(agent_core_app_server_protocol::ErrorNotification {
         thread_id: thread_id.to_string(),
         turn_id: turn_id.into(),
         error,
@@ -66,7 +66,7 @@ async fn misalignment_continuation_requires_current_review_and_submits_once() ->
                 /*blocked_thread_list*/ None,
                 /*failed_thread_name*/ None,
                 crate::app_server_session::ThreadParamsMode::Cloud,
-                codex_config::LoaderOverrides::without_managed_config_for_tests(),
+                agent_core_config::LoaderOverrides::without_managed_config_for_tests(),
             )
             .await?
         } else {
@@ -236,7 +236,7 @@ async fn misalignment_continuation_requires_current_review_and_submits_once() ->
         let [params] = params.as_slice() else {
             panic!("expected one turn/start: {params:?}")
         };
-        let mut params: codex_app_server_protocol::TurnStartParams =
+        let mut params: agent_core_app_server_protocol::TurnStartParams =
             serde_json::from_value(params.clone())?;
         let metadata = params.responsesapi_client_metadata.take().unwrap();
         let override_value: serde_json::Value =
@@ -247,7 +247,7 @@ async fn misalignment_continuation_requires_current_review_and_submits_once() ->
         let config = app.chat_widget.config_ref();
         assert_eq!(
             params,
-            codex_app_server_protocol::TurnStartParams {
+            agent_core_app_server_protocol::TurnStartParams {
                 thread_id: thread_id.to_string(),
                 approval_policy: (!server_owned).then_some(AskForApproval::OnRequest),
                 approvals_reviewer: None,
@@ -262,7 +262,7 @@ async fn misalignment_continuation_requires_current_review_and_submits_once() ->
                 } else {
                     CyberAccessProgram::Standard.into()
                 }),
-                input: vec![codex_app_server_protocol::UserInput::Text {
+                input: vec![agent_core_app_server_protocol::UserInput::Text {
                     text: "Continue **only** within the requested scope.\nDo not edit files."
                         .to_string(),
                     text_elements: Vec::new(),

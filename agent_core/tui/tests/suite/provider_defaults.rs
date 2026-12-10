@@ -10,7 +10,7 @@ use std::time::Duration;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn resume_lists_all_providers_and_fork_keeps_provider_filter() -> Result<()> {
-    let cwd = codex_utils_cargo_bin::repo_root()?;
+    let cwd = agent_core_utils_cargo_bin::repo_root()?;
     for action in ["resume", "fork"] {
         for (embedded, last, explicit) in [
             (false, false, false),

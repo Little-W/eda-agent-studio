@@ -8,8 +8,8 @@ use std::time::Instant;
 
 use axum::extract::ws::Message as AxumWebSocketMessage;
 use axum::extract::ws::WebSocket as AxumWebSocket;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCRequest;
 use futures::Sink;
 use futures::SinkExt;
 use futures::Stream;
@@ -79,7 +79,7 @@ impl JsonRpcConnectionEvent {
             result = tracing::field::Empty,
         );
         if let Some(trace) = &request.trace
-            && !codex_otel::set_parent_from_w3c_trace_context(&request_span, trace)
+            && !agent_core_otel::set_parent_from_w3c_trace_context(&request_span, trace)
         {
             warn!(
                 method = request.method.as_str(),
@@ -203,7 +203,7 @@ fn terminate_process_tree(child_process: &mut Child, process_group_id: Option<u3
     };
 
     #[cfg(unix)]
-    if let Err(err) = codex_utils_pty::process_group::terminate_process_group(process_group_id) {
+    if let Err(err) = agent_core_utils_pty::process_group::terminate_process_group(process_group_id) {
         warn!("failed to terminate exec-server stdio process group {process_group_id}: {err}");
         kill_direct_child(child_process, "terminate");
     }
@@ -227,7 +227,7 @@ fn kill_process_tree(child_process: &mut Child, process_group_id: Option<u32>) {
     };
 
     #[cfg(unix)]
-    if let Err(err) = codex_utils_pty::process_group::kill_process_group(process_group_id) {
+    if let Err(err) = agent_core_utils_pty::process_group::kill_process_group(process_group_id) {
         warn!("failed to kill exec-server stdio process group {process_group_id}: {err}");
     }
 
@@ -252,7 +252,7 @@ fn kill_direct_child(child_process: &mut Child, action: &str) {
 #[cfg(windows)]
 fn kill_windows_process_tree(pid: u32) -> bool {
     let pid = pid.to_string();
-    match codex_utils_process::background_command("taskkill")
+    match agent_core_utils_process::background_command("taskkill")
         .args(["/PID", pid.as_str(), "/T", "/F"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -832,8 +832,8 @@ mod tests {
     use std::task::Context;
     use std::task::Poll;
 
-    use codex_exec_server_protocol::JSONRPCRequest;
-    use codex_exec_server_protocol::RequestId;
+    use agent_core_exec_server_protocol::JSONRPCRequest;
+    use agent_core_exec_server_protocol::RequestId;
     use futures::channel::mpsc as futures_mpsc;
     use futures::task::AtomicWaker;
     use pretty_assertions::assert_eq;

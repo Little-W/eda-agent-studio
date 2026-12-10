@@ -3,35 +3,35 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallParams;
-use codex_app_server_protocol::DynamicToolCallResponse;
-use codex_app_server_protocol::DynamicToolFunctionSpec;
-use codex_app_server_protocol::DynamicToolSpec;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::ThreadUnsubscribeStatus;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallParams;
+use agent_core_app_server_protocol::DynamicToolCallResponse;
+use agent_core_app_server_protocol::DynamicToolFunctionSpec;
+use agent_core_app_server_protocol::DynamicToolSpec;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeStatus;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_features::Feature;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
@@ -46,14 +46,14 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 #[tokio::test]
 async fn thread_unsubscribe_keeps_thread_loaded_until_idle_timeout() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("danger-full-access")
         .with_root_config("thread_unload_delay_secs = 2")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -244,8 +244,8 @@ async fn thread_unsubscribe_during_turn_keeps_turn_running(
     let tool_call_arguments = serde_json::to_string(&tool_args)?;
 
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
 
     let (server, mut completions) = start_streaming_sse_server(vec![
         vec![StreamingSseChunk {
@@ -271,10 +271,10 @@ async fn thread_unsubscribe_during_turn_keeps_turn_running(
     MockResponsesConfig::new(server.uri())
         .with_sandbox_mode("danger-full-access")
         .with_root_config(&format!("thread_unload_delay_secs = {delay_secs}"))
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .build_initialized()
         .await?;
 
@@ -348,7 +348,7 @@ async fn thread_unsubscribe_during_turn_keeps_turn_running(
         params,
         DynamicToolCallParams {
             supported_result_format: Some(
-                codex_app_server_protocol::DynamicToolResultFormat::StructuredContent
+                agent_core_app_server_protocol::DynamicToolResultFormat::StructuredContent
             ),
             thread_id: thread_id.clone(),
             turn_id: started.turn_id,
@@ -452,13 +452,13 @@ async fn thread_unsubscribe_preserves_cached_status_before_idle_unload() -> Resu
         responses::sse_failed("resp-1", "server_error", "simulated failure"),
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("danger-full-access")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -524,7 +524,7 @@ async fn thread_unsubscribe_preserves_cached_status_before_idle_unload() -> Resu
             request_id,
             params: ThreadResumeParams {
                 thread_id,
-                cwd: Some(codex_home.path().to_string_lossy().to_string()),
+                cwd: Some(agent_core_home.path().to_string_lossy().to_string()),
                 ..Default::default()
             },
         })
@@ -551,13 +551,13 @@ async fn thread_unsubscribe_reports_not_subscribed_before_idle_unload(
     thread_params: ThreadStartParams,
 ) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("danger-full-access")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -627,7 +627,7 @@ async fn wait_for_dynamic_tool_started(
 async fn v2_child_idle_eviction_preserves_mail_and_followup_context() -> Result<()> {
     let server = responses::start_mock_server().await;
     let (mcp_server, startup_control) = AppsTestServer::mount_with_startup_control(&server).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let traces = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.5")
@@ -645,10 +645,10 @@ enabled_tools = []
 "#,
             mcp_server.chatgpt_base_url
         ))
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("CODEX_ROLLOUT_TRACE_ROOT", traces.path().to_str())])
         .build_initialized()
         .await?;

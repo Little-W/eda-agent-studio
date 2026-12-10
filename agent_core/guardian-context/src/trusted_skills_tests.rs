@@ -1,9 +1,9 @@
 use super::MAX_TRUSTED_SKILL_TOKENS;
 use super::TRUSTED_SKILLS_PREFIX;
 use super::TrustedSkills;
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 fn rendered_paths(paths: Vec<String>) -> Vec<String> {

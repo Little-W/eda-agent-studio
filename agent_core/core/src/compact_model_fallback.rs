@@ -1,9 +1,9 @@
 use crate::session::turn_context::TurnContext;
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionReason;
-use codex_otel::SessionTelemetry;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionReason;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
 use tracing::warn;
 
 /// Returns whether a failed compaction attempt should use the current model.
@@ -30,7 +30,7 @@ pub(crate) fn should_retry_with_current_model(
         && current
             .auth_manager
             .as_deref()
-            .and_then(codex_login::AuthManager::auth_cached)
+            .and_then(agent_core_login::AuthManager::auth_cached)
             .is_some_and(|auth| auth.uses_codex_backend() || auth.is_api_key_auth())
 }
 

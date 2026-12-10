@@ -3,12 +3,12 @@
 
 use crate::SessionTelemetry;
 use crate::events::shared::log_event;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::GuardianRiskLevel;
-use codex_protocol::protocol::GuardianUserAuthorization;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::GuardianRiskLevel;
+use agent_core_protocol::protocol::GuardianUserAuthorization;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 
 const MAX_RATIONALE_BYTES: usize = 65_536;
 

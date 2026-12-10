@@ -1,6 +1,6 @@
 
 [package]
-name = "codex-utils-absolute-path"
+name = "agent-core-utils-absolute-path"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,10 +13,7 @@ dirs = { workspace = true }
 dunce = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-ts-rs = { workspace = true, features = [
-    "serde-json-impl",
-    "no-serde-warnings",
-] }
+ts-rs = { workspace = true, features = ["serde-json-impl", "no-serde-warnings"] }
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }

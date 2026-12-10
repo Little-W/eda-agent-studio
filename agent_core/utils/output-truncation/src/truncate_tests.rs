@@ -10,11 +10,11 @@ use crate::truncate_function_output_items_with_policy;
 use crate::truncate_mcp_tool_result;
 use crate::truncate_measured_tool_output;
 use crate::truncate_text;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::DEFAULT_IMAGE_DETAIL;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ImageReference;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::DEFAULT_IMAGE_DETAIL;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ImageReference;
 use pretty_assertions::assert_eq;
 
 #[test]

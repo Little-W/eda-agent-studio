@@ -19,12 +19,12 @@ use super::transport::Transport;
 use super::transport::blocking_reader;
 use super::transport::blocking_writer;
 use super::watchdog::IsolateExecutionWatchdog;
-use codex_plugin_host::MAX_INSTANCES;
-use codex_plugin_host::protocol::ErrorCode;
-use codex_plugin_host::protocol::HostMessage;
-use codex_plugin_host::protocol::MAX_IN_FLIGHT_TURNS;
-use codex_plugin_host::protocol::Packet;
-use codex_plugin_host::protocol::RuntimeMessage;
+use agent_core_plugin_host::MAX_INSTANCES;
+use agent_core_plugin_host::protocol::ErrorCode;
+use agent_core_plugin_host::protocol::HostMessage;
+use agent_core_plugin_host::protocol::MAX_IN_FLIGHT_TURNS;
+use agent_core_plugin_host::protocol::Packet;
+use agent_core_plugin_host::protocol::RuntimeMessage;
 use futures::SinkExt;
 use futures::StreamExt;
 use futures::executor::block_on;
@@ -51,7 +51,7 @@ pub(super) fn run() -> io::Result<()> {
         .name("ui-plugin-output".into())
         .spawn(move || {
             let mut writer = blocking_writer(io::stdout().lock());
-            if let Err(error) = block_on(writer.send(codex_plugin_host::READY.to_vec().into())) {
+            if let Err(error) = block_on(writer.send(agent_core_plugin_host::READY.to_vec().into())) {
                 fatal(error);
             }
             for output in outgoing_rx {

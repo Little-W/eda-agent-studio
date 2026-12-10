@@ -4,19 +4,19 @@ use crate::async_scorer::sampler::RetainedHistory;
 use crate::async_scorer::transcript::CollectedTranscript;
 use crate::async_scorer::transcript::ContextInput;
 use crate::async_scorer::transcript::TranscriptConfig;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_guardian_context::ContextBudgeting;
-use codex_guardian_context::ContextTarget;
-use codex_guardian_context::PlannedAction;
-use codex_guardian_context::PlannedActionKind;
-use codex_guardian_context::PreviousReviews;
-use codex_guardian_reviewer::ConversationState;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_guardian_context::ContextBudgeting;
+use agent_core_guardian_context::ContextTarget;
+use agent_core_guardian_context::PlannedAction;
+use agent_core_guardian_context::PlannedActionKind;
+use agent_core_guardian_context::PreviousReviews;
+use agent_core_guardian_reviewer::ConversationState;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
 use pretty_assertions::assert_eq;
 
-const INPUT_BUDGET: usize = codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS;
+const INPUT_BUDGET: usize = agent_core_guardian_context::DEFAULT_MAX_INPUT_TOKENS;
 
 struct History {
     items: Vec<ResponseItem>,
@@ -49,7 +49,7 @@ fn collect(
         reason: None,
     };
     let reviews =
-        PreviousReviews::try_from_fragments(vec![codex_guardian_context::PreviousReview {
+        PreviousReviews::try_from_fragments(vec![agent_core_guardian_context::PreviousReview {
             id: ResponseItemId::from_server("review-readme".to_owned()),
             fragment: "Approved reading README.md only.".to_owned(),
         }])
@@ -82,7 +82,7 @@ fn native_message(ciphertext: &str) -> ResponseItem {
         author: "/root".to_owned(),
         recipient: "/root/worker".to_owned(),
         content: vec![
-            codex_protocol::models::AgentMessageInputContent::EncryptedContent {
+            agent_core_protocol::models::AgentMessageInputContent::EncryptedContent {
                 encrypted_content: ciphertext.to_owned(),
             },
         ],
@@ -193,7 +193,7 @@ fn preparation_preserves_committed_prefix_and_selects_only_new_entries_and_image
         second
             .input
             .iter()
-            .map(|item| codex_guardian_context::estimate_input_tokens(&item.item))
+            .map(|item| agent_core_guardian_context::estimate_input_tokens(&item.item))
             .fold(0usize, usize::saturating_add)
     );
     assert_eq!(

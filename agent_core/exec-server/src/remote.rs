@@ -2,14 +2,14 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_api::AuthProvider;
-use codex_api::SharedAuthProvider;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::HttpResponse;
-use codex_http_client::Request;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_api::AuthProvider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::HttpResponse;
+use agent_core_http_client::Request;
+use agent_core_http_client::RouteAwareClientPool;
 use futures::FutureExt;
 use http::HeaderMap;
 use http::HeaderName;
@@ -25,10 +25,10 @@ use tracing::debug;
 use tracing::info;
 use tracing::warn;
 
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
-use codex_websocket_client::WebSocketConnection;
-use codex_websocket_client::WebSocketConnector;
-use codex_websocket_client::WebSocketTlsMode;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_websocket_client::WebSocketConnection;
+use agent_core_websocket_client::WebSocketConnector;
+use agent_core_websocket_client::WebSocketTlsMode;
 
 use crate::EnvironmentRegistryConnectRequest;
 use crate::EnvironmentRegistryConnectResponse;
@@ -112,7 +112,7 @@ impl EnvironmentRegistryClient {
             base_url,
             auth_provider,
             ExecServerTelemetry::default(),
-            HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault),
+            HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault),
         )
     }
 
@@ -207,7 +207,7 @@ impl EnvironmentRegistryClient {
                     environment_registry_http_error(status, "response body timed out")
                 }
                 _ => ExecServerError::EnvironmentRegistryRequest(
-                    codex_http_client::RouteAwareRequestError::Timeout,
+                    agent_core_http_client::RouteAwareRequestError::Timeout,
                 ),
             })
         })?;
@@ -269,7 +269,7 @@ impl EnvironmentRegistryClient {
             .await
             .unwrap_or_else(|_| {
                 Err(ExecServerError::EnvironmentRegistryRequest(
-                    codex_http_client::RouteAwareRequestError::Timeout,
+                    agent_core_http_client::RouteAwareRequestError::Timeout,
                 ))
             })?;
         if response.environment_id != environment_id {
@@ -555,7 +555,7 @@ impl std::fmt::Debug for StaticBearerAuthProvider {
 }
 
 impl AuthProvider for StaticBearerAuthProvider {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         headers.insert(http::header::AUTHORIZATION, self.authorization.clone());
         if let Some(chatgpt_account_id) = &self.chatgpt_account_id {
             headers.insert(
@@ -698,7 +698,7 @@ impl RemoteEnvironmentConfig {
         Ok(Self {
             base_url,
             environment_id,
-            name: "codex-exec-server".to_string(),
+            name: "agent-core-exec-server".to_string(),
             request_dispatch_mode: RequestDispatchMode::Inline,
             transport,
             auth_provider,
@@ -1206,8 +1206,8 @@ fn preview_error_body(body: &str) -> Option<String> {
 mod tests {
     use std::sync::Arc;
 
-    use codex_api::AuthProvider;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_api::AuthProvider;
+    use agent_core_http_client::OutboundProxyPolicy;
     use http::HeaderMap;
     use http::HeaderValue;
     use opentelemetry::trace::TracerProvider as _;
@@ -1233,11 +1233,11 @@ mod tests {
     struct StaticRegistryAuthProvider;
 
     impl AuthProvider for StaticRegistryAuthProvider {
-        fn add_auth_headers(&self, _headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+        fn add_auth_headers(&self, _headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
             Ok(())
         }
 
-        fn apply_auth_headers(&self, mut headers: HeaderMap) -> codex_api::AuthHeadersFuture<'_> {
+        fn apply_auth_headers(&self, mut headers: HeaderMap) -> agent_core_api::AuthHeadersFuture<'_> {
             Box::pin(async move {
                 let _ = headers.insert(
                     http::header::AUTHORIZATION,
@@ -1259,7 +1259,7 @@ mod tests {
     struct ScopedExecutorAuth;
 
     impl AuthProvider for ScopedExecutorAuth {
-        fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+        fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
             headers.insert(
                 AUTHORIZATION,
                 HeaderValue::from_static("Bearer synthetic-scoped-token"),
@@ -1276,7 +1276,7 @@ mod tests {
             fn add_auth_headers(
                 &self,
                 headers: &mut HeaderMap,
-            ) -> Result<(), codex_api::AuthError> {
+            ) -> Result<(), agent_core_api::AuthError> {
                 headers.extend(self.0.clone());
                 Ok(())
             }
@@ -1402,7 +1402,7 @@ mod tests {
         for endpoint in ["register", "validate"] {
             let request_url =
                 format!("{registry_url}/cloud/environment/environment-requested/{endpoint}");
-            codex_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
+            agent_core_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
         }
         let mut client = EnvironmentRegistryClient::new_with_telemetry(
             registry_url.to_string(),
@@ -1462,7 +1462,7 @@ mod tests {
                 "{}/cloud/environment/environment-requested/{endpoint}",
                 registry.uri()
             );
-            codex_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
+            agent_core_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
         }
         Mock::given(method("POST"))
             .and(path("/cloud/environment/environment-requested/register"))
@@ -1491,7 +1491,7 @@ mod tests {
                 "{}/cloud/environment/environment-requested/register",
                 registry.uri()
             )),
-            codex_http_client::OutboundProxyRoute::Proxy { .. }
+            agent_core_http_client::OutboundProxyRoute::Proxy { .. }
         ));
         let mut client = EnvironmentRegistryClient::new_with_telemetry(
             registry.uri(),
@@ -1551,7 +1551,7 @@ mod tests {
             fn add_auth_headers(
                 &self,
                 headers: &mut HeaderMap,
-            ) -> Result<(), codex_api::AuthError> {
+            ) -> Result<(), agent_core_api::AuthError> {
                 let mut credential =
                     HeaderValue::from_str(&format!("Bearer {TOKEN}")).expect("bearer");
                 credential.set_sensitive(true);
@@ -1721,7 +1721,7 @@ mod tests {
 
         let bundle = config
             .into_connect_provider(HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ))
             .expect("Noise connect provider")
             .connect_bundle(harness_public_key)

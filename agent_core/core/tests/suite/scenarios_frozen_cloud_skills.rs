@@ -1,7 +1,7 @@
 //! Frozen cloud skills remain available alongside a named executor and use native skill tools.
 
 use super::*;
-use codex_skills_extension::FrozenCloudSkillProvider;
+use agent_core_skills_extension::FrozenCloudSkillProvider;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

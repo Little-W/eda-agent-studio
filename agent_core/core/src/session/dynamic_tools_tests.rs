@@ -20,7 +20,7 @@ async fn dynamic_tools_updates_preserve_submission_order_after_caller_stops_wait
     )
     .await;
     let replacement = vec![DynamicToolSpec::Function(
-        codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+        agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
@@ -74,7 +74,7 @@ async fn dynamic_tools_updates_preserve_submission_order_after_caller_stops_wait
             .await
             .unwrap_err()
             .details(),
-        codex_protocol::error::CodexErrorDetails::InternalAgentDied
+        agent_core_protocol::error::CodexErrorDetails::InternalAgentDied
     ));
 }
 
@@ -82,7 +82,7 @@ async fn dynamic_tools_updates_preserve_submission_order_after_caller_stops_wait
 async fn dynamic_tools_update_requires_host_opt_in_only_for_persistent_threads() {
     let (mut session, _) = make_session_and_context().await;
     let initial_tools = vec![DynamicToolSpec::Function(
-        codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+        agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
@@ -97,7 +97,7 @@ async fn dynamic_tools_update_requires_host_opt_in_only_for_persistent_threads()
     let error = session.replace_dynamic_tools(Vec::new()).await.unwrap_err();
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::UnsupportedOperation(_)
+        agent_core_protocol::error::CodexErrorDetails::UnsupportedOperation(_)
     ));
     assert_eq!(
         session.dynamic_tools().await.as_ref(),
@@ -123,8 +123,8 @@ async fn dynamic_tools_update_keeps_catalog_when_persistence_fails() {
         .shutdown()
         .await
         .expect("close persistence");
-    let replacement = vec![codex_protocol::dynamic_tools::DynamicToolSpec::Function(
-        codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+    let replacement = vec![agent_core_protocol::dynamic_tools::DynamicToolSpec::Function(
+        agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
@@ -137,7 +137,7 @@ async fn dynamic_tools_update_keeps_catalog_when_persistence_fails() {
         .unwrap_err();
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::Fatal(_)
+        agent_core_protocol::error::CodexErrorDetails::Fatal(_)
     ));
     assert_eq!(session.dynamic_tools().await.as_ref(), &[]);
 }

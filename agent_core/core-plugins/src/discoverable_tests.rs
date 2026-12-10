@@ -21,11 +21,11 @@ use crate::test_support::write_curated_plugin_sha_with;
 use crate::test_support::write_file;
 use crate::test_support::write_openai_api_curated_marketplace;
 use crate::test_support::write_openai_curated_marketplace;
-use codex_config::CONFIG_TOML_FILE;
-use codex_login::CodexAuth;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::Product;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::Product;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashSet;
@@ -45,20 +45,20 @@ use wiremock::matchers::query_param_is_missing;
 
 #[tokio::test]
 async fn returns_fallback_plugins_when_remote_disabled_for_codex_auth() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = false
 "#,
     );
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["sample", "slack", "openai-developers"]);
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -84,13 +84,13 @@ remote_plugin = false
 
 #[tokio::test]
 async fn returns_api_curated_fallback_plugins_for_direct_provider_auth() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["sample", "slack", "openai-developers"]);
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::ApiKey),
     );
@@ -116,17 +116,17 @@ async fn returns_api_curated_fallback_plugins_for_direct_provider_auth() {
 
 #[tokio::test]
 async fn returns_microsoft_fallback_plugins() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(
         &curated_root,
         &["teams", "sharepoint", "outlook-email", "outlook-calendar"],
     );
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "teams").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "teams").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -152,12 +152,12 @@ async fn returns_microsoft_fallback_plugins() {
 
 #[tokio::test]
 async fn omits_openai_curated_but_keeps_configured_marketplaces_for_remote_codex_auth() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack"]);
 
     let bundled_marketplace_name = OPENAI_BUNDLED_MARKETPLACE_NAME;
-    let bundled_marketplace_root = codex_home.path().join(format!(
+    let bundled_marketplace_root = agent_core_home.path().join(format!(
         ".tmp/bundled-marketplaces/{bundled_marketplace_name}"
     ));
     write_file(
@@ -174,7 +174,7 @@ async fn omits_openai_curated_but_keeps_configured_marketplaces_for_remote_codex
     );
     write_curated_plugin(&bundled_marketplace_root, "chrome");
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &format!(
             r#"[features]
 plugins = true
@@ -186,9 +186,9 @@ source = {bundled_marketplace_root:?}
         ),
     );
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -211,12 +211,12 @@ source = {bundled_marketplace_root:?}
 
 #[tokio::test]
 async fn includes_openai_api_curated_when_remote_enabled_without_auth() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["slack"]);
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
-    let plugins_manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
+    let plugins_manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let discoverable_plugins = list_discoverable_plugins(
         &plugins_manager,
         discovery_input(plugins, &[], &[], &[]),
@@ -235,11 +235,11 @@ async fn includes_openai_api_curated_when_remote_enabled_without_auth() {
 
 #[tokio::test]
 async fn deduplicates_and_reprojects_cached_configured_marketplace_plugin() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     let plugin_name = "sample";
     let marketplace_name = OPENAI_BUNDLED_MARKETPLACE_NAME;
     let plugin_id = format!("{plugin_name}@{marketplace_name}");
-    let marketplace_root = codex_home
+    let marketplace_root = agent_core_home
         .path()
         .join(format!(".tmp/bundled-marketplaces/{marketplace_name}"));
     write_file(
@@ -262,7 +262,7 @@ async fn deduplicates_and_reprojects_cached_configured_marketplace_plugin() {
         "connector_sample",
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &format!(
             r#"[features]
 plugins = true
@@ -273,10 +273,10 @@ source = {marketplace_root:?}
 "#
         ),
     );
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let plugins_manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Arc::clone(&auth_manager),
     );
@@ -318,13 +318,13 @@ source = {marketplace_root:?}
 
 #[tokio::test]
 async fn reprojects_cached_skill_availability_for_current_config() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack"]);
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -348,13 +348,13 @@ async fn reprojects_cached_skill_availability_for_current_config() {
     assert_eq!(initial, vec![expected.clone()]);
 
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[[skills.config]]
 name = "slack:sample"
 enabled = false
 "#,
     );
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let after_skill_disabled = list_discoverable_plugins(
         &plugins_manager,
         discovery_input(plugins, &[], &[], &[]),
@@ -372,17 +372,17 @@ enabled = false
 
 #[tokio::test]
 async fn does_not_advertise_skills_when_skill_loading_fails() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack"]);
     write_file(
         &curated_root.join("plugins/slack/skills/SKILL.md"),
         "---\nname: bad",
     );
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -411,10 +411,10 @@ async fn does_not_advertise_skills_when_skill_loading_fails() {
 
 #[tokio::test]
 async fn clear_cache_invalidates_cached_tool_suggest_metadata() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack"]);
-    let plugin_manifest = curated_root.join("plugins/slack/.codex-plugin/plugin.json");
+    let plugin_manifest = curated_root.join("plugins/slack/.agent-core-plugin/plugin.json");
     write_file(
         &plugin_manifest,
         r#"{
@@ -423,9 +423,9 @@ async fn clear_cache_invalidates_cached_tool_suggest_metadata() {
 }"#,
     );
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -466,11 +466,11 @@ async fn clear_cache_invalidates_cached_tool_suggest_metadata() {
 
 #[tokio::test]
 async fn ignores_missing_marketplace_plugin() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["installed", "slack"]);
     let marketplace_name = OPENAI_BUNDLED_MARKETPLACE_NAME;
-    let marketplace_root = codex_home
+    let marketplace_root = agent_core_home
         .path()
         .join(format!(".tmp/marketplaces/{marketplace_name}"));
     write_file(
@@ -486,7 +486,7 @@ async fn ignores_missing_marketplace_plugin() {
         ),
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &format!(
             r#"[features]
 plugins = true
@@ -497,11 +497,11 @@ source = "/tmp/{marketplace_name}"
 "#
         ),
     );
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "installed").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "installed").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -518,21 +518,21 @@ source = "/tmp/{marketplace_name}"
 
 #[tokio::test]
 async fn normalizes_description() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["installed", "slack"]);
     write_file(
-        &curated_root.join("plugins/slack/.codex-plugin/plugin.json"),
+        &curated_root.join("plugins/slack/.agent-core-plugin/plugin.json"),
         r#"{
   "name": "slack",
   "description": "  Plugin\n   with   extra   spacing  "
 }"#,
     );
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "installed").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "installed").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -559,13 +559,13 @@ async fn normalizes_description() {
 
 #[tokio::test]
 async fn omits_installed_curated_plugins() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack"]);
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "slack").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "slack").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
-    let plugins_manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
+    let plugins_manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let discoverable_plugins = list_discoverable_plugins(
         &plugins_manager,
         discovery_input(plugins, &[], &[], &[]),
@@ -578,8 +578,8 @@ async fn omits_installed_curated_plugins() {
 
 #[tokio::test]
 async fn omits_not_available_curated_plugins() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_file(
         &curated_root.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -616,11 +616,11 @@ async fn omits_not_available_curated_plugins() {
     write_curated_plugin(&curated_root, "installed");
     write_curated_plugin(&curated_root, "slack");
     write_curated_plugin(&curated_root, "gmail");
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "installed").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "installed").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -642,15 +642,15 @@ async fn omits_not_available_curated_plugins() {
 
 #[tokio::test]
 async fn discovery_warns_once_per_invalid_manifest() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["slack", "gmail", "openai-developers"]);
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "slack").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "slack").await;
 
     let too_long_prompt = "x".repeat(513);
     for plugin_name in ["gmail", "openai-developers"] {
         write_file(
-            &curated_root.join(format!("plugins/{plugin_name}/.codex-plugin/plugin.json")),
+            &curated_root.join(format!("plugins/{plugin_name}/.agent-core-plugin/plugin.json")),
             &format!(
                 r#"{{
   "name": "{plugin_name}",
@@ -663,9 +663,9 @@ async fn discovery_warns_once_per_invalid_manifest() {
         );
     }
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
@@ -699,9 +699,9 @@ async fn discovery_warns_once_per_invalid_manifest() {
         .expect("utf8 logs")
         .replace('\\', "/");
     assert_eq!(logs.matches("ignoring interface.defaultPrompt").count(), 2);
-    assert_eq!(logs.matches("gmail/.codex-plugin/plugin.json").count(), 1);
+    assert_eq!(logs.matches("gmail/.agent-core-plugin/plugin.json").count(), 1);
     assert_eq!(
-        logs.matches("openai-developers/.codex-plugin/plugin.json")
+        logs.matches("openai-developers/.agent-core-plugin/plugin.json")
             .count(),
         1
     );
@@ -709,14 +709,14 @@ async fn discovery_warns_once_per_invalid_manifest() {
 
 #[tokio::test]
 async fn does_not_expand_local_plugins_by_installed_apps() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["sample", "slack", "hubspot"]);
     write_plugin_app(&curated_root, "sample", "sample", "connector_sample");
-    install_marketplace_plugin(codex_home.path(), curated_root.as_path(), "slack").await;
+    install_marketplace_plugin(agent_core_home.path(), curated_root.as_path(), "slack").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
-    let plugins_manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
+    let plugins_manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let discoverable_plugins = list_discoverable_plugins(
         &plugins_manager,
         discovery_input(plugins, &[], &[], &[]),
@@ -731,8 +731,8 @@ async fn does_not_expand_local_plugins_by_installed_apps() {
 async fn does_not_read_local_plugins_for_loaded_apps() {
     let hubspot_app_id = "asdk_app_697acb8e53d88191bf7a79e62012ae14";
     let granola_app_id = "asdk_app_697761cab6f48191b5ed345919a3ce8b";
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["hubspot", "granola", "sample"]);
     write_plugin_app(&curated_root, "hubspot", "hubspot", hubspot_app_id);
     write_plugin_app(&curated_root, "granola", "granola", granola_app_id);
@@ -741,8 +741,8 @@ async fn does_not_read_local_plugins_for_loaded_apps() {
         "invalid json",
     );
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
-    let plugins_manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
+    let plugins_manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let buffer: &'static std::sync::Mutex<Vec<u8>> =
         Box::leak(Box::new(std::sync::Mutex::new(Vec::new())));
     let subscriber = tracing_subscriber::fmt()
@@ -773,15 +773,15 @@ async fn does_not_expand_local_sales_apps() {
     let hubspot_app_id = "asdk_app_697acb8e53d88191bf7a79e62012ae14";
     let granola_app_id = "asdk_app_697761cab6f48191b5ed345919a3ce8b";
     let test_app_id = "asdk_app_test_source";
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_curated_marketplace(&curated_root, &["hubspot", "granola", "test-source"]);
     write_plugin_app(&curated_root, "hubspot", "hubspot", hubspot_app_id);
     write_plugin_app(&curated_root, "granola", "granola", granola_app_id);
     write_plugin_app(&curated_root, "test-source", "test_source", test_app_id);
 
     let sales_marketplace_name = "oai-maintained-plugins";
-    let sales_marketplace_root = codex_home
+    let sales_marketplace_root = agent_core_home
         .path()
         .join(format!(".tmp/marketplaces/{sales_marketplace_name}"));
     write_file(
@@ -814,7 +814,7 @@ async fn does_not_expand_local_sales_apps() {
         ),
     );
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         &format!(
             r#"[features]
 plugins = true
@@ -825,10 +825,10 @@ source = "/tmp/{sales_marketplace_name}"
 "#
         ),
     );
-    install_marketplace_plugin(codex_home.path(), sales_marketplace_root.as_path(), "sales").await;
+    install_marketplace_plugin(agent_core_home.path(), sales_marketplace_root.as_path(), "sales").await;
 
-    let plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
-    let plugins_manager = test_plugins_manager(codex_home.path().to_path_buf());
+    let plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
+    let plugins_manager = test_plugins_manager(agent_core_home.path().to_path_buf());
     let discoverable_plugins = list_discoverable_plugins(
         &plugins_manager,
         discovery_input(plugins, &[], &[], &[]),
@@ -853,9 +853,9 @@ async fn cached_remote_discovery_accepts_snapshot_without_display_assets() {
 async fn assert_cached_remote_discovery_filters_candidates(
     display_assets: InstalledPluginDisplayAssets,
 ) {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 "#,
@@ -957,15 +957,15 @@ plugins = true
         .await;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
-    let mut plugins = load_plugins_config(codex_home.path(), codex_home.path()).await;
+    let mut plugins = load_plugins_config(agent_core_home.path(), agent_core_home.path()).await;
     plugins.chatgpt_base_url = format!("{}/backend-api", server.uri());
     let plugins_manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );
     fetch_and_cache_global_remote_plugin_catalog(
-        codex_home.path(),
+        agent_core_home.path(),
         &RemotePluginServiceConfig::new(
             plugins.chatgpt_base_url.clone(),
             crate::test_support::test_http_client_factory(),
@@ -1100,10 +1100,10 @@ fn string_set(values: &[&str]) -> HashSet<String> {
     values.iter().map(ToString::to_string).collect()
 }
 
-async fn install_marketplace_plugin(codex_home: &Path, marketplace_root: &Path, plugin_name: &str) {
-    write_curated_plugin_sha_with(codex_home, TEST_CURATED_PLUGIN_SHA);
-    let config = load_plugins_config(codex_home, marketplace_root).await;
-    test_plugins_manager(codex_home.to_path_buf())
+async fn install_marketplace_plugin(agent_core_home: &Path, marketplace_root: &Path, plugin_name: &str) {
+    write_curated_plugin_sha_with(agent_core_home, TEST_CURATED_PLUGIN_SHA);
+    let config = load_plugins_config(agent_core_home, marketplace_root).await;
+    test_plugins_manager(agent_core_home.to_path_buf())
         .install_plugin(
             &config.config_layer_stack,
             PluginInstallRequest {

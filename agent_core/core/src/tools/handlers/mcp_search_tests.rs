@@ -1,7 +1,7 @@
 use super::*;
-use codex_mcp::McpServerKey;
-use codex_tools::LoadableToolSpec;
-use codex_tools::ToolSearchSourceInfo;
+use agent_core_mcp::McpServerKey;
+use agent_core_tools::LoadableToolSpec;
+use agent_core_tools::ToolSearchSourceInfo;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

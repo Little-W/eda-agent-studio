@@ -1,10 +1,10 @@
 #![cfg(not(target_os = "windows"))]
 
 use anyhow::Ok;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_features::Feature;
-use codex_protocol::protocol::DeprecationNoticeEvent;
-use codex_protocol::protocol::EventMsg;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_features::Feature;
+use agent_core_protocol::protocol::DeprecationNoticeEvent;
+use agent_core_protocol::protocol::EventMsg;
 use core_test_support::responses;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;

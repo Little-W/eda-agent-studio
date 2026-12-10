@@ -7,7 +7,7 @@ use super::chords::normalize_chord_binding;
 use super::configured_context_alias_is_used;
 use super::resolve_bindings;
 use crate::key_hint;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use itertools::Itertools;

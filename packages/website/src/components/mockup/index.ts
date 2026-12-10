@@ -1,4 +1,4 @@
-export { ClaudeIcon, CodexIcon, SourceControlIcon } from "./icons";
+export { ClaudeIcon, EdaAgentMark, SourceControlIcon } from "./icons";
 export { ToolCallRow } from "./chat";
 export type { ToolCall } from "./script";
 export { DESIGN_HEIGHT, DESIGN_WIDTH } from "./geometry";

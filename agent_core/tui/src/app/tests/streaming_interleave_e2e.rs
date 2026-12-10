@@ -3,9 +3,9 @@
 use super::*;
 use crate::chatwidget::tests::helpers::normalize_completion_timestamps;
 use app_test_support::MockResponsesConfig;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_model_provider_info::ModelProviderInfo;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -61,20 +61,20 @@ async fn command_start_before_message_completion_does_not_duplicate_preamble() -
     .await;
 
     let (mut app, mut app_events, _ops) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     MockResponsesConfig::new(model_server.uri())
         .with_sandbox_mode("danger-full-access")
-        .write(codex_home.path())?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.cwd = codex_home.path().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+        .write(agent_core_home.path())?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.cwd = agent_core_home.path().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.config
         .permissions
         .approval_policy
-        .set(codex_protocol::protocol::AskForApproval::Never)?;
+        .set(agent_core_protocol::protocol::AskForApproval::Never)?;
     app.config
         .permissions
-        .set_permission_profile(codex_protocol::models::PermissionProfile::Disabled)?;
+        .set_permission_profile(agent_core_protocol::models::PermissionProfile::Disabled)?;
     app.config.model = Some("mock-model".to_string());
     app.config.model_provider_id = "mock_provider".to_string();
     app.config.model_provider = ModelProviderInfo {

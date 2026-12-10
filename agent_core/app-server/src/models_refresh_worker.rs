@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_models_manager::CatalogLookupPurpose;
-use codex_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::CatalogLookupPurpose;
+use agent_core_models_manager::manager::RefreshStrategy;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 

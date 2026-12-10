@@ -8,13 +8,13 @@ use app_test_support::create_fake_rollout_with_source;
 use app_test_support::rollout_path;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadSearchPartialNotification;
-use codex_app_server_protocol::ThreadSearchResponse;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadSearchPartialNotification;
+use agent_core_app_server_protocol::ThreadSearchResponse;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashSet;
@@ -35,8 +35,8 @@ impl SearchFixture {
     async fn new() -> Result<Self> {
         let home = TempDir::new()?;
         ws::create_config_toml(home.path(), "http://127.0.0.1:9", "never")?;
-        let sqlite = codex_state::SqliteConfig::new_for_testing(home.path().abs());
-        let db = codex_state::StateRuntime::init(sqlite, "mock_provider".to_string()).await?;
+        let sqlite = agent_core_state::SqliteConfig::new_for_testing(home.path().abs());
+        let db = agent_core_state::StateRuntime::init(sqlite, "mock_provider".to_string()).await?;
         let mut exec_ids = Vec::new();
         let mut paths = Vec::new();
         for (hour, source) in [
@@ -58,7 +58,7 @@ impl SearchFixture {
             )?;
             let path = rollout_path(home.path(), &filename_ts, &id);
             let created_at = DateTime::parse_from_rfc3339(&timestamp)?.with_timezone(&Utc);
-            let mut metadata = codex_state::ThreadMetadataBuilder::new(
+            let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
                 ThreadId::from_string(&id)?,
                 path.clone(),
                 created_at,
@@ -85,7 +85,7 @@ impl SearchFixture {
         let bin = home.path().join("bin");
         std::fs::create_dir(&bin)?;
         let rg = bin.join("rg");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &rg,
             r#"#!/bin/sh
 for root do :; done

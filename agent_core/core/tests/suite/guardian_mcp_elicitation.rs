@@ -1,31 +1,31 @@
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::openai_models::AutoReviewMessages;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianAssessmentAction;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::openai_models::AutoReviewMessages;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianAssessmentAction;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::apps_test_server::apps_enabled_builder;
 use core_test_support::hooks::write_updating_pre_tool_use_hook;
 use core_test_support::responses;
@@ -301,17 +301,17 @@ async fn server_initiated_mcp_elicitation_can_require_synchronous_auto_review(
 
     struct AutoApprovingReviewContributor;
 
-    impl codex_extension_api::ApprovalReviewContributor for AutoApprovingReviewContributor {
+    impl agent_core_extension_api::ApprovalReviewContributor for AutoApprovingReviewContributor {
         fn decide<'a>(
             &'a self,
-            _input: &'a codex_extension_api::ApprovalDecisionInput<'_>,
-        ) -> codex_extension_api::ExtensionFuture<'a, Option<codex_extension_api::ApprovalDecision>>
+            _input: &'a agent_core_extension_api::ApprovalDecisionInput<'_>,
+        ) -> agent_core_extension_api::ExtensionFuture<'a, Option<agent_core_extension_api::ApprovalDecision>>
         {
-            Box::pin(async { Some(codex_extension_api::ApprovalDecision::Allow) })
+            Box::pin(async { Some(agent_core_extension_api::ApprovalDecision::Allow) })
         }
     }
 
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     extensions.approval_review_contributor(Arc::new(AutoApprovingReviewContributor));
     let mut meta = serde_json::Map::new();
     if strict_auto_review {
@@ -612,7 +612,7 @@ async fn server_initiated_mcp_elicitation_can_require_synchronous_auto_review(
     Ok(())
 }
 
-struct BrowserMcpServer(codex_config::McpServerConfig);
+struct BrowserMcpServer(agent_core_config::McpServerConfig);
 
 impl McpServerContributor<Config> for BrowserMcpServer {
     fn id(&self) -> &'static str {
@@ -717,7 +717,7 @@ async fn guardian_inference_continues_the_verified_node_elicitation_trace() -> R
 
     let trace_id = "11111111111111111111111111111111";
     let turn = tracing::info_span!("browser_turn");
-    assert!(codex_otel::set_parent_from_w3c_trace_context(
+    assert!(agent_core_otel::set_parent_from_w3c_trace_context(
         &turn,
         &W3cTraceContext {
             traceparent: Some(format!("00-{trace_id}-1111111111111111-01")),
@@ -1234,7 +1234,7 @@ async fn user_review_preserves_unsupported_guardian_elicitations(mode: &str) -> 
         .with_config(move |config| {
             config.approvals_reviewer = ApprovalsReviewer::User;
             config.permissions.approval_policy = Constrained::allow_any(AskForApproval::Granular(
-                codex_protocol::protocol::GranularApprovalConfig {
+                agent_core_protocol::protocol::GranularApprovalConfig {
                     sandbox_approval: false,
                     rules: false,
                     skill_approval: false,
@@ -1287,7 +1287,7 @@ async fn user_review_preserves_unsupported_guardian_elicitations(mode: &str) -> 
         panic!("expected a user elicitation, got {event:?}");
     };
     let meta = match &request.request {
-        codex_protocol::approvals::ElicitationRequest::Form {
+        agent_core_protocol::approvals::ElicitationRequest::Form {
             requested_schema,
             meta,
             ..
@@ -1295,7 +1295,7 @@ async fn user_review_preserves_unsupported_guardian_elicitations(mode: &str) -> 
             assert_eq!(requested_schema, &form_schema);
             meta
         }
-        codex_protocol::approvals::ElicitationRequest::Url { url, meta, .. } => {
+        agent_core_protocol::approvals::ElicitationRequest::Url { url, meta, .. } => {
             assert_eq!(url, "https://example.com/approve");
             meta
         }
@@ -1309,7 +1309,7 @@ async fn user_review_preserves_unsupported_guardian_elicitations(mode: &str) -> 
         .submit(Op::ResolveElicitation {
             server_name: request.server_name,
             request_id: request.id,
-            decision: codex_protocol::approvals::ElicitationAction::Decline,
+            decision: agent_core_protocol::approvals::ElicitationAction::Decline,
             content: None,
             meta: None,
         })
@@ -1356,17 +1356,17 @@ async fn yielded_code_mode_elicitation_keeps_live_invocation_metadata() -> Resul
     let mut builder = test_codex()
         .with_thread_extension(metrics.clone())
         .with_model_info_override("gpt-5.2", |model| {
-            model.tool_mode = Some(codex_protocol::openai_models::ToolMode::CodeMode);
+            model.tool_mode = Some(agent_core_protocol::openai_models::ToolMode::CodeMode);
             model.experimental_supported_tools = vec!["test_sync_tool".to_string()];
         })
         .with_model_info_override("gpt-5.4", |model| {
-            model.tool_mode = Some(codex_protocol::openai_models::ToolMode::CodeMode);
+            model.tool_mode = Some(agent_core_protocol::openai_models::ToolMode::CodeMode);
             model.experimental_supported_tools = vec!["test_sync_tool".to_string()];
         })
         .with_config(move |config| {
             config
                 .features
-                .enable(codex_features::Feature::CodeMode)
+                .enable(agent_core_features::Feature::CodeMode)
                 .unwrap();
             config.permissions.approval_policy = Constrained::allow_any(AskForApproval::OnRequest);
             config.approvals_reviewer = ApprovalsReviewer::User;

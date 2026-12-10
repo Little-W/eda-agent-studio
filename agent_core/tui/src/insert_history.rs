@@ -1077,7 +1077,7 @@ mod tests {
     fn vt100_prompt_keeps_text_element_accent_without_a_terminal_palette() {
         use crate::history_cell::HistoryCell;
         use crate::history_cell::new_user_prompt;
-        use codex_protocol::user_input::TextElement;
+        use agent_core_protocol::user_input::TextElement;
 
         crate::terminal_palette::with_test_default_colors(/*colors*/ None, || {
             let message = "[Image #1] details";

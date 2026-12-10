@@ -1,38 +1,38 @@
 //! Exercise MCP analytics with real Core sessions and a mock analytics backend.
 
 use anyhow::Result;
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::AppServerRpcTransport;
-use codex_app_server_protocol as app;
-use codex_core::McpRefreshReason;
-use codex_core::RestrictRootCapabilities;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::config::Constrained;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpToolResultInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpSnapshotDetail;
-use codex_protocol::SessionId;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ElicitationAction;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::AppServerRpcTransport;
+use agent_core_app_server_protocol as app;
+use agent_core_core::McpRefreshReason;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpToolResultInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpSnapshotDetail;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ElicitationAction;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::PathExt;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
@@ -154,7 +154,7 @@ pub(super) async fn analytics_client(server: &MockServer) -> AnalyticsEventsClie
         .await;
 
     AnalyticsEventsClient::new(
-        codex_core::test_support::auth_manager_from_auth(
+        agent_core_core::test_support::auth_manager_from_auth(
             CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ),
         server.uri(),
@@ -322,7 +322,7 @@ async fn actual_turn_elicitation_analytics(scenario: Scenario) -> Result<()> {
                     .set_enabled(Feature::ToolCallMcpElicitation, modern)
                     .expect("approval feature should be configurable");
             }
-            let user_config_path = config.codex_home.join("config.toml").abs();
+            let user_config_path = config.agent_core_home.join("config.toml").abs();
             let approval_mode = if scenario == Scenario::DefaultAuth {
                 "auto"
             } else {
@@ -431,7 +431,7 @@ approvals_reviewer = "user"
                             assert_eq!(recorded_apps_tool_calls(&server).await.len(), 1);
                             assert_eq!(
                                 request.id,
-                                codex_protocol::mcp::RequestId::String(format!(
+                                agent_core_protocol::mcp::RequestId::String(format!(
                                     "codex_apps_auth_{CALL_ID}"
                                 ))
                             );
@@ -666,7 +666,7 @@ approvals_reviewer = "user"
             .expect("apps config");
             config.config_layer_stack = config
                 .config_layer_stack
-                .with_user_config(&config.codex_home.join("config.toml").abs(), user_config)
+                .with_user_config(&config.agent_core_home.join("config.toml").abs(), user_config)
                 .expect("apply apps config");
         })
         .build_with_auto_env(&server)

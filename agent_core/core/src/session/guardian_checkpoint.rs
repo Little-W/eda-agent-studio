@@ -3,13 +3,13 @@
 
 use super::session::Session;
 use crate::state::SessionState;
-use codex_history::CompactedItem;
-use codex_history::GuardianHistoryCheckpoint;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::TokenCountEvent;
+use agent_core_history::CompactedItem;
+use agent_core_history::GuardianHistoryCheckpoint;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::TokenCountEvent;
 
 pub(super) fn guardian_history_checkpoint(
     state: &SessionState,

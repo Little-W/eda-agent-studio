@@ -4,16 +4,16 @@ use crate::combined_auth::compose_auth;
 use crate::create_model_provider;
 use crate::request_setup::resolve_request_auth;
 use crate::resolve_api_provider;
-use codex_api::ApiError;
-use codex_api::CurrentUserSpend;
-use codex_api::ReqwestTransport;
-use codex_api::TransportError;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_login::default_client::ClientRedirectPolicy;
-use codex_login::default_client::create_client_for_route_async;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_api::ApiError;
+use agent_core_api::CurrentUserSpend;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::TransportError;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_login::default_client::ClientRedirectPolicy;
+use agent_core_login::default_client::create_client_for_route_async;
+use agent_core_model_provider_info::ModelProviderInfo;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -54,7 +54,7 @@ pub async fn read_provider_usage(
         .map_err(|_| "Could not resolve provider credentials for usage")?;
         let api_provider = resolve_api_provider(info, resolved.credential.as_ref())
             .map_err(|_| "Could not resolve the usage provider")?;
-        let mut request_url = codex_http_client::validate_endpoint_url(&url, "usage_url")?;
+        let mut request_url = agent_core_http_client::validate_endpoint_url(&url, "usage_url")?;
         if let Some(params) = &api_provider.query_params
             && !params.is_empty()
         {
@@ -76,7 +76,7 @@ pub async fn read_provider_usage(
         .map_err(|_| "Could not initialize the gateway usage client")?;
         let transport = ReqwestTransport::from_http_client(client.without_request_logging());
         // URLs and gateway error bodies can contain secrets.
-        codex_api::get_current_user_usage(transport, api_provider, resolved.auth, request_url)
+        agent_core_api::get_current_user_usage(transport, api_provider, resolved.auth, request_url)
             .await
             .map_err(|error| match error {
                 ApiError::Transport(TransportError::Http { status, .. }) => {

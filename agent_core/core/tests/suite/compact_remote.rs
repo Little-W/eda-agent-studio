@@ -5,40 +5,40 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_core::RequestCountry;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::InitialHistory;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::GCP_PROVIDER_ID;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::image_close_tag_text;
-use codex_protocol::models::image_open_tag_text;
-use codex_protocol::models::input_text;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::protocol::RealtimeOutputModality;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::RequestCountry;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::InitialHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::GCP_PROVIDER_ID;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::image_close_tag_text;
+use agent_core_protocol::models::image_open_tag_text;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::protocol::RealtimeOutputModality;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::responses::mount_sse_once;
@@ -109,7 +109,7 @@ async fn start_remote_realtime_server() -> responses::WebSocketTestServer {
     .await
 }
 
-async fn start_realtime_conversation(codex: &codex_core::CodexThread) -> Result<()> {
+async fn start_realtime_conversation(codex: &agent_core_core::CodexThread) -> Result<()> {
     codex
         .submit(Op::RealtimeConversationStart(ConversationStartParams {
             client_managed_handoffs: false,
@@ -118,7 +118,7 @@ async fn start_realtime_conversation(codex: &codex_core::CodexThread) -> Result<
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -158,7 +158,7 @@ async fn start_realtime_conversation(codex: &codex_core::CodexThread) -> Result<
     Ok(())
 }
 
-async fn close_realtime_conversation(codex: &codex_core::CodexThread) -> Result<()> {
+async fn close_realtime_conversation(codex: &agent_core_core::CodexThread) -> Result<()> {
     codex.submit(Op::RealtimeConversationClose).await?;
     wait_for_event_match(codex, |msg| match msg {
         EventMsg::RealtimeConversationClosed(closed) => Some(closed.clone()),
@@ -187,7 +187,7 @@ fn assert_request_contains_custom_realtime_start(
     );
 }
 
-async fn wait_for_turn_complete(codex: &codex_core::CodexThread) {
+async fn wait_for_turn_complete(codex: &agent_core_core::CodexThread) {
     wait_for_event_with_timeout(
         codex,
         |ev| matches!(ev, EventMsg::TurnComplete(_)),
@@ -228,7 +228,7 @@ fn annotate_retained_user_in_rollout(path: &Path, retained_text: &str) -> Result
     let mut rollout = fs::read_to_string(path)?
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?;
     rollout
         .iter_mut()
@@ -256,7 +256,7 @@ fn assert_compacted_user_metadata(path: &Path, retained_text: &str) -> Result<()
     let replacement_history = fs::read_to_string(path)?
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?
         .into_iter()
         .rev()
@@ -338,7 +338,7 @@ async fn remote_compact_v2_retains_metadata_from_resumed_history() -> Result<()>
         .await?;
     resumed
         .codex
-        .update_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
+        .update_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
             request_country: Some(RequestCountry::UNKNOWN),
             ..Default::default()
         })
@@ -446,7 +446,7 @@ async fn remote_compact_v2_retains_only_client_developer_messages_when_enabled(
     codex.shutdown_and_wait().await?;
     let replacement_history = fs::read_to_string(&rollout_path)?
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .filter_map(|line| match line.item {
             RolloutItem::Compacted(compacted) => compacted.replacement_history,
             _ => None,
@@ -551,7 +551,7 @@ async fn remote_compact_v2_records_usage_before_output_validation() -> Result<()
 
     let record = fs::read_to_string(&rollout_path)?
         .lines()
-        .filter_map(|line| codex_rollout::parse_rollout_line(line).ok())
+        .filter_map(|line| agent_core_rollout::parse_rollout_line(line).ok())
         .filter_map(|line| match line.item {
             RolloutItem::TokenUsageRecord(record) => Some(record),
             _ => None,
@@ -816,7 +816,7 @@ async fn remote_compact_v2_charges_retained_images_to_token_budget(
                     image: ImageReference::File {
                         file_id: format!("file_{number}"),
                     },
-                    detail: Some(codex_protocol::models::ImageDetail::Original),
+                    detail: Some(agent_core_protocol::models::ImageDetail::Original),
                 });
             }
             let image = image::ImageBuffer::from_pixel(
@@ -833,7 +833,7 @@ async fn remote_compact_v2_charges_retained_images_to_token_budget(
                         BASE64_STANDARD.encode(bytes.get_ref())
                     ),
                 },
-                detail: Some(codex_protocol::models::ImageDetail::Original),
+                detail: Some(agent_core_protocol::models::ImageDetail::Original),
             })
         })
         .collect::<Result<Vec<_>>>()?;

@@ -51,7 +51,7 @@ impl RolloutMigrationTelemetry {
     }
 
     pub(super) fn finish(&self, result: &ThreadStoreResult<RolloutMigrationReport>) {
-        let Some(metrics) = codex_otel::global() else {
+        let Some(metrics) = agent_core_otel::global() else {
             return;
         };
         let mut io_bytes = 0_u64;

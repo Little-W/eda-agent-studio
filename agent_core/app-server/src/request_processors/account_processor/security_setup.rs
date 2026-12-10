@@ -2,11 +2,11 @@
 //! Only saved ChatGPT credentials matching the active login may fetch a notice.
 
 use super::*;
-use codex_app_server_protocol::AccountSecuritySetupAction;
-use codex_app_server_protocol::AccountSecuritySetupNotice;
-use codex_app_server_protocol::GetAccountSecuritySetupResponse;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_app_server_protocol::AccountSecuritySetupAction;
+use agent_core_app_server_protocol::AccountSecuritySetupNotice;
+use agent_core_app_server_protocol::GetAccountSecuritySetupResponse;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::RouteAwareClientPool;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -39,7 +39,7 @@ impl AccountRequestProcessor {
             if !matches!(saved, CodexAuth::Chatgpt(_)) || saved.is_fedramp_account() {
                 return None;
             }
-            if auth.auth_mode() != codex_protocol::auth::AuthMode::Chatgpt
+            if auth.auth_mode() != agent_core_protocol::auth::AuthMode::Chatgpt
                 || saved.get_token().ok()? != auth.get_token().ok()?
             {
                 return None;
@@ -54,8 +54,8 @@ impl AccountRequestProcessor {
                 .thread_manager
                 .runtime_auth_for_config(&config)
                 .ok()?
-                .filter(|_| codex_runtime_agent_instance::is_openai_api_url(&url));
-            let resolved = codex_model_provider::auth_provider_for_request(
+                .filter(|_| agent_core_runtime_agent_instance::is_openai_api_url(&url));
+            let resolved = agent_core_model_provider::auth_provider_for_request(
                 &auth,
                 runtime.as_ref(),
                 /*headers*/ &Default::default(),
@@ -77,7 +77,7 @@ impl AccountRequestProcessor {
                 .headers(headers)
                 .header(
                     "User-Agent",
-                    codex_login::default_client::get_codex_user_agent(),
+                    agent_core_login::default_client::get_codex_user_agent(),
                 )
                 .send()
                 .await
@@ -92,7 +92,7 @@ impl AccountRequestProcessor {
                 .auth_change_state_for(&auth)?
                 .source_generation
                 != source_generation
-                || current.auth_mode() != codex_protocol::auth::AuthMode::Chatgpt
+                || current.auth_mode() != agent_core_protocol::auth::AuthMode::Chatgpt
                 || current.get_account_id().as_ref() != Some(&account_id)
                 || current.get_chatgpt_user_id().as_ref() != Some(&user_id)
                 || current.is_fedramp_account()

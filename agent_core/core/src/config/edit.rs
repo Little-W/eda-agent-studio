@@ -1,17 +1,17 @@
 use crate::path_utils::resolve_symlink_write_paths;
 use crate::path_utils::write_atomically;
 use anyhow::Context;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::is_structured_feature_path;
-use codex_config::structured_feature_toggle_field;
-use codex_config::types::McpServerConfig;
-use codex_config::types::ResumeCwdMode;
-use codex_config::types::SessionPickerViewMode;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_features::FEATURES;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::is_structured_feature_path;
+use agent_core_config::structured_feature_toggle_field;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::ResumeCwdMode;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_features::FEATURES;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -378,7 +378,7 @@ impl ConfigDocument {
                 Ok(true)
             }
             ConfigEdit::DisableRootAsyncMessages => {
-                let key = codex_features::Feature::SendMessageToUserAsync.key();
+                let key = agent_core_features::Feature::SendMessageToUserAsync.key();
                 if self
                     .doc
                     .get("features")
@@ -386,7 +386,7 @@ impl ConfigDocument {
                     .and_then(|feature| feature.get("subagents"))
                     .is_some()
                 {
-                    let toggle_field = codex_features::feature_toggle_field(key);
+                    let toggle_field = agent_core_features::feature_toggle_field(key);
                     Ok(self.write_value(&["features", key, toggle_field], value(false)))
                 } else {
                     Ok(self.clear(&["features", key]))
@@ -781,8 +781,8 @@ fn write_skill_config_selector(table: &mut TomlTable, selector: &SkillConfigSele
 }
 
 /// Persist edits using a blocking strategy.
-pub fn apply_blocking(codex_home: &Path, edits: &[ConfigEdit]) -> anyhow::Result<()> {
-    let config_path = codex_home.join(CONFIG_TOML_FILE);
+pub fn apply_blocking(agent_core_home: &Path, edits: &[ConfigEdit]) -> anyhow::Result<()> {
+    let config_path = agent_core_home.join(CONFIG_TOML_FILE);
     apply_blocking_to_resolved_file(&config_path, edits).map(drop)
 }
 
@@ -839,16 +839,16 @@ pub struct ConfigEditsBuilder {
 }
 
 impl ConfigEditsBuilder {
-    pub fn new(codex_home: &Path) -> Self {
-        Self::for_config_path(&codex_home.join(CONFIG_TOML_FILE))
+    pub fn new(agent_core_home: &Path) -> Self {
+        Self::for_config_path(&agent_core_home.join(CONFIG_TOML_FILE))
     }
 
     pub fn for_config(config: &crate::config::Config) -> Self {
         let config_path = config
             .config_layer_stack
             .get_user_config_file()
-            .map(codex_utils_absolute_path::AbsolutePathBuf::to_path_buf)
-            .unwrap_or_else(|| config.codex_home.join(CONFIG_TOML_FILE).to_path_buf());
+            .map(agent_core_utils_absolute_path::AbsolutePathBuf::to_path_buf)
+            .unwrap_or_else(|| config.agent_core_home.join(CONFIG_TOML_FILE).to_path_buf());
         Self::for_config_path(&config_path)
     }
 
@@ -957,7 +957,7 @@ impl ConfigEditsBuilder {
                 segments,
                 value: value(enabled),
             });
-        } else if key == codex_features::Feature::SendMessageToUserAsync.key() {
+        } else if key == agent_core_features::Feature::SendMessageToUserAsync.key() {
             self.edits.push(ConfigEdit::DisableRootAsyncMessages);
         } else {
             self.edits.push(ConfigEdit::ClearPath { segments });

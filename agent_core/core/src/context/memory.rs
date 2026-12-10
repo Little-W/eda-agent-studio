@@ -1,11 +1,11 @@
 //! Typed, bounded v2 memory context.
 
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::truncate_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::truncate_text;
 
 /// Memory-owned model context, capped below 10k tokens even for byte-heavy text.
 pub enum MemoryContextFragment {

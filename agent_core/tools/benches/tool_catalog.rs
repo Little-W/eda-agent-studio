@@ -1,16 +1,16 @@
 //! Measure connector schema preparation and Responses Lite catalog encoding.
-//! Run `cargo bench -p codex-tools --bench tool_catalog` from codex-rs.
+//! Run `cargo bench -p agent-core-tools --bench tool_catalog` from codex-rs.
 //! For a baseline, copy this file and its Cargo bench target and dev-dependency
 //! to a checkout of the base revision, then run the same command there.
 
 #![allow(clippy::expect_used)]
 
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
-use codex_tools::create_tools_json_for_responses_lite;
-use codex_tools::parse_tool_input_schema;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::create_tools_json_for_responses_lite;
+use agent_core_tools::parse_tool_input_schema;
 use divan::Bencher;
 use serde_json::Value;
 
@@ -29,7 +29,7 @@ fn main() {
 
 fn load_schema(name: &str) -> Value {
     let path = format!("tests/fixtures/json_schema_policy/{name}.json");
-    let path = codex_utils_cargo_bin::find_resource!(path).expect("resolve connector fixture");
+    let path = agent_core_utils_cargo_bin::find_resource!(path).expect("resolve connector fixture");
     let fixture = std::fs::read(path).expect("read connector fixture");
     let mut fixture: Value = serde_json::from_slice(&fixture).expect("decode connector fixture");
     fixture["tools"][0]["input_schema"].take()

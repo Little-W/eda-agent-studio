@@ -15,17 +15,17 @@ use axum::response::IntoResponse;
 use axum::response::sse::Event;
 use axum::response::sse::Sse;
 use axum::routing::post;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::McpServerEventNotification;
-use codex_app_server_protocol::McpServerEventStreamNotification;
-use codex_app_server_protocol::McpServerEventStreamStartResponse;
-use codex_app_server_protocol::McpServerEventStreamStopParams;
-use codex_app_server_protocol::McpServerEventStreamStopResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::McpServerEventNotification;
+use agent_core_app_server_protocol::McpServerEventStreamNotification;
+use agent_core_app_server_protocol::McpServerEventStreamStartResponse;
+use agent_core_app_server_protocol::McpServerEventStreamStopParams;
+use agent_core_app_server_protocol::McpServerEventStreamStopResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use futures::StreamExt as _;
 use futures::stream;
@@ -121,13 +121,13 @@ async fn mcp_event_stream_waits_for_activation_forwards_events_and_cancels() -> 
     );
     let mcp_server = tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{apps_url}\""))
         .enable_feature(Feature::Apps)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -135,7 +135,7 @@ async fn mcp_event_stream_waits_for_activation_forwards_events_and_cancels() -> 
         AuthCredentialsStoreMode::File,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = app_server

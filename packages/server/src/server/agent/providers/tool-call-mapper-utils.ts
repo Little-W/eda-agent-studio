@@ -50,16 +50,16 @@ export function nonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-const CODEX_SHELL_ENVELOPE_HEADER_LINES = new Set([
+const AGENT_CORE_SHELL_ENVELOPE_HEADER_LINES = new Set([
   "chunk id:",
   "wall time:",
   "process exited with code",
   "original token count:",
 ]);
 
-function isCodexShellEnvelopeHeaderLine(line: string): boolean {
+function isAgentCoreShellEnvelopeHeaderLine(line: string): boolean {
   const normalized = line.trim().toLowerCase();
-  for (const prefix of CODEX_SHELL_ENVELOPE_HEADER_LINES) {
+  for (const prefix of AGENT_CORE_SHELL_ENVELOPE_HEADER_LINES) {
     if (normalized.startsWith(prefix)) {
       return true;
     }
@@ -67,7 +67,7 @@ function isCodexShellEnvelopeHeaderLine(line: string): boolean {
   return false;
 }
 
-function looksLikeCodexShellEnvelope(lines: string[]): boolean {
+function looksLikeAgentCoreShellEnvelope(lines: string[]): boolean {
   if (lines.length === 0) {
     return false;
   }
@@ -82,7 +82,7 @@ function looksLikeCodexShellEnvelope(lines: string[]): boolean {
   return hasWallTime && hasExitCode;
 }
 
-export function extractCodexShellOutput(value: string | undefined): string | undefined {
+export function extractAgentCoreShellOutput(value: string | undefined): string | undefined {
   const text = nonEmptyString(value);
   if (!text) {
     return undefined;
@@ -90,7 +90,7 @@ export function extractCodexShellOutput(value: string | undefined): string | und
 
   const normalized = text.replace(/\r\n/g, "\n");
   const lines = normalized.split("\n");
-  if (!looksLikeCodexShellEnvelope(lines)) {
+  if (!looksLikeAgentCoreShellEnvelope(lines)) {
     return text;
   }
 
@@ -102,7 +102,7 @@ export function extractCodexShellOutput(value: string | undefined): string | und
   let firstBodyLineIndex = -1;
   for (let index = 1; index < lines.length; index += 1) {
     const line = lines[index] ?? "";
-    if (!isCodexShellEnvelopeHeaderLine(line)) {
+    if (!isAgentCoreShellEnvelopeHeaderLine(line)) {
       firstBodyLineIndex = index;
       break;
     }
@@ -114,7 +114,7 @@ export function extractCodexShellOutput(value: string | undefined): string | und
   return nonEmptyString(lines.slice(firstBodyLineIndex).join("\n"));
 }
 
-export function extractCodexTerminalSessionId(value: string | undefined): string | undefined {
+export function extractAgentCoreTerminalSessionId(value: string | undefined): string | undefined {
   const text = nonEmptyString(value);
   if (!text) {
     return undefined;

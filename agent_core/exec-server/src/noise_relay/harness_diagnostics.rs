@@ -93,7 +93,7 @@ impl HeartbeatDiagnostics {
         };
         tracing::event!(
             name: "codex.exec_server.noise_heartbeat",
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             tracing::Level::INFO,
             event.name = "codex.exec_server.noise_heartbeat",
             stream_id,

@@ -3,9 +3,9 @@ use super::*;
 use crate::context::MultiAgentRoleInstructions;
 use crate::context::world_state::WorldState;
 use crate::context::world_state::test_support::FragmentSectionTestExt as _;
-use codex_protocol::models::ResponseItem;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_utils_output_truncation::approx_token_count;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_utils_output_truncation::approx_token_count;
 use pretty_assertions::assert_eq;
 
 fn state(mode: Option<MultiAgentMode>) -> MultiAgentModeState {
@@ -101,7 +101,7 @@ fn unchanged_mode_is_reemitted_after_usage_hint_migration() {
 #[test]
 fn catalog_role_updates_remain_separate_from_active_mode() {
     let catalog_role = |base: &str| MultiAgentRoleInstructions::Composed {
-        version: codex_protocol::protocol::MultiAgentVersion::V2,
+        version: agent_core_protocol::protocol::MultiAgentVersion::V2,
         base: base.to_string(),
         omit_update_plan_instructions: false,
         max_concurrency: 2,
@@ -139,10 +139,10 @@ fn catalog_role_updates_remain_separate_from_active_mode() {
         updates,
         vec![
             ContextualUserFragment::into(current_role.with_metadata(
-                codex_protocol::models::ContentItemMetadata::tool(/*namespace*/ None)
+                agent_core_protocol::models::ContentItemMetadata::tool(/*namespace*/ None)
             )),
             ContextualUserFragment::into(expected_mode.with_metadata(
-                codex_protocol::models::ContentItemMetadata::tool(/*namespace*/ None)
+                agent_core_protocol::models::ContentItemMetadata::tool(/*namespace*/ None)
             )),
         ],
     );

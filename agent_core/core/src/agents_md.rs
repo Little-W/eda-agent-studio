@@ -20,22 +20,22 @@
 use crate::config::Config;
 use crate::context::UserInstructions as ContextUserInstructions;
 use crate::environment_selection::TurnEnvironmentSnapshot;
-use codex_config::ConfigLayerSource;
-use codex_config::default_project_root_markers;
-use codex_config::merge_toml_values;
-use codex_config::project_root_markers_from_config;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_extension_api::Instructions;
-use codex_file_system::FileSystemSandboxContext;
-use codex_file_system::FindUpErrorPolicy;
-use codex_file_system::MAX_METADATA_BATCH_BYTES;
-use codex_file_system::MAX_METADATA_BATCH_PROBES;
-use codex_file_system::find_nearest_ancestor_with_markers;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::default_project_root_markers;
+use agent_core_config::merge_toml_values;
+use agent_core_config::project_root_markers_from_config;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_extension_api::Instructions;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_file_system::FindUpErrorPolicy;
+use agent_core_file_system::MAX_METADATA_BATCH_BYTES;
+use agent_core_file_system::MAX_METADATA_BATCH_PROBES;
+use agent_core_file_system::find_nearest_ancestor_with_markers;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 use std::io;
 use toml::Value as TomlValue;
@@ -361,7 +361,7 @@ async fn batched_instruction_paths(
 
 fn select_instruction(
     path: PathUri,
-    result: io::Result<codex_file_system::FileMetadata>,
+    result: io::Result<agent_core_file_system::FileMetadata>,
 ) -> Option<io::Result<PathUri>> {
     match result {
         Ok(metadata) if metadata.is_file => Some(Ok(path)),
@@ -442,7 +442,7 @@ impl LoadedAgentsMd {
     /// Creates source-less user instructions for tests.
     ///
     /// This cannot be gated with `#[cfg(test)]` because integration tests
-    /// compile `codex-core` as a normal dependency without that configuration.
+    /// compile `agent-core-core` as a normal dependency without that configuration.
     pub fn from_text_for_testing(contents: impl Into<String>) -> Self {
         let contents = contents.into();
         if contents.trim().is_empty() {

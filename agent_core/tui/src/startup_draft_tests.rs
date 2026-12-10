@@ -270,7 +270,7 @@ fn terminal_app_ssh_fallback_renders_inline_startup() {
     for prefer_inline_screen in [false, true] {
         let owned = crate::determine_alt_screen_mode(
             /*no_alt_screen*/ false,
-            codex_config::types::AltScreenMode::Auto,
+            agent_core_config::types::AltScreenMode::Auto,
             prefer_inline_screen,
         );
         let renderable = if owned {
@@ -474,9 +474,9 @@ async fn first_startup_frame_caps_the_draft_without_resizing_the_viewport() -> a
 
 #[tokio::test]
 async fn startup_draft_hydrates_its_header_without_moving_the_composer() {
-    let codex_home = tempfile::tempdir().expect("create temporary Codex home");
+    let agent_core_home = tempfile::tempdir().expect("create temporary Codex home");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("build startup configuration");
@@ -814,9 +814,9 @@ async fn startup_draft_preserves_windows_altgr_text_input() {
 
 #[tokio::test]
 async fn startup_draft_applies_paste_burst_preferences_without_losing_buffered_input() {
-    let codex_home = tempfile::tempdir().expect("create temporary Codex home");
+    let agent_core_home = tempfile::tempdir().expect("create temporary Codex home");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("build startup configuration");
@@ -863,16 +863,16 @@ async fn startup_draft_applies_paste_burst_preferences_without_losing_buffered_i
 
 #[tokio::test]
 async fn startup_draft_applies_super_editor_keymap_without_inserting_pending_newline() {
-    let codex_home = tempfile::tempdir().expect("create temporary Codex home");
+    let agent_core_home = tempfile::tempdir().expect("create temporary Codex home");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("build startup configuration");
     let mut settings = crate::test_support::client_settings(&config);
     settings.tui.vim_mode_default = true;
-    settings.tui.keymap.editor.move_line_start = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("super-z".to_string()),
+    settings.tui.keymap.editor.move_line_start = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("super-z".to_string()),
     ));
     let mut pump = startup_test_pump(std::iter::empty());
     pump.bottom_pane.insert_str("draft");
@@ -896,11 +896,11 @@ async fn startup_draft_applies_super_editor_keymap_without_inserting_pending_new
     assert_eq!(pump.bottom_pane.composer_cursor(), 0);
     assert_eq!(pump.bottom_pane.composer_text(), "draftx");
     settings.tui.keymap.composer.history_search_previous =
-        Some(codex_config::types::KeybindingsSpec::One(
-            codex_config::types::KeybindingSpec("f12 h".into()),
+        Some(agent_core_config::types::KeybindingsSpec::One(
+            agent_core_config::types::KeybindingSpec("f12 h".into()),
         ));
-    settings.tui.keymap.editor.move_line_end = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("f12 e".into()),
+    settings.tui.keymap.editor.move_line_end = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("f12 e".into()),
     ));
     pump.apply_settings(&settings, config.cwd.as_path());
     tokio::time::pause();
@@ -935,7 +935,7 @@ async fn startup_draft_applies_super_editor_keymap_without_inserting_pending_new
     pump.apply_settings(&settings, config.cwd.as_path());
     assert!(pump.submission_pending);
     settings.tui.keymap.composer.submit =
-        Some(codex_config::types::KeybindingsSpec::Many(Vec::new()));
+        Some(agent_core_config::types::KeybindingsSpec::Many(Vec::new()));
     pump.apply_settings(&settings, config.cwd.as_path());
     assert!(!pump.submission_pending);
     assert_eq!(pump.bottom_pane.composer_text(), "draftx");
@@ -960,18 +960,18 @@ async fn startup_draft_waits_for_onboarding_before_accepting_input() {
         ]
         .into_iter(),
     );
-    let codex_home = tempfile::tempdir().expect("create an existing custom Codex home");
-    std::fs::write(codex_home.path().join("history.jsonl"), "")
+    let agent_core_home = tempfile::tempdir().expect("create an existing custom Codex home");
+    std::fs::write(agent_core_home.path().join("history.jsonl"), "")
         .expect("create existing startup history");
-    let system_config_path = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
-        codex_home.path().join("system.toml"),
+    let system_config_path = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
+        agent_core_home.path().join("system.toml"),
     )
     .expect("resolve missing system configuration");
     pump.initial_screen = if crate::startup_preflight::should_delay_startup_composer_for_first_login(
-        codex_home.path(),
+        agent_core_home.path(),
         Ok(system_config_path),
         || Ok(false),
-        |name| (name == "CODEX_HOME").then(|| codex_home.path().as_os_str().to_os_string()),
+        |name| (name == "CODEX_HOME").then(|| agent_core_home.path().as_os_str().to_os_string()),
     ) {
         StartupDraftInitialScreen::Onboarding
     } else {

@@ -1,10 +1,10 @@
 //! Verifies V2 catalog tool messages change only their selected description or parameter schema.
 
 use anyhow::Result;
-use codex_core::config::AgentRoleConfig;
-use codex_features::Feature;
-use codex_protocol::openai_models::ToolMessages;
-use codex_protocol::protocol::MultiAgentVersion;
+use agent_core_core::config::AgentRoleConfig;
+use agent_core_features::Feature;
+use agent_core_protocol::openai_models::ToolMessages;
+use agent_core_protocol::protocol::MultiAgentVersion;
 use core_test_support::responses::mount_sse_sequence;
 use core_test_support::responses::sse_completed;
 use core_test_support::responses::start_mock_server;

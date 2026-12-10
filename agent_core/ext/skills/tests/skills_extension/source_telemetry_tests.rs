@@ -58,7 +58,7 @@ async fn source_events_cover_cached_cloud_and_explicit_executor_reads() -> TestR
     harness.render().await?;
     let events = ReadEvents::default();
     let subscriber = tracing_subscriber::registry().with(events.clone().with_filter(
-        tracing_subscriber::filter::filter_fn(codex_otel::OtelProvider::trace_export_filter),
+        tracing_subscriber::filter::filter_fn(agent_core_otel::OtelProvider::trace_export_filter),
     ));
     // Prevent parallel tests with no subscriber from disabling this callsite globally.
     let _interest_cache_guard =

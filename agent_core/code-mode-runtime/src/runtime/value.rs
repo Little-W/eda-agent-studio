@@ -1,11 +1,11 @@
 use serde_json::Value as JsonValue;
 
 use crate::session_runtime::OutputItem;
-use codex_code_mode_protocol::DEFAULT_IMAGE_DETAIL;
-use codex_code_mode_protocol::ImageDetail;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ImageReference;
+use agent_core_code_mode_protocol::DEFAULT_IMAGE_DETAIL;
+use agent_core_code_mode_protocol::ImageDetail;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ImageReference;
 
 use super::RuntimeState;
 use super::audio::wav_duration_seconds;

@@ -1,11 +1,11 @@
 //! Capability discovery stays within the environments captured by the current turn.
 
 use super::*;
-use codex_history::InitialHistory;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_history::InitialHistory;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 
@@ -15,7 +15,7 @@ use test_case::test_case;
 async fn host_skill_discovery_reports_unsupported_remote_sandbox() -> Result<()> {
     let executor = core_test_support::exec_server::ExecServerProcess::start().await?;
     let environment =
-        codex_exec_server::Environment::create_for_tests(Some(executor.websocket_url.clone()))?;
+        agent_core_exec_server::Environment::create_for_tests(Some(executor.websocket_url.clone()))?;
     assert!(!environment.info().await?.capabilities.windows_mxc);
     let workspace = tempfile::tempdir()?;
     std::fs::create_dir(workspace.path().join(".git"))?;
@@ -26,18 +26,18 @@ async fn host_skill_discovery_reports_unsupported_remote_sandbox() -> Result<()>
         "---\nname: existing\ndescription: Existing repository skill.\n---\nSECRET_SKILL_BODY\n",
     )?;
     let cwd = AbsolutePathBuf::from_absolute_path(workspace.path())?;
-    let input = codex_skills_extension::HostSkillsLoadInput::new(
+    let input = agent_core_skills_extension::HostSkillsLoadInput::new(
         cwd.clone(),
         Vec::new(),
         Default::default(),
     );
-    let service = codex_skills_extension::HostSkillsService::new_with_restriction_product(
+    let service = agent_core_skills_extension::HostSkillsService::new_with_restriction_product(
         cwd.clone(),
         /*bundled_skills_enabled*/ false,
         /*restriction_product*/ None,
     );
     let fs = environment.get_filesystem();
-    let unrestricted = codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&fs);
+    let unrestricted = agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&fs);
     let snapshot = service
         .snapshot_for_config_on_executor(&input, Some((&fs, &unrestricted)))
         .await;
@@ -54,13 +54,13 @@ async fn host_skill_discovery_reports_unsupported_remote_sandbox() -> Result<()>
         ),
         PathUri::from_abs_path(&cwd),
     );
-    sandbox.windows_sandbox_selection = codex_exec_server::WindowsSandboxSelection::Mxc;
-    let restricted = codex_exec_server::FileSystemEnvironmentAccessor::new(&fs, sandbox);
+    sandbox.windows_sandbox_selection = agent_core_exec_server::WindowsSandboxSelection::Mxc;
+    let restricted = agent_core_exec_server::FileSystemEnvironmentAccessor::new(&fs, sandbox);
     let snapshot = service
         .snapshot_for_config_on_executor(&input, Some((&fs, &restricted)))
         .await;
     assert!(snapshot.outcome().skills.is_empty());
-    assert_eq!(snapshot.outcome().errors, vec![codex_skills::SkillError {
+    assert_eq!(snapshot.outcome().errors, vec![agent_core_skills::SkillError {
         path: AbsolutePathBuf::from_absolute_path(root)?,
         message: "exec-server does not support the requested MXC Windows sandbox; update the executor".to_string(),
     }]);

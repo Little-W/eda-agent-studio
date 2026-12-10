@@ -1,12 +1,12 @@
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotificationEnvelope;
-use codex_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotificationEnvelope;
+use agent_core_app_server_protocol::ServerRequest;
 use serde::Serialize;
 use tokio::sync::oneshot;
 
-pub use codex_app_server_remote_client::ConnectionId;
+pub use agent_core_app_server_remote_client::ConnectionId;
 
 /// Outgoing message from the server to the client.
 #[derive(Debug, Clone, Serialize)]

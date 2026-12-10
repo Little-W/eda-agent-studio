@@ -349,17 +349,17 @@ fn connect_pipe_with_timeout(
 }
 
 pub(crate) fn spawn_runner_transport(
-    codex_home: &Path,
+    agent_core_home: &Path,
     cwd: &Path,
     sandbox_creds: &SandboxCreds,
     log_dir: Option<&Path>,
     mut spawn_request: SpawnRequest,
     desktop_policy: Option<&DesktopPolicy>,
 ) -> Result<RunnerTransport> {
-    let runner_exe = find_runner_exe(codex_home, log_dir)?;
+    let runner_exe = find_runner_exe(agent_core_home, log_dir)?;
     let registered_alias = if registered_core_requested() {
         Some(crate::app_package::registered_runner_alias(
-            codex_home,
+            agent_core_home,
             &sandbox_creds.username,
         )?)
     } else {
@@ -395,7 +395,7 @@ pub(crate) fn spawn_runner_transport(
         .unwrap_or(&runner_exe)
         .to_str()
         .map(str::to_owned)
-        .unwrap_or_else(|| "codex-command-runner.exe".to_string());
+        .unwrap_or_else(|| "agent-core-command-runner.exe".to_string());
     let runner_full_cmd = format!(
         "{} {} {}",
         quote_windows_arg(&runner_cmdline),

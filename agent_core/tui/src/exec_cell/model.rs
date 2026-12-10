@@ -14,8 +14,8 @@ use std::time::Instant;
 use super::command_output_line;
 use super::live_output::LiveCommandOutput;
 use crate::history_cell::ActivityGroup;
-use codex_app_server_protocol::CommandExecutionSource as ExecCommandSource;
-use codex_protocol::parse_command::ParsedCommand;
+use agent_core_app_server_protocol::CommandExecutionSource as ExecCommandSource;
+use agent_core_protocol::parse_command::ParsedCommand;
 use itertools::Either;
 
 #[derive(Clone, Debug, Default)]
@@ -29,12 +29,12 @@ pub(crate) struct CommandOutput {
 
 impl CommandOutput {
     pub(crate) fn from_execution(
-        status: codex_app_server_protocol::CommandExecutionStatus,
+        status: agent_core_app_server_protocol::CommandExecutionStatus,
         exit_code: Option<i32>,
         source: ExecCommandSource,
         output: Option<String>,
     ) -> Self {
-        let exit_code = if status == codex_app_server_protocol::CommandExecutionStatus::Completed {
+        let exit_code = if status == agent_core_app_server_protocol::CommandExecutionStatus::Completed {
             exit_code.unwrap_or_default()
         } else {
             exit_code.filter(|code| *code != 0).unwrap_or(1)

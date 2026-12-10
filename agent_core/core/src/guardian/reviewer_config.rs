@@ -5,23 +5,23 @@
 //! Both review paths use the host's Guardian catalog when the host selects a provider.
 
 use crate::guardian_review::ReviewRetrieval;
-use codex_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::CatalogModel;
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use codex_features::Feature;
-use codex_guardian_reviewer::reviewer_instructions;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_model_provider::ProviderAuthContext;
-use codex_models_manager::ModelsManagerConfig;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::with_config_overrides;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_features::Feature;
+use agent_core_guardian_reviewer::reviewer_instructions;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::with_config_overrides;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::future::Shared;
@@ -43,11 +43,11 @@ enum GuardianCatalogLookup {
 #[allow(clippy::too_many_arguments)]
 pub fn build_guardian_review_session_config(
     mut guardian_config: Config,
-    live_network_config: Option<codex_network_proxy::NetworkProxyConfig>,
+    live_network_config: Option<agent_core_network_proxy::NetworkProxyConfig>,
     active_model: &str,
-    reasoning_effort: Option<codex_protocol::openai_models::ReasoningEffort>,
-    reasoning_summary: codex_protocol::config_types::ReasoningSummary,
-    personality: Option<codex_protocol::config_types::Personality>,
+    reasoning_effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
+    reasoning_summary: agent_core_protocol::config_types::ReasoningSummary,
+    personality: Option<agent_core_protocol::config_types::Personality>,
     model_messages: ResolvedModelMessages<'_>,
     retrieval: ReviewRetrieval,
 ) -> anyhow::Result<Config> {
@@ -124,7 +124,7 @@ pub fn build_guardian_review_session_config(
 pub(crate) async fn resolve_review_model(
     session: &crate::session::session::Session,
     context: &super::GuardianReviewContext,
-) -> anyhow::Result<(codex_guardian_reviewer::ReviewModel, Arc<CatalogModel>)> {
+) -> anyhow::Result<(agent_core_guardian_reviewer::ReviewModel, Arc<CatalogModel>)> {
     let turn = context.turn();
     if let Some(inference) = super::GuardianInferenceContext::for_config(
         &turn.config,
@@ -180,7 +180,7 @@ pub(crate) async fn resolve_review_model(
 async fn resolve_review_model_from_catalog(
     session: &crate::session::session::Session,
     context: &super::GuardianReviewContext,
-) -> (codex_guardian_reviewer::ReviewModel, Arc<CatalogModel>) {
+) -> (agent_core_guardian_reviewer::ReviewModel, Arc<CatalogModel>) {
     let turn = context.turn();
     let (review_model, model_info) = resolve_catalog_review_model(
         session.services.models_manager.as_ref(),
@@ -228,7 +228,7 @@ pub async fn guardian_policy_model(
 async fn resolve_explicit_guardian_reviewer(
     inference: &super::GuardianInferenceContext,
     lookup: GuardianCatalogLookup,
-) -> (codex_guardian_reviewer::ReviewModel, Arc<CatalogModel>) {
+) -> (agent_core_guardian_reviewer::ReviewModel, Arc<CatalogModel>) {
     let catalog = &inference.models_manager;
     let preferred = inference.provider.approval_review_preferred_model();
     let http_client_factory = inference.http_client_factory.clone();
@@ -245,7 +245,7 @@ async fn resolve_explicit_guardian_reviewer(
         /*model_override*/ None,
     )
     .await;
-    let reviewer = codex_guardian_reviewer::select_catalog_reviewer(eligible, preferred);
+    let reviewer = agent_core_guardian_reviewer::select_catalog_reviewer(eligible, preferred);
     let catalog_contains_auto_review = reviewer.is_some();
     let model_info = match reviewer {
         Some(entry) => with_reviewer_config_overrides(entry, &model_config),
@@ -257,8 +257,8 @@ async fn resolve_explicit_guardian_reviewer(
         .clone()
         .or_else(|| catalog_contains_auto_review.then_some(ReasoningEffort::None));
     let reasoning_effort =
-        codex_guardian_reviewer::preferred_reasoning_effort(&model_info, fallback_effort);
-    let review_model = codex_guardian_reviewer::ReviewModel {
+        agent_core_guardian_reviewer::preferred_reasoning_effort(&model_info, fallback_effort);
+    let review_model = agent_core_guardian_reviewer::ReviewModel {
         model: preferred.to_owned(),
         reasoning_effort,
         default_review_model_id: preferred.to_owned(),
@@ -275,14 +275,14 @@ async fn resolve_catalog_review_model(
     parent_model: &ModelInfo,
     reasoning_effort: Option<&ReasoningEffort>,
     default_review_model_id: &str,
-) -> (codex_guardian_reviewer::ReviewModel, Option<CatalogModel>) {
+) -> (agent_core_guardian_reviewer::ReviewModel, Option<CatalogModel>) {
     let catalog = eligible_review_models(
         models_manager,
         config.http_client_factory(),
         parent_model.auto_review_model_override.as_deref(),
     )
     .await;
-    let (review_model, reviewer) = codex_guardian_reviewer::select_review_model(
+    let (review_model, reviewer) = agent_core_guardian_reviewer::select_review_model(
         parent_model,
         reasoning_effort,
         default_review_model_id,
@@ -330,8 +330,8 @@ async fn eligible_review_models(
             && (model_override.is_some()
                 || matches!(
                     entry.origin,
-                    codex_models_manager::ModelOrigin::Provider
-                        | codex_models_manager::ModelOrigin::ExplicitConfig
+                    agent_core_models_manager::ModelOrigin::Provider
+                        | agent_core_models_manager::ModelOrigin::ExplicitConfig
                 ))
     });
     catalog

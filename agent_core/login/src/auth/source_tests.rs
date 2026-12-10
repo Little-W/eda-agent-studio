@@ -133,7 +133,7 @@ async fn explicit_api_key_never_reloads_an_ambient_credential() -> anyhow::Resul
         AuthKeyringBackendKind::Direct,
     )?;
     let runtime = AuthRuntimeConfig {
-        codex_home: home.path().to_path_buf(),
+        agent_core_home: home.path().to_path_buf(),
         auth_route_config: crate::test_support::transport_default_auth_route_config(),
     };
     let manager = AuthManager::from_api_key("selected-key", runtime.clone());
@@ -248,7 +248,7 @@ async fn legacy_identity_persistence_does_not_reload_credentials() -> anyhow::Re
     let stored = storage.load()?.unwrap();
     let identity = serde_json::from_value(json!({
         "agent_runtime_id": "legacy-runtime",
-        "agent_private_key": codex_agent_identity::generate_agent_key_material()?.private_key_pkcs8_base64,
+        "agent_private_key": agent_core_agent_identity::generate_agent_key_material()?.private_key_pkcs8_base64,
         "account_id": "workspace-a", "chatgpt_user_id": "user-a", "plan_type": "pro",
         "chatgpt_account_is_fedramp": false, "task_id": "legacy-task",
     }))?;

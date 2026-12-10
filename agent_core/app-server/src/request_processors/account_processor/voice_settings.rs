@@ -1,10 +1,10 @@
 //! Read and save voice preferences with this app-server's ChatGPT account.
 
 use super::*;
-use codex_app_server_protocol::AccountVoiceOption;
-use codex_app_server_protocol::AccountVoiceSettingsReadResponse;
-use codex_app_server_protocol::AccountVoiceSettingsWriteParams;
-use codex_app_server_protocol::AccountVoiceSettingsWriteResponse;
+use agent_core_app_server_protocol::AccountVoiceOption;
+use agent_core_app_server_protocol::AccountVoiceSettingsReadResponse;
+use agent_core_app_server_protocol::AccountVoiceSettingsWriteParams;
+use agent_core_app_server_protocol::AccountVoiceSettingsWriteResponse;
 
 impl AccountRequestProcessor {
     async fn voice_settings_client(&self) -> Result<BackendClient, JSONRPCErrorError> {

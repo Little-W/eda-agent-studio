@@ -16,17 +16,17 @@ use tokio::time::timeout;
 
 /// New daemons own their packages, regardless of how the calling CLI was installed.
 /// Legacy logs identify a stopped standalone daemon only while its selection exists.
-pub(crate) fn package_root(codex_home: &Path) -> PathBuf {
-    let dedicated = codex_home.join("packages/app-server-daemon");
+pub(crate) fn package_root(agent_core_home: &Path) -> PathBuf {
+    let dedicated = agent_core_home.join("packages/app-server-daemon");
     let present = |path: PathBuf| !matches!(path.symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
-    let state = codex_home.join("app-server-daemon");
+    let state = agent_core_home.join("app-server-daemon");
     if present(dedicated.join("current"))
         || present(state.join(crate::DAEMON_PID_FILE_NAME))
         || present(state.join(crate::DAEMON_UPDATE_PID_FILE_NAME))
     {
         return dedicated;
     }
-    let standalone = codex_home.join("packages/standalone");
+    let standalone = agent_core_home.join("packages/standalone");
     if present(state.join(crate::LEGACY_PID_FILE_NAME))
         || present(state.join(crate::LEGACY_UPDATE_PID_FILE_NAME))
         || (present(standalone.join("current"))
@@ -41,8 +41,8 @@ pub(crate) fn package_root(codex_home: &Path) -> PathBuf {
 }
 
 /// Resolve both packaged and legacy binaries without requiring a valid install.
-pub(crate) fn managed_codex_bin(codex_home: &Path) -> PathBuf {
-    let root = package_root(codex_home);
+pub(crate) fn managed_codex_bin(agent_core_home: &Path) -> PathBuf {
+    let root = package_root(agent_core_home);
     let current = root.join("current");
     let packaged = current.join("bin").join(managed_codex_file_name());
     let legacy = current.join(managed_codex_file_name());
@@ -56,8 +56,8 @@ pub(crate) fn managed_codex_bin(codex_home: &Path) -> PathBuf {
 }
 
 /// Only latest-channel stable releases may run the public latest-version updater.
-pub(crate) fn is_stable_standalone_release(codex_home: &Path, codex_bin: &Path) -> bool {
-    let standalone = package_root(codex_home);
+pub(crate) fn is_stable_standalone_release(agent_core_home: &Path, codex_bin: &Path) -> bool {
+    let standalone = package_root(agent_core_home);
     let Ok(releases) = std::fs::canonicalize(standalone.join("releases")) else {
         return false;
     };

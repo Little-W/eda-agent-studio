@@ -1,8 +1,8 @@
 //! Authentication, deadlines, and concurrent responses share the same request invariants.
 
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
 use pretty_assertions::assert_eq;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;

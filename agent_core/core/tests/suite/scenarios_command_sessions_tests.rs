@@ -1,8 +1,8 @@
 //! End-to-end command lifecycle with a snapshot of its complete model-visible history.
 
 use super::*;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
 use core_test_support::responses;
 use core_test_support::test_codex::TestCodexHarness;
 use pretty_assertions::assert_eq;
@@ -162,7 +162,7 @@ text(result.output);"#
     resumed.codex.shutdown_and_wait().await?;
     let rollout = fs::read_to_string(resumed.codex.rollout_path().expect("resumed rollout"))?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<Result<Vec<_>, _>>()?;
     let cleared = rollout
         .iter()

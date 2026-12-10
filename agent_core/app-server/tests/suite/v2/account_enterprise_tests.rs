@@ -10,27 +10,27 @@ use anyhow::Context;
 use app_test_support::MockResponsesConfig;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_app_server::in_process;
-use codex_app_server::in_process::InProcessClientHandle;
-use codex_app_server::in_process::InProcessServerEvent;
-use codex_app_server::in_process::InProcessStartArgs;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::McpServerStartupState;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::McpEmaAuthScope;
-use codex_config::McpServerIdpOAuthConfig;
-use codex_config::NoopThreadConfigLoader;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::EnvironmentManager;
-use codex_features::Feature;
-use codex_feedback::CodexFeedback;
-use codex_login::CODEX_ACCESS_TOKEN_ENV_VAR;
-use codex_protocol::protocol::SessionSource;
-use codex_rmcp_client::stored_oauth_credentials;
+use agent_core_app_server::in_process;
+use agent_core_app_server::in_process::InProcessClientHandle;
+use agent_core_app_server::in_process::InProcessServerEvent;
+use agent_core_app_server::in_process::InProcessStartArgs;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::McpServerStartupState;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::McpEmaAuthScope;
+use agent_core_config::McpServerIdpOAuthConfig;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_features::Feature;
+use agent_core_feedback::CodexFeedback;
+use agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_rmcp_client::stored_oauth_credentials;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use keyring::credential::Credential;
@@ -91,16 +91,16 @@ client_id = "enterprise-client""#
         .expect(1)
         .mount(&server)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         CreateConfigTomlParams {
             chatgpt_base_url: Some(format!("{}/backend-api", server.uri())),
             ..Default::default()
         },
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("initial-token")
             .refresh_token("initial-refresh-token")
             .account_id(WORKSPACE_ID_INITIAL)
@@ -111,11 +111,11 @@ client_id = "enterprise-client""#
     // Keep the real platform keyring out of this API test. Enterprise cleanup
     // failure must still permit revocation and removal of the selected account.
     if !policy_load_failure {
-        std::fs::write(codex_home.path().join("mcp-oauth-locks"), "not a directory")?;
+        std::fs::write(agent_core_home.path().join("mcp-oauth-locks"), "not a directory")?;
     }
     let refresh_url = format!("{}/oauth/token", server.uri());
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[
             ("OPENAI_API_KEY", None),
@@ -126,7 +126,7 @@ client_id = "enterprise-client""#
 
     // Simulate a second process switching workspaces while this server caches A.
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("next-token")
             .refresh_token("next-refresh-token")
             .account_id(WORKSPACE_ID_REFRESHED)
@@ -155,10 +155,10 @@ client_id = "enterprise-client""#
             plan_type: None,
         }
     );
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
     if policy_load_failure {
         assert!(
-            !codex_home.path().join("mcp-oauth-locks").exists(),
+            !agent_core_home.path().join("mcp-oauth-locks").exists(),
             "invalid current policy must not select any enterprise credential for deletion"
         );
     }
@@ -460,14 +460,14 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
     )?;
     let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .loader_overrides(loader_overrides.clone())
         .build()
         .await?;
     // Development builds otherwise force file storage, bypassing the mock keyring.
     config.cli_auth_credentials_store_mode = AuthCredentialsStoreMode::Auto;
-    let state_db = codex_rollout::state_db::try_init(&config).await?;
+    let state_db = agent_core_rollout::state_db::try_init(&config).await?;
     let config = Arc::new(config);
     let mut client = in_process::start(InProcessStartArgs {
         arg0_paths: Arg0DispatchPaths::default(),
@@ -686,7 +686,7 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
             {
                 assert_eq!(
                     completed.turn.status,
-                    codex_app_server_protocol::TurnStatus::Completed
+                    agent_core_app_server_protocol::TurnStatus::Completed
                 );
                 return anyhow::Ok(());
             }
@@ -811,7 +811,7 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
     );
     assert_eq!(
         metadata["io.modelcontextprotocol/clientCapabilities"]["extensions"]
-            [codex_protocol::mcp::ENTERPRISE_MANAGED_AUTHORIZATION_EXTENSION_ID],
+            [agent_core_protocol::mcp::ENTERPRISE_MANAGED_AUTHORIZATION_EXTENSION_ID],
         json!({})
     );
     let ordinary_initialize = handshakes
@@ -829,7 +829,7 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
     );
     assert!(
         ordinary_initialize["params"]["capabilities"]["extensions"]
-            .get(codex_protocol::mcp::ENTERPRISE_MANAGED_AUTHORIZATION_EXTENSION_ID)
+            .get(agent_core_protocol::mcp::ENTERPRISE_MANAGED_AUTHORIZATION_EXTENSION_ID)
             .is_none()
     );
     let authorization = server
@@ -965,7 +965,7 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
 
     // Rejected and missing grants need sign-in; administrator configuration errors do not.
     let reauthentication =
-        Some(codex_app_server_protocol::McpServerStartupFailureReason::ReauthenticationRequired);
+        Some(agent_core_app_server_protocol::McpServerStartupFailureReason::ReauthenticationRequired);
     for (error, reason) in [
         (Some("invalid_client"), None),
         (Some("invalid_scope"), None),
@@ -996,7 +996,7 @@ oauth = {{ client_id = "mcp-client", client_secret = "resource-secret", token_en
                     && notification.thread_id.as_deref() == Some(rejected_id)
                     && notification.name == "enterprise"
                     && notification.status
-                        == codex_app_server_protocol::McpServerStartupState::Failed
+                        == agent_core_app_server_protocol::McpServerStartupState::Failed
                 {
                     return anyhow::Ok(notification);
                 }
@@ -1713,7 +1713,7 @@ oauth = {{ client_id = "mcp-client", authorization_server_issuer = "{origin}/as"
         let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
         let config = Arc::new(
             ConfigBuilder::default()
-                .codex_home(home.path().to_path_buf())
+                .agent_core_home(home.path().to_path_buf())
                 .fallback_cwd(Some(home.path().to_path_buf()))
                 .loader_overrides(loader_overrides.clone())
                 .build()

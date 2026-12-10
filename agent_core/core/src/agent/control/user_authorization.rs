@@ -20,25 +20,25 @@ use crate::context::UserGoalUpdate;
 use crate::context::is_contextual_user_fragment;
 use crate::context_manager::ContextManager;
 use crate::event_mapping::parse_turn_item;
-use codex_guardian_context::ContextBudgeting;
-use codex_guardian_context::PreparedRootCandidates;
-use codex_guardian_context::RootAssistantCandidate;
-use codex_guardian_context::RootAssistantContent;
-use codex_guardian_context::RootConversationCandidates;
-use codex_guardian_context::RootDeliveredMessage;
-use codex_guardian_context::RootMessageCandidate;
-use codex_guardian_context::RootRetainedAssistant;
-use codex_history::ReconciledRetainedContext;
-use codex_history::RetainedContextEntry;
-use codex_history::RetainedContextOrder;
-use codex_history::RetainedUserMessage;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::MultiAgentVersion;
+use agent_core_guardian_context::ContextBudgeting;
+use agent_core_guardian_context::PreparedRootCandidates;
+use agent_core_guardian_context::RootAssistantCandidate;
+use agent_core_guardian_context::RootAssistantContent;
+use agent_core_guardian_context::RootConversationCandidates;
+use agent_core_guardian_context::RootDeliveredMessage;
+use agent_core_guardian_context::RootMessageCandidate;
+use agent_core_guardian_context::RootRetainedAssistant;
+use agent_core_history::ReconciledRetainedContext;
+use agent_core_history::RetainedContextEntry;
+use agent_core_history::RetainedContextOrder;
+use agent_core_history::RetainedUserMessage;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::MultiAgentVersion;
 
 impl ContextManager {
     pub(super) fn guardian_root_candidates(
@@ -95,7 +95,7 @@ impl ContextManager {
                         order,
                         RetainedUserMessage {
                             phase: None,
-                            origin: codex_history::UserInputOrigin::from_message(item),
+                            origin: agent_core_history::UserInputOrigin::from_message(item),
                             turn_id: item.turn_id().unwrap_or_default().to_owned(),
                             message_id: item.id().map(|id| id.as_str().to_owned()),
                             text,
@@ -148,7 +148,7 @@ impl ContextManager {
                 RetainedContextEntry::VerifiedAnswer(answer) => Some(RootMessageCandidate {
                     order: Some(order),
                     message: GuardianRootMessage::UserInput(
-                        codex_guardian_context::render_original_verified_answer(answer),
+                        agent_core_guardian_context::render_original_verified_answer(answer),
                     ),
                 }),
                 RetainedContextEntry::AssistantMessage(_) => None,
@@ -237,7 +237,7 @@ impl ContextManager {
                 || retained_context.has_omitted_assistant_messages(),
             missing_verified_answers: !retained_context.verified_answers_complete(),
         };
-        codex_guardian_context::prepare_root_candidates(
+        agent_core_guardian_context::prepare_root_candidates(
             &request_candidates,
             root_history.original_legacy_user_messages(),
             budgeting,
@@ -268,7 +268,7 @@ impl LocalAgentControl {
         }
 
         let worker_path = root_thread
-            .enabled(codex_features::Feature::GuardianRootHandoffContext)
+            .enabled(agent_core_features::Feature::GuardianRootHandoffContext)
             .then(|| {
                 self.runtime
                     .registry

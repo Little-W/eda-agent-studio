@@ -5,17 +5,17 @@ use anyhow::ensure;
 use chrono::Utc;
 use clap::Args;
 use clap::ValueEnum;
-use codex_app_server::in_process::EmbeddedNetworkPolicy;
-use codex_cloud_config::anonymous_config_server_bundle_loader;
-use codex_cloud_config::managed_config_bundle_loader_for_auth;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_login::AuthManager;
-use codex_login::is_workload_identity_selected;
-use codex_login::token_data::parse_jwt_expiration;
-use codex_protocol::auth::AuthMode;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_app_server::in_process::EmbeddedNetworkPolicy;
+use agent_core_cloud_config::anonymous_config_server_bundle_loader;
+use agent_core_cloud_config::managed_config_bundle_loader_for_auth;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_login::AuthManager;
+use agent_core_login::is_workload_identity_selected;
+use agent_core_login::token_data::parse_jwt_expiration;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_utils_cli::CliConfigOverrides;
 use std::io::BufRead;
 use std::io::Read;
 use std::io::Write;
@@ -140,7 +140,7 @@ async fn git_token_for_origin(
     let bundle = if let Some(server) = &requirements.config_server {
         anonymous_config_server_bundle_loader(
             server,
-            bootstrap.codex_home,
+            bootstrap.agent_core_home,
             &bootstrap.auth_route_config,
         )
         .await?

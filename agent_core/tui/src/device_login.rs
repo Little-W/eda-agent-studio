@@ -3,18 +3,18 @@ use crate::app_server_session::AppServerSession;
 use crate::app_server_session::is_method_not_found;
 use crate::legacy_core::config::Config;
 use crate::resume_picker::SessionSelection;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GatewayOAuthCancelResponse;
-use codex_app_server_protocol::GatewayOAuthLoginParams;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthPrompt;
-use codex_app_server_protocol::GatewayOAuthReadParams;
-use codex_app_server_protocol::GatewayOAuthReadResponse;
-use codex_app_server_protocol::GatewayOAuthStatus;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadStatus;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GatewayOAuthCancelResponse;
+use agent_core_app_server_protocol::GatewayOAuthLoginParams;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthPrompt;
+use agent_core_app_server_protocol::GatewayOAuthReadParams;
+use agent_core_app_server_protocol::GatewayOAuthReadResponse;
+use agent_core_app_server_protocol::GatewayOAuthStatus;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadStatus;
 use std::io;
 
 pub(crate) async fn prefer_device_login() -> bool {
@@ -109,7 +109,7 @@ pub(crate) async fn start_if_needed(
         Ok(state) => state,
         Err(err) if is_method_not_found(&err) => return Ok(None),
         Err(error) => {
-            if let codex_app_server_client::TypedRequestError::Server { source, .. } = &error
+            if let agent_core_app_server_client::TypedRequestError::Server { source, .. } = &error
                 && selected_provider.is_some()
                 && source.code == crate::app_server_session::JSONRPC_INVALID_REQUEST
                 && source.data.is_none()
@@ -198,7 +198,7 @@ pub(crate) async fn handle_event_during_device_login(
         AppServerEvent::ServerRequest(request) => {
             origin
                 .server_request_reply_handle(request.id().clone())
-                .reject(codex_app_server_protocol::JSONRPCErrorError {
+                .reject(agent_core_app_server_protocol::JSONRPCErrorError {
                     code: -32000,
                     message: "Codex cannot handle this request during gateway sign-in".into(),
                     data: None,

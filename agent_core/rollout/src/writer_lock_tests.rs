@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use tempfile::TempDir;
 
 use super::COORDINATION_LOCK_FILE;

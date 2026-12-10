@@ -1,19 +1,19 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-build-info"
+name = "agent-core-build-info"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_build_info"
+name = "agent_core_build_info"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-install-context = { workspace = true }
+agent-core-install-context = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 sha2 = { workspace = true }

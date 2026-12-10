@@ -19,19 +19,19 @@ use crate::tools::registry::ToolRegistry;
 #[cfg(test)]
 use crate::tools::spec_plan::finalize_tool_router;
 use crate::tools::spec_plan::is_hidden_by_code_mode_only;
-use codex_otel::SessionTelemetry;
-use codex_otel::TOOL_REGISTRATIONS_METRIC;
-use codex_otel::TOOL_REGISTRATIONS_METRIC_BUCKETS;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::SearchToolCallParams;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TOOL_REGISTRATIONS_METRIC;
+use agent_core_otel::TOOL_REGISTRATIONS_METRIC_BUCKETS;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::SearchToolCallParams;
 #[cfg(test)]
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ToolMode;
-use codex_tool_call_id::ToolCallId;
-use codex_tools::DiscoverableTool;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_tool_call_id::ToolCallId;
+use agent_core_tools::DiscoverableTool;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -103,7 +103,7 @@ pub struct ToolRouter {
     model_visible_specs: Arc<[ToolSpec]>,
     tool_mode: ToolMode,
     code_mode_tool_names: BTreeMap<String, ToolName>,
-    exec_definitions: Option<Arc<codex_code_mode::ExecDefinitions>>,
+    exec_definitions: Option<Arc<agent_core_code_mode::ExecDefinitions>>,
     tool_namespaces_info: Option<TurnToolNamespacesInfo>,
     can_manage_children: bool,
 }
@@ -144,7 +144,7 @@ impl ToolRouter {
         model_visible_specs: Vec<ToolSpec>,
         tool_mode: ToolMode,
         code_mode_tool_names: BTreeMap<String, ToolName>,
-        exec_definitions: Option<Arc<codex_code_mode::ExecDefinitions>>,
+        exec_definitions: Option<Arc<agent_core_code_mode::ExecDefinitions>>,
         tool_namespaces_info: Option<TurnToolNamespacesInfo>,
         child_management_tools: &[ToolName],
     ) -> Self {
@@ -168,7 +168,7 @@ impl ToolRouter {
         Arc::clone(&self.model_visible_specs)
     }
 
-    pub(crate) fn exec_definitions(&self) -> Option<Arc<codex_code_mode::ExecDefinitions>> {
+    pub(crate) fn exec_definitions(&self) -> Option<Arc<agent_core_code_mode::ExecDefinitions>> {
         self.exec_definitions.clone()
     }
 
@@ -244,10 +244,10 @@ impl ToolRouter {
 
     pub(crate) fn indirect_namespace_prefixes<'a>(
         &self,
-        prefixes: Option<&'a codex_protocol::openai_models::IndirectDescriptionPrefixes>,
+        prefixes: Option<&'a agent_core_protocol::openai_models::IndirectDescriptionPrefixes>,
     ) -> Result<
-        codex_tools::IndirectNamespacePrefixes<'a>,
-        codex_tools::IndirectNamespacePrefixConflict,
+        agent_core_tools::IndirectNamespacePrefixes<'a>,
+        agent_core_tools::IndirectNamespacePrefixConflict,
     > {
         self.registry.indirect_namespace_prefixes(prefixes)
     }
@@ -440,7 +440,7 @@ impl ToolRouter {
                         && is_hidden_by_code_mode_only(self.tool_mode, &tool_name, tool.exposure)
                 })
         {
-            let tool_name = codex_tools::code_mode_name_for_tool_name(&tool_name);
+            let tool_name = agent_core_tools::code_mode_name_for_tool_name(&tool_name);
             return Err(FunctionCallError::RespondToModel(format!(
                 "{tool_name} requires code mode"
             )));

@@ -10,16 +10,16 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ExternalAgentConfigDetectResponse;
-use codex_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
-use codex_app_server_protocol::ExternalAgentConfigImportResponse;
-use codex_app_server_protocol::ExternalAgentConfigMigrationItemType;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ExternalAgentConfigDetectResponse;
+use agent_core_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
+use agent_core_app_server_protocol::ExternalAgentConfigImportResponse;
+use agent_core_app_server_protocol::ExternalAgentConfigMigrationItemType;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -54,10 +54,10 @@ struct ImportFixture {
 
 impl ImportFixture {
     async fn new() -> Result<Self> {
-        let codex_home = TempDir::new()?;
-        let project_root = codex_home.path().join("repo");
+        let agent_core_home = TempDir::new()?;
+        let project_root = agent_core_home.path().join("repo");
         std::fs::create_dir_all(&project_root)?;
-        let session_path = codex_home
+        let session_path = agent_core_home
             .path()
             .join(concat!(".", "cla", "ude"))
             .join("projects/repo/session.jsonl");
@@ -65,9 +65,9 @@ impl ImportFixture {
         let initial_record = source_record(&project_root, "user", FIRST_USER);
         std::fs::write(&session_path, format!("{initial_record}\n"))?;
 
-        let app_server = start_app_server(codex_home.path()).await?;
+        let app_server = start_app_server(agent_core_home.path()).await?;
         Ok(Self {
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
             project_root,
             session_path,
             app_server,
@@ -218,10 +218,10 @@ impl ImportFixture {
     }
 }
 
-async fn start_app_server(codex_home: &Path) -> Result<TestAppServer> {
-    let home = codex_home.display().to_string();
+async fn start_app_server(agent_core_home: &Path) -> Result<TestAppServer> {
+    let home = agent_core_home.display().to_string();
     TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .with_env_overrides(&[("HOME", Some(home.as_str()))])
         .build_initialized_with_timeout(TIMEOUT)
         .await

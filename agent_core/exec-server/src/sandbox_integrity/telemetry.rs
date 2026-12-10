@@ -3,11 +3,11 @@
 //! Without a metrics client, emission is a no-op; callers still run the checks.
 
 use super::dependencies::DependencyTarget;
-use codex_otel::MetricsClient;
-use codex_otel::Timer;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_sandboxing::IntegrityFinding;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::Timer;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_sandboxing::IntegrityFinding;
 use std::fs;
 use std::io;
 use std::time::Duration;

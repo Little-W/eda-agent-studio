@@ -1,24 +1,24 @@
 use std::collections::BTreeMap;
 
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::Constrained;
-use codex_config::ConstrainedWithSource;
-use codex_config::ConstraintError;
-use codex_config::ConstraintResult;
-use codex_config::FeatureRequirementsToml;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::Constrained;
+use agent_core_config::ConstrainedWithSource;
+use agent_core_config::ConstraintError;
+use agent_core_config::ConstraintResult;
+use agent_core_config::FeatureRequirementsToml;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
 
-use codex_config::config_toml::ConfigToml;
-use codex_features::Feature;
-use codex_features::FeatureConfigSource;
-use codex_features::FeatureOverrides;
-use codex_features::FeatureToml;
-use codex_features::Features;
-use codex_features::RuntimeAuthMode;
-use codex_features::canonical_feature_for_key;
-use codex_features::feature_for_key;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_features::Feature;
+use agent_core_features::FeatureConfigSource;
+use agent_core_features::FeatureOverrides;
+use agent_core_features::FeatureToml;
+use agent_core_features::Features;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_features::canonical_feature_for_key;
+use agent_core_features::feature_for_key;
 
 /// A project's explicit opt-in replaces only a strictly lower-priority V1 opt-out.
 pub(super) fn project_overrides_legacy_subagent_opt_out(layers: &ConfigLayerStack) -> bool {

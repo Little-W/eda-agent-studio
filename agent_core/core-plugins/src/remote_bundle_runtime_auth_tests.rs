@@ -1,9 +1,9 @@
 //! Runtime-authenticated catalogs keep presigned bundle transfers unauthenticated.
 
 use super::*;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;

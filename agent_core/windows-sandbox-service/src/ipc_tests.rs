@@ -12,18 +12,18 @@ use super::request::ProvisioningRequest;
 use super::response_error_message;
 use super::validate_request;
 use super::wake;
-use codex_windows_sandbox::DirectoryOpenDisposition;
-use codex_windows_sandbox::FramedProvisioningMessage;
-use codex_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
-use codex_windows_sandbox::ProvisioningMessage;
-use codex_windows_sandbox::SandboxProvisioningRequest;
-use codex_windows_sandbox::SandboxProvisioningResponse;
-use codex_windows_sandbox::SetupRuntime;
-use codex_windows_sandbox::WindowsSandboxProvisioningSettings;
-use codex_windows_sandbox::WindowsSandboxProxyListeners;
-use codex_windows_sandbox::read_provisioning_frame;
-use codex_windows_sandbox::to_wide;
-use codex_windows_sandbox::write_provisioning_frame;
+use agent_core_windows_sandbox::DirectoryOpenDisposition;
+use agent_core_windows_sandbox::FramedProvisioningMessage;
+use agent_core_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
+use agent_core_windows_sandbox::ProvisioningMessage;
+use agent_core_windows_sandbox::SandboxProvisioningRequest;
+use agent_core_windows_sandbox::SandboxProvisioningResponse;
+use agent_core_windows_sandbox::SetupRuntime;
+use agent_core_windows_sandbox::WindowsSandboxProvisioningSettings;
+use agent_core_windows_sandbox::WindowsSandboxProxyListeners;
+use agent_core_windows_sandbox::read_provisioning_frame;
+use agent_core_windows_sandbox::to_wide;
+use agent_core_windows_sandbox::write_provisioning_frame;
 use pretty_assertions::assert_eq;
 use std::os::windows::io::AsRawHandle;
 use std::os::windows::io::FromRawHandle;
@@ -162,7 +162,7 @@ fn provisioning_request_rejects_malformed_registered_flag() {
             "version": PROVISIONING_PROTOCOL_VERSION,
             "type": "provision_sandbox_request",
             "payload": {
-                "codex_home": "C:\\Users\\owner\\.codex",
+                "agent_core_home": "C:\\Users\\owner\\.codex",
                 "registered_core": registered_core,
                 "settings": WindowsSandboxProvisioningSettings::default(),
                 "listeners": WindowsSandboxProxyListeners::default(),
@@ -178,7 +178,7 @@ fn provisioning_request_rejects_malformed_registered_flag() {
 #[test]
 fn runtime_registration_is_an_explicit_wire_opt_in() {
     let request = SandboxProvisioningRequest {
-        codex_home: r"C:\Users\owner\.codex".to_string(),
+        agent_core_home: r"C:\Users\owner\.codex".to_string(),
         registered_core: false,
         refresh_only: false,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -188,7 +188,7 @@ fn runtime_registration_is_an_explicit_wire_opt_in() {
     assert_eq!(
         serialized,
         serde_json::json!({
-            "codex_home": request.codex_home,
+            "agent_core_home": request.agent_core_home,
             "settings": request.settings,
             "listeners": request.listeners,
         }),
@@ -220,7 +220,7 @@ fn runtime_registration_is_an_explicit_wire_opt_in() {
 #[test]
 fn registration_refresh_is_explicit_and_requires_registered_core() {
     let mut request = SandboxProvisioningRequest {
-        codex_home: r"C:\Users\owner\.codex".to_string(),
+        agent_core_home: r"C:\Users\owner\.codex".to_string(),
         registered_core: false,
         refresh_only: true,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -293,16 +293,16 @@ fn unavailable_response_round_trips_through_provisioning_frame() {
 
 #[test]
 fn config_parse_errors_are_distinguished_from_policy_and_io_failures() {
-    let schema_error = codex_core::config::deserialize_config_toml_with_base(
+    let schema_error = agent_core_core::config::deserialize_config_toml_with_base(
         toml::from_str(r#"model_verbosity = "future-verbosity""#).unwrap(),
         Path::new(r"C:\CodexTest"),
     )
     .unwrap_err();
     let contents = "[";
     let parse_error = toml::from_str::<toml::Value>(contents).unwrap_err();
-    let syntax_error = codex_config::io_error_from_config_error(
+    let syntax_error = agent_core_config::io_error_from_config_error(
         std::io::ErrorKind::InvalidData,
-        codex_config::config_error_from_toml("config.toml", contents, parse_error.clone()),
+        agent_core_config::config_error_from_toml("config.toml", contents, parse_error.clone()),
         Some(parse_error),
     );
     for error in [schema_error, syntax_error] {
@@ -331,13 +331,13 @@ fn config_parse_errors_are_distinguished_from_policy_and_io_failures() {
 fn policy_event_excludes_real_parser_values_but_retains_safe_codes() {
     let contents = "Authorization = \"Bearer synthetic-secret";
     let requirements =
-        codex_config::compose_requirements([codex_config::RequirementsLayerEntry::from_toml(
-            codex_config::RequirementSource::Unknown,
+        agent_core_config::compose_requirements([agent_core_config::RequirementsLayerEntry::from_toml(
+            agent_core_config::RequirementSource::Unknown,
             contents,
         )])
         .unwrap_err();
-    let fragment = codex_config::cloud_config_layers_from_fragments(
-        [codex_config::CloudConfigFragment {
+    let fragment = agent_core_config::cloud_config_layers_from_fragments(
+        [agent_core_config::CloudConfigFragment {
             id: "synthetic-id".into(),
             name: "private-name".into(),
             contents: contents.into(),
@@ -365,8 +365,8 @@ fn policy_event_excludes_real_parser_values_but_retains_safe_codes() {
             "stage=bootstrap io=PermissionDenied win32=Some(5)",
         ),
         (
-            anyhow::Error::new(codex_config::CloudConfigBundleLoadError::new(
-                codex_config::CloudConfigBundleLoadErrorCode::RequestFailed,
+            anyhow::Error::new(agent_core_config::CloudConfigBundleLoadError::new(
+                agent_core_config::CloudConfigBundleLoadErrorCode::RequestFailed,
                 Some(503),
                 contents,
             ))
@@ -388,7 +388,7 @@ fn policy_event_excludes_real_parser_values_but_retains_safe_codes() {
 #[test]
 fn provisioning_request_preserves_home_spaces_and_unicode() {
     let request = framed_request(SandboxProvisioningRequest {
-        codex_home: "D:\\Codex Homes\\Jos\u{00e9}\\.codex".to_string(),
+        agent_core_home: "D:\\Codex Homes\\Jos\u{00e9}\\.codex".to_string(),
         registered_core: false,
         refresh_only: false,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -397,7 +397,7 @@ fn provisioning_request_preserves_home_spaces_and_unicode() {
     assert_eq!(
         validate_request(&request).unwrap(),
         ServiceRequest::ProvisionSandbox(ProvisioningRequest {
-            codex_home: PathBuf::from("D:\\Codex Homes\\Jos\u{00e9}\\.codex"),
+            agent_core_home: PathBuf::from("D:\\Codex Homes\\Jos\u{00e9}\\.codex"),
             registered_core: false,
             refresh_only: false,
             listeners: WindowsSandboxProxyListeners::default(),
@@ -412,7 +412,7 @@ fn structured_provisioning_request_carries_normalized_proxy_settings() {
         [(8081, 3128, vec![3128, 8081]), (8081, 8081, vec![8081])]
     {
         let request = framed_request(SandboxProvisioningRequest {
-            codex_home: "D:\\Codex Homes\\Jos\u{00e9}\\.codex".to_string(),
+            agent_core_home: "D:\\Codex Homes\\Jos\u{00e9}\\.codex".to_string(),
             registered_core: false,
             refresh_only: false,
             settings: WindowsSandboxProvisioningSettings {
@@ -427,7 +427,7 @@ fn structured_provisioning_request_carries_normalized_proxy_settings() {
         assert_eq!(
             validate_request(&request).unwrap(),
             ServiceRequest::ProvisionSandbox(ProvisioningRequest {
-                codex_home: PathBuf::from("D:\\Codex Homes\\Jos\u{00e9}\\.codex"),
+                agent_core_home: PathBuf::from("D:\\Codex Homes\\Jos\u{00e9}\\.codex"),
                 registered_core: false,
                 refresh_only: false,
                 listeners: WindowsSandboxProxyListeners {
@@ -459,7 +459,7 @@ fn structured_provisioning_request_accepts_independent_and_additional_proxy_port
             socks_ports,
         };
         let request = framed_request(SandboxProvisioningRequest {
-            codex_home: r"C:\Users\alice\.codex".to_string(),
+            agent_core_home: r"C:\Users\alice\.codex".to_string(),
             registered_core: false,
             refresh_only: false,
             settings: settings.clone(),
@@ -468,7 +468,7 @@ fn structured_provisioning_request_accepts_independent_and_additional_proxy_port
         assert_eq!(
             validate_request(&request).unwrap(),
             ServiceRequest::ProvisionSandbox(ProvisioningRequest {
-                codex_home: PathBuf::from(r"C:\Users\alice\.codex"),
+                agent_core_home: PathBuf::from(r"C:\Users\alice\.codex"),
                 registered_core: false,
                 refresh_only: false,
                 settings,
@@ -481,7 +481,7 @@ fn structured_provisioning_request_accepts_independent_and_additional_proxy_port
 #[test]
 fn structured_provisioning_request_accepts_disabled_listeners() {
     let request = framed_request(SandboxProvisioningRequest {
-        codex_home: r"C:\Users\alice\.codex".to_string(),
+        agent_core_home: r"C:\Users\alice\.codex".to_string(),
         registered_core: false,
         refresh_only: false,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -490,7 +490,7 @@ fn structured_provisioning_request_accepts_disabled_listeners() {
     assert_eq!(
         validate_request(&request).unwrap(),
         ServiceRequest::ProvisionSandbox(ProvisioningRequest {
-            codex_home: PathBuf::from(r"C:\Users\alice\.codex"),
+            agent_core_home: PathBuf::from(r"C:\Users\alice\.codex"),
             registered_core: false,
             refresh_only: false,
             listeners: WindowsSandboxProxyListeners::default(),
@@ -502,7 +502,7 @@ fn structured_provisioning_request_accepts_disabled_listeners() {
 #[test]
 fn structured_provisioning_request_requires_exact_version_fields_and_framing() {
     let valid = SandboxProvisioningRequest {
-        codex_home: r"C:\Users\alice\.codex".to_string(),
+        agent_core_home: r"C:\Users\alice\.codex".to_string(),
         registered_core: false,
         refresh_only: false,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -550,7 +550,7 @@ fn structured_provisioning_request_rejects_invalid_or_inconsistent_ports() {
         (vec![3128], vec![3128], vec![8081]),
     ] {
         let request = framed_request(SandboxProvisioningRequest {
-            codex_home: r"C:\Users\alice\.codex".to_string(),
+            agent_core_home: r"C:\Users\alice\.codex".to_string(),
             registered_core: false,
             refresh_only: false,
             settings: WindowsSandboxProvisioningSettings {
@@ -570,7 +570,7 @@ fn structured_provisioning_request_rejects_invalid_or_inconsistent_ports() {
 fn provisioning_request_rejects_empty_control_characters_and_invalid_utf8() {
     for home in ["", "C:\\safe\0evil", "C:\\safe\rmore", "C:\\safe\nmore"] {
         let request = framed_request(SandboxProvisioningRequest {
-            codex_home: home.to_string(),
+            agent_core_home: home.to_string(),
             registered_core: false,
             refresh_only: false,
             settings: WindowsSandboxProvisioningSettings::default(),
@@ -580,7 +580,7 @@ fn provisioning_request_rejects_empty_control_characters_and_invalid_utf8() {
     }
 
     let mut invalid_utf8 = framed_request(SandboxProvisioningRequest {
-        codex_home: r"C:\Users\alice\.codex".to_string(),
+        agent_core_home: r"C:\Users\alice\.codex".to_string(),
         registered_core: false,
         refresh_only: false,
         settings: WindowsSandboxProvisioningSettings::default(),
@@ -887,7 +887,7 @@ fn installation_registration_requires_no_sandbox_settings() {
         &FramedProvisioningMessage {
             version: PROVISIONING_PROTOCOL_VERSION,
             message: ProvisioningMessage::RegisterInstallationRequest {
-                codex_home: r"C:\Users\alice\.codex".to_string(),
+                agent_core_home: r"C:\Users\alice\.codex".to_string(),
             },
         },
     )
@@ -895,7 +895,7 @@ fn installation_registration_requires_no_sandbox_settings() {
     assert_eq!(
         validate_request(&frame).unwrap(),
         ServiceRequest::RegisterInstallation {
-            codex_home: PathBuf::from(r"C:\Users\alice\.codex")
+            agent_core_home: PathBuf::from(r"C:\Users\alice\.codex")
         },
     );
 }

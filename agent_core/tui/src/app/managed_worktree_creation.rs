@@ -7,13 +7,13 @@ use super::*;
 use crate::app_event::ManagedWorktreeCreated;
 use crate::app_event::ManagedWorktreeTransition;
 use crate::history_cell::McpInventoryLoadingCell as LoadingCell;
-use codex_app_server_protocol::ThreadBackgroundTerminalsListParams;
-use codex_app_server_protocol::ThreadBackgroundTerminalsListResponse as ListResponse;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsListParams;
+use agent_core_app_server_protocol::ThreadBackgroundTerminalsListResponse as ListResponse;
 
 pub(super) fn background_terminals_blocker(
     result: Result<ListResponse, TypedRequestError>,
     target: &AppServerTarget,
-    features: &codex_features::Features,
+    features: &agent_core_features::Features,
 ) -> Option<&'static str> {
     match result {
         Ok(response) if response.data.is_empty() => None,
@@ -38,7 +38,7 @@ pub(super) fn background_terminals_blocker(
 pub(super) async fn check_background_terminals(
     app_server: &mut AppServerSession,
     target: &AppServerTarget,
-    features: &codex_features::Features,
+    features: &agent_core_features::Features,
     thread_ids: impl IntoIterator<Item = ThreadId>,
 ) -> Option<&'static str> {
     for thread_id in thread_ids {
@@ -183,17 +183,17 @@ impl App {
                     "Cannot create a worktree from an explicitly untrusted source."
                 );
                 let host = crate::legacy_core::config::load_config_toml_with_layer_stack(
-                    &self.config.codex_home,
+                    &self.config.agent_core_home,
                     /*cwd*/ None,
                     Vec::new(),
-                    codex_config::ConfigLoadOptions::default(),
+                    agent_core_config::ConfigLoadOptions::default(),
                 )
                 .await?;
-                let settings = codex_worktree::WorktreeSettings::for_cli(
-                    &self.config.codex_home,
+                let settings = agent_core_worktree::WorktreeSettings::for_cli(
+                    &self.config.agent_core_home,
                     host.config_toml.desktop.as_ref(),
                 )?;
-                let manager = codex_worktree::WorktreeManager::new(settings);
+                let manager = agent_core_worktree::WorktreeManager::new(settings);
                 anyhow::Ok(manager)
             }
             .await;
@@ -206,7 +206,7 @@ impl App {
                         let create_cwd = source_cwd.to_path_buf();
                         let result = tokio::task::spawn_blocking(move || {
                             manager
-                                .create(&codex_worktree::CreateWorktree {
+                                .create(&agent_core_worktree::CreateWorktree {
                                     source_cwd: create_cwd,
                                     base: None,
                                 })
@@ -299,7 +299,7 @@ impl App {
 
     fn retained_worktree_error(
         &mut self,
-        checkout: &codex_worktree::ManagedWorktree,
+        checkout: &agent_core_worktree::ManagedWorktree,
         reason: impl std::fmt::Display,
     ) {
         self.working_directory_error(format!(

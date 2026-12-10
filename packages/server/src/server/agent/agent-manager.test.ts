@@ -27,11 +27,11 @@ import { DeferredTimelineBackend, openTestTimelineDatabase } from "./timeline/te
 import { AgentTurnStartCanceledError } from "./agent-sdk-types.js";
 import { ForegroundPromptStart } from "./agent-run-state.js";
 import {
-  CodexAppServerAgentClient,
-  CodexAppServerAgentSession,
-} from "./providers/codex-app-server-agent.js";
+  AgentCoreAgentClient,
+  AgentCoreAgentSession,
+} from "./providers/agent-core-app-server-agent.js";
 import { spawnProcess } from "../../utils/spawn.js";
-import { createFakeCodexAppServer } from "./providers/codex/test-utils/fake-app-server.js";
+import { createFakeAgentCoreAppServer } from "./providers/agent-core/test-utils/fake-app-server.js";
 import { CopilotACPAgentClient } from "./providers/copilot-acp-agent.js";
 import { OpenCodeRuntimeClient } from "./providers/opencode/runtime-client.js";
 import { PiRpcAgentClient } from "./providers/pi/agent.js";
@@ -11294,10 +11294,12 @@ test("streamAgent clears pending run when startTurn fails before a turn id exist
 test("canceling a pending Codex start settles as canceled without accepting its prompt", async () => {
   const workdir = mkdtempSync(join(tmpdir(), "agent-manager-codex-cold-cancel-"));
   const threadLoaded = deferred<{ data: string[] }>();
-  const appServer = createFakeCodexAppServer({ "thread/loaded/list": () => threadLoaded.promise });
+  const appServer = createFakeAgentCoreAppServer({
+    "thread/loaded/list": () => threadLoaded.promise,
+  });
   class ColdStartClient extends TestAgentClient {
     override async createSession(config: AgentSessionConfig): Promise<AgentSession> {
-      return new CodexAppServerAgentSession(config, null, logger, async () => appServer.child);
+      return new AgentCoreAgentSession(config, null, logger, async () => appServer.child);
     }
   }
   const manager = new AgentManager({
@@ -11370,7 +11372,7 @@ test("stopping a Codex replacement of a stalled start clears replacement activit
   const replacementLoaded = deferred<{ data: string[] }>();
   const replacementEntered = deferred<void>();
   let loadCount = 0;
-  const appServer = createFakeCodexAppServer({
+  const appServer = createFakeAgentCoreAppServer({
     "thread/loaded/list": () => {
       loadCount += 1;
       if (loadCount === 1) return firstLoaded.promise;
@@ -11378,7 +11380,7 @@ test("stopping a Codex replacement of a stalled start clears replacement activit
       return replacementLoaded.promise;
     },
   });
-  class ColdStartSession extends CodexAppServerAgentSession {
+  class ColdStartSession extends AgentCoreAgentSession {
     override async interrupt(): Promise<void> {
       const interruption = super.interrupt();
       firstInterruptRequested.resolve();
@@ -11437,13 +11439,13 @@ test("a stalled Codex start canceled by its replacement rejects its sender's sta
   const firstLoaded = deferred<{ data: string[] }>();
   const firstInterruptRequested = deferred<void>();
   let loadCount = 0;
-  const appServer = createFakeCodexAppServer({
+  const appServer = createFakeAgentCoreAppServer({
     "thread/loaded/list": () => {
       loadCount += 1;
       return loadCount === 1 ? firstLoaded.promise : { data: ["thread-1"] };
     },
   });
-  class ColdStartSession extends CodexAppServerAgentSession {
+  class ColdStartSession extends AgentCoreAgentSession {
     override async interrupt(): Promise<void> {
       const interruption = super.interrupt();
       firstInterruptRequested.resolve();
@@ -15044,7 +15046,7 @@ test("listImportableSessions skips missing default CLIs without skipping disk-ba
     const manager = new AgentManager({
       clients: {
         claude: historyClient,
-        codex: new CodexAppServerAgentClient(logger),
+        codex: new AgentCoreAgentClient(logger),
         copilot: new CopilotACPAgentClient({ logger }),
         opencode,
       },
@@ -15078,7 +15080,7 @@ test.skipIf(process.platform === "win32").each([
     }
     const manager = new AgentManager({
       clients: {
-        codex: new CodexAppServerAgentClient(logger),
+        codex: new AgentCoreAgentClient(logger),
         copilot: new CopilotACPAgentClient({ logger }),
         opencode,
       },
@@ -15105,7 +15107,7 @@ test("listImportableSessions reports missing explicitly configured launchers", a
   const copilotCommand = join(missingDirectory, "copilot-launcher");
   const manager = new AgentManager({
     clients: {
-      codex: new CodexAppServerAgentClient(logger, {
+      codex: new AgentCoreAgentClient(logger, {
         command: { mode: "replace", argv: [codexCommand] },
       }),
       copilot: new CopilotACPAgentClient({
@@ -15119,7 +15121,7 @@ test("listImportableSessions reports missing explicitly configured launchers", a
   expect(await manager.listImportableSessions()).toEqual({
     sessions: [],
     providerErrors: [
-      { provider: "codex", message: `Codex command '${codexCommand}' not found` },
+      { provider: "codex", message: `AgentCore command '${codexCommand}' not found` },
       { provider: "copilot", message: `copilot command '${copilotCommand}' not found` },
     ],
   });
@@ -18126,7 +18128,7 @@ test("a wrapped refresh passes a Windows script provider command to the wrapper 
   const launches = join(workdir, "launches.jsonl");
   writeFileSync(launcher, RECORDING_CODEX_APP_SERVER);
   // The version probes run `node --version`; sessions spawn through the production spawnProcess.
-  const codex = new CodexAppServerAgentClient(
+  const codex = new AgentCoreAgentClient(
     logger,
     { command: { mode: "replace", argv: [process.execPath] } },
     {

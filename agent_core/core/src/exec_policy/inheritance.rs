@@ -2,11 +2,11 @@
 
 use super::ExecPolicyManager;
 use super::policy_files;
-use codex_config::ConfigLayerStack;
-use codex_execpolicy::Policy;
-use codex_execpolicy::RequirementsExecPolicy;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
+use agent_core_config::ConfigLayerStack;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::RequirementsExecPolicy;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
 use std::sync::Arc;
 
 /// Point-in-time session policy and the managed requirements it was loaded with.

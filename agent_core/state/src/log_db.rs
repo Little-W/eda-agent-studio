@@ -10,10 +10,10 @@
 //! ## Usage
 //!
 //! ```no_run
-//! use codex_state::log_db;
+//! use agent_core_state::log_db;
 //! use tracing_subscriber::prelude::*;
 //!
-//! # async fn example(state_db: std::sync::Arc<codex_state::StateRuntime>, reporter: std::sync::Arc<dyn codex_state::LogWriteFailureReporter>) {
+//! # async fn example(state_db: std::sync::Arc<agent_core_state::StateRuntime>, reporter: std::sync::Arc<dyn agent_core_state::LogWriteFailureReporter>) {
 //! let layer = log_db::start(state_db, reporter);
 //! let _ = tracing_subscriber::registry()
 //!     .with(layer)
@@ -66,27 +66,27 @@ pub fn default_filter() -> Targets {
         .with_target("log", LevelFilter::OFF)
         // Avoid constructing backend diagnostics when no other layer needs them.
         .with_targets(SQLX_LOG_TARGETS.map(|target| (format!("{target}::"), LevelFilter::OFF)))
-        .with_target("codex_rmcp_client", LevelFilter::INFO)
+        .with_target("agent_core_rmcp_client", LevelFilter::INFO)
         .with_target("opentelemetry-otlp", LevelFilter::OFF)
         .with_target("opentelemetry-http", LevelFilter::OFF)
         .with_target("tonic::transport", LevelFilter::WARN)
         .with_target("tower::buffer", LevelFilter::WARN)
-        .with_target("codex_otel.log_only", LevelFilter::OFF)
-        .with_target("codex_otel.trace_safe", LevelFilter::OFF)
+        .with_target("agent_core_otel.log_only", LevelFilter::OFF)
+        .with_target("agent_core_otel.trace_safe", LevelFilter::OFF)
         .with_target("rmcp", LevelFilter::INFO)
         .with_target("tokio::", LevelFilter::INFO)
         .with_target("runtime::", LevelFilter::INFO)
         .with_target("tokio_graceful::guard", LevelFilter::DEBUG)
         .with_target("tokio_graceful::trigger", LevelFilter::DEBUG)
-        .with_target("codex_api::responses_websocket_timing", LevelFilter::OFF)
-        .with_target("codex_core::post_sampling_token_estimate", LevelFilter::OFF)
+        .with_target("agent_core_api::responses_websocket_timing", LevelFilter::OFF)
+        .with_target("agent_core_core::post_sampling_token_estimate", LevelFilter::OFF)
         // Full model request bodies and streamed response payloads overwhelm the
         // SQLite log database, but remain available to explicit TRACE subscribers.
-        .with_target("codex_http_client::transport", LevelFilter::DEBUG)
-        .with_target("codex_api::sse", LevelFilter::DEBUG)
+        .with_target("agent_core_http_client::transport", LevelFilter::DEBUG)
+        .with_target("agent_core_api::sse", LevelFilter::DEBUG)
         // Per-chunk streaming traces otherwise flood the bounded SQLite log queue.
-        .with_target("codex_tui::streaming::controller", LevelFilter::DEBUG)
-        .with_target("codex_tui::streaming::table_holdback", LevelFilter::DEBUG)
+        .with_target("agent_core_tui::streaming::controller", LevelFilter::DEBUG)
+        .with_target("agent_core_tui::streaming::table_holdback", LevelFilter::DEBUG)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -635,7 +635,7 @@ mod tests {
     use std::sync::Mutex;
     use std::sync::atomic::AtomicBool;
 
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use tracing_subscriber::filter::Targets;
     use tracing_subscriber::fmt::writer::MakeWriter;
@@ -732,9 +732,9 @@ mod tests {
 
     #[tokio::test]
     async fn sqlite_feedback_logs_match_feedback_formatter_shape() {
-        let codex_home = temp_codex_home();
+        let agent_core_home = temp_codex_home();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -784,14 +784,14 @@ mod tests {
             without_timestamps(&feedback_logs)
         );
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn flush_persists_logs_for_query() {
-        let codex_home = temp_codex_home();
+        let agent_core_home = temp_codex_home();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -818,14 +818,14 @@ mod tests {
         assert_eq!(after_flush.len(), 1);
         assert_eq!(after_flush[0].message.as_deref(), Some("buffered-log"));
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn configured_batch_size_flushes_without_explicit_flush() {
-        let codex_home = temp_codex_home();
+        let agent_core_home = temp_codex_home();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -871,14 +871,14 @@ mod tests {
             vec![Some("first-batch-log"), Some("second-batch-log")]
         );
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn configured_flush_interval_persists_buffered_logs() {
-        let codex_home = temp_codex_home();
+        let agent_core_home = temp_codex_home();
         let runtime = StateRuntime::init(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -908,7 +908,7 @@ mod tests {
 
         assert_eq!(after_interval[0].message.as_deref(), Some("interval-log"));
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]

@@ -7,12 +7,12 @@ use crate::diagnostics::config_error_from_toml;
 use crate::diagnostics::io_error_from_config_error;
 use crate::state::LoaderOverrides;
 use crate::strict_config::config_error_from_ignored_toml_value_fields;
-use codex_file_system::ExecutorFileSystem;
+use agent_core_file_system::ExecutorFileSystem;
 #[cfg(windows)]
-use codex_file_system::GetMetadataOptions;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::GetMetadataOptions;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 use std::path::Path;
 use std::path::PathBuf;
@@ -45,7 +45,7 @@ pub(super) struct LoadedConfigLayers {
 
 pub(super) async fn load_config_layers_internal(
     fs: &dyn ExecutorFileSystem,
-    codex_home: &Path,
+    agent_core_home: &Path,
     overrides: &LoaderOverrides,
     strict_config: bool,
 ) -> io::Result<LoadedConfigLayers> {
@@ -69,7 +69,7 @@ pub(super) async fn load_config_layers_internal(
 
     let managed_config_path = match managed_config_path {
         Some(path) => AbsolutePathBuf::from_absolute_path(path)?,
-        None => AbsolutePathBuf::from_absolute_path(managed_config_default_path(codex_home))?,
+        None => AbsolutePathBuf::from_absolute_path(managed_config_default_path(agent_core_home))?,
     };
 
     #[cfg(windows)]
@@ -123,7 +123,7 @@ pub(super) async fn load_config_layers_internal(
     let managed_preferences = load_managed_admin_config_layer(
         managed_preferences_base64.as_deref(),
         strict_config,
-        codex_home,
+        agent_core_home,
     )
     .await?
     .map(map_managed_admin_layer);
@@ -220,15 +220,15 @@ fn validate_config_toml_strictly(
 /// Return the legacy managed config path.
 ///
 /// On Windows, the default path is only checked so callers can warn that it is ignored.
-pub(super) fn managed_config_default_path(codex_home: &Path) -> PathBuf {
+pub(super) fn managed_config_default_path(agent_core_home: &Path) -> PathBuf {
     #[cfg(unix)]
     {
-        let _ = codex_home;
+        let _ = agent_core_home;
         PathBuf::from(CODEX_MANAGED_CONFIG_SYSTEM_PATH)
     }
 
     #[cfg(not(unix))]
     {
-        codex_home.join("managed_config.toml")
+        agent_core_home.join("managed_config.toml")
     }
 }

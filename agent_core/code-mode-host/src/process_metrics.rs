@@ -6,8 +6,8 @@ use std::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 use std::sync::Arc;
 
-use codex_code_mode_protocol::CodeModeProcessMetrics;
-use codex_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::CodeModeProcessMetrics;
+use agent_core_code_mode_protocol::grpc;
 use tokio::sync::Semaphore;
 use tokio::sync::oneshot;
 use tonic::Response;

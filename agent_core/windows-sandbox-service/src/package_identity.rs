@@ -51,10 +51,10 @@ pub(crate) fn authorize_client_process(pipe: HANDLE) -> Result<AuthorizedClientP
     let process = unsafe { OwnedHandle::from_raw_handle(process) };
 
     let client_family =
-        unsafe { codex_windows_sandbox::process_package_family(process.as_raw_handle()) }
+        unsafe { agent_core_windows_sandbox::process_package_family(process.as_raw_handle()) }
             .context("read provisioning client package identity")?;
     let service_family =
-        unsafe { codex_windows_sandbox::process_package_family(Threading::GetCurrentProcess()) }
+        unsafe { agent_core_windows_sandbox::process_package_family(Threading::GetCurrentProcess()) }
             .context("read provisioning service package identity")?;
     match client_family {
         Some(client_family) => match service_family.as_deref() {
@@ -98,9 +98,9 @@ pub(crate) fn authorize_client(
     // SAFETY: OpenProcessToken transferred this handle on success.
     let process_token = unsafe { OwnedHandle::from_raw_handle(process_token) };
     let process_user =
-        unsafe { codex_windows_sandbox::get_user_sid_bytes(process_token.as_raw_handle()) }
+        unsafe { agent_core_windows_sandbox::get_user_sid_bytes(process_token.as_raw_handle()) }
             .context("read the client process user")?;
-    let impersonated_user = unsafe { codex_windows_sandbox::get_user_sid_bytes(client_token) }
+    let impersonated_user = unsafe { agent_core_windows_sandbox::get_user_sid_bytes(client_token) }
         .context("read the impersonated client user")?;
     if process_user != impersonated_user {
         bail!("provisioning client process does not belong to the impersonated user");

@@ -1,7 +1,7 @@
 export const BUILTIN_PROVIDER_ICON_NAMES = [
+  "agent_core",
   "antigravity",
   "claude",
-  "codex",
   "copilot",
   "kiro",
   "minimax",

@@ -1,30 +1,30 @@
 //! Output gates allow inference immediately, hold complete output, and cancel with the turn.
 use anyhow::Result;
-use codex_core::RequestCountry;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::GuardianAssessment;
-use codex_extension_api::ModelRequestContributor;
-use codex_extension_api::ModelRequestInput;
-use codex_extension_api::ModelRequestKind;
-use codex_extension_api::ModelResponseInterceptor;
-use codex_extension_api::ModelResponseStream;
-use codex_extension_api::ResponseEvent;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::RequestCountry;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::GuardianAssessment;
+use agent_core_extension_api::ModelRequestContributor;
+use agent_core_extension_api::ModelRequestInput;
+use agent_core_extension_api::ModelRequestKind;
+use agent_core_extension_api::ModelResponseInterceptor;
+use agent_core_extension_api::ModelResponseStream;
+use agent_core_extension_api::ResponseEvent;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -610,7 +610,7 @@ async fn final_answer_carries_its_moderation_decision() -> Result<()> {
         _ => None,
     })
     .await;
-    let codex_protocol::items::TurnItem::AgentMessage(message) = item else {
+    let agent_core_protocol::items::TurnItem::AgentMessage(message) = item else {
         panic!("expected assistant answer");
     };
     let public = serde_json::to_value(&message)?;

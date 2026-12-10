@@ -7,7 +7,7 @@ use tokio::sync::mpsc::unbounded_channel;
 fn questions_flush_buffered_typing_and_record_activity() {
     let (tx, _rx) = unbounded_channel();
     let mut pane = super::tests::test_pane(AppEventSender::new(tx));
-    let questions = [codex_protocol::items::AsyncUserInputQuestion {
+    let questions = [agent_core_protocol::items::AsyncUserInputQuestion {
         title: "Which way?".into(),
         options: None,
     }];

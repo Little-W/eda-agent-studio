@@ -5,29 +5,29 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use crate::GatewayAuthManager;
-use codex_api::ApiError;
-use codex_api::Provider;
-use codex_api::SharedAuthProvider;
-use codex_api::TransportError;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthManager;
-use codex_login::AuthManagerConfig;
-use codex_login::AuthManagerInitializationError;
-use codex_login::CodexAuth;
-use codex_login::WorkspaceRoutingRequest;
-use codex_login::default_client::ClientRedirectPolicy;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::cache::ModelsCache;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::OpenAiModelsManager;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_protocol::account::ProviderAccount;
-use codex_protocol::auth::RefreshTokenFailedError;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_api::ApiError;
+use agent_core_api::Provider;
+use agent_core_api::SharedAuthProvider;
+use agent_core_api::TransportError;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthManagerConfig;
+use agent_core_login::AuthManagerInitializationError;
+use agent_core_login::CodexAuth;
+use agent_core_login::WorkspaceRoutingRequest;
+use agent_core_login::default_client::ClientRedirectPolicy;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::cache::ModelsCache;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::OpenAiModelsManager;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_protocol::account::ProviderAccount;
+use agent_core_protocol::auth::RefreshTokenFailedError;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 
 use crate::ProviderCapabilities;
 use crate::ResolvedResponsesProvider;
@@ -133,7 +133,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
             || url::Url::parse(&provider.base_url).ok().is_some_and(|url| {
                 url.scheme() == "https"
                     && url.host_str().is_some_and(|host| {
-                        host == "api.openai.com" || codex_http_client::is_allowed_chatgpt_host(host)
+                        host == "api.openai.com" || agent_core_http_client::is_allowed_chatgpt_host(host)
                     })
             })
     }
@@ -207,7 +207,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     /// Attempts provider-owned authentication recovery before using the auth manager.
     fn recover_from_unauthorized(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ProviderUnauthorizedRecovery>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ProviderUnauthorizedRecovery>> {
         Box::pin(async { Ok(ProviderUnauthorizedRecovery::NotConfigured) })
     }
 
@@ -219,14 +219,14 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
 
     /// Maps an API client error into the provider's user-facing error representation.
     fn map_api_error(&self, error: ApiError) -> CodexErr {
-        codex_api::map_api_error(error)
+        agent_core_api::map_api_error(error)
     }
 
     /// Normalizes a completed output item before it enters model history.
     fn normalize_completed_output_item(&self, _item: &mut ResponseItem) {}
 
     /// Returns provider configuration adapted for the API client.
-    fn api_provider(&self) -> ModelProviderFuture<'_, codex_protocol::error::Result<Provider>> {
+    fn api_provider(&self) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<Provider>> {
         Box::pin(async move {
             let auth = self.auth().await;
             self.api_provider_for_auth(auth.as_ref())
@@ -237,7 +237,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn responses_api_provider<'a>(
         &'a self,
         routing_context: &'a WorkspaceRoutingContext,
-    ) -> ModelProviderFuture<'a, codex_protocol::error::Result<ResolvedResponsesProvider>> {
+    ) -> ModelProviderFuture<'a, agent_core_protocol::error::Result<ResolvedResponsesProvider>> {
         Box::pin(async move {
             let provider = self.api_provider().await?;
             let auth = self.auth().await;
@@ -256,7 +256,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
         mut provider: Provider,
         auth: Option<&'a CodexAuth>,
         routing_context: &'a WorkspaceRoutingContext,
-    ) -> ModelProviderFuture<'a, codex_protocol::error::Result<ResolvedResponsesProvider>> {
+    ) -> ModelProviderFuture<'a, agent_core_protocol::error::Result<ResolvedResponsesProvider>> {
         Box::pin(async move {
             let mut redirect_policy = ClientRedirectPolicy::Default;
             if provider_uses_first_party_auth_path(self.info())
@@ -297,21 +297,21 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn api_provider_for_auth(
         &self,
         auth: Option<&CodexAuth>,
-    ) -> codex_protocol::error::Result<Provider> {
+    ) -> agent_core_protocol::error::Result<Provider> {
         resolve_api_provider(self.info(), auth)
     }
 
     /// Returns the provider base URL that will be used at request time.
     fn runtime_base_url(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<Option<String>>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<Option<String>>> {
         Box::pin(async { Ok(self.info().base_url.clone()) })
     }
 
     /// Returns the auth provider used to attach request credentials.
     fn api_auth(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<SharedAuthProvider>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<SharedAuthProvider>> {
         Box::pin(async move {
             let auth = self.auth().await;
             resolve_provider_auth(auth.as_ref(), self.info())
@@ -322,7 +322,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn compose_auth(
         &self,
         resolved: ResolvedProviderAuth,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         Box::pin(async move { Ok(resolved) })
     }
 
@@ -330,7 +330,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn api_auth_for_scope(
         &self,
         scope: ProviderAuthScope,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         Box::pin(async move {
             if !provider_uses_first_party_auth_path(self.info()) {
                 return self.api_auth().await.map(ResolvedProviderAuth::new);
@@ -345,7 +345,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn request_auth(
         &self,
         scope: Option<ProviderAuthScope>,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         match scope {
             Some(scope) => self.api_auth_for_scope(scope),
             None => Box::pin(async { self.api_auth().await.map(ResolvedProviderAuth::new) }),
@@ -356,7 +356,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     fn request_provider_and_auth(
         &self,
         scope: Option<ProviderAuthScope>,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<(Provider, ResolvedProviderAuth)>>
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<(Provider, ResolvedProviderAuth)>>
     {
         Box::pin(async move { Ok((self.api_provider().await?, self.request_auth(scope).await?)) })
     }
@@ -364,7 +364,7 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
     /// Creates the model manager implementation appropriate for this provider.
     fn models_manager(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager;
 
@@ -386,12 +386,12 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
         let origin = if config_model_catalog.is_some() {
-            codex_models_manager::ModelOrigin::ExplicitConfig
+            agent_core_models_manager::ModelOrigin::ExplicitConfig
         } else {
-            codex_models_manager::ModelOrigin::Bundled
+            agent_core_models_manager::ModelOrigin::Bundled
         };
         let model_catalog = config_model_catalog
-            .or_else(|| codex_models_manager::bundled_models_response().ok())
+            .or_else(|| agent_core_models_manager::bundled_models_response().ok())
             .unwrap_or_default();
         Arc::new(StaticModelsManager::new(
             self.auth_manager(),
@@ -425,7 +425,7 @@ pub type SharedModelProvider = Arc<dyn ModelProvider>;
 pub fn resolve_api_provider(
     info: &ModelProviderInfo,
     auth: Option<&CodexAuth>,
-) -> codex_protocol::error::Result<Provider> {
+) -> agent_core_protocol::error::Result<Provider> {
     let mut provider = info.to_api_provider(auth.map(CodexAuth::auth_mode))?;
     if info.base_url.is_none() && uses_fedramp_api_key(auth, info)? {
         provider.base_url = FEDRAMP_API_BASE_URL.to_string();
@@ -506,14 +506,14 @@ impl ConfiguredModelProvider {
         let runtime_for_destination = |destination: Option<&str>| {
             runtime_auth.clone().filter(|_| {
                 destination.is_none_or(|destination| {
-                    match codex_http_client::classify_openai_api_url(destination) {
-                        codex_http_client::OpenAiDestination::Supported => true,
-                        codex_http_client::OpenAiDestination::Other => false,
-                        codex_http_client::OpenAiDestination::Unsupported => {
+                    match agent_core_http_client::classify_openai_api_url(destination) {
+                        agent_core_http_client::OpenAiDestination::Supported => true,
+                        agent_core_http_client::OpenAiDestination::Other => false,
+                        agent_core_http_client::OpenAiDestination::Unsupported => {
                             // Configured gateways use their own authentication in either runtime
                             // mode. Other unsupported OpenAI origins still reach URL validation.
                             !(gateway_auth_manager.as_ref().is_some_and(Result::is_ok)
-                                && codex_http_client::validate_https_endpoint_url(
+                                && agent_core_http_client::validate_https_endpoint_url(
                                     destination,
                                     "model provider destination",
                                 )
@@ -548,7 +548,7 @@ impl ConfiguredModelProvider {
     async fn resolve_auth(
         &self,
         scope: Option<ProviderAuthScope>,
-    ) -> codex_protocol::error::Result<ResolvedProviderAuth> {
+    ) -> agent_core_protocol::error::Result<ResolvedProviderAuth> {
         let resolved = resolve_request_auth(
             self.info.clone(),
             self.auth_manager.clone(),
@@ -568,10 +568,10 @@ impl ModelProvider for ConfiguredModelProvider {
         };
         *status == http::StatusCode::UNAUTHORIZED
             && (self.runtime_auth.is_none()
-                || !codex_protocol::error::is_runtime_auth_denial(
+                || !agent_core_protocol::error::is_runtime_auth_denial(
                     *status,
                     body.as_deref().unwrap_or_default(),
-                    codex_response_debug_context::extract_response_debug_context(error)
+                    agent_core_response_debug_context::extract_response_debug_context(error)
                         .auth_error_code
                         .as_deref(),
                 ))
@@ -611,7 +611,7 @@ impl ModelProvider for ConfiguredModelProvider {
 
     fn recover_from_unauthorized(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ProviderUnauthorizedRecovery>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ProviderUnauthorizedRecovery>> {
         Box::pin(async {
             let Some(gateway) = self.gateway_auth_manager()? else {
                 return Ok(ProviderUnauthorizedRecovery::NotConfigured);
@@ -643,14 +643,14 @@ impl ModelProvider for ConfiguredModelProvider {
     fn request_auth(
         &self,
         scope: Option<ProviderAuthScope>,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         Box::pin(self.resolve_auth(scope))
     }
 
     fn request_provider_and_auth(
         &self,
         scope: Option<ProviderAuthScope>,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<(Provider, ResolvedProviderAuth)>>
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<(Provider, ResolvedProviderAuth)>>
     {
         Box::pin(async move {
             let resolved = self.resolve_auth(scope).await?;
@@ -661,7 +661,7 @@ impl ModelProvider for ConfiguredModelProvider {
 
     fn api_auth(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<SharedAuthProvider>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<SharedAuthProvider>> {
         Box::pin(async move {
             Ok(self.resolve_auth(/*scope*/ None).await?.auth)
         })
@@ -670,7 +670,7 @@ impl ModelProvider for ConfiguredModelProvider {
     fn compose_auth(
         &self,
         resolved: ResolvedProviderAuth,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         Box::pin(compose_auth(
             &self.info,
             self.gateway_auth_manager.as_ref(),
@@ -681,7 +681,7 @@ impl ModelProvider for ConfiguredModelProvider {
     fn api_auth_for_scope(
         &self,
         scope: ProviderAuthScope,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ResolvedProviderAuth>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ResolvedProviderAuth>> {
         Box::pin(self.resolve_auth(Some(scope)))
     }
 
@@ -730,12 +730,12 @@ impl ModelProvider for ConfiguredModelProvider {
 
     fn models_manager(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
         self.models_manager_with_settings(
             config_model_catalog,
-            ModelCatalogSettings::disk(codex_home),
+            ModelCatalogSettings::disk(agent_core_home),
         )
     }
 
@@ -748,7 +748,7 @@ impl ModelProvider for ConfiguredModelProvider {
             return Arc::new(StaticModelsManager::new(
                 self.auth_manager.clone(),
                 model_catalog,
-                codex_models_manager::ModelOrigin::ExplicitConfig,
+                agent_core_models_manager::ModelOrigin::ExplicitConfig,
             ));
         }
         let endpoint = Arc::new(

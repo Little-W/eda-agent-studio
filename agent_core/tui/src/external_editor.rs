@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use std::process::Stdio;
 
 #[cfg(windows)]
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
 #[cfg(windows)]
-use codex_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
 use color_eyre::eyre::Report;
 use color_eyre::eyre::Result;
 use tempfile::Builder;
@@ -174,7 +174,7 @@ pub(super) fn editor_directory(
 pub(crate) async fn run_editor(
     seed: &str,
     editor_cmd: &[String],
-    codex_home: &Path,
+    agent_core_home: &Path,
     file_system_policy: &FileSystemSandboxPolicy,
     cwd: &Path,
 ) -> Result<String> {
@@ -185,7 +185,7 @@ pub(crate) async fn run_editor(
     let default_codex_home = dirs::home_dir().map(|home| home.join(".codex"));
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     let project_codex_home = cwd.join(".codex");
-    let mut candidate_homes = vec![codex_home];
+    let mut candidate_homes = vec![agent_core_home];
     if let Some(default_codex_home) = default_codex_home.as_deref() {
         candidate_homes.push(default_codex_home);
     }
@@ -296,7 +296,7 @@ mod tests {
     async fn run_editor_returns_updated_content() {
         let dir = tempdir().unwrap();
         let script_path = dir.path().join("edit.sh");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &script_path,
             "#!/bin/sh\nprintf \"edited\" > \"$1\"\n",
         )

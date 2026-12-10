@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::analytics::controls::Control;
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::MouseButton;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind;

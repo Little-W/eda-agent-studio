@@ -1,8 +1,8 @@
 //! Cache models by provider within one backend and account. Collaboration modes are shared.
 
 use crate::backend_id::BackendId;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::openai_models::ModelPreset;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::openai_models::ModelPreset;
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::Arc;

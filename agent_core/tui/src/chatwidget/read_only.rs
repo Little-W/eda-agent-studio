@@ -1,7 +1,7 @@
 //! Frozen transcript views preserve drafts while their live attachment is unavailable.
 
 use super::*;
-use codex_app_server_protocol::ModelProviderError;
+use agent_core_app_server_protocol::ModelProviderError;
 
 /// The blocked transcript notice currently replacing the composer.
 #[derive(Clone, Copy)]

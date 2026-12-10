@@ -18,15 +18,15 @@ use crate::tests::support::sample_app_server_client_metadata;
 use crate::tests::support::sample_runtime_metadata;
 use crate::tests::support::sample_thread_resume_response_with_source;
 use crate::tests::support::sample_turn_started_notification;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SessionSource as AppServerSessionSource;
-use codex_app_server_protocol::ThreadSource as AppServerThreadSource;
-use codex_login::default_client::DEFAULT_ORIGINATOR;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SessionSource as AppServerSessionSource;
+use agent_core_app_server_protocol::ThreadSource as AppServerThreadSource;
+use agent_core_login::default_client::DEFAULT_ORIGINATOR;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -80,7 +80,7 @@ fn compaction_event_serializes_expected_shape() {
                 "turn_id": "turn-1",
                 "app_server_client": {
                     "product_client_id": DEFAULT_ORIGINATOR,
-                    "client_name": "codex-tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.0.0",
                     "rpc_transport": "stdio",
                     "experimental_api_enabled": true
@@ -131,7 +131,7 @@ async fn compaction_events_keep_authoritative_voice_session_across_consecutive_c
     let mut reducer = AnalyticsReducer::default();
     let mut events = Vec::new();
     let parent_thread_id =
-        codex_protocol::ThreadId::from_string("22222222-2222-2222-2222-222222222222")
+        agent_core_protocol::ThreadId::from_string("22222222-2222-2222-2222-222222222222")
             .expect("valid parent thread id");
 
     reducer
@@ -140,7 +140,7 @@ async fn compaction_events_keep_authoritative_voice_session_across_consecutive_c
                 connection_id: 7,
                 params: InitializeParams {
                     client_info: ClientInfo {
-                        name: "codex-tui".to_string(),
+                        name: "agent-core-tui".to_string(),
                         title: None,
                         version: "1.0.0".to_string(),
                     },
@@ -347,7 +347,7 @@ async fn compaction_events_keep_authoritative_voice_session_across_consecutive_c
     );
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["client_name"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["rpc_transport"],

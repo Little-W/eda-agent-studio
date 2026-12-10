@@ -5,12 +5,12 @@ use crate::PluginCatalog;
 use crate::PluginCatalogEntry;
 use crate::PluginIdentity;
 use crate::PluginSourceLocation;
-use codex_exec_server::CapabilityTextFile;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::DiscoveredPluginFiles;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::ExecutorPlugin;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::CapabilityTextFile;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::DiscoveredPluginFiles;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::ExecutorPlugin;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -18,7 +18,7 @@ use std::sync::Arc;
 #[test]
 fn discovered_mcp_contents_populate_catalog() -> anyhow::Result<()> {
     let root = PathUri::parse("file:///plugins/example/1.0.0")?;
-    let manifest_path = root.join(".codex-plugin/plugin.json")?;
+    let manifest_path = root.join(".agent-core-plugin/plugin.json")?;
     let declarations = serde_json::json!({"example": {"command": "node"}});
     let snapshot = ExecutorCapabilityDiscoveryV2Snapshot {
         environment_id: "executor-a".to_string(),

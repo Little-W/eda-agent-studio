@@ -2,12 +2,12 @@
 
 use super::ThreadParamsMode;
 use super::launch_overrides::is_launch_source;
-use codex_config::ConfigLayerMetadata;
-use codex_features::Feature;
+use agent_core_config::ConfigLayerMetadata;
+use agent_core_features::Feature;
 use std::collections::HashMap;
 
 pub(super) fn apply_launch_override(
-    enabled: &codex_features::Features,
+    enabled: &agent_core_features::Features,
     thread_params_mode: ThreadParamsMode,
     effective: &toml::Value,
     origins: &HashMap<String, ConfigLayerMetadata>,

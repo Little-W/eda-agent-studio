@@ -33,9 +33,9 @@ fn bin_lock_report_retains_native_open_error() {
         serde_json::from_value(super::tests::payload_json()).expect("fixture payload");
     // The no-reparse open cannot create a bin whose parent does not exist.
     // It fails before resolving account SIDs or changing any permissions.
-    payload.codex_home = temp.path().join("missing-home");
+    payload.agent_core_home = temp.path().join("missing-home");
     payload.mode = SetupMode::ProvisionOnly;
-    let bin = super::sandbox_bin_dir(&payload.codex_home);
+    let bin = super::sandbox_bin_dir(&payload.agent_core_home);
     let error = lock_sandbox_bin_dir(&payload, &[]).expect_err("missing bin parent");
     let failure = extract_setup_failure(&error).expect("structured lock failure");
     let expected = crate::SetupFailure::new(
@@ -60,7 +60,7 @@ fn bin_lock_report_retains_native_open_error() {
         .expect("read structured failure")
         .expect("failure report");
     assert_eq!(crate::SetupFailure::from_report(report), expected);
-    assert!(!payload.codex_home.exists());
+    assert!(!payload.agent_core_home.exists());
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn provision_only_locks_plain_directory_via_handle() {
 fn repeated_registered_setup_keeps_existing_file_permissions() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let mut payload: Payload = serde_json::from_value(super::tests::payload_json())?;
-    payload.codex_home = home.path().to_owned();
+    payload.agent_core_home = home.path().to_owned();
     payload.real_user = crate::runtime_ownership::current_setup_user()?;
     payload.mode = SetupMode::ProvisionOnly;
     payload.runtime = super::SetupRuntime::Registered;
@@ -155,7 +155,7 @@ fn lock_sandbox_dir_blocks_inherited_write_for_runner_files() {
             version: SETUP_VERSION,
             offline_username: String::new(),
             online_username: String::new(),
-            codex_home: workspace.clone(),
+            agent_core_home: workspace.clone(),
             command_cwd: workspace.clone(),
             read_roots: Vec::new(),
             write_roots: Vec::new(),

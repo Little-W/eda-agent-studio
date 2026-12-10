@@ -2,8 +2,8 @@
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use tempfile::TempDir;

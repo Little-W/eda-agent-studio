@@ -1,22 +1,22 @@
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_core::CodexThreadSettingsOverrides;
-use codex_core::config::ConfigBuilder;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::sandbox::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_core::CodexThreadSettingsOverrides;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::sandbox::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_target_windows;
 use core_test_support::submit_thread_settings;
@@ -50,7 +50,7 @@ async fn session_requires_managed_configuration_from_configured_service() -> Res
     let server = start_mock_server().await;
     let home = TempDir::new()?;
     let requirements_path = home.path().join("requirements.toml");
-    let required_config_server = codex_config::ConfigServer {
+    let required_config_server = agent_core_config::ConfigServer {
         base_url: "https://required.example/managed/settings".into(),
         oauth: None,
     };
@@ -70,7 +70,7 @@ async fn session_requires_managed_configuration_from_configured_service() -> Res
         (
             policy
                 .clone()
-                .with_config_server(codex_config::ConfigServer {
+                .with_config_server(agent_core_config::ConfigServer {
                     base_url: "https://other.example/managed/settings".into(),
                     oauth: None,
                 }),
@@ -79,7 +79,7 @@ async fn session_requires_managed_configuration_from_configured_service() -> Res
         (policy.with_config_server(required_config_server), true),
     ] {
         let managed = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides {
                 system_requirements_path: Some(requirements_path.clone()),
                 ..LoaderOverrides::without_managed_config_for_tests()
@@ -123,11 +123,11 @@ async fn guardian_refresh_reports_live_thread_rejection() -> Result<()> {
         home: Arc<TempDir>,
         bundle: RwLock<CloudConfigBundleLoader>,
     }
-    impl codex_core::GuardianPolicyLoader for TestPolicyLoader {
+    impl agent_core_core::GuardianPolicyLoader for TestPolicyLoader {
         fn load_guardian_policy_snapshot(
             &self,
             revision: u64,
-        ) -> futures::future::BoxFuture<'_, std::io::Result<codex_config::GuardianPolicySnapshot>>
+        ) -> futures::future::BoxFuture<'_, std::io::Result<agent_core_config::GuardianPolicySnapshot>>
         {
             let bundle = self.bundle.read().unwrap().clone();
             Box::pin(async move {
@@ -193,7 +193,7 @@ async fn managed_mxc_opt_out_blocks_preferred_and_explicit_selection() -> Result
         )?;
         let result = ConfigBuilder::default()
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(home.path().to_path_buf()))
             .cloud_config_bundle(
                 CloudConfigBundleFixture::loader_with_enterprise_requirement(

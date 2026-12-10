@@ -1,14 +1,14 @@
-use codex_protocol::ThreadId;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_rollout::RolloutItem;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_rollout::RolloutItem;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -30,7 +30,7 @@ use crate::ThreadStore;
 async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
     let home = TempDir::new().expect("temp dir");
     let config = test_config(home.path());
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -59,7 +59,7 @@ async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
         .shutdown_thread(thread_id)
         .await
         .expect("close source writer");
-    codex_rollout::state_db::reconcile_rollout(
+    agent_core_rollout::state_db::reconcile_rollout(
         Some(state_db.as_ref()),
         original_path.as_path(),
         "test-provider",
@@ -87,10 +87,10 @@ async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
         .rollout_path;
     assert_ne!(first_replacement_path, original_path);
     assert_ne!(
-        codex_rollout::rollout_id_from_path(first_replacement_path.as_path()),
+        agent_core_rollout::rollout_id_from_path(first_replacement_path.as_path()),
         Some(thread_id)
     );
-    let replacement_meta = codex_rollout::read_session_meta_line(first_replacement_path.as_path())
+    let replacement_meta = agent_core_rollout::read_session_meta_line(first_replacement_path.as_path())
         .await
         .expect("read replacement metadata")
         .meta;
@@ -162,7 +162,7 @@ async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
         .await
         .expect("read metadata")
         .expect("thread metadata");
-    let recovered = codex_rollout::read_session_meta_line(&stored.rollout_path)
+    let recovered = agent_core_rollout::read_session_meta_line(&stored.rollout_path)
         .await
         .expect("read recovered creator metadata")
         .meta;
@@ -209,7 +209,7 @@ async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
 async fn revert_preserves_legacy_scope_and_resolved_multi_agent_version() {
     let home = TempDir::new().expect("temp dir");
     let config = test_config(home.path());
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -260,7 +260,7 @@ async fn revert_preserves_legacy_scope_and_resolved_multi_agent_version() {
         )
         .await
         .expect("write legacy rollout");
-        codex_rollout::state_db::reconcile_rollout(
+        agent_core_rollout::state_db::reconcile_rollout(
             Some(state_db.as_ref()),
             path.as_path(),
             "test-provider",
@@ -287,7 +287,7 @@ async fn revert_preserves_legacy_scope_and_resolved_multi_agent_version() {
                 .expect("read metadata")
                 .expect("thread metadata")
                 .rollout_path;
-            let meta = codex_rollout::read_session_meta_line(&path)
+            let meta = agent_core_rollout::read_session_meta_line(&path)
                 .await
                 .expect("read replacement metadata");
             assert_eq!(
@@ -339,7 +339,7 @@ async fn rollout_paths_for_thread(
     home: &std::path::Path,
     thread_id: ThreadId,
 ) -> Vec<std::path::PathBuf> {
-    codex_rollout::RolloutReferenceIndex::scan(home)
+    agent_core_rollout::RolloutReferenceIndex::scan(home)
         .await
         .expect("scan rollout references")
         .rollouts_for_thread(thread_id)
@@ -370,8 +370,8 @@ async fn create_paginated_thread(store: &LocalThreadStore, thread_id: ThreadId) 
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
-            initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
-            runtime_workspace_roots: Some(vec![store.config.codex_home.join("workspace").abs()]),
+            initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
+            runtime_workspace_roots: Some(vec![store.config.agent_core_home.join("workspace").abs()]),
             metadata: ThreadPersistenceMetadata {
                 cwd: Some(std::env::current_dir().expect("cwd")),
                 model_provider: "test-provider".to_string(),

@@ -1,10 +1,10 @@
 //! Exercises real local, remote, and foreign-OS copy paths through model tool calls.
 
 use super::*;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use core_test_support::TempDirExt;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
@@ -23,7 +23,7 @@ async fn copy_file_transfers_between_selected_and_native_executors() -> Result<(
     let root = TempDir::new()?;
     let server = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_multi_env_copy_file::install(&mut extensions);
+    agent_core_multi_env_copy_file::install(&mut extensions);
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
         .with_config(|config| {
@@ -214,7 +214,7 @@ async fn copy_file_transfers_between_local_and_foreign_executors() -> Result<()>
     let local_root = TempDir::new()?;
     let server = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_multi_env_copy_file::install(&mut extensions);
+    agent_core_multi_env_copy_file::install(&mut extensions);
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
         .build_with_remote_and_local_env(&server)
@@ -291,14 +291,14 @@ async fn copy_file_transfers_between_local_and_foreign_executors() -> Result<()>
 #[test_case(true; "reject swapping source and target")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn copy_hooks_follow_source_and_target(swap_endpoints: bool) -> Result<()> {
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::models::PermissionProfileSnapshot;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::models::PermissionProfileSnapshot;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
     use core_test_support::exec_server::ExecServerProcess;
 
     let server = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_multi_env_copy_file::install(&mut extensions);
+    agent_core_multi_env_copy_file::install(&mut extensions);
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
         .with_config(|config| {

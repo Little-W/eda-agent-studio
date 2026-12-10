@@ -1,7 +1,7 @@
 use super::*;
 use chrono::TimeZone;
 use chrono::Utc;
-use codex_protocol::auth::KnownPlan;
+use agent_core_protocol::auth::KnownPlan;
 use pretty_assertions::assert_eq;
 use serde::Serialize;
 
@@ -40,7 +40,7 @@ fn legacy_account_token_record_has_no_inferred_oauth_provenance() -> serde_json:
 
     let provenance = AccountOAuthProvenance {
         issuer: "https://idp.example".to_string(),
-        client_id: "codex-client".to_string(),
+        client_id: "agent-core-client".to_string(),
     };
     tokens.oauth_provenance = Some(provenance);
     tokens.login_owner_id = Some("completed-login".into());

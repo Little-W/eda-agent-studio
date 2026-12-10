@@ -3,11 +3,11 @@ use crate::context::ContextualUserFragment;
 use crate::context::InternalContextSource;
 use crate::context::InternalModelContextFragment;
 use crate::context::SubagentNotification;
-use codex_protocol::items::HookPromptFragment;
-use codex_protocol::items::build_hook_prompt_message;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ResponseItem;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_protocol::items::HookPromptFragment;
+use agent_core_protocol::items::build_hook_prompt_message;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 #[test]

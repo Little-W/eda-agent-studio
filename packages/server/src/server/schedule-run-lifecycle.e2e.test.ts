@@ -214,7 +214,7 @@ test("archiveOnFinish=false local scheduled run emits upserts and remains active
     target: {
       type: "new-agent",
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
         archiveOnFinish: false,
         isolation: "local",
@@ -251,7 +251,7 @@ test("archiveOnFinish=true scheduled run emits a workspace remove", async () => 
     target: {
       type: "new-agent",
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd,
         archiveOnFinish: true,
         isolation: "local",
@@ -289,7 +289,7 @@ test("a local schedule run in an existing Paseo worktree stays in its project", 
     cadence: { type: "every", everyMs: 60_000 },
     target: {
       type: "new-agent",
-      config: { ...getFullAccessConfig("codex"), cwd, isolation: "local" },
+      config: { ...getFullAccessConfig("agent_core"), cwd, isolation: "local" },
     },
     runOnCreate: false,
   });
@@ -329,7 +329,7 @@ test("worktree isolation creates a run worktree and archiveOnFinish removes it",
     target: {
       type: "new-agent",
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: repoDir,
         archiveOnFinish: true,
         isolation: "worktree",
@@ -377,7 +377,7 @@ test("update_schedule patches thinking, archive behavior, and isolation for the 
     target: {
       type: "new-agent",
       config: {
-        ...getFullAccessConfig("codex"),
+        ...getFullAccessConfig("agent_core"),
         cwd: repoDir,
         archiveOnFinish: true,
         isolation: "local",

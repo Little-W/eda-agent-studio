@@ -7,34 +7,34 @@ use crate::context::ImageResizeNotice;
 use crate::context::ImageResizeNoticeSource;
 use crate::context::ResizedImage;
 use crate::original_image_detail::can_request_original_image_detail;
-use codex_analytics::ImageDetailSetting;
-use codex_analytics::ImagePreparationMetadata;
-use codex_attachment_store::AttachmentStore;
-use codex_attachment_store::UploadContent;
-use codex_attachment_store::UploadRequest;
-use codex_attachment_store::UploadResult;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::set_annotated_content;
-use codex_context_fragments::to_annotated_content;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ImageReplaySource;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_utils_cache::sha1_digest;
-use codex_utils_image::EncodedImage;
-use codex_utils_image::ImageProcessingError;
-use codex_utils_image::PromptImageDecoder;
-use codex_utils_image::PromptImageMode;
-use codex_utils_image::data_url_from_bytes;
-use codex_utils_image::load_data_url_for_prompt;
+use agent_core_analytics::ImageDetailSetting;
+use agent_core_analytics::ImagePreparationMetadata;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_attachment_store::UploadContent;
+use agent_core_attachment_store::UploadRequest;
+use agent_core_attachment_store::UploadResult;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_context_fragments::to_annotated_content;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ImageReplaySource;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_utils_cache::sha1_digest;
+use agent_core_utils_image::EncodedImage;
+use agent_core_utils_image::ImageProcessingError;
+use agent_core_utils_image::PromptImageDecoder;
+use agent_core_utils_image::PromptImageMode;
+use agent_core_utils_image::data_url_from_bytes;
+use agent_core_utils_image::load_data_url_for_prompt;
 use tracing::warn;
 
 pub(crate) const IMAGE_PROCESSING_ERROR_PLACEHOLDER: &str =
@@ -363,7 +363,7 @@ async fn prepare_message_content(
                     *item = AnnotatedContent::text(
                         error.placeholder(),
                         ContentItemKind(ImagePreparationError::KIND.to_string()),
-                        codex_protocol::models::ContentItemMetadata::harness(),
+                        agent_core_protocol::models::ContentItemMetadata::harness(),
                     );
                 }
             }

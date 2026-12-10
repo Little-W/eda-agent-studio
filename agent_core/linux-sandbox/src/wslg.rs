@@ -33,12 +33,12 @@ pub(crate) fn is_duplicate_root(path: &Path) -> io::Result<bool> {
     }
 }
 
-pub(crate) fn ensure_supported_path(path: &Path) -> codex_protocol::error::Result<()> {
+pub(crate) fn ensure_supported_path(path: &Path) -> agent_core_protocol::error::Result<()> {
     let alias = crate::bwrap::WSLG_DISTRO_ROOT;
     if path.starts_with(alias)
         || fs::canonicalize(path).is_ok_and(|resolved| resolved.starts_with(alias))
     {
-        return Err(codex_protocol::error::CodexErr::Fatal(format!(
+        return Err(agent_core_protocol::error::CodexErr::Fatal(format!(
             "restricted sandboxes do not support paths under {alias}: {}; use the corresponding path under the primary filesystem root instead",
             path.display()
         )));

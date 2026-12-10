@@ -1,17 +1,17 @@
-use codex_rollout::ResponseItemEnvelope;
+use agent_core_rollout::ResponseItemEnvelope;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::realtime::RealtimeItem;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutPersistenceTelemetry;
-use codex_rollout::measure_and_filter_rollout_items;
-use codex_rollout::persisted_rollout_item;
-use codex_rollout::persisted_rollout_items;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutPersistenceTelemetry;
+use agent_core_rollout::measure_and_filter_rollout_items;
+use agent_core_rollout::persisted_rollout_item;
+use agent_core_rollout::persisted_rollout_items;
 use tokio::sync::Mutex;
 use tracing::warn;
 
@@ -362,8 +362,8 @@ impl LiveThread {
         if items.last().is_some_and(|item| {
             matches!(
                 item.content,
-                codex_protocol::realtime::RealtimeItemContent::SessionInputSaved {
-                    reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+                agent_core_protocol::realtime::RealtimeItemContent::SessionInputSaved {
+                    reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
                     ..
                 }
             )

@@ -6,57 +6,57 @@ use std::time::Duration;
 use std::time::Instant;
 
 use anyhow::Result;
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::PluginMeasurementRow;
-use codex_analytics::PluginMeasurementsInput;
-use codex_config::LoaderOverrides;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::set_project_trust_level;
-use codex_core_plugins::store::PluginStore;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_plugin::PluginId;
-use codex_protocol::auth::AuthMode;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::PluginMeasurementRow;
+use agent_core_analytics::PluginMeasurementsInput;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_core_plugins::store::PluginStore;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::auth::AuthMode;
 #[cfg(unix)]
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::TrustLevel;
 #[cfg(unix)]
-use codex_protocol::items::TurnItem;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(unix)]
-use codex_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemAccessMode;
 #[cfg(unix)]
-use codex_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
 #[cfg(unix)]
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
 #[cfg(unix)]
-use codex_protocol::protocol::GranularApprovalConfig;
+use agent_core_protocol::protocol::GranularApprovalConfig;
 #[cfg(unix)]
-use codex_protocol::protocol::Op;
+use agent_core_protocol::protocol::Op;
 #[cfg(unix)]
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
 #[cfg(unix)]
-use codex_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
 #[cfg(unix)]
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::HostSkillsLoadInput;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::install;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::HostSkillsLoadInput;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::install;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
@@ -141,9 +141,9 @@ fn write_sample_plugin_manifest_and_config_at_root(
     plugin_root: std::path::PathBuf,
     plugin_config_name: &str,
 ) -> std::path::PathBuf {
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create plugin manifest dir");
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create plugin manifest dir");
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(
             r#"{{"name":"{SAMPLE_PLUGIN_DISPLAY_NAME}","description":"{SAMPLE_PLUGIN_DESCRIPTION}"}}"#
         ),
@@ -164,12 +164,12 @@ pub(super) fn write_remote_plugin_script_and_config(home: &TempDir) -> std::path
     let store = PluginStore::new(home.path().to_path_buf());
     let plugin_root = store.plugin_root(&plugin_id, "1.2.3");
     let script_path = plugin_root.join("scripts/run.sh");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))
         .expect("create remote plugin manifest dir");
     std::fs::create_dir_all(script_path.parent().expect("script parent"))
         .expect("create remote plugin scripts dir");
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","version":"1.2.3"}"#,
     )
     .expect("write remote plugin manifest");
@@ -308,11 +308,11 @@ fn write_plugin_app_plugin_with_name(home: &TempDir, app_name: &str) {
 
 async fn build_analytics_plugin_test_codex(
     server: &MockServer,
-    codex_home: Arc<TempDir>,
+    agent_core_home: Arc<TempDir>,
 ) -> Result<TestCodex> {
     let chatgpt_base_url = server.uri();
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_model("gpt-5.2")
         .with_config(move |config| {
@@ -323,11 +323,11 @@ async fn build_analytics_plugin_test_codex(
 
 async fn build_apps_enabled_plugin_test_codex(
     server: &MockServer,
-    codex_home: Arc<TempDir>,
+    agent_core_home: Arc<TempDir>,
     chatgpt_base_url: String,
 ) -> Result<TestCodex> {
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config(move |config| {
             config
@@ -397,7 +397,7 @@ async fn shared_analytics_client_preserves_session_products() -> Result<()> {
         .mount(&server)
         .await;
     let client = AnalyticsEventsClient::new(
-        codex_core::test_support::auth_manager_from_auth(
+        agent_core_core::test_support::auth_manager_from_auth(
             CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ),
         server.uri(),
@@ -497,8 +497,8 @@ async fn persisted_remote_plugin_command_attribution_flows_through_turn_context(
     );
 
     let server = start_mock_server().await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let script_path = write_remote_plugin_script_and_config(codex_home.as_ref());
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let script_path = write_remote_plugin_script_and_config(agent_core_home.as_ref());
     std::fs::write(
         &script_path,
         r#"printf '%s' '{"version":1,"measurements":[{"name":"files_scanned","value":7}]}' > "$CODEX_PLUGIN_METRICS_OUTPUT"
@@ -538,7 +538,7 @@ async fn persisted_remote_plugin_command_attribution_flows_through_turn_context(
 
     let chatgpt_base_url = server.uri();
     let mut builder = builder
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_model("gpt-5.2")
         .with_config(move |config| config.chatgpt_base_url = chatgpt_base_url);
@@ -550,7 +550,7 @@ async fn persisted_remote_plugin_command_attribution_flows_through_turn_context(
         turn_permission_fields(PermissionProfile::read_only(), cwd.as_path());
     codex
         .start_or_steer_turn(
-            TurnInputRequest::user_input(vec![codex_protocol::user_input::UserInput::Text {
+            TurnInputRequest::user_input(vec![agent_core_protocol::user_input::UserInput::Text {
                 text: "run the remote plugin script".into(),
                 text_elements: Vec::new(),
             }])
@@ -617,8 +617,8 @@ async fn persisted_remote_plugin_command_attribution_flows_through_turn_context(
 }
 
 #[cfg(unix)]
-#[test_case(codex_exec_server::LOCAL_ENVIRONMENT_ID; "local")]
-#[test_case(codex_exec_server::REMOTE_ENVIRONMENT_ID; "remote")]
+#[test_case(agent_core_exec_server::LOCAL_ENVIRONMENT_ID; "local")]
+#[test_case(agent_core_exec_server::REMOTE_ENVIRONMENT_ID; "remote")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn plugin_metrics_stdin_works_with_sandbox_approval_disabled(
     environment_id: &str,
@@ -696,7 +696,7 @@ printf 'STDIN_OK\n'
                 .unwrap();
         });
     // Exercise both native and executor-managed sandboxes with the same plugin fixture.
-    let _executor = if environment_id == codex_exec_server::REMOTE_ENVIRONMENT_ID {
+    let _executor = if environment_id == agent_core_exec_server::REMOTE_ENVIRONMENT_ID {
         let executor = core_test_support::exec_server::ExecServerProcess::start().await?;
         builder = builder.with_exec_server_url(executor.websocket_url.clone());
         Some(executor)
@@ -799,9 +799,9 @@ async fn remote_command_approval_skips_attribution_for_a_read_denied_script(
     let base_url = server.uri();
     // An empty registry requests legacy host skill discovery even with the opt-out.
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_skills_extension::install_with_providers(
+    agent_core_skills_extension::install_with_providers(
         &mut extensions,
-        codex_skills_extension::SkillProviders::new(),
+        agent_core_skills_extension::SkillProviders::new(),
         skills_extension_config,
     );
     let test = test_codex()
@@ -832,7 +832,7 @@ async fn remote_command_approval_skips_attribution_for_a_read_denied_script(
         .await?;
     let mut policy = PermissionProfile::workspace_write().file_system_sandbox_policy();
     let deny_script = FileSystemSandboxEntry::new(
-        codex_utils_absolute_path::AbsolutePathBuf::try_from(script)?.into(),
+        agent_core_utils_absolute_path::AbsolutePathBuf::try_from(script)?.into(),
         FileSystemAccessMode::Deny,
     );
     if grant_scope.is_none() {
@@ -942,7 +942,7 @@ fi
                 &serde_json::json!({
                     "cmd": command,
                     "login": false,
-                    "environment_id": codex_exec_server::REMOTE_ENVIRONMENT_ID,
+                    "environment_id": agent_core_exec_server::REMOTE_ENVIRONMENT_ID,
                     "yield_time_ms": 1000,
                 })
                 .to_string(),
@@ -1250,10 +1250,10 @@ async fn agent_plugin_skills_use_shared_catalog_and_direct_child_discovery() -> 
         sse(vec![ev_response_created("resp1"), ev_completed("resp1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_path = dunce::canonicalize(write_agent_plugin_skill_plugin(codex_home.as_ref()))?;
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_path = dunce::canonicalize(write_agent_plugin_skill_plugin(agent_core_home.as_ref()))?;
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(skills_extensions());
     let test_codex = builder.build_with_auto_env(&server).await?;
 
@@ -1313,8 +1313,8 @@ async fn plugin_skill_product_policy_and_migrated_command_precedence_reach_agent
         sse(vec![ev_response_created("resp1"), ev_completed("resp1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let plugin_root = write_sample_plugin_manifest_and_config(codex_home.as_ref());
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let plugin_root = write_sample_plugin_manifest_and_config(agent_core_home.as_ref());
     let native_skill_dir = plugin_root.join("skills/review");
     std::fs::create_dir_all(native_skill_dir.join("agents"))?;
     std::fs::write(
@@ -1327,7 +1327,7 @@ async fn plugin_skill_product_policy_and_migrated_command_precedence_reach_agent
     )?;
     if include_migrated_command {
         let migrated_skill_dir =
-            plugin_root.join(".codex-plugin/migrated-command-skills/source-command-review");
+            plugin_root.join(".agent-core-plugin/migrated-command-skills/source-command-review");
         std::fs::create_dir_all(&migrated_skill_dir)?;
         std::fs::write(
             migrated_skill_dir.join("SKILL.md"),
@@ -1336,7 +1336,7 @@ async fn plugin_skill_product_policy_and_migrated_command_precedence_reach_agent
     }
 
     let mut builder = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_extensions(skills_extensions());
     let test = builder.build_with_auto_env(&server).await?;
     let plugin_outcome = test
@@ -1402,8 +1402,8 @@ async fn legacy_plugin_skill_prompt_remains_complete() -> Result<()> {
         sse(vec![ev_response_created("resp1"), ev_completed("resp1")]),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_path = write_plugin_skill_plugin(codex_home.as_ref());
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_path = write_plugin_skill_plugin(agent_core_home.as_ref());
     let skill_contents = format!(
         "---\nname: sample-search\ndescription: inspect sample data\n---\n\n{}\nLEGACY_SKILL_FULL_TAIL\n",
         "x".repeat(9_000)
@@ -1411,7 +1411,7 @@ async fn legacy_plugin_skill_prompt_remains_complete() -> Result<()> {
     std::fs::write(&skill_path, &skill_contents)?;
     let skill_path = dunce::canonicalize(skill_path)?;
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(skills_extensions());
     let test_codex = builder.build_with_auto_env(&server).await?;
 
@@ -1481,9 +1481,9 @@ async fn bundled_plugin_compatibility_guard_in_agent_turn(
         .mount(&server)
         .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"[features]
 plugins = true
@@ -1501,12 +1501,12 @@ enabled = true
         if marketplace == "openai-curated-remote" && !cache_remote_plugin {
             continue;
         }
-        let root = codex_home
+        let root = agent_core_home
             .path()
             .join(format!("plugins/cache/{marketplace}/{plugin_name}/local"));
-        std::fs::create_dir_all(root.join(".codex-plugin"))?;
+        std::fs::create_dir_all(root.join(".agent-core-plugin"))?;
         std::fs::write(
-            root.join(".codex-plugin/plugin.json"),
+            root.join(".agent-core-plugin/plugin.json"),
             format!(r#"{{"name":"{plugin_name}"}}"#),
         )?;
         let skill_dir = root.join("skills").join(skill);
@@ -1520,7 +1520,7 @@ enabled = true
     let chatgpt_base_url = server.uri();
     let product_sku = product_sku.map(str::to_owned);
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(skills_extensions())
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config(move |config| {
@@ -1603,9 +1603,9 @@ async fn agent_plugin_root_mcp_stdio_tool_round_trip_expands_reserved_paths_and_
         ],
     )
     .await;
-    let codex_home = Arc::new(TempDir::new()?);
-    write_agent_plugin_skill_plugin(codex_home.as_ref());
-    let plugin_root = codex_home
+    let agent_core_home = Arc::new(TempDir::new()?);
+    write_agent_plugin_skill_plugin(agent_core_home.as_ref());
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/test/acme.tools/local");
     let stdio_server = match stdio_server_bin() {
@@ -1616,7 +1616,7 @@ async fn agent_plugin_root_mcp_stdio_tool_round_trip_expands_reserved_paths_and_
         }
     };
     let stdio_server_name = format!("test_stdio_server{}", std::env::consts::EXE_SUFFIX);
-    codex_utils_cargo_bin::copy_executable(
+    agent_core_utils_cargo_bin::copy_executable(
         std::path::Path::new(&stdio_server),
         &plugin_root.join(&stdio_server_name),
     )?;
@@ -1634,16 +1634,16 @@ async fn agent_plugin_root_mcp_stdio_tool_round_trip_expands_reserved_paths_and_
         plugin_root.join("mcp.json"),
         serde_json::to_vec_pretty(&mcp_config)?,
     )?;
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"acme.tools","mcpServers":{"agent":{"command":"ignored","env_vars":["INSTA_WORKSPACE_ROOT"]}}}"#,
     )?;
-    let mut builder = test_codex().with_home(Arc::clone(&codex_home));
+    let mut builder = test_codex().with_home(Arc::clone(&agent_core_home));
     let test_codex = builder.build_with_remote_and_local_env(&server).await?;
     wait_for_mcp_server(&test_codex.codex, "agent").await?;
     let data_root = dunce::canonicalize(
-        std::fs::read_dir(codex_home.path().join("plugins/data/agent-plugins"))?
+        std::fs::read_dir(agent_core_home.path().join("plugins/data/agent-plugins"))?
             .next()
             .expect("Agent Plugin data root")?
             .path(),
@@ -1842,9 +1842,9 @@ async fn curated_plugin_skills_follow_auth_switch() -> Result<()> {
     for fixture in FIXTURES {
         let server = start_mock_server().await;
 
-        let codex_home = Arc::new(TempDir::new()?);
+        let agent_core_home = Arc::new(TempDir::new()?);
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             r#"[features]
 plugins = true
 remote_plugin = false
@@ -1870,15 +1870,15 @@ enabled = true
                 "api description before",
             ),
         ] {
-            let plugin_root = codex_home
+            let plugin_root = agent_core_home
                 .path()
                 .join("plugins/cache")
                 .join(marketplace_name)
                 .join(plugin_name)
                 .join("local");
-            std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+            std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
             std::fs::write(
-                plugin_root.join(".codex-plugin/plugin.json"),
+                plugin_root.join(".agent-core-plugin/plugin.json"),
                 format!(r#"{{"name":"{plugin_name}","description":"{plugin_name}"}}"#),
             )?;
             let skill_dir = plugin_root.join("skills").join(skill_name);
@@ -1890,7 +1890,7 @@ enabled = true
         }
 
         let mut builder = test_codex()
-            .with_home(Arc::clone(&codex_home))
+            .with_home(Arc::clone(&agent_core_home))
             .with_extensions(skills_extensions())
             .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing());
         let test_codex = builder.build_with_auto_env(&server).await?;
@@ -1904,7 +1904,7 @@ enabled = true
         assert!(initial_skills.contains("chatgpt description"));
 
         std::fs::write(
-            codex_home.path().join(
+            agent_core_home.path().join(
                 "plugins/cache/openai-api-curated/api-plugin/local/skills/api-skill/SKILL.md",
             ),
             "---\ndescription: api description after\n---\n\n# body\n",
@@ -1913,22 +1913,22 @@ enabled = true
         let expected_auth_mode = match fixture.target_auth {
             TargetAuth::Chatgpt => Some(AuthMode::Chatgpt),
             TargetAuth::ApiKey => {
-                codex_login::login_with_api_key(
-                    codex_home.path(),
+                agent_core_login::login_with_api_key(
+                    agent_core_home.path(),
                     "test-api-key",
-                    codex_login::AuthCredentialsStoreMode::File,
-                    codex_login::AuthKeyringBackendKind::default(),
+                    agent_core_login::AuthCredentialsStoreMode::File,
+                    agent_core_login::AuthKeyringBackendKind::default(),
                 )?;
                 test_codex.thread_manager.auth_manager().reload().await;
                 Some(AuthMode::ApiKey)
             }
             TargetAuth::BedrockApiKey => {
-                codex_login::login_with_bedrock_api_key(
-                    codex_home.path(),
+                agent_core_login::login_with_bedrock_api_key(
+                    agent_core_home.path(),
                     "test-bedrock-api-key",
                     "us-east-1",
-                    codex_login::AuthCredentialsStoreMode::File,
-                    codex_login::AuthKeyringBackendKind::default(),
+                    agent_core_login::AuthCredentialsStoreMode::File,
+                    agent_core_login::AuthKeyringBackendKind::default(),
                 )?;
                 test_codex.thread_manager.auth_manager().reload().await;
                 Some(AuthMode::BedrockApiKey)
@@ -1972,13 +1972,13 @@ async fn curated_agent_plugin_app_routing_reaches_turns(apps_enabled: bool) -> R
     let server = start_mock_server().await;
     let apps_server = AppsTestServer::mount_with_connector_name(&server, "Google Calendar").await?;
     let mock = mount_plugin_tool_search_turn(&server).await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let plugin_root = codex_home
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache/openai-curated-remote/sample/local");
     std::fs::create_dir_all(&plugin_root)?;
     let command_name = format!("test_stdio_server{}", std::env::consts::EXE_SUFFIX);
-    codex_utils_cargo_bin::copy_executable(
+    agent_core_utils_cargo_bin::copy_executable(
         std::path::Path::new(&stdio_server_bin()?),
         &plugin_root.join(&command_name),
     )?;
@@ -2003,13 +2003,13 @@ async fn curated_agent_plugin_app_routing_reaches_turns(apps_enabled: bool) -> R
         .to_string(),
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "[features]\nplugins = true\napps = {apps_enabled}\n[plugins.\"{SAMPLE_REMOTE_PLUGIN_CONFIG_NAME}\"]\nenabled = true\n"
         ),
     )?;
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config(move |config| {
             config
@@ -2068,7 +2068,7 @@ async fn explicit_plugin_mentions_use_apps_for_chatgpt_dual_surface_plugins(
     let apps_server = AppsTestServer::mount_with_connector_name(&server, "Google Calendar").await?;
     let mock = mount_plugin_tool_search_turn(&server).await;
 
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     let rmcp_test_server_bin = match stdio_server_bin() {
         Ok(bin) => bin,
         Err(err) => {
@@ -2076,22 +2076,22 @@ async fn explicit_plugin_mentions_use_apps_for_chatgpt_dual_surface_plugins(
             return Ok(());
         }
     };
-    write_plugin_skill_plugin(codex_home.as_ref());
-    write_plugin_mcp_plugin(codex_home.as_ref(), &rmcp_test_server_bin);
-    write_plugin_app_plugin(codex_home.as_ref());
-    let config_path = codex_home.path().join("config.toml");
+    write_plugin_skill_plugin(agent_core_home.as_ref());
+    write_plugin_mcp_plugin(agent_core_home.as_ref(), &rmcp_test_server_bin);
+    write_plugin_app_plugin(agent_core_home.as_ref());
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(config_path, format!("{config}\n{app_config}\n"))?;
 
     let test_codex =
-        build_apps_enabled_plugin_test_codex(&server, codex_home, apps_server.chatgpt_base_url)
+        build_apps_enabled_plugin_test_codex(&server, agent_core_home, apps_server.chatgpt_base_url)
             .await?;
     let codex = Arc::clone(&test_codex.codex);
     wait_for_mcp_server(&codex, CODEX_APPS_MCP_SERVER_NAME).await?;
 
     codex
         .start_or_steer_turn(TurnInputRequest::user_input(vec![
-            codex_protocol::user_input::UserInput::Mention {
+            agent_core_protocol::user_input::UserInput::Mention {
                 name: "sample".into(),
                 path: format!("plugin://{SAMPLE_PLUGIN_CONFIG_NAME}"),
             },
@@ -2158,7 +2158,7 @@ async fn explicit_plugin_mentions_keep_non_conflicting_mcp_for_chatgpt_auth() ->
     let apps_server = AppsTestServer::mount_with_connector_name(&server, "Google Calendar").await?;
     let mock = mount_plugin_tool_search_turn(&server).await;
 
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     let rmcp_test_server_bin = match stdio_server_bin() {
         Ok(bin) => bin,
         Err(err) => {
@@ -2166,19 +2166,19 @@ async fn explicit_plugin_mentions_keep_non_conflicting_mcp_for_chatgpt_auth() ->
             return Ok(());
         }
     };
-    write_plugin_skill_plugin(codex_home.as_ref());
-    write_plugin_mcp_plugin(codex_home.as_ref(), &rmcp_test_server_bin);
-    write_plugin_app_plugin_with_name(codex_home.as_ref(), "sample_app");
+    write_plugin_skill_plugin(agent_core_home.as_ref());
+    write_plugin_mcp_plugin(agent_core_home.as_ref(), &rmcp_test_server_bin);
+    write_plugin_app_plugin_with_name(agent_core_home.as_ref(), "sample_app");
 
     let test_codex =
-        build_apps_enabled_plugin_test_codex(&server, codex_home, apps_server.chatgpt_base_url)
+        build_apps_enabled_plugin_test_codex(&server, agent_core_home, apps_server.chatgpt_base_url)
             .await?;
     let codex = Arc::clone(&test_codex.codex);
     wait_for_mcp_server(&codex, "sample").await?;
 
     codex
         .start_or_steer_turn(TurnInputRequest::user_input(vec![
-            codex_protocol::user_input::UserInput::Mention {
+            agent_core_protocol::user_input::UserInput::Mention {
                 name: "sample".into(),
                 path: format!("plugin://{SAMPLE_PLUGIN_CONFIG_NAME}"),
             },
@@ -2229,10 +2229,10 @@ async fn system_marketplace_plugin_honors_layered_activation_and_mcp_policy(
     skip_if_no_network!(Ok(()));
     let server = start_mock_server().await;
     let mock = mount_plugin_tool_search_turn(&server).await;
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     let project = TempDir::new()?;
-    write_plugin_mcp_plugin(codex_home.as_ref(), &stdio_server_bin()?);
-    let user_config_path = codex_home.path().join("config.toml");
+    write_plugin_mcp_plugin(agent_core_home.as_ref(), &stdio_server_bin()?);
+    let user_config_path = agent_core_home.path().join("config.toml");
     let user_config = std::fs::read_to_string(&user_config_path)?;
     std::fs::write(
         &user_config_path,
@@ -2240,7 +2240,7 @@ async fn system_marketplace_plugin_honors_layered_activation_and_mcp_policy(
             "{user_config}\n[plugins.\"{SAMPLE_PLUGIN_CONFIG_NAME}\".mcp_servers.sample]\ndisabled_tools = [\"echo\"]\n"
         ),
     )?;
-    let system_config_path = codex_home.path().join("system.toml");
+    let system_config_path = agent_core_home.path().join("system.toml");
     let marketplace = TempDir::new()?;
     std::fs::create_dir_all(marketplace.path().join(".agents/plugins"))?;
     std::fs::write(
@@ -2256,7 +2256,7 @@ async fn system_marketplace_plugin_honors_layered_activation_and_mcp_policy(
     )?;
     // The cached plugin may activate only through this system-defined marketplace.
     // Without the definition, source restrictions exclude it from the real turn.
-    let requirements_path = codex_home.path().join("requirements.toml");
+    let requirements_path = agent_core_home.path().join("requirements.toml");
     std::fs::write(
         &requirements_path,
         format!(
@@ -2271,11 +2271,11 @@ async fn system_marketplace_plugin_honors_layered_activation_and_mcp_policy(
             "[plugins.\"{SAMPLE_PLUGIN_CONFIG_NAME}\"]\nenabled = {plugin_enabled}\n[plugins.\"{SAMPLE_PLUGIN_CONFIG_NAME}\".mcp_servers.sample]\nenabled = {project_enabled}\ndisabled_tools = [\"echo-tool\"]\n"
         ),
     )?;
-    set_project_trust_level(codex_home.path(), project.path(), trust_level)?;
+    set_project_trust_level(agent_core_home.path(), project.path(), trust_level)?;
     // Exercise the real layer loader and trust checks while keeping the test harness's
     // mock model provider and automatically selected executor environment.
     let layered_config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .fallback_cwd(Some(project.path().to_path_buf()))
         .loader_overrides(LoaderOverrides {
             system_config_path: Some(system_config_path),
@@ -2285,7 +2285,7 @@ async fn system_marketplace_plugin_honors_layered_activation_and_mcp_policy(
         .build()
         .await?;
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_config(move |config| config.config_layer_stack = layered_config.config_layer_stack);
     let test = builder.build_with_remote_and_local_env(&server).await?;
     let startup = wait_for_event_match(&test.codex, |event| match event {
@@ -2345,7 +2345,7 @@ async fn explicitly_requested_mcp_waits_for_startup(request: ExplicitMcpRequest)
     let server = start_mock_server().await;
     let mock = mount_plugin_tool_search_turn(&server).await;
 
-    let codex_home = Arc::new(TempDir::new()?);
+    let agent_core_home = Arc::new(TempDir::new()?);
     let rmcp_test_server_bin = match stdio_server_bin() {
         Ok(bin) => bin,
         Err(err) => {
@@ -2353,13 +2353,13 @@ async fn explicitly_requested_mcp_waits_for_startup(request: ExplicitMcpRequest)
             return Ok(());
         }
     };
-    let skill_path = dunce::canonicalize(write_plugin_skill_plugin(codex_home.as_ref()))?;
-    write_plugin_mcp_plugin(codex_home.as_ref(), &rmcp_test_server_bin);
-    write_plugin_app_plugin(codex_home.as_ref());
-    let initialize_barrier = block_plugin_mcp_startup(codex_home.as_ref(), &rmcp_test_server_bin);
+    let skill_path = dunce::canonicalize(write_plugin_skill_plugin(agent_core_home.as_ref()))?;
+    write_plugin_mcp_plugin(agent_core_home.as_ref(), &rmcp_test_server_bin);
+    write_plugin_app_plugin(agent_core_home.as_ref());
+    let initialize_barrier = block_plugin_mcp_startup(agent_core_home.as_ref(), &rmcp_test_server_bin);
 
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::from_api_key("Test API Key"))
         .with_config(move |config| {
             config
@@ -2458,14 +2458,14 @@ async fn explicit_plugin_mentions_track_plugin_used_analytics() -> Result<()> {
     )
     .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
-    write_plugin_skill_plugin(codex_home.as_ref());
-    let test_codex = build_analytics_plugin_test_codex(&server, codex_home).await?;
+    let agent_core_home = Arc::new(TempDir::new()?);
+    write_plugin_skill_plugin(agent_core_home.as_ref());
+    let test_codex = build_analytics_plugin_test_codex(&server, agent_core_home).await?;
     let codex = Arc::clone(&test_codex.codex);
 
     codex
         .start_or_steer_turn(
-            TurnInputRequest::user_input(vec![codex_protocol::user_input::UserInput::Mention {
+            TurnInputRequest::user_input(vec![agent_core_protocol::user_input::UserInput::Mention {
                 name: "sample".into(),
                 path: format!("plugin://{SAMPLE_PLUGIN_CONFIG_NAME}"),
             }])
@@ -2490,7 +2490,7 @@ async fn explicit_plugin_mentions_track_plugin_used_analytics() -> Result<()> {
     );
     assert_eq!(
         event["event_params"]["product_client_id"],
-        serde_json::json!(codex_login::default_client::originator().value)
+        serde_json::json!(agent_core_login::default_client::originator().value)
     );
     assert_eq!(event["event_params"]["model_slug"], "gpt-5.2");
     assert!(event["event_params"]["thread_id"].as_str().is_some());
@@ -2509,10 +2509,10 @@ async fn explicit_plugin_skill_invocation_tracks_remote_plugin_id() -> Result<()
     )
     .await;
 
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_path = dunce::canonicalize(write_remote_plugin_skill_plugin(codex_home.as_ref()))?;
-    persist_sample_remote_plugin_id(codex_home.as_ref());
-    let test_codex = build_analytics_plugin_test_codex(&server, codex_home).await?;
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_path = dunce::canonicalize(write_remote_plugin_skill_plugin(agent_core_home.as_ref()))?;
+    persist_sample_remote_plugin_id(agent_core_home.as_ref());
+    let test_codex = build_analytics_plugin_test_codex(&server, agent_core_home).await?;
     let codex = Arc::clone(&test_codex.codex);
 
     codex
@@ -2553,9 +2553,9 @@ async fn implicit_plugin_skill_invocation_tracks_remote_plugin_id(
     skip_if_remote!(Ok(()), "shell commands use host plugin-cache paths");
     skip_if_no_network!(Ok(()));
     let server = start_mock_server().await;
-    let codex_home = Arc::new(TempDir::new()?);
-    let skill_path = write_remote_plugin_skill_plugin(codex_home.as_ref());
-    persist_sample_remote_plugin_id(codex_home.as_ref());
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let skill_path = write_remote_plugin_skill_plugin(agent_core_home.as_ref());
+    persist_sample_remote_plugin_id(agent_core_home.as_ref());
     let command = match invocation {
         ImplicitPluginSkillInvocation::SkillDocumentRead => {
             format!("cat {}", skill_path.display())
@@ -2591,7 +2591,7 @@ async fn implicit_plugin_skill_invocation_tracks_remote_plugin_id(
         ],
     )
     .await;
-    let test_codex = build_analytics_plugin_test_codex(&server, codex_home).await?;
+    let test_codex = build_analytics_plugin_test_codex(&server, agent_core_home).await?;
     let codex = Arc::clone(&test_codex.codex);
 
     codex

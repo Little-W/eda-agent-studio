@@ -40,14 +40,14 @@ use crate::utils::invalid_data_error;
 use crate::utils::is_missing_or_empty_text_file;
 pub(super) use crate::utils::read_json_file as read_external_settings;
 use crate::utils::rewrite_external_agent_terms;
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::config::Config;
-use codex_core_plugins::PluginsManager;
-use codex_core_plugins::marketplace::MarketplacePluginInstallPolicy;
-use codex_login::AuthManager;
-use codex_protocol::MemoryVersion;
-use codex_protocol::protocol::Product;
-use codex_rollout::StateDbHandle;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::config::Config;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_core_plugins::marketplace::MarketplacePluginInstallPolicy;
+use agent_core_login::AuthManager;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::protocol::Product;
+use agent_core_rollout::StateDbHandle;
 use serde_json::Value as JsonValue;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
@@ -68,7 +68,7 @@ const EXTERNAL_AGENT_CONFIG_IMPORT_METRIC: &str = "codex.external_agent_config.i
 
 #[derive(Clone)]
 pub struct ExternalAgentConfigService {
-    pub(super) codex_home: PathBuf,
+    pub(super) agent_core_home: PathBuf,
     pub(super) connector_metadata_roots: Vec<PathBuf>,
     pub(crate) external_agent_home: PathBuf,
     pub(crate) analytics_events_client: Option<AnalyticsEventsClient>,
@@ -82,7 +82,7 @@ pub struct ExternalAgentConfigService {
 
 impl ExternalAgentConfigService {
     pub fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         auth_manager: Arc<AuthManager>,
         analytics_events_client: AnalyticsEventsClient,
         state_db: Option<StateDbHandle>,
@@ -91,7 +91,7 @@ impl ExternalAgentConfigService {
         let external_agent_home = default_external_agent_home(source);
         let connector_metadata_roots = source.connector_metadata_roots(&external_agent_home);
         Self {
-            codex_home,
+            agent_core_home,
             connector_metadata_roots,
             external_agent_home,
             analytics_events_client: Some(analytics_events_client),
@@ -110,7 +110,7 @@ impl ExternalAgentConfigService {
         let external_agent_home = default_external_agent_home(source);
         let connector_metadata_roots = source.connector_metadata_roots(&external_agent_home);
         Self {
-            codex_home: self.codex_home.clone(),
+            agent_core_home: self.agent_core_home.clone(),
             connector_metadata_roots,
             external_agent_home,
             analytics_events_client: self.analytics_events_client.clone(),
@@ -165,20 +165,20 @@ impl ExternalAgentConfigService {
         )
     }
 
-    pub fn codex_home(&self) -> &Path {
-        &self.codex_home
+    pub fn agent_core_home(&self) -> &Path {
+        &self.agent_core_home
     }
 
     #[cfg(test)]
-    fn new_for_test(codex_home: PathBuf, external_agent_home: PathBuf) -> Self {
+    fn new_for_test(agent_core_home: PathBuf, external_agent_home: PathBuf) -> Self {
         let source = ExternalAgentSource::default();
         let connector_metadata_roots = source.connector_metadata_roots(&external_agent_home);
         Self {
-            codex_home,
+            agent_core_home,
             connector_metadata_roots,
             external_agent_home,
             analytics_events_client: None,
-            auth_manager: codex_login::test_support::auth_manager_from_optional_auth(
+            auth_manager: agent_core_login::test_support::auth_manager_from_optional_auth(
                 /*auth*/ None,
             ),
             source,
@@ -416,7 +416,7 @@ impl ExternalAgentConfigService {
                             .map(|details| details.memory.as_slice())
                             .unwrap_or_default();
                         let memory_outcome = memory_import::import(
-                            &self.codex_home,
+                            &self.agent_core_home,
                             &self.external_agent_home,
                             self.state_db.as_ref(),
                             self.memory_version,
@@ -429,7 +429,7 @@ impl ExternalAgentConfigService {
                             /*skills_count*/ None,
                         );
                         let target_path = memory_import::resources_root(
-                            &self.codex_home.join(MemoryVersion::V2.directory_name()),
+                            &self.agent_core_home.join(MemoryVersion::V2.directory_name()),
                         );
                         for project_key in memory_outcome.synchronized_projects {
                             item_result.record_success(
@@ -482,7 +482,7 @@ impl ExternalAgentConfigService {
     }
 
     pub(crate) fn home_target_skills_dir(&self) -> PathBuf {
-        self.codex_home
+        self.agent_core_home
             .parent()
             .map(|parent| parent.join(".agents").join("skills"))
             .unwrap_or_else(|| PathBuf::from(".agents").join("skills"))
@@ -576,7 +576,7 @@ impl ExternalAgentConfigService {
         };
         let source_settings = self.source_settings(&scope);
         let target_config = match &scope {
-            MigrationScope::Home => self.codex_home.join("config.toml"),
+            MigrationScope::Home => self.agent_core_home.join("config.toml"),
             MigrationScope::Repository { root } => root.join(".codex").join("config.toml"),
         };
         let Some(settings) = self.effective_source_settings(&scope)? else {
@@ -624,7 +624,7 @@ impl ExternalAgentConfigService {
             return Ok(Vec::new());
         };
         let target_config = match &scope {
-            MigrationScope::Home => self.codex_home.join("config.toml"),
+            MigrationScope::Home => self.agent_core_home.join("config.toml"),
             MigrationScope::Repository { root } => root.join(".codex").join("config.toml"),
         };
         let settings = self.effective_source_settings(&scope)?;
@@ -664,7 +664,7 @@ impl ExternalAgentConfigService {
         let (source_agents, target_agents) = match scope {
             MigrationScope::Home => (
                 self.external_agent_home.join("agents"),
-                self.codex_home.join("agents"),
+                self.agent_core_home.join("agents"),
             ),
             MigrationScope::Repository { root } => (
                 root.join(self.source.config_dir()).join("agents"),
@@ -680,7 +680,7 @@ impl ExternalAgentConfigService {
             return Ok(Vec::new());
         };
         let target_hooks = match &scope {
-            MigrationScope::Home => self.codex_home.join("hooks.json"),
+            MigrationScope::Home => self.agent_core_home.join("hooks.json"),
             MigrationScope::Repository { root } => root.join(".codex").join("hooks.json"),
         };
         let source_external_agent_dir = self.source_config_dir(&scope);
@@ -798,7 +798,7 @@ impl ExternalAgentConfigService {
                 if source_agents_md.is_empty() {
                     return Ok(None);
                 }
-                (source_agents_md, self.codex_home.join("AGENTS.md"))
+                (source_agents_md, self.agent_core_home.join("AGENTS.md"))
             }
         };
         if !is_missing_or_empty_text_file(&target_agents_md)? {

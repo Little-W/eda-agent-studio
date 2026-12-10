@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use crate::ExtensionData;
 use crate::ExtensionMetrics;
-use codex_history::HistoryInitialization;
-use codex_mcp::McpResourceClient;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_history::HistoryInitialization;
+use agent_core_mcp::McpResourceClient;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 
 /// Trusted, host-resolved billing attribution for a thread.
 ///

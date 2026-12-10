@@ -9,33 +9,33 @@ use super::request_has_input_type;
 use super::request_has_model;
 use anyhow::Context;
 use anyhow::Result;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::ArchiveThreadParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::DeleteThreadParams;
-use codex_thread_store::ListThreadsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadByRolloutPathParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::StoredModelContext;
-use codex_thread_store::StoredThread;
-use codex_thread_store::StoredThreadHistory;
-use codex_thread_store::ThreadPage;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreFuture;
-use codex_thread_store::ThreadStoreResult;
-use codex_thread_store::UpdateThreadMetadataParams;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::ArchiveThreadParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::DeleteThreadParams;
+use agent_core_thread_store::ListThreadsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadByRolloutPathParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::StoredModelContext;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::StoredThreadHistory;
+use agent_core_thread_store::ThreadPage;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreFuture;
+use agent_core_thread_store::ThreadStoreResult;
+use agent_core_thread_store::UpdateThreadMetadataParams;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::mount_sse_once_match;
 use core_test_support::responses::sse;
@@ -73,7 +73,7 @@ macro_rules! delegate_store_methods {
 }
 
 impl ThreadStore for GatedChildMetadataStore {
-    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn codex_state::SessionModelIdStore>> {
+    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn agent_core_state::SessionModelIdStore>> {
         self.inner.model_ids()
     }
 

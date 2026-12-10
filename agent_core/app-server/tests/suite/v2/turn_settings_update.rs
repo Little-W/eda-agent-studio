@@ -3,33 +3,33 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_request_user_input_sse_response;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadSettingsUpdateResponse;
-use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnSettingsUpdateParams;
-use codex_app_server_protocol::TurnSettingsUpdateResponse;
-use codex_app_server_protocol::TurnSettingsUpdateStatus;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_features::Feature;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdateResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdatedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnSettingsUpdateParams;
+use agent_core_app_server_protocol::TurnSettingsUpdateResponse;
+use agent_core_app_server_protocol::TurnSettingsUpdateStatus;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_features::Feature;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use core_test_support::responses;
 use core_test_support::skip_if_wine_exec;
 use pretty_assertions::assert_eq;
@@ -70,10 +70,10 @@ async fn environment_settings_updates_use_the_requested_scope(
         ],
     )
     .await;
-    let codex_home = TempDir::new()?;
-    mock_config(codex_home.path(), &server.uri())?.write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_config(agent_core_home.path(), &server.uri())?.write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let original_cwd = app.auto_env()?.selection().cwd.clone();
@@ -211,12 +211,12 @@ async fn settings_updates_report_results_and_preserve_the_target_on_saved_thread
         ],
     )
     .await;
-    let codex_home = TempDir::new()?;
-    mock_config(codex_home.path(), &server.uri())?
+    let agent_core_home = TempDir::new()?;
+    mock_config(agent_core_home.path(), &server.uri())?
         .enable_feature(Feature::StepModelSwitching)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     if matches!(scenario, UpdateScenario::Rejected) {
-        let path = codex_home.path().join("step-models.json");
+        let path = agent_core_home.path().join("step-models.json");
         let mut catalog: ModelsResponse = serde_json::from_slice(&std::fs::read(&path)?)?;
         for model in &mut catalog.models {
             model.node_repl_disabled = model.slug == MODEL_B;
@@ -224,7 +224,7 @@ async fn settings_updates_report_results_and_preserve_the_target_on_saved_thread
         std::fs::write(path, serde_json::to_vec(&catalog)?)?;
     }
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let request_id = app
@@ -407,12 +407,12 @@ async fn turn_settings_update_reports_unavailable_without_starting_or_changing_a
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
-    mock_config(codex_home.path(), &server.uri())?
+    let agent_core_home = TempDir::new()?;
+    mock_config(agent_core_home.path(), &server.uri())?
         .enable_feature(Feature::StepModelSwitching)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let request_id = app
@@ -494,10 +494,10 @@ async fn disabled_turn_settings_update_reports_rejection_without_changing_future
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
-    mock_config(codex_home.path(), &server.uri())?.write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    mock_config(agent_core_home.path(), &server.uri())?.write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let request_id = app
@@ -590,13 +590,13 @@ async fn live_reviewer_updates_route_approvals_without_changing_future_turns(
         replies.push(responses::sse_completed(&format!("done-{index}")));
     }
     let requests = responses::mount_sse_sequence(&server, replies).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // Reviewer-only updates do not require the experimental model-switching feature.
-    mock_config(codex_home.path(), &server.uri())?
+    mock_config(agent_core_home.path(), &server.uri())?
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let id = app
@@ -678,7 +678,7 @@ async fn start_turn(app: &mut TestAppServer, thread_id: &str) -> Result<String> 
     Ok(response.turn.id)
 }
 
-fn mock_config(codex_home: &Path, server_uri: &str) -> Result<MockResponsesConfig> {
+fn mock_config(agent_core_home: &Path, server_uri: &str) -> Result<MockResponsesConfig> {
     let model = bundled_models_response()?
         .models
         .into_iter()
@@ -692,7 +692,7 @@ fn mock_config(codex_home: &Path, server_uri: &str) -> Result<MockResponsesConfi
             model
         })
         .collect();
-    let catalog_path = codex_home.join("step-models.json");
+    let catalog_path = agent_core_home.join("step-models.json");
     std::fs::write(
         &catalog_path,
         serde_json::to_vec(&ModelsResponse { models })?,

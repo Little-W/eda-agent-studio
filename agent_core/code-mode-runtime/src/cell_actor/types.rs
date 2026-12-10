@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use tokio::time::Instant;
 
-use codex_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::CodeModeToolResult;
 use serde_json::Value as JsonValue;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;

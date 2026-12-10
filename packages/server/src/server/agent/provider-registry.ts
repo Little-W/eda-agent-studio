@@ -27,25 +27,16 @@ import { normalizeAgentModelDefinition } from "./agent-sdk-types.js";
 import { runProviderRefreshActivity } from "./provider-refresh-deadline.js";
 import type { WorkspaceGitService } from "../workspace-git-service.js";
 import type { ManagedProcessRegistry } from "../managed-processes/managed-processes.js";
+import type { OmpRuntime } from "./providers/omp/runtime.js";
+import type { OpenCodeBridge } from "./providers/opencode/bridge.js";
 import type {
   AgentProviderRuntimeSettingsMap,
   ProviderOverride,
   ProviderProfileModel,
   ProviderRuntimeSettings,
 } from "./provider-launch-config.js";
-import { ClaudeAgentClient } from "./providers/claude/agent.js";
-import { CodexAppServerAgentClient } from "./providers/codex-app-server-agent.js";
-import { CopilotACPAgentClient } from "./providers/copilot-acp-agent.js";
-import { CursorACPAgentClient } from "./providers/cursor-acp-agent.js";
-import { GenericACPAgentClient } from "./providers/generic-acp-agent.js";
-import { KimiACPAgentClient } from "./providers/kimi-acp-agent.js";
-import { KiroACPAgentClient } from "./providers/kiro-acp-agent.js";
-import { OpenCodeRuntimeClient } from "./providers/opencode/runtime-client.js";
-import type { OpenCodeBridge } from "./providers/opencode/bridge.js";
-import { OmpAgentClient } from "./providers/omp/agent.js";
-import type { OmpRuntime } from "./providers/omp/runtime.js";
-import { PiRpcAgentClient } from "./providers/pi/agent.js";
-import { TraeACPAgentClient } from "./providers/trae-acp-agent.js";
+import type { OpenAiModelSource } from "@getpaseo/protocol/provider-config";
+import { AgentCoreAgentClient } from "./providers/agent-core-app-server-agent.js";
 import { MockLoadTestAgentClient } from "./providers/mock-load-test-agent.js";
 import { MockSlowProviderClient } from "./providers/mock-slow-provider.js";
 import { convertLegacyOptions } from "./option-controls.js";
@@ -58,10 +49,6 @@ import {
   type AgentProviderDefinition,
 } from "@getpaseo/protocol/provider-manifest";
 
-function isNonEmptyStringArray(value: string[]): value is [string, ...string[]] {
-  return value.length > 0;
-}
-
 export type { AgentProviderDefinition };
 
 export { AGENT_PROVIDER_DEFINITIONS, getAgentProviderDefinition };
@@ -71,11 +58,7 @@ export interface ProviderDefinition extends AgentProviderDefinition {
   configuration: Omit<ResolvedProvider, "createBaseClient" | "contract"> | null;
   iconSvg?: string;
   enabled: boolean;
-  /**
-   * The id of another *registered* provider this one extends (e.g. a Z.AI
-   * profile that extends "claude"). null for built-in providers and for
-   * generic ACP providers (which only extend the literal "acp" sentinel).
-   */
+  /** The built-in runtime used by this model source, when applicable. */
   derivedFromProviderId: string | null;
   supportsExactMcpPreapproval: boolean;
   supportsLaunchWrap: boolean;
@@ -131,13 +114,13 @@ export interface BuildProviderRegistryOptions {
 
 interface ProviderClientFactoryOptions extends Pick<
   BuildProviderRegistryOptions,
-  "workspaceGitService" | "managedProcesses" | "ompRuntime"
+  "workspaceGitService"
 > {
-  openCodeBridge?: OpenCodeBridge;
   customProvider?: {
     id: string;
     label: string;
     extends: string;
+    modelSource?: OpenAiModelSource;
   };
 }
 
@@ -167,107 +150,23 @@ interface ProviderContract {
   applyToolPolicy?: (provider: string, toolPolicy: ToolPolicy) => ToolPolicy;
 }
 
-// Every built-in provider that starts a local harness honors a wrap; the mock providers start none.
 const PROVIDER_CONTRACTS: Record<string, ProviderContract> = {
-  claude: { supportsExactMcpPreapproval: true, supportsLaunchWrap: true },
-  codex: { supportsExactMcpPreapproval: true, supportsLaunchWrap: true },
-  copilot: { supportsExactMcpPreapproval: false, supportsLaunchWrap: true },
-  opencode: { supportsExactMcpPreapproval: true, supportsLaunchWrap: true },
-  pi: { supportsExactMcpPreapproval: false, supportsLaunchWrap: true },
-  omp: { supportsExactMcpPreapproval: false, supportsLaunchWrap: true },
+  agent_core: { supportsExactMcpPreapproval: true, supportsLaunchWrap: true },
 };
 
 const UNSUPPORTED_PROVIDER_CONTRACT: ProviderContract = {
   supportsExactMcpPreapproval: false,
 };
 
-// A user-defined ACP provider is a local command, which starts behind the wrap.
-const CUSTOM_ACP_PROVIDER_CONTRACT: ProviderContract = {
-  supportsExactMcpPreapproval: false,
-  supportsLaunchWrap: true,
-};
-
-const HUB_E2E_PROVIDER_ID = "hub-e2e";
-const HUB_E2E_MCP_SERVER = "hub";
-const HUB_E2E_TOOL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/u;
-// The cross-repository Hub harness owns this synthetic provider ID. It exercises the production
-// registry path without extending exact-preapproval support to user-defined ACP providers.
-const HUB_E2E_PROVIDER_CONTRACT: ProviderContract = {
-  ...CUSTOM_ACP_PROVIDER_CONTRACT,
-  supportsExactMcpPreapproval: true,
-  applyToolPolicy: (provider, toolPolicy) => {
-    for (const grant of toolPolicy.preapproved) {
-      if (
-        grant.kind !== "mcp" ||
-        grant.server !== HUB_E2E_MCP_SERVER ||
-        !HUB_E2E_TOOL_NAME.test(grant.tool)
-      ) {
-        throw new ToolPolicyUnsupportedError(
-          provider,
-          `Provider '${provider}' accepts only exact MCP tool grants for the injected '${HUB_E2E_MCP_SERVER}' server`,
-        );
-      }
-    }
-    return {
-      preapproved: toolPolicy.preapproved.map((grant) => ({ ...grant })),
-    };
-  },
-};
-
 const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
-  claude: (logger, runtimeSettings) =>
-    new ClaudeAgentClient({
-      logger,
-      runtimeSettings,
-    }),
-  codex: (logger, runtimeSettings, options) =>
-    new CodexAppServerAgentClient(logger, runtimeSettings, {
+  agent_core: (logger, runtimeSettings, options) =>
+    new AgentCoreAgentClient(logger, runtimeSettings, {
       workspaceGitService: options?.workspaceGitService,
       customProvider: options?.customProvider,
-    }),
-  copilot: (logger, runtimeSettings) =>
-    new CopilotACPAgentClient({
-      logger,
-      runtimeSettings,
-    }),
-  cursor: (logger, runtimeSettings) =>
-    new CursorACPAgentClient({
-      logger,
-      command: getCursorACPCommand(runtimeSettings),
-      env: runtimeSettings?.env,
-    }),
-  opencode: (logger, runtimeSettings, options) =>
-    new OpenCodeRuntimeClient(logger, runtimeSettings, {
-      managedProcesses: options?.managedProcesses,
-      bridge: options?.openCodeBridge,
-    }),
-  pi: (logger, runtimeSettings) =>
-    new PiRpcAgentClient({
-      logger,
-      runtimeSettings,
-    }),
-  omp: (logger, runtimeSettings, options) =>
-    new OmpAgentClient({
-      logger,
-      runtimeSettings,
-      runtime: options?.ompRuntime,
     }),
   mock: (logger) => new MockLoadTestAgentClient(logger),
   "mock-slow": () => new MockSlowProviderClient(),
 };
-
-function getCursorACPCommand(
-  runtimeSettings: ProviderRuntimeSettings | undefined,
-): [string, ...string[]] {
-  if (
-    runtimeSettings?.command?.mode === "replace" &&
-    isNonEmptyStringArray(runtimeSettings.command.argv)
-  ) {
-    return runtimeSettings.command.argv;
-  }
-
-  return ["cursor-agent", "acp"];
-}
 
 function getProviderClientFactory(provider: string): ProviderClientFactory {
   const factory = PROVIDER_CLIENT_FACTORIES[provider];
@@ -848,7 +747,7 @@ function resolveRegisteredProvider(input: RegisteredProvider): ResolvedProvider 
     profileModels: override?.models ?? [],
     additionalModels: override?.additionalModels ?? [],
     profileModelsAreAdditive: false,
-    enabled: override?.enabled ?? definition.enabledByDefault ?? true,
+    enabled: true,
     derivedFromProviderId: null,
     providerOptions: configuredProviderOptions(override),
     createBaseClient: (logger) => input.createClient(logger, runtimeSettings),
@@ -856,21 +755,14 @@ function resolveRegisteredProvider(input: RegisteredProvider): ResolvedProvider 
   };
 }
 
-/**
- * EDA Agent Studio v1.0 restricts the active built-in agent backend to agent_core only.
- * All other provider classes remain importable for type safety, while only `codex` (agent_core)
- * and custom OpenAI-compatible profiles extending it are registered at runtime.
- */
-export const DFT_STUDIO_CODEX_ONLY = true;
-export const AGENT_CORE_ONLY = true;
-export const ACTIVE_BUILTIN_PROVIDER_IDS = ["codex"] as const;
+/** The only built-in runtime exposed by EDA Agent Studio. */
+export const ACTIVE_BUILTIN_PROVIDER_IDS = ["agent_core"] as const;
 const ACTIVE_BUILTIN_PROVIDER_SET = new Set<string>(ACTIVE_BUILTIN_PROVIDER_IDS);
 
-function resolveCodexRuntimeSettings(
+function resolveAgentCoreRuntimeSettings(
   configured: ProviderRuntimeSettings | undefined,
 ): ProviderRuntimeSettings | undefined {
-  const agentCoreBin =
-    process.env.DFT_AGENT_CORE_BIN?.trim() || process.env.DFT_CODEX_BIN?.trim();
+  const agentCoreBin = process.env.DFT_AGENT_CORE_BIN?.trim();
   if (!agentCoreBin || configured?.command) {
     return configured;
   }
@@ -886,27 +778,24 @@ function resolveCodexRuntimeSettings(
 function buildResolvedBuiltinProviders(
   providerOverrides: Record<string, ProviderOverride>,
   runtimeSettings: AgentProviderRuntimeSettingsMap | undefined,
-  options: Pick<
-    BuildProviderRegistryOptions,
-    "workspaceGitService" | "managedProcesses" | "ompRuntime" | "openCodeBridge"
-  >,
+  options: Pick<BuildProviderRegistryOptions, "workspaceGitService">,
   isDev: boolean,
 ): Map<string, ResolvedProvider> {
   const resolvedProviders = new Map<string, ResolvedProvider>();
 
-  const codexDefinitions = AGENT_PROVIDER_DEFINITIONS.filter((definition) =>
+  const agentCoreDefinitions = AGENT_PROVIDER_DEFINITIONS.filter((definition) =>
     ACTIVE_BUILTIN_PROVIDER_SET.has(definition.id),
   );
   const definitions = isDev
-    ? [...codexDefinitions, ...DEV_AGENT_PROVIDER_DEFINITIONS]
-    : codexDefinitions;
+    ? [...agentCoreDefinitions, ...DEV_AGENT_PROVIDER_DEFINITIONS]
+    : agentCoreDefinitions;
 
   for (const definition of definitions) {
     const override = providerOverrides[definition.id];
     const factory = getProviderClientFactory(definition.id);
     const effectiveRuntimeSettings =
-      definition.id === "codex"
-        ? resolveCodexRuntimeSettings(runtimeSettings?.[definition.id])
+      definition.id === "agent_core"
+        ? resolveAgentCoreRuntimeSettings(runtimeSettings?.[definition.id])
         : runtimeSettings?.[definition.id];
     resolvedProviders.set(
       definition.id,
@@ -917,9 +806,6 @@ function buildResolvedBuiltinProviders(
         createClient: (logger, settings) =>
           factory(logger, settings, {
             workspaceGitService: options.workspaceGitService,
-            managedProcesses: options.managedProcesses,
-            ompRuntime: options.ompRuntime,
-            openCodeBridge: options.openCodeBridge,
           }),
         contract: PROVIDER_CONTRACTS[definition.id] ?? UNSUPPORTED_PROVIDER_CONTRACT,
       }),
@@ -932,78 +818,21 @@ function buildResolvedBuiltinProviders(
 function addDerivedProviders(
   resolvedProviders: Map<string, ResolvedProvider>,
   providerOverrides: Record<string, ProviderOverride>,
-  options: Pick<BuildProviderRegistryOptions, "managedProcesses" | "openCodeBridge">,
+  options: Pick<BuildProviderRegistryOptions, "workspaceGitService">,
 ): void {
   for (const [providerId, override] of Object.entries(providerOverrides)) {
     if (resolvedProviders.has(providerId) || BUILTIN_PROVIDER_IDS.includes(providerId)) {
       continue;
     }
 
-    if (!override.extends) {
-      // Plugin overrides can precede registration (including disabled or removed plugins).
+    if (override.extends !== "agent_core" || !override.modelSource) {
       continue;
     }
-    if (DFT_STUDIO_CODEX_ONLY && override.extends !== "codex") {
-      continue;
+    if (override.modelSource && override.modelSource.modelProviderId !== providerId) {
+      throw new Error(`Model source ID for '${providerId}' must match its provider ID`);
     }
 
-    if (override.extends === "acp") {
-      if (!override.command || !isNonEmptyStringArray(override.command)) {
-        throw new Error(`ACP provider '${providerId}' requires a command`);
-      }
-      // Capture command in const for closure - TypeScript can't track type refinement inside closures
-      const command = override.command;
-
-      resolvedProviders.set(providerId, {
-        definition: createDerivedDefinition(
-          providerId,
-          {
-            id: providerId,
-            label: override.label ?? providerId,
-            description: override.description ?? "Custom ACP provider",
-            defaultModeId: null,
-            modes: [],
-          },
-          override,
-        ),
-        runtimeSettings: toRuntimeSettings(override),
-        profileModels: override.models ?? [],
-        additionalModels: override.additionalModels ?? [],
-        profileModelsAreAdditive: false,
-        enabled: override.enabled !== false,
-        derivedFromProviderId: null,
-        providerOptions: configuredProviderOptions(override),
-        createBaseClient: (logger) => {
-          const acpOptions = {
-            logger,
-            command,
-            env: override.env,
-            providerId,
-            label: override.label ?? providerId,
-          };
-          if (providerId === "cursor") {
-            return new CursorACPAgentClient(acpOptions);
-          }
-          if (providerId === "kimi") {
-            return new KimiACPAgentClient(acpOptions);
-          }
-          if (providerId === "kiro") {
-            return new KiroACPAgentClient(acpOptions);
-          }
-          if (providerId === "traecli") {
-            return new TraeACPAgentClient(acpOptions);
-          }
-          return new GenericACPAgentClient(acpOptions);
-        },
-        contract:
-          providerId === HUB_E2E_PROVIDER_ID
-            ? HUB_E2E_PROVIDER_CONTRACT
-            : CUSTOM_ACP_PROVIDER_CONTRACT,
-      });
-      continue;
-    }
-
-    const baseProviderId = override.extends;
+    const baseProviderId = "agent_core";
     const baseProvider = resolvedProviders.get(baseProviderId);
     if (!baseProvider) {
       throw new Error(
@@ -1011,31 +840,27 @@ function addDerivedProviders(
       );
     }
 
-    const mergedRuntimeSettings = mergeRuntimeSettings(
-      baseProvider.runtimeSettings,
-      toRuntimeSettings(override),
-    );
     const baseDefinition = baseProvider.definition;
     const baseFactory = getProviderClientFactory(baseProviderId);
     const providerOptions = configuredProviderOptions(override) ?? baseProvider.providerOptions;
 
     resolvedProviders.set(providerId, {
       definition: createDerivedDefinition(providerId, baseDefinition, override),
-      runtimeSettings: mergedRuntimeSettings,
+      runtimeSettings: baseProvider.runtimeSettings,
       profileModels: override.models ?? [],
       additionalModels: override.additionalModels ?? [],
       profileModelsAreAdditive: false,
-      enabled: override.enabled !== false,
+      enabled: true,
       derivedFromProviderId: baseProviderId,
       providerOptions,
       createBaseClient: (logger) =>
-        baseFactory(logger, mergedRuntimeSettings, {
-          managedProcesses: options.managedProcesses,
-          openCodeBridge: options.openCodeBridge,
+        baseFactory(logger, baseProvider.runtimeSettings, {
+          workspaceGitService: options.workspaceGitService,
           customProvider: {
             id: providerId,
             label: override.label ?? providerId,
             extends: baseProviderId,
+            modelSource: override.modelSource,
           },
         }),
       contract: baseProvider.contract,
@@ -1052,44 +877,11 @@ export function buildProviderRegistry(
   const resolvedProviders = buildResolvedBuiltinProviders(
     providerOverrides,
     runtimeSettings,
-    {
-      workspaceGitService: options?.workspaceGitService,
-      managedProcesses: options?.managedProcesses,
-      ompRuntime: options?.ompRuntime,
-      openCodeBridge: options?.openCodeBridge,
-    },
+    { workspaceGitService: options?.workspaceGitService },
     options?.isDev === true,
   );
-  if (!DFT_STUDIO_CODEX_ONLY) {
-    for (const [provider, definition] of Object.entries(options?.pluginProviders ?? {})) {
-      if (resolvedProviders.has(provider)) {
-        throw new Error(`Plugin provider '${provider}' conflicts with a built-in provider`);
-      }
-      const override = providerOverrides[provider];
-      if (definition.requiresConfiguration && !override) continue;
-
-      if (override?.extends) {
-        logger.warn({ provider }, "Plugin provider shadowed by configured provider");
-        continue;
-      }
-      resolvedProviders.set(
-        provider,
-        resolveRegisteredProvider({
-          definition,
-          override,
-          runtimeSettings: runtimeSettings?.[provider],
-          createClient: definition.createClient,
-          contract: {
-            supportsExactMcpPreapproval: definition.supportsExactMcpPreapproval,
-            supportsLaunchWrap: definition.supportsLaunchWrap,
-          },
-        }),
-      );
-    }
-  }
   addDerivedProviders(resolvedProviders, providerOverrides, {
-    managedProcesses: options?.managedProcesses,
-    openCodeBridge: options?.openCodeBridge,
+    workspaceGitService: options?.workspaceGitService,
   });
 
   return Object.fromEntries(

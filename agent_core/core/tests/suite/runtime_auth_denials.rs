@@ -2,16 +2,16 @@
 
 use anyhow::Result;
 use base64::Engine;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy;
@@ -165,7 +165,7 @@ async fn exercise_turns() -> Result<()> {
                         .expect("enable runtime agent instances");
                     config.runtime_auth_mode = mode;
                     config.model_catalog = Some(
-                        codex_models_manager::bundled_models_response()
+                        agent_core_models_manager::bundled_models_response()
                             .expect("load bundled models"),
                     );
                 })

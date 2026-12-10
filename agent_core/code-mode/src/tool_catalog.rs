@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use codex_code_mode_protocol::ToolDefinition;
+use agent_core_code_mode_protocol::ToolDefinition;
 use tokio::sync::Mutex;
 use tokio::sync::OwnedMutexGuard;
 

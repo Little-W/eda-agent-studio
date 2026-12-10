@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_windows_sandbox::ServiceStopReason;
+use agent_core_windows_sandbox::ServiceStopReason;
 use windows_sys::Win32::Foundation::NO_ERROR;
 use windows_sys::Win32::System::Services::SERVICE_RUNNING;
 use windows_sys::Win32::System::Services::SERVICE_STOP_PENDING;
@@ -25,19 +25,19 @@ use crate::package_lifecycle::PackageLifecycle;
 pub(super) fn foreground_owner(
     mut record: crate::installation_record::InstallationRecord,
     _token: std::os::windows::io::OwnedHandle,
-    runtime: codex_windows_sandbox::SetupRuntime,
+    runtime: agent_core_windows_sandbox::SetupRuntime,
 ) -> Result<crate::installation_record::InstallationRecord> {
-    let _lock = codex_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
+    let _lock = agent_core_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
     if let Some(previous) = crate::installation_record::load()? {
         let same_owner =
-            previous.user_sid == record.user_sid && previous.codex_home == record.codex_home;
+            previous.user_sid == record.user_sid && previous.agent_core_home == record.agent_core_home;
         if previous.runtime.is_some() {
             let family = windows::ApplicationModel::Package::Current()?
                 .Id()?
                 .FamilyName()?;
             previous.admit_owner(&record, &family.to_string())?;
             record.runtime = previous.runtime;
-        } else if runtime == codex_windows_sandbox::SetupRuntime::Registered {
+        } else if runtime == agent_core_windows_sandbox::SetupRuntime::Registered {
             anyhow::ensure!(
                 same_owner,
                 "shared sandbox resources belong to a different owner"

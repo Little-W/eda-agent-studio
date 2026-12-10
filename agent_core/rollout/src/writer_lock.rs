@@ -14,7 +14,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use tracing::warn;
 
 const WRITER_LOCK_DIR: &str = "thread-writer-locks";
@@ -35,9 +35,9 @@ pub struct WriterLockGuard {
 
 impl WriterLockCoordinator {
     /// Uses the same lock namespace as existing local thread-store writers.
-    pub fn new(codex_home: &Path) -> Self {
+    pub fn new(agent_core_home: &Path) -> Self {
         Self {
-            directory: codex_home.join(WRITER_LOCK_DIR),
+            directory: agent_core_home.join(WRITER_LOCK_DIR),
             cleanup_attempted: AtomicBool::new(false),
         }
     }

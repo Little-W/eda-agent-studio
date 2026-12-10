@@ -6,7 +6,7 @@ import { SvgXml } from "react-native-svg";
 import { TERMINAL_PROFILE_ICON_NAMES } from "@getpaseo/protocol/provider-icon-names";
 import { AntigravityIcon } from "@/components/icons/antigravity-icon";
 import { ClaudeIcon } from "@/components/icons/claude-icon";
-import { CodexIcon } from "@/components/icons/codex-icon";
+import { EdaAgentIcon } from "@/components/icons/eda-agent-icon";
 import { CopilotIcon } from "@/components/icons/copilot-icon";
 import { KiroIcon } from "@/components/icons/kiro-icon";
 import { MiniMaxIcon } from "@/components/icons/minimax-icon";
@@ -28,8 +28,8 @@ export type ProviderIconComponent = ComponentType<ProviderIconProps>;
 
 const BUILTIN_PROVIDER_ICONS: Record<string, ProviderIconComponent> = {
   antigravity: AntigravityIcon as unknown as ProviderIconComponent,
+  agent_core: EdaAgentIcon as unknown as ProviderIconComponent,
   claude: ClaudeIcon as unknown as ProviderIconComponent,
-  codex: CodexIcon as unknown as ProviderIconComponent,
   copilot: CopilotIcon as unknown as ProviderIconComponent,
   kiro: KiroIcon as unknown as ProviderIconComponent,
   minimax: MiniMaxIcon as unknown as ProviderIconComponent,

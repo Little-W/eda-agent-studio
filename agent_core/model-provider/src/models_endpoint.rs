@@ -7,38 +7,38 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::GatewayAuthManager;
-use codex_api::AgentIdentityTelemetry;
-use codex_api::ModelsClient;
-use codex_api::RequestTelemetry;
-use codex_api::ReqwestTransport;
-use codex_api::TransportError;
-use codex_api::auth_header_telemetry;
-use codex_api::map_api_error;
-use codex_features::RuntimeAuthMode;
-use codex_feedback::FeedbackRequestTags;
-use codex_feedback::emit_feedback_request_tags_with_auth_env;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthEnvTelemetry;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::collect_auth_env_telemetry;
-use codex_login::default_client::ClientRedirectPolicy;
-use codex_login::default_client::create_client_for_route_async;
-use codex_model_provider_info::CHATGPT_CODEX_BASE_URL;
-use codex_model_provider_info::GatewayOAuthConfig;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::CatalogLookupPurpose;
-use codex_models_manager::ModelCatalogOriginator;
-use codex_models_manager::manager::ModelsEndpointClient;
-use codex_models_manager::manager::ModelsEndpointFuture;
-use codex_models_manager::manager::ModelsEndpointResponse;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CoreResult;
-use codex_response_debug_context::extract_response_debug_context;
-use codex_response_debug_context::telemetry_transport_error_message;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_api::AgentIdentityTelemetry;
+use agent_core_api::ModelsClient;
+use agent_core_api::RequestTelemetry;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::TransportError;
+use agent_core_api::auth_header_telemetry;
+use agent_core_api::map_api_error;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_feedback::FeedbackRequestTags;
+use agent_core_feedback::emit_feedback_request_tags_with_auth_env;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthEnvTelemetry;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::collect_auth_env_telemetry;
+use agent_core_login::default_client::ClientRedirectPolicy;
+use agent_core_login::default_client::create_client_for_route_async;
+use agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL;
+use agent_core_model_provider_info::GatewayOAuthConfig;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::CatalogLookupPurpose;
+use agent_core_models_manager::ModelCatalogOriginator;
+use agent_core_models_manager::manager::ModelsEndpointClient;
+use agent_core_models_manager::manager::ModelsEndpointFuture;
+use agent_core_models_manager::manager::ModelsEndpointResponse;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CoreResult;
+use agent_core_response_debug_context::extract_response_debug_context;
+use agent_core_response_debug_context::telemetry_transport_error_message;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use http::HeaderMap;
 use tokio::time::timeout;
 
@@ -93,12 +93,12 @@ fn supports_gateway_catalog(info: &ModelProviderInfo) -> bool {
     let Some(base) = info
         .base_url
         .as_deref()
-        .and_then(|url| codex_http_client::validate_endpoint_url(url, "base_url").ok())
+        .and_then(|url| agent_core_http_client::validate_endpoint_url(url, "base_url").ok())
     else {
         return false;
     };
     match info.model_catalog_url.as_deref() {
-        Some(url) => codex_http_client::validate_endpoint_url(url, "model_catalog_url")
+        Some(url) => agent_core_http_client::validate_endpoint_url(url, "model_catalog_url")
             .is_ok_and(|url| url.origin() == base.origin()),
         None => base.scheme() == "https" && base.query().is_none(),
     }
@@ -219,7 +219,7 @@ impl OpenAiModelsEndpoint {
         } else {
             "none"
         };
-        let _timer = codex_otel::start_global_timer(
+        let _timer = agent_core_otel::start_global_timer(
             "codex.remote_models.fetch_update.duration_ms",
             &[("auth_mode", metric_auth_mode)],
         );
@@ -293,7 +293,7 @@ impl OpenAiModelsEndpoint {
                 .await
                 .map_err(|mut error| {
                     if provider_catalog
-                        && let codex_api::ApiError::Transport(TransportError::Http {
+                        && let agent_core_api::ApiError::Transport(TransportError::Http {
                             url,
                             headers,
                             body,
@@ -370,9 +370,9 @@ impl ModelsEndpointClient for OpenAiModelsEndpoint {
         supports_gateway_catalog(&self.provider_info)
     }
 
-    fn uses_api_key_auth(&self, login: Option<codex_protocol::auth::AuthMode>) -> bool {
+    fn uses_api_key_auth(&self, login: Option<agent_core_protocol::auth::AuthMode>) -> bool {
         self.has_provider_api_key()
-            || (login == Some(codex_protocol::auth::AuthMode::ApiKey)
+            || (login == Some(agent_core_protocol::auth::AuthMode::ApiKey)
                 && (!self.supports_gateway_catalog() || self.provider_info.requires_openai_auth))
     }
 
@@ -469,7 +469,7 @@ struct ModelsRequestTelemetry {
 
 impl RequestTelemetry for ModelsRequestTelemetry {
     fn on_dispatch(&self) {
-        if let Some(metrics) = codex_otel::global() {
+        if let Some(metrics) = agent_core_otel::global() {
             let _ = metrics.counter(
                 "codex.remote_models.http_get_attempt",
                 /*inc*/ 1,
@@ -496,7 +496,7 @@ impl RequestTelemetry for ModelsRequestTelemetry {
             .unwrap_or_default();
         let status = status.map(|status| status.as_u16());
         tracing::event!(
-            target: "codex_otel.log_only",
+            target: "agent_core_otel.log_only",
             tracing::Level::INFO,
             event.name = "codex.api_request",
             duration_ms = %duration.as_millis(),
@@ -522,7 +522,7 @@ impl RequestTelemetry for ModelsRequestTelemetry {
             auth.task_id = self.agent_identity_telemetry.as_ref().map(|metadata| metadata.task_id.as_str()),
         );
         tracing::event!(
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             tracing::Level::INFO,
             event.name = "codex.api_request",
             duration_ms = %duration.as_millis(),

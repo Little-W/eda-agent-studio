@@ -3,12 +3,12 @@
 
 use axum::http::HeaderMap;
 use axum::http::HeaderValue;
-use codex_api::SharedAuthProvider;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::UnauthorizedRecovery;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_api::SharedAuthProvider;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::UnauthorizedRecovery;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
 use std::io;
 use std::io::ErrorKind;
 use std::sync::Arc;
@@ -21,7 +21,7 @@ pub(super) struct RemoteControlAuth {
     manager: Arc<AuthManager>,
     runtime_auth: Option<(RuntimeAuthSlot, RuntimeAuthMode)>,
     pub(super) owner: crate::ConnectionAuth,
-    pub(super) network_policy: codex_http_client::NetworkPolicy,
+    pub(super) network_policy: agent_core_http_client::NetworkPolicy,
 }
 
 pub(super) struct RemoteControlRecovery {
@@ -69,10 +69,10 @@ impl RemoteControlAuth {
     }
 }
 
-pub(super) use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER as REMOTE_CONTROL_ACCOUNT_ID_HEADER;
+pub(super) use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER as REMOTE_CONTROL_ACCOUNT_ID_HEADER;
 
 pub(super) struct RemoteControlConnectionAuth {
-    pub(super) http_client_factory: codex_http_client::HttpClientFactory,
+    pub(super) http_client_factory: agent_core_http_client::HttpClientFactory,
     pub(super) auth: CodexAuth,
     pub(super) runtime_auth: Option<(RuntimeAuthSlot, RuntimeAuthMode)>,
     pub(super) account_id: String,
@@ -82,15 +82,15 @@ impl RemoteControlConnectionAuth {
     pub(super) async fn request_context(
         &self,
         endpoint: &str,
-    ) -> io::Result<(codex_http_client::HttpClient, HeaderMap)> {
+    ) -> io::Result<(agent_core_http_client::HttpClient, HeaderMap)> {
         if self.runtime_auth.is_some() {
-            codex_model_provider::validate_runtime_destination(Some(endpoint))
+            agent_core_model_provider::validate_runtime_destination(Some(endpoint))
                 .map_err(io::Error::other)?;
         }
         let runtime = self
             .runtime_auth
             .as_ref()
-            .filter(|_| codex_runtime_agent_instance::is_openai_api_url(endpoint))
+            .filter(|_| agent_core_runtime_agent_instance::is_openai_api_url(endpoint))
             .map(|(slot, mode)| {
                 slot.get()
                     .cloned()
@@ -104,7 +104,7 @@ impl RemoteControlConnectionAuth {
             })
             .transpose()?;
         // Keep runtime auth resolution from growing the caller's stack frame.
-        let resolved = Box::pin(codex_model_provider::auth_provider_for_request(
+        let resolved = Box::pin(agent_core_model_provider::auth_provider_for_request(
             &self.auth,
             runtime.as_ref(),
             &HeaderMap::new(),
@@ -128,7 +128,7 @@ async fn request_headers(
     account_id: &str,
 ) -> io::Result<HeaderMap> {
     let mut headers = auth_provider
-        .apply_auth_headers(codex_login::default_client::default_headers())
+        .apply_auth_headers(agent_core_login::default_client::default_headers())
         .await
         .map_err(auth_error)?;
     headers.insert(
@@ -202,13 +202,13 @@ async fn load_auth_manager(
 }
 
 pub(super) async fn request_client(
-    factory: &codex_http_client::HttpClientFactory,
+    factory: &agent_core_http_client::HttpClientFactory,
     endpoint: &str,
-) -> io::Result<codex_http_client::HttpClient> {
-    codex_login::default_client::create_client_for_route_without_request_logging_async(
+) -> io::Result<agent_core_http_client::HttpClient> {
+    agent_core_login::default_client::create_client_for_route_without_request_logging_async(
         factory.clone(),
         endpoint.to_string(),
-        codex_http_client::ClientRouteClass::Api,
+        agent_core_http_client::ClientRouteClass::Api,
     )
     .await
 }
@@ -217,23 +217,23 @@ pub(super) fn is_policy_denial(error: &io::Error) -> bool {
     let Some(cause) = error.get_ref() else {
         return false;
     };
-    cause.is::<codex_http_client::NetworkPolicyDenied>()
+    cause.is::<agent_core_http_client::NetworkPolicyDenied>()
 }
 
 pub(super) fn is_auth_error(error: &io::Error) -> bool {
     error.kind() == ErrorKind::PermissionDenied && !is_policy_denial(error)
 }
 
-fn auth_error(error: codex_api::AuthError) -> io::Error {
+fn auth_error(error: agent_core_api::AuthError) -> io::Error {
     match error {
-        codex_api::AuthError::Policy(denied) => io::Error::new(ErrorKind::PermissionDenied, denied),
+        agent_core_api::AuthError::Policy(denied) => io::Error::new(ErrorKind::PermissionDenied, denied),
         error => io::Error::other(error),
     }
 }
 
-pub(super) fn request_error(error: codex_http_client::HttpError) -> io::Error {
+pub(super) fn request_error(error: agent_core_http_client::HttpError) -> io::Error {
     match error {
-        codex_http_client::HttpError::Policy(denied) => {
+        agent_core_http_client::HttpError::Policy(denied) => {
             io::Error::new(ErrorKind::PermissionDenied, denied)
         }
         error => io::Error::other(error),
@@ -296,7 +296,7 @@ pub(super) fn mark_recovery_auth_change_seen(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_api::AuthProvider;
+    use agent_core_api::AuthProvider;
     use pretty_assertions::assert_eq;
 
     #[derive(Debug)]
@@ -305,7 +305,7 @@ mod tests {
     }
 
     impl AuthProvider for TestAuthProvider {
-        fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+        fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
             headers.insert(
                 axum::http::header::AUTHORIZATION,
                 HeaderValue::from_static("Bearer test-token"),
@@ -361,11 +361,11 @@ mod tests {
 
     #[tokio::test]
     async fn runtime_request_rejects_a_different_registered_account() -> anyhow::Result<()> {
-        use codex_features::RuntimeAuthMode;
-        use codex_runtime_agent_instance::AgentHostAuthorization;
-        use codex_runtime_agent_instance::RuntimeAuthManager;
-        use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-        use codex_runtime_agent_instance::RuntimeRole;
+        use agent_core_features::RuntimeAuthMode;
+        use agent_core_runtime_agent_instance::AgentHostAuthorization;
+        use agent_core_runtime_agent_instance::RuntimeAuthManager;
+        use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+        use agent_core_runtime_agent_instance::RuntimeRole;
         use serde_json::json;
         use wiremock::Mock;
         use wiremock::MockServer;

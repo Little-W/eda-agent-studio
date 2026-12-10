@@ -4,14 +4,14 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -24,7 +24,7 @@ async fn resume_preserves_prefix_and_appends_changed_tool_declaration() -> Resul
     let server = responses::start_mock_server().await;
     let home = TempDir::new()?;
     let catalog_path = home.path().join("models.json");
-    let mut catalog = codex_models_manager::bundled_models_response()?;
+    let mut catalog = agent_core_models_manager::bundled_models_response()?;
     let model_index = catalog
         .models
         .iter()

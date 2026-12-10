@@ -21,7 +21,7 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_keyring_store::KeyringStore;
+use agent_core_keyring_store::KeyringStore;
 use rand::TryRngCore;
 use rand::rngs::OsRng;
 use serde::Deserialize;
@@ -113,7 +113,7 @@ impl SecretsFile {
 
 #[derive(Clone)]
 pub struct LocalSecretsBackend {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     keyring_store: Arc<dyn KeyringStore>,
     namespace: LocalSecretsNamespace,
     gateway_cache: Arc<Mutex<Option<CachedSecrets>>>,
@@ -122,7 +122,7 @@ pub struct LocalSecretsBackend {
 impl std::fmt::Debug for LocalSecretsBackend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LocalSecretsBackend")
-            .field("codex_home", &self.codex_home)
+            .field("agent_core_home", &self.agent_core_home)
             .field("keyring_store", &self.keyring_store)
             .field("namespace", &self.namespace)
             .finish_non_exhaustive()
@@ -130,21 +130,21 @@ impl std::fmt::Debug for LocalSecretsBackend {
 }
 
 impl LocalSecretsBackend {
-    pub fn new(codex_home: PathBuf, keyring_store: Arc<dyn KeyringStore>) -> Self {
+    pub fn new(agent_core_home: PathBuf, keyring_store: Arc<dyn KeyringStore>) -> Self {
         Self::new_with_namespace(
-            codex_home,
+            agent_core_home,
             keyring_store,
             LocalSecretsNamespace::ManagedSecrets,
         )
     }
 
     pub fn new_with_namespace(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         keyring_store: Arc<dyn KeyringStore>,
         namespace: LocalSecretsNamespace,
     ) -> Self {
         Self {
-            codex_home,
+            agent_core_home,
             keyring_store,
             namespace,
             gateway_cache: Arc::new(Mutex::new(None)),
@@ -204,7 +204,7 @@ impl LocalSecretsBackend {
     }
 
     fn secrets_dir(&self) -> PathBuf {
-        self.codex_home.join("secrets")
+        self.agent_core_home.join("secrets")
     }
 
     fn secrets_path(&self) -> PathBuf {
@@ -316,7 +316,7 @@ impl LocalSecretsBackend {
     }
 
     fn load_passphrase(&self) -> Result<Option<SecretString>> {
-        let account = compute_keyring_account(&self.codex_home, self.namespace);
+        let account = compute_keyring_account(&self.agent_core_home, self.namespace);
         self.keyring_store
             .load(keyring_service(), &account)
             .map(|loaded| loaded.map(SecretString::from))
@@ -332,7 +332,7 @@ impl LocalSecretsBackend {
                 // This keeps secrets out of plaintext config while remaining
                 // fully local/offline for the MVP.
                 let generated = generate_passphrase()?;
-                let account = compute_keyring_account(&self.codex_home, self.namespace);
+                let account = compute_keyring_account(&self.agent_core_home, self.namespace);
                 self.keyring_store
                     .save(keyring_service(), &account, generated.expose_secret())
                     .map_err(std::io::Error::from)
@@ -502,7 +502,7 @@ fn parse_canonical_key(canonical_key: &str) -> Option<SecretListEntry> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_keyring_store::tests::MockKeyringStore;
+    use agent_core_keyring_store::tests::MockKeyringStore;
     use keyring::Error as KeyringError;
     use pretty_assertions::assert_eq;
 
@@ -511,9 +511,9 @@ mod tests {
         let _cache_lock = SECRETS_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         let keyring = Arc::new(MockKeyringStore::default());
-        let backend = LocalSecretsBackend::new(codex_home.path().to_path_buf(), keyring);
+        let backend = LocalSecretsBackend::new(agent_core_home.path().to_path_buf(), keyring);
 
         let file = SecretsFile {
             version: SECRETS_VERSION + 1,
@@ -538,16 +538,16 @@ mod tests {
         let _cache_lock = SECRETS_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         let keyring = Arc::new(MockKeyringStore::default());
         let account =
-            compute_keyring_account(codex_home.path(), LocalSecretsNamespace::ManagedSecrets);
+            compute_keyring_account(agent_core_home.path(), LocalSecretsNamespace::ManagedSecrets);
         keyring.set_error(
             &account,
             KeyringError::Invalid("error".into(), "load".into()),
         );
 
-        let backend = LocalSecretsBackend::new(codex_home.path().to_path_buf(), keyring);
+        let backend = LocalSecretsBackend::new(agent_core_home.path().to_path_buf(), keyring);
         let scope = SecretScope::Global;
         let name = SecretName::new("TEST_SECRET")?;
         let error = backend
@@ -567,9 +567,9 @@ mod tests {
         let _cache_lock = SECRETS_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         let keyring = Arc::new(MockKeyringStore::default());
-        let backend = LocalSecretsBackend::new(codex_home.path().to_path_buf(), keyring);
+        let backend = LocalSecretsBackend::new(agent_core_home.path().to_path_buf(), keyring);
 
         let scope = SecretScope::Global;
         let name = SecretName::new("TEST_SECRET")?;
@@ -603,20 +603,20 @@ mod tests {
         let _cache_lock = SECRETS_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let codex_home = tempfile::tempdir().expect("tempdir");
+        let agent_core_home = tempfile::tempdir().expect("tempdir");
         let keyring = Arc::new(MockKeyringStore::default());
         let codex_auth_backend = LocalSecretsBackend::new_with_namespace(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             keyring.clone(),
             LocalSecretsNamespace::CodexAuth,
         );
         let mcp_backend = LocalSecretsBackend::new_with_namespace(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             keyring.clone(),
             LocalSecretsNamespace::McpOAuth,
         );
         let gateway_backend = LocalSecretsBackend::new_with_namespace(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             keyring.clone(),
             LocalSecretsNamespace::GatewayOAuth,
         );
@@ -643,22 +643,22 @@ mod tests {
             Some("mcp-value".to_string())
         );
         assert!(
-            codex_home
+            agent_core_home
                 .path()
                 .join("secrets")
                 .join("codex_auth.age")
                 .exists()
         );
         assert!(
-            codex_home
+            agent_core_home
                 .path()
                 .join("secrets")
                 .join("mcp_oauth.age")
                 .exists()
         );
-        assert!(!codex_home.path().join("secrets").join("local.age").exists());
+        assert!(!agent_core_home.path().join("secrets").join("local.age").exists());
         assert!(
-            codex_home
+            agent_core_home
                 .path()
                 .join("secrets/gateway_oauth.age")
                 .is_file()
@@ -667,7 +667,7 @@ mod tests {
         keyring
             .delete(
                 keyring_service(),
-                &compute_keyring_account(codex_home.path(), LocalSecretsNamespace::CodexAuth),
+                &compute_keyring_account(agent_core_home.path(), LocalSecretsNamespace::CodexAuth),
             )
             .expect("remove primary secrets key");
         assert_eq!(
@@ -687,15 +687,15 @@ mod tests {
             LocalSecretsNamespace::CodexAuth,
             LocalSecretsNamespace::McpOAuth,
         ] {
-            let codex_home = tempfile::tempdir().expect("tempdir");
+            let agent_core_home = tempfile::tempdir().expect("tempdir");
             let keyring = Arc::new(MockKeyringStore::default());
             let first = LocalSecretsBackend::new_with_namespace(
-                codex_home.path().to_path_buf(),
+                agent_core_home.path().to_path_buf(),
                 keyring.clone(),
                 namespace,
             );
             let second = LocalSecretsBackend::new_with_namespace(
-                codex_home.path().to_path_buf(),
+                agent_core_home.path().to_path_buf(),
                 keyring,
                 namespace,
             );

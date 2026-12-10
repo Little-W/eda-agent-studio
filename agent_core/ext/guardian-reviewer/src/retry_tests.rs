@@ -3,10 +3,10 @@ use super::*;
 use crate::GuardianAssessment;
 use crate::GuardianReviewResponse;
 use crate::GuardianReviewSessionOutcome;
-use codex_analytics::GuardianReviewFailureReason;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianRiskLevel;
-use codex_protocol::protocol::GuardianUserAuthorization;
+use agent_core_analytics::GuardianReviewFailureReason;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianRiskLevel;
+use agent_core_protocol::protocol::GuardianUserAuthorization;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
 

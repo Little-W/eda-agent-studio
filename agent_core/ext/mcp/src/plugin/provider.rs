@@ -1,14 +1,14 @@
-use codex_config::McpServerConfig;
-use codex_core_plugins::ResolvedExecutorPlugin;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::ReadFileOptions;
-use codex_mcp::parse_executor_plugin_mcp_config;
-use codex_plugin::PluginResourceLocator;
-use codex_plugin::ResolvedPlugin;
-use codex_plugin::ResolvedPluginLocation;
-use codex_plugin::manifest::PluginManifestMcpServers;
-use codex_utils_path_uri::PathUri;
-use codex_utils_path_uri::PathUriParseError;
+use agent_core_config::McpServerConfig;
+use agent_core_core_plugins::ResolvedExecutorPlugin;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_mcp::parse_executor_plugin_mcp_config;
+use agent_core_plugin::PluginResourceLocator;
+use agent_core_plugin::ResolvedPlugin;
+use agent_core_plugin::ResolvedPluginLocation;
+use agent_core_plugin::manifest::PluginManifestMcpServers;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUriParseError;
 use std::io;
 use thiserror::Error;
 

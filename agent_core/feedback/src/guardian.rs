@@ -2,12 +2,12 @@
 //! Captures are exported only by a feedback request that includes logs.
 
 use crate::FeedbackAttachment;
-use codex_protocol::ThreadId;
-pub use codex_state::GuardianReviewRecord;
-use codex_state::MAX_GUARDIAN_REVIEW_BYTES as MAX_BYTES;
-use codex_state::MAX_GUARDIAN_REVIEW_RECORDS as MAX_RECORDS;
-use codex_state::MAX_GUARDIAN_REVIEW_RECORDS_PER_THREAD as MAX_RECORDS_PER_THREAD;
-use codex_state::StateRuntime;
+use agent_core_protocol::ThreadId;
+pub use agent_core_state::GuardianReviewRecord;
+use agent_core_state::MAX_GUARDIAN_REVIEW_BYTES as MAX_BYTES;
+use agent_core_state::MAX_GUARDIAN_REVIEW_RECORDS as MAX_RECORDS;
+use agent_core_state::MAX_GUARDIAN_REVIEW_RECORDS_PER_THREAD as MAX_RECORDS_PER_THREAD;
+use agent_core_state::StateRuntime;
 use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::sync::Mutex;

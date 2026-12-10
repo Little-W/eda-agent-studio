@@ -10,11 +10,11 @@ use crate::facts::HookRunInput;
 use crate::reducer::AnalyticsReducer;
 use crate::tests::support::TEST_PRODUCT_CLIENT_ID;
 use crate::tests::support::test_tracking_context;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookSource;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookSource;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

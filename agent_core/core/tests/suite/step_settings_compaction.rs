@@ -1,7 +1,7 @@
 //! Model requests retain the summary captured after a mid-turn settings update and compaction.
 
 use super::*;
-use codex_history::RolloutItem;
+use agent_core_history::RolloutItem;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
@@ -92,7 +92,7 @@ async fn compaction_preserves_updated_summary(mode: CompactionMode) -> Result<()
         std::fs::read_to_string(test.session_configured.rollout_path.expect("rollout path"))?;
     let items = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let checkpoint = items
         .iter()

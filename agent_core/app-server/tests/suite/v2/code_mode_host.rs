@@ -5,20 +5,20 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ThreadDecrementElicitationParams;
-use codex_app_server_protocol::ThreadDecrementElicitationResponse;
-use codex_app_server_protocol::ThreadGoalSetResponse;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadGoalUpdatedNotification;
-use codex_app_server_protocol::ThreadIncrementElicitationParams;
-use codex_app_server_protocol::ThreadIncrementElicitationResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ThreadDecrementElicitationParams;
+use agent_core_app_server_protocol::ThreadDecrementElicitationResponse;
+use agent_core_app_server_protocol::ThreadGoalSetResponse;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadGoalUpdatedNotification;
+use agent_core_app_server_protocol::ThreadIncrementElicitationParams;
+use agent_core_app_server_protocol::ThreadIncrementElicitationResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -58,7 +58,7 @@ async fn code_mode_model_output_uses_structured_host_timing(
     let experimental_show_cell_overhead = matches!(timing_output, TimingOutput::WithOverhead);
     let mut host = match transport {
         "grpc" => Some(
-            Command::new(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+            Command::new(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
                 .args(["--listen", "grpc://127.0.0.1:0"])
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
@@ -110,17 +110,17 @@ async fn code_mode_model_output_uses_structured_host_timing(
         ]),
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config =
         MockResponsesConfig::new(&model_server.uri()).enable_feature(Feature::CodeModeOnly);
     if experimental_show_cell_overhead {
         config = config
             .with_extra_config("[features.code_mode]\nexperimental_show_cell_overhead = true");
     }
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     let mut builder = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
-        .with_json_logging("codex_code_mode::timing=info,codex_core::tools::parallel=info");
+        .with_codex_home(agent_core_home.path())
+        .with_json_logging("agent_core_code_mode::timing=info,agent_core_core::tools::parallel=info");
     if let Some(host_url) = host_url.as_deref() {
         builder = builder.with_args(&["--code-mode-host", host_url]);
     }
@@ -241,7 +241,7 @@ async fn code_mode_model_output_uses_structured_host_timing(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn app_server_shares_flag_selected_grpc_code_mode_host_across_threads() -> Result<()> {
-    let host_program = codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?;
+    let host_program = agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?;
     let mut code_mode_host = Command::new(host_program)
         .args(["--listen", "grpc://127.0.0.1:0"])
         .stdin(Stdio::null())
@@ -294,14 +294,14 @@ async fn app_server_shares_flag_selected_grpc_code_mode_host_across_threads() ->
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&model_server.uri())
         .enable_feature(Feature::CodeModeOnly)
         .enable_feature(Feature::CodeModePrewarm)
-        .write(codex_home.path())?;
-    let original_config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+        .write(agent_core_home.path())?;
+    let original_config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&["--code-mode-host", &host_url])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -345,7 +345,7 @@ async fn app_server_shares_flag_selected_grpc_code_mode_host_across_threads() ->
         );
     }
     assert_eq!(
-        std::fs::read_to_string(codex_home.path().join("config.toml"))?,
+        std::fs::read_to_string(agent_core_home.path().join("config.toml"))?,
         original_config
     );
 
@@ -355,15 +355,15 @@ async fn app_server_shares_flag_selected_grpc_code_mode_host_across_threads() ->
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn app_server_prewarms_flag_selected_grpc_code_mode_host_before_first_turn() -> Result<()> {
     let model_server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&model_server.uri())
         .enable_feature(Feature::CodeModePrewarm)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let host_url = format!("http://{}", listener.local_addr()?);
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&["--code-mode-host", &host_url])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -405,18 +405,18 @@ async fn app_server_blocks_goal_after_repeated_code_mode_host_failures() -> Resu
     }
     let response_mock = responses::mount_sse_sequence(&model_server, model_responses).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&model_server.uri())
         .enable_feature(Feature::CodeModeOnly)
         .enable_feature(Feature::Goals)
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let host_url = format!("http://{}", listener.local_addr()?);
     drop(listener);
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&["--code-mode-host", &host_url])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;

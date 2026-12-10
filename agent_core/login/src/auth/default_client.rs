@@ -1,19 +1,19 @@
 //! Default Codex HTTP client: shared `User-Agent`, `originator`, optional residency header, and
 //! HTTP client and transport construction.
 //!
-//! Use [`crate::default_client`] or [`codex_login::default_client`] from other crates in this
+//! Use [`crate::default_client`] or [`agent_core_login::default_client`] from other crates in this
 //! workspace.
 
-use codex_http_client::BuildRouteAwareHttpClientError;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientBuilder;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-pub use codex_http_client::RequestBuilder as CodexRequestBuilder;
-use codex_http_client::ReqwestTransport;
-use codex_http_client::RouteAwareClientPool;
-use codex_terminal_detection::user_agent;
+use agent_core_http_client::BuildRouteAwareHttpClientError;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+pub use agent_core_http_client::RequestBuilder as CodexRequestBuilder;
+use agent_core_http_client::ReqwestTransport;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_terminal_detection::user_agent;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::header::USER_AGENT;
@@ -41,10 +41,10 @@ use crate::outbound_proxy::AuthRouteConfig;
 pub static USER_AGENT_SUFFIX: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 pub const DEFAULT_ORIGINATOR: &str = "codex_cli_rs";
 pub const CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR: &str = "CODEX_INTERNAL_ORIGINATOR_OVERRIDE";
-pub use codex_model_provider_info::RESIDENCY_HEADER_NAME;
-pub use codex_model_provider_info::ResidencyRequirement;
-pub use codex_model_provider_info::read_managed_residency_requirement as read_default_client_residency_requirement;
-pub use codex_model_provider_info::set_managed_residency_requirement as set_default_client_residency_requirement;
+pub use agent_core_model_provider_info::RESIDENCY_HEADER_NAME;
+pub use agent_core_model_provider_info::ResidencyRequirement;
+pub use agent_core_model_provider_info::read_managed_residency_requirement as read_default_client_residency_requirement;
+pub use agent_core_model_provider_info::set_managed_residency_requirement as set_default_client_residency_requirement;
 
 #[derive(Debug, Clone)]
 pub struct Originator {
@@ -140,7 +140,7 @@ pub fn add_originator_header(headers: &mut HeaderMap, originator_value: &str) {
 
 pub fn is_first_party_originator(originator_value: &str) -> bool {
     originator_value == DEFAULT_ORIGINATOR
-        || originator_value == "codex-tui"
+        || originator_value == "agent-core-tui"
         || originator_value == "codex_vscode"
         || originator_value.starts_with("Codex ")
 }
@@ -289,7 +289,7 @@ fn create_client_for_route_with_builder(
         || http_client_factory.protects_sensitive_headers()
         || !legacy_fallback
     {
-        let mut pool = codex_http_client::RouteAwareClientPool::with_builder(
+        let mut pool = agent_core_http_client::RouteAwareClientPool::with_builder(
             http_client_factory.clone(),
             route_class,
             builder,

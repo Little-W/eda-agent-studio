@@ -4,24 +4,24 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use anyhow::Result;
-use codex_config::types::PluginsConfigToml;
-use codex_core::StartThreadOptions;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::SelectedPlugin;
-use codex_features::Feature;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::SelectedPlugin;
+use agent_core_features::Feature;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::environment_config_for_selection;
@@ -42,7 +42,7 @@ impl McpServerContributor<Config> for ExecutorSelectionRecorder {
     fn selected_plugins<'a>(
         &'a self,
         context: McpServerContributionContext<'a, Config>,
-        plugins_config: &'a codex_config::types::PluginsConfigToml,
+        plugins_config: &'a agent_core_config::types::PluginsConfigToml,
     ) -> ExtensionFuture<'a, Vec<SelectedPlugin<'a>>> {
         Box::pin(async move {
             self.plugin_contexts
@@ -182,7 +182,7 @@ async fn model_step_plugin_projection_preserves_selected_environments() -> Resul
     next.config_layer_stack = next.config_layer_stack.with_session_plugins(plugins)?;
     assert_eq!(
         thread.refresh_mcp_config(current, next).await,
-        codex_core::ConfigRefreshOutcome::Published
+        agent_core_core::ConfigRefreshOutcome::Published
     );
     let expected_plugins = thread.config().await.plugins.clone();
     assert_eq!(

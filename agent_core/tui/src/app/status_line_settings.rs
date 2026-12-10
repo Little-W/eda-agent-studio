@@ -5,10 +5,10 @@ use crate::legacy_core::config::edit::ConfigEdit;
 use crate::legacy_core::config::edit::ConfigEditsBuilder;
 use crate::statusline_provider::StatuslineProvider;
 use anyhow::Context;
-use codex_config::types::BuiltinStatusLine;
-use codex_config::types::StatusLineSelection;
-use codex_config::types::StatusLineSelection::Builtin;
-use codex_config::types::StatusLineSelection::Mcp;
+use agent_core_config::types::BuiltinStatusLine;
+use agent_core_config::types::StatusLineSelection;
+use agent_core_config::types::StatusLineSelection::Builtin;
+use agent_core_config::types::StatusLineSelection::Mcp;
 
 impl App {
     pub(super) async fn save_status_line_provider(

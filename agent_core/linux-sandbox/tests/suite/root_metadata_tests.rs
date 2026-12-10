@@ -2,13 +2,13 @@
 
 use super::codex_linux_sandbox_exe;
 use super::should_skip_bwrap_tests;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::process::Command;
@@ -18,7 +18,7 @@ async fn root_metadata_symlinks_cannot_reopen_approved_denials() {
     if should_skip_bwrap_tests().await {
         return;
     }
-    let Some(bwrap) = codex_sandboxing::find_system_bwrap_in_path(
+    let Some(bwrap) = agent_core_sandboxing::find_system_bwrap_in_path(
         &PermissionProfile::read_only().file_system_sandbox_policy(),
         &std::env::current_dir().expect("current directory"),
     ) else {
@@ -34,10 +34,10 @@ async fn root_metadata_symlinks_cannot_reopen_approved_denials() {
     fs::write(private.join("reopened/secret"), "private").unwrap();
     fs::write(private.join("sibling"), "sibling").unwrap();
     let sandbox_exe = codex_linux_sandbox_exe();
-    codex_utils_cargo_bin::copy_executable(&sandbox_exe, &work.join("sandbox")).unwrap();
+    agent_core_utils_cargo_bin::copy_executable(&sandbox_exe, &work.join("sandbox")).unwrap();
     // Carry the bundled fallback into the isolated root. Cargo builds without
     // an embedded digest can use the system binary when no bundle is available.
-    let fixture_bwrap = codex_linux_sandbox::find_bundled_bwrap_for_exe(
+    let fixture_bwrap = agent_core_linux_sandbox::find_bundled_bwrap_for_exe(
         &sandbox_exe,
         &std::env::current_dir().expect("current directory"),
         |key| std::env::var_os(key),
@@ -51,7 +51,7 @@ async fn root_metadata_symlinks_cannot_reopen_approved_denials() {
     .expect("digest-verified builds require the matching bundled bubblewrap");
     let resources = work.join("codex-resources");
     fs::create_dir(&resources).unwrap();
-    codex_utils_cargo_bin::copy_executable(&fixture_bwrap, &resources.join("bwrap")).unwrap();
+    agent_core_utils_cargo_bin::copy_executable(&fixture_bwrap, &resources.join("bwrap")).unwrap();
 
     let path_entry = |path: &str, access| {
         FileSystemSandboxEntry::new(

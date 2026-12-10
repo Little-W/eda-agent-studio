@@ -2,29 +2,29 @@ use std::sync::Arc;
 use std::sync::Weak;
 use std::time::Duration;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadGoal;
-use codex_app_server_protocol::ThreadGoalUpdatedNotification;
-use codex_app_server_protocol::ThreadQueueChangedNotification;
-use codex_app_server_protocol::WarningNotification;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_exec_server::EnvironmentManager;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::TurnStartAdmission;
-use codex_goal_extension::GoalExtensionConfig;
-use codex_goal_extension::GoalService;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_queue_extension::QueuedItemService;
-use codex_rollout::state_db::StateDbHandle;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadGoal;
+use agent_core_app_server_protocol::ThreadGoalUpdatedNotification;
+use agent_core_app_server_protocol::ThreadQueueChangedNotification;
+use agent_core_app_server_protocol::WarningNotification;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::TurnStartAdmission;
+use agent_core_goal_extension::GoalExtensionConfig;
+use agent_core_goal_extension::GoalService;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_queue_extension::QueuedItemService;
+use agent_core_rollout::state_db::StateDbHandle;
 
 use crate::outgoing_message::OutgoingMessageSender;
 use crate::outgoing_message::ThreadScopedOutgoingMessageSender;
@@ -41,8 +41,8 @@ pub(crate) struct ThreadExtensionDependencies {
     pub(crate) thread_manager: Weak<ThreadManager>,
     pub(crate) goal_service: Arc<GoalService>,
     pub(crate) environment_manager: Arc<EnvironmentManager>,
-    pub(crate) executor_skill_provider: Arc<dyn codex_skills_extension::SkillProvider>,
-    pub(crate) cloud_skill_provider: Option<Arc<dyn codex_skills_extension::SkillProvider>>,
+    pub(crate) executor_skill_provider: Arc<dyn agent_core_skills_extension::SkillProvider>,
+    pub(crate) cloud_skill_provider: Option<Arc<dyn agent_core_skills_extension::SkillProvider>>,
     pub(crate) git_attribution_base_url: String,
     pub(crate) http_client_factory: HttpClientFactory,
     /// Process-scoped queue shared by idle dispatch and app-server requests.
@@ -75,33 +75,33 @@ pub(crate) fn thread_extensions(
     builder.thread_lifecycle_contributor(Arc::new(thread_state_manager));
     if config
         .features
-        .enabled(codex_features::Feature::MultiEnvCopyFile)
+        .enabled(agent_core_features::Feature::MultiEnvCopyFile)
     {
-        codex_multi_env_copy_file::install(&mut builder);
+        agent_core_multi_env_copy_file::install(&mut builder);
     }
     if let Some(admission) = turn_start_admission {
         builder.turn_start_admission(admission);
     }
     if let Some(queue_service) = queue_service {
-        codex_queue_extension::install(&mut builder, queue_service);
+        agent_core_queue_extension::install(&mut builder, queue_service);
     }
-    codex_history_notes_extension::install(&mut builder, auth_manager.clone());
+    agent_core_history_notes_extension::install(&mut builder, auth_manager.clone());
     crate::install_agent_message_board(&mut builder, thread_manager.clone());
     if let Some(state_db) = state_db {
-        codex_goal_extension::install_with_backend(
+        agent_core_goal_extension::install_with_backend(
             &mut builder,
             state_db,
             analytics_events_client,
-            codex_otel::global(),
+            agent_core_otel::global(),
             thread_manager.clone(),
             goal_service,
             |config: &Config| GoalExtensionConfig {
-                enabled: config.features.enabled(codex_features::Feature::Goals),
+                enabled: config.features.enabled(agent_core_features::Feature::Goals),
                 max_goal_token_budget: config.max_goal_token_budget,
             },
         );
     }
-    codex_git_attribution::install(
+    agent_core_git_attribution::install(
         &mut builder,
         auth_manager.clone(),
         git_attribution_base_url,
@@ -109,37 +109,37 @@ pub(crate) fn thread_extensions(
     );
     let board_manager = thread_manager.clone();
     let board_host =
-        move |root| codex_agent_message_board_host::local_board_host(board_manager.clone(), root);
-    if config.features.enabled(codex_features::Feature::GuardianV3) {
-        codex_guardian_v3::install(&mut builder, thread_manager.clone(), config, board_host);
+        move |root| agent_core_agent_message_board_host::local_board_host(board_manager.clone(), root);
+    if config.features.enabled(agent_core_features::Feature::GuardianV3) {
+        agent_core_guardian_v3::install(&mut builder, thread_manager.clone(), config, board_host);
     } else {
-        codex_guardian_v3::install_shadow(&mut builder, thread_manager.clone(), board_host);
+        agent_core_guardian_v3::install_shadow(&mut builder, thread_manager.clone(), board_host);
     }
-    codex_guardian_v2::install(&mut builder, auth_manager.clone(), thread_manager);
-    codex_memories_extension::install(&mut builder, codex_otel::global());
-    codex_mcp_extension::install(&mut builder);
-    codex_mcp_extension::install_plugins(&mut builder, environment_manager);
-    codex_web_search_extension::install(&mut builder, auth_manager.clone());
-    codex_image_generation_extension::install(&mut builder, auth_manager, |config: &Config| {
-        Some(config.codex_home.clone())
+    agent_core_guardian_v2::install(&mut builder, auth_manager.clone(), thread_manager);
+    agent_core_memories_extension::install(&mut builder, agent_core_otel::global());
+    agent_core_mcp_extension::install(&mut builder);
+    agent_core_mcp_extension::install_plugins(&mut builder, environment_manager);
+    agent_core_web_search_extension::install(&mut builder, auth_manager.clone());
+    agent_core_image_generation_extension::install(&mut builder, auth_manager, |config: &Config| {
+        Some(config.agent_core_home.clone())
     });
-    let mut skill_providers = codex_skills_extension::SkillProviders::new()
+    let mut skill_providers = agent_core_skills_extension::SkillProviders::new()
         .with_executor_provider(executor_skill_provider)
-        .with_host_provider(Arc::new(codex_skills_extension::HostSkillProvider::new()));
+        .with_host_provider(Arc::new(agent_core_skills_extension::HostSkillProvider::new()));
     if let Some(provider) = cloud_skill_provider {
         skill_providers = skill_providers.with_cloud_provider(provider);
     }
-    codex_skills_extension::install_with_providers(
+    agent_core_skills_extension::install_with_providers(
         &mut builder,
         skill_providers,
-        |config: &Config| codex_skills_extension::SkillsExtensionConfig {
+        |config: &Config| agent_core_skills_extension::SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
             catalog_deltas_enabled: config
                 .features
-                .enabled(codex_features::Feature::SkillCatalogDeltas),
+                .enabled(agent_core_features::Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
-                .enabled(codex_features::Feature::OmitSkillDescriptions),
+                .enabled(agent_core_features::Feature::OmitSkillDescriptions),
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: config.bundled_skills_enabled(),
             cloud_skill_enabled: config.cloud_skill_enabled,
@@ -323,9 +323,9 @@ impl ExtensionEventSink for AppServerExtensionEventSink {
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::protocol::ThreadGoal as CoreThreadGoal;
-    use codex_protocol::protocol::ThreadGoalStatus;
-    use codex_protocol::protocol::ThreadGoalUpdatedEvent;
+    use agent_core_protocol::protocol::ThreadGoal as CoreThreadGoal;
+    use agent_core_protocol::protocol::ThreadGoalStatus;
+    use agent_core_protocol::protocol::ThreadGoalUpdatedEvent;
     use pretty_assertions::assert_eq;
     use tokio::sync::mpsc;
     use tokio::time::timeout;

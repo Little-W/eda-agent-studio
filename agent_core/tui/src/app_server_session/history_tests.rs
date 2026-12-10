@@ -9,10 +9,10 @@ use std::collections::HashSet;
 #[tokio::test]
 async fn cloud_history_overlaps_initial_pages_only_during_prepared_navigation()
 -> color_eyre::Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ClientRequest;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ClientRequest;
     use serde_json::json;
 
     let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 2);
@@ -21,7 +21,7 @@ async fn cloud_history_overlaps_initial_pages_only_during_prepared_navigation()
         AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Cloud,
     );
-    let id = codex_protocol::ThreadId::new().to_string();
+    let id = agent_core_protocol::ThreadId::new().to_string();
     let mut thread = serde_json::from_value(json!({
         "id": id, "sessionId": id, "historyMode": "paginated", "turns": [],
         "preview": "", "ephemeral": false, "modelProvider": "openai",
@@ -76,8 +76,8 @@ async fn cloud_history_overlaps_initial_pages_only_during_prepared_navigation()
 
 #[tokio::test]
 async fn cloud_history_surfaces_item_error_when_scope_closes_between_polls() {
-    use codex_app_server_client::PreparedResumeEnded;
-    use codex_app_server_client::TypedRequestError;
+    use agent_core_app_server_client::PreparedResumeEnded;
+    use agent_core_app_server_client::TypedRequestError;
 
     let (reply, pending) = tokio::sync::oneshot::channel();
     let items = async { pending.await.unwrap() };
@@ -122,7 +122,7 @@ fn advancing_cursor_rejects_repeated_cursors() {
 
 #[test]
 fn owned_initial_history_stops_after_viewport_or_scan_budget() {
-    let home = codex_utils_absolute_path::AbsolutePathBuf::current_dir().unwrap();
+    let home = agent_core_utils_absolute_path::AbsolutePathBuf::current_dir().unwrap();
     let mut local_settings = LocalSettings::from_layers(&home, &Default::default()).unwrap();
     local_settings.transcript_mode = TranscriptMode::Owned;
     local_settings.tui.terminal_resize_reflow_max_rows = Some(0);

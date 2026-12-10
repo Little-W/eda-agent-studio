@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;

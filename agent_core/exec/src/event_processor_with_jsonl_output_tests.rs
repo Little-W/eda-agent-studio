@@ -12,7 +12,7 @@ fn failed_turn_does_not_overwrite_output_last_message_file() {
     let mut processor = EventProcessorWithJsonOutput::new(Some(output_path.clone()));
 
     let collected = processor.collect_thread_events(ServerNotification::ItemCompleted(
-        codex_app_server_protocol::ItemCompletedNotification::new(
+        agent_core_app_server_protocol::ItemCompletedNotification::new(
             "thread-1".to_string(),
             "turn-1".to_string(),
             ThreadItemPayload::AgentMessage {
@@ -33,15 +33,15 @@ fn failed_turn_does_not_overwrite_output_last_message_file() {
     assert_eq!(processor.final_message(), Some("partial answer"));
 
     let status = processor.process_server_notification(ServerNotification::TurnCompleted(
-        codex_app_server_protocol::TurnCompletedNotification {
+        agent_core_app_server_protocol::TurnCompletedNotification {
             thread_id: "thread-1".to_string(),
-            turn: codex_app_server_protocol::Turn {
+            turn: agent_core_app_server_protocol::Turn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: TurnStatus::Failed,
-                error: Some(codex_app_server_protocol::TurnError {
+                error: Some(agent_core_app_server_protocol::TurnError {
                     misalignment: None,
                     message: "turn failed".to_string(),
                     additional_details: None,
@@ -71,7 +71,7 @@ fn runtime_warning_emits_a_non_fatal_error_item() {
     let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
 
     let collected = processor.collect_thread_events(ServerNotification::Warning(
-        codex_app_server_protocol::WarningNotification {
+        agent_core_app_server_protocol::WarningNotification {
             thread_id: Some("thread-1".to_string()),
             message: "invalid global instructions".to_string(),
         },
@@ -98,7 +98,7 @@ fn mcp_tool_call_result_preserves_meta_in_jsonl_event() {
     let mut processor = EventProcessorWithJsonOutput::new(/*last_message_path*/ None);
 
     let collected = processor.collect_thread_events(ServerNotification::ItemCompleted(
-        codex_app_server_protocol::ItemCompletedNotification::new(
+        agent_core_app_server_protocol::ItemCompletedNotification::new(
             "thread-1".to_string(),
             "turn-1".to_string(),
             ThreadItemPayload::McpToolCall {
@@ -113,7 +113,7 @@ fn mcp_tool_call_result_preserves_meta_in_jsonl_event() {
                 mcp_app_ui: None,
                 plugin_id: None,
                 read_only_hint: None,
-                result: Some(Box::new(codex_app_server_protocol::McpToolCallResult {
+                result: Some(Box::new(agent_core_app_server_protocol::McpToolCallResult {
                     content: vec![json!({"type": "text", "text": "search result"})],
                     structured_content: None,
                     meta: Some(json!({"raw_messages": [{"ref_id": "turn0search0"}]})),

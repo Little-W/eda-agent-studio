@@ -4,8 +4,8 @@ use super::AUTO_REVIEW_SUFFIX;
 use super::ApprovalPromptContext;
 use super::PermissionsInstructions;
 use super::REQUEST_PERMISSIONS_TOOL;
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::openai_models::ApprovalMessages;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::openai_models::ApprovalMessages;
 
 pub(super) struct ApprovalInstructions<'a>(Option<&'a ApprovalMessages>);
 

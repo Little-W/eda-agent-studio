@@ -3,7 +3,7 @@
 use pretty_assertions::assert_eq;
 use std::path::Path;
 
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 
 use super::CapabilityLocation;
 use super::CapabilityLocationRequest;
@@ -18,7 +18,7 @@ pub(crate) fn request(root: &Path) -> anyhow::Result<CapabilityLocationRequest> 
         std::fs::create_dir_all(root.join(path))?;
     }
     Ok(CapabilityLocationRequest {
-        codex_home: PathUri::from_host_native_path(root.join("codex"))?,
+        agent_core_home: PathUri::from_host_native_path(root.join("codex"))?,
         user_home: Some(PathUri::from_host_native_path(root.join("home"))?),
         system_skills_root: Some(PathUri::from_host_native_path(
             root.join("etc/codex/skills"),
@@ -53,7 +53,7 @@ async fn prewarming_resolves_global_locations_without_cwd_or_config() -> anyhow:
     for version in ["1.9.0", "1.10.0"] {
         write(
             temp.path(),
-            &format!("codex/plugins/cache/team/demo/{version}/.codex-plugin/plugin.json"),
+            &format!("codex/plugins/cache/team/demo/{version}/.agent-core-plugin/plugin.json"),
             MANIFEST,
         )?;
     }
@@ -66,7 +66,7 @@ async fn prewarming_resolves_global_locations_without_cwd_or_config() -> anyhow:
     let mut actual = locations.locations;
     actual.sort_unstable_by_key(|location| location.root.to_string());
     let mut expected = vec![CapabilityLocation {
-        root: request.codex_home.join("plugins/cache/team/demo/1.10.0")?,
+        root: request.agent_core_home.join("plugins/cache/team/demo/1.10.0")?,
         standalone_root_id: None,
         plugin: Some(InstalledPlugin {
             id: "demo@team".to_string(),

@@ -5,19 +5,19 @@ use super::collect_structured_response;
 use super::start_temporary_thread;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::test_support::PathBufExt;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_config::LoaderOverrides;
-use codex_exec_server::EnvironmentManager;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_config::LoaderOverrides;
+use agent_core_exec_server::EnvironmentManager;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use tempfile::tempdir;
@@ -86,8 +86,8 @@ async fn managed_workspace_default_respects_read_only_availability() -> color_ey
             AskForApproval::OnRequest,
         ),
     ] {
-        let codex_home = tempdir()?;
-        let requirements_path = codex_home.path().join("requirements.toml");
+        let agent_core_home = tempdir()?;
+        let requirements_path = agent_core_home.path().join("requirements.toml");
         std::fs::write(
             &requirements_path,
             format!(
@@ -105,8 +105,8 @@ async fn managed_workspace_default_respects_read_only_availability() -> color_ey
             ..LoaderOverrides::without_managed_config_for_tests()
         };
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .loader_overrides(loader_overrides.clone())
             .build()
             .await?;
@@ -127,7 +127,7 @@ async fn managed_workspace_default_respects_read_only_availability() -> color_ey
             loader_overrides,
             /*strict_config*/ false,
             Default::default(),
-            codex_feedback::CodexFeedback::new(),
+            agent_core_feedback::CodexFeedback::new(),
             /*log_db*/ None,
             /*state_db*/ None,
             Arc::new(EnvironmentManager::default_for_tests()),
@@ -193,11 +193,11 @@ async fn preserves_custom_permissions_and_disables_required_mcp_servers() -> col
     let (chat_widget, _, _, _) =
         crate::chatwidget::tests::make_chatwidget_manual_with_sender().await;
     let mut config = chat_widget.config_ref().clone();
-    let codex_home = tempdir()?;
-    let denied_path = codex_home.path().join("denied");
+    let agent_core_home = tempdir()?;
+    let denied_path = agent_core_home.path().join("denied");
     let denied_key = toml::Value::String(denied_path.display().to_string());
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "default_permissions = \"title-restricted\"\n\n\
              [permissions.title-restricted.filesystem]\n\
@@ -208,9 +208,9 @@ async fn preserves_custom_permissions_and_disables_required_mcp_servers() -> col
              required = true\n"
         ),
     )?;
-    config.codex_home = codex_home.path().to_path_buf().abs();
+    config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     config.sqlite =
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().to_path_buf().abs());
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().to_path_buf().abs());
 
     let app_server = crate::start_embedded_app_server_for_picker(&config).await?;
     let response = start_temporary_thread(

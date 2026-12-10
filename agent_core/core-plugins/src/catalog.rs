@@ -2,10 +2,10 @@
 
 use crate::marketplace_policy::PluginMarketplaceFilter;
 use crate::marketplace_policy::parse_configured_plugins;
-use codex_config::ConfigLayerStack;
-use codex_core_plugin_common::PluginIdentity;
-use codex_protocol::protocol::EnvironmentPluginsConfig;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core_plugin_common::PluginIdentity;
+use agent_core_protocol::protocol::EnvironmentPluginsConfig;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -24,7 +24,7 @@ impl<'a> PluginCatalogConfig<'a> {
     /// Resolve marketplace policy once and check each distinct plugin ID once per selection.
     pub fn from_thread_and_executors(
         stack: &ConfigLayerStack,
-        codex_home: &Path,
+        agent_core_home: &Path,
         executor_plugin_configs: impl IntoIterator<Item = (&'a str, &'a EnvironmentPluginsConfig)>,
     ) -> Self {
         let mut config = stack.effective_config();
@@ -45,7 +45,7 @@ impl<'a> PluginCatalogConfig<'a> {
             return Self::default();
         }
 
-        let filter = PluginMarketplaceFilter::new(&config, stack.requirements(), codex_home);
+        let filter = PluginMarketplaceFilter::new(&config, stack.requirements(), agent_core_home);
         filter.retain_plugins(&mut config);
         let Some(thread) = parse_configured_plugins(config) else {
             return Self::default();

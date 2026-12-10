@@ -10,7 +10,7 @@ use super::RuntimeKeymap;
 use super::bindings::KeymapContext;
 use crate::key_hint::KeyBinding;
 use crate::key_hint::KeyBindingListExt;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;

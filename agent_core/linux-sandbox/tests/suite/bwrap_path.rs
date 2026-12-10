@@ -2,11 +2,11 @@
 
 #![cfg(target_os = "linux")]
 
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_cargo_bin::write_executable;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_cargo_bin::write_executable;
 use pretty_assertions::assert_eq;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
@@ -42,7 +42,7 @@ fn child_workdir_does_not_probe_or_launch_writable_parent_bwrap() {
     let profile_json = serde_json::to_string(&profile).expect("serialize profile");
     let trusted_path = std::env::var_os("PATH").expect("PATH is set");
     let run = |search_path: &std::ffi::OsStr, script: &str| {
-        Command::new(cargo_bin("codex-linux-sandbox").expect("resolve sandbox binary"))
+        Command::new(cargo_bin("agent-core-linux-sandbox").expect("resolve sandbox binary"))
             .arg("--sandbox-policy-cwd")
             .arg(&workspace)
             .arg("--command-cwd")
@@ -103,7 +103,7 @@ fn managed_network_does_not_probe_writable_bwrap() {
     let bwrap = bin.join("bwrap");
     write_executable(&bwrap, "#!/bin/sh\n: > \"$BWRAP_PROBE_MARKER\"\nexit 1\n").unwrap();
     let run = |profile: &PermissionProfile, marker: &std::path::Path| {
-        Command::new(cargo_bin("codex-linux-sandbox").expect("resolve sandbox binary"))
+        Command::new(cargo_bin("agent-core-linux-sandbox").expect("resolve sandbox binary"))
             .arg("--sandbox-policy-cwd")
             .arg(&cwd)
             .arg("--permission-profile")

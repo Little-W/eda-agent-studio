@@ -27,15 +27,15 @@ use crate::tools::sandboxing::ExecApprovalRequirement;
 use crate::tools::sandboxing::default_exec_approval_requirement;
 use crate::tools::sandboxing::ensure_executor_can_escalate_with_denied_reads;
 use crate::windows_sandbox::windows_sandbox_level_for_legacy_checks;
-use codex_features::Feature;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::SandboxablePreference;
-use codex_shell_command::is_dangerous_command::DangerousCommandPlatform;
-use codex_shell_command::shell_detect::detect_shell_type;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_features::Feature;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::SandboxablePreference;
+use agent_core_shell_command::is_dangerous_command::DangerousCommandPlatform;
+use agent_core_shell_command::shell_detect::detect_shell_type;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -178,7 +178,7 @@ impl<'a> ParsedExecCommand<'a> {
             && SandboxManager::new().select_initial(
                 turn_environment.permission_profile(),
                 SandboxablePreference::Auto,
-                codex_protocol::sandbox::effective_windows_sandbox_type(
+                agent_core_protocol::sandbox::effective_windows_sandbox_type(
                     turn_environment.config().windows_sandbox_type,
                     turn_environment.config().windows_sandbox_level,
                 ),

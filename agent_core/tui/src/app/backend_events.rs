@@ -8,10 +8,10 @@ use crate::app_server_session::AppServerSession;
 use crate::app_server_session::AppServerSessionEvent;
 use crate::backend_id::BackendId;
 use crate::chatwidget::ThreadInputState;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_protocol::ThreadId;
 use std::collections::HashMap;
 
 impl App {

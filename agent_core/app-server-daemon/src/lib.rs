@@ -38,10 +38,10 @@ use anyhow::Result;
 use anyhow::anyhow;
 pub use backend::BackendKind;
 use backend::BackendPaths;
-use codex_app_server_protocol::RemoteControlConnectionStatus;
-use codex_app_server_protocol::RemoteControlPairingStartResponse;
-use codex_app_server_transport::app_server_control_socket_path;
-use codex_utils_home_dir::find_codex_home;
+use agent_core_app_server_protocol::RemoteControlConnectionStatus;
+use agent_core_app_server_protocol::RemoteControlPairingStartResponse;
+use agent_core_app_server_transport::app_server_control_socket_path;
+use agent_core_utils_home_dir::find_agent_core_home;
 use managed_install::managed_codex_bin;
 #[cfg(any(unix, windows))]
 use managed_install::managed_codex_version;
@@ -297,7 +297,7 @@ pub async fn set_remote_control(mode: RemoteControlMode) -> Result<RemoteControl
 }
 
 pub async fn run_pid_update_loop(
-    http_client_factory: codex_http_client::HttpClientFactory,
+    http_client_factory: agent_core_http_client::HttpClientFactory,
     restore_release: Option<String>,
 ) -> Result<()> {
     ensure_supported_platform()?;
@@ -326,7 +326,7 @@ pub async fn ensure_updates_allowed() -> Result<()> {
 }
 
 pub async fn update(
-    http_client_factory: codex_http_client::HttpClientFactory,
+    http_client_factory: agent_core_http_client::HttpClientFactory,
 ) -> Result<UpdateOutput> {
     ensure_supported_platform()?;
     #[cfg(windows)]
@@ -363,15 +363,15 @@ struct Daemon {
 
 impl Daemon {
     fn from_environment() -> Result<Self> {
-        let codex_home = find_codex_home().context("failed to resolve CODEX_HOME")?;
-        let socket_path = app_server_control_socket_path(codex_home.as_path())?
+        let agent_core_home = find_agent_core_home().context("failed to resolve CODEX_HOME")?;
+        let socket_path = app_server_control_socket_path(agent_core_home.as_path())?
             .as_path()
             .to_path_buf();
-        let state_dir = codex_home.as_path().join(STATE_DIR_NAME);
-        let managed_codex_bin = managed_codex_bin(codex_home.as_path());
+        let state_dir = agent_core_home.as_path().join(STATE_DIR_NAME);
+        let managed_codex_bin = managed_codex_bin(agent_core_home.as_path());
         // Old CLIs must not mistake a daemon-owned installation for their backend.
         let (pid_file, update_pid_file) =
-            if managed_codex_bin.starts_with(codex_home.as_path().join("packages/standalone")) {
+            if managed_codex_bin.starts_with(agent_core_home.as_path().join("packages/standalone")) {
                 (LEGACY_PID_FILE_NAME, LEGACY_UPDATE_PID_FILE_NAME)
             } else {
                 (DAEMON_PID_FILE_NAME, DAEMON_UPDATE_PID_FILE_NAME)
@@ -396,11 +396,11 @@ impl Daemon {
     }
 
     fn recovery_file(&self) -> Result<PathBuf> {
-        Ok(codex_app_server_transport::daemon_recovery_file_path(
+        Ok(agent_core_app_server_transport::daemon_recovery_file_path(
             self.settings_file
                 .parent()
                 .and_then(Path::parent)
-                .context("daemon settings path has no Codex home")?,
+                .context("daemon settings path has no Agent Core home")?,
         ))
     }
 
@@ -412,7 +412,7 @@ impl Daemon {
             .settings_file
             .parent()
             .and_then(Path::parent)
-            .context("daemon settings path has no Codex home")?;
+            .context("daemon settings path has no Agent Core home")?;
         let (pid, updater) = if managed_codex_bin.starts_with(home.join("packages/standalone")) {
             (LEGACY_PID_FILE_NAME, LEGACY_UPDATE_PID_FILE_NAME)
         } else {
@@ -1083,13 +1083,13 @@ impl Daemon {
     }
 
     fn is_stable_standalone_release(&self) -> Result<bool> {
-        let codex_home = self
+        let agent_core_home = self
             .settings_file
             .parent()
             .and_then(Path::parent)
-            .context("daemon settings path has no Codex home")?;
+            .context("daemon settings path has no Agent Core home")?;
         Ok(managed_install::is_stable_standalone_release(
-            codex_home,
+            agent_core_home,
             &self.current_managed_codex_bin()?,
         ))
     }
@@ -1100,7 +1100,7 @@ impl Daemon {
             .settings_file
             .parent()
             .and_then(Path::parent)
-            .context("daemon settings path has no Codex home")?;
+            .context("daemon settings path has no Agent Core home")?;
         Ok(managed_install::managed_codex_bin(home))
     }
 
@@ -1197,7 +1197,7 @@ impl Daemon {
             if let Some(home) = parent.parent() {
                 tokio::fs::create_dir_all(home).await?;
             }
-            codex_uds::prepare_private_socket_directory(parent)
+            agent_core_uds::prepare_private_socket_directory(parent)
                 .await
                 .with_context(|| {
                     format!(
@@ -1502,7 +1502,7 @@ mod tests {
     async fn stop_and_fresh_start_discard_pending_thread_restore() {
         let home = TempDir::new().expect("home");
         let state = home.path().join("app-server-daemon");
-        codex_uds::prepare_private_socket_directory(&state)
+        agent_core_uds::prepare_private_socket_directory(&state)
             .await
             .expect("private state directory");
         let daemon = Daemon {
@@ -1514,7 +1514,7 @@ mod tests {
             settings_file: state.join("settings.json"),
             managed_codex_bin: home.path().join("codex"),
         };
-        codex_app_server_transport::daemon_recovery::write_candidates(
+        agent_core_app_server_transport::daemon_recovery::write_candidates(
             &daemon.recovery_file().expect("recovery path"),
             &["thread".to_string()].into_iter().collect(),
         )
@@ -1552,7 +1552,7 @@ mod tests {
         tokio::fs::create_dir_all(local_bin.parent().expect("bin parent"))
             .await
             .expect("local bin directory");
-        codex_utils_cargo_bin::write_executable(&local_bin, "#!/bin/sh\nexec sleep 30\n")
+        agent_core_utils_cargo_bin::write_executable(&local_bin, "#!/bin/sh\nexec sleep 30\n")
             .expect("local bin");
         std::os::unix::fs::symlink("local-main", standalone.join("current"))
             .expect("current local build");

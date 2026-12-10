@@ -3,9 +3,9 @@
 
 use super::options::LocalBoardOptions;
 use super::storage_error;
-use codex_protocol::error::Result;
-use codex_state::SqliteConfig;
-use codex_state::SqlitePoolWriteExt;
+use agent_core_protocol::error::Result;
+use agent_core_state::SqliteConfig;
+use agent_core_state::SqlitePoolWriteExt;
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::path::PathBuf;

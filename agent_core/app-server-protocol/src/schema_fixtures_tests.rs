@@ -98,7 +98,7 @@ fn bundled_dynamic_tool_response_resolves_content_items_branch() -> Result<()> {
         let exports = decode_precomputed_exports(experimental_api)?;
         let bundle = exports
             .json_schema
-            .get("codex_app_server_protocol.schemas.json")
+            .get("agent_core_app_server_protocol.schemas.json")
             .context("read bundled schema")?;
         let bundle: serde_json::Value = serde_json::from_str(bundle)?;
         let content_items = &bundle["definitions"]["DynamicToolCallResponse"]["anyOf"][0];
@@ -219,7 +219,7 @@ Run `just write-app-server-schema` to overwrite with your changes.\n\n{diff}",
 }
 
 fn schema_root() -> Result<PathBuf> {
-    let typescript_index = codex_utils_cargo_bin::find_resource!("schema/typescript/index.ts")
+    let typescript_index = agent_core_utils_cargo_bin::find_resource!("schema/typescript/index.ts")
         .context("resolve TypeScript schema index.ts")?;
     let schema_root = typescript_index
         .parent()
@@ -228,12 +228,12 @@ fn schema_root() -> Result<PathBuf> {
         .to_path_buf();
 
     let json_bundle =
-        codex_utils_cargo_bin::find_resource!("schema/json/codex_app_server_protocol.schemas.json")
+        agent_core_utils_cargo_bin::find_resource!("schema/json/agent_core_app_server_protocol.schemas.json")
             .context("resolve JSON schema bundle")?;
     let json_root = json_bundle
         .parent()
         .and_then(|p| p.parent())
-        .context("derive schema root from schema/json/codex_app_server_protocol.schemas.json")?;
+        .context("derive schema root from schema/json/agent_core_app_server_protocol.schemas.json")?;
     anyhow::ensure!(
         schema_root == json_root,
         "schema roots disagree: typescript={} json={}",

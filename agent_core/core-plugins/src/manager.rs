@@ -97,48 +97,48 @@ use crate::store::PluginInstallResult as StorePluginInstallResult;
 use crate::store::PluginStore;
 use crate::store::PluginStoreError;
 use crate::tool_suggest_metadata::ToolSuggestMetadataCache;
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::PluginInstallSource;
-use codex_config::ConfigLayerStack;
-use codex_config::SkillConfigRules;
-use codex_config::clear_user_plugin;
-use codex_config::set_user_plugin_enabled;
-use codex_config::skill_config_rules_from_stack;
-use codex_config::types::PluginConfig;
-use codex_config::types::PluginsConfigToml;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_config::types::ToolSuggestDiscoverableType;
-use codex_connectors::ConnectorSnapshot;
-use codex_connectors::PluginConnectorSource;
-use codex_features::RuntimeAuthMode;
-use codex_hooks::plugin_hook_declarations;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RouteAwareClientPool;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_plugin::AppConnectorId;
-use codex_plugin::PluginCapabilitySummary;
-use codex_plugin::PluginId;
-use codex_plugin::PluginIdError;
-use codex_plugin::PluginTelemetryMetadata;
-use codex_plugin::app_connector_ids_from_declarations;
-use codex_plugin::prompt_safe_plugin_description;
-use codex_plugin_archive_verification::SigningKeyCache;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::Product;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
-use codex_skills::SkillMetadata;
-use codex_skills::SkillRootLoader;
-use codex_skills::SkillRootSnapshots;
-use codex_tools::DiscoverablePluginInfo;
-use codex_tools::DiscoverableTool;
-use codex_tools::filter_request_plugin_install_discoverable_tools_for_client;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::PluginInstallSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::SkillConfigRules;
+use agent_core_config::clear_user_plugin;
+use agent_core_config::set_user_plugin_enabled;
+use agent_core_config::skill_config_rules_from_stack;
+use agent_core_config::types::PluginConfig;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_config::types::ToolSuggestDiscoverableType;
+use agent_core_connectors::ConnectorSnapshot;
+use agent_core_connectors::PluginConnectorSource;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_hooks::plugin_hook_declarations;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_plugin::AppConnectorId;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginIdError;
+use agent_core_plugin::PluginTelemetryMetadata;
+use agent_core_plugin::app_connector_ids_from_declarations;
+use agent_core_plugin::prompt_safe_plugin_description;
+use agent_core_plugin_archive_verification::SigningKeyCache;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::Product;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::SkillRootLoader;
+use agent_core_skills::SkillRootSnapshots;
+use agent_core_tools::DiscoverablePluginInfo;
+use agent_core_tools::DiscoverableTool;
+use agent_core_tools::filter_request_plugin_install_discoverable_tools_for_client;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -253,8 +253,8 @@ impl PluginsConfigInput {
         signing_key_cache: Arc<SigningKeyCache>,
     ) -> RemotePluginServiceConfig {
         let runtime_auth = runtime_auth.filter(|_| {
-            codex_http_client::classify_openai_api_url(&self.chatgpt_base_url)
-                != codex_http_client::OpenAiDestination::Other
+            agent_core_http_client::classify_openai_api_url(&self.chatgpt_base_url)
+                != agent_core_http_client::OpenAiDestination::Other
         });
         let (http_clients, factory) = if runtime_auth.is_some() {
             (
@@ -706,7 +706,7 @@ impl From<PluginDetail> for PluginCapabilitySummary {
 }
 
 pub struct PluginsManager {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     store: PluginStore,
     featured_plugin_ids_cache: RwLock<Option<CachedFeaturedPluginIds>>,
     recommended_plugins_cache: Mutex<HashMap<PluginServiceCacheKey, Arc<RecommendationCacheEntry>>>,
@@ -802,12 +802,12 @@ struct PluginLoadCacheKey {
 impl PluginLoadCacheKey {
     fn from_config(
         config: &PluginsConfigInput,
-        codex_home: &Path,
+        agent_core_home: &Path,
         remote_global_catalog_active: bool,
         auth_identity: RemoteInstalledPluginsAuthIdentity,
     ) -> Self {
         let mut configured_plugins =
-            configured_plugins_from_stack(&config.config_layer_stack, codex_home);
+            configured_plugins_from_stack(&config.config_layer_stack, agent_core_home);
         let mut plugin_policy = config.plugins.clone();
         // Apps policy is resolved separately and does not affect loaded plugin contents.
         for plugin in configured_plugins
@@ -873,7 +873,7 @@ impl PluginsManager {
         if installation.persisted_remote_plugin_id().ok()?.as_deref() != Some(remote_plugin_id) {
             return None;
         }
-        codex_utils_plugins::find_plugin_manifest_path(installation.root.as_path())?;
+        agent_core_utils_plugins::find_plugin_manifest_path(installation.root.as_path())?;
         Some(installation.root)
     }
 
@@ -938,7 +938,7 @@ impl PluginsManager {
         runtime_auth: RuntimeAuthSlot,
     ) -> Self {
         Self::new_with_options(
-            self.codex_home.clone(),
+            self.agent_core_home.clone(),
             self.restriction_product,
             auth_manager,
             runtime_auth,
@@ -948,12 +948,12 @@ impl PluginsManager {
     }
 
     pub fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         auth_manager: Arc<AuthManager>,
         skill_root_loader: Arc<dyn SkillRootLoader<PluginSkillRoot>>,
     ) -> Self {
         Self::new_with_options(
-            codex_home,
+            agent_core_home,
             Some(Product::Codex),
             auth_manager,
             RuntimeAuthSlot::default(),
@@ -962,7 +962,7 @@ impl PluginsManager {
     }
 
     pub fn new_with_options(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         restriction_product: Option<Product>,
         auth_manager: Arc<AuthManager>,
         runtime_auth: RuntimeAuthSlot,
@@ -976,12 +976,12 @@ impl PluginsManager {
         //
         // This assumes a single CODEX_HOME is only used by one product.
         let remote_installed_plugin_bundle_sync_gate =
-            crate::remote::remote_installed_plugin_bundle_sync_gate(&codex_home);
-        let store = PluginStore::new(codex_home.clone());
+            crate::remote::remote_installed_plugin_bundle_sync_gate(&agent_core_home);
+        let store = PluginStore::new(agent_core_home.clone());
         let tool_suggest_metadata_cache =
             ToolSuggestMetadataCache::new(Arc::clone(&store.manifest_cache));
         Self {
-            codex_home,
+            agent_core_home,
             store,
             featured_plugin_ids_cache: RwLock::new(None),
             recommended_plugins_cache: Mutex::new(HashMap::new()),
@@ -1076,7 +1076,7 @@ impl PluginsManager {
         let auth = self.auth_manager.auth_cached();
         let key = PluginLoadCacheKey::from_config(
             config,
-            self.codex_home.as_path(),
+            self.agent_core_home.as_path(),
             self.remote_global_catalog_active(config),
             RemoteInstalledPluginsAuthIdentity::from_auth(auth.as_ref()),
         );
@@ -1113,7 +1113,7 @@ impl PluginsManager {
             let auth_identity = RemoteInstalledPluginsAuthIdentity::from_auth(auth.as_ref());
             let cache_key = PluginLoadCacheKey::from_config(
                 config,
-                self.codex_home.as_path(),
+                self.agent_core_home.as_path(),
                 remote_global_catalog_active,
                 auth_identity.clone(),
             );
@@ -1605,7 +1605,7 @@ impl PluginsManager {
         }
 
         crate::remote::cached_global_remote_discoverable_plugins(
-            self.codex_home.as_path(),
+            self.agent_core_home.as_path(),
             &self.remote_plugin_service_config(config),
             auth,
         )
@@ -2173,7 +2173,7 @@ impl PluginsManager {
             .cloned()
             .collect::<Vec<_>>();
         let result = crate::remote::sync_remote_installed_plugin_bundles_once_with_snapshot(
-            self.codex_home.clone(),
+            self.agent_core_home.clone(),
             &self.remote_plugin_service_config(config),
             auth,
             &previous_plugin_ids,
@@ -2496,7 +2496,7 @@ impl PluginsManager {
             MarketplacePolicy::from_requirements(config_layer_stack.requirements())
                 .validate_install(
                     config_layer_stack,
-                    self.codex_home.as_path(),
+                    self.agent_core_home.as_path(),
                     &request.marketplace_path,
                     &resolved.plugin_id.marketplace_name,
                 )
@@ -2642,7 +2642,7 @@ impl PluginsManager {
         let auth_policy = resolved.policy.authentication;
         let plugin_version =
             if is_openai_curated_marketplace_name(&resolved.plugin_id.marketplace_name) {
-                let curated_plugin_version = read_curated_plugins_sha(self.codex_home.as_path())
+                let curated_plugin_version = read_curated_plugins_sha(self.agent_core_home.as_path())
                     .ok_or_else(|| {
                         PluginStoreError::Invalid(
                             "local curated marketplace sha is not available".to_string(),
@@ -2653,14 +2653,14 @@ impl PluginsManager {
                 None
             };
         let store = self.store.clone();
-        let codex_home = self.codex_home.clone();
+        let agent_core_home = self.agent_core_home.clone();
         let manifest_fallback_contents = resolved
             .manifest_fallback
             .contents_if_has_metadata()
             .map(str::to_string);
         let result: StorePluginInstallResult = tokio::task::spawn_blocking(move || {
             let materialized =
-                materialize_marketplace_plugin_source(codex_home.as_path(), &resolved.source)
+                materialize_marketplace_plugin_source(agent_core_home.as_path(), &resolved.source)
                     .map_err(PluginStoreError::Invalid)?;
             let source_path = materialized.path;
             match (plugin_version, manifest_fallback_contents.as_deref()) {
@@ -2686,7 +2686,7 @@ impl PluginsManager {
         .map_err(PluginInstallError::join)??;
 
         set_user_plugin_enabled(
-            &self.codex_home,
+            &self.agent_core_home,
             result.plugin_id.as_key(),
             /*enabled*/ true,
         )
@@ -2754,7 +2754,7 @@ impl PluginsManager {
             .await
             .map_err(PluginUninstallError::join)??;
 
-        clear_user_plugin(&self.codex_home, plugin_id.as_key())
+        clear_user_plugin(&self.agent_core_home, plugin_id.as_key())
             .await
             .map_err(anyhow::Error::from)?;
 
@@ -2818,7 +2818,7 @@ impl PluginsManager {
                 policy
                     .validate_install(
                         &config.config_layer_stack,
-                        self.codex_home.as_path(),
+                        self.agent_core_home.as_path(),
                         path,
                         &manifest.name,
                     )
@@ -2962,7 +2962,7 @@ impl PluginsManager {
         MarketplacePolicy::from_requirements(config.config_layer_stack.requirements())
             .validate_install(
                 &config.config_layer_stack,
-                self.codex_home.as_path(),
+                self.agent_core_home.as_path(),
                 &request.marketplace_path,
                 &plugin.plugin_id.marketplace_name,
             )
@@ -3078,10 +3078,10 @@ impl PluginsManager {
                 ))
             })?
         } else {
-            let codex_home = self.codex_home.clone();
+            let agent_core_home = self.agent_core_home.clone();
             let source = plugin.source.clone();
             let materialized = tokio::task::spawn_blocking(move || {
-                materialize_marketplace_plugin_source(codex_home.as_path(), &source)
+                materialize_marketplace_plugin_source(agent_core_home.as_path(), &source)
             })
             .await
             .map_err(|err| {
@@ -3098,7 +3098,7 @@ impl PluginsManager {
             ));
         }
         let loaded_manifest =
-            if codex_utils_plugins::find_plugin_manifest_path(source_path.as_path()).is_some() {
+            if agent_core_utils_plugins::find_plugin_manifest_path(source_path.as_path()).is_some() {
                 self.store.manifest_cache.load(source_path.as_path())
             } else {
                 plugin
@@ -3347,7 +3347,7 @@ impl PluginsManager {
         reload_config: &ConfigLayerReload,
     ) -> Result<ConfiguredMarketplaceUpgradeOutcome, String> {
         let mut outcome = upgrade_configured_git_marketplaces_with_mode(
-            self.codex_home.as_path(),
+            self.agent_core_home.as_path(),
             &config.config_layer_stack,
             marketplace_name,
             mode,
@@ -3363,10 +3363,10 @@ impl PluginsManager {
         if !outcome.upgraded_roots.is_empty() {
             let configured_plugins = configured_plugins_from_stack(
                 &config.config_layer_stack,
-                self.codex_home.as_path(),
+                self.agent_core_home.as_path(),
             );
             match refresh_non_curated_plugin_cache_with_mode(
-                self.codex_home.as_path(),
+                self.agent_core_home.as_path(),
                 &outcome.upgraded_roots,
                 configured_plugins.keys().map(String::as_str),
                 NonCuratedCacheRefreshMode::ForceReinstall,
@@ -3668,16 +3668,16 @@ impl PluginsManager {
         let on_effective_plugins_changed =
             on_effective_plugins_changed.map(plugin_change_callback_for_worker);
         let manager = Arc::clone(self);
-        let codex_home = self.codex_home.clone();
+        let agent_core_home = self.agent_core_home.clone();
         if let Err(err) = std::thread::Builder::new()
             .name("plugins-curated-repo-sync".to_string())
             .spawn(move || {
-                match sync_openai_plugins_repo(codex_home.as_path(), http_client_factory) {
+                match sync_openai_plugins_repo(agent_core_home.as_path(), http_client_factory) {
                     Ok(curated_plugin_version) => {
                         let configured_curated_plugin_ids =
-                            configured_curated_plugin_ids_from_codex_home(codex_home.as_path());
+                            configured_curated_plugin_ids_from_codex_home(agent_core_home.as_path());
                         match refresh_curated_plugin_cache(
-                            codex_home.as_path(),
+                            agent_core_home.as_path(),
                             &curated_plugin_version,
                             &configured_curated_plugin_ids,
                         ) {
@@ -3804,7 +3804,7 @@ impl PluginsManager {
 
             for scope in request.scopes {
                 if crate::remote::has_fresh_cached_remote_plugin_catalog(
-                    self.codex_home.as_path(),
+                    self.agent_core_home.as_path(),
                     &request.service_config,
                     request.auth.as_ref(),
                     scope,
@@ -3813,7 +3813,7 @@ impl PluginsManager {
                 }
 
                 match crate::remote::fetch_and_cache_remote_plugin_catalog(
-                    self.codex_home.as_path(),
+                    self.agent_core_home.as_path(),
                     &request.service_config,
                     request.auth.as_ref(),
                     scope,
@@ -3845,7 +3845,7 @@ impl PluginsManager {
         git_mode: PluginGitMode,
     ) -> NonCuratedPluginBatchOutcome {
         match refresh_non_curated_plugin_cache_with_mode(
-            self.codex_home.as_path(),
+            self.agent_core_home.as_path(),
             roots,
             plugin_keys,
             mode,
@@ -3938,7 +3938,7 @@ impl PluginsManager {
 
     fn configured_plugin_states(&self, config: &PluginsConfigInput) -> ConfiguredPluginStates {
         let configured_plugins =
-            configured_plugins_from_stack(&config.config_layer_stack, self.codex_home.as_path());
+            configured_plugins_from_stack(&config.config_layer_stack, self.agent_core_home.as_path());
         let installed = configured_plugins
             .keys()
             .filter(|plugin_key| {
@@ -3969,17 +3969,17 @@ impl PluginsManager {
         let mut roots = additional_roots.to_vec();
         roots.extend(installed_marketplace_roots_from_layer_stack(
             &config.config_layer_stack,
-            self.codex_home.as_path(),
+            self.agent_core_home.as_path(),
         ));
         let curated_marketplace_path = if include_openai_curated {
             match target_curated_marketplace(self.auth_mode()) {
                 TargetCuratedMarketplace::OpenAi | TargetCuratedMarketplace::OpenAiWithRemote => {
-                    let curated_repo_root = curated_plugins_repo_path(self.codex_home.as_path());
+                    let curated_repo_root = curated_plugins_repo_path(self.agent_core_home.as_path());
                     curated_repo_root.is_dir().then_some(curated_repo_root)
                 }
                 TargetCuratedMarketplace::OpenAiApi => {
                     let api_marketplace_path =
-                        curated_plugins_api_marketplace_path(self.codex_home.as_path());
+                        curated_plugins_api_marketplace_path(self.agent_core_home.as_path());
                     api_marketplace_path
                         .is_file()
                         .then_some(api_marketplace_path)
@@ -4011,7 +4011,7 @@ impl PluginsManager {
             policy
                 .validate_install(
                     &config.config_layer_stack,
-                    self.codex_home.as_path(),
+                    self.agent_core_home.as_path(),
                     &marketplace.path,
                     &marketplace.name,
                 )

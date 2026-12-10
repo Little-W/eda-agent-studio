@@ -1,12 +1,12 @@
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_rollout::InitialHistory;
-use codex_rollout::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_rollout::InitialHistory;
+use agent_core_rollout::RolloutItem;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct PersistedResumeSettings {

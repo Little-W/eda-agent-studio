@@ -8,23 +8,23 @@ use std::sync::atomic::Ordering;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Result;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerNotificationEnvelope;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerRequestPayload;
-use codex_app_server_protocol::ServerRequestResolvedNotification;
-use codex_app_server_protocol::ServerResponse;
-use codex_diagnostics::Gauge;
-use codex_diagnostics::GaugeGuard;
-use codex_otel::span_w3c_trace_context;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Result;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerNotificationEnvelope;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerRequestPayload;
+use agent_core_app_server_protocol::ServerRequestResolvedNotification;
+use agent_core_app_server_protocol::ServerResponse;
+use agent_core_diagnostics::Gauge;
+use agent_core_diagnostics::GaugeGuard;
+use agent_core_otel::span_w3c_trace_context;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
 use futures::FutureExt;
 use futures::future::Shared;
 use tokio::sync::Mutex;
@@ -39,14 +39,14 @@ use tracing::warn;
 
 use crate::error_code::internal_error;
 use crate::server_request_error::TURN_TRANSITION_PENDING_REQUEST_ERROR_REASON;
-pub(crate) use codex_app_server_transport::ConnectionId;
-pub(crate) use codex_app_server_transport::OutgoingError;
-pub(crate) use codex_app_server_transport::OutgoingMessage;
-pub(crate) use codex_app_server_transport::OutgoingResponse;
-pub(crate) use codex_app_server_transport::QueuedOutgoingMessage;
+pub(crate) use agent_core_app_server_transport::ConnectionId;
+pub(crate) use agent_core_app_server_transport::OutgoingError;
+pub(crate) use agent_core_app_server_transport::OutgoingMessage;
+pub(crate) use agent_core_app_server_transport::OutgoingResponse;
+pub(crate) use agent_core_app_server_transport::QueuedOutgoingMessage;
 
 #[cfg(test)]
-use codex_protocol::account::PlanType;
+use agent_core_protocol::account::PlanType;
 
 pub(crate) type ClientRequestResult = std::result::Result<Result, JSONRPCErrorError>;
 
@@ -150,7 +150,7 @@ pub(crate) enum NotificationTarget {
 
 /// Sends messages to the client and manages request callbacks.
 pub(crate) struct OutgoingMessageSender {
-    verification_auth: OnceLock<Arc<codex_login::AuthManager>>,
+    verification_auth: OnceLock<Arc<agent_core_login::AuthManager>>,
     verification_connections: Mutex<HashSet<ConnectionId>>,
     human_approval_connections: Mutex<HashSet<ConnectionId>>,
     replay_connections: Mutex<HashMap<ConnectionId, Arc<ReplayConnection>>>,
@@ -506,7 +506,7 @@ impl OutgoingMessageSender {
         let user_verification = matches!(
             &request,
             ServerRequest::McpServerElicitationRequest { params, .. }
-                if matches!(&params.request, codex_app_server_protocol::McpServerElicitationRequest::UserVerification { .. })
+                if matches!(&params.request, agent_core_app_server_protocol::McpServerElicitationRequest::UserVerification { .. })
         );
         // Snapshot before waiting on eligibility or callback locks. A request cannot inherit
         // whichever account happens to be current after an unrelated operation releases a lock.
@@ -1194,7 +1194,7 @@ fn timestamped_server_notification(notification: ServerNotification) -> Outgoing
 
 fn requires_human_approval(request: &ServerRequest) -> bool {
     matches!(request, ServerRequest::CommandExecutionRequestApproval { params, .. }
-        if params.kind == codex_app_server_protocol::CommandExecutionApprovalKind::HumanCommand)
+        if params.kind == agent_core_app_server_protocol::CommandExecutionApprovalKind::HumanCommand)
 }
 
 #[cfg(test)]
@@ -1213,27 +1213,27 @@ mod user_verification_cancel_context_tests;
 mod tests {
     use std::time::Duration;
 
-    use codex_app_server_protocol::AccountLoginCompletedNotification;
-    use codex_app_server_protocol::AccountRateLimitsUpdatedNotification;
-    use codex_app_server_protocol::AccountUpdatedNotification;
-    use codex_app_server_protocol::ApplyPatchApprovalParams;
-    use codex_app_server_protocol::AuthMode;
-    use codex_app_server_protocol::CommandExecutionApprovalDecision;
-    use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-    use codex_app_server_protocol::ConfigWarningNotification;
-    use codex_app_server_protocol::DynamicToolCallParams;
-    use codex_app_server_protocol::FileChangeRequestApprovalParams;
-    use codex_app_server_protocol::GuardianWarningNotification;
-    use codex_app_server_protocol::ModelRerouteReason;
-    use codex_app_server_protocol::ModelReroutedNotification;
-    use codex_app_server_protocol::ModelVerification;
-    use codex_app_server_protocol::ModelVerificationNotification;
-    use codex_app_server_protocol::RateLimitSnapshot;
-    use codex_app_server_protocol::RateLimitWindow;
-    use codex_app_server_protocol::ServerResponse;
-    use codex_app_server_protocol::ToolRequestUserInputParams;
-    use codex_app_server_protocol::TurnModerationMetadataNotification;
-    use codex_protocol::ThreadId;
+    use agent_core_app_server_protocol::AccountLoginCompletedNotification;
+    use agent_core_app_server_protocol::AccountRateLimitsUpdatedNotification;
+    use agent_core_app_server_protocol::AccountUpdatedNotification;
+    use agent_core_app_server_protocol::ApplyPatchApprovalParams;
+    use agent_core_app_server_protocol::AuthMode;
+    use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+    use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+    use agent_core_app_server_protocol::ConfigWarningNotification;
+    use agent_core_app_server_protocol::DynamicToolCallParams;
+    use agent_core_app_server_protocol::FileChangeRequestApprovalParams;
+    use agent_core_app_server_protocol::GuardianWarningNotification;
+    use agent_core_app_server_protocol::ModelRerouteReason;
+    use agent_core_app_server_protocol::ModelReroutedNotification;
+    use agent_core_app_server_protocol::ModelVerification;
+    use agent_core_app_server_protocol::ModelVerificationNotification;
+    use agent_core_app_server_protocol::RateLimitSnapshot;
+    use agent_core_app_server_protocol::RateLimitWindow;
+    use agent_core_app_server_protocol::ServerResponse;
+    use agent_core_app_server_protocol::ToolRequestUserInputParams;
+    use agent_core_app_server_protocol::TurnModerationMetadataNotification;
+    use agent_core_protocol::ThreadId;
     use pretty_assertions::assert_eq;
     use serde_json::json;
     use std::sync::Arc;
@@ -1538,7 +1538,7 @@ mod tests {
     async fn send_response_routes_to_target_connection() {
         let (tx, mut rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(42),
             request_id: RequestId::Integer(7),
@@ -1548,7 +1548,7 @@ mod tests {
             .send_response(
                 request_id.clone(),
                 ClientResponsePayload::ThreadArchive(
-                    codex_app_server_protocol::ThreadArchiveResponse {},
+                    agent_core_app_server_protocol::ThreadArchiveResponse {},
                 ),
             )
             .await;
@@ -1583,7 +1583,7 @@ mod tests {
     async fn thread_search_cancellation_is_connection_scoped() {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let request = |connection_id| ConnectionRequestId {
             connection_id: ConnectionId(connection_id),
             request_id: RequestId::String("bf76b226-4c49-4394-a28c-3ff976abb756".to_string()),
@@ -1648,7 +1648,7 @@ mod tests {
     async fn send_response_clears_registered_request_context() {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(42),
             request_id: RequestId::Integer(7),
@@ -1668,7 +1668,7 @@ mod tests {
             .send_response(
                 request_id,
                 ClientResponsePayload::ThreadArchive(
-                    codex_app_server_protocol::ThreadArchiveResponse {},
+                    agent_core_app_server_protocol::ThreadArchiveResponse {},
                 ),
             )
             .await;
@@ -1680,7 +1680,7 @@ mod tests {
     async fn send_error_routes_to_target_connection() {
         let (tx, mut rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let request_id = ConnectionRequestId {
             connection_id: ConnectionId(9),
             request_id: RequestId::Integer(3),
@@ -1721,7 +1721,7 @@ mod tests {
         ] {
             let (tx, mut rx) = mpsc::channel::<OutgoingEnvelope>(2);
             let outgoing =
-                OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+                OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
             let notification = ServerNotification::ConfigWarning(ConfigWarningNotification {
                 summary: "test".to_string(),
                 details: None,
@@ -1777,7 +1777,7 @@ mod tests {
     async fn send_server_notification_to_connection_and_wait_tracks_write_completion() {
         let (tx, mut rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let send_task = tokio::spawn(async move {
             outgoing
                 .send_server_notification_to_connection_and_wait(
@@ -1829,7 +1829,7 @@ mod tests {
     async fn connection_closed_clears_registered_request_contexts() {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
         let closed_connection_request = ConnectionRequestId {
             connection_id: ConnectionId(9),
             request_id: RequestId::Integer(3),
@@ -1866,7 +1866,7 @@ mod tests {
     async fn notify_client_error_forwards_error_to_waiter() {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);
         let outgoing =
-            OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
+            OutgoingMessageSender::new(tx, agent_core_analytics::AnalyticsEventsClient::disabled());
 
         let (request_id, wait_for_result) = outgoing
             .send_request(ServerRequestPayload::ApplyPatchApproval(
@@ -1898,7 +1898,7 @@ mod tests {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(8);
         let outgoing = Arc::new(OutgoingMessageSender::new(
             tx,
-            codex_analytics::AnalyticsEventsClient::disabled(),
+            agent_core_analytics::AnalyticsEventsClient::disabled(),
         ));
         let thread_id = ThreadId::new();
         let thread_outgoing = ThreadScopedOutgoingMessageSender::new(
@@ -1911,7 +1911,7 @@ mod tests {
             .send_request(ServerRequestPayload::DynamicToolCall(
                 DynamicToolCallParams {
                     supported_result_format: Some(
-                        codex_app_server_protocol::DynamicToolResultFormat::StructuredContent,
+                        agent_core_app_server_protocol::DynamicToolResultFormat::StructuredContent,
                     ),
                     thread_id: thread_id.to_string(),
                     turn_id: "turn-1".to_string(),
@@ -1965,7 +1965,7 @@ mod tests {
         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(8);
         let outgoing = Arc::new(OutgoingMessageSender::new(
             tx,
-            codex_analytics::AnalyticsEventsClient::disabled(),
+            agent_core_analytics::AnalyticsEventsClient::disabled(),
         ));
         let thread_id = ThreadId::new();
         let thread_outgoing = ThreadScopedOutgoingMessageSender::new(
@@ -1978,7 +1978,7 @@ mod tests {
             .send_request(ServerRequestPayload::DynamicToolCall(
                 DynamicToolCallParams {
                     supported_result_format: Some(
-                        codex_app_server_protocol::DynamicToolResultFormat::StructuredContent,
+                        agent_core_app_server_protocol::DynamicToolResultFormat::StructuredContent,
                     ),
                     thread_id: thread_id.to_string(),
                     turn_id: "turn-1".to_string(),

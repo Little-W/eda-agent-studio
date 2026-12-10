@@ -1,7 +1,7 @@
 //! Exercises project-key precedence and map matching across path conventions.
 
 use super::*;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::TrustLevel;
 use pretty_assertions::assert_eq;
 
 fn config_with_projects(entries: &[(&str, Option<TrustLevel>)]) -> ConfigToml {

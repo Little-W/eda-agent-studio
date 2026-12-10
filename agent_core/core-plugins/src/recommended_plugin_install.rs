@@ -1,7 +1,7 @@
 use crate::remote::RemotePluginCatalogError;
 use crate::remote::RemotePluginServiceConfig;
-use codex_login::CodexAuth;
-use codex_tools::DiscoverableTool;
+use agent_core_login::CodexAuth;
+use agent_core_tools::DiscoverableTool;
 
 pub async fn hydrate_selected_recommended_plugin_install_metadata(
     config: &RemotePluginServiceConfig,

@@ -1,7 +1,7 @@
-use codex_extension_api::NoopResponseItemInjector;
-use codex_extension_api::ResponseItemInjector;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_extension_api::NoopResponseItemInjector;
+use agent_core_extension_api::ResponseItemInjector;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseInputItem;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

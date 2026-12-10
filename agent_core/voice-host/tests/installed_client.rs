@@ -11,11 +11,11 @@ use std::time::Instant;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_install_context::CodexPackageLayout;
-use codex_install_context::InstallContext;
-use codex_realtime_webrtc::SessionDescription;
-use codex_realtime_webrtc::VoiceHost;
-use codex_utils_cargo_bin::cargo_bin;
+use agent_core_install_context::CodexPackageLayout;
+use agent_core_install_context::InstallContext;
+use agent_core_realtime_webrtc::SessionDescription;
+use agent_core_realtime_webrtc::VoiceHost;
+use agent_core_utils_cargo_bin::cargo_bin;
 use common::voice_host_command;
 use futures::future::BoxFuture;
 use pretty_assertions::assert_eq;
@@ -56,13 +56,13 @@ fn install_startup_libraries(runtime: &Path) -> Result<()> {
     )) {
         return Ok(());
     }
-    let source = if codex_utils_cargo_bin::runfiles_available() {
+    let source = if agent_core_utils_cargo_bin::runfiles_available() {
         let resource = format!(
             "../../third_party/voice/native_link_{}_{}/runtime.json",
             std::env::consts::OS,
             std::env::consts::ARCH
         );
-        codex_utils_cargo_bin::find_resource!(resource)?
+        agent_core_utils_cargo_bin::find_resource!(resource)?
             .parent()
             .context("runtime parent")?
             .to_owned()
@@ -96,9 +96,9 @@ fn install_helper(root: &Path) -> Result<CodexPackageLayout> {
     fs::write(root.join("codex-package.json"), "{}")?;
     let app = bin.join(if cfg!(windows) { "codex.exe" } else { "codex" });
     fs::write(&app, [])?;
-    let source = cargo_bin("codex-voice-host")?;
+    let source = cargo_bin("agent-core-voice-host")?;
     let helper = helper_dir.join(source.file_name().context("helper binary file name")?);
-    codex_utils_cargo_bin::copy_executable(&source, &helper)?;
+    agent_core_utils_cargo_bin::copy_executable(&source, &helper)?;
     install_startup_libraries(helper_dir.parent().context("helper runtime directory")?)?;
     InstallContext::from_exe(
         /*is_macos*/ cfg!(target_os = "macos"),
@@ -116,7 +116,7 @@ async fn installed_client_rejects_mixed_builds_and_missing_helper() -> Result<()
         .tempdir()?;
     let package = install_helper(directory.path())?;
     let bin = directory.path().join("bin");
-    let source = cargo_bin("codex-voice-host")?;
+    let source = cargo_bin("agent-core-voice-host")?;
     let helper = directory
         .path()
         .join("codex-resources/voice/bin")
@@ -166,8 +166,8 @@ async fn installed_client_accepts_non_utf8_package_path() -> Result<()> {
     fs::write(root.join("codex-package.json"), "{}")?;
     let app = bin.join("codex");
     fs::write(&app, [])?;
-    let source = cargo_bin("codex-voice-host")?;
-    codex_utils_cargo_bin::copy_executable(&source, &helper_dir.join(source.file_name().unwrap()))?;
+    let source = cargo_bin("agent-core-voice-host")?;
+    agent_core_utils_cargo_bin::copy_executable(&source, &helper_dir.join(source.file_name().unwrap()))?;
     install_startup_libraries(helper_dir.parent().unwrap())?;
     let package = InstallContext::from_exe(
         /*is_macos*/ cfg!(target_os = "macos"),

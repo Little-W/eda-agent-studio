@@ -3,14 +3,14 @@
 //! Prompt composition and runtime settings remain with consumers; each accessor
 //! selects and resolves only the requested message family.
 
-use codex_protocol::openai_models::CodeModeToolMessages;
-use codex_protocol::openai_models::ConfirmationPolicies;
-use codex_protocol::openai_models::IndirectDescriptionPrefixes;
-use codex_protocol::openai_models::McpResourceToolMessages;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ToolDescriptionPrefixes;
-use codex_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::CodeModeToolMessages;
+use agent_core_protocol::openai_models::ConfirmationPolicies;
+use agent_core_protocol::openai_models::IndirectDescriptionPrefixes;
+use agent_core_protocol::openai_models::McpResourceToolMessages;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ToolDescriptionPrefixes;
+use agent_core_protocol::openai_models::ToolMessage;
 use permissions::ResolvedApprovalMessages;
 use permissions::ResolvedPermissionMessages;
 
@@ -136,7 +136,7 @@ impl<'a> ResolvedModelMessages<'a> {
         ResolvedMultiAgentMessages::new(
             self.catalog_messages
                 .and_then(|messages| messages.multi_agent.as_ref()),
-            codex_protocol::protocol::MultiAgentVersion::V2,
+            agent_core_protocol::protocol::MultiAgentVersion::V2,
         )
     }
 
@@ -163,19 +163,19 @@ impl<'a> ResolvedModelMessages<'a> {
     }
 
     /// Selects native history definitions; missing fields delegate to the tool owner.
-    pub fn history(self) -> Option<&'a codex_protocol::openai_models::HistoryToolMessages> {
+    pub fn history(self) -> Option<&'a agent_core_protocol::openai_models::HistoryToolMessages> {
         self.catalog_messages?.tools.as_ref()?.history.as_ref()
     }
 
     /// Selects native notes definitions; missing fields delegate to the tool owner.
-    pub fn notes(self) -> Option<&'a codex_protocol::openai_models::NotesToolMessages> {
+    pub fn notes(self) -> Option<&'a agent_core_protocol::openai_models::NotesToolMessages> {
         self.catalog_messages?.tools.as_ref()?.notes.as_ref()
     }
 
     /// Selects context-window control definitions independently of runtime tool names.
     pub fn context_management(
         self,
-    ) -> Option<&'a codex_protocol::openai_models::ContextManagementToolMessages> {
+    ) -> Option<&'a agent_core_protocol::openai_models::ContextManagementToolMessages> {
         self.catalog_messages?
             .tools
             .as_ref()?

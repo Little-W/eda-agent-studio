@@ -1,11 +1,11 @@
 //! Calls the decision extension for each approval and enforces host constraints.
 //! The synchronous service captures one action; no outcome is stored by tool-call ID.
 
-use codex_analytics::IncompleteReason;
-use codex_async_utils::THREAD_STACK_SIZE_BYTES;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_analytics::IncompleteReason;
+use agent_core_async_utils::THREAD_STACK_SIZE_BYTES;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::protocol::ReviewDecision;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 
@@ -61,7 +61,7 @@ pub(crate) fn decide_approval(
         .turn()
         .config
         .features
-        .enabled(codex_features::Feature::CriticalPathTiming)
+        .enabled(agent_core_features::Feature::CriticalPathTiming)
     {
         // Network display identity differs from its owning tool invocation. Keep
         // timing correlation separate from the reviewer's existing provenance.
@@ -98,7 +98,7 @@ pub(crate) fn decide_approval(
     };
     context.review_execution = review_timing
         .as_ref()
-        .and_then(codex_direct_tool_timing::ToolBlockingTimingGuard::review_execution);
+        .and_then(agent_core_direct_tool_timing::ToolBlockingTimingGuard::review_execution);
     Box::pin(async move {
         let _review_timing = review_timing;
         let (_, history_reset) = session.history_reset().await;
@@ -153,7 +153,7 @@ pub(crate) fn decide_approval(
             || context.hook_rewrote_input
             || attached_reviewer.is_some();
         let host_deadline = session.host_guardian_context().map(|_| {
-            codex_guardian_reviewer::ReviewDeadline::from_timeout(
+            agent_core_guardian_reviewer::ReviewDeadline::from_timeout(
                 turn.config.guardian_review_timeout,
             )
         });
@@ -163,7 +163,7 @@ pub(crate) fn decide_approval(
             });
             require_synchronous_review = !assessment.authorization.local.retained_context_complete
                 || permissions.as_ref() != Some(&assessment.authorization.permissions)
-                || !codex_guardian_reviewer::with_root_evidence_limits(
+                || !agent_core_guardian_reviewer::with_root_evidence_limits(
                     host_deadline,
                     &cancellation,
                     super::ScoreAuthorization::for_session(
@@ -189,7 +189,7 @@ pub(crate) fn decide_approval(
         }
         let retried = reasons.retry.is_some();
         let request = Arc::new(request);
-        let decision = codex_guardian_reviewer::ReviewRequest {
+        let decision = agent_core_guardian_reviewer::ReviewRequest {
             sampling_model: &context.model_info.slug,
             turn_id: &turn.sub_id,
             serving_assessment: context.serving_assessment.as_ref().map(|value| value.requires_review),
@@ -214,7 +214,7 @@ pub(crate) fn decide_approval(
             require_guardian,
             require_synchronous_review,
             model_requires_review,
-            async_enabled: turn.config.features.enabled(codex_features::Feature::GuardianV2),
+            async_enabled: turn.config.features.enabled(agent_core_features::Feature::GuardianV2),
             retried,
             escalated_exec: matches!(&request.request, Ok(GuardianApprovalRequest::ExecCommand { sandbox_permissions, .. }) if sandbox_permissions.requires_escalated_permissions()),
             full_access,

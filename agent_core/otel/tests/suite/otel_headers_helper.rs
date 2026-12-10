@@ -1,7 +1,7 @@
 //! Collector-level coverage for dynamic headers on every HTTP signal and encoding.
 
 use super::*;
-use codex_otel::OtelHeadersHelper;
+use agent_core_otel::OtelHeadersHelper;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -64,7 +64,7 @@ fn check_all_signals(protocol: OtelHttpProtocol, managed_logs: bool) {
         "cat headers.json"
     };
     let helper = OtelHeadersHelper {
-        codex_home: dir.path().to_path_buf(),
+        agent_core_home: dir.path().to_path_buf(),
         managed: false,
         command: format!("echo invocation >> calls && {command}"),
         refresh_interval: Duration::from_secs(3600),
@@ -93,7 +93,7 @@ fn check_all_signals(protocol: OtelHttpProtocol, managed_logs: bool) {
     tracing::subscriber::with_default(subscriber, || {
         let span = tracing::info_span!("helper-test");
         let _entered = span.enter();
-        tracing::event!(target: "codex_otel.log_only", tracing::Level::INFO, event.name = "codex.test.helper", "test");
+        tracing::event!(target: "agent_core_otel.log_only", tracing::Level::INFO, event.name = "codex.test.helper", "test");
     });
     provider
         .metrics()

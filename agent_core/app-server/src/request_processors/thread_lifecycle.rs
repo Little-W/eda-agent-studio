@@ -3,15 +3,15 @@ use super::thread_processor::thread_turns_page_size;
 use super::*;
 use crate::extensions::send_thread_warning;
 use crate::thread_state::ListenerStateCandidate;
-use codex_app_server_protocol::McpToolCallStatus;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadQueueChangedNotification;
-use codex_core::ThreadEvictionOutcome;
-use codex_core::ThreadRegistration;
-use codex_extension_api::ThreadIdleCause;
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
+use agent_core_app_server_protocol::McpToolCallStatus;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadQueueChangedNotification;
+use agent_core_core::ThreadEvictionOutcome;
+use agent_core_core::ThreadRegistration;
+use agent_core_extension_api::ThreadIdleCause;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
 use std::borrow::Cow;
 use tokio::task::JoinSet;
 
@@ -31,7 +31,7 @@ pub(super) struct ListenerTaskContext {
     pub(super) outgoing: Arc<OutgoingMessageSender>,
     pub(super) pending_thread_unloads: PendingThreadUnloads,
     pub(super) thread_watch_manager: ThreadWatchManager,
-    pub(super) codex_home: PathBuf,
+    pub(super) agent_core_home: PathBuf,
     pub(super) skills_watcher: Arc<SkillsWatcher>,
     pub(super) turn_cost_worker: Option<crate::turn_cost_worker::TurnCostWorkerHandle>,
 }
@@ -508,13 +508,13 @@ async fn start_listener(
         thread_state_manager,
         pending_thread_unloads,
         thread_watch_manager,
-        codex_home,
+        agent_core_home,
         turn_cost_worker,
         ..
     } = listener_task_context;
     let outgoing_for_task = Arc::clone(&outgoing);
     let verify_mcp_results = config_snapshot.history_mode
-        == codex_protocol::protocol::ThreadHistoryMode::Paginated
+        == agent_core_protocol::protocol::ThreadHistoryMode::Paginated
         && conversation.rollout_path().is_some();
     tokio::spawn(async move {
         let mut replays = JoinSet::new();
@@ -534,7 +534,7 @@ async fn start_listener(
                     handle_thread_listener_command(
                         conversation_id,
                         Some(&conversation),
-                        codex_home.as_path(),
+                        agent_core_home.as_path(),
                         &thread_state_manager,
                         &thread_state,
                         &thread_watch_manager,
@@ -827,7 +827,7 @@ async fn start_listener(
                 handle_thread_listener_command(
                     conversation_id,
                     /*conversation*/ None,
-                    codex_home.as_path(),
+                    agent_core_home.as_path(),
                     &thread_state_manager,
                     &thread_state,
                     &thread_watch_manager,
@@ -994,7 +994,7 @@ pub(super) async fn unload_thread_without_subscribers(
 async fn handle_thread_listener_command(
     conversation_id: ThreadId,
     conversation: Option<&Arc<CodexThread>>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_state_manager: &ThreadStateManager,
     thread_state: &Arc<Mutex<ThreadState>>,
     thread_watch_manager: &ThreadWatchManager,
@@ -1015,7 +1015,7 @@ async fn handle_thread_listener_command(
             handle_pending_thread_resume_request(
                 conversation_id,
                 conversation,
-                codex_home,
+                agent_core_home,
                 thread_state_manager,
                 thread_state,
                 thread_watch_manager,
@@ -1319,7 +1319,7 @@ async fn handle_pending_thread_resume_request(
         model_provider: model_provider_id,
         service_tier,
         cwd,
-        runtime_workspace_roots: codex_utils_path_uri::LegacyAppPathString::from_abs_paths(
+        runtime_workspace_roots: agent_core_utils_path_uri::LegacyAppPathString::from_abs_paths(
             &workspace_roots,
         ),
         instruction_sources,
@@ -1566,7 +1566,7 @@ async fn read_evicted_items(
     thread_id: ThreadId,
     turn_id: &str,
     ids: &[HistoryItemId<'_>],
-) -> Result<codex_app_server_protocol::ThreadItemsReadResponse, JSONRPCErrorError> {
+) -> Result<agent_core_app_server_protocol::ThreadItemsReadResponse, JSONRPCErrorError> {
     let params = ThreadItemsReadParams {
         thread_id: thread_id.to_string(),
         turn_id: turn_id.to_owned(),
@@ -1581,9 +1581,9 @@ pub(super) fn merge_turn_history_with_active_turn(turns: &mut Vec<Turn>, active_
 }
 
 fn merge_active_turn_into_page(
-    page: &mut codex_app_server_protocol::TurnsPage,
+    page: &mut agent_core_app_server_protocol::TurnsPage,
     mut active_turn: Turn,
-    params: &codex_app_server_protocol::ThreadResumeInitialTurnsPageParams,
+    params: &agent_core_app_server_protocol::ThreadResumeInitialTurnsPageParams,
 ) {
     super::thread_processor::apply_thread_turns_items_view(
         std::slice::from_mut(&mut active_turn),

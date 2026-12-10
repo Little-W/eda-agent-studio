@@ -2,9 +2,9 @@
 
 use crate::chatwidget::ChatWidget;
 use crate::legacy_core::config::Config;
-use codex_config::types::DEFAULT_OTEL_ENVIRONMENT;
-use codex_config::types::OtelExporterKind;
-use codex_otel::MetricsClient;
+use agent_core_config::types::DEFAULT_OTEL_ENVIRONMENT;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_otel::MetricsClient;
 
 #[derive(Default)]
 pub(crate) struct StatuslineMetrics {
@@ -30,7 +30,7 @@ impl StatuslineMetrics {
             OtelExporterKind::None => false,
             OtelExporterKind::Statsig => {
                 config.otel.environment == DEFAULT_OTEL_ENVIRONMENT
-                    && codex_otel::bounded_originator_tag_value(originator) == originator
+                    && agent_core_otel::bounded_originator_tag_value(originator) == originator
                     && [
                         "OTEL_RESOURCE_ATTRIBUTES",
                         "OTEL_EXPORTER_OTLP_METRICS_HEADERS",

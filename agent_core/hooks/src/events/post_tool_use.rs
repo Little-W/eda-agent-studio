@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookRunSummary;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Value;
 
 use super::common;
@@ -336,13 +336,13 @@ fn serialization_failure_outcome(hook_events: Vec<HookCompletedEvent>) -> PostTo
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::ThreadId;
-    use codex_protocol::protocol::HookEventName;
-    use codex_protocol::protocol::HookOutputEntry;
-    use codex_protocol::protocol::HookOutputEntryKind;
-    use codex_protocol::protocol::HookRunStatus;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::protocol::HookEventName;
+    use agent_core_protocol::protocol::HookOutputEntry;
+    use agent_core_protocol::protocol::HookOutputEntryKind;
+    use agent_core_protocol::protocol::HookRunStatus;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
     use serde_json::json;
 
@@ -364,7 +364,7 @@ mod tests {
             ("file:///repo-B", "/repo-B"),
             ("file:///C:/repo-B", r"C:\repo-B"),
         ] {
-            request.tool_cwd = Some(codex_utils_path_uri::PathUri::parse(uri).unwrap());
+            request.tool_cwd = Some(agent_core_utils_path_uri::PathUri::parse(uri).unwrap());
             let actual = command_input(&request).unwrap();
             let mut expected_input = original.clone();
             expected_input["cwd"] = serde_json::json!(expected);
@@ -633,7 +633,7 @@ mod tests {
             on_failure: Default::default(),
             additional_context_limit: Default::default(),
             source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-            source: codex_protocol::protocol::HookSource::User,
+            source: agent_core_protocol::protocol::HookSource::User,
             display_order: 0,
             kind: crate::engine::ConfiguredHandlerKind::Command {
                 command: "python3 post_tool_use_hook.py".to_string(),
@@ -647,7 +647,7 @@ mod tests {
         HandlerRunResult {
             encrypted_context: Vec::new(),
             structured_content: None,
-            context_metadata: codex_protocol::models::ContentItemMetadata::harness(),
+            context_metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
             started_at: 1_700_000_000,
             completed_at: 1_700_000_001,
             duration_ms: 12,

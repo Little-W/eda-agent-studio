@@ -4,7 +4,7 @@ use crate::McpRefreshReason;
 use crate::PromptCacheKey;
 use crate::WithTurnExtensionData;
 use crate::runtime_auth::RuntimeAuthSlot;
-use codex_login::AuthOwner;
+use agent_core_login::AuthOwner;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -64,148 +64,148 @@ use async_channel::Sender;
 use chrono::DateTime;
 use chrono::Local;
 use chrono::Utc;
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::ImagePreparationFact;
-use codex_analytics::ImagePreparationMetadata;
-use codex_analytics::IncompleteReason;
-use codex_analytics::SubAgentThreadStartedInput;
-use codex_analytics::ThreadInitializationMode;
-use codex_analytics::TurnCodexErrorFact;
-use codex_async_utils::OrCancelExt;
-use codex_attachment_store::AttachmentStore;
-use codex_attachment_store::InlineAttachmentStore;
-use codex_connectors::connector_runtime_context_key;
-use codex_context_fragments::RenderedFragment;
-use codex_exec_server::EnvironmentManager;
-use codex_execpolicy::prefix_rule_migration;
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::PromptSlot;
-use codex_extension_api::TurnContextContributionInput;
-use codex_features::FEATURES;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_features::unstable_features_warning_event;
-use codex_history::HistoryInitialization;
-use codex_history::RolloutEventMetadata;
-use codex_history::RolloutItem;
-use codex_hooks::Hooks;
-use codex_hooks::HooksConfig;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::auth_env_telemetry::collect_auth_env_telemetry;
-use codex_mcp::McpResourceClient;
-use codex_mcp::McpRuntime;
-use codex_mcp::McpRuntimeContext;
-use codex_mcp::McpRuntimeInput;
-use codex_mcp::McpToolStartup;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::NetworkProxyAuditMetadata;
-use codex_network_proxy::normalize_host;
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_otel::current_span_trace_id;
-use codex_otel::current_span_w3c_trace_context;
-use codex_otel::set_parent_from_w3c_trace_context;
-use codex_prompts::ResolvedModelMessages;
-use codex_prompts::render_model_instructions;
-use codex_protocol::ResponseUsageMetadata;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::approvals::ElicitationRequestEvent;
-use codex_protocol::approvals::ExecPolicyAmendment;
-use codex_protocol::approvals::NetworkPolicyAmendment;
-use codex_protocol::approvals::NetworkPolicyRuleAction;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::dynamic_tools::DynamicToolCallResult;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::items::EnteredReviewModeItem;
-use codex_protocol::items::ModelInvocationContext;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::ContentItemNamespace;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::SandboxEnforcement;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::HasLegacyEvent;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::PrivateSessionEvent;
-use codex_protocol::protocol::PrivateSessionEventPayload;
-use codex_protocol::protocol::RawResponseItemEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SpawnServiceTierOverride;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnContextItem;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_protocol::protocol::WorldStateItem;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsEvent;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputArgs;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rollout::state_db;
-use codex_rollout_trace::CompactionTraceContext;
-use codex_rollout_trace::ThreadStartedTraceMetadata;
-use codex_rollout_trace::ThreadTraceContext;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::managed_proxy_routing_for_windows_sandbox;
-use codex_sandboxing::policy_transforms::intersect_permission_profiles_with_context;
-use codex_shell_command::parse_command::parse_command;
-use codex_state::SessionModelIdMapping;
-use codex_terminal_detection::user_agent;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::InheritedHistoryVisibility;
-use codex_thread_store::LiveThread;
-use codex_thread_store::LiveThreadInitGuard;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreCreatePreparation;
-use codex_thread_store::ThreadStoreResumePreparation;
-use codex_utils_audio::prepare_response_items as prepare_audio_response_items;
-use codex_utils_git_discovery::GitRootDiscovery;
-use codex_utils_output_truncation::with_serialization_allowance;
-use codex_utils_path_uri::PathUri;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::ImagePreparationFact;
+use agent_core_analytics::ImagePreparationMetadata;
+use agent_core_analytics::IncompleteReason;
+use agent_core_analytics::SubAgentThreadStartedInput;
+use agent_core_analytics::ThreadInitializationMode;
+use agent_core_analytics::TurnCodexErrorFact;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_attachment_store::InlineAttachmentStore;
+use agent_core_connectors::connector_runtime_context_key;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_execpolicy::prefix_rule_migration;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::PromptSlot;
+use agent_core_extension_api::TurnContextContributionInput;
+use agent_core_features::FEATURES;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_features::unstable_features_warning_event;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::RolloutEventMetadata;
+use agent_core_history::RolloutItem;
+use agent_core_hooks::Hooks;
+use agent_core_hooks::HooksConfig;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth_env_telemetry::collect_auth_env_telemetry;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp::McpRuntime;
+use agent_core_mcp::McpRuntimeContext;
+use agent_core_mcp::McpRuntimeInput;
+use agent_core_mcp::McpToolStartup;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkProxyAuditMetadata;
+use agent_core_network_proxy::normalize_host;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_otel::current_span_trace_id;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_otel::set_parent_from_w3c_trace_context;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::ResponseUsageMetadata;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::approvals::ElicitationRequestEvent;
+use agent_core_protocol::approvals::ExecPolicyAmendment;
+use agent_core_protocol::approvals::NetworkPolicyAmendment;
+use agent_core_protocol::approvals::NetworkPolicyRuleAction;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::items::EnteredReviewModeItem;
+use agent_core_protocol::items::ModelInvocationContext;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::ContentItemNamespace;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::SandboxEnforcement;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::HasLegacyEvent;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::PrivateSessionEvent;
+use agent_core_protocol::protocol::PrivateSessionEventPayload;
+use agent_core_protocol::protocol::RawResponseItemEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SpawnServiceTierOverride;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::protocol::WorldStateItem;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsEvent;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::request_user_input::RequestUserInputArgs;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rollout::state_db;
+use agent_core_rollout_trace::CompactionTraceContext;
+use agent_core_rollout_trace::ThreadStartedTraceMetadata;
+use agent_core_rollout_trace::ThreadTraceContext;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::managed_proxy_routing_for_windows_sandbox;
+use agent_core_sandboxing::policy_transforms::intersect_permission_profiles_with_context;
+use agent_core_shell_command::parse_command::parse_command;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_terminal_detection::user_agent;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::InheritedHistoryVisibility;
+use agent_core_thread_store::LiveThread;
+use agent_core_thread_store::LiveThreadInitGuard;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreCreatePreparation;
+use agent_core_thread_store::ThreadStoreResumePreparation;
+use agent_core_utils_audio::prepare_response_items as prepare_audio_response_items;
+use agent_core_utils_git_discovery::GitRootDiscovery;
+use agent_core_utils_output_truncation::with_serialization_allowance;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use futures::future::Shared;
 use futures::prelude::*;
@@ -241,16 +241,16 @@ use crate::context_manager::ContextManager;
 use crate::context_manager::HistoryReplacement;
 use crate::context_manager::rejected_audio::RejectedAudioFileIds;
 use crate::thread_rollout_truncation::initial_history_has_prior_user_turns;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerSource;
-use codex_config::types::McpServerConfig;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::ResponseIncompleteError;
-use codex_protocol::error::Result as CodexResult;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::types::McpServerConfig;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::ResponseIncompleteError;
+use agent_core_protocol::error::Result as CodexResult;
 #[cfg(test)]
-use codex_protocol::exec_output::StreamOutput;
+use agent_core_protocol::exec_output::StreamOutput;
 
 pub(crate) mod async_compaction;
 pub(crate) mod file_audio;
@@ -380,74 +380,74 @@ use crate::turn_timing::record_turn_ttfm_metric;
 use crate::unified_exec::UnifiedExecProcessManager;
 use crate::windows_sandbox::WindowsSandboxLevelExt;
 use crate::windows_sandbox::local_binding_policy_for_sandbox;
-use codex_core_plugins::PluginCommandAttribution;
-use codex_core_plugins::PluginsManager;
-use codex_git_utils::get_git_repo_root;
-use codex_history::CodexHarnessMetadata;
-use codex_history::CompactedItem;
-use codex_history::CompactionResumeMetadata;
-use codex_history::DynamicToolsSnapshot;
-use codex_history::InitialHistory;
-pub(crate) use codex_history::PreviousTurnSettings;
-use codex_history::ResponseItemEnvelope;
-use codex_mcp::McpConfig;
-use codex_mcp::effective_mcp_servers;
-use codex_otel::SessionTelemetry;
-use codex_otel::THREAD_STARTED_METRIC;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ContextWindowId;
-use codex_protocol::ResponseItemId;
-use codex_protocol::approvals::ExecApprovalKind;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary as ReasoningSummaryConfig;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::DeprecationNoticeEvent;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecApprovalRequestEvent;
-use codex_protocol::protocol::ModelRerouteEvent;
-use codex_protocol::protocol::ModelRerouteReason;
-use codex_protocol::protocol::ModelVerification;
-use codex_protocol::protocol::ModelVerificationEvent;
-use codex_protocol::protocol::NetworkApprovalContext;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RateLimitSnapshot;
-use codex_protocol::protocol::RawResponseCompletedEvent;
-use codex_protocol::protocol::RequestUserInputEvent;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionConfiguredEvent;
-use codex_protocol::protocol::SessionNetworkProxyRuntime;
-use codex_protocol::protocol::StreamErrorEvent;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::TokenCountEvent;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TokenUsageInfo;
-use codex_protocol::protocol::TokenUsageRecord;
-use codex_protocol::protocol::TurnModerationMetadataEvent;
-use codex_protocol::protocol::WarningEvent;
-use codex_protocol::turn_input::TurnInputMode;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnInputSubmission;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::HostSkillsService;
-use codex_tools::ToolName;
-use codex_user_input::LocalImagePreparation;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core_plugins::PluginCommandAttribution;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::CompactedItem;
+use agent_core_history::CompactionResumeMetadata;
+use agent_core_history::DynamicToolsSnapshot;
+use agent_core_history::InitialHistory;
+pub(crate) use agent_core_history::PreviousTurnSettings;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_mcp::McpConfig;
+use agent_core_mcp::effective_mcp_servers;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::THREAD_STARTED_METRIC;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::approvals::ExecApprovalKind;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary as ReasoningSummaryConfig;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::DeprecationNoticeEvent;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecApprovalRequestEvent;
+use agent_core_protocol::protocol::ModelRerouteEvent;
+use agent_core_protocol::protocol::ModelRerouteReason;
+use agent_core_protocol::protocol::ModelVerification;
+use agent_core_protocol::protocol::ModelVerificationEvent;
+use agent_core_protocol::protocol::NetworkApprovalContext;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RateLimitSnapshot;
+use agent_core_protocol::protocol::RawResponseCompletedEvent;
+use agent_core_protocol::protocol::RequestUserInputEvent;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionConfiguredEvent;
+use agent_core_protocol::protocol::SessionNetworkProxyRuntime;
+use agent_core_protocol::protocol::StreamErrorEvent;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::TokenCountEvent;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TokenUsageInfo;
+use agent_core_protocol::protocol::TokenUsageRecord;
+use agent_core_protocol::protocol::TurnModerationMetadataEvent;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_protocol::turn_input::TurnInputMode;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnInputSubmission;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::HostSkillsService;
+use agent_core_tools::ToolName;
+use agent_core_user_input::LocalImagePreparation;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 #[cfg(test)]
-use codex_utils_stream_parser::ProposedPlanSegment;
+use agent_core_utils_stream_parser::ProposedPlanSegment;
 
 /// Whether reported usage updates the installed context baseline or only spending.
 #[derive(Clone, Copy)]
@@ -545,7 +545,7 @@ pub(crate) struct SessionSpawnArgs {
     pub(crate) attached_thread: bool,
     pub(crate) startup: Option<Arc<startup::SessionStartup>>,
     pub(crate) config: Config,
-    pub(crate) request_country: codex_protocol::RequestCountry,
+    pub(crate) request_country: agent_core_protocol::RequestCountry,
     pub(crate) prompt_cache_key: PromptCacheKey,
     pub(crate) allow_provider_model_fallback: bool,
     pub(crate) instructions: SessionInstructions,
@@ -558,8 +558,8 @@ pub(crate) struct SessionSpawnArgs {
     pub(crate) skills_service: Arc<HostSkillsService>,
     pub(crate) plugins_manager: Arc<PluginsManager>,
     pub(crate) mcp_manager: Arc<McpManager>,
-    pub(crate) code_mode_session_provider: Arc<dyn codex_code_mode::CodeModeSessionProvider>,
-    pub(crate) extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
+    pub(crate) code_mode_session_provider: Arc<dyn agent_core_code_mode::CodeModeSessionProvider>,
+    pub(crate) extensions: Arc<agent_core_extension_api::ExtensionRegistry<crate::config::Config>>,
     pub(crate) conversation_history: InitialHistory,
     pub(crate) create_preparation: Option<ThreadStoreCreatePreparation>,
     pub(crate) resume_preparation: Option<ThreadStoreResumePreparation>,
@@ -598,7 +598,7 @@ pub(crate) struct SessionSpawnArgs {
     pub(crate) inherited_multi_agent_version: Option<MultiAgentVersion>,
     pub(crate) git_enrichment_policy: GitEnrichmentPolicy,
     pub(crate) windows_sandbox_proxy_settings_mode:
-        codex_sandboxing::WindowsSandboxProxySettingsMode,
+        agent_core_sandboxing::WindowsSandboxProxySettingsMode,
 }
 
 pub(crate) fn resolve_multi_agent_version(
@@ -626,7 +626,7 @@ const CYBER_SAFETY_URL: &str = "https://developers.openai.com/codex/concepts/cyb
 
 pub(crate) fn assign_missing_item_id(
     item: &mut ResponseItem,
-    context_ids: &codex_thread_context_ids::ThreadContextIds,
+    context_ids: &agent_core_thread_context_ids::ThreadContextIds,
 ) {
     if item.id().is_none_or(|id| id.is_empty())
         && let Some(prefix) = item.id_prefix()
@@ -699,7 +699,7 @@ impl Session {
         Box::pin(async move {
             let parent_trace = match args.parent_trace {
                 Some(trace) => {
-                    if codex_otel::context_from_w3c_trace_context(&trace).is_some() {
+                    if agent_core_otel::context_from_w3c_trace_context(&trace).is_some() {
                         Some(trace)
                     } else {
                         warn!("ignoring invalid thread spawn trace carrier");
@@ -802,7 +802,7 @@ impl Session {
         let (tx_event, rx_event) = async_channel::unbounded();
 
         let isolation = thread_extension_init
-            .get::<codex_extension_api::SessionIsolation>()
+            .get::<agent_core_extension_api::SessionIsolation>()
             .map(|policy| *policy)
             .unwrap_or_default();
         // Manager-owned threads and inline delegates bind roots at the same startup boundary.
@@ -813,7 +813,7 @@ impl Session {
                     // Resume restores this thread's saved roots, including roots for environments
                     // it will select again later. New children inherit roots regardless of copied history.
                     let roots = if !matches!(&conversation_history, InitialHistory::Resumed(_))
-                        && isolation == codex_extension_api::SessionIsolation::Inherit
+                        && isolation == agent_core_extension_api::SessionIsolation::Inherit
                         && let Some(environments) = &inherited_environments
                     {
                         environments.selected_capability_roots()
@@ -829,7 +829,7 @@ impl Session {
         let environment_selections =
             TurnEnvironmentSelection::select_all(environment_requests, &selected_capability_roots);
         // Enforce snapshot-only instructions for both managed and inline isolated sessions.
-        let instructions = if isolation == codex_extension_api::SessionIsolation::Isolated {
+        let instructions = if isolation == agent_core_extension_api::SessionIsolation::Isolated {
             SessionInstructions {
                 user: instructions.user,
                 thread: instructions.thread,
@@ -839,7 +839,7 @@ impl Session {
         } else {
             instructions
         };
-        let exec_policy = if isolation == codex_extension_api::SessionIsolation::Isolated {
+        let exec_policy = if isolation == agent_core_extension_api::SessionIsolation::Isolated {
             let source_requirements = config
                 .config_layer_stack
                 .requirements()
@@ -849,7 +849,7 @@ impl Session {
                 .map(Arc::new);
             let managed_policy = source_requirements
                 .as_deref()
-                .map_or_else(codex_execpolicy::Policy::empty, |policy| {
+                .map_or_else(agent_core_execpolicy::Policy::empty, |policy| {
                     policy.as_ref().clone()
                 });
             Arc::new(ExecPolicyManager::from_snapshot(
@@ -863,10 +863,10 @@ impl Session {
                 .config_layer_stack
                 .ignore_user_and_project_exec_policy_rules()
             {
-                let codex_home = config.codex_home.clone();
-                let policy_path = default_policy_path(codex_home.as_path());
+                let agent_core_home = config.agent_core_home.clone();
+                let policy_path = default_policy_path(agent_core_home.as_path());
                 if let Err(err) = prefix_rule_migration(
-                    codex_home.as_path(),
+                    agent_core_home.as_path(),
                     policy_path.as_path(),
                     BANNED_PREFIX_SUGGESTIONS,
                 )
@@ -1009,7 +1009,7 @@ impl Session {
             };
             settings_owner
                 .and_then(|thread_id| {
-                    codex_history::latest_disabled_plugin_ids(
+                    agent_core_history::latest_disabled_plugin_ids(
                         conversation_history.get_rollout_items(),
                         thread_id,
                     )
@@ -1084,7 +1084,7 @@ impl Session {
         let provider_auth = thread_extension_init
             .get::<crate::guardian::GuardianReviewerInference>()
             .map_or_else(
-                || codex_model_provider::ProviderAuthContext {
+                || agent_core_model_provider::ProviderAuthContext {
                     credentials: Arc::clone(&auth_manager),
                     runtime_auth: configured_runtime
                         .map(|runtime| (runtime, config.runtime_auth_mode)),
@@ -1127,7 +1127,7 @@ impl Session {
             use_legacy_landlock: config.features.use_legacy_landlock(),
             legacy_fallback_cwd: config.cwd.clone(),
             runtime_workspace_roots: config.workspace_roots.clone(),
-            codex_home: config.codex_home.clone(),
+            agent_core_home: config.agent_core_home.clone(),
             thread_name: None,
             disabled_plugin_ids,
             guardian_retention: config.guardian_retention_policy(),
@@ -1205,7 +1205,7 @@ impl Session {
             error!("Failed to create session: {e:#}");
             match e.downcast::<CodexErr>() {
                 Ok(error) => error,
-                Err(error) => map_session_init_error(&error, &config.codex_home),
+                Err(error) => map_session_init_error(&error, &config.agent_core_home),
             }
         })?;
         if let Some(message) = initial_service_tier_warning {
@@ -1490,10 +1490,10 @@ async fn thread_title_from_thread_store(
     fields(contributor = contributor.trace_name())
 )]
 async fn prepare_tool_contributor_for_step(
-    contributor: &dyn codex_extension_api::ToolContributor,
-    input: codex_extension_api::StepPreparationInput<'_>,
+    contributor: &dyn agent_core_extension_api::ToolContributor,
+    input: agent_core_extension_api::StepPreparationInput<'_>,
     cancellation_token: &CancellationToken,
-) -> Result<(), codex_async_utils::CancelErr> {
+) -> Result<(), agent_core_async_utils::CancelErr> {
     contributor
         .prepare_for_step(input)
         .or_cancel(cancellation_token)
@@ -1541,11 +1541,11 @@ impl Session {
     #[allow(clippy::too_many_arguments)]
     async fn start_managed_network_proxy(
         spec: &crate::config::NetworkProxySpec,
-        exec_policy: &codex_execpolicy::Policy,
+        exec_policy: &agent_core_execpolicy::Policy,
         permission_profile: &PermissionProfile,
         windows_sandbox_type: SandboxType,
-        network_policy_decider: Option<Arc<dyn codex_network_proxy::NetworkPolicyDecider>>,
-        blocked_request_observer: Option<Arc<dyn codex_network_proxy::BlockedRequestObserver>>,
+        network_policy_decider: Option<Arc<dyn agent_core_network_proxy::NetworkPolicyDecider>>,
+        blocked_request_observer: Option<Arc<dyn agent_core_network_proxy::BlockedRequestObserver>>,
         managed_network_requirements_enabled: bool,
         audit_metadata: NetworkProxyAuditMetadata,
     ) -> anyhow::Result<(StartedNetworkProxy, SessionNetworkProxyRuntime)> {
@@ -1694,9 +1694,9 @@ impl Session {
     }
 
     #[cfg(test)]
-    pub(crate) async fn codex_home(&self) -> AbsolutePathBuf {
+    pub(crate) async fn agent_core_home(&self) -> AbsolutePathBuf {
         let state = self.state.lock().await;
-        state.session_configuration.codex_home().clone()
+        state.session_configuration.agent_core_home().clone()
     }
 
     pub(crate) fn subscribe_elicitation_pause_state(&self) -> watch::Receiver<bool> {
@@ -1837,7 +1837,7 @@ impl Session {
             )
         {
             BaseInstructions {
-                text: codex_prompts::without_update_plan_instructions(&instructions.text),
+                text: agent_core_prompts::without_update_plan_instructions(&instructions.text),
                 ..instructions
             }
         } else {
@@ -2135,8 +2135,8 @@ impl Session {
         file_audio::resolve(self, file_audio::file_ids(&history).cloned().collect()).await;
         // Ordinary replay needs no reviewer refresh. Only an opaque
         // checkpoint can make reconstruction depend on reviewer compatibility.
-        let reviewer_compaction_hash = if codex_history::CompactionCheckpoint::latest(&history)
-            .is_some_and(codex_history::CompactionCheckpoint::is_usable)
+        let reviewer_compaction_hash = if agent_core_history::CompactionCheckpoint::latest(&history)
+            .is_some_and(agent_core_history::CompactionCheckpoint::is_usable)
             && turn_context.config.guardian_reuses_parent_compaction()
         {
             let context = crate::guardian::GuardianReviewContext::from(turn_context);
@@ -2392,7 +2392,7 @@ impl Session {
         };
         if windows_sandbox_changed {
             crate::windows_sandbox::log_windows_sandbox_change(
-                commit.configuration.codex_home.as_path(),
+                commit.configuration.agent_core_home.as_path(),
                 commit.configuration.windows_sandbox_type,
                 commit.configuration.windows_sandbox_level,
             );
@@ -2730,7 +2730,7 @@ impl Session {
                     vec![
                         state
                             .session_configuration
-                            .codex_home
+                            .agent_core_home
                             .join(CONFIG_TOML_FILE),
                     ]
                 } else {
@@ -2761,7 +2761,7 @@ impl Session {
                     warn!("user config path has no parent directory");
                     return;
                 };
-                let user_config = match codex_config::loader::resolve_relative_paths_in_config_toml(
+                let user_config = match agent_core_config::loader::resolve_relative_paths_in_config_toml(
                     user_config,
                     &config_dir,
                 ) {
@@ -3132,7 +3132,7 @@ impl Session {
     /// Delivers an event without creating a local rollout for a thread that has not materialized.
     pub(crate) async fn send_event_raw_without_materializing_rollout(&self, event: Event) {
         let persist = match self.current_rollout_path().await {
-            Ok(Some(path)) => codex_rollout::existing_rollout_path(&path).await.is_some(),
+            Ok(Some(path)) => agent_core_rollout::existing_rollout_path(&path).await.is_some(),
             Ok(None) => true,
             Err(err) => {
                 warn!("failed to check whether thread persistence is materialized: {err}");
@@ -3349,17 +3349,17 @@ impl Session {
         &self,
         amendment: &ExecPolicyAmendment,
     ) -> Result<(), ExecPolicyUpdateError> {
-        let codex_home = self
+        let agent_core_home = self
             .state
             .lock()
             .await
             .session_configuration
-            .codex_home()
+            .agent_core_home()
             .clone();
 
         self.services
             .exec_policy
-            .append_amendment_and_update(&codex_home, amendment)
+            .append_amendment_and_update(&agent_core_home, amendment)
             .await?;
 
         Ok(())
@@ -3398,19 +3398,19 @@ impl Session {
             .map_err(|_| anyhow::anyhow!("managed network proxy refresh semaphore closed"))?;
         let host =
             Self::validated_network_policy_amendment_host(amendment, network_approval_context)?;
-        let codex_home = self
+        let agent_core_home = self
             .state
             .lock()
             .await
             .session_configuration
-            .codex_home()
+            .agent_core_home()
             .clone();
         let started_proxy = self.services.network_proxy.load_full();
         let proxy = started_proxy.as_deref().map(StartedNetworkProxy::proxy);
         self.services
             .exec_policy
             .apply_network_rule_and_persist(
-                &codex_home,
+                &agent_core_home,
                 &host,
                 amendment,
                 network_approval_context,
@@ -3451,7 +3451,7 @@ impl Session {
         &self,
         turn_context: &TurnContext,
         call_id: Option<&str>,
-    ) -> Option<Arc<codex_direct_tool_timing::ToolTimingGuard>> {
+    ) -> Option<Arc<agent_core_direct_tool_timing::ToolTimingGuard>> {
         if !turn_context
             .config
             .features
@@ -3471,9 +3471,9 @@ impl Session {
     fn start_user_wait_timing(
         &self,
         turn_context: &TurnContext,
-        owner: Option<&codex_direct_tool_timing::ToolTimingGuard>,
-    ) -> Option<codex_direct_tool_timing::ToolBlockingTimingGuard> {
-        let timing = owner.and_then(codex_direct_tool_timing::ToolTimingGuard::start_user_wait);
+        owner: Option<&agent_core_direct_tool_timing::ToolTimingGuard>,
+    ) -> Option<agent_core_direct_tool_timing::ToolBlockingTimingGuard> {
+        let timing = owner.and_then(agent_core_direct_tool_timing::ToolTimingGuard::start_user_wait);
         if timing.is_none()
             && turn_context
                 .config
@@ -3494,7 +3494,7 @@ impl Session {
         call_id: Option<&str>,
     ) -> (
         crate::elicitation::ElicitationRegistration,
-        Option<codex_direct_tool_timing::ToolBlockingTimingGuard>,
+        Option<agent_core_direct_tool_timing::ToolBlockingTimingGuard>,
     ) {
         let owner = self.user_wait_timing_owner(turn, call_id);
         (
@@ -4392,7 +4392,7 @@ impl Session {
     ) -> std::io::Result<u64> {
         // Save the originating history budget for replay.
         // Preserve any existing tool-specific override.
-        let policy: codex_utils_output_truncation::TruncationPolicy =
+        let policy: agent_core_utils_output_truncation::TruncationPolicy =
             model_info.truncation_policy.into();
         for envelope in &mut items {
             if matches!(
@@ -4827,7 +4827,7 @@ impl Session {
                 self.mark_mcp_runtime_dirty(McpRefreshReason::ExecutorCapabilityDiscoveryRecovered);
             }
             let extension_data =
-                codex_extension_api::ExtensionData::new(turn_context.sub_id.clone());
+                agent_core_extension_api::ExtensionData::new(turn_context.sub_id.clone());
             extension_data.insert(extension_metrics::from_session_telemetry(
                 session_telemetry.clone(),
             ));
@@ -4913,7 +4913,7 @@ impl Session {
             let selected_environments = environments.all_selections();
             let select_plugins = |discovery, discovery_v2| {
                 self.services.mcp_manager.selected_plugins_for_step(
-                    codex_extension_api::McpServerContributionContext::for_step(
+                    agent_core_extension_api::McpServerContributionContext::for_step(
                         &plugin_config,
                         &self.services.mcp_thread_init,
                         &self.services.thread_extension_data,
@@ -4966,11 +4966,11 @@ impl Session {
             let accessed_roots = ready_selected_capability_roots
                 .iter()
                 .filter_map(|root| {
-                    let codex_protocol::capabilities::CapabilityRootLocation::Environment {
+                    let agent_core_protocol::capabilities::CapabilityRootLocation::Environment {
                         environment_id,
                         ..
                     } = &root.location;
-                    Some(codex_extension_api::AccessedSelectedCapabilityRoot {
+                    Some(agent_core_extension_api::AccessedSelectedCapabilityRoot {
                         root,
                         fs: filesystem_access.get(environment_id)?,
                     })
@@ -4979,7 +4979,7 @@ impl Session {
             for contributor in self.services.extensions.tool_contributors() {
                 prepare_tool_contributor_for_step(
                     contributor.as_ref(),
-                    codex_extension_api::StepPreparationInput {
+                    agent_core_extension_api::StepPreparationInput {
                         turn_id: &turn_context.sub_id,
                         ready_selected_capability_roots: &accessed_roots,
                         executor_capability_discovery: skill_discovery,
@@ -5405,7 +5405,7 @@ impl Session {
         self.persist_rollout_items(&rollout_items).await;
         {
             let mut state = self.state.lock().await;
-            state.queue_pending_session_start_source(codex_hooks::SessionStartSource::Compact);
+            state.queue_pending_session_start_source(agent_core_hooks::SessionStartSource::Compact);
         }
         true
     }
@@ -5650,7 +5650,7 @@ impl Session {
                         (!text.is_empty()).then_some((text, call.source_tool_namespace))
                     })
             {
-                context_window_hints.push(codex_context_fragments::AnnotatedContent::text(
+                context_window_hints.push(agent_core_context_fragments::AnnotatedContent::text(
                     text,
                     ContentItemKind("notes.thread_hint".to_string()),
                     ContentItemMetadata::tool(source_tool_namespace.map(Into::into)),
@@ -5660,7 +5660,7 @@ impl Session {
                 crate::context::TokenBudgetContext::new(
                     session_source
                         .get_agent_path()
-                        .unwrap_or_else(codex_protocol::AgentPath::root),
+                        .unwrap_or_else(agent_core_protocol::AgentPath::root),
                     auto_compact_window_ids,
                     step_context.token_budget.as_ref(),
                 )
@@ -6222,7 +6222,7 @@ impl Session {
             && let Some(parent_turn_id) = turn_context.turn_metadata_state.parent_turn_id()
             && let Some(session) = parent.0.upgrade()
         {
-            let attribution = codex_protocol::protocol::GuardianResponseAttribution {
+            let attribution = agent_core_protocol::protocol::GuardianResponseAttribution {
                 parent_turn_id,
                 model: model.to_owned(),
                 incomplete_error,
@@ -6461,7 +6461,7 @@ impl Session {
         if let Some(uuid) = metadata.response_item_uuid {
             response_item.set_id(Some(ResponseItemId::for_admitted_user_input(uuid)));
         }
-        if metadata.origin == codex_history::UserInputOrigin::Heartbeat
+        if metadata.origin == agent_core_history::UserInputOrigin::Heartbeat
             && let ResponseItem::Message {
                 content,
                 internal_chat_message_metadata_passthrough: Some(metadata),
@@ -6470,7 +6470,7 @@ impl Session {
             && matches!(content.as_slice(), [ContentItem::InputText { .. }])
         {
             metadata.content_item_kinds = Some(vec![ContentItemKind(
-                codex_history::HEARTBEAT_CONTENT_KIND.to_owned(),
+                agent_core_history::HEARTBEAT_CONTENT_KIND.to_owned(),
             )]);
         }
         let (prepared_items, image_preparations) = self
@@ -6589,7 +6589,7 @@ impl Session {
 
     pub(crate) async fn pending_session_start_source(
         &self,
-    ) -> Option<codex_hooks::SessionStartSource> {
+    ) -> Option<agent_core_hooks::SessionStartSource> {
         self.state
             .lock()
             .await
@@ -6600,7 +6600,7 @@ impl Session {
 
     pub(crate) async fn take_pending_session_start_source(
         &self,
-    ) -> Option<codex_hooks::SessionStartSource> {
+    ) -> Option<agent_core_hooks::SessionStartSource> {
         let mut state = self.state.lock().await;
         state.take_pending_session_start_source()
     }

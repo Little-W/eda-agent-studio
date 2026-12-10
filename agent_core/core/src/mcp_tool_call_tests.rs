@@ -16,37 +16,37 @@ use crate::state::ActiveTurn;
 use crate::test_support::models_manager_with_provider;
 use crate::tools::hook_names::HookToolName;
 use crate::turn_metadata::ExecutionMetadata;
-use codex_app_server_protocol as app_server_protocol;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::config_toml::ConfigToml;
-use codex_config::types::AppConfig;
-use codex_config::types::AppToolConfig;
-use codex_config::types::AppToolsConfig;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::AppsConfigToml;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerToolConfig;
-use codex_features::Features;
-use codex_hooks::HooksConfig;
-use codex_mcp::McpServerKey;
-use codex_model_provider::create_model_provider;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GranularApprovalConfig;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::McpInvocation;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::turn_input::ResponsesApiClientMetadataUpdate;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol as app_server_protocol;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::types::AppConfig;
+use agent_core_config::types::AppToolConfig;
+use agent_core_config::types::AppToolsConfig;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::AppsConfigToml;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerToolConfig;
+use agent_core_features::Features;
+use agent_core_hooks::HooksConfig;
+use agent_core_mcp::McpServerKey;
+use agent_core_model_provider::create_model_provider;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GranularApprovalConfig;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::turn_input::ResponsesApiClientMetadataUpdate;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::hooks::trusted_config_layer_stack;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -190,7 +190,7 @@ fn approval_metadata(
     }
 }
 
-fn approval_config(turn_context: &TurnContext) -> codex_mcp::McpConfig {
+fn approval_config(turn_context: &TurnContext) -> agent_core_mcp::McpConfig {
     (*mcp_config_for_test(&turn_context.config)).clone()
 }
 
@@ -312,11 +312,11 @@ fn expected_mcp_turn_metadata(turn_context: &TurnContext) -> serde_json::Value {
         .expect("turn metadata")
 }
 
-fn write_sample_plugin_mcp(codex_home: &std::path::Path) {
-    let plugin_root = codex_home.join("plugins/cache/test/sample/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create plugin manifest dir");
+fn write_sample_plugin_mcp(agent_core_home: &std::path::Path) {
+    let plugin_root = agent_core_home.join("plugins/cache/test/sample/local");
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create plugin manifest dir");
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "sample"
 }"#,
@@ -355,13 +355,13 @@ fn install_mcp_permission_request_hook(
 ) -> std::path::PathBuf {
     let fixture_path = turn_context
         .config
-        .codex_home
+        .agent_core_home
         .join("mcp_permission_request_hook_fixture.json");
     let log_path = turn_context
         .config
-        .codex_home
+        .agent_core_home
         .join("mcp_permission_request_hook_log.jsonl");
-    std::fs::create_dir_all(&turn_context.config.codex_home)
+    std::fs::create_dir_all(&turn_context.config.agent_core_home)
         .expect("create codex home for MCP permission hook");
     std::fs::write(
         &fixture_path,
@@ -373,7 +373,7 @@ fn install_mcp_permission_request_hook(
     )
     .expect("write MCP permission hook fixture");
     std::fs::write(
-        turn_context.config.codex_home.join("hooks.json"),
+        turn_context.config.agent_core_home.join("hooks.json"),
         serde_json::json!({
             "hooks": {
                 "PermissionRequest": [{
@@ -389,7 +389,7 @@ fn install_mcp_permission_request_hook(
         .to_string(),
     )
     .expect("write hooks.json");
-    let hook_list = codex_hooks::list_hooks(HooksConfig {
+    let hook_list = agent_core_hooks::list_hooks(HooksConfig {
         feature_enabled: true,
         config_layer_stack: Some(turn_context.config.config_layer_stack.clone()),
         ..HooksConfig::default()
@@ -397,7 +397,7 @@ fn install_mcp_permission_request_hook(
     assert_eq!(hook_list.hooks.len(), 1);
     let trusted_config_layer_stack = trusted_config_layer_stack(
         &turn_context.config.config_layer_stack,
-        &turn_context.config.codex_home,
+        &turn_context.config.agent_core_home,
         hook_list.hooks,
     );
 
@@ -2167,11 +2167,11 @@ async fn codex_apps_auth_elicitation_enabled_by_default_requests_elicitation(
     assert_eq!(request.server_name, CODEX_APPS_MCP_SERVER_NAME);
     assert_eq!(
         request.id,
-        codex_protocol::mcp::RequestId::String("codex_apps_auth_call_123".to_string())
+        agent_core_protocol::mcp::RequestId::String("codex_apps_auth_call_123".to_string())
     );
     assert!(matches!(
         request.request,
-        codex_protocol::approvals::ElicitationRequest::Url { .. }
+        agent_core_protocol::approvals::ElicitationRequest::Url { .. }
     ));
 
     session
@@ -2672,9 +2672,9 @@ async fn dispatched_mcp_approval_with_closed_response_is_classified_as_approval(
         .await;
 
     let (mut session, turn_context, rx_event) = make_session_and_context_with_rx().await;
-    let client = codex_analytics::AnalyticsEventsClient::new(
+    let client = agent_core_analytics::AnalyticsEventsClient::new(
         crate::test_support::auth_manager_from_auth(
-            codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+            agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ),
         server.uri(),
         /*analytics_enabled*/ Some(true),
@@ -2692,7 +2692,7 @@ async fn dispatched_mcp_approval_with_closed_response_is_classified_as_approval(
         /*connection_id*/ 1,
         app_server_protocol::InitializeParams::default(),
         "test-client".to_string(),
-        codex_analytics::AppServerRpcTransport::Stdio,
+        agent_core_analytics::AppServerRpcTransport::Stdio,
     );
     let response = serde_json::from_value(serde_json::json!({
         "thread": {
@@ -2820,7 +2820,7 @@ async fn dispatched_mcp_approval_with_closed_response_is_classified_as_approval(
 async fn persist_codex_app_tool_approval_writes_tool_override() {
     let tmp = tempdir().expect("tempdir");
     let config = ConfigBuilder::default()
-        .codex_home(tmp.path().to_path_buf())
+        .agent_core_home(tmp.path().to_path_buf())
         .build()
         .await
         .expect("load config");
@@ -2873,7 +2873,7 @@ async fn persist_custom_mcp_tool_approval_writes_tool_override() {
     )
     .expect("seed config");
     let config = ConfigBuilder::default()
-        .codex_home(tmp.path().to_path_buf())
+        .agent_core_home(tmp.path().to_path_buf())
         .build()
         .await
         .expect("load config");
@@ -2903,8 +2903,8 @@ async fn persist_custom_mcp_tool_approval_writes_tool_override() {
 #[tokio::test]
 async fn maybe_persist_mcp_tool_approval_reloads_session_config() {
     let (session, turn_context) = make_session_and_context().await;
-    let codex_home = session.codex_home().await;
-    std::fs::create_dir_all(&codex_home).expect("create codex home");
+    let agent_core_home = session.agent_core_home().await;
+    std::fs::create_dir_all(&agent_core_home).expect("create codex home");
     let key = McpToolApprovalKey {
         server: McpServerKey::unscoped(CODEX_APPS_MCP_SERVER_NAME),
         plugin_id: None,
@@ -2949,16 +2949,16 @@ async fn persistent_mcp_tool_approval_remembers_scoped_session_key(
     expected_approval: Option<AppToolApproval>,
 ) {
     let (session, mut turn_context) = make_session_and_context().await;
-    let codex_home = session.codex_home().await;
-    std::fs::create_dir_all(&codex_home).expect("create codex home");
+    let agent_core_home = session.agent_core_home().await;
+    std::fs::create_dir_all(&agent_core_home).expect("create codex home");
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         "[mcp_servers.docs]\ncommand = \"docs-server\"\n",
     )
     .expect("seed config");
     session.reload_user_config_layer().await;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.clone().to_path_buf())
+        .agent_core_home(agent_core_home.clone().to_path_buf())
         .build()
         .await
         .expect("load config");
@@ -3010,10 +3010,10 @@ async fn persistent_mcp_tool_approval_remembers_scoped_session_key(
 #[tokio::test]
 async fn maybe_persist_mcp_tool_approval_preserves_plugin_default_activation() {
     let (session, turn_context) = make_session_and_context().await;
-    let codex_home = session.codex_home().await;
-    write_sample_plugin_mcp(codex_home.as_path());
+    let agent_core_home = session.agent_core_home().await;
+    write_sample_plugin_mcp(agent_core_home.as_path());
     std::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         "[features]\nplugins = true\n",
     )
     .expect("seed config");
@@ -3027,7 +3027,7 @@ async fn maybe_persist_mcp_tool_approval_preserves_plugin_default_activation() {
 
     maybe_persist_mcp_tool_approval(&session, &turn_context, key).await;
 
-    let contents = std::fs::read_to_string(codex_home.join(CONFIG_TOML_FILE)).expect("read config");
+    let contents = std::fs::read_to_string(agent_core_home.join(CONFIG_TOML_FILE)).expect("read config");
     let parsed: ConfigToml = toml::from_str(&contents).expect("parse config");
     let tool = parsed
         .plugins
@@ -3048,7 +3048,7 @@ async fn maybe_persist_mcp_tool_approval_preserves_plugin_default_activation() {
     assert_eq!(parsed.plugins.plugins["sample@test"].enabled, None);
 
     let config = session.get_config().await;
-    let servers = codex_mcp::configured_mcp_servers(
+    let servers = agent_core_mcp::configured_mcp_servers(
         &config
             .to_mcp_config(session.services.plugins_manager.as_ref())
             .await,
@@ -3072,7 +3072,7 @@ async fn maybe_persist_mcp_tool_approval_preserves_plugin_default_activation() {
     let config = session.get_config().await;
     assert_eq!(config.plugins.plugins, parsed.plugins.plugins);
     assert!(
-        codex_mcp::configured_mcp_servers(
+        agent_core_mcp::configured_mcp_servers(
             &config
                 .to_mcp_config(session.services.plugins_manager.as_ref())
                 .await,
@@ -3084,7 +3084,7 @@ async fn maybe_persist_mcp_tool_approval_preserves_plugin_default_activation() {
 #[tokio::test]
 async fn maybe_persist_mcp_tool_approval_writes_project_config_for_project_server() {
     let (session, mut turn_context) = make_session_and_context().await;
-    let codex_home = session.codex_home().await;
+    let agent_core_home = session.agent_core_home().await;
     let project_dir = tempdir().expect("tempdir");
     std::fs::write(project_dir.path().join(".git"), "gitdir: nowhere").expect("seed git marker");
     let project_codex_dir = project_dir.path().join(".codex");
@@ -3094,16 +3094,16 @@ async fn maybe_persist_mcp_tool_approval_writes_project_config_for_project_serve
         "[mcp_servers.docs]\ncommand = \"docs-server\"\n",
     )
     .expect("seed project config");
-    ConfigEditsBuilder::new(&codex_home)
+    ConfigEditsBuilder::new(&agent_core_home)
         .set_project_trust_level(
             project_dir.path(),
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .apply()
         .await
         .expect("trust project");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.to_path_buf())
+        .agent_core_home(agent_core_home.to_path_buf())
         .fallback_cwd(Some(project_dir.path().to_path_buf()))
         .build()
         .await
@@ -3216,7 +3216,7 @@ async fn guardian_mode_skips_auto_when_annotations_do_not_require_approval() {
     config.approvals_reviewer = ApprovalsReviewer::AutoReview;
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -3589,7 +3589,7 @@ async fn strict_auto_review_forces_guardian_for_mcp_policy_skip(
     config.approvals_reviewer = ApprovalsReviewer::User;
     let config = Arc::new(config);
     let models_manager = models_manager_with_provider(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         Arc::clone(&session.services.auth_manager),
         config.model_provider.clone(),
     );
@@ -3640,7 +3640,7 @@ async fn strict_auto_review_forces_guardian_for_mcp_policy_skip(
         .expect("captured MCP policy should allow updating approval policy");
 
     turn_context.record_granted_permissions(
-        codex_exec_server::LOCAL_ENVIRONMENT_ID,
+        agent_core_exec_server::LOCAL_ENVIRONMENT_ID,
         Default::default(),
         /*strict_auto_review*/ true,
     );
@@ -3973,7 +3973,7 @@ async fn approve_mode_skips_guardian_in_every_permission_mode() {
     ] {
         let (mut session, mut turn_context) = make_session_and_context().await;
         turn_context.auth_manager = Some(crate::test_support::auth_manager_from_auth(
-            codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+            agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ));
         Arc::make_mut(&mut turn_context.config)
             .permissions
@@ -3986,7 +3986,7 @@ async fn approve_mode_skips_guardian_in_every_permission_mode() {
         config.approvals_reviewer = ApprovalsReviewer::User;
         let config = Arc::new(config);
         let models_manager = models_manager_with_provider(
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             Arc::clone(&session.services.auth_manager),
             config.model_provider.clone(),
         );

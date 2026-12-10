@@ -2,7 +2,7 @@ use super::init;
 use crate::markdown::render_streaming_markdown_agent_with_links_and_cwd;
 use crate::markdown_render::render_markdown_text;
 use crate::terminal_hyperlinks::visible_lines;
-use codex_config::types::TuiRendering;
+use agent_core_config::types::TuiRendering;
 use pretty_assertions::assert_eq;
 use ratatui::text::Text;
 

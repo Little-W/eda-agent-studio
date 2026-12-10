@@ -1,6 +1,6 @@
 ---
 title: 支持原生移动端和多 Provider 编排的 OpenCode Desktop 替代品
-description: Paseo 是一个 OpenCode Desktop 替代品，适合需要原生移动应用、自托管 daemon，并希望把 OpenCode 与 Claude Code、Codex、Copilot 等一起使用的开发者。
+description: Paseo 是一个 OpenCode Desktop 替代品，适合需要原生移动应用、自托管 daemon，并希望把 OpenCode 与 Claude Code、Agent Core、Copilot 等一起使用的开发者。
 nav: OpenCode Desktop
 order: 56
 ---
@@ -15,7 +15,7 @@ Paseo 是一个开源的 Agent 式开发环境。你可以在各自独立的 wor
 
 ## 主要区别 {#the-main-difference}
 
-OpenCode 通过 OpenCode Agent 运行时连接许多模型提供商。Paseo 在运行 OpenCode 的同时，还运行独立的 Claude Code、Codex、Pi、ACP 以及自定义 Agent harness。
+OpenCode 通过 OpenCode Agent 运行时连接许多模型提供商。Paseo 在运行 OpenCode 的同时，还运行独立的 Claude Code、Agent Core、Pi、ACP 以及自定义 Agent harness。
 
 OpenCode 提供终端、IDE、Web 以及 beta 版的桌面界面。Paseo 另外提供原生的 iOS 和 Android 客户端、托管的 worktree 和服务、拉取请求工作流以及应用插件。
 
@@ -29,7 +29,7 @@ OpenCode Desktop 是 OpenCode 的桌面应用。OpenCode 提供终端界面、�
 
 OpenCode 是一个支持多模型的编码 Agent。它可以通过自己的 Provider 系统连接许多 LLM 提供商，包括 OpenCode Zen、本地模型和 API 提供商。
 
-Paseo 在 Agent harness 层面支持多 Provider。它原生支持 OpenCode、Claude Code、Codex、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 在 Agent harness 层面支持多 Provider。它原生支持 OpenCode、Claude Code、Agent Core、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
 
 ## 应用插件 {#application-plugins}
 
@@ -105,7 +105,7 @@ Paseo 支持语音输入和实时语音模式。语音转文字和文字转语�
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | -                                  |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | -                                  |
 | SSH 访问                       | 是                                                                                 | -                                  |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | OpenCode（支持许多模型提供商）     |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | OpenCode（支持许多模型提供商）     |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 多个会话，没有内置的 worktree 管理 |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | -                                  |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | OpenCode 内的 MCP 支持             |
@@ -121,4 +121,4 @@ Paseo 支持语音输入和实时语音模式。语音转文字和文字转语�
 | 语音                           | 是（本地语音输入、实时语音）                                                       | 否                                 |
 | 遥测                           | 无                                                                                 | -                                  |
 
-另请参阅：[Paseo 与 Codex App 对比](/alternatives/codex-app)、[Paseo 与 Claude Desktop 对比](/alternatives/claude-desktop)、[Paseo 与 OpenChamber 对比](/alternatives/openchamber)。
+另请参阅：[Paseo 与 Claude Desktop 对比](/alternatives/claude-desktop)、[Paseo 与 OpenChamber 对比](/alternatives/openchamber)。

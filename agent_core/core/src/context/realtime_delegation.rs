@@ -1,8 +1,8 @@
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_protocol::realtime::RealtimeTranscriptRole;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::realtime::RealtimeTranscriptRole;
 
 const TRUNCATION_MARKER: &str = "…";
 

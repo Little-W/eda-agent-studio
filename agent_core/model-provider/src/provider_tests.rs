@@ -7,23 +7,23 @@ use std::sync::atomic::Ordering;
 use std::task::Context;
 use std::task::Waker;
 
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_model_provider_info::AwsAuthRefreshConfig;
-use codex_model_provider_info::AwsCredentialExportConfig;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::WireApi;
-use codex_model_provider_info::create_oss_provider_with_base_url;
-use codex_models_manager::ModelsManagerConfig;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::account::PlanType;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::protocol::SessionSource;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_model_provider_info::AwsAuthRefreshConfig;
+use agent_core_model_provider_info::AwsCredentialExportConfig;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::WireApi;
+use agent_core_model_provider_info::create_oss_provider_with_base_url;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_utils_redacted_string::RedactedString;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;
@@ -236,8 +236,8 @@ fn configured_provider_uses_default_approval_review_model_with_chatgpt_auth() {
 
 struct RotatingAuth(AtomicUsize);
 
-impl codex_login::ExternalAuth for RotatingAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+impl agent_core_login::ExternalAuth for RotatingAuth {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async move {
             let key = if self.0.fetch_add(1, Ordering::SeqCst).is_multiple_of(2) {
                 "sk-proj-fedramp-synthetic-test-key"
@@ -250,8 +250,8 @@ impl codex_login::ExternalAuth for RotatingAuth {
 
     fn refresh(
         &self,
-        _context: codex_login::ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+        _context: agent_core_login::ExternalAuthRefreshContext,
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         self.resolve()
     }
 }
@@ -297,11 +297,11 @@ async fn configured_provider_resolves_default_and_explicit_endpoints() {
         ),
         ("commercial-key", "https://api.openai.com/v1"),
     ] {
-        codex_login::login_with_api_key(
+        agent_core_login::login_with_api_key(
             home.path(),
             api_key,
-            codex_login::AuthCredentialsStoreMode::File,
-            codex_login::AuthKeyringBackendKind::default(),
+            agent_core_login::AuthCredentialsStoreMode::File,
+            agent_core_login::AuthKeyringBackendKind::default(),
         )
         .unwrap();
         auth.reload().await;
@@ -412,7 +412,7 @@ async fn shared_bedrock_auth_refresh_is_reused_only_for_matching_configuration()
         let executable = std::env::current_exe().expect("test executable should be available");
         let aws = counter.join(format!("aws{}", std::env::consts::EXE_SUFFIX));
         std::fs::hard_link(&executable, &aws)
-            .or_else(|_| codex_utils_cargo_bin::copy_executable(&executable, &aws))
+            .or_else(|_| agent_core_utils_cargo_bin::copy_executable(&executable, &aws))
             .expect("test executable should be installed as aws");
         let existing_path = std::env::var_os("PATH").unwrap_or_default();
         let path = std::env::join_paths(
@@ -848,13 +848,13 @@ async fn amazon_bedrock_provider_creates_static_models_manager() {
 
 #[tokio::test]
 async fn configured_bedrock_catalog_preserves_service_tiers() {
-    let mut configured_model = codex_models_manager::bundled_models_response()
+    let mut configured_model = agent_core_models_manager::bundled_models_response()
         .expect("bundled models should parse")
         .models
         .into_iter()
         .find(|model| model.slug == "gpt-5.5")
         .expect("bundled models should include GPT-5.5");
-    configured_model.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+    configured_model.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
         id: "custom-tier".to_string(),
         name: "Custom tier".to_string(),
         description: "User-defined tier description.".to_string(),
@@ -865,7 +865,7 @@ async fn configured_bedrock_catalog_preserves_service_tiers() {
     };
     let mut expected = configured_catalog.clone();
     expected.models[0].web_search_tool_type =
-        codex_protocol::openai_models::WebSearchToolType::Text;
+        agent_core_protocol::openai_models::WebSearchToolType::Text;
 
     let mut gov_provider = ModelProviderInfo::create_amazon_bedrock_provider(/*aws*/ None);
     gov_provider.base_url =
@@ -914,7 +914,7 @@ async fn configured_provider_models_manager_uses_provider_bearer_token() {
     provider_info.experimental_bearer_token = Some("provider-token".into());
     provider_info.model_catalog_url = Some(format!("{}/models", server.uri()).into());
     provider_info.http_headers = Some(std::collections::HashMap::from([(
-        codex_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
+        agent_core_login::default_client::RESIDENCY_HEADER_NAME.to_string(),
         "us".into(),
     )]));
     for auth in [

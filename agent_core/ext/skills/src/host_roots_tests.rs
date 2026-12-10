@@ -3,37 +3,37 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirementsToml;
-use codex_exec_server::CopyOptions;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::EnvironmentAccess;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::ExecutorFileSystemFuture;
-use codex_exec_server::FileMetadata;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::FileSystemReadStream;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::ReadDirectoryEntry;
-use codex_exec_server::ReadFileOptions;
-use codex_exec_server::RemoveOptions;
-use codex_exec_server::WalkOptions;
-use codex_exec_server::WalkOutcome;
-use codex_exec_server::WriteFileOptions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::SkillMetadata;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_exec_server::CopyOptions;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::ExecutorFileSystemFuture;
+use agent_core_exec_server::FileMetadata;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::FileSystemReadStream;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::ReadDirectoryEntry;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_exec_server::WalkOptions;
+use agent_core_exec_server::WalkOutcome;
+use agent_core_exec_server::WriteFileOptions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::SkillMetadata;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use tokio::sync::Notify;
@@ -253,10 +253,10 @@ fn stack(layers: Vec<ConfigLayerEntry>) -> ConfigLayerStack {
     .expect("valid config stack")
 }
 
-fn user_layer(codex_home: &AbsolutePathBuf) -> ConfigLayerEntry {
+fn user_layer(agent_core_home: &AbsolutePathBuf) -> ConfigLayerEntry {
     ConfigLayerEntry::new(
         ConfigLayerSource::User {
-            file: codex_home.join("config.toml"),
+            file: agent_core_home.join("config.toml"),
             profile: None,
         },
         empty_config(),
@@ -969,7 +969,7 @@ async fn resolved_config_and_repo_roots_preserve_order_and_dedupe_paths_not_name
     let access = FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS);
     let temp_dir = TempDir::new().expect("temp dir");
     let home_folder = absolute(temp_dir.path().join("home"));
-    let codex_home = home_folder.join("codex");
+    let agent_core_home = home_folder.join("codex");
     let system_folder = absolute(temp_dir.path().join("etc/codex"));
     let repository = absolute(temp_dir.path().join("repo"));
     let cwd = repository.join("nested/inner");
@@ -978,7 +978,7 @@ async fn resolved_config_and_repo_roots_preserve_order_and_dedupe_paths_not_name
 
     let project_dot_codex = repository.join(".codex");
     let nested_project_dot_codex = repository.join("nested/.codex");
-    let user_skills = codex_home.join("skills");
+    let user_skills = agent_core_home.join("skills");
     let root_project_skill = write_skill(
         &project_dot_codex.join("skills"),
         "root-duplicate",
@@ -991,7 +991,7 @@ async fn resolved_config_and_repo_roots_preserve_order_and_dedupe_paths_not_name
     );
     let user_skill = write_skill(&user_skills, "user-duplicate", "duplicate-skill");
     let home_skill = write_skill(&home_folder.join(".agents/skills"), "home", "home-skill");
-    let system_skill = write_skill(&codex_home.join("skills/.system"), "system", "system-skill");
+    let system_skill = write_skill(&agent_core_home.join("skills/.system"), "system", "system-skill");
     let admin_skill = write_skill(&system_folder.join("skills"), "admin", "admin-skill");
     let repo_agent_skill = write_skill(
         &repository.join(".agents/skills"),
@@ -1010,7 +1010,7 @@ async fn resolved_config_and_repo_roots_preserve_order_and_dedupe_paths_not_name
             },
             empty_config(),
         ),
-        user_layer(&codex_home),
+        user_layer(&agent_core_home),
         project_layer(&project_dot_codex),
         project_layer(&nested_project_dot_codex),
     ]);

@@ -33,6 +33,10 @@ const exceptions = {
   terminals_changed: ["subscribe_terminals_request"],
   "usage.list_reports.update": ["usage.list_reports.request"],
   "daemon.update.progress": ["daemon.update.request"],
+  "agent_core.model_source.openai.response": [
+    "agent_core.model_source.openai.upsert.request",
+    "agent_core.model_source.openai.delete.request",
+  ],
   // Transcription belongs to the explicitly retained voice operation, not a request ID.
   transcription_result: [],
   // This legacy requestId is a producer marker; checkout updates require event demand.

@@ -4,17 +4,17 @@ use crate::app_event::FeedbackDestination;
 use crate::app_event::FeedbackReceipt;
 use crate::app_server_session::fs::AppServerFileSystem;
 use crate::app_server_session::is_method_unsupported;
-use codex_app_server_client::AppServerPath;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::FeedbackSaveParams;
-use codex_app_server_protocol::FeedbackSaveResponse;
-use codex_app_server_protocol::FeedbackUploadParams;
-use codex_app_server_protocol::FeedbackUploadResponse;
-use codex_app_server_protocol::RequestId;
-use codex_feedback::CodexFeedback;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::FeedbackSaveParams;
+use agent_core_app_server_protocol::FeedbackSaveResponse;
+use agent_core_app_server_protocol::FeedbackUploadParams;
+use agent_core_app_server_protocol::FeedbackUploadResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_feedback::CodexFeedback;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use color_eyre::eyre::eyre;
@@ -27,13 +27,13 @@ const FEEDBACK_DIR: &str = "feedback";
 
 pub(super) async fn deliver_feedback(
     request_handle: AppServerRequestHandle,
-    codex_home: Option<AppServerPath>,
+    agent_core_home: Option<AppServerPath>,
     mut params: FeedbackUploadParams,
     feedback: CodexFeedback,
     destination: FeedbackDestination,
 ) -> Result<FeedbackReceipt> {
     let fs = AppServerFileSystem { request_handle };
-    let staging_dir = codex_home
+    let staging_dir = agent_core_home
         .as_ref()
         .filter(|_| params.include_logs)
         .map(|home| {
@@ -83,7 +83,7 @@ pub(super) async fn deliver_feedback(
                 thread_id: response.thread_id,
             })
             .wrap_err("Failed to upload feedback"),
-        FeedbackDestination::LocalZip => save_feedback_zip(&fs, codex_home.as_ref(), params)
+        FeedbackDestination::LocalZip => save_feedback_zip(&fs, agent_core_home.as_ref(), params)
             .await
             .wrap_err("Failed to save feedback ZIP"),
     };
@@ -98,10 +98,10 @@ pub(super) async fn deliver_feedback(
 
 async fn save_feedback_zip(
     fs: &AppServerFileSystem,
-    codex_home: Option<&AppServerPath>,
+    agent_core_home: Option<&AppServerPath>,
     params: FeedbackUploadParams,
 ) -> Result<FeedbackReceipt> {
-    let home = codex_home
+    let home = agent_core_home
         .ok_or_else(|| eyre!("The app server did not report its Codex home directory"))?;
     let directory = home.join(FEEDBACK_DIR);
     fs.fs_create_directory_all_path(&directory)

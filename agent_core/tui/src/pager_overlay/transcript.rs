@@ -26,7 +26,7 @@ pub(crate) struct TranscriptOverlay {
     cursor: Option<(u16, u16)>,
     notice: Option<String>,
     pending_notice_id: Option<u64>,
-    pub(crate) pending_thread_link: Option<codex_protocol::ThreadId>,
+    pub(crate) pending_thread_link: Option<agent_core_protocol::ThreadId>,
     pub(crate) browsing_footer: Option<Line<'static>>,
     find_transcript: Vec<crate::key_hint::KeyBinding>,
     select_transcript: Vec<crate::key_hint::KeyBinding>,

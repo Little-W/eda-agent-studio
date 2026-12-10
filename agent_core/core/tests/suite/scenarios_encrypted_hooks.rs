@@ -84,8 +84,8 @@ async fn encrypted_session_start_context_survives_resume() -> Result<()> {
     }
     assert_eq!(
         hook_entries,
-        vec![codex_protocol::protocol::HookOutputEntry {
-            kind: codex_protocol::protocol::HookOutputEntryKind::Context,
+        vec![agent_core_protocol::protocol::HookOutputEntry {
+            kind: agent_core_protocol::protocol::HookOutputEntryKind::Context,
             text: "Lookup completed".to_string(),
         }]
     );
@@ -127,7 +127,7 @@ async fn encrypted_session_start_context_survives_resume() -> Result<()> {
         );
         assert_eq!(
             items[memory]["internal_chat_message_metadata_passthrough"]["content_item_metadata"],
-            json!([codex_protocol::models::ContentItemMetadata::tool(Some(
+            json!([agent_core_protocol::models::ContentItemMetadata::tool(Some(
                 "mcp__memory".to_string().into()
             ))])
         );

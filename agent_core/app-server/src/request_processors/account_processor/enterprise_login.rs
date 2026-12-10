@@ -4,18 +4,18 @@
 
 use super::*;
 use anyhow::Context;
-use codex_config::McpEmaRegistration;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_mcp::ema_auth_scope;
-use codex_rmcp_client::EmaErrorDetail;
-use codex_rmcp_client::EnterpriseOAuthLoginRequest;
-use codex_rmcp_client::perform_enterprise_oauth_login_return_url;
+use agent_core_config::McpEmaRegistration;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_mcp::ema_auth_scope;
+use agent_core_rmcp_client::EmaErrorDetail;
+use agent_core_rmcp_client::EnterpriseOAuthLoginRequest;
+use agent_core_rmcp_client::perform_enterprise_oauth_login_return_url;
 use futures::FutureExt;
 use tokio::sync::watch;
 
 pub(crate) struct EnterpriseLoginTarget {
     pub(crate) thread_id: String,
-    pub(crate) server_key: codex_mcp::McpServerKey,
+    pub(crate) server_key: agent_core_mcp::McpServerKey,
     pub(crate) registration: McpEmaRegistration,
 }
 
@@ -145,7 +145,7 @@ impl EnterpriseLoginState {
         };
         let config = thread.runtime_mcp_config_and_context(&config).await.0;
         let auth = self.auth_manager.auth_cached();
-        let servers = codex_mcp::effective_mcp_servers(&config, auth.as_ref());
+        let servers = agent_core_mcp::effective_mcp_servers(&config, auth.as_ref());
         config.xaa_enabled
             && config.auth_keyring_backend_kind == keyring_backend
             && servers.get(&target.server_key).is_some_and(|server| {
@@ -161,7 +161,7 @@ impl EnterpriseLoginState {
     pub(crate) async fn start(
         self: &Arc<Self>,
         request: EnterpriseOAuthLoginRequest<'_>,
-        scope: codex_config::McpEmaAuthScope,
+        scope: agent_core_config::McpEmaAuthScope,
         target: EnterpriseLoginTarget,
     ) -> Result<EnterpriseLogin, JSONRPCErrorError> {
         // MCP requests are not in the account request queue. Serialize start and

@@ -1,11 +1,11 @@
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::hosted_plugin_runtime_mcp_server_config;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::hosted_plugin_runtime_mcp_server_config;
 
 mod catalog_observability;
 mod cloud_plugin;
@@ -15,11 +15,11 @@ mod plugin_contributor_state;
 mod plugin_providers;
 mod stream_manager;
 
-pub use codex_core_plugins::PluginListQuery;
-pub use codex_core_plugins::PluginProvider;
-pub use codex_core_plugins::PluginProviderError;
-pub use codex_core_plugins::PluginProviderFuture;
-pub use codex_core_plugins::PluginProviderResult;
+pub use agent_core_core_plugins::PluginListQuery;
+pub use agent_core_core_plugins::PluginProvider;
+pub use agent_core_core_plugins::PluginProviderError;
+pub use agent_core_core_plugins::PluginProviderFuture;
+pub use agent_core_core_plugins::PluginProviderResult;
 pub use plugin_contributor::install_plugin_providers;
 pub use plugin_contributor::install_plugins;
 pub use plugin_contributor_state::PluginsThreadState;
@@ -41,7 +41,7 @@ impl McpServerContributor<Config> for HostedPluginRuntimeExtension {
         Box::pin(async move {
             let config = context.config();
             let name = CODEX_APPS_MCP_SERVER_NAME.to_string();
-            if !config.features.enabled(codex_features::Feature::Apps) {
+            if !config.features.enabled(agent_core_features::Feature::Apps) {
                 return vec![McpServerContribution::Remove { name }];
             }
 

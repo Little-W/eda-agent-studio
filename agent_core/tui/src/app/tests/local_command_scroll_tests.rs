@@ -2,7 +2,7 @@
 //! steal the reader's position in the owned transcript.
 
 use super::*;
-use codex_app_server_protocol::RateLimitResetCreditsSummary;
+use agent_core_app_server_protocol::RateLimitResetCreditsSummary;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use pretty_assertions::assert_eq;
@@ -374,7 +374,7 @@ async fn keymap_daemon_validates_before_saving_or_applying_bindings() -> Result<
             })],
         );
         if capabilities == HistoryCapabilities::Current {
-            let saved: codex_config::config_toml::ConfigToml =
+            let saved: agent_core_config::config_toml::ConfigToml =
                 toml::from_str(&std::fs::read_to_string(&path)?)?;
             assert_eq!(saved.tui.unwrap().keymap, app.local_settings.tui.keymap);
             assert_eq!(

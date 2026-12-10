@@ -1,4 +1,4 @@
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;

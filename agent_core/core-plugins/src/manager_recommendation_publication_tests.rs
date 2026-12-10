@@ -5,14 +5,14 @@ use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn installed_snapshot_changes_invalidate_only_the_affected_recommendations() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     write_cached_plugin(
-        codex_home.path(),
+        agent_core_home.path(),
         REMOTE_WORKSPACE_MARKETPLACE_NAME,
         "linear",
     );
     let server = MockServer::start().await;
-    let mut config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     config.chatgpt_base_url = server.uri();
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let auth = auth_manager.auth_cached().expect("test ChatGPT auth");
@@ -23,7 +23,7 @@ async fn installed_snapshot_changes_invalidate_only_the_affected_recommendations
     )
     .expect("build second ChatGPT auth");
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager,
     );
@@ -154,17 +154,17 @@ async fn installed_snapshot_changes_invalidate_only_the_affected_recommendations
 
 #[tokio::test]
 async fn installed_snapshot_backend_switch_invalidates_only_the_new_backend() {
-    let codex_home = TempDir::new().unwrap();
+    let agent_core_home = TempDir::new().unwrap();
     let first_server = MockServer::start().await;
     let second_server = MockServer::start().await;
-    let mut first_config = load_config(codex_home.path(), codex_home.path()).await;
+    let mut first_config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     first_config.chatgpt_base_url = first_server.uri();
     let mut second_config = first_config.clone();
     second_config.chatgpt_base_url = second_server.uri();
     let auth_manager = test_auth_manager(Some(AuthMode::Chatgpt));
     let auth = auth_manager.auth_cached().expect("test ChatGPT auth");
     let manager = test_plugins_manager_with_auth_manager(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         auth_manager,
     );

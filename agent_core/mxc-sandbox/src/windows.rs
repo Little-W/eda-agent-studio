@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use anyhow::ensure;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use windows_sys::Win32::Foundation::RPC_E_CHANGED_MODE;
 use windows_sys::Win32::Globalization::CSTR_EQUAL;
 use windows_sys::Win32::Globalization::CompareStringOrdinal;
@@ -41,12 +41,12 @@ impl Drop for ComUninitializeGuard {
 
 pub(super) fn log_launch(event: impl std::fmt::Display) {
     let pid = std::process::id();
-    codex_windows_sandbox::log_runtime_note(&format!("MXC pid={pid} {event}"));
+    agent_core_windows_sandbox::log_runtime_note(&format!("MXC pid={pid} {event}"));
 }
 
 pub(super) fn run() -> Result<i32> {
-    if let Some(codex_home) = std::env::args_os().nth(2) {
-        codex_windows_sandbox::init_runtime_log(Path::new(&codex_home));
+    if let Some(agent_core_home) = std::env::args_os().nth(2) {
+        agent_core_windows_sandbox::init_runtime_log(Path::new(&agent_core_home));
     }
     log_launch("phase=prepare_request");
     let preparing = Instant::now();

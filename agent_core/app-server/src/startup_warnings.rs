@@ -1,9 +1,9 @@
 //! Delivers configuration and background task warnings after a client initializes.
 //! The runtime event loop owns the receiver and consumes background warnings once.
 
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::WarningNotification;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::WarningNotification;
 
 use crate::outgoing_message::ConnectionId;
 use crate::outgoing_message::OutgoingMessageSender;

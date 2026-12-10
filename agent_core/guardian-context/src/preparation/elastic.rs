@@ -14,7 +14,7 @@ use crate::budget::section_content_tokens;
 use crate::composition::SectionContent;
 use crate::composition::SectionDelivery;
 use crate::truncation::truncate_content_to_fit;
-use codex_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItem;
 
 impl ComposedContext {
     /// Caps supporting text using the same policy for required and optional evidence.

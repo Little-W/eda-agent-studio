@@ -9,21 +9,21 @@ use super::compact::FIRST_REPLY;
 use super::compact::SUMMARY_TEXT;
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_core::TurnInputRequest;
-use codex_core::compact::SUMMARIZATION_PROMPT;
-use codex_core::config::Config;
-use codex_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_history::CodexHarnessMetadata;
-use codex_history::RolloutItem;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::compact::SUMMARIZATION_PROMPT;
+use agent_core_core::config::Config;
+use agent_core_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::ResponseMock;
 use core_test_support::responses::ResponsesRequest;
@@ -83,7 +83,7 @@ fn seed_first_checkpoint_harness_metadata(path: &Path, retained_text: &str) -> R
     let mut lines = std::fs::read_to_string(path)?
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<Result<Vec<_>, _>>()?;
     let replacement_history = lines
         .iter_mut()
@@ -116,7 +116,7 @@ fn assert_latest_checkpoint_retains_harness_metadata(
     let replacement_history = std::fs::read_to_string(path)?
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .rev()
@@ -674,8 +674,8 @@ async fn resume_conversation(
     config: &Config,
     path: std::path::PathBuf,
 ) -> Arc<CodexThread> {
-    let auth_manager = codex_core::test_support::auth_manager_from_auth(
-        codex_login::CodexAuth::from_api_key("dummy"),
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth(
+        agent_core_login::CodexAuth::from_api_key("dummy"),
     );
     Box::pin(manager.resume_legacy_thread_from_rollout(
         config.clone(),
@@ -698,7 +698,7 @@ async fn fork_thread(
 ) -> Arc<CodexThread> {
     Box::pin(manager.fork_legacy_thread(
         nth_user_message,
-        codex_core::StartThreadOptions::new(config.clone()),
+        agent_core_core::StartThreadOptions::new(config.clone()),
         path,
     ))
     .await

@@ -3,17 +3,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::Environment;
-use codex_exec_server::HttpClient;
-use codex_rmcp_client::McpOAuthCallbackMode;
-use codex_rmcp_client::McpOAuthClientRegistration;
-use codex_rmcp_client::OAuthDiscoveryTimeout;
-use codex_rmcp_client::StreamableHttpOAuthDiscovery;
-use codex_rmcp_client::StreamableHttpRedirectMode;
-use codex_rmcp_client::discover_streamable_http_oauth;
-use codex_rmcp_client::perform_oauth_login_return_url;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::HttpClient;
+use agent_core_rmcp_client::McpOAuthCallbackMode;
+use agent_core_rmcp_client::McpOAuthClientRegistration;
+use agent_core_rmcp_client::OAuthDiscoveryTimeout;
+use agent_core_rmcp_client::StreamableHttpOAuthDiscovery;
+use agent_core_rmcp_client::StreamableHttpRedirectMode;
+use agent_core_rmcp_client::discover_streamable_http_oauth;
+use agent_core_rmcp_client::perform_oauth_login_return_url;
 use pretty_assertions::assert_eq;
 use rmcp::transport::auth::AuthError;
 use serde_json::json;
@@ -644,7 +644,7 @@ async fn interactive_oauth_rejects_untrusted_authorization_metadata() -> anyhow:
 
         for oauth_client_id in [None, Some("preregistered-client")] {
             let oauth_config =
-                oauth_client_id.map(|client_id| codex_config::McpServerOAuthConfig {
+                oauth_client_id.map(|client_id| agent_core_config::McpServerOAuthConfig {
                     client_id: Some(client_id.to_string()),
                     ..Default::default()
                 });

@@ -182,7 +182,7 @@ async fn model_speed_completion_and_submission_follow_the_target_model() {
     set_fast_mode_test_catalog(&mut chat);
     Arc::make_mut(&mut chat.model_catalog).models_mut()[1]
         .service_tiers
-        .push(codex_protocol::openai_models::ModelServiceTier {
+        .push(agent_core_protocol::openai_models::ModelServiceTier {
             id: "flex".into(),
             name: "Flex".into(),
             description: String::new(),
@@ -218,9 +218,9 @@ async fn model_speed_completion_and_submission_follow_the_target_model() {
 #[tokio::test]
 async fn session_model_selection_hides_conflicting_shortcut() {
     let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(Some("gpt-5.5")).await;
-    let mut config = codex_config::types::TuiKeymap::default();
-    config.list.accept = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("s".into()),
+    let mut config = agent_core_config::types::TuiKeymap::default();
+    config.list.accept = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("s".into()),
     ));
     let keymap = RuntimeKeymap::from_config(&config).expect("valid list keymap");
     chat.bottom_pane.set_keymap_bindings(&keymap);

@@ -8,7 +8,7 @@ use crate::startup_draft::StartupDraftPump;
 use crate::startup_hooks_review::StartupHooksReviewOutcome;
 use crate::startup_hooks_review::load_startup_hooks_review_entry;
 use crate::startup_hooks_review::maybe_run_startup_hooks_review;
-use codex_config::types::ResumeCwdMode;
+use agent_core_config::types::ResumeCwdMode;
 
 /// Marks "Current directory" unavailable for remote sessions without a local cwd override.
 pub(super) fn resume_current_directory_availability(

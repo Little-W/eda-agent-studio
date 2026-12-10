@@ -33,7 +33,7 @@ fn hook_status_reflows_at_the_prepared_frame() {
                 AppEventSender::new(tx),
                 FrameRequester::test_dummy(),
                 /*animations_enabled*/ true,
-                codex_config::types::TuiEffects {
+                agent_core_config::types::TuiEffects {
                     progress: false,
                     ..Default::default()
                 },
@@ -95,7 +95,7 @@ fn shimmer_and_progress_are_independent_and_obey_master_switch() {
                     AppEventSender::new(tx),
                     FrameRequester::test_dummy(),
                     animations,
-                    codex_config::types::TuiEffects {
+                    agent_core_config::types::TuiEffects {
                         shimmer,
                         progress,
                         ..Default::default()

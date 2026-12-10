@@ -13,36 +13,36 @@ use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::http::header::AUTHORIZATION;
 use axum::routing::post;
-use codex_app_server_protocol::AppInfo;
-use codex_app_server_protocol::AppMetadata;
-use codex_app_server_protocol::AppTemplateSummary;
-use codex_app_server_protocol::AppTemplateUnavailableReason;
-use codex_app_server_protocol::AppsReadParams;
-use codex_app_server_protocol::AppsReadResponse;
-use codex_app_server_protocol::HookEventName;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginAvailability;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_app_server_protocol::PluginInstallPolicySource;
-use codex_app_server_protocol::PluginReadParams;
-use codex_app_server_protocol::PluginReadResponse;
-use codex_app_server_protocol::PluginShareDiscoverability;
-use codex_app_server_protocol::PluginSharePrincipal;
-use codex_app_server_protocol::PluginSharePrincipalRole;
-use codex_app_server_protocol::PluginSharePrincipalType;
-use codex_app_server_protocol::PluginSkillReadParams;
-use codex_app_server_protocol::PluginSkillReadResponse;
-use codex_app_server_protocol::PluginSource;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ScheduledTaskSchedule;
-use codex_app_server_protocol::ScheduledTaskSummary;
-use codex_app_server_protocol::ScheduledTaskWeekday;
-use codex_app_server_protocol::SkillInterface;
-use codex_app_server_protocol::SkillSummary;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::AppInfo;
+use agent_core_app_server_protocol::AppMetadata;
+use agent_core_app_server_protocol::AppTemplateSummary;
+use agent_core_app_server_protocol::AppTemplateUnavailableReason;
+use agent_core_app_server_protocol::AppsReadParams;
+use agent_core_app_server_protocol::AppsReadResponse;
+use agent_core_app_server_protocol::HookEventName;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_app_server_protocol::PluginInstallPolicySource;
+use agent_core_app_server_protocol::PluginReadParams;
+use agent_core_app_server_protocol::PluginReadResponse;
+use agent_core_app_server_protocol::PluginShareDiscoverability;
+use agent_core_app_server_protocol::PluginSharePrincipal;
+use agent_core_app_server_protocol::PluginSharePrincipalRole;
+use agent_core_app_server_protocol::PluginSharePrincipalType;
+use agent_core_app_server_protocol::PluginSkillReadParams;
+use agent_core_app_server_protocol::PluginSkillReadResponse;
+use agent_core_app_server_protocol::PluginSource;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ScheduledTaskSchedule;
+use agent_core_app_server_protocol::ScheduledTaskSummary;
+use agent_core_app_server_protocol::ScheduledTaskWeekday;
+use agent_core_app_server_protocol::SkillInterface;
+use agent_core_app_server_protocol::SkillSummary;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -78,7 +78,7 @@ async fn plugin_read_selects_local_onboarding_skill(
     expected_plugin_enabled: bool,
     expect_onboarding: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let plugin_root = repo_root.path().join("demo-plugin");
     write_plugin_marketplace(
@@ -87,7 +87,7 @@ async fn plugin_read_selects_local_onboarding_skill(
         "demo-plugin",
         "./demo-plugin",
     )?;
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     let mut manifest = json!({ "name": "demo-plugin" });
     if let Some(onboarding_path) = onboarding_path {
         manifest["extensions"] = json!({
@@ -95,7 +95,7 @@ async fn plugin_read_selects_local_onboarding_skill(
         });
     }
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         serde_json::to_vec(&manifest)?,
     )?;
     for name in ["other", "setup"] {
@@ -106,7 +106,7 @@ async fn plugin_read_selects_local_onboarding_skill(
         )?;
     }
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"[features]
 plugins = true
@@ -122,9 +122,9 @@ enabled = {skill_enabled}
 "#
         ),
     )?;
-    write_installed_plugin(&codex_home, "codex-curated", "demo-plugin")?;
+    write_installed_plugin(&agent_core_home, "codex-curated", "demo-plugin")?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -178,14 +178,14 @@ async fn plugin_read_selects_remote_onboarding_skill(
     default_enabled: Option<bool>,
     expect_onboarding: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -232,7 +232,7 @@ async fn plugin_read_selects_remote_onboarding_skill(
         })))
         .mount(&server)
         .await;
-    let mut builder = TestAppServer::builder().with_codex_home(codex_home.path());
+    let mut builder = TestAppServer::builder().with_codex_home(agent_core_home.path());
     if let Some(enabled) = default_enabled {
         builder = builder.with_args(&["-c", &format!("plugins._default.enabled={enabled}")]);
     }
@@ -272,9 +272,9 @@ async fn plugin_read_selects_remote_onboarding_skill(
 
 #[tokio::test]
 async fn plugin_read_rejects_missing_read_source() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -304,9 +304,9 @@ async fn plugin_read_rejects_missing_read_source() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_rejects_multiple_read_sources() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -314,7 +314,7 @@ async fn plugin_read_rejects_multiple_read_sources() -> Result<()> {
     let request_id = mcp
         .send_plugin_read_request(PluginReadParams {
             marketplace_path: Some(AbsolutePathBuf::try_from(
-                codex_home.path().join("marketplace.json"),
+                agent_core_home.path().join("marketplace.json"),
             )?),
             remote_marketplace_name: Some("openai-curated-remote".to_string()),
             plugin_name: "sample-plugin".to_string(),
@@ -338,10 +338,10 @@ async fn plugin_read_rejects_multiple_read_sources() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_returns_remote_mcp_servers_when_uninstalled() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{}/backend-api/"
@@ -354,7 +354,7 @@ apps = true
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -471,7 +471,7 @@ apps = true
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -575,14 +575,14 @@ async fn plugin_read_returns_share_context_for_shared_remote_plugin(
     installed_bundle_id: Option<&str>,
     expect_hook: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -629,8 +629,8 @@ async fn plugin_read_returns_share_context_for_shared_remote_plugin(
         let mut plugin: serde_json::Value = serde_json::from_str(detail_body)?;
         plugin["enabled"] = json!(true);
         installed.push(plugin);
-        let store = codex_core_plugins::store::PluginStore::new(codex_home.path().to_path_buf());
-        let id = codex_plugin::PluginId::parse("shared-linear@workspace-shared-with-me")?;
+        let store = agent_core_core_plugins::store::PluginStore::new(agent_core_home.path().to_path_buf());
+        let id = agent_core_plugin::PluginId::parse("shared-linear@workspace-shared-with-me")?;
         let root = store.plugin_root(&id, "2.3.4");
         std::fs::create_dir_all(&root)?;
         std::fs::write(
@@ -672,7 +672,7 @@ async fn plugin_read_returns_share_context_for_shared_remote_plugin(
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -694,7 +694,7 @@ async fn plugin_read_returns_share_context_for_shared_remote_plugin(
 
         assert_eq!(response.plugin.marketplace_name, "workspace-shared-with-me");
         let expected_hooks = if expect_hook {
-            vec![codex_app_server_protocol::PluginHookSummary {
+            vec![agent_core_app_server_protocol::PluginHookSummary {
                 key: "shared-linear@workspace-shared-with-me:check.json:pre_tool_use:0:0"
                     .to_string(),
                 event_name: HookEventName::PreToolUse,
@@ -758,14 +758,14 @@ async fn plugin_read_returns_share_context_for_shared_remote_plugin(
 
 #[tokio::test]
 async fn plugin_read_includes_share_url_for_admin_disabled_remote_plugin() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -891,7 +891,7 @@ async fn plugin_read_includes_share_url_for_admin_disabled_remote_plugin() -> Re
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1000,14 +1000,14 @@ async fn plugin_read_includes_share_url_for_admin_disabled_remote_plugin() -> Re
 
 #[tokio::test]
 async fn plugin_skill_read_reads_remote_skill_contents_when_remote_plugin_enabled() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1036,7 +1036,7 @@ async fn plugin_skill_read_reads_remote_skill_contents_when_remote_plugin_enable
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1063,14 +1063,14 @@ async fn plugin_skill_read_reads_remote_skill_contents_when_remote_plugin_enable
 
 #[tokio::test]
 async fn plugin_read_maps_missing_remote_plugin_to_invalid_request() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1087,7 +1087,7 @@ async fn plugin_read_maps_missing_remote_plugin_to_invalid_request() -> Result<(
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1117,10 +1117,10 @@ async fn plugin_read_maps_missing_remote_plugin_to_invalid_request() -> Result<(
 
 #[tokio::test]
 async fn plugin_read_rejects_remote_marketplace_when_plugins_are_disabled() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{}/backend-api/"
@@ -1133,7 +1133,7 @@ remote_plugin = true
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1142,7 +1142,7 @@ remote_plugin = true
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1172,10 +1172,10 @@ remote_plugin = true
 
 #[tokio::test]
 async fn plugin_read_rejects_invalid_remote_plugin_name() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_remote_plugin_catalog_config(codex_home.path(), "https://example.invalid/backend-api/")?;
+    let agent_core_home = TempDir::new()?;
+    write_remote_plugin_catalog_config(agent_core_home.path(), "https://example.invalid/backend-api/")?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1206,19 +1206,19 @@ async fn plugin_read_rejects_invalid_remote_plugin_name() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_returns_canonical_openai_curated_marketplace_name() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let repo_root = codex_home.path().join(".tmp/plugins");
+    let agent_core_home = TempDir::new()?;
+    let repo_root = agent_core_home.path().join(".tmp/plugins");
     write_plugin_marketplace(&repo_root, "openai-curated", "demo-plugin", "./demo-plugin")?;
-    std::fs::create_dir_all(repo_root.join("demo-plugin/.codex-plugin"))?;
+    std::fs::create_dir_all(repo_root.join("demo-plugin/.agent-core-plugin"))?;
     std::fs::write(
-        repo_root.join("demo-plugin/.codex-plugin/plugin.json"),
+        repo_root.join("demo-plugin/.agent-core-plugin/plugin.json"),
         r#"{
   "name": "demo-plugin",
   "description": "OpenAI curated plugin"
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"[features]
 plugins = true
 
@@ -1226,10 +1226,10 @@ plugins = true
 enabled = true
 "#,
     )?;
-    write_installed_plugin(&codex_home, "openai-curated", "demo-plugin")?;
+    write_installed_plugin(&agent_core_home, "openai-curated", "demo-plugin")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1261,15 +1261,15 @@ enabled = true
 
 #[tokio::test]
 async fn plugin_read_returns_share_context_for_shared_local_plugin() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1282,11 +1282,11 @@ async fn plugin_read_returns_share_context_for_shared_local_plugin() -> Result<(
         "demo-plugin",
         "./demo-plugin",
     )?;
-    std::fs::create_dir_all(repo_root.path().join("demo-plugin/.codex-plugin"))?;
+    std::fs::create_dir_all(repo_root.path().join("demo-plugin/.agent-core-plugin"))?;
     std::fs::write(
         repo_root
             .path()
-            .join("demo-plugin/.codex-plugin/plugin.json"),
+            .join("demo-plugin/.agent-core-plugin/plugin.json"),
         r#"{"name":"demo-plugin","version":"1.2.3"}"#,
     )?;
     std::fs::write(
@@ -1294,7 +1294,7 @@ async fn plugin_read_returns_share_context_for_shared_local_plugin() -> Result<(
         r#"{"mcpServers":{"demo":{"command":"demo-mcp"}}}"#,
     )?;
     let plugin_path = AbsolutePathBuf::try_from(repo_root.path().join("demo-plugin"))?;
-    write_plugin_share_local_path_mapping(codex_home.path(), "plugins_123", &plugin_path)?;
+    write_plugin_share_local_path_mapping(agent_core_home.path(), "plugins_123", &plugin_path)?;
     Mock::given(method("GET"))
         .and(path("/backend-api/ps/plugins/plugins_123"))
         .and(header("authorization", "Bearer chatgpt-token"))
@@ -1337,7 +1337,7 @@ async fn plugin_read_returns_share_context_for_shared_local_plugin() -> Result<(
         .mount(&server)
         .await;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1403,15 +1403,15 @@ async fn plugin_read_returns_share_context_for_shared_local_plugin() -> Result<(
 
 #[tokio::test]
 async fn plugin_read_keeps_remote_version_when_share_principals_are_missing() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let server = MockServer::start().await;
     write_remote_plugin_catalog_config(
-        codex_home.path(),
+        agent_core_home.path(),
         &format!("{}/backend-api/", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1424,11 +1424,11 @@ async fn plugin_read_keeps_remote_version_when_share_principals_are_missing() ->
         "demo-plugin",
         "./demo-plugin",
     )?;
-    std::fs::create_dir_all(repo_root.path().join("demo-plugin/.codex-plugin"))?;
+    std::fs::create_dir_all(repo_root.path().join("demo-plugin/.agent-core-plugin"))?;
     std::fs::write(
         repo_root
             .path()
-            .join("demo-plugin/.codex-plugin/plugin.json"),
+            .join("demo-plugin/.agent-core-plugin/plugin.json"),
         r#"{"name":"demo-plugin","version":"1.2.3"}"#,
     )?;
     std::fs::write(
@@ -1436,7 +1436,7 @@ async fn plugin_read_keeps_remote_version_when_share_principals_are_missing() ->
         r#"{"mcpServers":{"demo":{"command":"demo-mcp"}}}"#,
     )?;
     let plugin_path = AbsolutePathBuf::try_from(repo_root.path().join("demo-plugin"))?;
-    write_plugin_share_local_path_mapping(codex_home.path(), "plugins_123", &plugin_path)?;
+    write_plugin_share_local_path_mapping(agent_core_home.path(), "plugins_123", &plugin_path)?;
     Mock::given(method("GET"))
         .and(path("/backend-api/ps/plugins/plugins_123"))
         .and(header("authorization", "Bearer chatgpt-token"))
@@ -1466,7 +1466,7 @@ async fn plugin_read_keeps_remote_version_when_share_principals_are_missing() ->
         .mount(&server)
         .await;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1507,9 +1507,9 @@ async fn plugin_read_keeps_remote_version_when_share_principals_are_missing() ->
 
 #[tokio::test]
 async fn plugin_read_falls_back_to_local_share_context_without_remote_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
     write_plugin_marketplace(
         repo_root.path(),
         "codex-curated",
@@ -1518,10 +1518,10 @@ async fn plugin_read_falls_back_to_local_share_context_without_remote_auth() -> 
     )?;
     write_plugin_source(repo_root.path(), "demo-plugin", &[])?;
     let plugin_path = AbsolutePathBuf::try_from(repo_root.path().join("demo-plugin"))?;
-    write_plugin_share_local_path_mapping(codex_home.path(), "plugins_123", &plugin_path)?;
+    write_plugin_share_local_path_mapping(agent_core_home.path(), "plugins_123", &plugin_path)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1559,9 +1559,9 @@ async fn plugin_read_falls_back_to_local_share_context_without_remote_auth() -> 
 
 #[tokio::test]
 async fn plugin_read_fails_on_malformed_share_mapping() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
     write_plugin_marketplace(
         repo_root.path(),
         "codex-curated",
@@ -1569,16 +1569,16 @@ async fn plugin_read_fails_on_malformed_share_mapping() -> Result<()> {
         "./demo-plugin",
     )?;
     write_plugin_source(repo_root.path(), "demo-plugin", &[])?;
-    std::fs::create_dir_all(codex_home.path().join(".tmp"))?;
+    std::fs::create_dir_all(agent_core_home.path().join(".tmp"))?;
     std::fs::write(
-        codex_home
+        agent_core_home
             .path()
             .join(".tmp/plugin-share-local-paths-v1.json"),
         "not valid json\n",
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1611,10 +1611,10 @@ async fn plugin_read_fails_on_malformed_share_mapping() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_agent_plugin_excludes_nested_skills() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let plugin_root = repo_root.path().join("plugins/demo-plugin");
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
     write_plugin_marketplace(
         repo_root.path(),
         "codex-curated",
@@ -1638,7 +1638,7 @@ async fn plugin_read_agent_plugin_excludes_nested_skills() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1656,7 +1656,7 @@ async fn plugin_read_agent_plugin_excludes_nested_skills() -> Result<()> {
 
     assert_eq!(
         response.plugin.skills,
-        vec![codex_app_server_protocol::SkillSummary {
+        vec![agent_core_app_server_protocol::SkillSummary {
             name: "demo-plugin:direct".to_string(),
             description: "Direct skill".to_string(),
             short_description: None,
@@ -1672,9 +1672,9 @@ async fn plugin_read_agent_plugin_excludes_nested_skills() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_returns_plugin_details_with_bundle_contents() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1685,7 +1685,7 @@ async fn plugin_read_returns_plugin_details_with_bundle_contents() -> Result<()>
     let plugin_root = repo_root.path().join("plugins/demo-plugin");
     std::fs::create_dir_all(repo_root.path().join(".git"))?;
     std::fs::create_dir_all(repo_root.path().join(".agents/plugins"))?;
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.join("hooks"))?;
     std::fs::create_dir_all(plugin_root.join("skills/thread-summarizer"))?;
     std::fs::create_dir_all(plugin_root.join("skills/chatgpt-only"))?;
@@ -1710,7 +1710,7 @@ async fn plugin_read_returns_plugin_details_with_bundle_contents() -> Result<()>
 }"#,
     )?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r##"{
   "name": "demo-plugin",
   "description": "Longer manifest description",
@@ -1826,7 +1826,7 @@ description: Visible only for ChatGPT
 }"#,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"[features]
 plugins = true
 
@@ -1841,10 +1841,10 @@ enabled = true
 enabled = false
 "#,
     )?;
-    write_installed_plugin(&codex_home, "codex-curated", "demo-plugin")?;
+    write_installed_plugin(&agent_core_home, "codex-curated", "demo-plugin")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1939,15 +1939,15 @@ enabled = false
     assert_eq!(
         response.plugin.hooks,
         vec![
-            codex_app_server_protocol::PluginHookSummary {
+            agent_core_app_server_protocol::PluginHookSummary {
                 key: "demo-plugin@codex-curated:hooks/hooks.json:pre_tool_use:0:0".to_string(),
                 event_name: HookEventName::PreToolUse,
             },
-            codex_app_server_protocol::PluginHookSummary {
+            agent_core_app_server_protocol::PluginHookSummary {
                 key: "demo-plugin@codex-curated:hooks/hooks.json:pre_tool_use:0:1".to_string(),
                 event_name: HookEventName::PreToolUse,
             },
-            codex_app_server_protocol::PluginHookSummary {
+            agent_core_app_server_protocol::PluginHookSummary {
                 key: "demo-plugin@codex-curated:hooks/hooks.json:session_start:0:0".to_string(),
                 event_name: HookEventName::SessionStart,
             },
@@ -1996,10 +1996,10 @@ async fn plugin_read_batches_large_app_metadata_requests() -> Result<()> {
         .collect::<Vec<_>>();
     let (server_url, server_handle) = start_apps_server(connectors).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -2023,7 +2023,7 @@ async fn plugin_read_batches_large_app_metadata_requests() -> Result<()> {
         AbsolutePathBuf::try_from(repo_root.path().join(".agents/plugins/marketplace.json"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -2091,10 +2091,10 @@ async fn plugin_read_stops_batching_after_app_metadata_failure() -> Result<()> {
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server.uri())?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server.uri())?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -2118,7 +2118,7 @@ async fn plugin_read_stops_batching_after_app_metadata_failure() -> Result<()> {
         AbsolutePathBuf::try_from(repo_root.path().join(".agents/plugins/marketplace.json"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -2206,10 +2206,10 @@ async fn plugin_read_hides_apps_for_api_key_auth() -> Result<()> {
     }];
     let (server_url, server_handle) = start_apps_server(connectors).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     std::fs::write(
-        codex_home.path().join("auth.json"),
+        agent_core_home.path().join("auth.json"),
         r#"{"OPENAI_API_KEY":"sk-test-key","tokens":null,"last_refresh":null}"#,
     )?;
 
@@ -2229,7 +2229,7 @@ async fn plugin_read_hides_apps_for_api_key_auth() -> Result<()> {
         AbsolutePathBuf::try_from(repo_root.path().join(".agents/plugins/marketplace.json"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[
             ("CODEX_ACCESS_TOKEN", None),
@@ -2260,12 +2260,12 @@ async fn plugin_read_hides_apps_for_api_key_auth() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_accepts_legacy_string_default_prompt() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let plugin_root = repo_root.path().join("plugins/demo-plugin");
     std::fs::create_dir_all(repo_root.path().join(".git"))?;
     std::fs::create_dir_all(repo_root.path().join(".agents/plugins"))?;
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
         repo_root.path().join(".agents/plugins/marketplace.json"),
         r#"{
@@ -2282,7 +2282,7 @@ async fn plugin_read_accepts_legacy_string_default_prompt() -> Result<()> {
 }"#,
     )?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r##"{
   "name": "demo-plugin",
   "interface": {
@@ -2290,10 +2290,10 @@ async fn plugin_read_accepts_legacy_string_default_prompt() -> Result<()> {
   }
 }"##,
     )?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -2325,7 +2325,7 @@ async fn plugin_read_accepts_legacy_string_default_prompt() -> Result<()> {
 
 #[tokio::test]
 async fn plugin_read_describes_uninstalled_git_source_without_cloning() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let missing_remote_repo = repo_root.path().join("missing-remote-plugin-repo");
     let missing_remote_repo_url = url::Url::from_directory_path(&missing_remote_repo)
@@ -2351,10 +2351,10 @@ async fn plugin_read_describes_uninstalled_git_source_without_cloning() -> Resul
 }}"#
         ),
     )?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -2384,7 +2384,7 @@ async fn plugin_read_describes_uninstalled_git_source_without_cloning() -> Resul
     assert!(response.plugin.apps.is_empty());
     assert!(response.plugin.mcp_servers.is_empty());
     assert!(
-        !codex_home
+        !agent_core_home
             .path()
             .join("plugins/.marketplace-plugin-source-staging")
             .exists()
@@ -2394,7 +2394,7 @@ async fn plugin_read_describes_uninstalled_git_source_without_cloning() -> Resul
 
 #[tokio::test]
 async fn plugin_read_returns_invalid_request_when_plugin_is_missing() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     std::fs::create_dir_all(repo_root.path().join(".git"))?;
     std::fs::create_dir_all(repo_root.path().join(".agents/plugins"))?;
@@ -2413,10 +2413,10 @@ async fn plugin_read_returns_invalid_request_when_plugin_is_missing() -> Result<
   ]
 }"#,
     )?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -2448,7 +2448,7 @@ async fn plugin_read_returns_invalid_request_when_plugin_is_missing() -> Result<
 
 #[tokio::test]
 async fn plugin_read_returns_invalid_request_when_plugin_manifest_is_missing() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let repo_root = TempDir::new()?;
     let plugin_root = repo_root.path().join("plugins/demo-plugin");
     std::fs::create_dir_all(repo_root.path().join(".git"))?;
@@ -2469,10 +2469,10 @@ async fn plugin_read_returns_invalid_request_when_plugin_manifest_is_missing() -
   ]
 }"#,
     )?;
-    write_plugins_enabled_config(&codex_home)?;
+    write_plugins_enabled_config(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -2499,16 +2499,16 @@ async fn plugin_read_returns_invalid_request_when_plugin_manifest_is_missing() -
 }
 
 fn write_installed_plugin(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     marketplace_name: &str,
     plugin_name: &str,
 ) -> Result<()> {
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join(marketplace_name)
         .join(plugin_name)
-        .join("local/.codex-plugin");
+        .join("local/.agent-core-plugin");
     std::fs::create_dir_all(&plugin_root)?;
     std::fs::write(
         plugin_root.join("plugin.json"),
@@ -2517,9 +2517,9 @@ fn write_installed_plugin(
     Ok(())
 }
 
-fn write_plugins_enabled_config(codex_home: &TempDir) -> Result<()> {
+fn write_plugins_enabled_config(agent_core_home: &TempDir) -> Result<()> {
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"[features]
 plugins = true
 "#,
@@ -2598,9 +2598,9 @@ async fn batch_apps(
     }
 }
 
-fn write_connectors_config(codex_home: &std::path::Path, base_url: &str) -> std::io::Result<()> {
+fn write_connectors_config(agent_core_home: &std::path::Path, base_url: &str) -> std::io::Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{base_url}"
@@ -2616,11 +2616,11 @@ connectors = true
 }
 
 fn write_remote_plugin_catalog_config(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     base_url: &str,
 ) -> std::io::Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{base_url}"
@@ -2665,9 +2665,9 @@ fn write_plugin_source(
     app_ids: &[&str],
 ) -> Result<()> {
     let plugin_root = repo_root.join(plugin_name);
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(r#"{{"name":"{plugin_name}"}}"#),
     )?;
 
@@ -2683,7 +2683,7 @@ fn write_plugin_source(
 }
 
 fn write_plugin_share_local_path_mapping(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     remote_plugin_id: &str,
     plugin_path: &AbsolutePathBuf,
 ) -> std::io::Result<()> {
@@ -2696,9 +2696,9 @@ fn write_plugin_share_local_path_mapping(
         "localPluginPathsByRemotePluginId": local_plugin_paths_by_remote_plugin_id,
     }))
     .map_err(std::io::Error::other)?;
-    std::fs::create_dir_all(codex_home.join(".tmp"))?;
+    std::fs::create_dir_all(agent_core_home.join(".tmp"))?;
     std::fs::write(
-        codex_home.join(".tmp/plugin-share-local-paths-v1.json"),
+        agent_core_home.join(".tmp/plugin-share-local-paths-v1.json"),
         format!("{contents}\n"),
     )
 }

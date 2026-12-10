@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use codex_exec_server::EnvironmentAccess;
-use codex_extension_api::ContextualUserFragment;
-use codex_skills::SkillMetadata;
-use codex_skills::normalize_skill_path;
+use agent_core_exec_server::EnvironmentAccess;
+use agent_core_extension_api::ContextualUserFragment;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills::normalize_skill_path;
 
 use crate::HostSkillsSnapshot;
 use crate::fragments::SkillInstructions;

@@ -1,8 +1,8 @@
 //! Common interface for fetching managed configuration
 
 use crate::backend::BundleRequestError;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLoadError;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLoadError;
 use std::future::Future;
 
 /// Supplies authentication and cache identity to the managed-config service.

@@ -19,13 +19,13 @@ use std::time::Instant;
 
 use crate::AuthProviderResolver;
 use bytes::Bytes;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::HttpClient;
-use codex_exec_server::HttpHeader;
-use codex_exec_server::HttpRedirectPolicy;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpResponseBodyStream;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::HttpHeader;
+use agent_core_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpResponseBodyStream;
+use agent_core_protocol::protocol::W3cTraceContext;
 use futures::StreamExt;
 use futures::stream;
 use futures::stream::BoxStream;
@@ -127,7 +127,7 @@ impl Drop for EventStreamCancellation {
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum StreamableHttpClientAdapterError {
     #[error(transparent)]
-    Auth(#[from] codex_api::AuthError),
+    Auth(#[from] agent_core_api::AuthError),
     #[error("streamable HTTP session expired with 404 Not Found")]
     SessionExpired404,
     #[error(transparent)]

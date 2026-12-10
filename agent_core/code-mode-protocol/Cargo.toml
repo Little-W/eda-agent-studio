@@ -1,19 +1,19 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-code-mode-protocol"
+name = "agent-core-code-mode-protocol"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_code_mode_protocol"
+name = "agent_core_code_mode_protocol"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
+agent-core-protocol = { workspace = true }
 prost = "0.14.3"
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

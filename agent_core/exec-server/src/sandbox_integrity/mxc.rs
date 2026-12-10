@@ -3,9 +3,9 @@
 use super::dependencies::Dependency;
 use super::dependencies::IntegrityCommand;
 use super::dependencies::codex_and_launcher_dependencies;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_sandboxing::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::io;
 
 pub(super) const SANDBOX_TYPE: SandboxType = SandboxType::WindowsMxc;
@@ -25,6 +25,6 @@ pub(super) fn prepare_policy(
     cwd: &AbsolutePathBuf,
 ) -> io::Result<FileSystemSandboxPolicy> {
     let command_cwd = request.cwd.to_abs_path()?;
-    codex_mxc_sandbox::prepare_file_system_policy(policy, &request.env, cwd, command_cwd.as_path())
+    agent_core_mxc_sandbox::prepare_file_system_policy(policy, &request.env, cwd, command_cwd.as_path())
         .map_err(io::Error::other)
 }

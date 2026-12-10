@@ -127,7 +127,7 @@ async fn background_voice_closes_with_its_owner_not_the_visible_thread() -> Resu
                 &mut std::collections::HashMap::new(),
                 crate::app_server_session::AppServerSessionEvent {
                     backend_id: source.backend_id(),
-                    event: codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+                    event: agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                         notification,
                     )),
                 },
@@ -164,14 +164,14 @@ async fn lifecycle_actions_stop_parked_voice_before_removing_owner() -> Result<(
         let owner = if slash_command {
             ThreadId::from_string(
                 &app_test_support::create_fake_parented_rollout_with_source(
-                    &app.config.codex_home,
+                    &app.config.agent_core_home,
                     "2026-09-22T12-01-00",
                     "2026-09-22T12:01:00Z",
                     "Voice child",
                     Some(&app.config.model_provider_id),
                     /*git_info*/ None,
-                    codex_protocol::protocol::SessionSource::SubAgent(
-                        codex_protocol::protocol::SubAgentSource::ThreadSpawn {
+                    agent_core_protocol::protocol::SessionSource::SubAgent(
+                        agent_core_protocol::protocol::SubAgentSource::ThreadSpawn {
                             parent_thread_id: root,
                             depth: 1,
                             agent_path: None,
@@ -179,7 +179,7 @@ async fn lifecycle_actions_stop_parked_voice_before_removing_owner() -> Result<(
                             agent_role: None,
                         },
                     ),
-                    codex_protocol::SessionId::from(root),
+                    agent_core_protocol::SessionId::from(root),
                     root,
                 )
                 .expect("materialize child session"),

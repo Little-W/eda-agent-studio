@@ -8,7 +8,7 @@ import {
 
 const CLAUDE_MODES = ["default", "acceptEdits", "plan", "bypassPermissions"];
 const OPENCODE_MODES = ["build", "plan"];
-const CODEX_MODES = ["auto", "full-access"];
+const AGENT_CORE_MODES = ["auto", "full-access"];
 
 function agentParent(provider: string, modeId: string | null, isUnattended = false) {
   return { provider, modeId, isUnattended };
@@ -94,7 +94,7 @@ describe("resolveAndValidateCreateAgentMode", () => {
         targetProvider: "codex",
         parent: agentParent("opencode", null),
         unattended: false,
-        availableModes: CODEX_MODES,
+        availableModes: AGENT_CORE_MODES,
       }),
     ).toThrow(
       "cannot inherit mode '<none>' from caller (provider 'opencode') for new agent (provider 'codex'). Pass an explicit mode in settings.modeId. Available modes for 'codex': auto, full-access",
@@ -156,7 +156,7 @@ describe("resolveAndValidateCreateAgentMode", () => {
       targetProvider: "codex",
       parent: agentParent("claude", "bypassPermissions", true),
       unattended: false,
-      availableModes: CODEX_MODES,
+      availableModes: AGENT_CORE_MODES,
       targetUnattendedMode: "full-access",
     });
     expect(resolved).toBe("full-access");
@@ -168,7 +168,7 @@ describe("resolveAndValidateCreateAgentMode", () => {
       targetProvider: "codex",
       parent: null,
       unattended: true,
-      availableModes: CODEX_MODES,
+      availableModes: AGENT_CORE_MODES,
       targetUnattendedMode: "full-access",
     });
     expect(resolved).toBe("full-access");
@@ -181,7 +181,7 @@ describe("resolveAndValidateCreateAgentMode", () => {
         targetProvider: "codex",
         parent: agentParent("claude", "default"),
         unattended: false,
-        availableModes: CODEX_MODES,
+        availableModes: AGENT_CORE_MODES,
         targetUnattendedMode: "full-access",
       }),
     ).toThrow(
@@ -210,7 +210,7 @@ describe("resolveAndValidateCreateAgentMode", () => {
       targetProvider: "codex",
       parent: agentParent("claude", "bypassPermissions", true),
       unattended: false,
-      availableModes: CODEX_MODES,
+      availableModes: AGENT_CORE_MODES,
       targetUnattendedMode: "full-access",
     });
     expect(resolved).toBe("auto");

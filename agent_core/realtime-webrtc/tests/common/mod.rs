@@ -4,10 +4,10 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_realtime_webrtc::AudioState;
-use codex_realtime_webrtc::Message;
-use codex_realtime_webrtc::encode_frame;
-use codex_realtime_webrtc::read_message;
+use agent_core_realtime_webrtc::AudioState;
+use agent_core_realtime_webrtc::Message;
+use agent_core_realtime_webrtc::encode_frame;
+use agent_core_realtime_webrtc::read_message;
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,9 +23,9 @@ pub const BUILD_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 pub const WAIT: Duration = Duration::from_secs(/*secs*/ 10);
 const APP: &str = if cfg!(windows) { "codex.exe" } else { "codex" };
 const HELPER: &str = if cfg!(windows) {
-    "codex-voice-host.exe"
+    "agent-core-voice-host.exe"
 } else {
-    "codex-voice-host"
+    "agent-core-voice-host"
 };
 
 pub fn wait_for(mut ready: impl FnMut() -> bool) -> Result<()> {
@@ -60,7 +60,7 @@ impl Drop for Package {
 pub fn package(test: &str) -> Result<Option<PathBuf>> {
     let source = std::env::current_exe()?;
     if source.file_name().is_some_and(|name| name == APP) {
-        codex_build_info::BuildInfo::initialize(BUILD_COMMIT);
+        agent_core_build_info::BuildInfo::initialize(BUILD_COMMIT);
         return Ok(Some(
             source
                 .parent()
@@ -77,8 +77,8 @@ pub fn package(test: &str) -> Result<Option<PathBuf>> {
     fs::create_dir_all(root.join("bin"))?;
     fs::create_dir_all(root.join("codex-resources/voice/bin"))?;
     fs::write(root.join("codex-package.json"), "{}")?;
-    codex_utils_cargo_bin::copy_executable(&source, &root.join("bin").join(APP))?;
-    codex_utils_cargo_bin::copy_executable(
+    agent_core_utils_cargo_bin::copy_executable(&source, &root.join("bin").join(APP))?;
+    agent_core_utils_cargo_bin::copy_executable(
         &source,
         &root.join("codex-resources/voice/bin").join(HELPER),
     )?;
@@ -152,10 +152,10 @@ fn helper() -> Result<()> {
                 Message::Ready {}
             }
             Message::ListDevices { kind } if stage == Stage::Initialize => Message::DeviceList {
-                devices: vec![codex_realtime_webrtc::AudioDevice {
+                devices: vec![agent_core_realtime_webrtc::AudioDevice {
                     name: match kind {
-                        codex_realtime_webrtc::AudioDeviceKind::Input => "Interface",
-                        codex_realtime_webrtc::AudioDeviceKind::Output => "Headphones",
+                        agent_core_realtime_webrtc::AudioDeviceKind::Input => "Interface",
+                        agent_core_realtime_webrtc::AudioDeviceKind::Output => "Headphones",
                     }
                     .into(),
                     channels: 16,

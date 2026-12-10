@@ -10,7 +10,7 @@ use super::RuntimeChordBinding;
 use super::RuntimeKeymap;
 use super::normalize_chord_binding;
 use super::runtime_action_bindings;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::KeyCode;
 
 pub(in crate::keymap) fn register(

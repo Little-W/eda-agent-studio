@@ -15,8 +15,8 @@ use super::InputResult;
 use crate::bottom_pane::LocalImageAttachment;
 use crate::bottom_pane::textarea::EditTarget;
 use crate::bottom_pane::textarea::TextArea;
-use codex_protocol::models::local_image_label_text;
-use codex_protocol::user_input::TextElement;
+use agent_core_protocol::models::local_image_label_text;
+use agent_core_protocol::user_input::TextElement;
 
 #[derive(Debug, Default)]
 pub(super) struct AttachmentState {

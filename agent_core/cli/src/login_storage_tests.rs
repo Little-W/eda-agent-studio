@@ -1,9 +1,9 @@
 //! Verifies storage failures remain visible in direct login diagnostics.
 
 use super::DEFAULT_LOGIN_LOG_FILTER;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::login_with_api_key;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::login_with_api_key;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use tracing_subscriber::EnvFilter;

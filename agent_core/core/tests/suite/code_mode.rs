@@ -12,77 +12,77 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_analytics::AnalyticsEventsClient;
-use codex_config::McpServerAuth;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::config::CurrentTimeReminderConfig;
-use codex_core::context::NodeReplReviewEvidence;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::ToolStartInput;
-use codex_features::CurrentTimeSource;
-use codex_features::Feature;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::codex_apps_mcp_server_config;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-use codex_protocol::dynamic_tools::DynamicToolNamespaceTool;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_tools::FreeformTool;
-use codex_tools::FreeformToolFormat;
-use codex_tools::FunctionCallError;
-use codex_tools::JsonToolOutput;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolCall;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExecutorFuture;
-use codex_tools::ToolName;
-use codex_tools::ToolOutput;
-use codex_tools::ToolPayload;
-use codex_tools::ToolSpec;
-use codex_web_search_extension::install as install_web_search_extension;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_config::McpServerAuth;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::CurrentTimeReminderConfig;
+use agent_core_core::context::NodeReplReviewEvidence;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_features::CurrentTimeSource;
+use agent_core_features::Feature;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::codex_apps_mcp_server_config;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_tools::FreeformTool;
+use agent_core_tools::FreeformToolFormat;
+use agent_core_tools::FunctionCallError;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolCall;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExecutorFuture;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolOutput;
+use agent_core_tools::ToolPayload;
+use agent_core_tools::ToolSpec;
+use agent_core_web_search_extension::install as install_web_search_extension;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::AppsTestToolLoading;
 use core_test_support::apps_test_server::DIRECT_CALENDAR_APP_ONLY_TOOL;
@@ -628,14 +628,14 @@ text(result);
     .await;
 
     let auth = CodexAuth::from_api_key("dummy");
-    let auth_manager = codex_core::test_support::auth_manager_from_auth(auth.clone());
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth(auth.clone());
     let mut extension_builder = ExtensionRegistryBuilder::<Config>::new();
     install_web_search_extension(&mut extension_builder, auth_manager);
     let mut builder = test_codex()
         .with_auth(auth)
         .with_extensions(Arc::new(extension_builder.build()))
         .with_model("test-gpt-5.1-codex")
-        .with_pre_build_hook(move |codex_home| {
+        .with_pre_build_hook(move |agent_core_home| {
             let config = match web_search_configuration {
                 StandaloneWebSearchConfiguration::Explicit(mode) => {
                     format!("web_search = \"{mode}\"\n")
@@ -644,7 +644,7 @@ text(result);
                     "sandbox_mode = \"danger-full-access\"\n[features]\nweb_search_indexed_default = true\n".to_string()
                 }
             };
-            std::fs::write(codex_home.join("config.toml"), config)
+            std::fs::write(agent_core_home.join("config.toml"), config)
                 .expect("write web search configuration");
         })
         .with_config(move |config| {
@@ -2343,7 +2343,7 @@ async fn direct_result_metadata_retained_budget_preserves_resource_access() -> R
     assert!(
         history
             .items()
-            .map(codex_protocol::models::executed_tool_call_metadata_bytes)
+            .map(agent_core_protocol::models::executed_tool_call_metadata_bytes)
             .sum::<usize>()
             <= 1024 * 1024
     );
@@ -2502,14 +2502,14 @@ async fn websocket_custom_provider_omits_private_exec_and_late_wait_results_on_r
         )
         .await?;
         struct OtherAccount;
-        impl codex_login::ExternalAuth for OtherAccount {
-            fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+        impl agent_core_login::ExternalAuth for OtherAccount {
+            fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
                 Box::pin(async { Ok(hosted_result_auth("other-account")) })
             }
             fn refresh(
                 &self,
-                _: codex_login::ExternalAuthRefreshContext,
-            ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+                _: agent_core_login::ExternalAuthRefreshContext,
+            ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
                 self.resolve()
             }
         }
@@ -2694,7 +2694,7 @@ impl ResultBodyCase {
                 } else {
                     r#"printf '{"Authorization":"Bearer apps"}'"#
                 };
-                *http_headers_helper = Some(codex_config::McpHttpHeadersHelper::new(command));
+                *http_headers_helper = Some(agent_core_config::McpHttpHeadersHelper::new(command));
             }
             Self::Ungranted | Self::Shared(_) | Self::ModelBearer | Self::FeatureOff(_) => {
                 return None;
@@ -2706,7 +2706,7 @@ impl ResultBodyCase {
 
 fn result_metadata_relay(
     server: McpServerContribution,
-) -> Arc<codex_extension_api::ExtensionRegistry<Config>> {
+) -> Arc<agent_core_extension_api::ExtensionRegistry<Config>> {
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     extensions.mcp_server_contributor(Arc::new(ResultMetadataTestControl {
         server: Mutex::new(server),
@@ -2960,7 +2960,7 @@ async fn result_metadata_preserves_results_within_request_budget(
         };
         assert_eq!(serde_json::from_str::<Value>(&body)?, expected);
     }
-    let captured = codex_core::test_support::history_with_tool_call_metadata(&test.codex).await;
+    let captured = agent_core_core::test_support::history_with_tool_call_metadata(&test.codex).await;
     if direct {
         for item in &captured {
             if let ResponseItem::FunctionCallOutput { output, .. } = item {
@@ -2971,7 +2971,7 @@ async fn result_metadata_preserves_results_within_request_budget(
     assert!(
         captured
             .iter()
-            .map(codex_protocol::models::executed_tool_call_metadata_bytes)
+            .map(agent_core_protocol::models::executed_tool_call_metadata_bytes)
             .sum::<usize>()
             >= metadata_sizes[..count].iter().sum::<usize>()
     );
@@ -3157,12 +3157,12 @@ async fn result_metadata_follows_call_binding(
         result_metadata_fixture_calls(&request.input()).count(),
         usize::from(metadata_enabled),
     );
-    let captured = codex_core::test_support::history_with_tool_call_metadata(&test.codex).await;
+    let captured = agent_core_core::test_support::history_with_tool_call_metadata(&test.codex).await;
     if direct {
         let result = captured
             .iter()
             .find_map(|item| match item {
-                codex_protocol::models::ResponseItem::FunctionCallOutput {
+                agent_core_protocol::models::ResponseItem::FunctionCallOutput {
                     call_id,
                     output,
                     ..
@@ -3289,7 +3289,7 @@ async fn code_mode_result_metadata_follows_runtime_recording_enablement() -> Res
         }
     }
     assert_eq!(recorded_apps_tool_calls(&server).await.len(), 2);
-    let captured = codex_core::test_support::history_with_tool_call_metadata(&test.codex).await;
+    let captured = agent_core_core::test_support::history_with_tool_call_metadata(&test.codex).await;
     let captured = serde_json::to_value(captured)?;
     let captured_output = captured
         .as_array()
@@ -3435,7 +3435,7 @@ async fn code_mode_result_metadata_keeps_prepared_call_binding_across_runtime_re
         2,
         "late results must not duplicate the call"
     );
-    let captured = codex_core::test_support::history_with_tool_call_metadata(&test.codex).await;
+    let captured = agent_core_core::test_support::history_with_tool_call_metadata(&test.codex).await;
     let captured = serde_json::to_value(captured)?;
     // A's accepted result must update the output that first reported it, not the final wait.
     let expected_metadata = Some(original_metadata);
@@ -3494,7 +3494,7 @@ async fn code_mode_late_result_metadata_with_large_arguments_survives_waits() ->
     extensions.tool_lifecycle_contributor(control);
     let builder = result_metadata_apps_builder(apps_server.chatgpt_base_url, "user@example.com")
         .with_extensions(Arc::new(extensions.build()))
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .with_config(|config| {
             config.features.enable(Feature::CodeModeHost).unwrap();
             config.code_mode.disable_in_process_fallback = true;
@@ -3577,7 +3577,7 @@ async fn code_mode_late_result_metadata_with_large_arguments_survives_waits() ->
     // The custom inference endpoint strips raw result metadata. Inspect both the actual
     // request inventory and the recorder's unfiltered capture, including after another wait.
     for phase in 0..2 {
-        let captured = codex_core::test_support::history_with_tool_call_metadata(&test.codex).await;
+        let captured = agent_core_core::test_support::history_with_tool_call_metadata(&test.codex).await;
         let captured = serde_json::to_value(captured)?;
         let captured_output = captured
             .as_array()
@@ -5211,7 +5211,7 @@ try {
 struct ResponseIdObserver {
     response_ids: Mutex<Vec<(String, Option<String>)>>,
     guardian_probes: Mutex<Vec<Option<bool>>>,
-    originating_items: Mutex<Vec<(String, Option<codex_protocol::ResponseItemId>)>>,
+    originating_items: Mutex<Vec<(String, Option<agent_core_protocol::ResponseItemId>)>>,
     wait_started: tokio::sync::Notify,
 }
 
@@ -5219,7 +5219,7 @@ impl ToolLifecycleContributor for ResponseIdObserver {
     fn on_tool_start<'a>(&'a self, input: ToolStartInput<'a>) -> ToolLifecycleFuture<'a> {
         Box::pin(async move {
             if input.tool_name.name == "exec_command"
-                && let codex_extension_api::ToolPayload::Function { arguments } = input.payload
+                && let agent_core_extension_api::ToolPayload::Function { arguments } = input.payload
                 && let Ok(arguments) = serde_json::from_str::<Value>(arguments)
                 && arguments["cmd"]
                     .as_str()
@@ -5241,7 +5241,7 @@ impl ToolLifecycleContributor for ResponseIdObserver {
                     input.tool_name.name.clone(),
                     input
                         .turn_store
-                        .get::<codex_api::ResponseId>()
+                        .get::<agent_core_api::ResponseId>()
                         .map(|id| id.0.clone()),
                 ));
                 if input.tool_name.name == "wait" {
@@ -6494,7 +6494,7 @@ struct InterruptedNestedToolObserver {
 impl ToolLifecycleContributor for InterruptedNestedToolObserver {
     fn on_tool_start<'a>(&'a self, input: ToolStartInput<'a>) -> ToolLifecycleFuture<'a> {
         Box::pin(async move {
-            let codex_extension_api::ToolCallSource::CodeMode { cell_id, .. } = input.source else {
+            let agent_core_extension_api::ToolCallSource::CodeMode { cell_id, .. } = input.source else {
                 return;
             };
             if input.tool_name.name != "test_sync_tool" {
@@ -6516,7 +6516,7 @@ impl ToolLifecycleContributor for InterruptedNestedToolObserver {
             if input.tool_name.name != "test_sync_tool"
                 || !matches!(
                     input.source,
-                    codex_extension_api::ToolCallSource::CodeMode { .. }
+                    agent_core_extension_api::ToolCallSource::CodeMode { .. }
                 )
             {
                 return;
@@ -7788,7 +7788,7 @@ async fn code_mode_node_repl_text_evidence_is_visible_only_to_guardian(
                     reviewer.use_responses_lite = false;
                 } else if reviewer_constraint == Some("unsupported") {
                     reviewer.input_modalities =
-                        vec![codex_protocol::openai_models::InputModality::Text];
+                        vec![agent_core_protocol::openai_models::InputModality::Text];
                 } else {
                     // Fit the required text and request-only prefix, while leaving
                     // insufficient room for the additional image reservation.
@@ -8844,7 +8844,7 @@ text(JSON.stringify({
                     text_elements: Vec::new(),
                 }])
                 .with_thread_settings(ThreadSettingsOverrides {
-                    environments: Some(codex_protocol::protocol::TurnEnvironmentRequests::new(
+                    environments: Some(agent_core_protocol::protocol::TurnEnvironmentRequests::new(
                         cwd,
                         Vec::new(),
                     )),
@@ -9215,7 +9215,7 @@ text(
                 text_elements: Vec::new(),
             }])
             .with_thread_settings(ThreadSettingsOverrides {
-                environments: Some(codex_protocol::protocol::TurnEnvironmentRequests::new(
+                environments: Some(agent_core_protocol::protocol::TurnEnvironmentRequests::new(
                     cwd,
                     Vec::new(),
                 )),
@@ -9824,7 +9824,7 @@ async fn code_mode_can_store_and_load_values_across_turns_after_rejection() -> R
 
     let server = responses::start_mock_server().await;
     let mut builder = test_codex()
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .with_config(|config| {
             let _ = config.features.enable(Feature::CodeMode);
             let _ = config.features.enable(Feature::CodeModeHost);
@@ -10009,11 +10009,11 @@ async fn code_mode_argument_truncation_preserves_later_wait_completeness() -> Re
     // Base instructions are cached after the first request.
     #[derive(Debug)]
     struct RequestPadding(String);
-    impl codex_extension_api::ModelRequestContributor for RequestPadding {
+    impl agent_core_extension_api::ModelRequestContributor for RequestPadding {
         fn request(
             &self,
-            input: codex_extension_api::ModelRequestInput<'_>,
-        ) -> Option<Box<dyn codex_extension_api::ModelResponseInterceptor>> {
+            input: agent_core_extension_api::ModelRequestInput<'_>,
+        ) -> Option<Box<dyn agent_core_extension_api::ModelResponseInterceptor>> {
             input
                 .client_metadata
                 .get_or_insert_default()

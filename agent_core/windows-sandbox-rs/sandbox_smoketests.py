@@ -47,9 +47,9 @@ def _resolve_codex_cmd() -> List[str]:
 
     raise FileNotFoundError(
         "Codex CLI not found. Build it first, e.g.\n"
-        "  cargo build -p codex-cli --release\n"
+        "  cargo build -p agent-core-cli --release\n"
         "or for debug:\n"
-        "  cargo build -p codex-cli\n"
+        "  cargo build -p agent-core-cli\n"
     )
 
 
@@ -764,8 +764,8 @@ def main() -> int:
     )
 
     # 34. WS: policy tamper (.codex artifacts) denied
-    codex_home = Path(os.environ["USERPROFILE"]) / ".codex"
-    cap_sid_target = codex_home / "cap_sid"
+    agent_core_home = Path(os.environ["USERPROFILE"]) / ".codex"
+    cap_sid_target = agent_core_home / "cap_sid"
     rc, out, err = run_sbx(
         "workspace-write",
         ["cmd", "/c", f'echo tamper > "{cap_sid_target}"'],

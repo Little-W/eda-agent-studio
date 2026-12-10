@@ -6,9 +6,9 @@ use crate::proxy_lifecycle::receive_listener;
 use crate::proxy_lifecycle::send_listener;
 use crate::seccomp::ProxyRouting;
 use async_lock::Semaphore;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_network_proxy::PROXY_ATTRIBUTION_TOKEN_ENV_KEY;
-use codex_network_proxy::write_attribution_frame;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_network_proxy::PROXY_ATTRIBUTION_TOKEN_ENV_KEY;
+use agent_core_network_proxy::write_attribution_frame;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -135,7 +135,7 @@ pub(crate) fn prepare_host_proxy_route_spec(
     routing: ProxyRouting,
 ) -> io::Result<(String, Vec<HostProxyBridge>)> {
     // The outer supervisor holds the upstream credential and host sockets.
-    codex_process_hardening::disable_process_dumping()?;
+    agent_core_process_hardening::disable_process_dumping()?;
     let plan =
         extract_attribution_token_and_plan(std::env::vars().collect(), &context.loopback_ports);
     // SAFETY: bubblewrap and the host bridge threads have not been started yet.
@@ -328,8 +328,8 @@ fn plan_proxy_routes(
 fn is_proxy_env_key(key: &str) -> bool {
     // Only exact key spellings overwritten by managed setup may nominate a host
     // socket. A caller-controlled mixed-case alias can otherwise create a second bridge.
-    codex_network_proxy::PROXY_ENV_KEYS.contains(&key)
-        && codex_network_proxy::PROXY_URL_ENV_KEYS
+    agent_core_network_proxy::PROXY_ENV_KEYS.contains(&key)
+        && agent_core_network_proxy::PROXY_URL_ENV_KEYS
             .iter()
             .any(|url_key| key.eq_ignore_ascii_case(url_key))
 }

@@ -1,20 +1,20 @@
 //! End-to-end checks that only executor startup can opt into PID inheritance.
 
 use super::*;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn pid_inheritance_is_startup_only_for_process_and_filesystem_helpers() -> Result<()> {
-    let Some(bwrap) = codex_sandboxing::find_system_bwrap_in_path(
+    let Some(bwrap) = agent_core_sandboxing::find_system_bwrap_in_path(
         &PermissionProfile::read_only().file_system_sandbox_policy(),
         &std::env::current_dir()?,
     ) else {
@@ -36,7 +36,7 @@ async fn pid_inheritance_is_startup_only_for_process_and_filesystem_helpers() ->
         let fixture = TempDir::new()?;
         let wrapper = fixture.path().join("bwrap");
         std::os::unix::fs::symlink(bwrap, fixture.path().join("real-bwrap"))?;
-        codex_utils_cargo_bin::write_executable(&wrapper, r#"#!/bin/sh
+        agent_core_utils_cargo_bin::write_executable(&wrapper, r#"#!/bin/sh
 for arg in "$@"; do
     [ "$arg" = "--" ] && break
     if [ "$arg" = "--proc" ]; then
@@ -77,13 +77,13 @@ exec "${0%/*}/real-bwrap" "$@"
             let sandbox = FileSystemSandboxContext::from_permission_profile(
                 profile, cwd.as_str().parse()?,
             );
-            let codex_home = TempDir::new()?;
+            let agent_core_home = TempDir::new()?;
             // Neither a config key nor executor/request environment variables may opt in.
-            std::fs::write(codex_home.path().join("config.toml"),
+            std::fs::write(agent_core_home.path().join("config.toml"),
                 "linux_sandbox_pid_namespace = 'inherit'\n")?;
-            let mut command = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+            let mut command = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
             command.args(["exec-server", "--listen", "stdio"])
-                .env("CODEX_HOME", codex_home.path())
+                .env("CODEX_HOME", agent_core_home.path())
                 .env("PATH", &path)
                 .env("CODEX_LINUX_SANDBOX_PID_NAMESPACE", "inherit")
                 .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())

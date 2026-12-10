@@ -5,30 +5,30 @@
 use super::*;
 use crate::config::config_fixture::ConfigFixture;
 use crate::config::config_fixture::load_base_config_in_cwd;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigPathContext;
-use codex_config::LoaderOverrides;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::config_toml::AutoReviewToml;
-use codex_config::config_toml::ConfigToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::OtelExporterKind;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_model_provider::ProviderCapabilities;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::config_toml::AutoReviewToml;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::OtelExporterKind;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_model_provider::ProviderCapabilities;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use core_test_support::TempDirExt;
 use pretty_assertions::assert_eq;
@@ -38,23 +38,23 @@ use tempfile::tempdir;
 use toml::Value as TomlValue;
 
 fn enterprise_config_builder(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     requirements: impl Into<String>,
 ) -> ConfigBuilder {
     ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(requirements),
         )
 }
 
-/// Load the enterprise requirements with `codex_home` as the fallback working directory.
+/// Load the enterprise requirements with `agent_core_home` as the fallback working directory.
 async fn load_with_enterprise_requirement(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     requirements: impl Into<String>,
 ) -> std::io::Result<Config> {
-    enterprise_config_builder(codex_home, requirements)
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+    enterprise_config_builder(agent_core_home, requirements)
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await
 }
@@ -94,11 +94,11 @@ async fn managed_sqlite_home_preserves_configured_log_dir() -> std::io::Result<(
 
 #[tokio::test]
 async fn load_config_uses_requirements_guardian_policy_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config_layer_stack = ConfigLayerStack::new(
         Vec::new(),
         Default::default(),
-        codex_config::ConfigRequirementsToml {
+        agent_core_config::ConfigRequirementsToml {
             guardian_policy_config: Some(
                 "  Use the workspace-managed guardian policy.  ".to_string(),
             ),
@@ -111,10 +111,10 @@ async fn load_config_uses_requirements_guardian_policy_config() -> std::io::Resu
         LOCAL_FS.as_ref(),
         ConfigToml::default(),
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         config_layer_stack,
     )
     .await?;
@@ -160,17 +160,17 @@ fn guardian_v3_validates_each_custom_prompt(
     }
 }
 
-#[test_case::test_case("", codex_protocol::TranscriptFormat::Line; "default_line")]
-#[test_case::test_case("[guardianv2]\ntranscript_mode = 'line'", codex_protocol::TranscriptFormat::Line; "explicit_line")]
-#[test_case::test_case("[guardianv2]\ntranscript_mode = 'json'", codex_protocol::TranscriptFormat::Json; "explicit_json")]
-#[test_case::test_case("[guardianv2]\nasync_classifier_mode = 'snapshot'", codex_protocol::TranscriptFormat::Line; "legacy_snapshot")]
-#[test_case::test_case("[guardianv2]\nasync_classifier_mode = 'conversation'", codex_protocol::TranscriptFormat::Line; "legacy_conversation")]
+#[test_case::test_case("", agent_core_protocol::TranscriptFormat::Line; "default_line")]
+#[test_case::test_case("[guardianv2]\ntranscript_mode = 'line'", agent_core_protocol::TranscriptFormat::Line; "explicit_line")]
+#[test_case::test_case("[guardianv2]\ntranscript_mode = 'json'", agent_core_protocol::TranscriptFormat::Json; "explicit_json")]
+#[test_case::test_case("[guardianv2]\nasync_classifier_mode = 'snapshot'", agent_core_protocol::TranscriptFormat::Line; "legacy_snapshot")]
+#[test_case::test_case("[guardianv2]\nasync_classifier_mode = 'conversation'", agent_core_protocol::TranscriptFormat::Line; "legacy_conversation")]
 #[tokio::test]
 async fn load_config_uses_auto_review_guardian_policy_config(
     features: &str,
-    expected_mode: codex_protocol::TranscriptFormat,
+    expected_mode: agent_core_protocol::TranscriptFormat,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         features: Some(toml::from_str(features).unwrap()),
         auto_review: Some(AutoReviewToml {
@@ -180,7 +180,7 @@ async fn load_config_uses_auto_review_guardian_policy_config(
         ..Default::default()
     };
 
-    let config = load_base_config_in_cwd(codex_home.abs(), codex_home.path(), cfg).await?;
+    let config = load_base_config_in_cwd(agent_core_home.abs(), agent_core_home.path(), cfg).await?;
 
     assert_eq!(
         (
@@ -206,7 +206,7 @@ async fn load_config_uses_auto_review_guardian_policy_config(
 #[test_case::test_case("async")]
 #[tokio::test]
 async fn elastic_budget_is_opt_in_and_validated(target: &str) {
-    let excessive_minimum = codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS + 1;
+    let excessive_minimum = agent_core_guardian_context::DEFAULT_MAX_INPUT_TOKENS + 1;
     let minimum_mismatch = format!(
         r#"[features.guardianv2.sync_elastic_sections.root_conversation_messages]
 min_total_section_tokens = {excessive_minimum}
@@ -249,8 +249,8 @@ max_section_entry_tokens = 1
 
 #[tokio::test]
 async fn transcript_audio_elastic_budget_loads_for_both_reviewers() {
-    use codex_guardian_context::ElasticSection;
-    use codex_guardian_context::ElasticSectionLimits;
+    use agent_core_guardian_context::ElasticSection;
+    use agent_core_guardian_context::ElasticSectionLimits;
 
     const AUDIO_RESERVATION_TOKENS: usize = 2_000;
     const AUDIO_ENTRY_TOKENS: usize = 500;
@@ -297,13 +297,13 @@ async fn async_elastic_opt_in_preserves_fixed_capture() {
         Some(core_test_support::guardian::elastic_budget_config());
     assert_eq!(
         config.guardian_context_budgeting(),
-        codex_guardian_context::ContextBudgeting::Fixed,
+        agent_core_guardian_context::ContextBudgeting::Fixed,
     );
 }
 
 #[tokio::test]
 async fn requirements_guardian_policy_beats_auto_review() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     for (managed_extra, expected_extra) in [
         (
             Some("  Use the managed additional policy.  "),
@@ -315,7 +315,7 @@ async fn requirements_guardian_policy_beats_auto_review() -> std::io::Result<()>
         let config_layer_stack = ConfigLayerStack::new(
             Vec::new(),
             Default::default(),
-            codex_config::ConfigRequirementsToml {
+            agent_core_config::ConfigRequirementsToml {
                 guardian_policy_config: Some("Use the managed guardian policy.".to_string()),
                 guardian_extra_policy: managed_extra.map(str::to_owned),
                 ..Default::default()
@@ -334,10 +334,10 @@ async fn requirements_guardian_policy_beats_auto_review() -> std::io::Result<()>
             LOCAL_FS.as_ref(),
             cfg,
             ConfigOverrides {
-                cwd: Some(codex_home.path().to_path_buf()),
+                cwd: Some(agent_core_home.path().to_path_buf()),
                 ..Default::default()
             },
-            codex_home.abs(),
+            agent_core_home.abs(),
             config_layer_stack,
         )
         .await?;
@@ -355,7 +355,7 @@ async fn requirements_guardian_policy_beats_auto_review() -> std::io::Result<()>
 
 #[tokio::test]
 async fn load_config_ignores_empty_auto_review_guardian_policy_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         auto_review: Some(AutoReviewToml {
             policy: Some("   ".to_string()),
@@ -365,7 +365,7 @@ async fn load_config_ignores_empty_auto_review_guardian_policy_config() -> std::
         ..Default::default()
     };
 
-    let config = load_base_config_in_cwd(codex_home.abs(), codex_home.path(), cfg).await?;
+    let config = load_base_config_in_cwd(agent_core_home.abs(), agent_core_home.path(), cfg).await?;
 
     assert_eq!(
         (
@@ -381,11 +381,11 @@ async fn load_config_ignores_empty_auto_review_guardian_policy_config() -> std::
 
 #[tokio::test]
 async fn load_config_ignores_empty_requirements_guardian_policy_config() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config_layer_stack = ConfigLayerStack::new(
         Vec::new(),
         Default::default(),
-        codex_config::ConfigRequirementsToml {
+        agent_core_config::ConfigRequirementsToml {
             guardian_policy_config: Some("   ".to_string()),
             guardian_extra_policy: Some("   ".to_string()),
             ..Default::default()
@@ -397,10 +397,10 @@ async fn load_config_ignores_empty_requirements_guardian_policy_config() -> std:
         LOCAL_FS.as_ref(),
         ConfigToml::default(),
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         config_layer_stack,
     )
     .await?;
@@ -416,14 +416,14 @@ async fn load_config_ignores_empty_requirements_guardian_policy_config() -> std:
 #[tokio::test]
 async fn oversized_managed_developer_instructions_are_rejected_during_config_load()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // The policy text alone fits; rendering its required context markers must not.
-    let instructions = "x".repeat(codex_utils_string::approx_bytes_for_tokens(
+    let instructions = "x".repeat(agent_core_utils_string::approx_bytes_for_tokens(
         /*tokens*/ 10_000,
     ));
 
     let error = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         format!("additional_developer_instructions = {instructions:?}"),
     )
     .await
@@ -443,9 +443,9 @@ async fn oversized_managed_developer_instructions_are_rejected_during_config_loa
 #[tokio::test]
 async fn requirements_disallowing_default_sandbox_falls_back_to_required_default()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let config = enterprise_config_builder(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+    let config = enterprise_config_builder(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
         .build()
         .await?;
     assert_eq!(
@@ -457,15 +457,15 @@ async fn requirements_disallowing_default_sandbox_falls_back_to_required_default
 
 #[tokio::test]
 async fn explicit_sandbox_mode_falls_back_when_disallowed_by_requirements() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"sandbox_mode = "danger-full-access"
 "#,
     )?;
 
     let config =
-        load_with_enterprise_requirement(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+        load_with_enterprise_requirement(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
             .await?;
     assert_eq!(
         config.permissions.effective_permission_profile(),
@@ -476,16 +476,16 @@ async fn explicit_sandbox_mode_falls_back_when_disallowed_by_requirements() -> s
 
 #[tokio::test]
 async fn windows_sandbox_mode_falls_back_when_disallowed_by_requirements() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[windows]
 sandbox = "unelevated"
 "#,
     )?;
 
     let config = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"[windows]
 allowed_sandbox_implementations = ["elevated"]
 "#,
@@ -494,7 +494,7 @@ allowed_sandbox_implementations = ["elevated"]
 
     assert_eq!(
         config.permissions.windows_sandbox_mode,
-        Some(codex_config::types::WindowsSandboxModeToml::Elevated)
+        Some(agent_core_config::types::WindowsSandboxModeToml::Elevated)
     );
     assert!(
         config.startup_warnings.iter().any(|warning| warning
@@ -508,16 +508,16 @@ allowed_sandbox_implementations = ["elevated"]
 #[tokio::test]
 async fn danger_full_access_with_never_is_rejected_when_requirements_force_read_only()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"approval_policy = "never"
 sandbox_mode = "danger-full-access"
 "#,
     )?;
 
     let err =
-        load_with_enterprise_requirement(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+        load_with_enterprise_requirement(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
             .await
             .expect_err("requirements-constrained yolo should require sandbox approval");
 
@@ -532,9 +532,9 @@ sandbox_mode = "danger-full-access"
 #[tokio::test]
 async fn named_full_access_profile_with_never_is_rejected_when_requirements_force_read_only()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"approval_policy = "never"
 default_permissions = "dev"
 
@@ -544,7 +544,7 @@ default_permissions = "dev"
     )?;
 
     let err =
-        load_with_enterprise_requirement(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+        load_with_enterprise_requirement(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
             .await
             .expect_err(
                 "requirements-constrained full-access profile should require sandbox approval",
@@ -561,13 +561,13 @@ default_permissions = "dev"
 #[tokio::test]
 async fn permission_profile_override_falls_back_when_disallowed_by_requirements()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "[features.network_proxy]\nenabled = true\nproxy_url = 'http://127.0.0.1:43128'\n",
     )?;
-    let config = enterprise_config_builder(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+    let config = enterprise_config_builder(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .harness_overrides(ConfigOverrides {
             permission_profile: Some(PermissionProfile::Disabled),
             ..Default::default()
@@ -595,7 +595,7 @@ async fn permission_profile_override_falls_back_when_disallowed_by_requirements(
 
 #[tokio::test]
 async fn active_profile_is_cleared_when_requirements_force_fallback() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     for overrides in [
         ConfigOverrides {
             default_permissions: Some(BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS.to_string()),
@@ -609,8 +609,8 @@ async fn active_profile_is_cleared_when_requirements_force_fallback() -> std::io
         },
     ] {
         let config =
-            enterprise_config_builder(&codex_home, r#"allowed_sandbox_modes = ["read-only"]"#)
-                .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            enterprise_config_builder(&agent_core_home, r#"allowed_sandbox_modes = ["read-only"]"#)
+                .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
                 .harness_overrides(overrides)
                 .build()
                 .await?;
@@ -636,11 +636,11 @@ async fn active_profile_is_cleared_when_requirements_force_fallback() -> std::io
 
 #[tokio::test]
 async fn bypass_hook_trust_adds_startup_warning() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .harness_overrides(ConfigOverrides {
             bypass_hook_trust: Some(true),
             ..Default::default()
@@ -660,15 +660,15 @@ async fn bypass_hook_trust_adds_startup_warning() -> std::io::Result<()> {
 #[tokio::test]
 async fn requirements_web_search_mode_overrides_danger_full_access_default() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"sandbox_mode = "danger-full-access"
 "#,
     )?;
 
     let config =
-        load_with_enterprise_requirement(&codex_home, r#"allowed_web_search_modes = ["cached"]"#)
+        load_with_enterprise_requirement(&agent_core_home, r#"allowed_web_search_modes = ["cached"]"#)
             .await?;
 
     assert_eq!(config.web_search_mode.value(), WebSearchMode::Cached);
@@ -687,11 +687,11 @@ async fn requirements_web_search_mode_overrides_danger_full_access_default() -> 
 #[tokio::test]
 async fn requirements_disallowing_default_approval_falls_back_to_required_default()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
     let workspace_key = workspace.path().to_string_lossy().replace('\\', "\\\\");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         format!(
             r#"
 [projects."{workspace_key}"]
@@ -701,7 +701,7 @@ trust_level = "untrusted"
     )?;
 
     let config =
-        enterprise_config_builder(&codex_home, r#"allowed_approval_policies = ["on-request"]"#)
+        enterprise_config_builder(&agent_core_home, r#"allowed_approval_policies = ["on-request"]"#)
             .fallback_cwd(Some(workspace.path().to_path_buf()))
             .build()
             .await?;
@@ -715,16 +715,16 @@ trust_level = "untrusted"
 
 #[tokio::test]
 async fn explicit_untrusted_approval_policy_is_rejected() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"approval_policy = "untrusted"
 "#,
     )?;
 
     let error = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await
         .expect_err("untrusted approval policy should be rejected");
@@ -739,10 +739,10 @@ async fn explicit_untrusted_approval_policy_is_rejected() -> std::io::Result<()>
 
 #[tokio::test]
 async fn feature_requirements_normalize_effective_feature_values() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 view_image = true
@@ -770,14 +770,14 @@ use_xaa = true
 
 #[tokio::test]
 async fn feature_requirements_can_still_disable_unified_exec() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "[features]\nuse_xaa = true\n",
     )?;
 
     let mut config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 unified_exec = false
@@ -812,10 +812,10 @@ use_xaa = false
 
 #[tokio::test]
 async fn feature_requirements_auto_review_disables_guardian_approval() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 auto_review = false
@@ -831,10 +831,10 @@ auto_review = false
 
 #[tokio::test]
 async fn browser_feature_requirements_are_valid() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 in_app_browser = false
@@ -856,10 +856,10 @@ browser_use_full_cdp_access = false
 
 #[tokio::test]
 async fn in_app_chat_feature_requirements_are_valid() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 in_app_chat = false
@@ -875,10 +875,10 @@ in_app_chat = false
 
 #[tokio::test]
 async fn in_app_dictation_feature_requirements_are_valid() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 in_app_dictation = false
@@ -894,10 +894,10 @@ in_app_dictation = false
 
 #[tokio::test]
 async fn in_app_local_automation_feature_requirements_are_valid() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 in_app_local_automation = false
@@ -913,9 +913,9 @@ in_app_local_automation = false
 
 #[tokio::test]
 async fn explicit_feature_config_is_normalized_by_requirements() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [features]
 view_image = false
@@ -925,7 +925,7 @@ guardianv3.shadow_enabled = true
     )?;
 
     let config = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 view_image = true
@@ -1028,14 +1028,14 @@ async fn approvals_reviewer_workspace_default(
     contents: &str,
     expected: ApprovalsReviewer,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         format!("default_permissions = ':workspace'\n{contents}"),
     )?;
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 
@@ -1051,12 +1051,12 @@ async fn approvals_reviewer_workspace_default(
 async fn approvals_reviewer_stays_manual_outside_workspace_write(
     contents: &str,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join(CONFIG_TOML_FILE), contents)?;
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), contents)?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 
@@ -1073,9 +1073,9 @@ async fn approvals_reviewer_defaults_follow_requirements(
     requirements: &str,
     expected: ApprovalsReviewer,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join(CONFIG_TOML_FILE), contents)?;
-    let config = enterprise_config_builder(&codex_home, requirements)
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), contents)?;
+    let config = enterprise_config_builder(&agent_core_home, requirements)
         .build()
         .await?;
 
@@ -1092,15 +1092,15 @@ async fn approvals_reviewer_defaults_follow_requirements(
 #[tokio::test]
 async fn root_approvals_reviewer_falls_back_when_disallowed_by_requirements() -> std::io::Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"approvals_reviewer = "user"
 "#,
     )?;
 
     let config = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"allowed_approvals_reviewers = ["guardian_subagent"]"#,
     )
     .await?;
@@ -1120,8 +1120,8 @@ async fn root_approvals_reviewer_falls_back_when_disallowed_by_requirements() ->
 #[tokio::test]
 async fn profile_approvals_reviewer_falls_back_when_disallowed_by_requirements()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let selected_config = codex_home.path().join("default.config.toml");
+    let agent_core_home = TempDir::new()?;
+    let selected_config = agent_core_home.path().join("default.config.toml");
     std::fs::write(
         &selected_config,
         r#"approvals_reviewer = "user"
@@ -1129,10 +1129,10 @@ async fn profile_approvals_reviewer_falls_back_when_disallowed_by_requirements()
     )?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"allowed_approvals_reviewers = ["guardian_subagent"]"#,
     )
-    .fallback_cwd(Some(codex_home.path().to_path_buf()))
+    .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
     .loader_overrides(LoaderOverrides {
         user_config_path: Some(selected_config.abs()),
         user_config_profile: Some("default".parse().expect("profile-v2 name")),
@@ -1148,15 +1148,15 @@ async fn profile_approvals_reviewer_falls_back_when_disallowed_by_requirements()
 #[tokio::test]
 async fn approvals_reviewer_preserves_valid_user_choice_when_allowed_by_requirements()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"approvals_reviewer = "guardian_subagent"
 "#,
     )?;
 
     let config = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"allowed_approvals_reviewers = ["user", "guardian_subagent"]"#,
     )
     .await?;
@@ -1175,24 +1175,24 @@ async fn approvals_reviewer_preserves_valid_user_choice_when_allowed_by_requirem
 
 #[tokio::test]
 async fn smart_approvals_alias_is_ignored() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 smart_approvals = true
 "#,
     )?;
 
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .build()
         .await?;
 
     assert!(config.features.enabled(Feature::GuardianApproval));
     assert_eq!(config.approvals_reviewer, ApprovalsReviewer::User);
 
-    let serialized = tokio::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).await?;
+    let serialized = tokio::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).await?;
     assert!(serialized.contains("smart_approvals = true"));
     assert!(!serialized.contains("guardian_approval"));
     assert!(!serialized.contains("approvals_reviewer"));
@@ -1202,10 +1202,10 @@ smart_approvals = true
 
 #[tokio::test]
 async fn feature_requirements_normalize_runtime_feature_mutations() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 r#"
@@ -1236,10 +1236,10 @@ shell_tool = false
 
 #[tokio::test]
 async fn feature_requirements_warn_on_collab_legacy_alias() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 collab = true
@@ -1263,10 +1263,10 @@ collab = true
 
 #[tokio::test]
 async fn feature_requirements_warn_and_ignore_unknown_feature() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let config = enterprise_config_builder(
-        &codex_home,
+        &agent_core_home,
         r#"
 [features]
 made_up_feature = true
@@ -1294,10 +1294,10 @@ made_up_feature = true
 async fn exact_requirements_apply_to_runtime_config(
     enforce_delete_on_nfs: bool,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let unused_diagnostics = codex_home.path().join("unused-diagnostics");
+    let agent_core_home = TempDir::new()?;
+    let unused_diagnostics = agent_core_home.path().join("unused-diagnostics");
     std::fs::write(&unused_diagnostics, "not a directory")?;
-    let catalog_path = codex_home.path().join("required-models.json");
+    let catalog_path = agent_core_home.path().join("required-models.json");
     let mut catalog = bundled_models_response()
         .unwrap_or_else(|err| panic!("bundled models.json should parse: {err}"));
     catalog.models = catalog.models.into_iter().take(1).collect();
@@ -1306,7 +1306,7 @@ async fn exact_requirements_apply_to_runtime_config(
         serde_json::to_string(&catalog).expect("serialize catalog"),
     )?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         format!(
             r#"
 log_dir = {unused_diagnostics:?}
@@ -1320,8 +1320,8 @@ enabled = true
         ),
     )?;
 
-    let required_sqlite_home = codex_home.path().join("required-state");
-    let required_log_dir = codex_home.path().join("required-logs");
+    let required_sqlite_home = agent_core_home.path().join("required-state");
+    let required_log_dir = agent_core_home.path().join("required-logs");
     let requirements = format!(
         r#"
 sqlite_home = {:?}
@@ -1338,11 +1338,11 @@ enabled = false
         required_log_dir.display(),
         catalog_path.display(),
     );
-    let config = load_with_enterprise_requirement(&codex_home, requirements).await?;
+    let config = load_with_enterprise_requirement(&agent_core_home, requirements).await?;
 
     assert_eq!(
         config.sqlite,
-        codex_state::SqliteConfig::new_for_testing(AbsolutePathBuf::try_from(
+        agent_core_state::SqliteConfig::new_for_testing(AbsolutePathBuf::try_from(
             required_sqlite_home.clone()
         )?)
         .enable_delete_mode_on_nfs(enforce_delete_on_nfs)
@@ -1434,9 +1434,9 @@ async fn otel_requirements_resolve_config(
     expected_config: &str,
     expect_override_warning: bool,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join(CONFIG_TOML_FILE), user_config)?;
-    let config = load_with_enterprise_requirement(&codex_home, requirements).await?;
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join(CONFIG_TOML_FILE), user_config)?;
+    let config = load_with_enterprise_requirement(&agent_core_home, requirements).await?;
     let expected: ConfigToml =
         toml::from_str(expected_config).expect("expected OTEL config should deserialize");
     let mut warnings = Vec::new();
@@ -1465,9 +1465,9 @@ async fn otel_requirements_resolve_config(
 
 #[tokio::test]
 async fn analytics_disabled_preserves_managed_metrics_exporter() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [analytics]
 enabled = false
@@ -1475,7 +1475,7 @@ enabled = false
     )?;
 
     let config = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"
 [otel]
 metrics_exporter = { otlp-http = { endpoint = "http://127.0.0.1:1/v1/metrics", protocol = "json" } }
@@ -1503,8 +1503,8 @@ metrics_exporter = { otlp-http = { endpoint = "http://127.0.0.1:1/v1/metrics", p
 
 #[tokio::test]
 async fn absent_allow_login_shell_does_not_report_an_override() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let config = load_with_enterprise_requirement(&codex_home, "allow_login_shell = false").await?;
+    let agent_core_home = TempDir::new()?;
+    let config = load_with_enterprise_requirement(&agent_core_home, "allow_login_shell = false").await?;
 
     assert!(!config.permissions.allow_login_shell);
     assert!(
@@ -1518,9 +1518,9 @@ async fn absent_allow_login_shell_does_not_report_an_override() -> std::io::Resu
 
 #[test]
 fn sqlite_home_env_conflict_reports_an_override() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let required = AbsolutePathBuf::try_from(codex_home.path().join("required-state"))?;
-    let environment = codex_home.path().join("environment-state");
+    let agent_core_home = TempDir::new()?;
+    let required = AbsolutePathBuf::try_from(agent_core_home.path().join("required-state"))?;
+    let environment = agent_core_home.path().join("environment-state");
     let requirement = Sourced::new(required.clone(), RequirementSource::Unknown);
     let mut warnings = Vec::new();
 
@@ -1561,18 +1561,18 @@ fn sqlite_home_env_conflict_reports_an_override() -> std::io::Result<()> {
 #[tokio::test]
 async fn system_requirements_control_update_features() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     tokio::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         "[features]\ndaemon_updates = false\n",
     )
     .await?;
 
     let default_config = ConfigBuilder::default()
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .fallback_cwd(Some(cwd.to_path_buf()))
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
@@ -1593,7 +1593,7 @@ daemon_updates = false
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
     overrides.system_requirements_path = Some(requirements_path);
     let managed_config = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .fallback_cwd(Some(cwd.to_path_buf()))
         .loader_overrides(overrides)
         .build()
@@ -1607,10 +1607,10 @@ daemon_updates = false
 #[tokio::test]
 async fn system_requirements_define_managed_permission_profiles() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"
 default_permissions = "managed-standard"
 
@@ -1645,7 +1645,7 @@ enable_socks5 = false
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
     overrides.system_requirements_path = Some(requirements_path);
     let config = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .fallback_cwd(Some(cwd.to_path_buf()))
         .loader_overrides(overrides)
         .build()
@@ -1703,10 +1703,10 @@ enable_socks5 = false
 async fn resolve_permission_profile_inherits_across_configured_and_managed_profiles()
 -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"
 default_permissions = "configured-child"
 
@@ -1750,7 +1750,7 @@ enable_socks5 = false
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
     overrides.system_requirements_path = Some(requirements_path);
     let config = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .fallback_cwd(Some(tmp.path().to_path_buf()))
         .loader_overrides(overrides)
         .build()
@@ -1801,10 +1801,10 @@ enable_socks5 = false
 async fn resolve_permission_profile_rejects_duplicate_configured_and_managed_profiles()
 -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         "default_permissions = \":read-only\"\n",
     )
     .await?;
@@ -1821,12 +1821,12 @@ extends = ":read-only"
     let mut overrides = LoaderOverrides::without_managed_config_for_tests();
     overrides.system_requirements_path = Some(requirements_path);
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .fallback_cwd(Some(tmp.path().to_path_buf()))
         .loader_overrides(overrides)
         .build()
         .await?;
-    let config_toml = AbsolutePathBuf::from_absolute_path(codex_home.join(CONFIG_TOML_FILE))?;
+    let config_toml = AbsolutePathBuf::from_absolute_path(agent_core_home.join(CONFIG_TOML_FILE))?;
     config.config_layer_stack = config.config_layer_stack.with_user_config(
         &config_toml,
         toml::from_str::<TomlValue>(
@@ -1890,7 +1890,7 @@ async fn system_allowed_permission_profiles_select_managed_default_without_local
     for trust_level in [Some(TrustLevel::Trusted), Some(TrustLevel::Untrusted), None] {
         let fixture = ConfigFixture::new()?;
         if let Some(trust_level) = trust_level {
-            set_project_trust_level(&fixture.codex_home, fixture.cwd.path(), trust_level)?;
+            set_project_trust_level(&fixture.agent_core_home, fixture.cwd.path(), trust_level)?;
         }
         fixture.write_requirements(
             r#"
@@ -2210,8 +2210,8 @@ extends = ":workspace"
 #[tokio::test]
 async fn load_config_layers_can_ignore_managed_requirements() -> anyhow::Result<()> {
     let tmp = tempdir()?;
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     let cwd = AbsolutePathBuf::from_absolute_path(tmp.path())?;
 
     let managed_config_path = tmp.path().join("managed_config.toml");
@@ -2238,7 +2238,7 @@ async fn load_config_layers_can_ignore_managed_requirements() -> anyhow::Result<
     );
 
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .fallback_cwd(Some(cwd.to_path_buf()))
         .loader_overrides(overrides)
         .cloud_config_bundle(cloud_config_bundle)
@@ -2264,9 +2264,9 @@ async fn load_config_layers_can_ignore_managed_requirements() -> anyhow::Result<
 
 #[tokio::test]
 async fn load_config_rejects_nul_in_required_deny_read_glob() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let err = load_with_enterprise_requirement(
-        &codex_home,
+        &agent_core_home,
         r#"
 [permissions.filesystem]
 deny_read = ["secrets/**\u0000"]
@@ -2284,17 +2284,17 @@ deny_read = ["secrets/**\u0000"]
 
 mod requirements_exec_policy_tests {
     use crate::exec_policy::load_exec_policy;
-    use codex_config::ConfigLayerEntry;
-    use codex_config::ConfigLayerSource;
-    use codex_config::ConfigLayerStack;
-    use codex_config::ConfigRequirements;
-    use codex_config::ConfigRequirementsToml;
-    use codex_config::ConfigRequirementsWithSources;
-    use codex_config::RequirementSource;
-    use codex_execpolicy::Decision;
-    use codex_execpolicy::Evaluation;
-    use codex_execpolicy::RuleMatch;
-    use codex_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_config::ConfigLayerEntry;
+    use agent_core_config::ConfigLayerSource;
+    use agent_core_config::ConfigLayerStack;
+    use agent_core_config::ConfigRequirements;
+    use agent_core_config::ConfigRequirementsToml;
+    use agent_core_config::ConfigRequirementsWithSources;
+    use agent_core_config::RequirementSource;
+    use agent_core_execpolicy::Decision;
+    use agent_core_execpolicy::Evaluation;
+    use agent_core_execpolicy::RuleMatch;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
     use pretty_assertions::assert_eq;
     use std::path::Path;
     use tempfile::tempdir;

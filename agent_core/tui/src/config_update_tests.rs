@@ -2,9 +2,9 @@ use super::*;
 use crate::history_cell::HistoryCell;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::ConfigOverrides;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
 use color_eyre::eyre::WrapErr;
 use pretty_assertions::assert_eq;
 use std::path::Path;
@@ -33,11 +33,11 @@ fn trusted_project_edit_targets_project_trust_level() {
 async fn remote_project_trust_guards_thread_start_and_preserves_repository_decisions() -> Result<()>
 {
     let temp_dir = tempfile::tempdir()?;
-    let codex_home = temp_dir.path().join("codex-home");
+    let agent_core_home = temp_dir.path().join("agent-core-home");
     let project_root =
         dunce::canonicalize(temp_dir.path())?.join("Project as a trusted project in sibling");
     let project_cwd = project_root.join("nested");
-    std::fs::create_dir_all(&codex_home)?;
+    std::fs::create_dir_all(&agent_core_home)?;
     std::fs::create_dir_all(&project_cwd)?;
     std::fs::create_dir(project_root.join(".git"))?;
     std::fs::write(project_root.join(".git/HEAD"), "ref: refs/heads/main\n")?;
@@ -48,15 +48,15 @@ async fn remote_project_trust_guards_thread_start_and_preserves_repository_decis
             .key_path
             .trim_end_matches(".trust_level")
     );
-    std::fs::write(codex_home.join("config.toml"), &undecided_config)?;
+    std::fs::write(agent_core_home.join("config.toml"), &undecided_config)?;
     std::fs::write(
         project_cwd.join(".codex/config.toml"),
         "model_reasoning_effort = \"high\"\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .harness_overrides(ConfigOverrides {
-            cwd: Some(codex_home.clone()),
+            cwd: Some(agent_core_home.clone()),
             ..ConfigOverrides::default()
         })
         .build()
@@ -101,13 +101,13 @@ async fn remote_project_trust_guards_thread_start_and_preserves_repository_decis
         })
     );
     assert_eq!(
-        std::fs::read_to_string(codex_home.join("config.toml"))?,
+        std::fs::read_to_string(agent_core_home.join("config.toml"))?,
         undecided_config
     );
 
     write_trusted_project(app_server.request_handle(), &project_root).await?;
     let persisted_config: toml::Value =
-        toml::from_str(&std::fs::read_to_string(codex_home.join("config.toml"))?)?;
+        toml::from_str(&std::fs::read_to_string(agent_core_home.join("config.toml"))?)?;
     assert_eq!(
         persisted_config["projects"][project_trust_key(&project_root)]["trust_level"].as_str(),
         Some("trusted")

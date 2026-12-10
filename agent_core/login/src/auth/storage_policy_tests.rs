@@ -25,8 +25,8 @@ fn storage_metrics_distinguish_explicit_file_from_secure_failure_fallback() -> a
         return Ok(());
     }
     use std::collections::BTreeMap;
-    let metrics = codex_otel::install_global_metrics(codex_otel::MetricsClient::new(
-        codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+    let metrics = agent_core_otel::install_global_metrics(agent_core_otel::MetricsClient::new(
+        agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
             .with_runtime_reader(),
     )?);
     let mut expected = BTreeMap::new();
@@ -243,15 +243,15 @@ fn storage_metrics_distinguish_explicit_file_from_secure_failure_fallback() -> a
 
 #[test]
 fn auto_auth_storage_load_prefers_keyring_value() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthKeyringBackendKind::Secrets,
     );
     let keyring_auth = auth_with_prefix("keyring");
-    seed_secrets_backend_with_auth(&mock_keyring, codex_home.path(), &keyring_auth)?;
+    seed_secrets_backend_with_auth(&mock_keyring, agent_core_home.path(), &keyring_auth)?;
 
     let file_auth = auth_with_prefix("file");
     storage.file_storage.save(&file_auth)?;
@@ -263,10 +263,10 @@ fn auto_auth_storage_load_prefers_keyring_value() -> anyhow::Result<()> {
 
 #[test]
 fn auto_auth_storage_load_uses_file_when_keyring_empty() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring),
         AuthKeyringBackendKind::Secrets,
     );
@@ -281,17 +281,17 @@ fn auto_auth_storage_load_uses_file_when_keyring_empty() -> anyhow::Result<()> {
 
 #[test]
 fn auto_auth_storage_load_falls_back_when_keyring_errors() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthKeyringBackendKind::Secrets,
     );
-    let key = compute_keyring_account(codex_home.path(), LocalSecretsNamespace::CodexAuth);
+    let key = compute_keyring_account(agent_core_home.path(), LocalSecretsNamespace::CodexAuth);
 
     let encrypted = auth_with_prefix("encrypted");
-    seed_secrets_backend_with_auth(&mock_keyring, codex_home.path(), &encrypted)?;
+    seed_secrets_backend_with_auth(&mock_keyring, agent_core_home.path(), &encrypted)?;
     assert_eq!(storage.load()?, Some(encrypted.clone()));
     mock_keyring.set_error(&key, KeyringError::Invalid("error".into(), "load".into()));
 
@@ -318,7 +318,7 @@ fn auto_auth_storage_load_falls_back_when_keyring_errors() -> anyhow::Result<()>
     previous.openai_api_key = None;
     let backend: Arc<dyn AuthStorageBackend> = Arc::new(storage.clone());
     for recover_before_persist in [false, true] {
-        seed_secrets_backend_with_auth(&mock_keyring, codex_home.path(), &previous)?;
+        seed_secrets_backend_with_auth(&mock_keyring, agent_core_home.path(), &previous)?;
         let mut cached = previous.clone();
         if recover_before_persist {
             let tokens = cached.tokens.as_mut().context("fallback account tokens")?;
@@ -348,7 +348,7 @@ fn auto_auth_storage_load_falls_back_when_keyring_errors() -> anyhow::Result<()>
             assert_eq!(storage.load()?, Some(refreshed.clone()));
             assert_keyring_saved_auth_and_removed_fallback(
                 &mock_keyring,
-                codex_home.path(),
+                agent_core_home.path(),
                 &refreshed,
             )?;
         }
@@ -370,7 +370,7 @@ fn auto_auth_storage_load_falls_back_when_keyring_errors() -> anyhow::Result<()>
     assert_eq!(tokens.access_token, "rotated-access");
     assert_eq!(tokens.refresh_token, "rotated-refresh");
     assert_eq!(storage.load()?, Some(refreshed.clone()));
-    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, codex_home.path(), &refreshed)?;
+    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, agent_core_home.path(), &refreshed)?;
     // An absent fallback must not select a plaintext destination for cached credentials.
     storage.file_storage.delete()?;
     mock_keyring.set_error(&key, KeyringError::Invalid("error".into(), "load".into()));
@@ -378,7 +378,7 @@ fn auto_auth_storage_load_falls_back_when_keyring_errors() -> anyhow::Result<()>
     storage.save(&auth_with_prefix("cached"))?;
     assert_keyring_saved_auth_and_removed_fallback(
         &mock_keyring,
-        codex_home.path(),
+        agent_core_home.path(),
         &auth_with_prefix("cached"),
     )?;
     Ok(())
@@ -439,10 +439,10 @@ fn auto_auth_storage_refresh_preserves_fallback_when_keyring_stays_unreadable() 
 
 #[test]
 fn auto_auth_storage_save_prefers_keyring() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthKeyringBackendKind::Secrets,
     );
@@ -452,26 +452,26 @@ fn auto_auth_storage_save_prefers_keyring() -> anyhow::Result<()> {
     let expected = auth_with_prefix("to-save");
     storage.save(&expected)?;
 
-    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, codex_home.path(), &expected)?;
+    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, agent_core_home.path(), &expected)?;
     Ok(())
 }
 
 #[test]
 fn auto_auth_storage_save_falls_back_when_keyring_errors() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthKeyringBackendKind::Secrets,
     );
-    let key = compute_keyring_account(codex_home.path(), LocalSecretsNamespace::CodexAuth);
+    let key = compute_keyring_account(agent_core_home.path(), LocalSecretsNamespace::CodexAuth);
     mock_keyring.set_error(&key, KeyringError::Invalid("error".into(), "save".into()));
 
     let auth = auth_with_prefix("fallback");
     storage.save(&auth)?;
 
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     assert!(
         auth_file.exists(),
         "fallback auth.json should be created when keyring save fails"
@@ -490,17 +490,17 @@ fn auto_auth_storage_save_falls_back_when_keyring_errors() -> anyhow::Result<()>
 
 #[test]
 fn auto_auth_storage_delete_removes_keyring_and_file() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = AutoAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthKeyringBackendKind::Secrets,
     );
     let auth = auth_with_prefix("to-delete");
     let auth_file = seed_secrets_backend_and_fallback_auth_file_for_delete(
         &mock_keyring,
-        codex_home.path(),
+        agent_core_home.path(),
         &auth,
     )?;
 
@@ -517,25 +517,25 @@ fn auto_auth_storage_delete_removes_keyring_and_file() -> anyhow::Result<()> {
 
 #[test]
 fn direct_keyring_auth_storage_saves_legacy_keyring_entry() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = DirectKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     std::fs::write(&auth_file, "stale")?;
     let auth = auth_with_prefix("direct");
 
     storage.save(&auth)?;
 
-    let legacy_key = compute_store_key(codex_home.path())?;
+    let legacy_key = compute_store_key(agent_core_home.path())?;
     let saved_value = mock_keyring
         .saved_value(&legacy_key)
         .context("direct keyring auth entry should exist")?;
     assert_eq!(saved_value, serde_json::to_string(&auth)?);
-    assert!(!encrypted_auth_file(codex_home.path()).exists());
+    assert!(!encrypted_auth_file(agent_core_home.path()).exists());
     assert!(
         !auth_file.exists(),
         "fallback auth.json should be removed after keyring save"
@@ -546,14 +546,14 @@ fn direct_keyring_auth_storage_saves_legacy_keyring_entry() -> anyhow::Result<()
 
 #[test]
 fn secrets_keyring_auth_storage_save_persists_and_removes_fallback_file() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let mock_keyring = MockKeyringStore::default();
     let storage = SecretsKeyringAuthStorage::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Arc::new(mock_keyring.clone()),
         AuthCredentialsStoreMode::Keyring,
     );
-    let auth_file = get_auth_file(codex_home.path());
+    let auth_file = get_auth_file(agent_core_home.path());
     std::fs::write(&auth_file, "stale")?;
     let auth = AuthDotJson {
         auth_mode: Some(AuthMode::Chatgpt),
@@ -575,6 +575,6 @@ fn secrets_keyring_auth_storage_save_persists_and_removes_fallback_file() -> any
 
     storage.save(&auth)?;
 
-    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, codex_home.path(), &auth)?;
+    assert_keyring_saved_auth_and_removed_fallback(&mock_keyring, agent_core_home.path(), &auth)?;
     Ok(())
 }

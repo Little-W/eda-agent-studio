@@ -7,16 +7,16 @@ async fn cloud_starts_use_each_requests_host_project_without_caching() {
     use super::AppServerSession;
     use super::ThreadParamsMode;
     use crate::legacy_core::config::ConfigBuilder;
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_client::EnvironmentSelection;
-    use codex_app_server_protocol::ClientRequest;
-    use codex_app_server_protocol::JSONRPCErrorError;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_client::EnvironmentSelection;
+    use agent_core_app_server_protocol::ClientRequest;
+    use agent_core_app_server_protocol::JSONRPCErrorError;
 
     let home = tempfile::tempdir().unwrap();
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await
         .unwrap();

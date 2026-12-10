@@ -55,8 +55,8 @@ pub fn is_openai_curated_marketplace_name(marketplace_name: &str) -> bool {
         || marketplace_name == OPENAI_API_CURATED_MARKETPLACE_NAME
 }
 
-pub type LoadedPlugin = codex_plugin::LoadedPlugin<codex_config::McpServerConfig>;
-pub type PluginLoadOutcome = codex_plugin::PluginLoadOutcome<codex_config::McpServerConfig>;
+pub type LoadedPlugin = agent_core_plugin::LoadedPlugin<agent_core_config::McpServerConfig>;
+pub type PluginLoadOutcome = agent_core_plugin::PluginLoadOutcome<agent_core_config::McpServerConfig>;
 
 pub use app_mcp_routing::apps_route_available;
 pub use artifact_operation::ArtifactOperation;
@@ -66,7 +66,7 @@ pub use catalog::PluginCatalogConfig;
 pub use catalog::PluginCatalogEntry;
 pub use catalog::PluginSourceLocation;
 pub use catalog::merge_catalogs;
-pub use codex_core_plugin_common::PluginIdentity;
+pub use agent_core_core_plugin_common::PluginIdentity;
 pub use command_migration::CommandDescriptionMode;
 pub use command_migration::CommandMigrationProfile;
 pub use command_migration::RewriteProfile as CommandRewriteProfile;

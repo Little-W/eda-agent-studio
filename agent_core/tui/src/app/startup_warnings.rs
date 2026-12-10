@@ -68,7 +68,7 @@ const NFS_MIGRATION_WARNING: &str = "Some Codex SQLite files on NFS have permiss
 
 #[cfg(target_os = "linux")]
 pub(super) async fn warn_about_nfs_migration(
-    sqlite: codex_state::SqliteConfig,
+    sqlite: agent_core_state::SqliteConfig,
     app_event_tx: AppEventSender,
 ) {
     let inspection: anyhow::Result<bool> = async {
@@ -77,8 +77,8 @@ pub(super) async fn warn_about_nfs_migration(
         }
         for database in sqlite.runtime_db_paths() {
             if database.path.parent() == Some(sqlite.home())
-                && codex_state::NfsDbMigration::needs_permission_confirmation(&database.path)?
-                && codex_state::NfsDbMigration::needs_migration(&database.path).await?
+                && agent_core_state::NfsDbMigration::needs_permission_confirmation(&database.path)?
+                && agent_core_state::NfsDbMigration::needs_migration(&database.path).await?
             {
                 return Ok(true);
             }

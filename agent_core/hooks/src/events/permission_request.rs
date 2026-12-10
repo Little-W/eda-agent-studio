@@ -23,14 +23,14 @@ use crate::engine::dispatcher;
 use crate::engine::output_parser;
 use crate::schema::PermissionRequestCommandInput;
 use crate::schema::SubagentCommandInputFields;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookRunSummary;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Value;
 
 #[derive(Debug, Clone)]
@@ -319,10 +319,10 @@ mod tests {
     #[test]
     fn command_input_uses_approval_cwd_path_convention() {
         let mut request = super::PermissionRequestRequest {
-            session_id: codex_protocol::ThreadId::new(),
+            session_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1".into(),
             subagent: None,
-            cwd: codex_utils_absolute_path::test_support::test_path_buf("/local"),
+            cwd: agent_core_utils_absolute_path::test_support::test_path_buf("/local"),
             tool_cwd: None,
             transcript_path: None,
             model: "test".into(),
@@ -338,7 +338,7 @@ mod tests {
             ("file:///repo-B", "/repo-B"),
             ("file:///C:/repo-B", r"C:\repo-B"),
         ] {
-            request.tool_cwd = Some(codex_utils_path_uri::PathUri::parse(uri).unwrap());
+            request.tool_cwd = Some(agent_core_utils_path_uri::PathUri::parse(uri).unwrap());
             let actual: serde_json::Value =
                 serde_json::to_value(super::build_command_input(&request)).unwrap();
             let mut expected_input = original.clone();

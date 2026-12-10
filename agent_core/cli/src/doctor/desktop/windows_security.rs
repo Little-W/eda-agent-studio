@@ -72,7 +72,7 @@ async fn query_channel(wevtutil: &Path, channel: Channel) -> Option<Vec<Evidence
         .map(|id| format!("EventID={id}"))
         .collect::<Vec<_>>()
         .join(" or ");
-    let mut child = Command::from(codex_utils_process::background_command(wevtutil))
+    let mut child = Command::from(agent_core_utils_process::background_command(wevtutil))
         .args(["qe", channel.1])
         .arg(format!(
             "/q:*[System[({events}) and TimeCreated[timediff(@SystemTime) <= 604800000]]]"
@@ -149,8 +149,8 @@ fn event_target(value: &str) -> Option<&'static str> {
     let package = parts.iter().any(|part| part.starts_with("openai.codex_"));
     let trusted = package || parts.windows(2).any(|pair| pair == ["openai", "codex"]);
     match name {
-        "codex-windows-sandbox-setup.exe" => Some("sandbox_setup"),
-        "codex-command-runner.exe" => Some("command_runner"),
+        "agent-core-windows-sandbox-setup.exe" => Some("sandbox_setup"),
+        "agent-core-command-runner.exe" => Some("command_runner"),
         "codex.exe" => Some("codex"),
         "codex-desktop.exe" => Some("codex_desktop"),
         "chatgpt.exe" | "electron.exe" if trusted => Some("codex_desktop"),

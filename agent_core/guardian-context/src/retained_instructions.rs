@@ -13,13 +13,13 @@ use crate::Budgeted;
 use crate::ComposedContext;
 use crate::composition::SectionContent;
 use crate::composition::SectionDelivery;
-use codex_history::GuardianRetainedOmissions;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RetainedContext;
-use codex_history::RetainedContextEntry;
-use codex_history::RetainedContextOrder;
-use codex_history::RetainedUserMessage;
-use codex_protocol::models::ContentItem;
+use agent_core_history::GuardianRetainedOmissions;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RetainedContext;
+use agent_core_history::RetainedContextEntry;
+use agent_core_history::RetainedContextOrder;
+use agent_core_history::RetainedUserMessage;
+use agent_core_protocol::models::ContentItem;
 
 use crate::ContextSection;
 use crate::GuardianRootMessage;
@@ -34,7 +34,7 @@ pub struct RetainedInstructionItem {
     pub content: String,
     pub(crate) original_assistant_bytes: usize,
     pub(crate) kind: RetainedInstructionKind,
-    pub(crate) source: Option<codex_history::RetainedSource>,
+    pub(crate) source: Option<agent_core_history::RetainedSource>,
 }
 
 impl std::fmt::Debug for RetainedInstructionItem {
@@ -304,7 +304,7 @@ impl ComposedContext {
     pub(crate) fn required_transcript_sources(
         &self,
         selected: impl Fn(usize, usize) -> bool,
-    ) -> Vec<codex_history::RetainedSource> {
+    ) -> Vec<agent_core_history::RetainedSource> {
         let mut sources = Vec::new();
         for (section_index, section) in self.sections.iter().enumerate() {
             if section.id != "conversation_transcript" {
@@ -332,7 +332,7 @@ impl ComposedContext {
     /// Sources must come from current reviewer history or required entries that survived selection.
     pub(crate) fn remove_delivered_instructions<'a>(
         &mut self,
-        delivered_sources: impl Iterator<Item = &'a codex_history::RetainedSource> + Clone,
+        delivered_sources: impl Iterator<Item = &'a agent_core_history::RetainedSource> + Clone,
         budgeting: crate::ContextBudgeting,
     ) -> bool {
         let mut removed = false;

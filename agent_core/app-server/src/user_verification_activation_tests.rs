@@ -5,27 +5,27 @@ use crate::outgoing_message::ConnectionId;
 use crate::outgoing_message::OutgoingMessage;
 use crate::transport::ConnectionOrigin;
 use anyhow::Result;
-use codex_app_server_protocol as rpc;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_app_server_protocol as rpc;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
 #[tokio::test]
 async fn user_verification_initialize_owns_advertisement_and_eligibility() -> Result<()> {
     for (origin, name, opt_in, supported, expected) in [
-        (ConnectionOrigin::InProcess, "codex-tui", true, true, true),
-        (ConnectionOrigin::WebSocket, "codex-tui", true, true, false),
+        (ConnectionOrigin::InProcess, "agent-core-tui", true, true, true),
+        (ConnectionOrigin::WebSocket, "agent-core-tui", true, true, false),
         (
             ConnectionOrigin::RemoteControl,
-            "codex-tui",
+            "agent-core-tui",
             true,
             true,
             false,
         ),
-        (ConnectionOrigin::Stdio, "codex-tui", true, true, false),
+        (ConnectionOrigin::Stdio, "agent-core-tui", true, true, false),
         (ConnectionOrigin::InProcess, "other-ui", true, true, false),
-        (ConnectionOrigin::InProcess, "codex-tui", false, true, false),
-        (ConnectionOrigin::InProcess, "codex-tui", true, false, false),
+        (ConnectionOrigin::InProcess, "agent-core-tui", false, true, false),
+        (ConnectionOrigin::InProcess, "agent-core-tui", true, false, false),
         (ConnectionOrigin::Stdio, "Codex Desktop", true, true, true),
         (
             ConnectionOrigin::InProcess,
@@ -67,7 +67,7 @@ async fn user_verification_initialize_owns_advertisement_and_eligibility() -> Re
             projected, expected,
             "{origin:?}/{name}/{opt_in}/{supported}"
         );
-        let thread_id = codex_protocol::ThreadId::new();
+        let thread_id = agent_core_protocol::ThreadId::new();
         let (id, response) = h
             .outgoing
             .send_request_to_connections(

@@ -140,24 +140,27 @@ const DISABLE_SINGLE_INSTANCE_LOCK =
 const APP_NAME = process.env.EDA_STUDIO_TEST_APP_NAME?.trim() || "EDA Agent Studio";
 
 function resolveBundledAgentCoreBinary(): string | null {
-  const existing =
-    process.env.DFT_AGENT_CORE_BIN?.trim() || process.env.DFT_CODEX_BIN?.trim();
+  const existing = process.env.DFT_AGENT_CORE_BIN?.trim();
   if (existing && existsSync(existing)) {
     return existing;
   }
   const exeSuffix = process.platform === "win32" ? ".exe" : "";
   const candidates: string[] = [];
   if (app.isPackaged && process.resourcesPath) {
-    candidates.push(
-      path.join(process.resourcesPath, "agent-core-bin", `agent_core${exeSuffix}`),
-      path.join(process.resourcesPath, "agent-core-bin", `codex-app-server${exeSuffix}`),
-      path.join(process.resourcesPath, "codex-bin", `codex-app-server${exeSuffix}`),
-    );
+    candidates.push(path.join(process.resourcesPath, "agent-core-bin", `agent_core${exeSuffix}`));
   } else {
     candidates.push(
       path.resolve(__dirname, "..", "assets", "agent-core-bin", `agent_core${exeSuffix}`),
-      path.resolve(__dirname, "..", "..", "..", "agent_core", "target", "release", `agent_core${exeSuffix}`),
-      path.resolve(__dirname, "..", "..", "..", "agent_core", "target", "release", `codex-app-server${exeSuffix}`),
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "..",
+        "agent_core",
+        "target",
+        "release",
+        `agent_core${exeSuffix}`,
+      ),
     );
   }
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
@@ -167,9 +170,6 @@ const BUNDLED_AGENT_CORE_BIN = resolveBundledAgentCoreBinary();
 if (BUNDLED_AGENT_CORE_BIN) {
   if (!process.env.DFT_AGENT_CORE_BIN) {
     process.env.DFT_AGENT_CORE_BIN = BUNDLED_AGENT_CORE_BIN;
-  }
-  if (!process.env.DFT_CODEX_BIN) {
-    process.env.DFT_CODEX_BIN = BUNDLED_AGENT_CORE_BIN;
   }
 }
 const DESKTOP_WINDOW_CHROME_MODE = resolveDesktopWindowChromeMode({
@@ -198,7 +198,7 @@ log.info("[desktop] app startup", {
   platform: process.platform,
   arch: process.arch,
   isPackaged: app.isPackaged,
-  agentCoreBin: process.env.DFT_AGENT_CORE_BIN ?? process.env.DFT_CODEX_BIN ?? null,
+  agentCoreBin: process.env.DFT_AGENT_CORE_BIN ?? null,
 });
 
 interface AttachedBrowserInput {
@@ -404,7 +404,10 @@ if (forcedUserDataDir) {
     );
     const isWorktree = path.resolve(topLevel, ".git") !== commonDir;
     if (isWorktree) {
-      app.setPath("userData", path.join(app.getPath("appData"), `EDA-Agent-Studio-${devWorktreeName}`));
+      app.setPath(
+        "userData",
+        path.join(app.getPath("appData"), `EDA-Agent-Studio-${devWorktreeName}`),
+      );
       log.info("[worktree] isolated userData for worktree:", devWorktreeName);
     } else {
       devWorktreeName = null;
@@ -429,7 +432,8 @@ if (electronFlags) {
 if (process.platform === "linux") {
   // Keep the desktop/dock identity independent of the wrapped Electron filename.
   app.setDesktopName("DFT-Agent-Studio.desktop");
-  if (!app.commandLine.hasSwitch("class")) app.commandLine.appendSwitch("class", "DFT-Agent-Studio");
+  if (!app.commandLine.hasSwitch("class"))
+    app.commandLine.appendSwitch("class", "DFT-Agent-Studio");
   log.info("[linux-sandbox]", {
     enabled: !app.commandLine.hasSwitch("no-sandbox"),
     reason: process.env.PASEO_DESKTOP_SANDBOX_REASON ?? "Chromium default",

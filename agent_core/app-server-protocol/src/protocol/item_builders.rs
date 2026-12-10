@@ -22,23 +22,23 @@ use crate::protocol::v2::ItemGuardianApprovalReviewStartedNotification;
 use crate::protocol::v2::PatchApplyStatus;
 use crate::protocol::v2::PatchChangeKind;
 use crate::protocol::v2::ThreadItemPayload;
-use codex_protocol::ThreadId;
-use codex_protocol::parse_command::ParsedCommand;
-use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-use codex_protocol::protocol::ExecCommandBeginEvent;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::GuardianAssessmentAction;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::PatchApplyBeginEvent;
-use codex_protocol::protocol::PatchApplyEndEvent;
-use codex_protocol::protocol::ReviewOutputEvent;
-use codex_protocol::review_format::REVIEW_FALLBACK_MESSAGE;
-use codex_protocol::review_format::render_review_output_text;
-use codex_secrets::redact_secrets;
-use codex_shell_command::parse_command::parse_command;
-use codex_shell_command::parse_command::shlex_join;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::parse_command::ParsedCommand;
+use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+use agent_core_protocol::protocol::ExecCommandBeginEvent;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::GuardianAssessmentAction;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::PatchApplyBeginEvent;
+use agent_core_protocol::protocol::PatchApplyEndEvent;
+use agent_core_protocol::protocol::ReviewOutputEvent;
+use agent_core_protocol::review_format::REVIEW_FALLBACK_MESSAGE;
+use agent_core_protocol::review_format::render_review_output_text;
+use agent_core_secrets::redact_secrets;
+use agent_core_shell_command::parse_command::parse_command;
+use agent_core_shell_command::parse_command::shlex_join;
+use agent_core_utils_path_uri::PathUri;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use tracing::warn;
@@ -278,19 +278,19 @@ pub fn guardian_auto_approval_review_notification(
     };
     let review = GuardianApprovalReview {
         status: match assessment.status {
-            codex_protocol::protocol::GuardianAssessmentStatus::InProgress => {
+            agent_core_protocol::protocol::GuardianAssessmentStatus::InProgress => {
                 GuardianApprovalReviewStatus::InProgress
             }
-            codex_protocol::protocol::GuardianAssessmentStatus::Approved => {
+            agent_core_protocol::protocol::GuardianAssessmentStatus::Approved => {
                 GuardianApprovalReviewStatus::Approved
             }
-            codex_protocol::protocol::GuardianAssessmentStatus::Denied => {
+            agent_core_protocol::protocol::GuardianAssessmentStatus::Denied => {
                 GuardianApprovalReviewStatus::Denied
             }
-            codex_protocol::protocol::GuardianAssessmentStatus::TimedOut => {
+            agent_core_protocol::protocol::GuardianAssessmentStatus::TimedOut => {
                 GuardianApprovalReviewStatus::TimedOut
             }
-            codex_protocol::protocol::GuardianAssessmentStatus::Aborted => {
+            agent_core_protocol::protocol::GuardianAssessmentStatus::Aborted => {
                 GuardianApprovalReviewStatus::Aborted
             }
         },
@@ -300,7 +300,7 @@ pub fn guardian_auto_approval_review_notification(
     };
     let action = assessment.action.clone().into();
     match assessment.status {
-        codex_protocol::protocol::GuardianAssessmentStatus::InProgress => {
+        agent_core_protocol::protocol::GuardianAssessmentStatus::InProgress => {
             ServerNotification::ItemGuardianApprovalReviewStarted(
                 ItemGuardianApprovalReviewStartedNotification {
                     thread_id: conversation_id.to_string(),
@@ -313,10 +313,10 @@ pub fn guardian_auto_approval_review_notification(
                 },
             )
         }
-        codex_protocol::protocol::GuardianAssessmentStatus::Approved
-        | codex_protocol::protocol::GuardianAssessmentStatus::Denied
-        | codex_protocol::protocol::GuardianAssessmentStatus::TimedOut
-        | codex_protocol::protocol::GuardianAssessmentStatus::Aborted => {
+        agent_core_protocol::protocol::GuardianAssessmentStatus::Approved
+        | agent_core_protocol::protocol::GuardianAssessmentStatus::Denied
+        | agent_core_protocol::protocol::GuardianAssessmentStatus::TimedOut
+        | agent_core_protocol::protocol::GuardianAssessmentStatus::Aborted => {
             ServerNotification::ItemGuardianApprovalReviewCompleted(
                 ItemGuardianApprovalReviewCompletedNotification {
                     thread_id: conversation_id.to_string(),

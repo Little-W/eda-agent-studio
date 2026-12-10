@@ -2,15 +2,15 @@
 
 use super::*;
 use base64::Engine;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthRouteConfig;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::OpenAiModelsManager;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthRouteConfig;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::OpenAiModelsManager;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;
@@ -84,7 +84,7 @@ async fn check_timeout_preserves_refreshed_tokens(caller: Caller) {
             "last_refresh": "2020-01-01T00:00:00Z",
         }))
         .unwrap();
-        codex_login::save_auth(
+        agent_core_login::save_auth(
             home.path(),
             &stored,
             AuthCredentialsStoreMode::File,
@@ -231,7 +231,7 @@ async fn check_timeout_preserves_refreshed_tokens(caller: Caller) {
                     .unwrap_err();
                 assert!(matches!(
                     error.details(),
-                    codex_protocol::error::CodexErrorDetails::RequestTimeout
+                    agent_core_protocol::error::CodexErrorDetails::RequestTimeout
                 ));
             }
         }
@@ -249,7 +249,7 @@ async fn check_timeout_preserves_refreshed_tokens(caller: Caller) {
         // Wait through the existing refresh lock; this must reuse the completed refresh.
         let current = credentials.auth().await.unwrap();
         assert_eq!(current.get_token().unwrap(), new_token);
-        let saved = codex_login::load_auth_dot_json(
+        let saved = agent_core_login::load_auth_dot_json(
             home.path(),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::Direct,

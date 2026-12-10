@@ -97,7 +97,7 @@ async fn check_sigterm_cleanup(pipe: BlockedPipe) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Verify that when the server reports an error, `codex-exec` exits with a
+/// Verify that when the server reports an error, `agent-core-exec` exits with a
 /// non-zero status code so automation can detect failures.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn exits_non_zero_when_server_reports_error() -> anyhow::Result<()> {

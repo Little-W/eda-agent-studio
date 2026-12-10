@@ -2,8 +2,8 @@
 
 use super::TurnTimingState;
 use crate::session::session::Session;
-use codex_utils_critical_path::ReviewExecution;
-use codex_utils_critical_path::ReviewExecutionAttempt;
+use agent_core_utils_critical_path::ReviewExecution;
+use agent_core_utils_critical_path::ReviewExecutionAttempt;
 use std::sync::Arc;
 
 pub(crate) struct PendingReviewExecution(pub(crate) ReviewExecution);

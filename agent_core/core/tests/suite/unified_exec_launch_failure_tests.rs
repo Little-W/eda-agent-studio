@@ -6,35 +6,35 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_app_server_protocol::ThreadHistoryBuilder;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStatus;
-use codex_config::Constrained;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_extension_api::CommandStartInput;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::items::CommandExecutionStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::user_input::UserInput;
-use codex_rollout::RolloutRecorder;
+use agent_core_app_server_protocol::ThreadHistoryBuilder;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_config::Constrained;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_extension_api::CommandStartInput;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::items::CommandExecutionStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout::RolloutRecorder;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::TestCodexHarness;
@@ -169,7 +169,7 @@ decision = "prompt"
                 text_elements: Vec::new(),
             }])
             .with_thread_settings(
-                codex_protocol::protocol::ThreadSettingsOverrides {
+                agent_core_protocol::protocol::ThreadSettingsOverrides {
                     approval_policy: Some(AskForApproval::OnRequest),
                     permission_profile: Some(PermissionProfile::Disabled),
                     ..Default::default()
@@ -481,7 +481,7 @@ async fn shutdown_during_launch_failure_preserves_the_failed_command() -> Result
         commands,
         vec![(
             CALL_ID,
-            &codex_app_server_protocol::CommandExecutionStatus::Failed
+            &agent_core_app_server_protocol::CommandExecutionStatus::Failed
         )]
     );
     assert!(

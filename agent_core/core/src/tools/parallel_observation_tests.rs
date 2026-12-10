@@ -1,7 +1,7 @@
 //! Outer tool timing observations work without enabling textual tracing.
 use super::*;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolTimingInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolTimingInput;
 use pretty_assertions::assert_eq;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -20,7 +20,7 @@ impl ToolLifecycleContributor for Observer {
 fn cancelled_dispatch_reports_zero_handler_work_even_without_tracing() {
     let observer = Arc::new(Observer::default());
     let call = ToolCall {
-        tool_name: codex_tools::ToolName::plain("tool"),
+        tool_name: agent_core_tools::ToolName::plain("tool"),
         call_id: "call".into(),
         payload: ToolPayload::Function {
             arguments: "{}".into(),
@@ -28,7 +28,7 @@ fn cancelled_dispatch_reports_zero_handler_work_even_without_tracing() {
         encrypted_function_args: None,
         native_call: None,
     };
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     extensions.tool_lifecycle_contributor(observer.clone());
     let guard = ToolCallTimingGuard::capture(
         Instant::now(),

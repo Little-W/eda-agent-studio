@@ -6,11 +6,11 @@ use std::time::Instant;
 
 use anyhow::Result;
 use base64::Engine;
-use codex_api::AuthProvider;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_api::AuthProvider;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
 use futures::SinkExt;
 use futures::StreamExt;
 use http::HeaderMap;
@@ -39,7 +39,7 @@ use crate::RemoteEnvironmentTransport;
 struct StaticAuthProvider;
 
 impl AuthProvider for StaticAuthProvider {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         headers.insert(
             http::header::AUTHORIZATION,
             HeaderValue::from_static("AWS4-HMAC-SHA256 test-signature"),
@@ -49,8 +49,8 @@ impl AuthProvider for StaticAuthProvider {
 
     fn apply_auth(
         &self,
-        mut request: codex_http_client::Request,
-    ) -> codex_api::AuthProviderFuture<'_> {
+        mut request: agent_core_http_client::Request,
+    ) -> agent_core_api::AuthProviderFuture<'_> {
         Box::pin(async move {
             if request.method == http::Method::GET {
                 assert_eq!(request.headers.len(), 1);
@@ -126,7 +126,7 @@ async fn direct_environment_accepts_large_file_writes() -> Result<()> {
 
     let directory = tempfile::tempdir()?;
     let output = directory.path().join("report.txt");
-    let path = codex_utils_path_uri::PathUri::from_host_native_path(&output)?;
+    let path = agent_core_utils_path_uri::PathUri::from_host_native_path(&output)?;
     let data = "report contents\n".repeat(1024);
     // Exercise both JSON-RPC WebSocket encodings on the production direct runner.
     for binary in [false, true] {
@@ -160,17 +160,17 @@ async fn direct_environment_accepts_large_file_writes() -> Result<()> {
 }
 
 impl AuthProvider for QueryAuthProvider {
-    fn add_auth_headers(&self, _headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, _headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         Ok(())
     }
 
     fn apply_auth(
         &self,
-        mut request: codex_http_client::Request,
-    ) -> codex_api::AuthProviderFuture<'_> {
+        mut request: agent_core_http_client::Request,
+    ) -> agent_core_api::AuthProviderFuture<'_> {
         Box::pin(async move {
             let mut url = url::Url::parse(&request.url)
-                .map_err(|error| codex_api::AuthError::Build(error.to_string()))?;
+                .map_err(|error| agent_core_api::AuthError::Build(error.to_string()))?;
             url.query_pairs_mut().append_pair("auth", "signed-query");
             request.url = url.into();
             Ok(request)
@@ -181,7 +181,7 @@ impl AuthProvider for QueryAuthProvider {
 struct ScopedExecutorAuth;
 
 impl AuthProvider for ScopedExecutorAuth {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         headers.insert(
             http::header::AUTHORIZATION,
             HeaderValue::from_static("Bearer synthetic-scoped-token"),
@@ -364,18 +364,18 @@ async fn direct_registration_uses_proxy_policy_without_logging_secrets() -> Resu
             .with_writer(move || writer.try_clone().expect("clone log file"))
             .with_filter(
                 tracing_subscriber::filter::Targets::new()
-                    .with_target("codex_http_client", tracing::Level::TRACE)
-                    .with_target("codex_exec_server", tracing::Level::TRACE),
+                    .with_target("agent_core_http_client", tracing::Level::TRACE)
+                    .with_target("agent_core_exec_server", tracing::Level::TRACE),
             ),
     );
     let _guard = tracing::subscriber::set_default(subscriber);
-    tracing::debug!(target: "codex_exec_server", "direct registry log capture sentinel");
+    tracing::debug!(target: "agent_core_exec_server", "direct registry log capture sentinel");
 
     let proxy = MockServer::start().await;
     let registry_url = "http://direct-registry-proxy.invalid/registry-path-secret";
     let request_url =
         format!("{registry_url}/cloud/environment/environment-requested/direct/register");
-    codex_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
+    agent_core_http_client::cache_system_proxy_route_for_test(&request_url, proxy.uri());
     Mock::given(method("POST"))
         .and(path(
             "/registry-path-secret/cloud/environment/environment-requested/direct/register",

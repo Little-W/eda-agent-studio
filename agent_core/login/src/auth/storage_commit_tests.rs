@@ -9,7 +9,7 @@ use std::process::Stdio;
 #[cfg(unix)]
 #[test]
 fn keyring_commits_ignore_unusable_fallback_symlink_targets() -> anyhow::Result<()> {
-    use codex_keyring_store::tests::MockKeyringStore;
+    use agent_core_keyring_store::tests::MockKeyringStore;
     use std::os::unix::fs::symlink;
 
     for kind in [
@@ -113,7 +113,7 @@ fn commits_respect_another_process_lock() -> anyhow::Result<()> {
     let old: AuthDotJson = serde_json::from_value(serde_json::json!({"OPENAI_API_KEY":"old"}))?;
     let new: AuthDotJson = serde_json::from_value(serde_json::json!({"OPENAI_API_KEY":"new"}))?;
     storage.save(&old)?;
-    let mut child = codex_utils_process::background_command(std::env::current_exe()?)
+    let mut child = agent_core_utils_process::background_command(std::env::current_exe()?)
         .args([
             "--exact",
             "auth::storage::storage_commit::tests::commits_respect_another_process_lock",
@@ -149,7 +149,7 @@ fn commits_respect_another_process_lock() -> anyhow::Result<()> {
 #[cfg(unix)]
 #[test]
 fn keyring_logout_coordinates_with_refresh_through_chained_symlinks() -> anyhow::Result<()> {
-    use codex_keyring_store::tests::MockKeyringStore;
+    use agent_core_keyring_store::tests::MockKeyringStore;
     use std::os::unix::fs::symlink;
 
     const CHILD_HOME: &str = "CODEX_AUTH_CHAINED_REFRESH_TEST_HOME";
@@ -192,7 +192,7 @@ fn keyring_logout_coordinates_with_refresh_through_chained_symlinks() -> anyhow:
             kind,
         );
         let _guard = storage.lock_for_write()?;
-        let mut child = codex_utils_process::background_command(std::env::current_exe()?)
+        let mut child = agent_core_utils_process::background_command(std::env::current_exe()?)
             .args([
                 "--exact",
                 "auth::storage::storage_commit::tests::keyring_logout_coordinates_with_refresh_through_chained_symlinks",

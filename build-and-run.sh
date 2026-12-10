@@ -7,7 +7,7 @@ DIST_MODE="${1:-}"
 echo "=== [1/4] Building customized Agent Core (agent_core) ==="
 (
   cd "$ROOT_DIR/agent_core"
-  cargo build --release -p codex-app-server --bin agent_core
+  cargo build --release -p agent-core-app-server --bin agent_core
 )
 
 AGENT_CORE_BIN="$ROOT_DIR/agent_core/target/release/agent_core"

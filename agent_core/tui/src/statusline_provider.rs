@@ -7,14 +7,14 @@ mod inventory;
 pub(crate) mod test_support;
 
 use crate::config_update::read_effective_config_with_layers;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::McpResourceReadParams;
-use codex_app_server_protocol::McpResourceReadResponse;
-use codex_app_server_protocol::McpServerConnectionStatus;
-use codex_app_server_protocol::RequestId;
-use codex_protocol::ThreadId;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::McpResourceReadParams;
+use agent_core_app_server_protocol::McpResourceReadResponse;
+use agent_core_app_server_protocol::McpServerConnectionStatus;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_path_uri::PathUri;
 use color_eyre::Result;
 use color_eyre::eyre::OptionExt as _;
 use color_eyre::eyre::bail;
@@ -72,8 +72,8 @@ pub(crate) struct ProviderId {
     pub(crate) tool: McpToolName,
 }
 
-impl From<&codex_config::types::StatusLineProviderId> for ProviderId {
-    fn from(id: &codex_config::types::StatusLineProviderId) -> Self {
+impl From<&agent_core_config::types::StatusLineProviderId> for ProviderId {
+    fn from(id: &agent_core_config::types::StatusLineProviderId) -> Self {
         Self {
             server: id.server.as_str().into(),
             tool: id.tool.as_str().into(),
@@ -81,7 +81,7 @@ impl From<&codex_config::types::StatusLineProviderId> for ProviderId {
     }
 }
 
-impl From<&ProviderId> for codex_config::types::StatusLineProviderId {
+impl From<&ProviderId> for agent_core_config::types::StatusLineProviderId {
     fn from(id: &ProviderId) -> Self {
         Self {
             server: id.server.0.clone(),
@@ -198,7 +198,7 @@ impl ResolvedStatuslineProvider {
     pub(crate) async fn read(
         &self,
         snapshot: Value,
-    ) -> Result<McpResourceReadResponse, codex_app_server_client::TypedRequestError> {
+    ) -> Result<McpResourceReadResponse, agent_core_app_server_client::TypedRequestError> {
         let provider = &self.provider;
         self.client
             .request_typed(ClientRequest::McpResourceRead {

@@ -1,19 +1,15 @@
 [package]
-name = "codex-app-server"
+name = "agent-core-app-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "agent_core"
+name = "agent-core-app-server"
 path = "src/main.rs"
 
 [[bin]]
-name = "codex-app-server"
-path = "src/main.rs"
-
-[[bin]]
-name = "codex-app-server-test-notify-capture"
+name = "agent-core-app-server-test-notify-capture"
 path = "src/bin/notify_capture.rs"
 
 [[bin]]
@@ -21,7 +17,7 @@ name = "exec-server"
 path = "src/bin/exec_server.rs"
 
 [lib]
-name = "codex_app_server"
+name = "agent_core_app_server"
 path = "src/lib.rs"
 doctest = false
 
@@ -29,82 +25,77 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-app-server-remote-client = { workspace = true }
-codex-agent-message-board-host = { workspace = true }
-codex-utils-process = { workspace = true }
+agent-core-app-server-remote-client = { workspace = true }
+agent-core-agent-message-board-host = { workspace = true }
+agent-core-utils-process = { workspace = true }
 anyhow = { workspace = true }
 base64 = { workspace = true }
-axum = { workspace = true, default-features = false, features = [
-    "http1",
-    "json",
-    "tokio",
-    "ws",
-] }
-codex-analytics = { workspace = true }
-codex-app-server-daemon = { workspace = true }
-codex-arg0 = { workspace = true }
-codex-aws-auth = { workspace = true }
-codex-cloud-config = { workspace = true }
-codex-code-mode = { workspace = true }
-codex-config = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-connectors = { workspace = true }
-codex-core = { workspace = true }
-codex-core-plugins = { workspace = true }
-codex-diagnostics = { workspace = true }
-codex-home = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-external-agent-migration = { workspace = true }
-codex-features = { workspace = true }
-codex-multi-env-copy-file = { workspace = true }
-codex-goal-extension = { workspace = true }
-codex-git-attribution = { workspace = true }
-codex-guardian-v2 = { workspace = true }
-codex-guardian-v3 = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-file-watcher = { workspace = true }
-codex-hooks = { workspace = true }
-codex-history-notes-extension = { workspace = true }
-codex-http-client = { workspace = true }
-codex-otel = { workspace = true }
-codex-plugin = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-skills = { workspace = true }
-codex-skills-extension = { workspace = true }
-codex-utils-cli = { workspace = true }
-codex-user-verification = { workspace = true }
-codex-utils-pty = { workspace = true }
-codex-backend-client = { workspace = true }
-codex-file-search = { workspace = true }
-codex-chatgpt = { workspace = true }
-codex-login = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
-codex-image-generation-extension = { workspace = true }
-codex-memories-extension = { workspace = true }
-codex-web-search-extension = { workspace = true }
-codex-websocket-auth = { workspace = true }
-codex-memories-write = { workspace = true }
-codex-mcp = { workspace = true }
-codex-mcp-extension = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-models-manager = { workspace = true }
-codex-prompts = { workspace = true }
-codex-protocol = { workspace = true }
-codex-queue-extension = { workspace = true }
-codex-app-server-protocol = { workspace = true }
-codex-app-server-transport = { workspace = true }
-codex-feedback = { workspace = true }
-codex-rmcp-client = { workspace = true }
-codex-rollout = { workspace = true }
-codex-sandboxing = { workspace = true }
-codex-state = { workspace = true }
-codex-thread-store = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-json-to-toml = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+axum = { workspace = true, default-features = false, features = ["http1", "json", "tokio", "ws"] }
+agent-core-analytics = { workspace = true }
+agent-core-app-server-daemon = { workspace = true }
+agent-core-arg0 = { workspace = true }
+agent-core-aws-auth = { workspace = true }
+agent-core-cloud-config = { workspace = true }
+agent-core-code-mode = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-connectors = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-core-plugins = { workspace = true }
+agent-core-diagnostics = { workspace = true }
+agent-core-home = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-external-agent-migration = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-multi-env-copy-file = { workspace = true }
+agent-core-goal-extension = { workspace = true }
+agent-core-git-attribution = { workspace = true }
+agent-core-guardian-v2 = { workspace = true }
+agent-core-guardian-v3 = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-file-watcher = { workspace = true }
+agent-core-hooks = { workspace = true }
+agent-core-history-notes-extension = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-plugin = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-skills = { workspace = true }
+agent-core-skills-extension = { workspace = true }
+agent-core-utils-cli = { workspace = true }
+agent-core-user-verification = { workspace = true }
+agent-core-utils-pty = { workspace = true }
+agent-core-backend-client = { workspace = true }
+agent-core-file-search = { workspace = true }
+agent-core-chatgpt = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
+agent-core-image-generation-extension = { workspace = true }
+agent-core-memories-extension = { workspace = true }
+agent-core-web-search-extension = { workspace = true }
+agent-core-websocket-auth = { workspace = true }
+agent-core-memories-write = { workspace = true }
+agent-core-mcp = { workspace = true }
+agent-core-mcp-extension = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-models-manager = { workspace = true }
+agent-core-prompts = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-queue-extension = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-app-server-transport = { workspace = true }
+agent-core-feedback = { workspace = true }
+agent-core-rmcp-client = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-sandboxing = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-thread-store = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-json-to-toml = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 futures = { workspace = true }
@@ -117,11 +108,11 @@ time = { workspace = true }
 toml = { workspace = true }
 toml_edit = { workspace = true }
 tokio = { workspace = true, features = [
-    "io-std",
-    "macros",
-    "process",
-    "rt-multi-thread",
-    "signal",
+  "io-std",
+  "macros",
+  "process",
+  "rt-multi-thread",
+  "signal",
 ] }
 tokio-util = { workspace = true }
 tracing = { workspace = true, features = ["log"] }
@@ -136,22 +127,18 @@ tikv-jemallocator = { workspace = true }
 libc = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-codex-windows-sandbox = { workspace = true }
+agent-core-windows-sandbox = { workspace = true }
 
 [dev-dependencies]
-codex-message-board = { workspace = true }
-codex-message-board-mcp = { workspace = true }
+agent-core-message-board = { workspace = true }
+agent-core-message-board-mcp = { workspace = true }
 zip = { workspace = true }
-codex-uds = { workspace = true }
+agent-core-uds = { workspace = true }
 app_test_support = { workspace = true }
-axum = { workspace = true, default-features = false, features = [
-    "http1",
-    "json",
-    "tokio",
-] }
+axum = { workspace = true, default-features = false, features = ["http1", "json", "tokio"] }
 base64 = { workspace = true }
-codex-rollout-trace = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-rollout-trace = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 core_test_support = { workspace = true }
 flate2 = { workspace = true }
 hmac = { workspace = true }
@@ -163,9 +150,9 @@ opentelemetry_sdk = { workspace = true }
 pretty_assertions = { workspace = true }
 rcgen = { workspace = true }
 rmcp = { workspace = true, default-features = false, features = [
-    "elicitation",
-    "server",
-    "transport-streamable-http-server",
+  "elicitation",
+  "server",
+  "transport-streamable-http-server",
 ] }
 serial_test = { workspace = true }
 shlex = { workspace = true }

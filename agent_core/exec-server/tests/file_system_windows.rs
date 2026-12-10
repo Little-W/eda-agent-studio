@@ -16,23 +16,23 @@ use std::time::Duration;
 
 use anyhow::Context as _;
 use anyhow::Result;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::GetMetadataOptions;
-use codex_exec_server::ReadFileOptions;
-use codex_exec_server::RemoveOptions;
-use codex_exec_server::WindowsSandboxSelection;
-use codex_exec_server::WriteFileOptions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_sandboxing::SandboxType;
-use codex_utils_path_uri::PathUri;
-use codex_windows_sandbox_test_support::WindowsSandboxAccountTestGuard;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_exec_server::WindowsSandboxSelection;
+use agent_core_exec_server::WriteFileOptions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_windows_sandbox_test_support::WindowsSandboxAccountTestGuard;
 use futures::TryStreamExt;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
@@ -103,7 +103,7 @@ async fn file_system_operations_can_reject_junctions_in_any_path_component(
     let directory_junction = tmp.path().join("directory-junction");
     create_directory_junction(&real, &directory_junction)?;
     assert!(
-        codex_exec_server::BoundOutput::open(&directory_junction.join("existing.txt")).is_err()
+        agent_core_exec_server::BoundOutput::open(&directory_junction.join("existing.txt")).is_err()
     );
 
     let no_follow_read = ReadFileOptions {
@@ -406,7 +406,7 @@ async fn file_system_remote_fs_helper_respects_windows_sandbox_write_policy(
     assert_eq!(read_result?, b"readable");
 
     let blocked_file = readonly_dir.join("blocked.txt");
-    if sandbox_type == SandboxType::WindowsMxc && !codex_sandboxing::windows_mxc_available() {
+    if sandbox_type == SandboxType::WindowsMxc && !agent_core_sandboxing::windows_mxc_available() {
         let error = file_system
             .write_file(
                 &PathUri::from_host_native_path(&blocked_file)?,
@@ -486,10 +486,10 @@ async fn file_system_elevated_relative_read_denial_uses_policy_cwd(
     {
         return Err(error).context("create Windows sandbox test resources");
     }
-    for name in ["codex-windows-sandbox-setup", "codex-command-runner"] {
-        let source = codex_utils_cargo_bin::cargo_bin(name)?;
+    for name in ["agent-core-windows-sandbox-setup", "agent-core-command-runner"] {
+        let source = agent_core_utils_cargo_bin::cargo_bin(name)?;
         let destination = resources.join(Path::new(name).with_extension("exe"));
-        if let Err(error) = codex_utils_cargo_bin::copy_executable(&source, &destination)
+        if let Err(error) = agent_core_utils_cargo_bin::copy_executable(&source, &destination)
             && !(error.kind() == std::io::ErrorKind::PermissionDenied && destination.is_file())
         {
             return Err(error).with_context(|| format!("stage Windows sandbox helper {name}"));

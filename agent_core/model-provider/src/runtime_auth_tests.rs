@@ -1,18 +1,18 @@
 use super::*;
 use crate::ProviderAuthContext;
 use base64::Engine;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::CodexAuth;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_login::auth::RefreshTokenFailedReason;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_protocol::error::CodexErrorDetails;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_login::auth::RefreshTokenFailedReason;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::num::NonZeroU64;
@@ -261,7 +261,7 @@ async fn runtime_denial_recovery_is_scoped_to_openai() {
             url.to_string(),
         )));
         for code in ["invalid_agent_instance_assertion", "token_expired"] {
-            let error = codex_api::TransportError::Http {
+            let error = agent_core_api::TransportError::Http {
                 status: http::StatusCode::UNAUTHORIZED,
                 retry_after: None,
                 url: Some(format!("{url}/responses")),
@@ -318,7 +318,7 @@ async fn permanent_runtime_refresh_failure_preserves_sign_in_error() {
                 "last_refresh": last_refresh,
             }))
             .expect("construct stored OAuth credentials");
-            codex_login::save_auth(
+            agent_core_login::save_auth(
                 home.path(),
                 &stored,
                 AuthCredentialsStoreMode::File,
@@ -333,7 +333,7 @@ async fn permanent_runtime_refresh_failure_preserves_sign_in_error() {
                     /*forced_chatgpt_workspace_id*/ None,
                     /*chatgpt_base_url*/ None,
                     AuthKeyringBackendKind::Direct,
-                    codex_login::test_support::transport_default_auth_route_config(),
+                    agent_core_login::test_support::transport_default_auth_route_config(),
                 )
                 .await,
             );

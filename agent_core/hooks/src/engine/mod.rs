@@ -32,20 +32,20 @@ use crate::events::user_prompt_submit::UserPromptSubmitOutcome;
 use crate::events::user_prompt_submit::UserPromptSubmitRequest;
 use crate::mcp::HookMcpExecutor;
 use crate::output_spill::AdditionalContextLimit;
-use codex_config::ConfigLayerStack;
-use codex_config::HookFailurePolicy;
-use codex_config::HookHandlerConfig;
-use codex_plugin::ExecutorPluginHookSource;
-use codex_plugin::PluginHookSource;
-use codex_plugin::PluginId;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookRunSummary;
-use codex_protocol::protocol::HookSource;
-use codex_protocol::protocol::HookTrustStatus;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::HookFailurePolicy;
+use agent_core_config::HookHandlerConfig;
+use agent_core_plugin::ExecutorPluginHookSource;
+use agent_core_plugin::PluginHookSource;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_protocol::protocol::HookTrustStatus;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use serde_json::Map;
 use serde_json::Value;
 use std::borrow::Cow;
@@ -67,7 +67,7 @@ pub(crate) struct ConfiguredHandler {
     /// Internally admitted bundled hook, enabled independently of per-hook state.
     pub builtin: bool,
     pub plugin_trust: Option<plugin_trust::PluginHookTrust>,
-    pub event_name: codex_protocol::protocol::HookEventName,
+    pub event_name: agent_core_protocol::protocol::HookEventName,
     pub matcher: Option<HookMatcher>,
     pub timeout_sec: u64,
     pub status_message: Option<String>,
@@ -171,7 +171,7 @@ pub(crate) enum ConfiguredHandlerKind {
 pub(crate) struct HandlerRunResult {
     pub encrypted_context: Vec<crate::HookContextPayload>,
     pub structured_content: Option<serde_json::Value>,
-    pub context_metadata: codex_protocol::models::ContentItemMetadata,
+    pub context_metadata: agent_core_protocol::models::ContentItemMetadata,
     pub started_at: i64,
     pub completed_at: i64,
     pub duration_ms: i64,
@@ -265,20 +265,20 @@ impl ConfiguredHandler {
 
     fn event_name_label(&self) -> &'static str {
         match self.event_name {
-            codex_protocol::protocol::HookEventName::PreToolUse => "pre-tool-use",
-            codex_protocol::protocol::HookEventName::PermissionRequest => "permission-request",
-            codex_protocol::protocol::HookEventName::PostToolUse => "post-tool-use",
-            codex_protocol::protocol::HookEventName::PreCompact => "pre-compact",
-            codex_protocol::protocol::HookEventName::PostCompact => "post-compact",
-            codex_protocol::protocol::HookEventName::PreModelRequest => "pre-model-request",
-            codex_protocol::protocol::HookEventName::PostModelRequest => "post-model-request",
-            codex_protocol::protocol::HookEventName::SessionStart => "session-start",
-            codex_protocol::protocol::HookEventName::SessionEnd => "session-end",
-            codex_protocol::protocol::HookEventName::UserPromptSubmit => "user-prompt-submit",
-            codex_protocol::protocol::HookEventName::SubagentStart => "subagent-start",
-            codex_protocol::protocol::HookEventName::SubagentStop => "subagent-stop",
-            codex_protocol::protocol::HookEventName::Stop => "stop",
-            codex_protocol::protocol::HookEventName::Interrupt => "interrupt",
+            agent_core_protocol::protocol::HookEventName::PreToolUse => "pre-tool-use",
+            agent_core_protocol::protocol::HookEventName::PermissionRequest => "permission-request",
+            agent_core_protocol::protocol::HookEventName::PostToolUse => "post-tool-use",
+            agent_core_protocol::protocol::HookEventName::PreCompact => "pre-compact",
+            agent_core_protocol::protocol::HookEventName::PostCompact => "post-compact",
+            agent_core_protocol::protocol::HookEventName::PreModelRequest => "pre-model-request",
+            agent_core_protocol::protocol::HookEventName::PostModelRequest => "post-model-request",
+            agent_core_protocol::protocol::HookEventName::SessionStart => "session-start",
+            agent_core_protocol::protocol::HookEventName::SessionEnd => "session-end",
+            agent_core_protocol::protocol::HookEventName::UserPromptSubmit => "user-prompt-submit",
+            agent_core_protocol::protocol::HookEventName::SubagentStart => "subagent-start",
+            agent_core_protocol::protocol::HookEventName::SubagentStop => "subagent-stop",
+            agent_core_protocol::protocol::HookEventName::Stop => "stop",
+            agent_core_protocol::protocol::HookEventName::Interrupt => "interrupt",
         }
     }
 

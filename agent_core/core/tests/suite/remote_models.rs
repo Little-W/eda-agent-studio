@@ -1,38 +1,38 @@
 #![cfg(not(target_os = "windows"))]
 use anyhow::Result;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::built_in_model_providers;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::cache::ModelsCache;
-use codex_models_manager::cache::ModelsCacheEntry;
-use codex_models_manager::cache::ModelsCacheError;
-use codex_models_manager::cache::ModelsCacheFuture;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_models_manager::model_info::BASE_INSTRUCTIONS;
-use codex_prompts::render_model_instructions;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::openai_models::default_input_modalities;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::cache::ModelsCache;
+use agent_core_models_manager::cache::ModelsCacheEntry;
+use agent_core_models_manager::cache::ModelsCacheError;
+use agent_core_models_manager::cache::ModelsCacheFuture;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_models_manager::model_info::BASE_INSTRUCTIONS;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::default_input_modalities;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::TempDirExt;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses::ev_assistant_message;
@@ -422,24 +422,24 @@ async fn remote_models_get_model_info_uses_longest_matching_prefix() -> Result<(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
-    let config = load_default_config_for_test(&codex_home).await;
+    let agent_core_home = TempDir::new()?;
+    let config = load_default_config_for_test(&agent_core_home).await;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
     manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
@@ -1289,23 +1289,23 @@ async fn remote_models_do_not_append_removed_builtin_presets() -> Result<()> {
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
     let available = manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     let remote = available
@@ -1355,23 +1355,23 @@ async fn remote_models_merge_adds_new_high_priority_first() -> Result<()> {
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
     let available = manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(
@@ -1407,23 +1407,23 @@ async fn remote_models_merge_replaces_overlapping_model() -> Result<()> {
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
     let available = manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     let overridden = available
@@ -1456,23 +1456,23 @@ async fn remote_models_merge_preserves_bundled_models_on_empty_response() -> Res
     let server = MockServer::start().await;
     let _models_mock = mount_models_once(&server, ModelsResponse { models: Vec::new() }).await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
     let available = manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     let bundled_slug = bundled_model_slug();
@@ -1503,16 +1503,16 @@ async fn remote_models_request_times_out_after_5s() -> Result<()> {
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
@@ -1523,7 +1523,7 @@ async fn remote_models_request_times_out_after_5s() -> Result<()> {
             &None,
             /*allow_provider_model_fallback*/ false,
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         ),
     )
     .await;
@@ -1578,16 +1578,16 @@ async fn remote_models_hide_picker_only_models() -> Result<()> {
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let provider = ModelProviderInfo {
         base_url: Some(format!("{}/v1", server.uri())),
         ..built_in_model_providers(/* openai_base_url */ /*openai_base_url*/ None)["openai"].clone()
     };
-    let manager = codex_core::test_support::models_manager_with_provider(
-        codex_home.path().to_path_buf(),
-        codex_core::test_support::auth_manager_from_auth(auth),
+    let manager = agent_core_core::test_support::models_manager_with_provider(
+        agent_core_home.path().to_path_buf(),
+        agent_core_core::test_support::auth_manager_from_auth(auth),
         provider,
     );
 
@@ -1596,7 +1596,7 @@ async fn remote_models_hide_picker_only_models() -> Result<()> {
             &None,
             /*allow_provider_model_fallback*/ false,
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(selected, bundled_default_model_slug());
@@ -1604,7 +1604,7 @@ async fn remote_models_hide_picker_only_models() -> Result<()> {
     let available = manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     let hidden = available
@@ -1630,7 +1630,7 @@ async fn wait_for_model_available(manager: &SharedModelsManager, slug: &str) -> 
             let guard = manager
                 .list_models(
                     RefreshStrategy::OnlineIfUncached,
-                    codex_core::test_support::default_http_client_factory(),
+                    agent_core_core::test_support::default_http_client_factory(),
                 )
                 .await;
             guard.iter().find(|model| model.model == slug).cloned()
@@ -1655,7 +1655,7 @@ fn bundled_model_slug() -> String {
 }
 
 fn bundled_default_model_slug() -> String {
-    codex_core::test_support::all_model_presets()
+    agent_core_core::test_support::all_model_presets()
         .iter()
         .find(|preset| preset.is_default)
         .expect("bundled models should include a default")
@@ -1783,7 +1783,7 @@ async fn model_catalog_url_supplies_conversation_model_and_instructions() -> Res
     skip_if_no_network!(Ok(()));
     let server = MockServer::start().await;
     let instructions = "Use the gateway's reviewed conversation instructions.";
-    let mut model = codex_models_manager::model_info::model_info_from_slug("gateway-conversation");
+    let mut model = agent_core_models_manager::model_info::model_info_from_slug("gateway-conversation");
     model.visibility = ModelVisibility::List;
     model.supported_in_api = true;
     model.support_verbosity = false;
@@ -1818,7 +1818,7 @@ async fn model_catalog_url_supplies_conversation_model_and_instructions() -> Res
                 .features
                 .enable(Feature::ApiKeyModelDiscovery)
                 .expect("enable API-key discovery");
-            config.model_verbosity = Some(codex_protocol::config_types::Verbosity::High);
+            config.model_verbosity = Some(agent_core_protocol::config_types::Verbosity::High);
         })
         .build_with_auto_env(&server)
         .await?;
@@ -1827,7 +1827,7 @@ async fn model_catalog_url_supplies_conversation_model_and_instructions() -> Res
         .get_models_manager()
         .raw_model_catalog(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(received.models, catalog.models);
@@ -1843,7 +1843,7 @@ async fn model_catalog_url_supplies_conversation_model_and_instructions() -> Res
 async fn failed_catalog_refresh_preserves_tool_search_on_the_next_turn() -> Result<()> {
     skip_if_no_network!(Ok(()));
     let server = MockServer::start().await;
-    let mut model = codex_models_manager::model_info::model_info_from_slug("gateway-model");
+    let mut model = agent_core_models_manager::model_info::model_info_from_slug("gateway-model");
     model.visibility = ModelVisibility::List;
     model.supports_search_tool = true;
 
@@ -1901,7 +1901,7 @@ async fn failed_catalog_refresh_preserves_tool_search_on_the_next_turn() -> Resu
     manager
         .refresh_if_new_etag(
             "changed-etag".into(),
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(manager.get_remote_models().await, catalog.models);

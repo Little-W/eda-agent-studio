@@ -1,5 +1,5 @@
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_protocol::auth::AuthMode;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_protocol::auth::AuthMode;
 use pretty_assertions::assert_eq;
 use serial_test::serial;
 use tempfile::tempdir;
@@ -61,11 +61,11 @@ fn bedrock_api_key_debug_redacts_secret() {
 #[tokio::test]
 #[serial(codex_auth_env)]
 async fn login_with_bedrock_api_key_replaces_openai_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     storage.save(&api_key_auth())?;
     login_with_bedrock_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "bedrock-api-key-test",
         "us-east-1",
         AuthCredentialsStoreMode::File,
@@ -73,7 +73,7 @@ async fn login_with_bedrock_api_key_replaces_openai_auth() -> anyhow::Result<()>
     )?;
 
     let auth_manager = AuthManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
@@ -115,17 +115,17 @@ async fn login_with_bedrock_api_key_replaces_openai_auth() -> anyhow::Result<()>
 #[tokio::test]
 #[serial(codex_auth_env)]
 async fn logout_removes_bedrock_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     login_with_bedrock_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "bedrock-api-key-test",
         "us-east-1",
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
     let auth_manager = AuthManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
@@ -145,10 +145,10 @@ async fn logout_removes_bedrock_auth() -> anyhow::Result<()> {
 #[tokio::test]
 #[serial(codex_auth_env)]
 async fn access_keys_auth_round_trips_and_logs_out() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     crate::auth::login_with_bedrock_access_keys(
-        codex_home.path(),
+        agent_core_home.path(),
         "access-key-id",
         "secret-access-key",
         Some("session-token"),
@@ -156,7 +156,7 @@ async fn access_keys_auth_round_trips_and_logs_out() -> anyhow::Result<()> {
         AuthKeyringBackendKind::default(),
     )?;
     let auth_manager = AuthManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         Some(vec!["allowed-workspace".to_string()]),
@@ -199,12 +199,12 @@ async fn access_keys_auth_round_trips_and_logs_out() -> anyhow::Result<()> {
 #[tokio::test]
 #[serial(codex_auth_env)]
 async fn bedrock_only_auth_storage_creates_primary_auth() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     storage.save(&bedrock_only_auth())?;
 
     let auth_manager = AuthManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
@@ -233,10 +233,10 @@ async fn bedrock_only_auth_storage_creates_primary_auth() -> anyhow::Result<()> 
 
 #[tokio::test]
 async fn login_with_api_key_clears_bedrock_api_key() -> anyhow::Result<()> {
-    let codex_home = tempdir()?;
-    let storage = FileAuthStorage::new(codex_home.path().to_path_buf());
+    let agent_core_home = tempdir()?;
+    let storage = FileAuthStorage::new(agent_core_home.path().to_path_buf());
     login_with_bedrock_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "bedrock-api-key-test",
         "us-east-1",
         AuthCredentialsStoreMode::File,
@@ -244,7 +244,7 @@ async fn login_with_api_key_clears_bedrock_api_key() -> anyhow::Result<()> {
     )?;
 
     crate::auth::login_with_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "sk-test-key",
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),

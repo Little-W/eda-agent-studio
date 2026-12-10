@@ -2,8 +2,8 @@
 
 use super::super::guardian_retained_context::ForkTestLifecycle;
 use super::*;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;

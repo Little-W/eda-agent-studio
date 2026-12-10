@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use ratatui::style::Color;
 use syntect::highlighting::Highlighter;
 use syntect::highlighting::Theme;

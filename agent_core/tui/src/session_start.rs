@@ -139,7 +139,7 @@ fn session_start_error(
 
 pub(crate) fn is_archived_session_error(
     err: &color_eyre::Report,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
 ) -> bool {
     let prefix = format!("session {thread_id} is archived. ");
     archived_session_guidance(err).is_some_and(|message| message.starts_with(&prefix))

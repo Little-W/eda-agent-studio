@@ -11,92 +11,92 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_api::AuthProvider;
-use codex_config::types::ApprovalsReviewer;
-use codex_core::CodexThreadSettingsOverrides;
-use codex_core::EnvironmentConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::WaitForEnvironmentToolConfig;
-use codex_core::compact::SUMMARIZATION_PROMPT;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_exec_server::CopyOptions;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::EnvironmentObservedStatus;
-use codex_exec_server::EnvironmentReadyInfo;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::NoiseChannelPublicKey;
-use codex_exec_server::NoiseRendezvousConnectBundle;
-use codex_exec_server::NoiseRendezvousConnectProvider;
-use codex_exec_server::REMOTE_ENVIRONMENT_ID;
-use codex_exec_server::RemoteEnvironmentConfig;
-use codex_exec_server::RemoveOptions;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_network_proxy::environment_policy_from_config;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::SandboxPermissions;
-use codex_protocol::models::input_text;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianReviewMode;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ENVIRONMENTS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_api::AuthProvider;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_core::CodexThreadSettingsOverrides;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::WaitForEnvironmentToolConfig;
+use agent_core_core::compact::SUMMARIZATION_PROMPT;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_exec_server::CopyOptions;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::EnvironmentObservedStatus;
+use agent_core_exec_server::EnvironmentReadyInfo;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::NoiseChannelPublicKey;
+use agent_core_exec_server::NoiseRendezvousConnectBundle;
+use agent_core_exec_server::NoiseRendezvousConnectProvider;
+use agent_core_exec_server::REMOTE_ENVIRONMENT_ID;
+use agent_core_exec_server::RemoteEnvironmentConfig;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::environment_policy_from_config;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianReviewMode;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ENVIRONMENTS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use core_test_support::TestTargetOs;
@@ -196,7 +196,7 @@ impl ContextContributor for ReadyCapabilityRootsTestExtension {
     ) -> ExtensionFuture<'a, Vec<WorldStateSectionContribution>> {
         let roots = input
             .step_store
-            .get::<Vec<codex_exec_server::ResolvedSelectedCapabilityRoot>>()
+            .get::<Vec<agent_core_exec_server::ResolvedSelectedCapabilityRoot>>()
             .expect("captured capability roots should be present in step state");
         let selected_roots = roots
             .iter()
@@ -248,7 +248,7 @@ async fn submit_turn_with_approval_and_environments(
     environments: Vec<TurnEnvironmentSelection>,
     approval_policy: AskForApproval,
 ) -> Result<()> {
-    let turn_environment_selections = codex_protocol::protocol::TurnEnvironmentSelections::new(
+    let turn_environment_selections = agent_core_protocol::protocol::TurnEnvironmentSelections::new(
         test.config.cwd.clone(),
         environments,
     );
@@ -1340,7 +1340,7 @@ async fn deferred_executor_updates_only_its_own_context_when_startup_completes()
     let mut websocket = accept_initialized_exec_server(listener).await;
     // Forward MCP HTTP through the fake executor while keeping startup under test control.
     let http_client =
-        codex_exec_server::Environment::create_for_tests(/*exec_server_url*/ None)?
+        agent_core_exec_server::Environment::create_for_tests(/*exec_server_url*/ None)?
             .get_http_client();
     let executor = tokio::spawn(async move {
         loop {
@@ -1443,7 +1443,7 @@ async fn deferred_executor_updates_only_its_own_context_when_startup_completes()
     let rollout = fs::read_to_string(test.codex.rollout_path().context("rollout path")?)?;
     let world_state_patch = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?
         .into_iter()
         .filter_map(|line| match line.item {
@@ -1711,7 +1711,7 @@ impl NoiseRendezvousConnectProvider for OfflineThenReadyNoiseConnectProvider {
 struct NoopRegistryAuthProvider;
 
 impl AuthProvider for NoopRegistryAuthProvider {
-    fn add_auth_headers(&self, _: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, _: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         Ok(())
     }
 }
@@ -2792,7 +2792,7 @@ async fn ready_before_selection_resolves_resumed_thread_capability_root_after_wa
         Arc::new(NoopRegistryAuthProvider),
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
     )?;
-    let remote_environment = tokio::spawn(codex_exec_server::run_remote_environment(
+    let remote_environment = tokio::spawn(agent_core_exec_server::run_remote_environment(
         remote_config,
         runtime_paths,
     ));
@@ -3794,7 +3794,7 @@ async fn deferred_executor_compaction_preserves_then_updates_environment_once() 
     let rollout = fs::read_to_string(rollout_path)?;
     let world_state_items = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?
         .into_iter()
         .filter_map(|line| match line.item {

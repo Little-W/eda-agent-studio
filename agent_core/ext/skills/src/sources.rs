@@ -111,8 +111,8 @@ impl SkillProviders {
 
     pub(crate) fn cloud_mcp_resources<'a>(
         &self,
-        resources: Option<&'a codex_mcp::McpResourceClient>,
-    ) -> Option<&'a codex_mcp::McpResourceClient> {
+        resources: Option<&'a agent_core_mcp::McpResourceClient>,
+    ) -> Option<&'a agent_core_mcp::McpResourceClient> {
         resources.filter(|_| {
             self.sources.iter().any(|source| {
                 source.kind == SkillSourceKind::Cloud && source.provider.uses_mcp_resources()

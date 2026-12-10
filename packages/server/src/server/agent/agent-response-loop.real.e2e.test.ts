@@ -27,8 +27,8 @@ import {
 } from "../daemon-e2e/real-provider-test-config.js";
 import pino from "pino";
 
-const CODEX_TEST_MODEL = getRealProviderConfig("codex").model;
-const CODEX_TEST_THINKING_OPTION_ID = getRealProviderConfig("codex").thinkingOptionId;
+const CODEX_TEST_MODEL = getRealProviderConfig("agent_core").model;
+const CODEX_TEST_THINKING_OPTION_ID = getRealProviderConfig("agent_core").thinkingOptionId;
 const CLAUDE_TEST_MODEL = getRealProviderConfig("claude").model;
 
 interface AgentMcpServerHandle {
@@ -164,7 +164,7 @@ describe("getStructuredAgentResponse (e2e)", () => {
   const logger = pino({ level: "silent" });
 
   beforeAll(async () => {
-    canRunCodex = await canRunRealProvider("codex");
+    canRunCodex = await canRunRealProvider("agent_core");
     canRunClaude = await canRunRealProvider("claude");
     if (!canRunCodex && !canRunClaude) {
       return;
@@ -179,7 +179,7 @@ describe("getStructuredAgentResponse (e2e)", () => {
   beforeEach(async () => {
     cwd = mkdtempSync(path.join(tmpdir(), "agent-response-loop-"));
     manager = new AgentManager({
-      clients: createRealProviderClients(["codex", "claude"], logger),
+      clients: createRealProviderClients(["agent_core", "claude"], logger),
       logger,
     });
   });

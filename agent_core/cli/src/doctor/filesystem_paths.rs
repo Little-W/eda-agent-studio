@@ -14,19 +14,19 @@ use std::process::Stdio;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_config::ConfigPathContext;
-use codex_config::format_config_layer_source;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_core::config::Config;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::ReadDenyMatcher;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::format_config_layer_source;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_core::config::Config;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::ReadDenyMatcher;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use tokio::process::Command;
 
 use super::CheckStatus;
@@ -297,7 +297,7 @@ fn source(config: &Config, path: &PathUri) -> String {
             .map(|(key, origin)| {
                 format!(
                     "{key} in {}",
-                    format_config_layer_source(&origin.name, codex_config::CONFIG_TOML_FILE)
+                    format_config_layer_source(&origin.name, agent_core_config::CONFIG_TOML_FILE)
                 )
             })
             .collect::<BTreeSet<_>>();

@@ -41,78 +41,78 @@ use crate::tools::handlers::multi_agents_common::thread_spawn_source;
 use crate::tools::handlers::multi_agents_v2::SendMessageHandler;
 use crate::tools::registry::ToolExecutor;
 use assert_matches::assert_matches;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::Instructions;
-use codex_extension_api::LoadInstructionsFuture;
-use codex_extension_api::LoadedUserInstructions;
-use codex_extension_api::ThreadInstructionsProvider;
-use codex_extension_api::empty_extension_registry;
-use codex_features::Feature;
-use codex_history::CompactedItem;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_prompts::ResolvedIncrementalToolMessages;
-use codex_protocol::AgentPath;
-use codex_protocol::RequestCountry;
-use codex_protocol::ResponseItemId;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::error::AgentErrorContext;
-use codex_protocol::error::CodexErrKind;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_FORM_EXTENSION_ID;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TokenUsageRecord;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::TurnAbortedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::protocol::TurnStartedEvent;
-use codex_protocol::protocol::WorldStateItem;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_thread_context_ids_test_support::thread_context_ids;
-use codex_thread_store::ArchiveThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ThreadStore;
-use codex_utils_path_uri::PathUri;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::Instructions;
+use agent_core_extension_api::LoadInstructionsFuture;
+use agent_core_extension_api::LoadedUserInstructions;
+use agent_core_extension_api::ThreadInstructionsProvider;
+use agent_core_extension_api::empty_extension_registry;
+use agent_core_features::Feature;
+use agent_core_history::CompactedItem;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_prompts::ResolvedIncrementalToolMessages;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::RequestCountry;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::error::AgentErrorContext;
+use agent_core_protocol::error::CodexErrKind;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_FORM_EXTENSION_ID;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TokenUsageRecord;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::TurnAbortedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::protocol::TurnStartedEvent;
+use agent_core_protocol::protocol::WorldStateItem;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
+use agent_core_thread_store::ArchiveThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ThreadStore;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::responses::strip_response_item_ids;
 use pretty_assertions::assert_eq;
 use std::future::Future;
@@ -179,7 +179,7 @@ async fn test_config_with_cli_overrides(
         TomlValue::String("gpt-5.5".to_string()),
     ));
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .cli_overrides(cli_overrides)
         .build()
         .await
@@ -301,8 +301,8 @@ impl AgentControlHarness {
         let manager = ThreadManager::with_models_provider_home_and_state_for_tests(
             CodexAuth::from_api_key("dummy"),
             config.model_provider.clone(),
-            config.codex_home.to_path_buf(),
-            std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+            config.agent_core_home.to_path_buf(),
+            std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
             state_db.clone(),
         );
         let control = manager.agent_control();
@@ -799,7 +799,7 @@ async fn spawn_failure_context_preserves_shutdown_during_child_startup() {
         .expect("manager should retain state db")
         .list_thread_spawn_children_with_status(
             parent_id,
-            codex_state::DirectionalThreadSpawnEdgeStatus::Closed,
+            agent_core_state::DirectionalThreadSpawnEdgeStatus::Closed,
         )
         .await
         .expect("closed child edges should load");
@@ -883,7 +883,7 @@ async fn cancelled_spawn_after_input_admission_discards_child() {
             .expect("manager should retain state db")
             .list_thread_spawn_children_with_status(
                 parent_id,
-                codex_state::DirectionalThreadSpawnEdgeStatus::Closed,
+                agent_core_state::DirectionalThreadSpawnEdgeStatus::Closed,
             )
             .await
             .expect("closed child edge should load"),
@@ -1620,8 +1620,8 @@ async fn resume_agent_from_rollout_does_not_reopen_v2_descendants() {
     let resumed_manager = ThreadManager::with_models_provider_home_and_state_for_tests(
         CodexAuth::from_api_key("dummy"),
         harness.config.model_provider.clone(),
-        harness.config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        harness.config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         harness.state_db.clone(),
     );
     let resumed_control = resumed_manager.agent_control();
@@ -1782,8 +1782,8 @@ async fn cold_resume_with_thread_instructions_preserves_lazy_v2_child_inheritanc
     let resumed_manager = ThreadManager::with_models_provider_home_and_state_for_tests(
         CodexAuth::from_api_key("dummy"),
         harness.config.model_provider.clone(),
-        harness.config.codex_home.to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        harness.config.agent_core_home.to_path_buf(),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         harness.state_db.clone(),
     );
     let provider: Arc<dyn ThreadInstructionsProvider> = Arc::new(TestThreadInstructionsProvider {
@@ -1833,7 +1833,7 @@ async fn cold_resume_with_thread_instructions_preserves_lazy_v2_child_inheritanc
                 cancellation_token: CancellationToken::new(),
                 tracker: Default::default(),
                 call_id: "queue-only-cold-load".into(),
-                tool_name: codex_tools::ToolName::plain("send_message"),
+                tool_name: agent_core_tools::ToolName::plain("send_message"),
                 source: ToolCallSource::DirectPlaintextMessage,
                 payload: ToolPayload::Function {
                     arguments: serde_json::json!({
@@ -2207,17 +2207,17 @@ async fn pending_environment_failure_reaches_child_and_grandchild() {
     config.model = Some("gpt-5.6-sol".to_string());
     config.agent_max_depth = 2;
     let harness = AgentControlHarness::new_with_config(home, config).await;
-    let cwd = PathUri::from_abs_path(&harness.config.codex_home);
+    let cwd = PathUri::from_abs_path(&harness.config.agent_core_home);
     let pending = TurnEnvironmentSelection {
         selected_capability_roots: Default::default(),
-        environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+        environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
         cwd: cwd.clone(),
         workspace_roots: vec![cwd.clone()],
         config: EnvironmentConfigState::Pending,
     };
     // Only the second root's environment is selected. Inherited root lists can therefore
     // give this root a different position without changing which configuration to follow.
-    let roots = ["unselected", codex_exec_server::LOCAL_ENVIRONMENT_ID]
+    let roots = ["unselected", agent_core_exec_server::LOCAL_ENVIRONMENT_ID]
         .into_iter()
         .map(|environment_id| SelectedCapabilityRoot {
             id: environment_id.to_string(),
@@ -2290,7 +2290,7 @@ async fn pending_environment_failure_reaches_child_and_grandchild() {
 #[test_case::test_case(false; "durable root with ephemeral child")]
 #[tokio::test]
 async fn child_shares_model_id_mapping_with_root(ephemeral: bool) -> anyhow::Result<()> {
-    use codex_protocol::protocol::InternalSessionSource;
+    use agent_core_protocol::protocol::InternalSessionSource;
 
     let mut harness = AgentControlHarness::new().await;
     harness.config.ephemeral = ephemeral;
@@ -2318,8 +2318,8 @@ async fn child_shares_model_id_mapping_with_root(ephemeral: bool) -> anyhow::Res
 #[tokio::test]
 async fn hosted_child_reuses_live_ephemeral_mapping_on_resume() -> anyhow::Result<()> {
     use crate::agent::host::InheritedSessionId;
-    use codex_environment_id::EnvironmentIdPair;
-    use codex_environment_id::RegisteredEnvironmentId;
+    use agent_core_environment_id::EnvironmentIdPair;
+    use agent_core_environment_id::RegisteredEnvironmentId;
 
     let mut harness = AgentControlHarness::new().await;
     let child_config = harness.config.clone();
@@ -2364,7 +2364,7 @@ async fn hosted_child_reuses_live_ephemeral_mapping_on_resume() -> anyhow::Resul
     let history = harness
         .manager
         .thread_store()
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id,
             include_archived: false,
         })
@@ -2634,7 +2634,7 @@ async fn spawn_agent_fork_from_paginated_parent_uses_model_context_prefix(
     let lines = std::fs::read_to_string(&rollout_path)
         .expect("read child rollout")
         .lines()
-        .map(|line| codex_rollout::parse_rollout_line(line).expect("parse rollout line"))
+        .map(|line| agent_core_rollout::parse_rollout_line(line).expect("parse rollout line"))
         .collect::<Vec<_>>();
     let RolloutItem::SessionMeta(meta_line) = &lines[0].item else {
         panic!("child rollout should start with session metadata");
@@ -2730,8 +2730,8 @@ async fn spawn_agent_without_fork_from_paginated_parent_stays_fresh_and_paginate
         features.disable(Feature::MultiAgentV2DynamicTools)
     }
     .expect("configure dynamic tool inheritance");
-    let dynamic_tools = vec![codex_protocol::dynamic_tools::DynamicToolSpec::Function(
-        codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+    let dynamic_tools = vec![agent_core_protocol::dynamic_tools::DynamicToolSpec::Function(
+        agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "echo".to_string(),
             description: "Return the supplied message.".to_string(),
             input_schema: serde_json::json!({"type": "object", "properties": {"message": {"type": "string"}}}),
@@ -2796,7 +2796,7 @@ async fn spawn_agent_without_fork_from_paginated_parent_stays_fresh_and_paginate
         .flush_rollout()
         .await
         .expect("child rollout should flush");
-    let meta = codex_rollout::read_session_meta_line(
+    let meta = agent_core_rollout::read_session_meta_line(
         &child_thread
             .rollout_path()
             .expect("child rollout should exist"),
@@ -2827,22 +2827,22 @@ async fn spawn_agent_fork_sanitizes_inherited_compaction_metadata() {
     let _ = harness.config.features.disable(Feature::MultiAgentV2);
 
     let (parent_thread_id, parent_thread) = harness.start_paginated_thread().await;
-    let parent_resume_metadata = codex_history::CompactionResumeMetadata {
+    let parent_resume_metadata = agent_core_history::CompactionResumeMetadata {
         next_item_ordinal: None,
         rejected_audio_file_ids: Default::default(),
         dynamic_tools: None,
         observation_clock_floor_ms: None,
         multi_agent_version: Some(MultiAgentVersion::V2),
         last_started_turn_id: Some("parent-turn".to_string()),
-        turn_attribution: Some(codex_history::TurnAttribution {
+        turn_attribution: Some(agent_core_history::TurnAttribution {
             turn_id: "parent-turn".to_string(),
             client_turn_id: None,
             turn_trigger: Some("automation".to_string()),
             parent_turn_id: Some("initiating-turn".to_string()),
-            initiating_agent_path: Some(codex_protocol::AgentPath::root()),
+            initiating_agent_path: Some(agent_core_protocol::AgentPath::root()),
             root_turn_id: Some("root-turn".to_string()),
         }),
-        previous_turn_settings: Some(codex_history::PreviousTurnSettings {
+        previous_turn_settings: Some(agent_core_history::PreviousTurnSettings {
             model: "parent-model".into(),
             comp_hash: None,
             cyber_access_program: None,
@@ -2937,7 +2937,7 @@ async fn spawn_agent_fork_sanitizes_inherited_compaction_metadata() {
     let lines = std::fs::read_to_string(&rollout_path)
         .expect("read child rollout")
         .lines()
-        .map(|line| codex_rollout::parse_rollout_line(line).expect("parse rollout line"))
+        .map(|line| agent_core_rollout::parse_rollout_line(line).expect("parse rollout line"))
         .collect::<Vec<_>>();
     assert!(
         !lines.iter().any(|line| {
@@ -2967,7 +2967,7 @@ async fn spawn_agent_fork_sanitizes_inherited_compaction_metadata() {
         .expect("inherited checkpoint");
     assert_eq!(
         inherited_resume_metadata,
-        &codex_history::CompactionResumeMetadata {
+        &agent_core_history::CompactionResumeMetadata {
             multi_agent_version: Some(MultiAgentVersion::V1),
             turn_attribution: None,
             ..parent_resume_metadata
@@ -3448,7 +3448,7 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
     let turn_context = parent_thread.session.new_default_turn().await;
     let parent_spawn_call_id = "spawn-call-compacted-usage-hints".to_string();
     let catalog_role = |base: &str| MultiAgentRoleInstructions::Composed {
-        version: codex_protocol::protocol::MultiAgentVersion::V2,
+        version: agent_core_protocol::protocol::MultiAgentVersion::V2,
         base: base.to_string(),
         omit_update_plan_instructions: false,
         max_concurrency: 2,
@@ -3527,19 +3527,19 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
             internal_chat_message_metadata_passthrough: None,
         },
     ];
-    let answer_event: codex_history::RetainedContextEvent = serde_json::from_value(serde_json::json!({
+    let answer_event: agent_core_history::RetainedContextEvent = serde_json::from_value(serde_json::json!({
         "type": "verified_answer", "turn_id": "parent-answer-turn", "call_id": "parent-answer-call",
         "questions": [{"question": "Parent-local action?", "answer": "Parent only."}]
     })).expect("verified answer fixture");
-    let delivery = codex_history::ResponseItemEnvelope {
+    let delivery = agent_core_history::ResponseItemEnvelope {
         item: serde_json::from_value(serde_json::json!({
             "type": "function_call_output", "id": "parent-delivery",
             "name": "send_message_to_thread", "output": "Parent delivery"
         }))
         .unwrap(),
-        metadata: Some(codex_history::CodexHarnessMetadata {
+        metadata: Some(agent_core_history::CodexHarnessMetadata {
             user_input_order: Some(7),
-            sender_user_messages: Some(Box::new(codex_history::SenderUserMessages {
+            sender_user_messages: Some(Box::new(agent_core_history::SenderUserMessages {
                 receiver_turn_id: "parent-turn".to_owned(),
                 receiver_message_id: "parent-delivery".to_owned(),
                 text: "Parent-only sender context".to_owned(),
@@ -3547,7 +3547,7 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
             ..Default::default()
         }),
     };
-    let mut retained_context = codex_history::RetainedContext::default();
+    let mut retained_context = agent_core_history::RetainedContext::default();
     retained_context.record(&answer_event, &thread_context_ids());
     retained_context.record_sender_user_messages(delivery.metadata.as_ref().unwrap());
     parent_thread
@@ -3563,7 +3563,7 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
                         .collect(),
                 ),
                 retained_context: Some(retained_context),
-                guardian_history: Some(codex_history::GuardianHistoryCheckpoint(vec![
+                guardian_history: Some(agent_core_history::GuardianHistoryCheckpoint(vec![
                     user_message("Parent-local approval must not be inherited.").into(),
                 ])),
                 mcp_resource_origins: None,
@@ -3652,7 +3652,7 @@ async fn spawn_agent_fork_strips_parent_usage_hints_from_compacted_history() {
         !history_contains_text(history.raw_items(), "parent-private-release"),
         "a subagent must not inherit parent-local approval messages",
     );
-    let mut inherited_context = codex_history::RetainedContext::default();
+    let mut inherited_context = agent_core_history::RetainedContext::default();
     inherited_context.reserve_order();
     assert_eq!(history.retained_context(), &inherited_context);
     assert!(
@@ -3901,13 +3901,13 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
         parent_config.base_instructions = Some("Current model instructions.".to_string());
         parent_config.developer_instructions = parent_developer_instructions.map(str::to_string);
         let mut requirements = parent_config.config_layer_stack.requirements().clone();
-        requirements.additional_developer_instructions = Some(codex_config::Sourced::new(
+        requirements.additional_developer_instructions = Some(agent_core_config::Sourced::new(
             managed_policy.to_string(),
-            codex_config::RequirementSource::Unknown,
+            agent_core_config::RequirementSource::Unknown,
         ));
         let mut requirements_toml = parent_config.config_layer_stack.requirements_toml().clone();
         requirements_toml.additional_developer_instructions = Some(managed_policy.to_string());
-        parent_config.config_layer_stack = codex_config::ConfigLayerStack::new(
+        parent_config.config_layer_stack = agent_core_config::ConfigLayerStack::new(
             parent_config
                 .config_layer_stack
                 .all_layers_low_to_high()
@@ -3925,12 +3925,12 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
                 auth_manager.clone(),
                 uuid::Uuid::new_v4().to_string(),
                 Arc::new(ModelCatalogSettings::disk(
-                    parent_config.codex_home.to_path_buf(),
+                    parent_config.agent_core_home.to_path_buf(),
                 )),
             ),
             crate::CodexAppsToolsCache::default(),
             SessionSource::Exec,
-            Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+            Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
             empty_extension_registry(),
             Arc::new(crate::test_support::EmptyUserInstructionsProvider),
             /*analytics_events_client*/ None,
@@ -3995,7 +3995,7 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
                 window_id: None,
                 compaction_response_id: None,
                 latest_token_usage_record: None,
-                resume_metadata: Some(codex_history::CompactionResumeMetadata {
+                resume_metadata: Some(agent_core_history::CompactionResumeMetadata {
                     next_item_ordinal: None,
                     rejected_audio_file_ids: Default::default(),
                     dynamic_tools: None,
@@ -4003,7 +4003,7 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
                     multi_agent_version: Some(MultiAgentVersion::V2),
                     last_started_turn_id: None,
                     turn_attribution: None,
-                    previous_turn_settings: Some(codex_history::PreviousTurnSettings {
+                    previous_turn_settings: Some(agent_core_history::PreviousTurnSettings {
                         model: "parent-model".into(),
                         comp_hash: None,
                         cyber_access_program: None,
@@ -4107,7 +4107,7 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
             .flush_rollout()
             .await
             .expect("flush child checkpoint");
-        let (items, _, _) = codex_rollout::RolloutRecorder::load_rollout_items(
+        let (items, _, _) = agent_core_rollout::RolloutRecorder::load_rollout_items(
             &child_thread.rollout_path().expect("child rollout"),
         )
         .await
@@ -4135,7 +4135,7 @@ async fn spawn_agent_full_fork_legacy_compaction_rebuilds_child_instructions_onc
         });
         assert_eq!(
             inherited_state,
-            Some(codex_history::CompactionResumeMetadata {
+            Some(agent_core_history::CompactionResumeMetadata {
                 next_item_ordinal: None,
                 rejected_audio_file_ids: Default::default(),
                 dynamic_tools: None,
@@ -4275,8 +4275,8 @@ async fn spawn_agent_respects_legacy_max_threads_alias() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let control = manager.agent_control();
 
@@ -4327,8 +4327,8 @@ async fn spawn_agent_releases_slot_after_shutdown() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let control = manager.agent_control();
 
@@ -4384,8 +4384,8 @@ async fn spawn_agent_limit_shared_across_clones() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let control = manager.agent_control();
     let cloned = control.clone();
@@ -4429,8 +4429,8 @@ async fn resume_agent_respects_max_threads_limit() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let control = manager.agent_control();
 
@@ -4485,8 +4485,8 @@ async fn resume_agent_releases_slot_after_resume_failure() {
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let control = manager.agent_control();
 
@@ -5003,11 +5003,11 @@ async fn resume_thread_subagent_restores_stored_metadata() {
             &config,
             auth_manager.clone(),
             uuid::Uuid::new_v4().to_string(),
-            Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
+            Arc::new(ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())),
         ),
         crate::CodexAppsToolsCache::default(),
         SessionSource::Exec,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         empty_extension_registry(),
         Arc::new(crate::test_support::EmptyUserInstructionsProvider),
         /*analytics_events_client*/ None,
@@ -5028,7 +5028,7 @@ async fn resume_thread_subagent_restores_stored_metadata() {
     let roots = vec![SelectedCapabilityRoot {
         id: "saved-root".to_string(),
         location: CapabilityRootLocation::Environment {
-            environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+            environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
             path: PathUri::from_abs_path(&harness.config.cwd),
         },
     }];
@@ -5153,7 +5153,7 @@ async fn resume_thread_subagent_restores_stored_metadata() {
 
     assert_eq!(
         original_snapshot.history_mode,
-        codex_protocol::protocol::ThreadHistoryMode::Legacy
+        agent_core_protocol::protocol::ThreadHistoryMode::Legacy
     );
     let before_resume = thread_store.calls().await;
     let resumed_thread_id = harness
@@ -5503,8 +5503,8 @@ async fn list_agent_subtree_thread_ids_finds_live_descendants_of_unloaded_root()
     let manager = ThreadManager::with_models_provider_home_and_state_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
-        config.codex_home.to_path_buf(),
-        std::sync::Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        config.agent_core_home.to_path_buf(),
+        std::sync::Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
         /*state_db*/ None,
     );
     let control = manager.agent_control();
@@ -5994,7 +5994,7 @@ async fn resume_agent_from_rollout_reopens_open_descendants_after_manager_shutdo
         .upsert_thread_spawn_edge(
             child_thread_id,
             foreign_thread_id,
-            codex_state::DirectionalThreadSpawnEdgeStatus::Open,
+            agent_core_state::DirectionalThreadSpawnEdgeStatus::Open,
         )
         .await
         .expect("persist cross-session edge");

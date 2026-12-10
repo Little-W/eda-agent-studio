@@ -3,25 +3,25 @@ use anyhow::Result;
 use base64::Engine;
 use chrono::Duration;
 use chrono::Utc;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::cache_system_proxy_route_for_test;
-use codex_login::AuthDotJson;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::CLIENT_ID_OVERRIDE_ENV_VAR;
-use codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
-use codex_login::RefreshTokenError;
-use codex_login::load_auth_dot_json;
-use codex_login::save_auth;
-use codex_login::token_data::AccountOAuthProvenance;
-use codex_login::token_data::IdTokenInfo;
-use codex_login::token_data::TokenData;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::auth::RefreshTokenFailedReason;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::cache_system_proxy_route_for_test;
+use agent_core_login::AuthDotJson;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::CLIENT_ID_OVERRIDE_ENV_VAR;
+use agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_login::RefreshTokenError;
+use agent_core_login::load_auth_dot_json;
+use agent_core_login::save_auth;
+use agent_core_login::token_data::AccountOAuthProvenance;
+use agent_core_login::token_data::IdTokenInfo;
+use agent_core_login::token_data::TokenData;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::auth::RefreshTokenFailedReason;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
 use serde::Serialize;
@@ -133,7 +133,7 @@ async fn refresh_token_honors_respect_system_proxy() -> Result<()> {
         return Ok(());
     }
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let proxy_url = std::env::var(SYSTEM_PROXY_TEST_PROXY_URL_ENV_VAR)
         .context("proxy URL should be set in the auth refresh test subprocess")?;
     cache_system_proxy_route_for_test(SYSTEM_PROXY_TEST_ENDPOINT, proxy_url);
@@ -142,14 +142,14 @@ async fn refresh_token_honors_respect_system_proxy() -> Result<()> {
         SYSTEM_PROXY_TEST_ENDPOINT.to_string(),
     );
     let auth_manager = AuthManager::shared(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::default(),
         /*auth_route_config*/
-        codex_login::AuthRouteConfig::from_http_client_factory(HttpClientFactory::new(
+        agent_core_login::AuthRouteConfig::from_http_client_factory(HttpClientFactory::new(
             OutboundProxyPolicy::RespectSystemProxy,
         )),
     )
@@ -166,7 +166,7 @@ async fn refresh_token_honors_respect_system_proxy() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &initial_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -209,13 +209,13 @@ async fn account_grant_tracks_refresh_replacement_and_logout() -> Result<()> {
     let mut ctx = RefreshTokenTestContext::new(&server).await?;
     let policy_controller = NetworkPolicyController::default();
     ctx.auth_manager = AuthManager::shared(
-        ctx.codex_home.path().to_path_buf(),
+        ctx.agent_core_home.path().to_path_buf(),
         /*enable_codex_api_key_env*/ false,
         AuthCredentialsStoreMode::File,
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::default(),
-        codex_login::test_support::transport_default_auth_route_config()
+        agent_core_login::test_support::transport_default_auth_route_config()
             .with_application_network_policy(policy_controller.policy()),
     )
     .await;
@@ -227,7 +227,7 @@ async fn account_grant_tracks_refresh_replacement_and_logout() -> Result<()> {
     let initial_last_refresh = Utc::now() - Duration::days(1);
     let mut initial_tokens = build_tokens(INITIAL_ACCESS_TOKEN, INITIAL_REFRESH_TOKEN);
     initial_tokens.login_owner_id = Some("completed-login".into());
-    initial_tokens.id_token = codex_login::token_data::parse_chatgpt_jwt_claims(
+    initial_tokens.id_token = agent_core_login::token_data::parse_chatgpt_jwt_claims(
         &jwt_with_payload(json!({
             "sub": "user-123",
             "https://api.openai.com/auth": { "chatgpt_user_id": "user-123", "chatgpt_account_id": "account-id" }
@@ -387,7 +387,7 @@ async fn account_grant_tracks_refresh_replacement_and_logout() -> Result<()> {
         .login_owner_id = Some("new-login-same-account".into());
     // A persisted replacement is visible even before the ordinary auth cache reloads.
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &replacement,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -475,7 +475,7 @@ async fn account_grant_tracks_refresh_replacement_and_logout() -> Result<()> {
             tokens.oauth_provenance = None;
         }
         let saved_login = latest_login.clone();
-        let home = ctx.codex_home.path().to_path_buf();
+        let home = ctx.agent_core_home.path().to_path_buf();
         Mock::given(method("POST"))
             .and(path("/oauth/token"))
             .respond_with(move |_: &wiremock::Request| {
@@ -805,7 +805,7 @@ async fn refresh_token_skips_refresh_when_auth_changed() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -878,7 +878,7 @@ async fn refresh_token_errors_on_account_mismatch() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1059,7 +1059,7 @@ async fn auth_reloads_disk_auth_when_cached_auth_is_stale() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1129,7 +1129,7 @@ async fn auth_reloads_disk_auth_without_calling_expired_refresh_token() -> Resul
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1537,7 +1537,7 @@ async fn refresh_token_reloads_changed_auth_after_permanent_failure() -> Result<
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1596,7 +1596,7 @@ async fn refresh_token_preserves_credentials_on_refresh_failure() -> Result<()> 
             bedrock_access_keys: None,
         };
         ctx.write_auth(&initial_auth).await?;
-        let auth_path = ctx.codex_home.path().join("auth.json");
+        let auth_path = ctx.agent_core_home.path().join("auth.json");
         let unavailable_auth = auth_path.clone();
         Mock::given(method("POST"))
             .and(path("/oauth/token"))
@@ -1691,7 +1691,7 @@ async fn unauthorized_recovery_reloads_then_refreshes_tokens() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1709,7 +1709,7 @@ async fn unauthorized_recovery_reloads_then_refreshes_tokens() -> Result<()> {
     let mut recovery = ctx.auth_manager.unauthorized_recovery();
     assert!(recovery.has_next());
 
-    std::fs::write(ctx.codex_home.path().join("auth.json"), "")?;
+    std::fs::write(ctx.agent_core_home.path().join("auth.json"), "")?;
     let error = recovery.next().await.expect_err("auth read should fail");
     assert!(matches!(error, RefreshTokenError::Transient(_)));
     assert_eq!(
@@ -1720,7 +1720,7 @@ async fn unauthorized_recovery_reloads_then_refreshes_tokens() -> Result<()> {
         initial_tokens
     );
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1810,7 +1810,7 @@ async fn unauthorized_recovery_errors_on_account_mismatch() -> Result<()> {
         bedrock_access_keys: None,
     };
     save_auth(
-        ctx.codex_home.path(),
+        ctx.agent_core_home.path(),
         &disk_auth,
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -1890,31 +1890,31 @@ async fn unauthorized_recovery_requires_chatgpt_auth() -> Result<()> {
 }
 
 struct RefreshTokenTestContext {
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     auth_manager: Arc<AuthManager>,
     _env_guard: EnvGuard,
 }
 
 impl RefreshTokenTestContext {
     async fn new(server: &MockServer) -> Result<Self> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
 
         let endpoint = format!("{}/oauth/token", server.uri());
         let env_guard = EnvGuard::set(REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR, endpoint);
 
         let auth_manager = AuthManager::shared(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await;
 
         Ok(Self {
-            codex_home,
+            agent_core_home,
             auth_manager,
             _env_guard: env_guard,
         })
@@ -1922,7 +1922,7 @@ impl RefreshTokenTestContext {
 
     fn load_auth(&self) -> Result<AuthDotJson> {
         load_auth_dot_json(
-            self.codex_home.path(),
+            self.agent_core_home.path(),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
         )
@@ -1932,7 +1932,7 @@ impl RefreshTokenTestContext {
 
     async fn write_auth(&self, auth_dot_json: &AuthDotJson) -> Result<()> {
         save_auth(
-            self.codex_home.path(),
+            self.agent_core_home.path(),
             auth_dot_json,
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),

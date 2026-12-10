@@ -3,21 +3,21 @@
 //! Disconnected or cancelled transports are replaced for new notices, never replayed.
 
 use anyhow::Context;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadInjectItemsParams;
-use codex_app_server_remote_client::AppServerEvent;
-use codex_app_server_remote_client::RemoteAppServerClient;
-use codex_app_server_remote_client::RemoteAppServerConnectArgs;
-use codex_app_server_remote_client::RemoteAppServerEndpoint;
-use codex_app_server_remote_client::RemoteAppServerRequestHandle;
-use codex_message_board::NotificationDelivery;
-use codex_message_board::PostPreview;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::protocol::InterAgentCommunication;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadInjectItemsParams;
+use agent_core_app_server_remote_client::AppServerEvent;
+use agent_core_app_server_remote_client::RemoteAppServerClient;
+use agent_core_app_server_remote_client::RemoteAppServerConnectArgs;
+use agent_core_app_server_remote_client::RemoteAppServerEndpoint;
+use agent_core_app_server_remote_client::RemoteAppServerRequestHandle;
+use agent_core_message_board::NotificationDelivery;
+use agent_core_message_board::PostPreview;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::protocol::InterAgentCommunication;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -79,7 +79,7 @@ impl AppServerNotifications {
         recipient: ThreadId,
         path: AgentPath,
         post: PostPreview,
-    ) -> codex_protocol::error::Result<NotificationDelivery> {
+    ) -> agent_core_protocol::error::Result<NotificationDelivery> {
         let notice = InterAgentCommunication::new(
             post.metadata.author.clone(),
             path,

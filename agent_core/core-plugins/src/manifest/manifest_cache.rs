@@ -5,9 +5,9 @@ use super::LoadedPluginManifest;
 use super::PluginManifestFormat;
 use super::UriPluginManifest;
 use super::parse_resolved_plugin_manifest;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::AGENT_PLUGIN_MANIFEST_RELATIVE_PATH;
-use codex_utils_plugins::find_plugin_manifest_path;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::AGENT_PLUGIN_MANIFEST_RELATIVE_PATH;
+use agent_core_utils_plugins::find_plugin_manifest_path;
 use sha2::Digest;
 use sha2::Sha256;
 use std::collections::HashMap;
@@ -62,7 +62,7 @@ impl ManifestCache {
         let is_agent_plugin =
             manifest_path == plugin_root.join(AGENT_PLUGIN_MANIFEST_RELATIVE_PATH);
         let overlay = if is_agent_plugin {
-            let overlay_path = plugin_root.join(".codex-plugin/plugin.json");
+            let overlay_path = plugin_root.join(".agent-core-plugin/plugin.json");
             fs::read_to_string(&overlay_path)
                 .ok()
                 .map(|contents| (overlay_path, contents))

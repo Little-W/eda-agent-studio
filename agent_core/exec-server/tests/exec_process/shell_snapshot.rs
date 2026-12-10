@@ -71,7 +71,7 @@ async fn shell_snapshot_preserves_successful_startup_output_and_services(
                 }),
                 tty: false,
                 pipe_stdin: false,
-                arg0: Some("codex-linux-sandbox".to_string()),
+                arg0: Some("agent-core-linux-sandbox".to_string()),
                 sandbox: None,
                 enforce_managed_network: false,
                 managed_network: None,
@@ -108,7 +108,7 @@ async fn shell_snapshot_concurrent_replays_keep_independent_readers(
     let deny_fd_path = sandbox_mode == SnapshotSandbox::DenyFdPath;
     let use_sandbox = sandbox_mode != SnapshotSandbox::None;
     if use_sandbox
-        && let Some(warning) = codex_sandboxing::system_bwrap_warning(
+        && let Some(warning) = agent_core_sandboxing::system_bwrap_warning(
             &PermissionProfile::read_only(),
             &std::env::current_dir()?,
         )
@@ -120,9 +120,9 @@ async fn shell_snapshot_concurrent_replays_keep_independent_readers(
         let (exe, linux_sandbox) = current_test_binary_helper_paths()?;
         let environment = Environment::create(
             /*exec_server_url*/ None,
-            codex_exec_server::ExecServerRuntimeOptions::new(exe, linux_sandbox)?,
-            codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_exec_server::ExecServerRuntimeOptions::new(exe, linux_sandbox)?,
+            agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ),
         )?;
         ProcessContext {
@@ -160,7 +160,7 @@ async fn shell_snapshot_concurrent_replays_keep_independent_readers(
         ),
     )?;
     let protected_file =
-        tempfile::NamedTempFile::new_in(codex_uds::prepare_shared_daemon_socket_directory()?)?;
+        tempfile::NamedTempFile::new_in(agent_core_uds::prepare_shared_daemon_socket_directory()?)?;
     std::fs::write(protected_file.path(), "protected")?;
     let command = if sandbox_mode == SnapshotSandbox::WorkspaceWrite {
         // Broad /tmp grants must not expose the file while it still has a name.

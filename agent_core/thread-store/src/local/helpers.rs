@@ -9,21 +9,21 @@ use std::time::SystemTime;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_git_utils::GitSha;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::GitInfo;
-use codex_protocol::protocol::NetworkAccess;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::ARCHIVED_SESSIONS_SUBDIR;
-use codex_rollout::RolloutReferenceIndex;
-use codex_rollout::ThreadItem;
-use codex_rollout::find_thread_names_by_ids;
-use codex_state::ThreadMetadata;
+use agent_core_git_utils::GitSha;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::GitInfo;
+use agent_core_protocol::protocol::NetworkAccess;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_rollout::RolloutReferenceIndex;
+use agent_core_rollout::ThreadItem;
+use agent_core_rollout::find_thread_names_by_ids;
+use agent_core_state::ThreadMetadata;
 
 use super::LocalThreadStore;
 use crate::StoredThread;
@@ -61,8 +61,8 @@ pub(super) fn scoped_rollout_path(
     }
 }
 
-pub(super) fn rollout_path_is_archived(codex_home: &Path, path: &Path) -> bool {
-    path.starts_with(codex_home.join(ARCHIVED_SESSIONS_SUBDIR))
+pub(super) fn rollout_path_is_archived(agent_core_home: &Path, path: &Path) -> bool {
+    path.starts_with(agent_core_home.join(ARCHIVED_SESSIONS_SUBDIR))
         || path
             .components()
             .any(|component| component.as_os_str() == OsStr::new(ARCHIVED_SESSIONS_SUBDIR))
@@ -90,7 +90,7 @@ pub(super) fn validated_rollout_file_name(
             ),
         });
     };
-    if codex_rollout::rollout_id_from_path(rollout_path).is_some() {
+    if agent_core_rollout::rollout_id_from_path(rollout_path).is_some() {
         Ok(file_name)
     } else {
         Err(ThreadStoreError::InvalidRequest {
@@ -132,7 +132,7 @@ pub(super) fn stored_thread_from_rollout_item(
         .preview
         .or_else(|| item.first_user_message.clone())
         .unwrap_or_default();
-    let rollout_path = codex_rollout::plain_rollout_path(item.path.as_path());
+    let rollout_path = agent_core_rollout::plain_rollout_path(item.path.as_path());
 
     Some(StoredThread {
         creator_user_id: None,
@@ -144,8 +144,8 @@ pub(super) fn stored_thread_from_rollout_item(
         attached_to_thread_id: item.attached_to_thread_id,
         parent_thread_id: item.parent_thread_id,
         preview,
-        name: codex_state::is_guardian_review_source(&source)
-            .then(|| codex_state::GUARDIAN_THREAD_TITLE.to_string()),
+        name: agent_core_state::is_guardian_review_source(&source)
+            .then(|| agent_core_state::GUARDIAN_THREAD_TITLE.to_string()),
         model_provider: item
             .model_provider
             .filter(|provider| !provider.is_empty())
@@ -210,7 +210,7 @@ pub(super) fn sqlite_thread_name(metadata: &ThreadMetadata) -> Option<String> {
 }
 
 pub(super) async fn resolve_thread_section_metadata(
-    state_db: &codex_state::StateRuntime,
+    state_db: &agent_core_state::StateRuntime,
     thread_ids: &[ThreadId],
 ) -> HashMap<ThreadId, (Option<i64>, Option<DateTime<Utc>>)> {
     if thread_ids.is_empty() {
@@ -234,7 +234,7 @@ pub(super) async fn resolve_thread_names(
             (history_mode == ThreadHistoryMode::Legacy).then_some(thread_id)
         })
         .collect::<HashSet<_>>();
-    let mut names = find_thread_names_by_ids(store.config.codex_home.as_path(), &legacy_thread_ids)
+    let mut names = find_thread_names_by_ids(store.config.agent_core_home.as_path(), &legacy_thread_ids)
         .await
         .unwrap_or_default();
     if let Some(state_db_ctx) = store.state_db().await {
@@ -260,7 +260,7 @@ pub(super) async fn indexed_thread_names(
     legacy_thread_ids: &HashSet<ThreadId>,
     use_state_db_only: bool,
 ) -> ThreadStoreResult<HashMap<ThreadId, String>> {
-    match find_thread_names_by_ids(store.config.codex_home.as_path(), legacy_thread_ids).await {
+    match find_thread_names_by_ids(store.config.agent_core_home.as_path(), legacy_thread_ids).await {
         Ok(names) => Ok(names),
         Err(err) if use_state_db_only => Err(ThreadStoreError::Internal {
             message: format!("failed to read indexed thread names: {err}"),
@@ -289,10 +289,10 @@ pub(super) fn listed_thread_name(
 
 /// Identifies the derived Guardian label, which must yield to legacy indexed names.
 pub(super) fn has_guardian_default_title(metadata: &ThreadMetadata) -> bool {
-    metadata.title.trim() == codex_state::GUARDIAN_THREAD_TITLE
+    metadata.title.trim() == agent_core_state::GUARDIAN_THREAD_TITLE
         && serde_json::from_str::<SessionSource>(&metadata.source)
             .as_ref()
-            .is_ok_and(codex_state::is_guardian_review_source)
+            .is_ok_and(agent_core_state::is_guardian_review_source)
 }
 
 pub(super) fn distinct_thread_metadata_title(metadata: &ThreadMetadata) -> Option<String> {
@@ -361,8 +361,8 @@ fn thread_id_from_rollout_path(path: &Path) -> Option<ThreadId> {
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::protocol::SubAgentSource;
-    use codex_rollout::ThreadItem;
+    use agent_core_protocol::protocol::SubAgentSource;
+    use agent_core_rollout::ThreadItem;
     use pretty_assertions::assert_eq;
     use uuid::Uuid;
 

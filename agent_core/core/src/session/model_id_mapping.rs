@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use crate::agent::control::LocalAgentRuntime;
 use anyhow::Context;
-use codex_protocol::SessionId;
-use codex_state::MemoryModelIdStore;
-use codex_state::SessionModelIdMapping;
-use codex_state::SessionModelIdStore;
-use codex_thread_store::ThreadStore;
+use agent_core_protocol::SessionId;
+use agent_core_state::MemoryModelIdStore;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_state::SessionModelIdStore;
+use agent_core_thread_store::ThreadStore;
 
 pub(super) async fn for_session(
     session_id: SessionId,

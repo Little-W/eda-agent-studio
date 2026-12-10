@@ -150,16 +150,16 @@ impl AmbientPet {
     /// and pay the frame-cache preparation cost more often than necessary.
     pub(crate) fn load(
         selected_pet: Option<&str>,
-        codex_home: &std::path::Path,
+        agent_core_home: &std::path::Path,
         frame_requester: FrameRequester,
         animations_enabled: bool,
     ) -> Result<Self> {
         let pet = Pet::load_with_codex_home(
             selected_pet.unwrap_or(DEFAULT_PET_ID),
-            /*codex_home*/ Some(codex_home),
+            /*agent_core_home*/ Some(agent_core_home),
         )
         .with_context(|| "load ambient pet")?;
-        let cache_dir = codex_home
+        let cache_dir = agent_core_home
             .join("cache")
             .join("tui-pets")
             .join("frame-cache")

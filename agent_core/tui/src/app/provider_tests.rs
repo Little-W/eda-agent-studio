@@ -11,8 +11,8 @@ use crate::config_panel::ResumeCurrentAvailability;
 use crate::model_catalog::ModelCatalog;
 use crate::tui::TuiEvent;
 use crate::tui::test_support::make_test_tui;
-use codex_app_server_client::TypedRequestError;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
@@ -156,7 +156,7 @@ async fn space_saves_once_retries_and_preserves_the_current_chat() -> Result<()>
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let mut tui = make_test_tui()?;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         r#"model_providers.gateway = { name = "Example Gateway", base_url = "http://127.0.0.1:9/v1" }"#,
     )?;
     let server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
@@ -289,9 +289,9 @@ async fn space_saves_once_retries_and_preserves_the_current_chat() -> Result<()>
 
 #[tokio::test]
 async fn only_ambiguous_write_failures_invalidate_the_model_catalog() {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_protocol::JSONRPCErrorError;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_protocol::JSONRPCErrorError;
 
     let rejected = Ok(Err(JSONRPCErrorError {
         code: -32602,
@@ -334,11 +334,11 @@ async fn only_ambiguous_write_failures_invalidate_the_model_catalog() {
         }
         .start(&mut app, &server);
         let command = commands.recv().await.expect("config write");
-        let codex_app_server_client::CloudOperation::Request(request) = command.operation else {
+        let agent_core_app_server_client::CloudOperation::Request(request) = command.operation else {
             panic!("expected a provider selection request");
         };
         assert!(
-            matches!(*request, codex_app_server_protocol::ClientRequest::ModelProviderDefaultSet { params, .. }
+            matches!(*request, agent_core_app_server_protocol::ClientRequest::ModelProviderDefaultSet { params, .. }
             if params.provider_id == "gateway")
         );
         command
@@ -370,7 +370,7 @@ fn unsupported_list_method_explains_server_compatibility() {
     ] {
         let error = TypedRequestError::Server {
             method: "modelProvider/list".into(),
-            source: codex_app_server_protocol::JSONRPCErrorError {
+            source: agent_core_app_server_protocol::JSONRPCErrorError {
                 code,
                 message: message.into(),
                 data: None,
@@ -428,7 +428,7 @@ async fn adding_a_custom_provider_saves_to_the_server_and_preserves_the_default(
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let mut tui = make_test_tui()?;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         r#"model_providers.seed = { name = "Existing", env_key = "CATALOG_KEY" }"#,
     )?;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;

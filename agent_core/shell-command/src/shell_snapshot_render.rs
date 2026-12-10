@@ -2,8 +2,8 @@
 //! Native declarations stay unchanged unless the credential stage supplies a replacement.
 
 use super::capture::CapturedSnapshot;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::shell_environment::create_env_from_vars;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::shell_environment::create_env_from_vars;
 use std::borrow::Cow;
 
 impl CapturedSnapshot<'_> {

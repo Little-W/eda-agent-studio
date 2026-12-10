@@ -6,14 +6,14 @@ use crate::config_panel::ConfigToggle;
 use crate::config_update::format_config_error;
 use crate::legacy_core::config::load_config_toml_with_layer_stack;
 use crate::local_settings::LocalSettings;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RequestId;
 use serde::de::IgnoredAny;
 
 impl App {
     pub(super) async fn update_reasoning_summary(
         &mut self,
         server: &AppServerSession,
-        requested: Option<codex_protocol::config_types::ReasoningSummary>,
+        requested: Option<agent_core_protocol::config_types::ReasoningSummary>,
     ) {
         let result = tokio::time::timeout(std::time::Duration::from_secs(5), async {
             if self.reconnect.offline {
@@ -133,17 +133,17 @@ impl App {
         let resolved = match async {
             let cwd = AbsolutePathBuf::relative_to_current_dir(&config_cwd)?;
             let bootstrap = load_config_toml_with_layer_stack(
-                self.local_settings.codex_home.as_path(),
+                self.local_settings.agent_core_home.as_path(),
                 Some(&cwd),
                 self.cli_kv_overrides.clone(),
-                codex_config::ConfigLoadOptions {
+                agent_core_config::ConfigLoadOptions {
                     loader_overrides: self.loader_overrides.clone(),
                     cloud_config_bundle: self.cloud_config_bundle.clone(),
                     ..Default::default()
                 },
             )
             .await?;
-            LocalSettings::from_bootstrap(&bootstrap, self.local_settings.codex_home.clone())
+            LocalSettings::from_bootstrap(&bootstrap, self.local_settings.agent_core_home.clone())
                 .map_err(std::io::Error::other)
         }
         .await

@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::HookStateToml;
-use codex_config::TomlValue;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::HookStateToml;
+use agent_core_config::TomlValue;
 
 /// Build effective hook state from config layers that are allowed to override
 /// user preferences.
@@ -70,10 +70,10 @@ pub fn hook_states_from_stack(
 
 #[cfg(test)]
 mod tests {
-    use codex_config::ConfigLayerEntry;
-    use codex_config::TomlValue;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_config::ConfigLayerEntry;
+    use agent_core_config::TomlValue;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
 
     use super::*;

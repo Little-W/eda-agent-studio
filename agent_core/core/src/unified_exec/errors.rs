@@ -1,5 +1,5 @@
-use codex_protocol::exec_output::ExecToolCallOutput;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
+use agent_core_utils_path_uri::PathUri;
 use std::num::NonZeroUsize;
 use thiserror::Error;
 

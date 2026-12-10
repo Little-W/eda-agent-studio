@@ -8,7 +8,7 @@ use crate::test_support::test_auth_manager;
 use crate::test_support::test_plugins_manager_with_auth_manager;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use codex_protocol::auth::AuthMode;
+use agent_core_protocol::auth::AuthMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;

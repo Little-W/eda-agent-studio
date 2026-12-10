@@ -4,16 +4,16 @@ use std::io;
 use std::io::Read;
 use std::path::Path;
 
-use codex_utils_image::MAX_PROMPT_IMAGE_INPUT_BYTES;
-use codex_utils_image::PromptImageMode;
-use codex_utils_image::data_url_from_bytes;
-use codex_utils_image::load_for_prompt_bytes;
+use agent_core_utils_image::MAX_PROMPT_IMAGE_INPUT_BYTES;
+use agent_core_utils_image::PromptImageMode;
+use agent_core_utils_image::data_url_from_bytes;
+use agent_core_utils_image::load_for_prompt_bytes;
 
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::MAX_PROMPT_AUDIO_INPUT_BYTES;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::MAX_PROMPT_AUDIO_INPUT_BYTES;
+use agent_core_protocol::user_input::UserInput;
 
 /// Snapshots local image and audio input into portable, validated data URLs.
 pub fn snapshot_local_user_input(input: &mut UserInput) -> io::Result<()> {

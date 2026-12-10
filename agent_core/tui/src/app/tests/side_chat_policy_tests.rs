@@ -8,10 +8,10 @@ use crate::app_event::AgentsOverviewAction;
 use crate::app_server_session::AppServerSessionEvent;
 use crate::app_server_session::SideChatStorage;
 use crate::sidebar_chooser::side_chat_label;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 
@@ -59,7 +59,7 @@ pub(super) async fn ask(
 async fn temporary_side_chat_sends_policy_on_its_first_request() -> Result<()> {
     let mut app = make_test_app().await;
     let model = responses::start_mock_server().await;
-    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.codex_home)?;
+    app_test_support::MockResponsesConfig::new(&model.uri()).write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -217,7 +217,7 @@ async fn saved_side_chat_title_uses_only_its_first_direct_input() -> Result<()> 
         let model = responses::start_mock_server().await;
         app_test_support::MockResponsesConfig::new(&model.uri())
             .enable_feature(Feature::TuiWorkspace)
-            .write(&app.config.codex_home)?;
+            .write(&app.config.agent_core_home)?;
         app.config = app
             .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
             .await?;
@@ -278,7 +278,7 @@ async fn saved_side_chat_title_uses_only_its_first_direct_input() -> Result<()> 
         })
         .await??;
         let saved = server
-            .list_saved_side_chats(parent, app.config.codex_home.as_path())
+            .list_saved_side_chats(parent, app.config.agent_core_home.as_path())
             .await?;
         let [child] = saved.as_slice() else {
             panic!("expected one saved side chat")
@@ -303,7 +303,7 @@ async fn saved_chat_parent(
     let model = responses::start_mock_server().await;
     app_test_support::MockResponsesConfig::new(&model.uri())
         .enable_feature(Feature::TuiWorkspace)
-        .write(&app.config.codex_home)?;
+        .write(&app.config.agent_core_home)?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -498,7 +498,7 @@ async fn scrollback_cycles_saved_side_chats_after_resume() -> Result<()> {
 
     let unarchive = || {
         AppServerEvent::ServerNotification(Box::new(ServerNotification::ThreadUnarchived(
-            codex_app_server_protocol::ThreadUnarchivedNotification {
+            agent_core_app_server_protocol::ThreadUnarchivedNotification {
                 thread_id: children[0].to_string(),
             },
         )))
@@ -628,11 +628,11 @@ async fn overview_delete_removes_only_verified_saved_side_chats() -> Result<()> 
         action: AgentsOverviewAction::Delete,
     };
     for attach_to_source in [true, false] {
-        let other: codex_app_server_protocol::ThreadForkResponse = server
+        let other: agent_core_app_server_protocol::ThreadForkResponse = server
             .request_handle()
             .request_typed(ClientRequest::ThreadFork {
                 request_id: server.next_request_id(),
-                params: codex_app_server_protocol::ThreadForkParams {
+                params: agent_core_app_server_protocol::ThreadForkParams {
                     thread_id: parent.to_string(),
                     attach_to_source,
                     exclude_turns: true,

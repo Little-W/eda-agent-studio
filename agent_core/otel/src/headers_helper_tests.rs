@@ -15,8 +15,8 @@ fn read_command() -> &'static str {
 
 #[tokio::test]
 async fn restricted_policy_skips_command_until_a_refresh_is_permitted() {
-    use codex_http_client::DestinationPolicy;
-    use codex_http_client::NetworkPolicyController;
+    use agent_core_http_client::DestinationPolicy;
+    use agent_core_http_client::NetworkPolicyController;
 
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("headers.json"), "{}").unwrap();
@@ -31,7 +31,7 @@ async fn restricted_policy_skips_command_until_a_refresh_is_permitted() {
     );
     let helper = HeadersHelper::start(
         &OtelHeadersHelper {
-            codex_home: dir.path().to_path_buf(),
+            agent_core_home: dir.path().to_path_buf(),
             managed: false,
             command: format!("echo invocation >> calls && {}", read_command()),
             refresh_interval: Duration::from_millis(20),
@@ -67,7 +67,7 @@ async fn concurrent_exports_share_one_helper_execution() {
     .unwrap();
     let helper = HeadersHelper::start(
         &OtelHeadersHelper {
-            codex_home: dir.path().to_path_buf(),
+            agent_core_home: dir.path().to_path_buf(),
             managed: false,
             command: format!("echo invocation >> calls && {}", read_command()),
             refresh_interval: Duration::from_secs(3600),
@@ -103,7 +103,7 @@ async fn periodic_refresh_replaces_credentials_and_recovers_after_failure() {
     std::fs::write(&path, r#"{"Authorization":"first","X-Old":"old"}"#).unwrap();
     let helper = HeadersHelper::start(
         &OtelHeadersHelper {
-            codex_home: dir.path().to_path_buf(),
+            agent_core_home: dir.path().to_path_buf(),
             managed: false,
             command: read_command().to_string(),
             refresh_interval: Duration::from_millis(20),
@@ -146,7 +146,7 @@ async fn missing_managed_executable_reports_path_and_os_error() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("missing-helper.exe");
     let helper = OtelHeadersHelper {
-        codex_home: dir.path().to_path_buf(),
+        agent_core_home: dir.path().to_path_buf(),
         command: path.to_str().unwrap().to_owned(),
         managed: true,
         refresh_interval: Duration::from_secs(60),
@@ -180,7 +180,7 @@ async fn failed_helper_prevents_http_export_even_with_static_credentials() {
     listener.set_nonblocking(true).unwrap();
     let helper = HeadersHelper::start(
         &OtelHeadersHelper {
-            codex_home: dir.path().to_path_buf(),
+            agent_core_home: dir.path().to_path_buf(),
             managed: false,
             command: "exit 1".to_string(),
             refresh_interval: Duration::from_secs(3600),
@@ -191,8 +191,8 @@ async fn failed_helper_prevents_http_export_even_with_static_credentials() {
         NetworkPolicy::unmanaged(),
     )
     .unwrap();
-    let factory = codex_http_client::HttpClientFactory::new(
-        codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+    let factory = agent_core_http_client::HttpClientFactory::new(
+        agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
     );
     let client = crate::otlp::build_async_http_client(
         &factory,
@@ -217,7 +217,7 @@ async fn failed_helper_prevents_http_export_even_with_static_credentials() {
 async fn grpc_and_builtin_metrics_do_not_start_the_helper() {
     use crate::config::OtelExporter;
     let helper = OtelHeadersHelper {
-        codex_home: ".".into(),
+        agent_core_home: ".".into(),
         managed: false,
         command: String::new(),
         refresh_interval: Duration::ZERO,
@@ -236,8 +236,8 @@ async fn grpc_and_builtin_metrics_do_not_start_the_helper() {
     ] {
         let settings = crate::config::OtelSettings {
             headers_helper: Some(helper.clone()),
-            http_client_factory: codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            http_client_factory: agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ),
             environment: "test".to_string(),
             service_name: "test".to_string(),
@@ -262,7 +262,7 @@ async fn grpc_and_builtin_metrics_do_not_start_the_helper() {
 async fn executable_paths_with_spaces_are_supported() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("helper with spaces");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &path,
         "#!/bin/sh\nprintf '%s' '{\"Authorization\":\"token\"}'",
     )

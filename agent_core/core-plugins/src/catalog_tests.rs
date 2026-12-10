@@ -5,7 +5,7 @@ use super::PluginCatalogEntry;
 use super::PluginIdentity;
 use super::PluginSourceLocation;
 use super::merge_catalogs;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 

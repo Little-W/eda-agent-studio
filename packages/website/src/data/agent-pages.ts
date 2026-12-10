@@ -18,7 +18,6 @@ export interface AgentPage extends AgentPageIdentity {
 
 export const AGENT_PAGES = [
   { slug: "claude-code", name: "Claude Code" },
-  { slug: "codex", name: "Codex" },
   { slug: "opencode", name: "OpenCode" },
   { slug: "pi", name: "Pi Agent" },
   { slug: "omp", name: "OMP (Oh My Pi)" },

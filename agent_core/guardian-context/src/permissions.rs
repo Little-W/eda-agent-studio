@@ -6,10 +6,10 @@ use crate::SectionContributor;
 use crate::SectionError;
 use crate::SectionInput;
 use crate::SectionScope;
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 /// Display paths and globs denied by the reviewed environment's active policy.
 /// These are evidence strings, not filesystem paths to resolve in the reviewer.

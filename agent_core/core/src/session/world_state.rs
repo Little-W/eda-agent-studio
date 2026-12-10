@@ -32,23 +32,23 @@ use crate::context::world_state::TopLevelToolsState;
 use crate::context::world_state::WorldState;
 use crate::context::world_state::format_agent_paths;
 use crate::tools::handlers::multi_agents_spec::MULTI_AGENT_V1_NAMESPACE;
-use codex_connectors::AppToolPolicyEvaluator;
-use codex_extension_api::WorldStateContributionInput;
-use codex_features::Feature;
-use codex_file_system::FileSystemSandboxContext;
-use codex_history::ResponseItemEnvelope;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_prompts::ApprovalPromptContext;
-use codex_prompts::ResolvedModelMessages;
-use codex_prompts::render_model_instructions;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::ContentItemNamespace;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_connectors::AppToolPolicyEvaluator;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_features::Feature;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_prompts::ApprovalPromptContext;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::ContentItemNamespace;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 
 impl Session {
     pub(super) async fn record_input_world_state(
@@ -130,7 +130,7 @@ impl Session {
         tracing::trace!(
             selected_capability_root_count = step_context
                 .extension_data
-                .get::<Vec<codex_exec_server::ResolvedSelectedCapabilityRoot>>()
+                .get::<Vec<agent_core_exec_server::ResolvedSelectedCapabilityRoot>>()
                 .map_or(0, |roots| roots.len()),
             "building step world state"
         );
@@ -145,7 +145,7 @@ impl Session {
                         Some(BaseInstructionsProvenance::Model { .. })
                     ))
             {
-                codex_prompts::without_update_plan_instructions(&instructions)
+                agent_core_prompts::without_update_plan_instructions(&instructions)
             } else {
                 instructions
             }
@@ -226,7 +226,7 @@ impl Session {
             !new_window && self.preserve_parent_tool_declarations();
         if incremental_tools && !preserve_parent_tool_declarations {
             let specs = step_context.tool_router.model_visible_specs();
-            let definitions = codex_tools::create_tools_json_for_responses_lite(
+            let definitions = agent_core_tools::create_tools_json_for_responses_lite(
                 specs
                     .iter()
                     .filter(|tool| !matches!(tool, ToolSpec::WebSearch { .. })),
@@ -254,7 +254,7 @@ impl Session {
                 turn_context
                     .session_source
                     .get_agent_path()
-                    .unwrap_or_else(codex_protocol::AgentPath::root),
+                    .unwrap_or_else(agent_core_protocol::AgentPath::root),
                 window_ids,
                 step_context.token_budget.as_ref(),
             ));

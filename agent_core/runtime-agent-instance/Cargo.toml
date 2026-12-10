@@ -1,5 +1,5 @@
 [package]
-name = "codex-runtime-agent-instance"
+name = "agent-core-runtime-agent-instance"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,13 +12,13 @@ workspace = true
 
 [dependencies]
 base64 = { workspace = true }
-codex-agent-identity = { workspace = true }
-codex-api = { workspace = true }
-codex-features = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
+agent-core-agent-identity = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
 ed25519-dalek = { workspace = true }
 http = { workspace = true }
 rand = { workspace = true }

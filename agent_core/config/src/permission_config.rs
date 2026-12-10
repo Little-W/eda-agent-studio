@@ -6,11 +6,11 @@ use crate::ConfigLayerStack;
 use crate::config_toml::ConfigToml;
 use crate::config_toml::effective_sandbox_mode;
 use crate::types::SandboxWorkspaceWrite;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_path_uri::Platform;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_path_uri::Platform;
 
 #[derive(serde::Deserialize)]
 struct PermissionSelectors {

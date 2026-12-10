@@ -49,39 +49,39 @@ use crate::reducer::MAX_PLUGIN_MEASUREMENTS_PER_BATCH;
 use crate::reducer::tracked_tool_item_id;
 use crate::reducer::valid_plugin_measurement_identifier;
 use crate::reducer::valid_plugin_measurement_row;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnError;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::item_event_to_server_notification;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::OPENAI_ORGANIZATION_HEADER;
-use codex_http_client::OPENAI_PROJECT_HEADER;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::ChatgptBaseUrl;
-use codex_plugin::PluginId;
-use codex_plugin::PluginTelemetryMetadata;
-use codex_protocol::ThreadId;
-use codex_protocol::items::CollabAgentToolCallItem;
-use codex_protocol::items::CollabAgentToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnError;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::item_event_to_server_notification;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::OPENAI_ORGANIZATION_HEADER;
+use agent_core_http_client::OPENAI_PROJECT_HEADER;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ChatgptBaseUrl;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginTelemetryMetadata;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::CollabAgentToolCallItem;
+use agent_core_protocol::items::CollabAgentToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
 use http::HeaderMap;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -426,8 +426,8 @@ impl AnalyticsEventsClient {
         let runtime_auth = runtime_auth.filter(|_| match &base_url {
             ChatgptBaseUrl::Default => true,
             ChatgptBaseUrl::Configured(url) => {
-                codex_http_client::classify_openai_api_url(url)
-                    != codex_http_client::OpenAiDestination::Other
+                agent_core_http_client::classify_openai_api_url(url)
+                    != agent_core_http_client::OpenAiDestination::Other
             }
         });
         let destination = AnalyticsEventsDestination::from_base_url(base_url, api_key_headers);
@@ -573,7 +573,7 @@ impl AnalyticsEventsClient {
         completed_at_ms: i64,
     ) {
         let thread_id = item.sender_thread_id.to_string();
-        let completed_item = codex_app_server_protocol::ThreadItemPayload::from(
+        let completed_item = agent_core_app_server_protocol::ThreadItemPayload::from(
             TurnItem::CollabAgentToolCall(item.clone()),
         );
         item.status = CollabAgentToolCallStatus::InProgress;
@@ -582,7 +582,7 @@ impl AnalyticsEventsClient {
             ItemStartedNotification::new(
                 thread_id.clone(),
                 turn_id.clone(),
-                codex_app_server_protocol::ThreadItemPayload::from(TurnItem::CollabAgentToolCall(
+                agent_core_app_server_protocol::ThreadItemPayload::from(TurnItem::CollabAgentToolCall(
                     item,
                 )),
                 started_at_ms,
@@ -1210,7 +1210,7 @@ async fn send_track_events_request(
     auth: &CodexAuth,
     destination: &AnalyticsEventsDestination,
     events: Vec<TrackEventRequest>,
-    http_client_factory: &codex_http_client::HttpClientFactory,
+    http_client_factory: &agent_core_http_client::HttpClientFactory,
     product_sku: Option<&str>,
     runtime_auth: Option<&(RuntimeAuthSlot, RuntimeAuthMode)>,
 ) {
@@ -1229,7 +1229,7 @@ async fn send_track_events_request(
         return;
     };
     if runtime_auth.is_some()
-        && let Err(error) = codex_model_provider::validate_runtime_destination(Some(&url))
+        && let Err(error) = agent_core_model_provider::validate_runtime_destination(Some(&url))
     {
         tracing::warn!("failed to authenticate events request: {error}");
         return;
@@ -1252,7 +1252,7 @@ async fn send_track_events_request(
     };
     let resolved = async {
         let resolved =
-            codex_model_provider::auth_provider_for_request(auth, runtime.as_ref(), &headers)
+            agent_core_model_provider::auth_provider_for_request(auth, runtime.as_ref(), &headers)
                 .await?;
         let factory = resolved.bind_http_client_factory(http_client_factory.clone())?;
         resolved
@@ -1269,11 +1269,11 @@ async fn send_track_events_request(
             return;
         }
     };
-    let client = codex_login::default_client::create_client_for_route_async(
+    let client = agent_core_login::default_client::create_client_for_route_async(
         factory,
         url.clone(),
-        codex_http_client::ClientRouteClass::Api,
-        codex_login::default_client::ClientRedirectPolicy::Default,
+        agent_core_http_client::ClientRouteClass::Api,
+        agent_core_login::default_client::ClientRedirectPolicy::Default,
     )
     .await;
     let client = match client {

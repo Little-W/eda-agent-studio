@@ -1,8 +1,8 @@
-use codex_extension_api::ToolOutput;
-use codex_extension_api::ToolPayload;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_extension_api::ToolOutput;
+use agent_core_extension_api::ToolPayload;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
 
 pub(crate) struct SearchOutput {
     payload: FunctionCallOutputPayload,

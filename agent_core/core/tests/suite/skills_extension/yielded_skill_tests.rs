@@ -1,8 +1,8 @@
 //! Skill analytics retain the originating turn when Code Mode resumes a yielded cell.
 
 use super::*;
-use codex_core::TurnInputSubmission;
-use codex_protocol::openai_models::ToolMode;
+use agent_core_core::TurnInputSubmission;
+use agent_core_protocol::openai_models::ToolMode;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -58,7 +58,7 @@ async fn yielded_skill_read_keeps_originating_turn_metadata() -> Result<()> {
             config.features.enable(Feature::CodeMode).unwrap();
             config.features.enable(Feature::CodeModeHost).unwrap();
         })
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?);
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?);
     let test = builder.build_with_auto_env(&server).await?;
     // A cannot read its skill until B has become the active turn.
     let read_after_barrier = format!(

@@ -29,40 +29,40 @@ use crate::shell_snapshot::SnapshotCredentialBrokerState;
 use crate::state::ActiveTurn;
 use crate::thread_manager::RequiredResumeSessionId;
 use crate::turn_metadata::ExecutionMetadata;
-use codex_analytics::ThreadProductUpdate;
-use codex_attachment_store::AttachmentStore;
-use codex_extension_api::ExtensionDataInit;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::RouteAwareClientPool;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_model_provider::SharedModelProvider;
-use codex_prompts::render_model_instructions;
-use codex_protocol::ContextWindowId;
-use codex_protocol::SessionId;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ProfileWorkspaceRoot;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::GuardianRetentionPolicy;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_sandboxing::SandboxType;
-use codex_skills::SkillError;
-use codex_thread_context_ids::ThreadContextIds;
-use codex_utils_git_discovery::GitRootDiscovery;
-use codex_utils_path::replace_path_and_deduplicate;
+use agent_core_analytics::ThreadProductUpdate;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ProfileWorkspaceRoot;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::GuardianRetentionPolicy;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_sandboxing::SandboxType;
+use agent_core_skills::SkillError;
+use agent_core_thread_context_ids::ThreadContextIds;
+use agent_core_utils_git_discovery::GitRootDiscovery;
+use agent_core_utils_path::replace_path_and_deduplicate;
 use std::sync::OnceLock;
 use tokio::sync::Semaphore;
 use tokio_util::task::TaskTracker;
 
 type McpToolApprovalMetadataMap =
-    HashMap<(codex_mcp::McpServerKey, String), std::sync::Weak<McpToolApprovalContext>>;
+    HashMap<(agent_core_mcp::McpServerKey, String), std::sync::Weak<McpToolApprovalContext>>;
 
 /// Joins terminal publishers before their session writer closes. Native child results
 /// and optional host reporters both use this barrier.
@@ -101,10 +101,10 @@ pub(crate) struct Session {
     /// The set of enabled features should be invariant for the lifetime of the
     /// session.
     pub(super) features: ManagedFeatures,
-    pub(super) isolation: codex_extension_api::SessionIsolation,
-    pub(crate) tool_policy: Arc<codex_extension_api::ToolPolicy>,
+    pub(super) isolation: agent_core_extension_api::SessionIsolation,
+    pub(crate) tool_policy: Arc<agent_core_extension_api::ToolPolicy>,
     pub(crate) windows_sandbox_proxy_settings_mode:
-        codex_sandboxing::WindowsSandboxProxySettingsMode,
+        agent_core_sandboxing::WindowsSandboxProxySettingsMode,
     pub(super) multi_agent_version: OnceLock<MultiAgentVersion>,
     /// Owns invalidation and serializes refreshes without blocking captured calls.
     pub(super) mcp_refresh: McpRefresh,
@@ -112,8 +112,8 @@ pub(crate) struct Session {
     pub(super) cloud_catalog_preparation: super::cloud_plugins::CloudCatalogPreparation,
     /// Non-owning lookup for approval data retained by running MCP invocations.
     pub(crate) mcp_tool_approval_metadata: std::sync::Mutex<McpToolApprovalMetadataMap>,
-    pub(super) mcp_elicitation_reviewer_handle: OnceLock<codex_mcp::ElicitationReviewerHandle>,
-    pub(super) mcp_elicitation_lifecycle_handle: OnceLock<codex_mcp::ElicitationLifecycle>,
+    pub(super) mcp_elicitation_reviewer_handle: OnceLock<agent_core_mcp::ElicitationReviewerHandle>,
+    pub(super) mcp_elicitation_lifecycle_handle: OnceLock<agent_core_mcp::ElicitationLifecycle>,
     pub(super) mcp_prewarm_tx: async_channel::Sender<Option<W3cTraceContext>>,
     pub(super) mcp_prewarm_shutdown: CancellationToken,
     pub(super) mcp_prewarm_task: std::sync::Mutex<Option<JoinHandle<()>>>,
@@ -167,7 +167,7 @@ pub(crate) struct SessionConfiguration {
     /// Top-level runtime workspace roots, independent of explicit environment selections.
     pub(super) runtime_workspace_roots: Vec<AbsolutePathBuf>,
     /// Directory containing all Codex state for this session.
-    pub(super) codex_home: AbsolutePathBuf,
+    pub(super) agent_core_home: AbsolutePathBuf,
     /// Optional user-facing name for the thread, updated during the session.
     pub(super) thread_name: Option<String>,
     /// Thread-owned plugin selection inherited by future turns.
@@ -207,8 +207,8 @@ impl SessionConfiguration {
         &self.legacy_fallback_cwd
     }
 
-    pub(crate) fn codex_home(&self) -> &AbsolutePathBuf {
-        &self.codex_home
+    pub(crate) fn agent_core_home(&self) -> &AbsolutePathBuf {
+        &self.agent_core_home
     }
 
     pub(super) fn inferred_environment_config(&self) -> EnvironmentConfig {
@@ -305,7 +305,7 @@ impl SessionConfiguration {
             approval_policy: self.step_settings.approval_policy.value(),
             approvals_reviewer: self.step_settings.approvals_reviewer,
             permission_profile: self.effective_permission_profile(&environment_selections),
-            full_access: codex_protocol::protocol::has_full_access(
+            full_access: agent_core_protocol::protocol::has_full_access(
                 self.step_settings.approval_policy.value(),
                 &self.permission_profile(),
                 environment_selections
@@ -502,7 +502,7 @@ impl SessionConfiguration {
                         allowed: format!(
                             "configured permission profile with valid network policy ({err})"
                         ),
-                        requirement_source: codex_config::RequirementSource::Unknown,
+                        requirement_source: agent_core_config::RequirementSource::Unknown,
                     })?;
                 config
                     .permissions
@@ -610,7 +610,7 @@ async fn warm_plugins_and_skills_for_session_init(
     plugins_manager: Arc<PluginsManager>,
     skills_service: Arc<HostSkillsService>,
     turn_environments: &TurnEnvironmentSnapshot,
-    extensions: &codex_extension_api::ExtensionRegistry<Config>,
+    extensions: &agent_core_extension_api::ExtensionRegistry<Config>,
     session_source: &SessionSource,
 ) -> Vec<SkillError> {
     // Guardian does not consume skills, including the legacy empty-registry catalog.
@@ -640,7 +640,7 @@ async fn warm_plugins_and_skills_for_session_init(
             fs.zip(access.as_ref()).map(|(environment, access)| {
                 (
                     environment.environment().filesystem_ref(),
-                    access as &dyn codex_file_system::EnvironmentAccess,
+                    access as &dyn agent_core_file_system::EnvironmentAccess,
                 )
             }),
         )
@@ -847,8 +847,8 @@ impl Session {
         skills_service: Arc<HostSkillsService>,
         plugins_manager: Arc<PluginsManager>,
         mcp_manager: Arc<McpManager>,
-        code_mode_session_provider: Arc<dyn codex_code_mode::CodeModeSessionProvider>,
-        extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
+        code_mode_session_provider: Arc<dyn agent_core_code_mode::CodeModeSessionProvider>,
+        extensions: Arc<agent_core_extension_api::ExtensionRegistry<crate::config::Config>>,
         mut thread_extension_init: ExtensionDataInit,
         client_mcp_extensions: ClientMcpExtensions,
         agent_control: AgentControlInit,
@@ -866,7 +866,7 @@ impl Session {
         external_time_provider: Option<Arc<dyn TimeProvider>>,
         multi_agent_version: Option<MultiAgentVersion>,
         git_enrichment_policy: GitEnrichmentPolicy,
-        windows_sandbox_proxy_settings_mode: codex_sandboxing::WindowsSandboxProxySettingsMode,
+        windows_sandbox_proxy_settings_mode: agent_core_sandboxing::WindowsSandboxProxySettingsMode,
     ) -> anyhow::Result<Arc<Self>> {
         debug!(
             "Configuring session: model={}; provider={:?}",
@@ -914,7 +914,7 @@ impl Session {
                         RolloutItem::SessionMeta(meta)
                             if meta.meta.id == resumed.conversation_id =>
                         {
-                            codex_rollout::forked_from_ordinal_exclusive(
+                            agent_core_rollout::forked_from_ordinal_exclusive(
                                 &meta.meta,
                                 resumed.rollout_path.as_deref(),
                             )
@@ -994,11 +994,11 @@ impl Session {
             .into());
         }
         let isolation = thread_extension_init
-            .get::<codex_extension_api::SessionIsolation>()
+            .get::<agent_core_extension_api::SessionIsolation>()
             .map(|policy| *policy)
             .unwrap_or_default();
         if !session_configuration.session_source.is_non_root_agent()
-            && isolation != codex_extension_api::SessionIsolation::Isolated
+            && isolation != agent_core_extension_api::SessionIsolation::Isolated
         {
             instructions.thread_provider = agent_control
                 .runtime()
@@ -1127,7 +1127,7 @@ impl Session {
             .get::<Vec<SelectedCapabilityRoot>>()
             .map(|roots| roots.as_ref().clone())
             .unwrap_or_default();
-        thread_extension_init.insert(codex_extension_api::ThreadOriginator(
+        thread_extension_init.insert(agent_core_extension_api::ThreadOriginator(
             session_configuration.originator.clone(),
         ));
         thread_extension_init.insert(Arc::clone(&models_manager));
@@ -1135,11 +1135,11 @@ impl Session {
         // Turn construction refreshes this attachment when the selected model changes.
         thread_extension_init.insert(Arc::unwrap_or_clone(model_info.model));
         let tool_policy = thread_extension_init
-            .get::<codex_extension_api::ToolPolicy>()
+            .get::<agent_core_extension_api::ToolPolicy>()
             .unwrap_or_else(|| {
                 // Older reviewer rollouts predate the explicit startup policy.
                 if crate::guardian::is_basic_session_source(&session_configuration.session_source) {
-                    Arc::new(codex_guardian_reviewer::reviewer_tool_policy())
+                    Arc::new(agent_core_guardian_reviewer::reviewer_tool_policy())
                 } else {
                     Arc::default()
                 }
@@ -1148,7 +1148,7 @@ impl Session {
             .remove::<crate::agent::helper_daybreak::PreventRootEnrollment>()
             .is_some();
         let mcp_thread_init = thread_extension_init.clone();
-        let thread_extension_data = codex_extension_api::ExtensionData::new_with_init(
+        let thread_extension_data = agent_core_extension_api::ExtensionData::new_with_init(
             thread_id.to_string(),
             thread_extension_init,
         );
@@ -1401,7 +1401,7 @@ impl Session {
             })?;
         let retention = session_configuration
             .guardian_retention
-            .map(|policy| codex_history::MessageRetention { thread_id, policy });
+            .map(|policy| agent_core_history::MessageRetention { thread_id, policy });
         // Keep the large initialization future out of callers' stack frames.
         let session_result: anyhow::Result<Arc<Self>> = Box::pin(async {
             // Only an independent fork copies assignments into a new session.
@@ -1436,7 +1436,7 @@ impl Session {
                     version,
                 )?;
             }
-            let codex_history::InitialContextIds {
+            let agent_core_history::InitialContextIds {
                 context_ids,
                 initial_window_id,
             } = new_thread_ids.unwrap_or_else(|| prepare_ids(&initial_history));
@@ -1449,7 +1449,7 @@ impl Session {
             let trace_agent_path = session_configuration
                 .session_source
                 .get_agent_path()
-                .unwrap_or_else(codex_protocol::AgentPath::root);
+                .unwrap_or_else(agent_core_protocol::AgentPath::root);
             let trace_task_name =
                 (!trace_agent_path.is_root()).then(|| trace_agent_path.name().to_string());
             let trace_metadata = ThreadStartedTraceMetadata {
@@ -1497,7 +1497,7 @@ impl Session {
                 });
             }
             let effective_config = config.config_layer_stack.effective_config();
-            let config_path = config.codex_home.join(CONFIG_TOML_FILE);
+            let config_path = config.agent_core_home.join(CONFIG_TOML_FILE);
             if let Some(event) = unstable_features_warning_event(
                 effective_config
                     .get("features")
@@ -1544,7 +1544,7 @@ impl Session {
             if !config.otel.log_sse_deltas {
                 session_telemetry = session_telemetry.without_sse_delta_logs();
             }
-            if let Some(metrics) = thread_extension_data.get::<codex_otel::MetricsClient>() {
+            if let Some(metrics) = thread_extension_data.get::<agent_core_otel::MetricsClient>() {
                 session_telemetry = session_telemetry.with_metrics(metrics.as_ref().clone());
             }
             if let Some(service_name) = session_configuration.metrics_service_name.as_deref() {
@@ -1567,7 +1567,7 @@ impl Session {
                 .canonicalize()
                 .ok()
                 .and_then(|cwd| {
-                    codex_git_utils::repository_identity(&cwd).and_then(|_| {
+                    agent_core_git_utils::repository_identity(&cwd).and_then(|_| {
                         get_git_repo_root(&cwd).map(|root| root.join(".git").is_file())
                     })
                 });
@@ -1588,7 +1588,7 @@ impl Session {
             );
 
             let mcp_server_names =
-                codex_mcp::effective_mcp_servers(&mcp_projection.config, auth.as_ref())
+                agent_core_mcp::effective_mcp_servers(&mcp_projection.config, auth.as_ref())
                     .into_iter()
                     .filter_map(|(key, server)| server.enabled().then(|| key.name().to_owned()))
                     .collect::<Vec<_>>();
@@ -1653,7 +1653,7 @@ impl Session {
                     watch::channel(state).0
                 });
                 ShellSnapshot::new(
-                    config.codex_home.clone(),
+                    config.agent_core_home.clone(),
                     thread_id,
                     session_telemetry.clone(),
                     state_db_ctx.clone(),
@@ -1864,7 +1864,7 @@ impl Session {
                 AnalyticsEventsClient::disabled()
             } else {
                 analytics_events_client.unwrap_or_else(|| {
-                    let api_key_headers = if codex_model_provider::provider_uses_first_party_auth_path(
+                    let api_key_headers = if agent_core_model_provider::provider_uses_first_party_auth_path(
                         &config.model_provider,
                     ) {
                         match config.model_provider.build_header_map() {
@@ -1920,7 +1920,7 @@ impl Session {
                 }
             }
             let session_extension_data =
-                codex_extension_api::ExtensionData::new(session_id.to_string());
+                agent_core_extension_api::ExtensionData::new(session_id.to_string());
             session_extension_data.insert(analytics_events_client.clone());
             session_extension_data.insert(session_telemetry.clone());
             let mcp_resource_client = Arc::new(McpResourceClient::new(Arc::clone(&mcp_runtime)));
@@ -1930,7 +1930,7 @@ impl Session {
                 thread_extension_data.get_or_init(|| config.workspace_routing_context());
             for contributor in extensions.thread_lifecycle_contributors() {
                 contributor
-                    .on_thread_start(codex_extension_api::ThreadStartInput {
+                    .on_thread_start(agent_core_extension_api::ThreadStartInput {
                         config: config.as_ref(),
                         session_source: &session_configuration.session_source,
                         persistent_thread_state_available: state_db_ctx.is_some(),
@@ -2092,7 +2092,7 @@ impl Session {
                 openai_file_upload_client_pool: if config
                     .features
                     .enabled(Feature::RuntimeAgentInstances)
-                    && codex_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url)
+                    && agent_core_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url)
                 {
                     RouteAwareClientPool::new_without_request_logging(
                         config
@@ -2313,15 +2313,15 @@ impl Session {
             sess.schedule_startup_prewarm(input).await;
             let session_start_source = match &initial_history {
                 InitialHistory::Forked(_) if forked_from_id.is_some() => {
-                    codex_hooks::SessionStartSource::Fork
+                    agent_core_hooks::SessionStartSource::Fork
                 }
                 // `thread/resume` with supplied history uses `Forked` internally
                 // without a fork parent, so it should still report `resume`.
                 InitialHistory::Resumed(_) | InitialHistory::Forked(_) => {
-                    codex_hooks::SessionStartSource::Resume
+                    agent_core_hooks::SessionStartSource::Resume
                 }
-                InitialHistory::New => codex_hooks::SessionStartSource::Startup,
-                InitialHistory::Cleared => codex_hooks::SessionStartSource::Clear,
+                InitialHistory::New => agent_core_hooks::SessionStartSource::Startup,
+                InitialHistory::Cleared => agent_core_hooks::SessionStartSource::Clear,
             };
 
             // record_initial_history can emit events. We record only after the SessionConfiguredEvent is emitted.

@@ -1,45 +1,45 @@
 use anyhow::Result;
-use codex_core::TurnInputRequest;
+use agent_core_core::TurnInputRequest;
 #[cfg(unix)]
-use codex_core::config::Constrained;
+use agent_core_core::config::Constrained;
 #[cfg(unix)]
-use codex_core::config::NetworkProxySpec;
+use agent_core_core::config::NetworkProxySpec;
 #[cfg(unix)]
-use codex_core::shell::get_shell_by_model_provided_path;
+use agent_core_core::shell::get_shell_by_model_provided_path;
 #[cfg(unix)]
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_features::Feature;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_features::Feature;
 #[cfg(unix)]
-use codex_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::NetworkProxyConfig;
 #[cfg(unix)]
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
 #[cfg(unix)]
-use codex_protocol::config_types::EnvironmentVariablePattern;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
+use agent_core_protocol::config_types::EnvironmentVariablePattern;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
 #[cfg(unix)]
-use codex_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
 #[cfg(unix)]
-use codex_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::TrustLevel;
 #[cfg(unix)]
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(unix)]
-use codex_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::PermissionProfileSnapshot;
 #[cfg(unix)]
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
 #[cfg(unix)]
-use codex_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfig;
 #[cfg(unix)]
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandBeginEvent;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandBeginEvent;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 #[cfg(unix)]
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses::ev_assistant_message;
@@ -76,7 +76,7 @@ struct SnapshotRun {
     end: ExecCommandEndEvent,
     snapshot_path: PathBuf,
     snapshot_content: String,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
 }
 
 const POLICY_PATH_FOR_TEST: &str = "/codex/policy/path";
@@ -90,8 +90,8 @@ struct SnapshotRunOptions {
     shell_environment_set: HashMap<String, String>,
 }
 
-async fn wait_for_snapshot(codex_home: &Path) -> Result<PathBuf> {
-    let snapshot_dir = codex_home.join("shell_snapshots");
+async fn wait_for_snapshot(agent_core_home: &Path) -> Result<PathBuf> {
+    let snapshot_dir = agent_core_home.join("shell_snapshots");
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         if let Ok(mut entries) = fs::read_dir(&snapshot_dir).await {
@@ -188,7 +188,7 @@ async fn run_snapshot_command_with_options(
 
     let test = harness.test();
     let codex = test.codex.clone();
-    let codex_home = test.home.path().to_path_buf();
+    let agent_core_home = test.home.path().to_path_buf();
     let session_model = test.session_configured.model.clone();
     let cwd = test.config.cwd.clone();
     let (sandbox_policy, permission_profile) =
@@ -223,7 +223,7 @@ async fn run_snapshot_command_with_options(
         _ => None,
     })
     .await;
-    let snapshot_path = wait_for_snapshot(&codex_home).await?;
+    let snapshot_path = wait_for_snapshot(&agent_core_home).await?;
     let snapshot_content = fs::read_to_string(&snapshot_path).await?;
 
     let end = wait_for_event_match(&codex, |ev| match ev {
@@ -239,7 +239,7 @@ async fn run_snapshot_command_with_options(
         end,
         snapshot_path,
         snapshot_content,
-        codex_home,
+        agent_core_home,
     })
 }
 
@@ -576,7 +576,7 @@ async fn shell_snapshot_v2_prewarm_preserves_the_sandbox() -> Result<()> {
                 .shell_environment_policy
                 .r#set
                 .insert("OUTSIDE".to_string(), forbidden_path);
-            let rules = config.codex_home.join("rules");
+            let rules = config.agent_core_home.join("rules");
             std::fs::create_dir_all(&rules).expect("create rules directory");
             std::fs::write(
                 rules.join("default.rules"),
@@ -645,7 +645,7 @@ async fn shell_snapshot_v2_prewarm_stops_on_shutdown() -> Result<()> {
 }; "managed network")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn shell_snapshot_v2_prewarm_skips_ineligible_sessions(
-    configure: fn(&mut codex_core::config::Config),
+    configure: fn(&mut agent_core_core::config::Config),
 ) -> Result<()> {
     skip_if_remote!(Ok(()), "profile fixture uses a host-local HOME directory");
     let profile_home = tempfile::tempdir()?;
@@ -723,7 +723,7 @@ async fn shell_snapshot_v2_guardian_uses_its_resolved_permissions_and_tools(
                 .shell_environment_policy
                 .r#set
                 .insert("BASH_ENV".to_string(), String::new());
-            let rules = config.codex_home.join("rules");
+            let rules = config.agent_core_home.join("rules");
             std::fs::create_dir_all(&rules).expect("create rules directory");
             std::fs::write(
                 rules.join("default.rules"),
@@ -827,7 +827,7 @@ async fn legacy_snapshot_omits_filtered_and_overridden_exports() -> Result<()> {
     let home = tempfile::tempdir()?;
     let shell_path = home.path().join("bash");
     // Seed the capture shell without changing the test process environment. Replay uses -c.
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &shell_path,
         r#"#!/bin/sh
 if [ "$1" = -lc ]; then
@@ -844,8 +844,8 @@ exec /bin/bash --noprofile --norc "$@"
     )?;
     let builder = test_codex()
         .with_user_shell(
-            codex_shell_command::shell_detect::DetectedShell {
-                shell_type: codex_shell_command::shell_detect::ShellType::Bash,
+            agent_core_shell_command::shell_detect::DetectedShell {
+                shell_type: agent_core_shell_command::shell_detect::ShellType::Bash,
                 shell_path,
             }
             .into(),
@@ -1033,7 +1033,7 @@ async fn linux_unified_exec_uses_shell_snapshot() -> Result<()> {
     assert_eq!(run.begin.command.get(1).map(String::as_str), Some("-lc"));
     assert_eq!(run.begin.command.get(2).map(String::as_str), Some(command));
     assert_eq!(run.begin.command.len(), 3);
-    assert!(run.snapshot_path.starts_with(&run.codex_home));
+    assert!(run.snapshot_path.starts_with(&run.agent_core_home));
     assert_posix_snapshot_sections(&run.snapshot_content);
     assert_eq!(run.end.exit_code, 0);
     assert!(
@@ -1055,7 +1055,7 @@ async fn unified_exec_snapshot_preserves_shell_environment_policy_set() -> Resul
         config.permissions.shell_environment_policy.r#set = policy_set_path_for_test();
     });
     let harness = TestCodexHarness::with_builder(builder).await?;
-    let codex_home = harness.test().home.path().to_path_buf();
+    let agent_core_home = harness.test().home.path().to_path_buf();
     run_tool_turn_on_harness(
         &harness,
         "warm up unified exec shell snapshot",
@@ -1067,7 +1067,7 @@ async fn unified_exec_snapshot_preserves_shell_environment_policy_set() -> Resul
         }),
     )
     .await?;
-    let snapshot_path = wait_for_snapshot(&codex_home).await?;
+    let snapshot_path = wait_for_snapshot(&agent_core_home).await?;
     fs::write(&snapshot_path, snapshot_override_content_for_policy_test()).await?;
 
     let command = command_asserting_policy_after_snapshot();
@@ -1088,7 +1088,7 @@ async fn unified_exec_snapshot_preserves_shell_environment_policy_set() -> Resul
         POLICY_SUCCESS_OUTPUT
     );
     assert_eq!(end.exit_code, 0);
-    assert!(snapshot_path.starts_with(codex_home));
+    assert!(snapshot_path.starts_with(agent_core_home));
 
     Ok(())
 }
@@ -1107,7 +1107,7 @@ async fn unified_exec_snapshot_still_intercepts_apply_patch() -> Result<()> {
     let test = harness.test();
     let codex = test.codex.clone();
     let cwd = test.config.cwd.clone();
-    let codex_home = test.home.path().to_path_buf();
+    let agent_core_home = test.home.path().to_path_buf();
     let target = cwd.join("snapshot-apply.txt");
 
     let script = "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: snapshot-apply.txt\n+hello from snapshot\n*** End Patch\nEOF\n";
@@ -1176,7 +1176,7 @@ async fn unified_exec_snapshot_still_intercepts_apply_patch() -> Result<()> {
     })
     .await;
 
-    let snapshot_path = wait_for_snapshot(&codex_home).await?;
+    let snapshot_path = wait_for_snapshot(&agent_core_home).await?;
     let snapshot_content = fs::read_to_string(&snapshot_path).await?;
     assert_posix_snapshot_sections(&snapshot_content);
 
@@ -1207,10 +1207,10 @@ async fn shell_snapshot_deleted_after_shutdown_with_skills() -> Result<()> {
     });
     let harness = TestCodexHarness::with_builder(builder).await?;
     let home = harness.test().home.clone();
-    let codex_home = home.path().to_path_buf();
+    let agent_core_home = home.path().to_path_buf();
     let codex = harness.test().codex.clone();
 
-    let snapshot_path = wait_for_snapshot(&codex_home).await?;
+    let snapshot_path = wait_for_snapshot(&agent_core_home).await?;
     assert!(snapshot_path.exists());
 
     codex.submit(Op::Shutdown {}).await?;
@@ -1244,13 +1244,13 @@ async fn macos_unified_exec_resolves_command_from_tied_path_snapshot(
                 .enable(Feature::ShellSnapshot)
                 .expect("test config should allow feature update");
             if disabled_proxy {
-                let mut network = codex_network_proxy::NetworkProxyConfig {
+                let mut network = agent_core_network_proxy::NetworkProxyConfig {
                     enabled: false,
                     ..Default::default()
                 };
                 network.set_credential_broker_enabled(/*enabled*/ true);
                 config.permissions.network = Some(
-                    codex_core::config::NetworkProxySpec::from_config_and_constraints(
+                    agent_core_core::config::NetworkProxySpec::from_config_and_constraints(
                         network,
                         Some(Default::default()),
                         config.permissions.permission_profile(),
@@ -1268,7 +1268,7 @@ async fn macos_unified_exec_resolves_command_from_tied_path_snapshot(
         .join("bin");
     fs::create_dir_all(&command_dir).await?;
     let command_path = command_dir.join("snapshot-only-command");
-    codex_utils_cargo_bin::write_executable(&command_path, "#!/bin/sh\nprintf tied-path-command")?;
+    agent_core_utils_cargo_bin::write_executable(&command_path, "#!/bin/sh\nprintf tied-path-command")?;
 
     run_tool_turn_on_harness(
         &harness,
@@ -1341,7 +1341,7 @@ async fn macos_unified_exec_uses_shell_snapshot() -> Result<()> {
     assert_eq!(run.begin.command.get(5).map(String::as_str), Some("-c"));
     assert_eq!(run.begin.command.last(), Some(&command.to_string()));
 
-    assert!(run.snapshot_path.starts_with(&run.codex_home));
+    assert!(run.snapshot_path.starts_with(&run.agent_core_home));
     assert_posix_snapshot_sections(&run.snapshot_content);
     assert_eq!(
         normalize_newlines(&run.end.aggregated_output).trim(),
@@ -1375,7 +1375,7 @@ async fn windows_unified_exec_uses_shell_snapshot() -> Result<()> {
     assert!(snapshot_index > 0);
     assert_eq!(run.begin.command.last(), Some(&command.to_string()));
 
-    assert!(run.snapshot_path.starts_with(&run.codex_home));
+    assert!(run.snapshot_path.starts_with(&run.agent_core_home));
     assert!(run.snapshot_content.contains("# Snapshot file"));
     assert!(run.snapshot_content.contains("# aliases "));
     assert!(run.snapshot_content.contains("# exports "));

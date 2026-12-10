@@ -9,7 +9,7 @@ use crate::config_toml::ConfigToml;
 use crate::format_config_layer_source;
 use crate::shell_environment_policy::ShellEnvironmentPolicyFilterConfigToml;
 use crate::strict_config::validate_toml_value;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use serde_path_to_error::Path as SerdePath;
 use serde_path_to_error::Segment as SerdeSegment;
 use std::fmt;

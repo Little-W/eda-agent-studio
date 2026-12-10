@@ -3,20 +3,20 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::CapabilityRootLocation;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::SelectedCapabilityRoot;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::CapabilityRootLocation;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::SelectedCapabilityRoot;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::responses;
 use core_test_support::stdio_server_bin;
 use pretty_assertions::assert_eq;
@@ -54,9 +54,9 @@ async fn daybreak_access_respects_plugin_provenance(case: AccessCall) -> Result<
     } else {
         home.path().join("plugins/cache/test/sample/local")
     };
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     let mut mcp_config = json!({

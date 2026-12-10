@@ -1,20 +1,20 @@
 #![cfg(not(target_os = "windows"))]
 
-use codex_core::TurnInputRequest;
+use agent_core_core::TurnInputRequest;
 use core_test_support::test_codex::local_requests;
 use std::fs;
 
 use assert_matches::assert_matches;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::plan_tool::StepStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::plan_tool::StepStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::TempDirExt;
 use core_test_support::assert_regex_match;
 use core_test_support::responses;
@@ -406,7 +406,7 @@ async fn apply_patch_tool_executes_and_emits_patch_events() -> anyhow::Result<()
                 assert_eq!(item.id, call_id);
                 assert_eq!(
                     item.status,
-                    Some(codex_protocol::protocol::PatchApplyStatus::Completed)
+                    Some(agent_core_protocol::protocol::PatchApplyStatus::Completed)
                 );
             }
             false

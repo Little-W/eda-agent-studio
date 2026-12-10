@@ -4,7 +4,7 @@ use crate::app_event::AppEvent;
 use crate::backend_id::ThreadKey;
 use crate::bottom_pane::SelectionItem;
 use crate::bottom_pane::SelectionViewParams;
-use codex_app_server_client::SavedEnvironment;
+use agent_core_app_server_client::SavedEnvironment;
 
 pub(super) const LOADING_VIEW_ID: &str = "cloud_environment_loading";
 

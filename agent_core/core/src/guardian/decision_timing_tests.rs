@@ -1,10 +1,10 @@
 #![cfg(test)]
 //! Verifies review timing binds to its invocation before scheduling and respects the capture gate.
 
-use codex_analytics::IncompleteReason;
-use codex_direct_tool_timing::ToolBatchTiming;
-use codex_utils_critical_path::CriticalPath;
-use codex_utils_critical_path::PathDurations;
+use agent_core_analytics::IncompleteReason;
+use agent_core_direct_tool_timing::ToolBatchTiming;
+use agent_core_utils_critical_path::CriticalPath;
+use agent_core_utils_critical_path::PathDurations;
 use core_test_support::PathBufExt;
 use core_test_support::test_path_buf;
 use pretty_assertions::assert_eq;
@@ -26,12 +26,12 @@ async fn decision_binds_before_scheduling_and_does_not_follow_reused_ids(
     let (session, mut turn) = crate::session::tests::make_session_and_context().await;
     Arc::make_mut(&mut turn.config)
         .features
-        .enable(codex_features::Feature::RuntimeMetrics)
+        .enable(agent_core_features::Feature::RuntimeMetrics)
         .unwrap();
     Arc::make_mut(&mut turn.config)
         .features
         .set_enabled(
-            codex_features::Feature::CriticalPathTiming,
+            agent_core_features::Feature::CriticalPathTiming,
             critical_path_timing,
         )
         .unwrap();
@@ -58,7 +58,7 @@ async fn decision_binds_before_scheduling_and_does_not_follow_reused_ids(
             environment_id: "local".to_string(),
             target: "example.com:443".to_string(),
             host: "example.com".to_string(),
-            protocol: codex_protocol::approvals::NetworkApprovalProtocol::Https,
+            protocol: agent_core_protocol::approvals::NetworkApprovalProtocol::Https,
             port: 443,
             trigger: None,
         }
@@ -66,7 +66,7 @@ async fn decision_binds_before_scheduling_and_does_not_follow_reused_ids(
         crate::guardian::GuardianApprovalRequest::ApplyPatch {
             id: "call".to_string(),
             environment_id: "local".to_string(),
-            cwd: codex_utils_path_uri::PathUri::parse("file:///tmp").unwrap(),
+            cwd: agent_core_utils_path_uri::PathUri::parse("file:///tmp").unwrap(),
             files: Vec::new(),
             patch: String::new(),
         }
@@ -87,7 +87,7 @@ async fn decision_binds_before_scheduling_and_does_not_follow_reused_ids(
         crate::guardian::GuardianReviewOptions {
             require_guardian: true,
             plugin_attribution_override: None,
-            approval_request_source: codex_analytics::GuardianApprovalRequestSource::MainTurn,
+            approval_request_source: agent_core_analytics::GuardianApprovalRequestSource::MainTurn,
             external_cancel: Some(cancellation),
             require_synchronous_review: false,
         },
@@ -105,7 +105,7 @@ async fn decision_binds_before_scheduling_and_does_not_follow_reused_ids(
     if await_decision {
         assert_eq!(
             future.await,
-            Some(codex_protocol::protocol::ReviewDecision::Abort)
+            Some(agent_core_protocol::protocol::ReviewDecision::Abort)
         );
         let completed = original.finish().unwrap();
         let durations = completed
@@ -155,7 +155,7 @@ async fn network_review_timing_uses_trigger_owner(owned: bool) {
     let (session, mut turn, _rx) = crate::session::tests::make_session_and_context_with_rx().await;
     Arc::make_mut(&mut Arc::get_mut(&mut turn).expect("unique test turn").config)
         .features
-        .enable(codex_features::Feature::CriticalPathTiming)
+        .enable(agent_core_features::Feature::CriticalPathTiming)
         .expect("critical-path capture is configurable");
     let timing = &turn.turn_timing_state;
     let start = Instant::now();
@@ -179,7 +179,7 @@ async fn network_review_timing_uses_trigger_owner(owned: bool) {
         environment_id: "local".to_string(),
         target: "https://example.com:443".to_string(),
         host: "example.com".to_string(),
-        protocol: codex_protocol::approvals::NetworkApprovalProtocol::Https,
+        protocol: agent_core_protocol::approvals::NetworkApprovalProtocol::Https,
         port: 443,
         trigger: owned.then(|| super::GuardianNetworkAccessTrigger {
             call_id: "network-tool".to_string(),
@@ -205,7 +205,7 @@ async fn network_review_timing_uses_trigger_owner(owned: bool) {
         super::GuardianReviewOptions {
             require_guardian: true,
             plugin_attribution_override: None,
-            approval_request_source: codex_analytics::GuardianApprovalRequestSource::MainTurn,
+            approval_request_source: agent_core_analytics::GuardianApprovalRequestSource::MainTurn,
             external_cancel: None,
             require_synchronous_review: false,
         },

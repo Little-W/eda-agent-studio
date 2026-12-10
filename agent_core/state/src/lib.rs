@@ -2,7 +2,7 @@
 //!
 //! This crate is intentionally small and focused: it extracts rollout metadata
 //! from JSONL rollouts and mirrors it into a local SQLite database. Backfill
-//! orchestration and rollout scanning live in `codex-core`.
+//! orchestration and rollout scanning live in `agent-core-core`.
 
 const MIN_SQLITE_VERSION_NUMBER: i32 = 3_054_000;
 const _: () = assert!(

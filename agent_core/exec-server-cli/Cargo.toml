@@ -1,11 +1,11 @@
 [package]
-name = "codex-exec-server-cli"
+name = "agent-core-exec-server-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "codex-exec-server"
+name = "agent-core-exec-server"
 path = "src/main.rs"
 
 [lib]
@@ -17,23 +17,23 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive", "env"] }
-codex-api = { workspace = true }
-codex-app-server = { workspace = true }
-codex-arg0 = { workspace = true }
-codex-aws-auth = { workspace = true }
-codex-build-info = { workspace = true }
-codex-cloud-config = { workspace = true }
-codex-config = { workspace = true }
-codex-core = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-protocol = { workspace = true }
-codex-sandboxing = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-cli = { workspace = true }
-codex-websocket-auth = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-app-server = { workspace = true }
+agent-core-arg0 = { workspace = true }
+agent-core-aws-auth = { workspace = true }
+agent-core-build-info = { workspace = true }
+agent-core-cloud-config = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-sandboxing = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-cli = { workspace = true }
+agent-core-websocket-auth = { workspace = true }
 http = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -49,8 +49,8 @@ tikv-jemallocator = { workspace = true }
 [dev-dependencies]
 assert_matches = { workspace = true }
 chrono = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
-codex-utils-process = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
+agent-core-utils-process = { workspace = true }
 futures = { workspace = true }
 insta = { workspace = true }
 jsonwebtoken = { workspace = true }

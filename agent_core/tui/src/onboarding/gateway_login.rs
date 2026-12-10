@@ -13,15 +13,15 @@ use crate::legacy_core::config::Config;
 use crate::should_show_login_screen;
 use crate::startup_draft::StartupCancelled;
 use crate::tui::Tui;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GatewayOAuthCancelResponse;
-use codex_app_server_protocol::GatewayOAuthChangedNotification;
-use codex_app_server_protocol::GatewayOAuthLoginParams;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthReadParams;
-use codex_app_server_protocol::GatewayOAuthReadResponse;
-use codex_app_server_protocol::GatewayOAuthStatus;
-use codex_protocol::config_types::ForcedLoginMethod;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GatewayOAuthCancelResponse;
+use agent_core_app_server_protocol::GatewayOAuthChangedNotification;
+use agent_core_app_server_protocol::GatewayOAuthLoginParams;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthReadParams;
+use agent_core_app_server_protocol::GatewayOAuthReadResponse;
+use agent_core_app_server_protocol::GatewayOAuthStatus;
+use agent_core_protocol::config_types::ForcedLoginMethod;
 use color_eyre::Result;
 use color_eyre::eyre::OptionExt;
 
@@ -31,7 +31,7 @@ pub(crate) async fn authenticate_gateway(
     config: &Config,
 ) -> Result<()> {
     let local_settings = crate::local_settings::LocalSettings::from_layers(
-        &config.codex_home,
+        &config.agent_core_home,
         &config.config_layer_stack,
     )?;
     let (login_status, account) = get_login_status(server, config).await?;

@@ -11,10 +11,10 @@ const TEST_REQUEST_TIMEOUT: Duration = Duration::from_millis(100);
 
 fn auth() -> RemoteControlConnectionAuth {
     RemoteControlConnectionAuth {
-        http_client_factory: codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        http_client_factory: agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
-        auth: codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+        auth: agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         runtime_auth: None,
         account_id: "account-a".to_string(),
     }

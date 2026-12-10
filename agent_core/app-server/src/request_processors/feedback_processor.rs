@@ -1,21 +1,21 @@
 use super::feedback_thread_index::FeedbackThreadIndex;
 use super::*;
 use crate::error_code::OVERLOADED_ERROR_CODE;
-use codex_app_server_protocol::FeedbackSaveParams;
-use codex_app_server_protocol::FeedbackSaveResponse;
-use codex_connectors::ConnectorDirectoryCacheContext;
-use codex_connectors::ConnectorDirectoryCacheKey;
-use codex_connectors::connector_runtime_cache_path;
-use codex_feedback::CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME;
-use codex_feedback::CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME;
-use codex_feedback::FeedbackAttachment;
-use codex_feedback::FeedbackSnapshot;
+use agent_core_app_server_protocol::FeedbackSaveParams;
+use agent_core_app_server_protocol::FeedbackSaveResponse;
+use agent_core_connectors::ConnectorDirectoryCacheContext;
+use agent_core_connectors::ConnectorDirectoryCacheKey;
+use agent_core_connectors::connector_runtime_cache_path;
+use agent_core_feedback::CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME;
+use agent_core_feedback::CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME;
+use agent_core_feedback::FeedbackAttachment;
+use agent_core_feedback::FeedbackSnapshot;
 #[cfg(target_os = "windows")]
-use codex_feedback::WINDOWS_SANDBOX_LOG_ATTACHMENT_FILENAME;
-use codex_feedback::guardian_review_failures;
-use codex_rollout::RolloutRecorder;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_feedback::WINDOWS_SANDBOX_LOG_ATTACHMENT_FILENAME;
+use agent_core_feedback::guardian_review_failures;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use sha2::Digest;
 use sha2::Sha256;
 use std::path::Path;
@@ -153,13 +153,13 @@ impl FeedbackRequestProcessor {
 
         if let Some(chatgpt_user_id) = auth
             .as_ref()
-            .and_then(codex_login::CodexAuth::get_chatgpt_user_id)
+            .and_then(agent_core_login::CodexAuth::get_chatgpt_user_id)
         {
             tracing::info!(target: "feedback_tags", chatgpt_user_id);
         }
         if let Some(account_id) = auth
             .as_ref()
-            .and_then(codex_login::CodexAuth::get_account_id)
+            .and_then(agent_core_login::CodexAuth::get_account_id)
         {
             tracing::info!(target: "feedback_tags", account_id);
         }
@@ -245,7 +245,7 @@ impl FeedbackRequestProcessor {
                     .await?
                     && seen_attachment_paths.insert(rollout_path.clone())
                 {
-                    thread.rollout_filename = codex_rollout::plain_rollout_path(&rollout_path)
+                    thread.rollout_filename = agent_core_rollout::plain_rollout_path(&rollout_path)
                         .file_name()
                         .map(|name| name.to_string_lossy().into_owned());
                     attachment_paths.push(FeedbackAttachmentPath {
@@ -276,13 +276,13 @@ impl FeedbackRequestProcessor {
                 }
             }
             if let Some(sandbox_log_attachment) =
-                windows_sandbox_log_attachment(&self.config.codex_home)
+                windows_sandbox_log_attachment(&self.config.agent_core_home)
                 && seen_attachment_paths.insert(sandbox_log_attachment.path.clone())
             {
                 attachment_paths.push(sandbox_log_attachment);
             }
             for cache_attachment in tool_cache_feedback_attachments(
-                self.config.codex_home.as_path(),
+                self.config.agent_core_home.as_path(),
                 &self.config.chatgpt_base_url,
                 auth.as_ref(),
             ) {
@@ -321,7 +321,7 @@ impl FeedbackRequestProcessor {
             }
             extra_attachments.extend(
                 super::feedback_rollout_history::history_base_attachments(
-                    &self.config.codex_home,
+                    &self.config.agent_core_home,
                     &attachment_paths,
                 )
                 .await,
@@ -330,7 +330,7 @@ impl FeedbackRequestProcessor {
 
         let session_source = self.thread_manager.session_source();
         let runtime_handle = tokio::runtime::Handle::current();
-        let codex_home = self.config.codex_home.clone();
+        let agent_core_home = self.config.agent_core_home.clone();
 
         let operation = if save_path.is_some() {
             "save"
@@ -342,7 +342,7 @@ impl FeedbackRequestProcessor {
             let _permit = permit;
             if include_logs {
                 extra_attachments
-                    .extend(codex_feedback::daemon_log_attachments(codex_home.as_path()));
+                    .extend(agent_core_feedback::daemon_log_attachments(agent_core_home.as_path()));
             }
             let tags = (!upload_tags.is_empty()).then_some(&upload_tags);
             let options = FeedbackUploadOptions {
@@ -506,12 +506,12 @@ fn normalized_prompt_hash(prompt: &str) -> String {
 }
 
 fn tool_cache_feedback_attachments(
-    codex_home: &Path,
+    agent_core_home: &Path,
     chatgpt_base_url: &str,
     auth: Option<&CodexAuth>,
 ) -> Vec<FeedbackAttachmentPath> {
     let mut attachments = Vec::with_capacity(2);
-    let tools_cache_path = connector_runtime_cache_path(codex_home, auth);
+    let tools_cache_path = connector_runtime_cache_path(agent_core_home, auth);
     if tools_cache_path.is_file() {
         attachments.push(FeedbackAttachmentPath {
             path: tools_cache_path,
@@ -525,7 +525,7 @@ fn tool_cache_feedback_attachments(
         return attachments;
     };
     let directory_cache_context = ConnectorDirectoryCacheContext::new(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         ConnectorDirectoryCacheKey::new(
             chatgpt_base_url.to_string(),
             auth.get_account_id(),
@@ -551,8 +551,8 @@ fn auto_review_rollout_filename(thread_id: ThreadId) -> String {
 }
 
 #[cfg(target_os = "windows")]
-fn windows_sandbox_log_attachment(codex_home: &Path) -> Option<FeedbackAttachmentPath> {
-    let sandbox_log_path = codex_windows_sandbox::current_log_file_path_for_codex_home(codex_home);
+fn windows_sandbox_log_attachment(agent_core_home: &Path) -> Option<FeedbackAttachmentPath> {
+    let sandbox_log_path = agent_core_windows_sandbox::current_log_file_path_for_codex_home(agent_core_home);
     sandbox_log_path
         .is_file()
         .then_some(FeedbackAttachmentPath {
@@ -629,8 +629,8 @@ async fn collect_feedback_logs(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::protocol::TurnContextItem;
-    use codex_rollout::RolloutLine;
+    use agent_core_protocol::protocol::TurnContextItem;
+    use agent_core_rollout::RolloutLine;
     use core_test_support::responses::start_mock_server;
     use core_test_support::test_codex::test_codex;
     use http::HeaderMap;
@@ -839,9 +839,9 @@ mod tests {
             timestamp: "2026-07-24T00:00:00Z".to_string(),
             ordinal: None,
             item: RolloutItem::SessionMeta(Box::new(SessionMetaLine {
-                meta: codex_protocol::protocol::SessionMeta {
+                meta: agent_core_protocol::protocol::SessionMeta {
                     cwd: tempdir.path().to_path_buf(),
-                    base_instructions: Some(codex_protocol::models::BaseInstructions {
+                    base_instructions: Some(agent_core_protocol::models::BaseInstructions {
                         text: "actual developer prompt".to_string(),
                         provenance: None,
                     }),
@@ -861,9 +861,9 @@ mod tests {
                     disabled_plugin_ids: None,
                     cwd: AbsolutePathBuf::from_absolute_path(tempdir.path())
                         .expect("absolute feedback rollout directory"),
-                    approval_policy: codex_protocol::protocol::AskForApproval::Never,
+                    approval_policy: agent_core_protocol::protocol::AskForApproval::Never,
                     approvals_reviewer: None,
-                    permission_profile: codex_protocol::models::PermissionProfile::read_only(),
+                    permission_profile: agent_core_protocol::models::PermissionProfile::read_only(),
                     active_permission_profile: None,
                     model: (*model).to_string(),
                     comp_hash: None,
@@ -889,16 +889,16 @@ mod tests {
 
     #[test]
     fn tool_cache_feedback_attachments_include_existing_active_cache_files() {
-        let codex_home = tempfile::tempdir().expect("create tempdir");
+        let agent_core_home = tempfile::tempdir().expect("create tempdir");
         let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
-        let tools_cache_path = connector_runtime_cache_path(codex_home.path(), Some(&auth));
+        let tools_cache_path = connector_runtime_cache_path(agent_core_home.path(), Some(&auth));
         std::fs::create_dir_all(tools_cache_path.parent().expect("tools cache parent"))
             .expect("create tools cache directory");
         std::fs::write(&tools_cache_path, b"tools").expect("write tools cache");
 
         let account_id = auth.get_account_id().expect("dummy auth account id");
         let directory_cache_context = ConnectorDirectoryCacheContext::new(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             ConnectorDirectoryCacheKey::new(
                 "https://chatgpt.com/backend-api".to_string(),
                 Some(account_id),
@@ -916,7 +916,7 @@ mod tests {
         std::fs::write(&directory_cache_path, b"directory").expect("write directory cache");
 
         let attachments = tool_cache_feedback_attachments(
-            codex_home.path(),
+            agent_core_home.path(),
             "https://chatgpt.com/backend-api",
             Some(&auth),
         )
@@ -941,10 +941,10 @@ mod tests {
 
     #[test]
     fn tool_cache_feedback_attachments_include_directory_cache_without_account_id() {
-        let codex_home = tempfile::tempdir().expect("create tempdir");
-        let auth = CodexAuth::Headers(codex_login::AuthHeaders::new(HeaderMap::new()));
+        let agent_core_home = tempfile::tempdir().expect("create tempdir");
+        let auth = CodexAuth::Headers(agent_core_login::AuthHeaders::new(HeaderMap::new()));
         let directory_cache_context = ConnectorDirectoryCacheContext::new(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             ConnectorDirectoryCacheKey::new(
                 "https://chatgpt.com/backend-api".to_string(),
                 /*account_id*/ None,
@@ -962,7 +962,7 @@ mod tests {
         std::fs::write(&directory_cache_path, b"directory").expect("write directory cache");
 
         let attachments = tool_cache_feedback_attachments(
-            codex_home.path(),
+            agent_core_home.path(),
             "https://chatgpt.com/backend-api",
             Some(&auth),
         )
@@ -982,14 +982,14 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn windows_sandbox_log_attachment_uses_current_log() {
-        let codex_home = tempfile::tempdir().expect("create tempdir");
-        let sandbox_dir = codex_windows_sandbox::sandbox_dir(codex_home.path());
+        let agent_core_home = tempfile::tempdir().expect("create tempdir");
+        let sandbox_dir = agent_core_windows_sandbox::sandbox_dir(agent_core_home.path());
         std::fs::create_dir_all(&sandbox_dir).expect("create sandbox dir");
         let sandbox_log_path =
-            codex_windows_sandbox::current_log_file_path_for_codex_home(codex_home.path());
+            agent_core_windows_sandbox::current_log_file_path_for_codex_home(agent_core_home.path());
         std::fs::write(&sandbox_log_path, "sandbox log").expect("write sandbox log");
 
-        let attachment = windows_sandbox_log_attachment(codex_home.path())
+        let attachment = windows_sandbox_log_attachment(agent_core_home.path())
             .map(|attachment| (attachment.path, attachment.attachment_filename_override));
 
         assert_eq!(

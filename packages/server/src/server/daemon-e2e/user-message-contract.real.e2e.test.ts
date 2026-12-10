@@ -39,7 +39,7 @@ const CONTRACT_CASES: ProviderContractCase[] = [
     provider: "codex",
     title: "Codex",
     timeoutMs: 180_000,
-    createConfig: () => getRealProviderConfig("codex"),
+    createConfig: () => getRealProviderConfig("agent_core"),
   },
   {
     provider: "opencode",

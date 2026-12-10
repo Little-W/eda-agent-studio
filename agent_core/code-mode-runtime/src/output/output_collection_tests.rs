@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::output::OutputCollector;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::ImageDetail;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::ImageDetail;
 use pretty_assertions::assert_eq;
 
 fn text(value: &str) -> OutputItem {

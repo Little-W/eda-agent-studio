@@ -2,14 +2,14 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::config_toml::RealtimeWsVersion;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::protocol::RealtimeOutputModality;
+use agent_core_config::config_toml::RealtimeWsVersion;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::protocol::RealtimeOutputModality;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -96,7 +96,7 @@ async fn misalignment_retires_late_voice_handoff_before_it_starts_a_turn() -> Re
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,

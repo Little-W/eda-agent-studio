@@ -15,7 +15,7 @@
 use std::sync::Arc;
 use std::sync::LazyLock;
 
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ResponseItem;
 
 use authorization::RootConversationSection;
 use authorization::TrustedUserAnswersSection;
@@ -108,7 +108,7 @@ pub use cursor::TranscriptCursor;
 pub use cursor::TranscriptMode;
 pub use cursor::TranscriptSelection;
 mod preparation;
-pub use codex_protocol::TranscriptFormat;
+pub use agent_core_protocol::TranscriptFormat;
 pub use composition::CollectedContext;
 pub use composition::ComposedContext;
 pub use composition::ContextPresentation;
@@ -242,7 +242,7 @@ pub trait SectionHistory: Send + Sync {
     /// Legacy providers cannot establish completeness from a message ID alone.
     fn items_with_sources(
         &self,
-    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&codex_history::RetainedSource>)> + Send + '_>
+    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&agent_core_history::RetainedSource>)> + Send + '_>
     {
         Box::new(self.items().map(|item| (item, None)))
     }
@@ -258,7 +258,7 @@ pub trait SectionHistory: Send + Sync {
     }
 
     /// Bounded host-owned facts from the same snapshot as the current items.
-    fn retained_context(&self) -> Option<&codex_history::RetainedContext> {
+    fn retained_context(&self) -> Option<&agent_core_history::RetainedContext> {
         None
     }
 
@@ -266,7 +266,7 @@ pub trait SectionHistory: Send + Sync {
     /// Request preparation applies admission after collection; hosts preserve their fragment boundary.
     fn render_original_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         message
             .complete
@@ -278,7 +278,7 @@ pub trait SectionHistory: Send + Sync {
     /// shared role-labeled rendering while preserving the same size limit.
     fn render_retained_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         retained_assistant_message(message)
     }

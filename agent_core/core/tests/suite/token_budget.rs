@@ -1,36 +1,36 @@
 use anyhow::Result;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::TokenBudgetConfig;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::McpServerKey;
-use codex_model_provider_info::built_in_model_providers;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::items::TurnItem;
-use codex_protocol::mcp::McpServerConnectionStatus;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::openai_models::ModelTokenBudgetConfig;
-use codex_protocol::protocol::CONTEXT_WINDOW_CLOSE_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
-use codex_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::install;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::McpServerKey;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::mcp::McpServerConnectionStatus;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::openai_models::ModelTokenBudgetConfig;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_CLOSE_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_CLOSE_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_GUIDANCE_OPEN_TAG;
+use agent_core_protocol::protocol::CONTEXT_WINDOW_OPEN_TAG;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::install;
 use core_test_support::PathBufExt;
 use core_test_support::assert_regex_match;
 use core_test_support::context_snapshot;
@@ -170,7 +170,7 @@ fn write_token_budget_compact_hooks(home: &Path) {
     std::fs::write(home.join("hooks.json"), hooks.to_string()).expect("write hooks.json");
 }
 
-async fn assert_context_compaction_item_lifecycle(codex: &std::sync::Arc<codex_core::CodexThread>) {
+async fn assert_context_compaction_item_lifecycle(codex: &std::sync::Arc<agent_core_core::CodexThread>) {
     let mut saw_compaction_started = false;
     let mut saw_compaction_completed = false;
 

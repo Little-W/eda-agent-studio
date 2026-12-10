@@ -4,8 +4,8 @@ use crate::agent::api::AgentTarget;
 use crate::tools::context::FunctionToolOutput;
 use crate::tools::handlers::multi_agents_spec::create_interrupt_agent_tool_v2;
 use crate::tools::handlers::multi_agents_spec::create_stop_agent_tool;
-use codex_otel::SubagentStopAction;
-use codex_tools::ToolSpec;
+use agent_core_otel::SubagentStopAction;
+use agent_core_tools::ToolSpec;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Handler {
@@ -34,7 +34,7 @@ impl ToolExecutor<ToolInvocation> for Handler {
         }
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async move {
             let tool = match self {
                 Self::Interrupt => CollabAgentTool::InterruptAgent,

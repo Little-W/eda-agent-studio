@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
-use codex_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::SkillScope;
 
 use super::AvailableSkillsRender;
 use super::CatalogLines;

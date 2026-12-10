@@ -31,7 +31,7 @@ pub struct DesktopInstallation {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct InstallationRecord {
     pub user_sid: String,
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub session_id: u32,
     #[serde(default)]
     pub desktop_installation: Option<DesktopInstallation>,

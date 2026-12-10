@@ -4,21 +4,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import pino from "pino";
 
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createMessageCollector } from "../test-utils/message-collector.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { canRunRealProvider } from "./real-provider-test-config.js";
 
 test("keeps two concurrent startup steer messages in one real Codex turn", async (context) => {
-  if (!(await canRunRealProvider("codex"))) {
+  if (!(await canRunRealProvider("agent_core"))) {
     context.skip();
     return;
   }
   const cwd = mkdtempSync(path.join(tmpdir(), "codex-steer-starting-"));
   const logger = pino({ level: "silent" });
   const daemon = await createTestPaseoDaemon({
-    agentClients: { codex: new CodexAppServerAgentClient(logger) },
+    agentClients: { codex: new AgentCoreAgentClient(logger) },
     logger,
   });
   const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });

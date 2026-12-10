@@ -13,12 +13,12 @@ use std::sync::atomic::AtomicI64;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_message_board::*;
-use codex_protocol::AgentPath;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::Result;
-use codex_state::SqliteConfig;
+use agent_core_message_board::*;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::Result;
+use agent_core_state::SqliteConfig;
 use pretty_assertions::assert_eq;
 
 mod common;
@@ -885,21 +885,21 @@ async fn check_queries_page_discussions_and_search_unicode(backend: Backend) {
     );
 }
 
-fn board_tool_call(name: &str, args: serde_json::Value) -> codex_tools::ToolCall<'static> {
-    codex_tools::ToolCall {
+fn board_tool_call(name: &str, args: serde_json::Value) -> agent_core_tools::ToolCall<'static> {
+    agent_core_tools::ToolCall {
         turn_id: "turn-1".into(),
         call_id: name.into(),
-        tool_name: codex_tools::ToolName::namespaced("collaboration", name),
+        tool_name: agent_core_tools::ToolName::namespaced("collaboration", name),
         model: "test".into(),
         codex_turn_metadata: None,
-        truncation_policy: codex_utils_output_truncation::TruncationPolicy::Bytes(20_000),
-        source: codex_tools::ToolCallSource::Direct,
-        conversation_history: codex_tools::ConversationHistory::default(),
-        turn_item_emitter: Arc::new(codex_tools::NoopTurnItemEmitter),
-        attachment_store: Arc::new(codex_attachment_store::InlineAttachmentStore),
+        truncation_policy: agent_core_utils_output_truncation::TruncationPolicy::Bytes(20_000),
+        source: agent_core_tools::ToolCallSource::Direct,
+        conversation_history: agent_core_tools::ConversationHistory::default(),
+        turn_item_emitter: Arc::new(agent_core_tools::NoopTurnItemEmitter),
+        attachment_store: Arc::new(agent_core_attachment_store::InlineAttachmentStore),
         ephemeral: false,
         environments: vec![],
-        payload: codex_tools::ToolPayload::Function {
+        payload: agent_core_tools::ToolPayload::Function {
             arguments: args.to_string(),
         },
     }
@@ -915,7 +915,7 @@ async fn tools_cover_channel_discussions_subscriptions_and_escaped_previews() {
 async fn check_tools_cover_channel_discussions_subscriptions_and_escaped_previews(
     backend: Backend,
 ) {
-    use codex_tools::ToolName;
+    use agent_core_tools::ToolName;
     use serde_json::json;
     let dir = tempfile::tempdir().unwrap();
     let sqlite = SqliteConfig::new_for_testing(dir.path().to_path_buf().try_into().unwrap());
@@ -1149,9 +1149,9 @@ async fn tools_validate_arguments_deduplicate_calls_and_bound_unicode_results() 
 async fn check_tools_validate_arguments_deduplicate_calls_and_bound_unicode_results(
     backend: Backend,
 ) {
-    use codex_tools::ToolCallSource;
-    use codex_tools::ToolName;
-    use codex_utils_output_truncation::TruncationPolicy;
+    use agent_core_tools::ToolCallSource;
+    use agent_core_tools::ToolName;
+    use agent_core_utils_output_truncation::TruncationPolicy;
     use serde_json::json;
 
     let dir = tempfile::tempdir().unwrap();
@@ -1337,7 +1337,7 @@ async fn check_tools_validate_arguments_deduplicate_calls_and_bound_unicode_resu
         let error = tool(name).handle(limited).await.err().unwrap();
         assert_eq!(
             error,
-            codex_tools::FunctionCallError::RespondToModel(
+            agent_core_tools::FunctionCallError::RespondToModel(
                 "The output budget is too small for this result's metadata.".into()
             ),
         );

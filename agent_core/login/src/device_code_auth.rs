@@ -1,4 +1,4 @@
-use codex_http_client::HttpClient;
+use agent_core_http_client::HttpClient;
 use http::StatusCode;
 use serde::Deserialize;
 use serde::Serialize;

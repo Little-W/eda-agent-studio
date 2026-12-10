@@ -5,10 +5,10 @@
 
 use std::collections::VecDeque;
 
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolPayload;
-use codex_extension_api::ToolStartInput;
-use codex_protocol::ResponseItemId;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolPayload;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_protocol::ResponseItemId;
 
 pub(super) struct ToolStart {
     call_id: String,

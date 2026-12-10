@@ -1,12 +1,12 @@
 //! Usage warnings preserve composer geometry and yield to active interactions.
 
 use super::*;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
 use pretty_assertions::assert_eq;
 
 fn quota(used_percent: i32) -> RateLimitSnapshot {
@@ -149,7 +149,7 @@ async fn usage_notice_yields_to_interactions_and_blocking_banners() {
         (Some(true), None),
         (
             None,
-            Some(codex_app_server_protocol::RateLimitReachedType::RateLimitReached),
+            Some(agent_core_app_server_protocol::RateLimitReachedType::RateLimitReached),
         ),
     ] {
         let mut update = quota(/*used_percent*/ 92);

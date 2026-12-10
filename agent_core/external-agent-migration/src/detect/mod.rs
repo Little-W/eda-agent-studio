@@ -23,9 +23,9 @@ use crate::service::named_migrations;
 use crate::utils::display_source_paths;
 use crate::utils::invalid_data_error;
 use crate::utils::is_missing_or_empty_text_file;
-use codex_config::types::PluginConfig;
-use codex_core::config::ConfigBuilder;
-use codex_core::plugins_manager_for_config;
+use agent_core_config::types::PluginConfig;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::plugins_manager_for_config;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
@@ -60,7 +60,7 @@ impl ExternalAgentConfigService {
             && params.include_memory
             && self.source.supports_memory()
             && let Some(item) = memory::detect(
-                &self.codex_home,
+                &self.agent_core_home,
                 &self.external_agent_home,
                 self.memory_version,
             )?
@@ -86,7 +86,7 @@ impl ExternalAgentConfigService {
         let source_settings = self.source_settings(scope);
         let settings = self.effective_source_settings(scope)?;
         let target_config = repo_root.map_or_else(
-            || self.codex_home.join("config.toml"),
+            || self.agent_core_home.join("config.toml"),
             |repo_root| repo_root.join(".codex").join("config.toml"),
         );
         if let Some(settings) = settings.as_ref() {
@@ -167,7 +167,7 @@ impl ExternalAgentConfigService {
 
         let source_external_agent_dir = self.source_config_dir(scope);
         let target_hooks = repo_root.map_or_else(
-            || self.codex_home.join("hooks.json"),
+            || self.agent_core_home.join("hooks.json"),
             |repo_root| repo_root.join(".codex").join("hooks.json"),
         );
         let hook_event_names = self
@@ -275,7 +275,7 @@ impl ExternalAgentConfigService {
 
         let source_subagents = source_external_agent_dir.join("agents");
         let target_subagents = repo_root.map_or_else(
-            || self.codex_home.join("agents"),
+            || self.agent_core_home.join("agents"),
             |repo_root| repo_root.join(".codex").join("agents"),
         );
         let subagents_count = count_missing_subagents(&source_subagents, &target_subagents)?;
@@ -307,7 +307,7 @@ impl ExternalAgentConfigService {
             let sources = self.home_agents_md_sources()?;
             (!sources.is_empty())
                 .then(|| InstructionSourceGroup {
-                    scope: self.codex_home.clone(),
+                    scope: self.agent_core_home.clone(),
                     sources,
                 })
                 .into_iter()
@@ -340,8 +340,8 @@ impl ExternalAgentConfigService {
         // settings must never be treated as plugin installation authority.
         if scope.is_home() && self.source.supports_plugin_migration(settings.as_ref()) {
             match ConfigBuilder::default()
-                .codex_home(self.codex_home.clone())
-                .fallback_cwd(Some(self.codex_home.clone()))
+                .agent_core_home(self.agent_core_home.clone())
+                .fallback_cwd(Some(self.agent_core_home.clone()))
                 .build()
                 .await
             {
@@ -403,7 +403,7 @@ impl ExternalAgentConfigService {
         if scope.is_home() {
             let sessions = self.source.recent_sessions(
                 &self.external_agent_home,
-                &self.codex_home,
+                &self.agent_core_home,
                 self.session_import_limits,
             )?;
             if !sessions.is_empty() {

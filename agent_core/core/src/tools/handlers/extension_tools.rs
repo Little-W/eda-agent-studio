@@ -1,21 +1,21 @@
 use std::sync::Arc;
 use std::sync::Weak;
 
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_tools::ConversationHistory;
-use codex_tools::ExtensionTurnItem;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolCall as ExtensionToolCall;
-use codex_tools::ToolEnvironment;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSpec;
-use codex_tools::TurnItemEmissionFuture;
-use codex_tools::TurnItemEmitter;
-use codex_utils_string::to_ascii_json_string;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_tools::ConversationHistory;
+use agent_core_tools::ExtensionTurnItem;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolCall as ExtensionToolCall;
+use agent_core_tools::ToolEnvironment;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::TurnItemEmissionFuture;
+use agent_core_tools::TurnItemEmitter;
+use agent_core_utils_string::to_ascii_json_string;
 
 use crate::session::session::Session;
 use crate::session::turn_context::TurnContext;
@@ -56,7 +56,7 @@ impl ToolExecutor<ToolInvocation> for ExtensionToolAdapter {
         self.0.search_info()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async move {
             let step = &invocation.step_context;
             let default = step.environments.resolve_env(/*target*/ None).ok();
@@ -96,7 +96,7 @@ impl CoreToolRuntime for ExtensionToolAdapter {
     fn environments_for_input(
         &self,
         invocation: &ToolInvocation,
-    ) -> Result<ToolEnvironments, codex_tools::FunctionCallError> {
+    ) -> Result<ToolEnvironments, agent_core_tools::FunctionCallError> {
         let arguments = self.0.environment_arguments(&invocation.payload)?;
         if arguments.is_empty() {
             return Ok(ToolEnvironments::All);
@@ -142,14 +142,14 @@ impl CoreToolRuntime for ExtensionToolAdapter {
         &self,
         invocation: &ToolInvocation,
         updated_input: serde_json::Value,
-    ) -> Result<ToolPayload, codex_tools::FunctionCallError> {
+    ) -> Result<ToolPayload, agent_core_tools::FunctionCallError> {
         let payload =
             crate::tools::registry::with_updated_function_input(invocation, updated_input)?;
         // A hook can't add targets after Core has already selected the filesystems.
         if matches!(invocation.environments, ToolEnvironments::All)
             && !self.0.environment_arguments(&payload)?.is_empty()
         {
-            return Err(codex_tools::FunctionCallError::RespondToModel(
+            return Err(agent_core_tools::FunctionCallError::RespondToModel(
                 "hook input rewrite cannot add environment selectors".into(),
             ));
         }
@@ -272,21 +272,21 @@ async fn to_extension_call<'a>(
 mod tests {
     use std::sync::Arc;
 
-    use codex_extension_items::ExtensionItem;
-    use codex_extension_items::image_generation::GeneratedImageRef;
-    use codex_extension_items::image_generation::ImageGenerationItem;
-    use codex_extension_items::web_search::WebSearchItem;
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::models::ResponseItem;
-    use codex_protocol::protocol::EventMsg;
-    use codex_protocol::protocol::ImageGenerationBeginEvent;
-    use codex_protocol::protocol::ImageGenerationEndEvent;
-    use codex_tools::ExtensionTurnItem;
-    use codex_tools::ToolCallSource as ExtensionToolCallSource;
-    use codex_utils_absolute_path::test_support::PathExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_extension_items::ExtensionItem;
+    use agent_core_extension_items::image_generation::GeneratedImageRef;
+    use agent_core_extension_items::image_generation::ImageGenerationItem;
+    use agent_core_extension_items::web_search::WebSearchItem;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::models::ResponseItem;
+    use agent_core_protocol::protocol::EventMsg;
+    use agent_core_protocol::protocol::ImageGenerationBeginEvent;
+    use agent_core_protocol::protocol::ImageGenerationEndEvent;
+    use agent_core_tools::ExtensionTurnItem;
+    use agent_core_tools::ToolCallSource as ExtensionToolCallSource;
+    use agent_core_utils_absolute_path::test_support::PathExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_utils_path_uri::PathUri;
     use core_test_support::responses::strip_response_item_id;
     use core_test_support::responses::strip_response_item_ids;
     use pretty_assertions::assert_eq;
@@ -307,17 +307,17 @@ mod tests {
 
     struct StubExtensionExecutor;
 
-    impl codex_extension_api::ToolExecutor for StubExtensionExecutor {
-        fn tool_name(&self) -> codex_tools::ToolName {
-            codex_tools::ToolName::plain("extension_echo")
+    impl agent_core_extension_api::ToolExecutor for StubExtensionExecutor {
+        fn tool_name(&self) -> agent_core_tools::ToolName {
+            agent_core_tools::ToolName::plain("extension_echo")
         }
 
-        fn spec(&self) -> codex_tools::ToolSpec {
-            codex_tools::ToolSpec::Function(codex_tools::ResponsesApiTool {
+        fn spec(&self) -> agent_core_tools::ToolSpec {
+            agent_core_tools::ToolSpec::Function(agent_core_tools::ResponsesApiTool {
                 name: "extension_echo".to_string(),
                 description: "Echoes arguments.".to_string(),
                 strict: true,
-                parameters: codex_tools::parse_tool_input_schema(&json!({
+                parameters: agent_core_tools::parse_tool_input_schema(&json!({
                     "type": "object",
                     "properties": {
                         "message": { "type": "string" },
@@ -333,33 +333,33 @@ mod tests {
 
         fn handle<'a>(
             &'a self,
-            _call: codex_tools::ToolCall<'a>,
-        ) -> codex_tools::ToolExecutorFuture<'a> {
+            _call: agent_core_tools::ToolCall<'a>,
+        ) -> agent_core_tools::ToolExecutorFuture<'a> {
             Box::pin(async {
                 Ok(
-                    Box::new(codex_tools::JsonToolOutput::new(json!({ "ok": true })))
-                        as Box<dyn codex_tools::ToolOutput>,
+                    Box::new(agent_core_tools::JsonToolOutput::new(json!({ "ok": true })))
+                        as Box<dyn agent_core_tools::ToolOutput>,
                 )
             })
         }
     }
 
     struct CapturingExtensionExecutor {
-        captured_call: Arc<Mutex<Option<codex_tools::ToolCall<'static>>>>,
+        captured_call: Arc<Mutex<Option<agent_core_tools::ToolCall<'static>>>>,
         captured_sandbox_cwds: Arc<Mutex<Vec<PathUri>>>,
     }
 
-    impl codex_extension_api::ToolExecutor for CapturingExtensionExecutor {
-        fn tool_name(&self) -> codex_tools::ToolName {
-            codex_tools::ToolName::plain("extension_echo")
+    impl agent_core_extension_api::ToolExecutor for CapturingExtensionExecutor {
+        fn tool_name(&self) -> agent_core_tools::ToolName {
+            agent_core_tools::ToolName::plain("extension_echo")
         }
 
-        fn spec(&self) -> codex_tools::ToolSpec {
-            codex_tools::ToolSpec::Function(codex_tools::ResponsesApiTool {
+        fn spec(&self) -> agent_core_tools::ToolSpec {
+            agent_core_tools::ToolSpec::Function(agent_core_tools::ResponsesApiTool {
                 name: "extension_echo".to_string(),
                 description: "Captures arguments.".to_string(),
                 strict: false,
-                parameters: codex_tools::JsonSchema::default(),
+                parameters: agent_core_tools::JsonSchema::default(),
                 output_schema: None,
                 defer_loading: None,
             })
@@ -367,8 +367,8 @@ mod tests {
 
         fn handle<'a>(
             &'a self,
-            call: codex_tools::ToolCall<'a>,
-        ) -> codex_tools::ToolExecutorFuture<'a> {
+            call: agent_core_tools::ToolCall<'a>,
+        ) -> agent_core_tools::ToolExecutorFuture<'a> {
             Box::pin(self.handle_call(call))
         }
     }
@@ -376,8 +376,8 @@ mod tests {
     impl CapturingExtensionExecutor {
         async fn handle_call(
             &self,
-            call: codex_tools::ToolCall<'_>,
-        ) -> Result<Box<dyn codex_tools::ToolOutput>, codex_tools::FunctionCallError> {
+            call: agent_core_tools::ToolCall<'_>,
+        ) -> Result<Box<dyn agent_core_tools::ToolOutput>, agent_core_tools::FunctionCallError> {
             call.turn_item_emitter
                 .emit_started(ExtensionTurnItem {
                     item: ExtensionItem::WebSearch(WebSearchItem {
@@ -395,14 +395,14 @@ mod tests {
                 .iter()
                 .map(|environment| environment.cwd.clone())
                 .collect();
-            let call = codex_tools::ToolCall {
+            let call = agent_core_tools::ToolCall {
                 environments: Vec::new(),
                 ..call
             };
             *self.captured_call.lock().await = Some(call);
             Ok(
-                Box::new(codex_tools::JsonToolOutput::new(json!({ "ok": true })))
-                    as Box<dyn codex_tools::ToolOutput>,
+                Box::new(agent_core_tools::JsonToolOutput::new(json!({ "ok": true })))
+                    as Box<dyn agent_core_tools::ToolOutput>,
             )
         }
     }
@@ -431,7 +431,7 @@ mod tests {
             cancellation_token: tokio_util::sync::CancellationToken::new(),
             tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
             call_id: "call-extension".into(),
-            tool_name: codex_tools::ToolName::plain("extension_echo"),
+            tool_name: agent_core_tools::ToolName::plain("extension_echo"),
             source: ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -439,7 +439,7 @@ mod tests {
                 arguments: json!({ "message": "hello" }).to_string(),
             },
         };
-        let output = codex_tools::JsonToolOutput::new(json!({ "ok": true }));
+        let output = agent_core_tools::JsonToolOutput::new(json!({ "ok": true }));
 
         assert_eq!(
             CoreToolRuntime::pre_tool_use_payload(&handler, &invocation),
@@ -531,7 +531,7 @@ mod tests {
             cancellation_token: tokio_util::sync::CancellationToken::new(),
             tracker: Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
             call_id: "call-extension".into(),
-            tool_name: codex_tools::ToolName::plain("extension_echo"),
+            tool_name: agent_core_tools::ToolName::plain("extension_echo"),
             source: ToolCallSource::CodeMode {
                 cell_id: "cell-1".to_string(),
                 runtime_tool_call_id: "nested-call-1".to_string(),
@@ -554,7 +554,7 @@ mod tests {
         assert_eq!(captured_call.call_id, "call-extension");
         assert_eq!(
             captured_call.tool_name,
-            codex_tools::ToolName::plain("extension_echo")
+            agent_core_tools::ToolName::plain("extension_echo")
         );
         assert_eq!(captured_call.model, model);
         assert_eq!(captured_call.truncation_policy, truncation_policy);
@@ -641,7 +641,7 @@ mod tests {
             generation_id: None,
             image_metadata: Default::default(),
         });
-        codex_tools::TurnItemEmitter::emit_started(
+        agent_core_tools::TurnItemEmitter::emit_started(
             &emitter,
             ExtensionTurnItem {
                 item: expected_started_item.clone(),
@@ -651,7 +651,7 @@ mod tests {
             },
         )
         .await;
-        codex_tools::TurnItemEmitter::emit_completed(
+        agent_core_tools::TurnItemEmitter::emit_completed(
             &emitter,
             ExtensionTurnItem {
                 item: expected_completed_item.clone(),

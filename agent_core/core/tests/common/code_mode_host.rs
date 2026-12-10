@@ -23,12 +23,12 @@ impl CodeModeHostRecorder {
         let invocations = directory.path().join("host invocations");
         let pid = directory.path().join("host pid");
         fs::write(&invocations, "")?;
-        let host_program = codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?;
+        let host_program = agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?;
         let quoted_host =
             shlex::try_quote(host_program.to_str().context("host path is not UTF-8")?)?;
         let quoted_log = shlex::try_quote(invocations.to_str().context("log path is not UTF-8")?)?;
         let quoted_pid = shlex::try_quote(pid.to_str().context("PID path is not UTF-8")?)?;
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &program,
             &format!(
                 "#!/bin/sh\nprintf '%s\\n' \"$*\" >> {quoted_log}\nprintf '%s\\n' \"$$\" > {quoted_pid}\nexec {quoted_host} \"$@\"\n"

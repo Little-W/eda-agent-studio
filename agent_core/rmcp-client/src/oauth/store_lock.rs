@@ -17,14 +17,14 @@ use std::path::PathBuf;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_otel::auth_storage::AuthStorageOriginator;
-use codex_utils_home_dir::find_codex_home;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
+use agent_core_utils_home_dir::find_agent_core_home;
 
 const OAUTH_LOCK_DIR: &str = "mcp-oauth-locks";
 const STORE_LOCK_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(60);
 const STORE_LOCK_RETRY_SLEEP: Duration = Duration::from_millis(50);
 // Tests listen for this event so they prove a contender reached the real WouldBlock branch.
-const LOCK_CONTENTION_EVENT_TARGET: &str = "codex_rmcp_client::oauth::store_lock::contention";
+const LOCK_CONTENTION_EVENT_TARGET: &str = "agent_core_rmcp_client::oauth::store_lock::contention";
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum OAuthStore {
@@ -64,7 +64,7 @@ struct LockHoldTelemetry {
 
 impl Drop for LockHoldTelemetry {
     fn drop(&mut self) {
-        let _ = codex_otel::record_global_duration(
+        let _ = agent_core_otel::record_global_duration(
             "codex.auth_storage.lock_hold.duration",
             self.acquired_at.elapsed(),
             &self.tags,
@@ -120,18 +120,18 @@ impl OAuthStoreLock {
         // the default home (`~/.codex`), and if an embedder has no local home/filesystem authority
         // those stores already cannot operate. A future provider-backed credential store should
         // provide its own matching lock authority instead of using this local path.
-        let codex_home = find_codex_home()
+        let agent_core_home = find_agent_core_home()
             .map_err(|source| OAuthStoreLockFailure::CodexHome { store, source })?;
-        Self::acquire_in_with_mode(&codex_home, store, acquire_timeout, mode)
+        Self::acquire_in_with_mode(&agent_core_home, store, acquire_timeout, mode)
     }
 
     fn acquire_in_with_mode(
-        codex_home: &Path,
+        agent_core_home: &Path,
         store: OAuthStore,
         acquire_timeout: Duration,
         mode: OAuthStoreLockMode,
     ) -> Result<Self, OAuthStoreLockFailure> {
-        let path = oauth_store_lock_path(codex_home, store);
+        let path = oauth_store_lock_path(agent_core_home, store);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|source| OAuthStoreLockFailure::CreateDir {
                 store,
@@ -178,7 +178,7 @@ impl OAuthStoreLock {
                 },
             ),
             (
-                codex_otel::ORIGINATOR_TAG,
+                agent_core_otel::ORIGINATOR_TAG,
                 AuthStorageOriginator::current().as_str(),
             ),
         ];
@@ -240,7 +240,7 @@ impl OAuthStoreLock {
                     | OAuthStoreLockFailure::Lock { .. },
                 ) => "error",
             };
-            let _ = codex_otel::record_global_operation(
+            let _ = agent_core_otel::record_global_operation(
                 "codex.auth_storage.lock_acquire",
                 "codex.auth_storage.lock_wait.duration",
                 started.elapsed(),
@@ -304,8 +304,8 @@ pub(super) enum OAuthStoreLockFailure {
     },
 }
 
-fn oauth_store_lock_path(codex_home: &Path, store: OAuthStore) -> PathBuf {
-    codex_home.join(OAUTH_LOCK_DIR).join(store.lock_filename())
+fn oauth_store_lock_path(agent_core_home: &Path, store: OAuthStore) -> PathBuf {
+    agent_core_home.join(OAUTH_LOCK_DIR).join(store.lock_filename())
 }
 
 #[cfg(test)]

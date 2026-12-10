@@ -27,10 +27,10 @@ mod multi_environment_mcp;
 use super::executor_discovery_v2::DiscoveryFailure;
 use super::image_rollout::RecordingFileAttachmentStore;
 use super::permissions_messages::PermissionPathScenario;
-use codex_attachment_store::AttachmentStoreErrorKind;
-use codex_attachment_store::UploadContent;
-use codex_core::RequestCountry;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_attachment_store::AttachmentStoreErrorKind;
+use agent_core_attachment_store::UploadContent;
+use agent_core_core::RequestCountry;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
@@ -42,71 +42,71 @@ use std::time::Duration;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_analytics::CompactionTrigger;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::types::McpServerConfig;
-use codex_context_fragments::AnsweredQuestion;
-use codex_context_fragments::ContextualUserFragment;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::compact::AutoCompactionDisabled;
-use codex_core::config::Config;
-use codex_core::config::TokenBudgetConfig;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_image_generation_extension::install as install_image_generation_extension;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-use codex_protocol::dynamic_tools::DynamicToolResponse;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::items::AgentMessageDelivery;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::CodeModeToolMessages;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ToolMessage;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::protocol::AdditionalContextKind;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::ExecutorSkillProvider;
-use codex_skills_extension::SkillProviders;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::install;
-use codex_skills_extension::install_with_providers;
-use codex_utils_path_uri::PathUri;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::types::McpServerConfig;
+use agent_core_context_fragments::AnsweredQuestion;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::compact::AutoCompactionDisabled;
+use agent_core_core::config::Config;
+use agent_core_core::config::TokenBudgetConfig;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_image_generation_extension::install as install_image_generation_extension;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::items::AgentMessageDelivery;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::CodeModeToolMessages;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::protocol::AdditionalContextKind;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::ExecutorSkillProvider;
+use agent_core_skills_extension::SkillProviders;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::install;
+use agent_core_skills_extension::install_with_providers;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -317,7 +317,7 @@ fn skills_extensions() -> Arc<ExtensionRegistry<Config>> {
         catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
         omit_descriptions: config
             .features
-            .enabled(codex_features::Feature::OmitSkillDescriptions),
+            .enabled(agent_core_features::Feature::OmitSkillDescriptions),
         max_context_tokens: config.skill_max_context_tokens,
         bundled_skills_enabled: config.bundled_skills_enabled(),
         cloud_skill_enabled: config.cloud_skill_enabled,
@@ -354,7 +354,7 @@ fn write_scenario_capabilities(home: &TempDir) -> Result<ScenarioSkills> {
     ] {
         let manifest = plugin_cache
             .join(name)
-            .join("local/.codex-plugin/plugin.json");
+            .join("local/.agent-core-plugin/plugin.json");
         fs::create_dir_all(manifest.parent().expect("manifest parent"))?;
         fs::write(
             manifest,
@@ -421,7 +421,7 @@ fn configure_catalog_plugin_scenario(config: &mut Config) {
     config.config_layer_stack = ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
             ConfigLayerSource::System {
-                file: config.codex_home.join("config.toml"),
+                file: config.agent_core_home.join("config.toml"),
             },
             fixture_config,
         )],
@@ -462,7 +462,7 @@ async fn gif_generation_preserves_animation_and_replays_a_still_preview() -> Res
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     install_image_generation_extension(
         &mut extensions,
-        codex_core::test_support::auth_manager_from_auth(auth.clone()),
+        agent_core_core::test_support::auth_manager_from_auth(auth.clone()),
         |_config| None,
     );
     let image_store = Arc::new(RecordingFileAttachmentStore::default());
@@ -583,7 +583,7 @@ async fn admitted_prompt_id_reaches_responses() -> Result<()> {
 
     let requests = mock.requests();
     assert_eq!(requests.len(), 2);
-    let reserved = codex_protocol::ResponseItemId::for_admitted_user_input(uuid);
+    let reserved = agent_core_protocol::ResponseItemId::for_admitted_user_input(uuid);
     for (index, request) in requests.iter().enumerate() {
         let input = request.input();
         let prompts: Vec<_> = input
@@ -806,7 +806,7 @@ async fn heartbeat_compaction_after_answered_user_turn() -> Result<()> {
         .start_or_steer_turn(
             TurnInputRequest::user_input(Vec::new())
                 .with_additional_context(context)
-                .on_start(codex_core::TurnStartOptions {
+                .on_start(agent_core_core::TurnStartOptions {
                     turn_trigger: Some("automation_heartbeat_scheduled".to_owned()),
                     ..Default::default()
                 }),
@@ -1776,11 +1776,11 @@ enum ExecutorPluginDisablement {
 async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
     disablement: ExecutorPluginDisablement,
 ) -> Result<()> {
-    use codex_extension_api::ContextContributor;
-    use codex_extension_api::ExtensionFuture;
-    use codex_extension_api::SelectedPluginSnapshot;
-    use codex_extension_api::WorldStateContributionInput;
-    use codex_extension_api::WorldStateSectionContribution;
+    use agent_core_extension_api::ContextContributor;
+    use agent_core_extension_api::ExtensionFuture;
+    use agent_core_extension_api::SelectedPluginSnapshot;
+    use agent_core_extension_api::WorldStateContributionInput;
+    use agent_core_extension_api::WorldStateSectionContribution;
 
     skip_if_no_network!(Ok(()));
 
@@ -1831,9 +1831,9 @@ async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
         "Use the next workflow",
         "Follow the next workflow.",
     )?;
-    fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"disabled"}"#,
     )?;
     write_skill(
@@ -1850,7 +1850,7 @@ async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
                 HashSet::from([PathUri::from_host_native_path(disabled)?]),
             )]));
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
-    codex_mcp_extension::install_plugins(&mut extensions, environment_manager);
+    agent_core_mcp_extension::install_plugins(&mut extensions, environment_manager);
     let (started, captured) = oneshot::channel();
     let pause = Arc::new(PauseFirstWorldState {
         first: std::sync::Mutex::new(Some(started)),
@@ -1865,7 +1865,7 @@ async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
-                .enabled(codex_features::Feature::OmitSkillDescriptions),
+                .enabled(agent_core_features::Feature::OmitSkillDescriptions),
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: false,
             cloud_skill_enabled: false,
@@ -1964,14 +1964,14 @@ async fn astra_omits_disabled_executor_and_plugin_skills_from_model_context(
         let current_config = thread.config().await;
         let mut next_config = (*current_config).clone();
         next_config.config_layer_stack = next_config.config_layer_stack.with_user_config(
-            &next_config.codex_home.join("config.toml"),
+            &next_config.agent_core_home.join("config.toml"),
             toml::from_str("[plugins._default]\nenabled = false")?,
         )?;
         assert_eq!(
             thread
                 .refresh_runtime_config(current_config, next_config)
                 .await,
-            codex_core::ConfigRefreshOutcome::Published
+            agent_core_core::ConfigRefreshOutcome::Published
         );
     }
     // Refresh shared MCP for the new roots (there is no Apps server in this test), then
@@ -2237,20 +2237,20 @@ async fn child_completion_wakes_parent_after_final_answer() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn skill_read_recovers_omitted_installation_and_reads_selected_environment() -> Result<()> {
-    use codex_skills_extension::SkillProvider;
-    use codex_skills_extension::catalog::SkillAuthority;
-    use codex_skills_extension::catalog::SkillCatalog;
-    use codex_skills_extension::catalog::SkillCatalogEntry;
-    use codex_skills_extension::catalog::SkillPackageId;
-    use codex_skills_extension::catalog::SkillReadResult;
-    use codex_skills_extension::catalog::SkillResourceId;
-    use codex_skills_extension::catalog::SkillSearchResult;
-    use codex_skills_extension::catalog::SkillSourceKind;
-    use codex_skills_extension::catalog::SkillSourceLocation;
-    use codex_skills_extension::provider::SkillListQuery;
-    use codex_skills_extension::provider::SkillProviderFuture;
-    use codex_skills_extension::provider::SkillReadRequest;
-    use codex_skills_extension::provider::SkillSearchRequest;
+    use agent_core_skills_extension::SkillProvider;
+    use agent_core_skills_extension::catalog::SkillAuthority;
+    use agent_core_skills_extension::catalog::SkillCatalog;
+    use agent_core_skills_extension::catalog::SkillCatalogEntry;
+    use agent_core_skills_extension::catalog::SkillPackageId;
+    use agent_core_skills_extension::catalog::SkillReadResult;
+    use agent_core_skills_extension::catalog::SkillResourceId;
+    use agent_core_skills_extension::catalog::SkillSearchResult;
+    use agent_core_skills_extension::catalog::SkillSourceKind;
+    use agent_core_skills_extension::catalog::SkillSourceLocation;
+    use agent_core_skills_extension::provider::SkillListQuery;
+    use agent_core_skills_extension::provider::SkillProviderFuture;
+    use agent_core_skills_extension::provider::SkillReadRequest;
+    use agent_core_skills_extension::provider::SkillSearchRequest;
 
     skip_if_no_network!(Ok(()));
 
@@ -2354,7 +2354,7 @@ async fn skill_read_recovers_omitted_installation_and_reads_selected_environment
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: config
                 .features
-                .enabled(codex_features::Feature::OmitSkillDescriptions),
+                .enabled(agent_core_features::Feature::OmitSkillDescriptions),
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: false,
             cloud_skill_enabled: true,
@@ -2426,7 +2426,7 @@ async fn skill_read_recovers_omitted_installation_and_reads_selected_environment
         })
         .with_model_info_override("gpt-6-astra", |model| {
             model.truncation_policy =
-                codex_protocol::openai_models::TruncationPolicyConfig::bytes(/*limit*/ 1200);
+                agent_core_protocol::openai_models::TruncationPolicyConfig::bytes(/*limit*/ 1200);
         })
         // The named executor runs on this host and reads the temporary workspace above.
         .build(&server)
@@ -2555,7 +2555,7 @@ async fn multi_agent_catalog_parameters(
         .await?;
     assert_eq!(
         test.codex.multi_agent_version(),
-        Some(codex_protocol::protocol::MultiAgentVersion::V2)
+        Some(agent_core_protocol::protocol::MultiAgentVersion::V2)
     );
     let (name, description) = if proactive {
         (
@@ -3292,9 +3292,9 @@ async fn astra_refreshes_plugin_tools_and_skills_in_an_existing_thread(
         .await?;
 
     let plugin_root = home.path().join("plugins/cache/test/notes/local");
-    fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         json!({ "name": "notes", "description": "Look up and summarize team notes" }).to_string(),
     )?;
     fs::write(
@@ -3393,9 +3393,9 @@ async fn guardian_nested_elicitation_request_history() -> Result<()> {
 #[cfg(not(target_os = "windows"))]
 #[tokio::test]
 async fn guardian_elastic_budgeting_request_history() -> Result<()> {
-    use codex_config::test_support::CloudConfigBundleFixture;
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::protocol::AskForApproval;
+    use agent_core_config::test_support::CloudConfigBundleFixture;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::protocol::AskForApproval;
     use core_test_support::responses;
     const ENTRY_TOKENS: usize = 128;
     const TRANSCRIPT_ENTRIES_PER_SECTION: usize = 2;
@@ -3454,16 +3454,16 @@ async fn guardian_elastic_budgeting_request_history() -> Result<()> {
         ],
     )
     .await;
-    let entry_limits = codex_guardian_context::ElasticSectionLimits::new;
-    let mut policy = codex_guardian_context::ElasticBudgetConfig {
+    let entry_limits = agent_core_guardian_context::ElasticSectionLimits::new;
+    let mut policy = agent_core_guardian_context::ElasticBudgetConfig {
         sections: [
             (
-                codex_guardian_context::ElasticSection::TranscriptMessages,
+                agent_core_guardian_context::ElasticSection::TranscriptMessages,
                 entry_limits(ENTRY_TOKENS, ENTRY_TOKENS)?
                     .with_max_total_section_tokens(SECTION_TOKENS)?,
             ),
             (
-                codex_guardian_context::ElasticSection::TranscriptTools,
+                agent_core_guardian_context::ElasticSection::TranscriptTools,
                 entry_limits(ENTRY_TOKENS, ENTRY_TOKENS)?
                     .with_max_total_section_tokens(SECTION_TOKENS)?,
             ),
@@ -3472,12 +3472,12 @@ async fn guardian_elastic_budgeting_request_history() -> Result<()> {
         ..Default::default()
     };
     // Skills are absent in sync requests and release their entire reservation.
-    let skills_minimum = codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS
+    let skills_minimum = agent_core_guardian_context::DEFAULT_MAX_INPUT_TOKENS
         - usize::try_from(policy.total_minimum_tokens())?
         + DEFAULT_SECTION_TOKENS
         - SELECTED_EXEC_TOKENS;
     policy.sections.insert(
-        codex_guardian_context::ElasticSection::TrustedSkills,
+        agent_core_guardian_context::ElasticSection::TrustedSkills,
         entry_limits(skills_minimum, DEFAULT_SECTION_TOKENS)?,
     );
     let settings = format!(
@@ -3511,7 +3511,7 @@ max_total_section_tokens = {SELECTED_EXEC_TOKENS}
                 .unwrap();
             config.approvals_reviewer = ApprovalsReviewer::AutoReview;
             config.permissions.approval_policy =
-                codex_core::config::Constrained::allow_any(AskForApproval::OnRequest);
+                agent_core_core::config::Constrained::allow_any(AskForApproval::OnRequest);
         })
         .build_with_auto_env(&server)
         .await?;
@@ -3701,9 +3701,9 @@ async fn indexed_search_rollout_request_context() -> Result<()> {
         .with_config(|config| {
             config.workspace_roots = vec![config.cwd.clone()];
         })
-        .with_pre_build_hook(|codex_home| {
+        .with_pre_build_hook(|agent_core_home| {
             std::fs::write(
-                codex_home.join("config.toml"),
+                agent_core_home.join("config.toml"),
                 "[features]\nweb_search_indexed_default = true\n",
             )
             .expect("write indexed search rollout config");
@@ -3824,13 +3824,13 @@ async fn prediction_fork_preserves_context_above_compaction_threshold() -> Resul
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn attached_side_chat_preserves_model_context_on_cold_resume() -> Result<()> {
-    use codex_context_fragments::SideConversationPolicy;
-    use codex_history::InitialHistory;
-    use codex_history::ResumedHistory;
-    use codex_protocol::protocol::ThreadHistoryMode;
-    use codex_thread_store::ForkBoundary;
-    use codex_thread_store::LoadThreadHistoryParams;
-    use codex_thread_store::PrepareForkParams;
+    use agent_core_context_fragments::SideConversationPolicy;
+    use agent_core_history::InitialHistory;
+    use agent_core_history::ResumedHistory;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
+    use agent_core_thread_store::ForkBoundary;
+    use agent_core_thread_store::LoadThreadHistoryParams;
+    use agent_core_thread_store::PrepareForkParams;
 
     skip_if_no_network!(Ok(()));
     let server = start_mock_server().await;
@@ -3879,7 +3879,7 @@ async fn attached_side_chat_preserves_model_context_on_cold_resume() -> Result<(
         .fork_prepared_thread(
             options,
             prepared,
-            codex_thread_store::InheritedHistoryVisibility::Full,
+            agent_core_thread_store::InheritedHistoryVisibility::Full,
         )
         .await?;
     child
@@ -3966,7 +3966,7 @@ async fn guardian_checkpoint_migration_request_history() -> Result<()> {
 async fn app_tool_exposure_request_history() -> Result<()> {
     let requests = super::app_tool_exposure::connector_exposure_requests(
         super::app_tool_exposure::ExposureCase::non_deferred(
-            codex_protocol::openai_models::ToolMode::CodeModeOnly,
+            agent_core_protocol::openai_models::ToolMode::CodeModeOnly,
         ),
     )
     .await?;
@@ -4291,7 +4291,7 @@ async fn async_compaction_image_checks_do_not_block_turn_completion() -> Result<
     assert_eq!(streaming.requests().await.len(), 1);
 
     test.codex
-        .update_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
+        .update_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
             request_country: Some(RequestCountry::from_iso_code("JP").unwrap()),
             ..Default::default()
         })
@@ -4352,10 +4352,10 @@ enum LiveSuffix {
 async fn astra_async_compaction_keeps_work_added_after_its_snapshot(
     suffix: LiveSuffix,
 ) -> Result<()> {
-    use codex_protocol::config_types::CollaborationMode;
-    use codex_protocol::config_types::ModeKind;
-    use codex_protocol::config_types::Settings;
-    use codex_protocol::protocol::ThreadSettingsOverrides;
+    use agent_core_protocol::config_types::CollaborationMode;
+    use agent_core_protocol::config_types::ModeKind;
+    use agent_core_protocol::config_types::Settings;
+    use agent_core_protocol::protocol::ThreadSettingsOverrides;
     use core_test_support::responses::ev_completed_with_tokens;
 
     skip_if_no_network!(Ok(()));
@@ -4489,9 +4489,9 @@ async fn astra_async_compaction_keeps_work_added_after_its_snapshot(
                 LiveSuffix::RetainedTool | LiveSuffix::OverBudgetRetainedTool
             ) {
                 TurnInput::AnnotatedResponseItem(
-                    codex_protocol::turn_input::AnnotatedResponseItem {
+                    agent_core_protocol::turn_input::AnnotatedResponseItem {
                         item,
-                        annotations: codex_protocol::turn_input::ResponseItemAnnotations {
+                        annotations: agent_core_protocol::turn_input::ResponseItemAnnotations {
                             retain: true,
                         },
                     },
@@ -4655,7 +4655,7 @@ enum ExecCatalogRefresh {
 #[test_case::test_case(ExecCatalogRefresh::Metadata; "exec metadata refresh")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn astra_async_compaction_preserves_exec_catalog(change: ExecCatalogRefresh) -> Result<()> {
-    use codex_models_manager::manager::RefreshStrategy;
+    use agent_core_models_manager::manager::RefreshStrategy;
     use core_test_support::responses::mount_models_once_with_etag;
 
     skip_if_no_network!(Ok(()));
@@ -4764,7 +4764,7 @@ async fn astra_async_compaction_preserves_exec_catalog(change: ExecCatalogRefres
         .get_models_manager()
         .list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     test.codex
@@ -5107,7 +5107,7 @@ async fn async_compaction_reuses_pending_work(
         move |config| {
             if observe_attempts {
                 config.response_process_mode =
-                    codex_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
+                    agent_core_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
                 core_test_support::hooks::trust_discovered_hooks(config);
             }
             if over_budget {
@@ -5140,9 +5140,9 @@ async fn async_compaction_reuses_pending_work(
         test.codex.submit(Op::Compact).await?;
     } else if over_budget {
         test.codex.start_or_steer_turn(TurnInputRequest::new(TurnInput::AnnotatedResponseItem(
-            codex_protocol::turn_input::AnnotatedResponseItem {
+            agent_core_protocol::turn_input::AnnotatedResponseItem {
                 item: serde_json::from_value(json!({"type": "function_call_output", "name": "send_message_to_thread", "namespace": "codex_app", "output": retained_output}))?,
-                annotations: codex_protocol::turn_input::ResponseItemAnnotations { retain: true },
+                annotations: agent_core_protocol::turn_input::ResponseItemAnnotations { retain: true },
             },
         ))).await?;
     } else {
@@ -5475,7 +5475,7 @@ async fn catalog_plugin_guidance_follows_model_and_survives_resume() -> Result<(
         test.codex
             .start_or_steer_turn(
                 TurnInputRequest::user_input(vec![text("Continue with the selected model.")])
-                    .with_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
+                    .with_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
                         model: Some(model.to_string()),
                         ..Default::default()
                     }),
@@ -5502,7 +5502,7 @@ async fn catalog_plugin_guidance_follows_model_and_survives_resume() -> Result<(
             .codex
             .start_or_steer_turn(
                 TurnInputRequest::user_input(vec![text("Continue with the selected model.")])
-                    .with_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
+                    .with_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
                         model: Some(model.to_string()),
                         ..Default::default()
                     }),
@@ -5749,7 +5749,7 @@ async fn catalog_selected_plugin_wording_preserves_capability_policy(
     ] {
         test.codex
             .start_or_steer_turn(TurnInputRequest::user_input(input).with_thread_settings(
-                codex_protocol::protocol::ThreadSettingsOverrides {
+                agent_core_protocol::protocol::ThreadSettingsOverrides {
                     model: Some(model.to_string()),
                     ..Default::default()
                 },

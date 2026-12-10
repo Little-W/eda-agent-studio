@@ -3,10 +3,10 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_windows_sandbox::DirectoryOpenDisposition;
-use codex_windows_sandbox::SetupRuntime;
-use codex_windows_sandbox::create_directory_guard;
-use codex_windows_sandbox::string_from_sid_bytes;
+use agent_core_windows_sandbox::DirectoryOpenDisposition;
+use agent_core_windows_sandbox::SetupRuntime;
+use agent_core_windows_sandbox::create_directory_guard;
+use agent_core_windows_sandbox::string_from_sid_bytes;
 use std::ffi::OsString;
 use std::ffi::c_void;
 use std::mem::size_of;
@@ -27,7 +27,7 @@ use super::request::ServiceRequest;
 
 pub(crate) struct ClientIdentity {
     pub(crate) account: String,
-    pub(crate) codex_home: PathBuf,
+    pub(crate) agent_core_home: PathBuf,
     pub(crate) user_sid: String,
     pub(crate) session_id: u32,
     // The requested route, authenticated against the held client's installed image.
@@ -58,7 +58,7 @@ pub(super) fn authenticate_client(
                     ServiceRequest::RegisterInstallation { .. } => Ok(()),
                     ServiceRequest::ProvisionSandbox(request) => {
                         crate::machine_policy::validate_provisioning_request(
-                            &identity.codex_home,
+                            &identity.agent_core_home,
                             request,
                             identity.token.as_raw_handle(),
                         )
@@ -79,11 +79,11 @@ fn authenticate_impersonated_client(
 ) -> Result<ClientIdentity> {
     // Pin the group generation through identity capture.
     // Release this lock before the provisioning worker checks machine policy.
-    let _setup_lock = codex_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
+    let _setup_lock = agent_core_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
     anyhow::ensure!(
-        codex_windows_sandbox::resolve_sid(codex_windows_sandbox::SANDBOX_USERS_GROUP)
+        agent_core_windows_sandbox::resolve_sid(agent_core_windows_sandbox::SANDBOX_USERS_GROUP)
             .is_ok_and(|current| current == sandbox_sid),
-        codex_windows_sandbox::SANDBOX_GROUP_CHANGED
+        agent_core_windows_sandbox::SANDBOX_GROUP_CHANGED
     );
     if unsafe { pipes::ImpersonateNamedPipeClient(pipe.as_raw_handle()) } == 0 {
         return Err(std::io::Error::last_os_error()).context("impersonate provisioning client");
@@ -137,17 +137,17 @@ fn authenticate_impersonated_client(
         bail!("sandbox accounts cannot request provisioning");
     }
 
-    let user = unsafe { codex_windows_sandbox::get_user_sid_bytes(token.as_raw_handle()) }
+    let user = unsafe { agent_core_windows_sandbox::get_user_sid_bytes(token.as_raw_handle()) }
         .context("read provisioning client identity")?;
     let user_sid = string_from_sid_bytes(&user).map_err(anyhow::Error::msg)?;
-    let account = unsafe { codex_windows_sandbox::account_name_from_sid(user.as_ptr() as _) }
+    let account = unsafe { agent_core_windows_sandbox::account_name_from_sid(user.as_ptr() as _) }
         .context("resolve provisioning client account")?;
     let runtime = crate::package_identity::authorize_setup_runtime(authorized_process, request)?;
     let requested_home = match request {
-        ServiceRequest::RegisterInstallation { codex_home } => codex_home,
-        ServiceRequest::ProvisionSandbox(request) => &request.codex_home,
+        ServiceRequest::RegisterInstallation { agent_core_home } => agent_core_home,
+        ServiceRequest::ProvisionSandbox(request) => &request.agent_core_home,
     };
-    let (codex_home, handles) = match request {
+    let (agent_core_home, handles) = match request {
         ServiceRequest::ProvisionSandbox(request) => prepare_codex_home(
             requested_home,
             runtime,
@@ -159,7 +159,7 @@ fn authenticate_impersonated_client(
         )?,
         ServiceRequest::RegisterInstallation { .. } => {
             // Registration must not create the sandbox directories or change their ACLs.
-            codex_windows_sandbox::validate_local_directory_path(requested_home)?;
+            agent_core_windows_sandbox::validate_local_directory_path(requested_home)?;
             let mut handles = Vec::new();
             super::home::pin_existing_ancestors(requested_home, &mut handles)?;
             // Uninstall removes sandbox files as SYSTEM; read access cannot grant that authority.
@@ -203,7 +203,7 @@ fn authenticate_impersonated_client(
         }
     };
     let desktop_installation =
-        crate::installation_record::read_desktop_installation(&codex_home, token.as_raw_handle())
+        crate::installation_record::read_desktop_installation(&agent_core_home, token.as_raw_handle())
             .inspect_err(|_| {
                 crate::service::log_error(
                     crate::service::EVENT_SERVICE_FAILED,
@@ -213,7 +213,7 @@ fn authenticate_impersonated_client(
             .ok();
     Ok(ClientIdentity {
         account,
-        codex_home,
+        agent_core_home,
         user_sid,
         session_id: session,
         runtime,

@@ -2,9 +2,9 @@ use crate::plugins::plugins_manager_for_config;
 use crate::plugins::test_support::load_plugins_config;
 use crate::plugins::test_support::write_file;
 use crate::plugins::test_support::write_openai_api_curated_marketplace;
-use codex_core_plugins::startup_sync::curated_plugins_repo_path;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_tools::DiscoverablePluginInfo;
+use agent_core_core_plugins::startup_sync::curated_plugins_repo_path;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_tools::DiscoverablePluginInfo;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 
@@ -25,17 +25,17 @@ async fn list_discoverable_plugins(
 
 #[tokio::test]
 async fn list_tool_suggest_discoverable_plugins_returns_empty_when_plugins_feature_disabled() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["slack"]);
     write_file(
-        &codex_home.path().join(crate::config::CONFIG_TOML_FILE),
+        &agent_core_home.path().join(crate::config::CONFIG_TOML_FILE),
         r#"[features]
 plugins = false
 "#,
     );
 
-    let config = load_plugins_config(codex_home.path()).await;
+    let config = load_plugins_config(agent_core_home.path()).await;
     let discoverable_plugins = list_discoverable_plugins(&config, &[]).await.unwrap();
 
     assert_eq!(discoverable_plugins, Vec::<DiscoverablePluginInfo>::new());
@@ -43,11 +43,11 @@ plugins = false
 
 #[tokio::test]
 async fn list_tool_suggest_discoverable_plugins_omits_disabled_tool_suggestions() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["slack"]);
     write_file(
-        &codex_home.path().join(crate::config::CONFIG_TOML_FILE),
+        &agent_core_home.path().join(crate::config::CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -58,7 +58,7 @@ disabled_tools = [
 "#,
     );
 
-    let config = load_plugins_config(codex_home.path()).await;
+    let config = load_plugins_config(agent_core_home.path()).await;
     let discoverable_plugins = list_discoverable_plugins(&config, &[]).await.unwrap();
 
     assert_eq!(discoverable_plugins, Vec::<DiscoverablePluginInfo>::new());
@@ -66,11 +66,11 @@ disabled_tools = [
 
 #[tokio::test]
 async fn list_tool_suggest_discoverable_plugins_includes_configured_plugin_ids() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["sample"]);
     write_file(
-        &codex_home.path().join(crate::config::CONFIG_TOML_FILE),
+        &agent_core_home.path().join(crate::config::CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 
@@ -79,7 +79,7 @@ discoverables = [{ type = "plugin", id = "sample@openai-api-curated" }]
 "#,
     );
 
-    let config = load_plugins_config(codex_home.path()).await;
+    let config = load_plugins_config(agent_core_home.path()).await;
     let discoverable_plugins = list_discoverable_plugins(&config, &[]).await.unwrap();
 
     assert_eq!(

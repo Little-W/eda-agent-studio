@@ -1,11 +1,11 @@
 use super::*;
 use base64::Engine;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::OutboundProxyPolicy;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use wiremock::Mock;
@@ -80,7 +80,7 @@ async fn provider_auth_rejects_selectors_that_do_not_match_the_registered_actor(
                 .expect("mismatched selector must be rejected");
             assert!(matches!(
                 error.details(),
-                codex_protocol::error::CodexErrorDetails::UnsupportedOperation(_)
+                agent_core_protocol::error::CodexErrorDetails::UnsupportedOperation(_)
             ));
             assert!(error.to_string().contains(selector));
             assert!(!server.received_requests().await.unwrap().is_empty());
@@ -227,14 +227,14 @@ async fn runtime_registration_environment_matches_inference_and_catalog() {
         ] {
             let home = tempfile::tempdir().unwrap();
             // Keep external network access disabled even if destination validation regresses.
-            let controller = codex_http_client::NetworkPolicyController::default();
+            let controller = agent_core_http_client::NetworkPolicyController::default();
             let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)
                 .with_network_policy(controller.policy());
             let credentials = AuthManager::from_api_key(
                 "ambient-key",
-                codex_login::AuthRuntimeConfig {
-                    codex_home: home.path().to_path_buf(),
-                    auth_route_config: codex_login::AuthRouteConfig::from_http_client_factory(
+                agent_core_login::AuthRuntimeConfig {
+                    agent_core_home: home.path().to_path_buf(),
+                    auth_route_config: agent_core_login::AuthRouteConfig::from_http_client_factory(
                         factory.clone(),
                     ),
                 },
@@ -263,7 +263,7 @@ async fn runtime_registration_environment_matches_inference_and_catalog() {
             let error = provider.request_auth(/*scope*/ None).await.err().unwrap();
             assert!(matches!(
                 error.details(),
-                codex_protocol::error::CodexErrorDetails::InvalidRequest(_)
+                agent_core_protocol::error::CodexErrorDetails::InvalidRequest(_)
             ));
 
             let mut catalog_info = info;
@@ -280,7 +280,7 @@ async fn runtime_registration_environment_matches_inference_and_catalog() {
             let error = catalog.list_models("0.0.0", factory).await.unwrap_err();
             assert!(matches!(
                 error.details(),
-                codex_protocol::error::CodexErrorDetails::InvalidRequest(_)
+                agent_core_protocol::error::CodexErrorDetails::InvalidRequest(_)
             ));
         }
     }
@@ -390,7 +390,7 @@ async fn catalog_timeout_keeps_registration_alive_for_the_next_request() {
     .expect("catalog timeout must precede the registration client's timeout");
     assert!(matches!(
         result.unwrap_err().details(),
-        codex_protocol::error::CodexErrorDetails::RequestTimeout
+        agent_core_protocol::error::CodexErrorDetails::RequestTimeout
     ));
     endpoint.list_models("0.0.0", factory).await.unwrap();
     let requests = server.received_requests().await.unwrap();

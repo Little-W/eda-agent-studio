@@ -1,5 +1,5 @@
-use codex_core_plugins::store::PLUGINS_CACHE_DIR;
-use codex_utils_path_uri::PathUri;
+use agent_core_core_plugins::store::PLUGINS_CACHE_DIR;
+use agent_core_utils_path_uri::PathUri;
 use crossterm::event::KeyCode;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Constraint;
@@ -22,8 +22,8 @@ use super::scroll_state::ScrollState;
 use super::selection_popup_common::GenericDisplayRow;
 use crate::key_hint;
 use crate::text_formatting::truncate_text;
-use codex_utils_fuzzy_match::fold_for_match;
-use codex_utils_fuzzy_match::fuzzy_match;
+use agent_core_utils_fuzzy_match::fold_for_match;
+use agent_core_utils_fuzzy_match::fuzzy_match;
 
 #[derive(Clone, Debug)]
 pub(crate) struct MentionItem {
@@ -111,7 +111,7 @@ impl SkillPopup {
     }
 
     pub(super) fn with_frequencies(mut self, usage: &SelectionHistory) -> Self {
-        if let Some(home) = usage.codex_home() {
+        if let Some(home) = usage.agent_core_home() {
             let root = home.join(PLUGINS_CACHE_DIR);
             // Skill discovery returns canonical paths rendered for the app server API.
             if let Ok(canonical) =

@@ -9,7 +9,7 @@ import Sparkles from "lucide-react-native/icons/sparkles";
 import SquareTerminal from "lucide-react-native/icons/square-terminal";
 import Wrench from "lucide-react-native/icons/wrench";
 import type { ToolCallDetail } from "@getpaseo/protocol/agent-types";
-import { PaseoLogo } from "@/components/icons/paseo-logo";
+import { EdaAgentIcon } from "@/components/icons/eda-agent-icon";
 import { resolveToolCallIconName, type ToolCallIcon } from "./tool-call-icon-name";
 
 export type ToolCallIconComponent = ComponentType<{ size?: number; color?: string }>;
@@ -24,7 +24,7 @@ const ICON_COMPONENTS: Record<ToolCallIcon, ToolCallIconComponent> = {
   sparkles: Sparkles,
   brain: Brain,
   mic_vocal: MicVocal,
-  paseo: PaseoLogo,
+  paseo: EdaAgentIcon,
 };
 
 export function componentForToolCallIcon(name: ToolCallIcon): ToolCallIconComponent {

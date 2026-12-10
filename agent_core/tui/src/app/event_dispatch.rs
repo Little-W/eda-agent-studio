@@ -21,11 +21,11 @@ use crate::external_agent_config_migration::flow::ExternalAgentConfigMigrationFl
 use crate::pager_overlay::TranscriptHistoryState;
 use crate::session_resume::cwds_differ;
 use crate::status::StatusAccountDisplay;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadStatus;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadStatus;
 #[cfg(target_os = "windows")]
-use codex_app_server_protocol::WindowsSandboxSetupMode;
+use agent_core_app_server_protocol::WindowsSandboxSetupMode;
 
 pub(super) const SHUTDOWN_FIRST_EXIT_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 2);
 
@@ -299,7 +299,7 @@ impl App {
                 let policy_error = if self.daemon_cli_executable.is_some()
                     && !matches!(self.app_server_target, AppServerTarget::Remote { .. } | AppServerTarget::Cloud)
                 {
-                    codex_app_server_daemon::ensure_updates_allowed().await.err().map(|error| error.to_string())
+                    agent_core_app_server_daemon::ensure_updates_allowed().await.err().map(|error| error.to_string())
                 } else {
                     None
                 };
@@ -311,21 +311,21 @@ impl App {
                 if self.chat_widget.remote_connection.as_ref().is_some_and(|connection| connection.is_managed_daemon)
                     && self.daemon_restart.is_none()
                 {
-                    self.daemon_restart = Some(tokio::spawn(codex_app_server_daemon::run(
-                        codex_app_server_daemon::LifecycleCommand::Restart {
+                    self.daemon_restart = Some(tokio::spawn(agent_core_app_server_daemon::run(
+                        agent_core_app_server_daemon::LifecycleCommand::Restart {
                             feature_overrides: Default::default(),
                         },
                     )));
                 }
             }
             AppEvent::ConfirmDaemonUpdate(source) => {
-                match codex_app_server_daemon::ensure_updates_allowed().await {
+                match agent_core_app_server_daemon::ensure_updates_allowed().await {
                     Ok(()) => self.confirm_daemon_update(source),
                     Err(error) => self.chat_widget.add_error_message(error.to_string()),
                 }
             }
             AppEvent::RunDaemonUpdate(source) => {
-                if let Err(error) = codex_app_server_daemon::ensure_updates_allowed().await {
+                if let Err(error) = agent_core_app_server_daemon::ensure_updates_allowed().await {
                     self.chat_widget.add_error_message(error.to_string());
                     return Ok(AppRunControl::Continue);
                 }
@@ -429,7 +429,7 @@ impl App {
                 if let Some(request) = self.chat_widget.request_managed_worktrees() {
                     crate::worktree_browser::fetch(
                         request,
-                        self.config.codex_home.to_path_buf(),
+                        self.config.agent_core_home.to_path_buf(),
                         app_server.request_handle(),
                         self.app_event_tx.clone(),
                     );
@@ -453,11 +453,11 @@ impl App {
                 if self.chat_widget.worktree_request_is_current(&request)
                     && !request.cwd.starts_with(&root)
                 {
-                    let codex_home = self.config.codex_home.to_path_buf();
+                    let agent_core_home = self.config.agent_core_home.to_path_buf();
                     let tx = self.app_event_tx.clone();
                     tokio::spawn(async move {
                         let result = crate::worktree_browser::remove(
-                            codex_home,
+                            agent_core_home,
                             request.cwd,
                             root.clone(),
                         )
@@ -839,7 +839,7 @@ impl App {
                             }
                             self.threads.overview.dispatched_requests.remove(&thread_id);
                             self.track_agents_overview_notification(&ServerNotification::ThreadArchived(
-                                codex_app_server_protocol::ThreadArchivedNotification {
+                                agent_core_app_server_protocol::ThreadArchivedNotification {
                                     thread_id: source,
                                 },
                             ));
@@ -1062,7 +1062,7 @@ impl App {
                     Err(err) => {
                     // Validation and unsupported-method errors leave history unchanged. Other
                     // failures can arrive after the server has already committed the revert.
-                    if matches!(&err, codex_app_server_client::TypedRequestError::Server { source, .. }
+                    if matches!(&err, agent_core_app_server_client::TypedRequestError::Server { source, .. }
                         if matches!(source.code, -32602..=-32600)) {
                         self.restore_backtrack_prompt_after_revert_error(prompt, err);
                         self.finish_thread_input_drain(tui, ThreadTransition::DiscardTypeahead);
@@ -1486,7 +1486,7 @@ impl App {
                             .thread_goal_set(
                                 thread_id,
                                 /*objective*/ None,
-                                Some(codex_app_server_protocol::ThreadGoalStatus::Paused),
+                                Some(agent_core_app_server_protocol::ThreadGoalStatus::Paused),
                                 /*token_budget*/ None,
                             )
                             .await
@@ -2188,7 +2188,7 @@ impl App {
                             self.enqueue_thread_notification(
                                 pending.thread_id,
                                 ServerNotification::McpServerOauthLoginCompleted(
-                                    codex_app_server_protocol::McpServerOauthLoginCompletedNotification {
+                                    agent_core_app_server_protocol::McpServerOauthLoginCompletedNotification {
                                         name: pending.name,
                                         thread_id: Some(pending.thread_id.to_string()),
                                         login_id: None,
@@ -3333,7 +3333,7 @@ impl App {
                     match app_server.toggle_cloud_service_tier(thread_id, current, tier) {
                         Some(tier) => {
                             let label = match tier.as_str() {
-                                codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE => "standard",
+                                agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE => "standard",
                                 "priority" => "fast",
                                 tier => tier,
                             };
@@ -4395,7 +4395,7 @@ impl App {
                         // navigating, the runtime theme must still be applied.
                         if let Some(theme) = crate::render::highlight::resolve_theme_by_name(
                             &name,
-                            Some(&self.local_settings.codex_home),
+                            Some(&self.local_settings.agent_core_home),
                         ) {
                             crate::render::highlight::set_syntax_theme(theme);
                         }
@@ -4596,16 +4596,16 @@ impl App {
             // not understand bindings introduced by this TUI, including new defaults.
             app_server
                 .request_handle()
-                .request_typed::<codex_app_server_protocol::ConfigWriteResponse>(
-                    codex_app_server_protocol::ClientRequest::ConfigValueWrite {
+                .request_typed::<agent_core_app_server_protocol::ConfigWriteResponse>(
+                    agent_core_app_server_protocol::ClientRequest::ConfigValueWrite {
                         request_id: app_server.next_request_id(),
-                        params: codex_app_server_protocol::ConfigValueWriteParams {
+                        params: agent_core_app_server_protocol::ConfigValueWriteParams {
                             key_path: format!("tui.keymap.{context}.{action}"),
                             value: match bindings.as_slice() {
                                 [binding] => serde_json::json!(binding),
                                 bindings => serde_json::json!(bindings),
                             },
-                            merge_strategy: codex_app_server_protocol::MergeStrategy::Replace,
+                            merge_strategy: agent_core_app_server_protocol::MergeStrategy::Replace,
                             file_path: Some(
                                 self.local_settings.user_config_path.display().to_string(),
                             ),
@@ -4918,7 +4918,7 @@ impl App {
         Ok(match result {
             Ok(()) => {
                 self.track_agents_overview_notification(&ServerNotification::ThreadDeleted(
-                    codex_app_server_protocol::ThreadDeletedNotification {
+                    agent_core_app_server_protocol::ThreadDeletedNotification {
                         thread_id: thread_id.to_string(),
                     },
                 ));

@@ -4,7 +4,7 @@
 use crate::SessionTelemetry;
 use crate::events::shared::timestamp;
 use crate::targets::OTEL_LOG_ONLY_TARGET;
-use codex_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::SkillScope;
 
 /// How Codex detected the skill's use.
 pub enum SkillInvocationType {

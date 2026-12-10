@@ -30,28 +30,28 @@ use crate::tools::lifecycle::notify_tool_start;
 use crate::tools::router::tool_log_payload;
 use crate::tools::tool_dispatch_trace::ToolDispatchTrace;
 use crate::util::error_or_panic;
-use codex_analytics::ControlToolCallStatus;
-use codex_code_mode::CodeModeToolResult;
-use codex_extension_api::ToolCallOutcome;
-use codex_extension_api::ToolPolicy;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::openai_models::ToolDescriptionPrefixes;
-use codex_protocol::parse_command::ParsedCommand;
-use codex_protocol::protocol::EventMsg;
-use codex_rollout::state_db;
-use codex_rollout_trace::ExecutionStatus;
-use codex_shell_command::parse_command::parse_shell_script;
-use codex_tool_call_id::ToolCallId;
-use codex_tools::FunctionsNamespaceFunctionPrefixes;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSpec;
-use codex_utils_path_uri::PathUri;
+use agent_core_analytics::ControlToolCallStatus;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_extension_api::ToolPolicy;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::openai_models::ToolDescriptionPrefixes;
+use agent_core_protocol::parse_command::ParsedCommand;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_rollout::state_db;
+use agent_core_rollout_trace::ExecutionStatus;
+use agent_core_shell_command::parse_command::parse_shell_script;
+use agent_core_tool_call_id::ToolCallId;
+use agent_core_tools::FunctionsNamespaceFunctionPrefixes;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use indexmap::IndexMap;
 use indexmap::map::Entry;
@@ -62,8 +62,8 @@ pub(crate) type LiveEnvironmentResolver =
 
 pub(crate) type ToolTelemetryTags = Vec<(&'static str, String)>;
 
-pub use codex_tools::ToolExecutor;
-pub use codex_tools::ToolExposure;
+pub use agent_core_tools::ToolExecutor;
+pub use agent_core_tools::ToolExposure;
 
 /// Typed runtime contract for locally executed tools.
 ///
@@ -90,9 +90,9 @@ pub(crate) trait CoreToolRuntime: ToolExecutor<ToolInvocation> {
     /// Return None when the requested schema options differ from the cached options.
     fn cached_code_mode_definitions(
         &self,
-        _schema_options: codex_tools::CodeModeSchemaOptions,
-        _catalog_format: codex_code_mode::ToolCatalogFormat,
-    ) -> Option<&[codex_code_mode::ToolDefinition]> {
+        _schema_options: agent_core_tools::CodeModeSchemaOptions,
+        _catalog_format: agent_core_code_mode::ToolCatalogFormat,
+    ) -> Option<&[agent_core_code_mode::ToolDefinition]> {
         None
     }
 
@@ -121,13 +121,13 @@ pub(crate) trait CoreToolRuntime: ToolExecutor<ToolInvocation> {
     }
 
     /// Returns the MCP tool advertised by this runtime.
-    fn mcp_tool_info(&self) -> Option<&codex_mcp::ToolInfo> {
+    fn mcp_tool_info(&self) -> Option<&agent_core_mcp::ToolInfo> {
         None
     }
 
     /// Returns the owning server only for MCP-backed tool runtimes.
     fn mcp_server_name(&self) -> Option<&str> {
-        self.mcp_tool_info().map(codex_mcp::ToolInfo::server_name)
+        self.mcp_tool_info().map(agent_core_mcp::ToolInfo::server_name)
     }
 
     fn matches_kind(&self, payload: &ToolPayload) -> bool {
@@ -234,7 +234,7 @@ pub(super) fn with_updated_function_input(
                 .config()
                 .mcp_server_catalog
                 .exposure()
-                == codex_mcp::McpServerExposure::EnvironmentQualified
+                == agent_core_mcp::McpServerExposure::EnvironmentQualified
             {
                 // Resource hooks may edit the URI, but cannot switch to another computer's server.
                 let original = function_hook_tool_input(arguments);
@@ -485,8 +485,8 @@ impl ToolRegistry {
             .filter(|(_, tool)| tool.exposure != ToolExposure::Hidden)
             .map(|(name, _)| name.clone());
         let wrappers = [
-            codex_code_mode::PUBLIC_TOOL_NAME,
-            codex_code_mode::WAIT_TOOL_NAME,
+            agent_core_code_mode::PUBLIC_TOOL_NAME,
+            agent_core_code_mode::WAIT_TOOL_NAME,
         ]
         .into_iter()
         .map(ToolName::plain)
@@ -670,17 +670,17 @@ impl ToolRegistry {
 
     pub(crate) fn indirect_namespace_prefixes<'a>(
         &self,
-        prefixes: Option<&'a codex_protocol::openai_models::IndirectDescriptionPrefixes>,
+        prefixes: Option<&'a agent_core_protocol::openai_models::IndirectDescriptionPrefixes>,
     ) -> Result<
-        codex_tools::IndirectNamespacePrefixes<'a>,
-        codex_tools::IndirectNamespacePrefixConflict,
+        agent_core_tools::IndirectNamespacePrefixes<'a>,
+        agent_core_tools::IndirectNamespacePrefixConflict,
     > {
         let builtin_tools = self
             .tools
             .iter()
             .filter(|(_, tool)| !tool.runtime.is_third_party_tool())
             .map(|(name, _)| name);
-        codex_tools::IndirectNamespacePrefixes::new(prefixes, self.mcp_namespaces(), builtin_tools)
+        agent_core_tools::IndirectNamespacePrefixes::new(prefixes, self.mcp_namespaces(), builtin_tools)
     }
 
     /// Returns configured MCP server names and their registered callable namespaces.
@@ -952,7 +952,7 @@ impl ToolRegistry {
         {
             let conversation_history = invocation.session.conversation_history_snapshot().await;
             tracing::event!(
-                target: "codex_otel.log_only",
+                target: "agent_core_otel.log_only",
                 tracing::Level::INFO,
                 event.name = "codex.guardian_probe_comparison",
                 stage = "tool",
@@ -1268,7 +1268,7 @@ pub(crate) async fn apply_pre_tool_use(
 async fn apply_post_tool_use(
     invocation: &ToolInvocation,
     payload: Option<PostToolUsePayload>,
-) -> Result<Option<codex_hooks::PostToolUseOutcome>, FunctionCallError> {
+) -> Result<Option<agent_core_hooks::PostToolUseOutcome>, FunctionCallError> {
     let Some(payload) = payload else {
         return Ok(None);
     };

@@ -2,12 +2,12 @@ use super::MetadataOverrideFileSystem;
 use super::create_test_git_repo;
 use super::resolve_root_git_project_for_trust;
 use super::write_linked_worktree_metadata;
-use codex_exec_server::LOCAL_FS;
-use codex_git_utils::resolve_root_git_project_uri_for_trust;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_git_utils::resolve_root_git_project_uri_for_trust;
 #[cfg(unix)]
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path::normalize_for_path_comparison;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path::normalize_for_path_comparison;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathBufExt;
 use pretty_assertions::assert_eq;
 use std::fs;
@@ -127,7 +127,7 @@ async fn resolve_root_git_project_for_trust_rejects_dot_git_swapped_after_stat()
         ..Default::default()
     };
     assert_eq!(
-        codex_git_utils::resolve_root_git_project_for_trust(&fs, &attacker.abs()).await,
+        agent_core_git_utils::resolve_root_git_project_for_trust(&fs, &attacker.abs()).await,
         None
     );
     assert!(

@@ -6,35 +6,35 @@ use crate::runtime::MemoryStartupContext;
 use crate::start_memories_startup_task;
 use crate::storage::rebuild_raw_memories_file_from_memories;
 use crate::storage::sync_rollout_summaries_from_memories;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::MemoriesConfig;
-use codex_features::Feature;
-use codex_git_utils::diff_since_latest_init;
-use codex_git_utils::reset_git_repository;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::ModelProvider;
-use codex_model_provider::ModelProviderFuture;
-use codex_model_provider::ProviderAccountResult;
-use codex_model_provider::SharedModelProvider;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::ResponseItemId;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutLine;
-use codex_state::Phase2JobClaimOutcome;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::MemoriesConfig;
+use agent_core_features::Feature;
+use agent_core_git_utils::diff_since_latest_init;
+use agent_core_git_utils::reset_git_repository;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ModelProvider;
+use agent_core_model_provider::ModelProviderFuture;
+use agent_core_model_provider::ProviderAccountResult;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutLine;
+use agent_core_state::Phase2JobClaimOutcome;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::fs_wait;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses::ResponseMock;
@@ -675,9 +675,9 @@ async fn memories_startup_phase1_uses_live_thread_service_tier_and_detached_meta
 
     core_test_support::submit_thread_settings(
         &test.codex,
-        codex_protocol::protocol::ThreadSettingsOverrides {
+        agent_core_protocol::protocol::ThreadSettingsOverrides {
             service_tier: Some(Some(ServiceTier::Fast.request_value().to_string())),
-            permission_profile: Some(codex_protocol::models::PermissionProfile::workspace_write()),
+            permission_profile: Some(agent_core_protocol::models::PermissionProfile::workspace_write()),
             ..Default::default()
         },
     )
@@ -694,7 +694,7 @@ async fn memories_startup_phase1_uses_live_thread_service_tier_and_detached_meta
         Arc::clone(&test.thread_manager),
         test.codex
             .thread_extension_data()
-            .get::<codex_model_provider::ProviderAuthContext>()
+            .get::<agent_core_model_provider::ProviderAuthContext>()
             .expect("session startup installs the provider auth context"),
         test.session_configured.thread_id,
         Arc::clone(&test.codex),
@@ -725,7 +725,7 @@ async fn memories_startup_phase1_uses_live_thread_service_tier_and_detached_meta
     context
         .stream_stage_one_prompt(
             &test.config,
-            codex_core::Prompt::default(),
+            agent_core_core::Prompt::default(),
             &request_context,
             tokio::task::JoinSet::new(),
         )
@@ -881,7 +881,7 @@ async fn run_memory_phase_one_model_request_test(
         json!({"type":"function_call", "name":"memory_test_tool", "call_id":"memory-test-call",
             "arguments":"{}", "encrypted_content":"memory-tool-ciphertext", "status":"completed"}),
     ];
-    if version == codex_protocol::MemoryVersion::V2 {
+    if version == agent_core_protocol::MemoryVersion::V2 {
         items.extend([
             json!({"type":"message", "role":"user", "content":[
                 {"type":"input_image", "image_url":format!("data:image/png;base64,{}", "A".repeat(12_000))},
@@ -1003,10 +1003,10 @@ async fn run_memory_phase_one_model_request_test(
         "y".repeat(4_500 - secret.len() - 1),
     );
     let output = match version {
-        codex_protocol::MemoryVersion::V1 => json!({
+        agent_core_protocol::MemoryVersion::V1 => json!({
             "raw_memory":"raw memory", "rollout_summary":summary, "rollout_slug":"startup-models",
         }),
-        codex_protocol::MemoryVersion::V2 => json!({
+        agent_core_protocol::MemoryVersion::V2 => json!({
             "rollout_summary":summary, "rollout_slug":"startup-models",
         }),
     };
@@ -1028,11 +1028,11 @@ async fn run_memory_phase_one_model_request_test(
     assert!(evidence.contains("small assistant evidence behind ciphertext"));
     assert!(evidence.contains("newest correction after an oversized record"));
     assert!(!evidence.contains("encrypted_content"));
-    if version == codex_protocol::MemoryVersion::V1 {
+    if version == agent_core_protocol::MemoryVersion::V1 {
         assert!(evidence.contains("memory_test_tool"));
     }
     assert_eq!(tokio::fs::read_to_string(&path).await?, contents);
-    if version == codex_protocol::MemoryVersion::V2 {
+    if version == agent_core_protocol::MemoryVersion::V2 {
         let outputs = db
             .memories_for_version(version)
             .await?
@@ -1107,7 +1107,7 @@ async fn run_memory_phase_two_model_request_test(
     .await?;
 
     let store = db.memories_for_version(version).await?;
-    if version == codex_protocol::MemoryVersion::V2 {
+    if version == agent_core_protocol::MemoryVersion::V2 {
         let metadata = db.get_thread(source_id).await?.expect("source metadata");
         let phase1_claim = store
             .try_claim_stage1_job(
@@ -1118,7 +1118,7 @@ async fn run_memory_phase_two_model_request_test(
                 /*max_running_jobs*/ 1,
             )
             .await?;
-        let codex_state::Stage1JobClaimOutcome::Claimed { ownership_token } = phase1_claim else {
+        let agent_core_state::Stage1JobClaimOutcome::Claimed { ownership_token } = phase1_claim else {
             panic!("claim v2 source")
         };
         store
@@ -1143,12 +1143,12 @@ async fn run_memory_phase_two_model_request_test(
     .await;
 
     let (context, config) = memory_startup_context_with_provider(&test, provider).await;
-    let root = config.codex_home.join(version.directory_name());
+    let root = config.agent_core_home.join(version.directory_name());
     tokio::fs::create_dir_all(&root).await?;
     seed_extension_instructions(&root).await?;
     match version {
-        codex_protocol::MemoryVersion::V1 => seed_required_memory_artifacts(&root).await?,
-        codex_protocol::MemoryVersion::V2 => {
+        agent_core_protocol::MemoryVersion::V1 => seed_required_memory_artifacts(&root).await?,
+        agent_core_protocol::MemoryVersion::V2 => {
             tokio::fs::write(root.join("memory_summary.md"), "v1\n\n## User Profile\nTest user\n\n## User preferences\nTest preference\n\n## General Tips\nTest tip\n\n## What's in Memory\nTest source\n").await?
         }
     }
@@ -1174,7 +1174,7 @@ async fn run_memory_phase_two_model_request_test(
             .is_none(),
         "phase-2 consolidation agent should be removed after shutdown"
     );
-    if version == codex_protocol::MemoryVersion::V2 {
+    if version == agent_core_protocol::MemoryVersion::V2 {
         assert!(!root.join("raw_memories.md").exists());
         assert!(!root.join("MEMORY.md").exists());
         assert!(!root.join("skills").exists());
@@ -1212,9 +1212,9 @@ fn memory_test_codex(home: Arc<TempDir>, memories: MemoriesConfig) -> TestCodexB
     })
 }
 
-async fn init_state_db(home: &Arc<TempDir>) -> anyhow::Result<Arc<codex_state::StateRuntime>> {
-    let db = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+async fn init_state_db(home: &Arc<TempDir>) -> anyhow::Result<Arc<agent_core_state::StateRuntime>> {
+    let db = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".into(),
     )
     .await?;
@@ -1243,7 +1243,7 @@ async fn trigger_memories_startup(test: &TestCodex) {
 async fn memory_startup_context_with_provider(
     test: &TestCodex,
     provider: SharedModelProvider,
-) -> (Arc<MemoryStartupContext>, Arc<codex_core::config::Config>) {
+) -> (Arc<MemoryStartupContext>, Arc<agent_core_core::config::Config>) {
     let config_snapshot = test.codex.config_snapshot().await;
     let mut config = test.config.clone();
     config
@@ -1308,30 +1308,30 @@ impl ModelProvider for MockMemoryModelProvider {
 
     fn models_manager(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         config_model_catalog: Option<ModelsResponse>,
-    ) -> codex_models_manager::manager::SharedModelsManager {
+    ) -> agent_core_models_manager::manager::SharedModelsManager {
         self.delegate
-            .models_manager(codex_home, config_model_catalog)
+            .models_manager(agent_core_home, config_model_catalog)
     }
 }
 
 async fn seed_stage1_output(
-    db: &codex_state::StateRuntime,
-    codex_home: &Path,
+    db: &agent_core_state::StateRuntime,
+    agent_core_home: &Path,
     updated_at: chrono::DateTime<chrono::Utc>,
     raw_memory: &str,
     rollout_summary: &str,
     rollout_slug: &str,
 ) -> anyhow::Result<ThreadId> {
     let thread_id = ThreadId::new();
-    let metadata_builder = codex_state::ThreadMetadataBuilder::new(
+    let metadata_builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
-        codex_home.join(format!("rollout-{thread_id}.jsonl")),
+        agent_core_home.join(format!("rollout-{thread_id}.jsonl")),
         updated_at,
         SessionSource::Cli,
     )
-    .with_cwd(codex_home.join(format!("workspace-{rollout_slug}")))
+    .with_cwd(agent_core_home.join(format!("workspace-{rollout_slug}")))
     .with_model_provider(Some("test-provider".to_string()))
     .with_git_branch(Some(format!("branch-{rollout_slug}")));
     let metadata = metadata_builder.build("test-provider");
@@ -1351,13 +1351,13 @@ async fn seed_stage1_output(
 }
 
 async fn seed_stage1_candidate(
-    db: &codex_state::StateRuntime,
-    codex_home: &Path,
+    db: &agent_core_state::StateRuntime,
+    agent_core_home: &Path,
     updated_at: chrono::DateTime<chrono::Utc>,
     rollout_slug: &str,
 ) -> anyhow::Result<ThreadId> {
     let thread_id = ThreadId::new();
-    let rollout_path = codex_home.join(format!("rollout-{thread_id}.jsonl"));
+    let rollout_path = agent_core_home.join(format!("rollout-{thread_id}.jsonl"));
     let line = RolloutLine {
         timestamp: updated_at.to_rfc3339(),
         ordinal: None,
@@ -1380,23 +1380,23 @@ async fn seed_stage1_candidate(
     let meta = json!({
         "timestamp": updated_at.to_rfc3339(),
         "type": "session_meta",
-        "payload": codex_rollout::SessionMeta {
+        "payload": agent_core_rollout::SessionMeta {
             id: thread_id,
             session_id: thread_id.into(),
             timestamp: updated_at.to_rfc3339(),
-            cwd: codex_home.to_path_buf(),
+            cwd: agent_core_home.to_path_buf(),
             ..Default::default()
         }
     });
     tokio::fs::write(&rollout_path, format!("{meta}\n{jsonl}\n")).await?;
 
-    let metadata_builder = codex_state::ThreadMetadataBuilder::new(
+    let metadata_builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         rollout_path,
         updated_at,
         SessionSource::Cli,
     )
-    .with_cwd(codex_home.join(format!("workspace-{rollout_slug}")))
+    .with_cwd(agent_core_home.join(format!("workspace-{rollout_slug}")))
     .with_model_provider(Some("test-provider".to_string()))
     .with_git_branch(Some(format!("branch-{rollout_slug}")));
     let mut metadata = metadata_builder.build("test-provider");
@@ -1461,7 +1461,7 @@ async fn wait_for_request(mock: &ResponseMock, expected_count: usize) -> Vec<Res
 async fn wait_for_service_tier(
     test: &TestCodex,
     expected_service_tier: Option<String>,
-) -> anyhow::Result<codex_core::ThreadConfigSnapshot> {
+) -> anyhow::Result<agent_core_core::ThreadConfigSnapshot> {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let config_snapshot = test.codex.config_snapshot().await;
@@ -1486,7 +1486,7 @@ fn phase2_prompt_text(request: &ResponsesRequest) -> String {
 }
 
 async fn wait_for_phase2_workspace_reset(
-    db: &codex_state::MemoryStore,
+    db: &agent_core_state::MemoryStore,
     memory_root: &Path,
 ) -> anyhow::Result<()> {
     assert_eq!(
@@ -1499,7 +1499,7 @@ async fn wait_for_phase2_workspace_reset(
 }
 
 async fn wait_for_phase2_job_to_finish(
-    db: &codex_state::MemoryStore,
+    db: &agent_core_state::MemoryStore,
 ) -> anyhow::Result<Phase2JobClaimOutcome> {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
@@ -1525,7 +1525,7 @@ async fn seed_required_memory_artifacts(root: &Path) -> anyhow::Result<()> {
 }
 
 async fn seed_stage1_output_for_existing_thread(
-    db: &codex_state::StateRuntime,
+    db: &agent_core_state::StateRuntime,
     thread_id: ThreadId,
     updated_at: i64,
     raw_memory: &str,
@@ -1541,7 +1541,7 @@ async fn seed_stage1_output_for_existing_thread(
         )
         .await?;
     let ownership_token = match claim {
-        codex_state::Stage1JobClaimOutcome::Claimed { ownership_token } => ownership_token,
+        agent_core_state::Stage1JobClaimOutcome::Claimed { ownership_token } => ownership_token,
         other => panic!("unexpected stage-1 claim outcome: {other:?}"),
     };
 
@@ -1584,7 +1584,7 @@ async fn memories_startup_phase1_v2_preserves_human_evidence_and_redacts_storage
     let server = start_mock_server().await;
     let home = Arc::new(TempDir::new()?);
     let mut memories = startup_test_memories_config();
-    memories.version = codex_protocol::MemoryVersion::V2;
+    memories.version = agent_core_protocol::MemoryVersion::V2;
     let request = run_memory_phase_one_model_request_test(&server, home, memories).await?;
     let input = request.message_input_texts("user").join("");
     for marker in [
@@ -1637,7 +1637,7 @@ async fn memories_startup_phase2_v2_consolidates_without_a_handbook() -> anyhow:
     let server = start_mock_server().await;
     let home = Arc::new(TempDir::new()?);
     let mut memories = startup_test_memories_config();
-    memories.version = codex_protocol::MemoryVersion::V2;
+    memories.version = agent_core_protocol::MemoryVersion::V2;
     memories.consolidation_service_tier = "flex".to_string();
     let request = run_memory_phase_two_model_request_test(&server, home, memories).await?;
     assert_eq!(request.body_json()["service_tier"], "flex");
@@ -1648,14 +1648,14 @@ async fn memories_startup_phase2_v2_consolidates_without_a_handbook() -> anyhow:
 async fn memories_startup_uses_thread_runtime_and_keeps_custom_destinations_independent()
 -> anyhow::Result<()> {
     use base64::Engine;
-    use codex_features::RuntimeAuthMode;
-    use codex_login::AuthManager;
-    use codex_login::CodexAuth;
-    use codex_model_provider::ProviderAuthContext;
-    use codex_runtime_agent_instance::AgentHostAuthorization;
-    use codex_runtime_agent_instance::RuntimeAuthManager;
-    use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-    use codex_runtime_agent_instance::RuntimeRole;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_login::AuthManager;
+    use agent_core_login::CodexAuth;
+    use agent_core_model_provider::ProviderAuthContext;
+    use agent_core_runtime_agent_instance::AgentHostAuthorization;
+    use agent_core_runtime_agent_instance::RuntimeAuthManager;
+    use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+    use agent_core_runtime_agent_instance::RuntimeRole;
     use core_test_support::runtime_auth::PROBE_SERVER;
     use core_test_support::runtime_auth::run_harness_through_proxy;
     use pretty_assertions::assert_eq;
@@ -1715,7 +1715,7 @@ async fn memories_startup_uses_thread_runtime_and_keeps_custom_destinations_inde
                             .enable(Feature::Sqlite)
                             .expect("enable state database");
                         config.memories = startup_test_memories_config();
-                        config.memories.version = codex_protocol::MemoryVersion::V1;
+                        config.memories.version = agent_core_protocol::MemoryVersion::V1;
                         config.memories.dual_write = false;
                     })
                     .build(&model_server)

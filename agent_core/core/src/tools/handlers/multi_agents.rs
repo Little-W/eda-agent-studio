@@ -17,19 +17,19 @@ use crate::tools::handlers::multi_agents_spec::MULTI_AGENT_V1_NAMESPACE;
 use crate::tools::handlers::parse_arguments;
 use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
-use codex_code_mode::CodeModeToolResult;
-use codex_protocol::ThreadId;
-use codex_protocol::items::CollabAgentTool;
-use codex_protocol::items::CollabAgentToolCallItem;
-use codex_protocol::items::CollabAgentToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::CollabAgentRef;
-use codex_protocol::user_input::UserInput;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSearchSourceInfo;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::CollabAgentTool;
+use agent_core_protocol::items::CollabAgentToolCallItem;
+use agent_core_protocol::items::CollabAgentToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::CollabAgentRef;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSearchSourceInfo;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -59,7 +59,7 @@ pub(crate) fn parse_agent_id_targets(
 
 fn multi_agent_tool_search_info(
     search_text: &str,
-    spec: codex_tools::ToolSpec,
+    spec: agent_core_tools::ToolSpec,
 ) -> Option<ToolSearchInfo> {
     ToolSearchInfo::from_spec(
         search_text.to_string(),

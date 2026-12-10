@@ -1,20 +1,20 @@
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::sandboxing::SandboxPermissions;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::PermissionMessages;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::sandboxing::SandboxPermissions;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::PermissionMessages;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -45,7 +45,7 @@ enum ModelSpecialty {
 }
 
 fn configure_saved_prefix_and_guardian(config: &mut Config) {
-    let policy_path = config.codex_home.join("rules/default.rules");
+    let policy_path = config.agent_core_home.join("rules/default.rules");
     fs::create_dir_all(policy_path.parent().expect("rules directory"))
         .expect("create rules directory");
     fs::write(

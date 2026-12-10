@@ -96,9 +96,9 @@ impl ChatWidget {
             .as_ref()
             .map(|keymap| keymap.chat.clone())
             .unwrap_or_else(|| default_keymap.chat.clone());
-        let pet_http_client = codex_http_client::RouteAwareClientPool::new(
+        let pet_http_client = agent_core_http_client::RouteAwareClientPool::new(
             config.http_client_factory(),
-            codex_http_client::ClientRouteClass::Other,
+            agent_core_http_client::ClientRouteClass::Other,
         );
         let configured_pet_load_generation = pets::start_configured_pet_load_if_needed(
             &local_settings,
@@ -333,7 +333,7 @@ impl ChatWidget {
         };
 
         widget.bottom_pane.set_picker_usage_home(
-            widget.local_settings.codex_home.as_path(),
+            widget.local_settings.agent_core_home.as_path(),
             widget.local_settings.history.persistence,
         );
         if let Some(keymap) = runtime_keymap {

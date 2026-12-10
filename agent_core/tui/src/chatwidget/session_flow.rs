@@ -9,9 +9,9 @@ use crate::style::accent_color;
 impl ChatWidget {
     pub(crate) fn accept_startup_approval_policy(
         &mut self,
-        app_policy: &mut Constrained<codex_protocol::protocol::AskForApproval>,
+        app_policy: &mut Constrained<agent_core_protocol::protocol::AskForApproval>,
         server_policy: AskForApproval,
-    ) -> codex_config::ConstraintResult<()> {
+    ) -> agent_core_config::ConstraintResult<()> {
         let server_policy = server_policy.to_core();
         if app_policy.can_set(&server_policy).is_err() {
             let local = app_policy.clone();
@@ -118,7 +118,7 @@ impl ChatWidget {
             });
         }
         self.realtime_conversation_available_for_thread =
-            codex_realtime_webrtc::RealtimeWebrtcSession::is_supported();
+            agent_core_realtime_webrtc::RealtimeWebrtcSession::is_supported();
         self.bottom_pane
             .set_voice_command_enabled(self.realtime_conversation_available_for_thread);
         self.bottom_pane

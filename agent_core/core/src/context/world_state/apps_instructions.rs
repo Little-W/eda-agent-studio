@@ -9,7 +9,7 @@ use super::WorldStateUpdate;
 use crate::context::AppsInstructions;
 use crate::context::CatalogAppsInstructions;
 use crate::context::ContextualUserFragment;
-use codex_prompts::ResolvedAppsInstructions;
+use agent_core_prompts::ResolvedAppsInstructions;
 use serde::Deserialize;
 use serde::Serialize;
 

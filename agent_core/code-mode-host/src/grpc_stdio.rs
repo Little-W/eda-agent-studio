@@ -8,8 +8,8 @@ use std::task::Poll;
 
 use anyhow::Context as _;
 use anyhow::Result;
-use codex_code_mode_protocol::grpc::code_mode_host_server::CodeModeHostServer;
-use codex_code_mode_protocol::host::MAX_FRAME_BYTES;
+use agent_core_code_mode_protocol::grpc::code_mode_host_server::CodeModeHostServer;
+use agent_core_code_mode_protocol::host::MAX_FRAME_BYTES;
 use futures::StreamExt;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncWrite;

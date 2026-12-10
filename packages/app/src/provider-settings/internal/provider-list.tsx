@@ -1,9 +1,8 @@
 import Plus from "lucide-react-native/icons/plus";
-import { useCallback, useMemo, useState } from "react";
+import { createElement, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { useProviderInstallation } from "@/components/provider-installation";
 import { SettingsAddRow, SettingsCard, SettingsSection } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { SkeletonPulse, useSkeletonPulse } from "@/components/ui/skeleton";
@@ -12,27 +11,23 @@ import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { settingsStyles } from "@/styles/settings";
 import { buildProviderDefinitions } from "@/utils/provider-definitions";
 import { AddProviderSheet } from "./add-provider-sheet";
-import { useProviderConfigActions, type ProviderEntry } from "./provider-config";
+import type { ProviderEntry } from "./provider-config";
 import { ProviderGlyph } from "./provider-glyph";
 import { ProviderNotice } from "./provider-notice";
 import { ProviderRow } from "./provider-row";
-import { readRowSummary } from "./row-summary";
+import { readSourceRowSummary } from "./row-summary";
 import type { ProviderSheetFrame } from "./sheet-frame";
 
 export interface ProviderListProps {
   serverId: string;
-  /** Opens a provider's detail wherever the host shows it: a Settings page or a sheet. */
   onOpenProvider: (providerId: string) => void;
-  /** Where the sheets the list opens sit. Defaults to a sheet over the current screen. */
   sheetFrame?: ProviderSheetFrame;
 }
 
-/** The host's providers, each saying how it is, and the way to add one. */
 export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderListProps) {
   const { t } = useTranslation();
   const isConnected = useHostRuntimeIsConnected(serverId) && serverId.length > 0;
   const { entries, isLoading } = useProvidersSnapshot(serverId);
-  const { setEnabled, togglingProviderId } = useProviderConfigActions(serverId);
   const definitions = useMemo(() => buildProviderDefinitions(entries), [entries]);
   const [adding, setAdding] = useState(false);
   const openAdd = useCallback(() => setAdding(true), []);
@@ -44,22 +39,16 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
     },
     [onOpenProvider],
   );
-
-  const addButton = useMemo(
-    () =>
-      isConnected ? (
-        <Button
-          variant="ghost"
-          leftIcon={Plus}
-          onPress={openAdd}
-          accessibilityLabel={t("settings.providers.addProvider")}
-          testID="provider-list-add"
-        >
-          {t("settings.providers.list.add")}
-        </Button>
-      ) : null,
-    [isConnected, openAdd, t],
-  );
+  const sectionTrailing = useMemo(() => {
+    if (!isConnected) return null;
+    return createElement(Button, {
+      variant: "ghost",
+      leftIcon: Plus,
+      onPress: openAdd,
+      accessibilityLabel: t("settings.providers.modelSource.addOpenAiApi"),
+      testID: "provider-list-add",
+    });
+  }, [isConnected, openAdd, t]);
 
   let body: React.ReactNode;
   if (!isConnected) {
@@ -78,14 +67,12 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
               serverId={serverId}
               entry={entry}
               label={definition.label}
-              toggling={togglingProviderId === definition.id}
               onOpen={onOpenProvider}
-              onToggle={setEnabled}
             />
           );
         })}
         <SettingsAddRow
-          label={t("settings.providers.addProvider")}
+          label={t("settings.providers.modelSource.addOpenAiApi")}
           onPress={openAdd}
           testID="provider-list-add-row"
         />
@@ -97,7 +84,7 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
     <>
       <SettingsSection
         title={t("settings.providers.title")}
-        trailing={addButton}
+        trailing={sectionTrailing}
         testID="host-page-providers-card"
       >
         {body}
@@ -115,27 +102,17 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
   );
 }
 
-/** A row reads its provider's installation itself; the detail shares the same requests. */
 function ListedProvider({
   serverId,
   entry,
   label,
-  toggling,
   onOpen,
-  onToggle,
 }: {
   serverId: string;
   entry: ProviderEntry;
   label: string;
-  toggling: boolean;
   onOpen: (provider: string) => void;
-  onToggle: (provider: string, enabled: boolean) => void;
 }) {
-  const installation = useProviderInstallation({
-    serverId,
-    provider: entry.provider,
-    visible: true,
-  });
   const icon = useMemo(
     () => <ProviderGlyph serverId={serverId} provider={entry.provider} />,
     [entry.provider, serverId],
@@ -145,11 +122,8 @@ function ListedProvider({
       provider={entry.provider}
       label={label}
       icon={icon}
-      summary={readRowSummary(entry, installation)}
-      enabled={entry.enabled}
-      toggling={toggling}
+      summary={readSourceRowSummary(entry)}
       onOpen={onOpen}
-      onToggle={onToggle}
     />
   );
 }
@@ -169,9 +143,11 @@ function ProviderRowsSkeleton() {
         <View key={key} style={[settingsStyles.row, index > 0 && settingsStyles.rowBorder]}>
           <View style={styles.skeletonContent}>
             <SkeletonPulse pulse={pulse} style={styles.skeletonIcon} />
-            <SkeletonPulse pulse={pulse} style={styles.skeletonTitle} />
+            <View style={styles.skeletonText}>
+              <SkeletonPulse pulse={pulse} style={styles.skeletonTitle} />
+              <SkeletonPulse pulse={pulse} style={styles.skeletonSubtitle} />
+            </View>
           </View>
-          <SkeletonPulse pulse={pulse} style={styles.skeletonSwitch} />
         </View>
       ))}
     </View>
@@ -191,16 +167,17 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.borderRadius.md,
     backgroundColor: theme.colors.surface2,
   },
+  skeletonText: { gap: theme.spacing[2] },
   skeletonTitle: {
     width: 160,
     height: 12,
     borderRadius: theme.borderRadius.sm,
     backgroundColor: theme.colors.surface2,
   },
-  skeletonSwitch: {
-    width: 36,
-    height: 20,
-    borderRadius: theme.borderRadius.full,
+  skeletonSubtitle: {
+    width: 95,
+    height: 9,
+    borderRadius: theme.borderRadius.sm,
     backgroundColor: theme.colors.surface2,
   },
 }));

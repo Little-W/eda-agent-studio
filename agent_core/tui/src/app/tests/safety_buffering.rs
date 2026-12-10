@@ -3,20 +3,20 @@ use crate::app::safety_buffering::SafetyBufferedRetry;
 use crate::app::session_lifecycle::ThreadAttachPresentation;
 use crate::chatwidget::UserMessage;
 use crate::chatwidget::tests::helpers::normalize_completion_timestamps;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ModelSafetyBufferingUpdatedNotification;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::openai_models::ModelAccessPrograms;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ModelSafetyBufferingUpdatedNotification;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -175,7 +175,7 @@ async fn safety_recourse_handles_a_policy_block() -> Result<()> {
     let model = responses::start_mock_server().await;
     app_test_support::MockResponsesConfig::new(&model.uri())
         .with_root_config("instructions = 'Help the user.'")
-        .write(app.config.codex_home.as_path())?;
+        .write(app.config.agent_core_home.as_path())?;
     app.config = app
         .rebuild_config_for_cwd(app.config.cwd.to_path_buf())
         .await?;
@@ -290,7 +290,7 @@ async fn safety_recourse_handles_a_policy_block() -> Result<()> {
             .thread_goal_set(
                 source_id,
                 Some("Excluded objective".into()),
-                Some(codex_app_server_protocol::ThreadGoalStatus::Paused),
+                Some(agent_core_app_server_protocol::ThreadGoalStatus::Paused),
                 /*token_budget*/ None,
             )
             .await?
@@ -347,7 +347,7 @@ async fn open_local_task(
             "[projects.{}]\ntrust_level = 'trusted'",
             serde_json::to_string(cwd)?
         ))
-        .write(&app.config.codex_home)?;
+        .write(&app.config.agent_core_home)?;
     app.config = app.rebuild_config_for_cwd(cwd.to_path_buf()).await?;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -606,9 +606,9 @@ async fn interrupt_after_inactive_steer(switch: SteerSwitch) -> Result<()> {
         gated_response_chunks("steered-response", ev_completed("steered-response"));
     let (server, _completions) = start_streaming_sse_server(vec![chunks, steered_chunks]).await;
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model = "{CURRENT_MODEL}"
@@ -624,8 +624,8 @@ stream_max_retries = 0
             server.uri()
         ),
     )?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.config.model = Some(CURRENT_MODEL.to_string());
     app.config.model_provider_id = MODEL_PROVIDER_ID.to_string();
     app.config.model_provider = ModelProviderInfo {
@@ -683,7 +683,7 @@ stream_max_retries = 0
     let pending_input = app.chat_widget.capture_thread_input_state();
     let other_id = ThreadId::from_string(
         &app_test_support::create_fake_rollout(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Other task",
@@ -705,9 +705,9 @@ stream_max_retries = 0
         other.session.cwd.to_path_buf(),
     ] {
         crate::legacy_core::config::set_project_trust_level(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             &cwd,
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )
         .map_err(std::io::Error::other)?;
     }
@@ -952,9 +952,9 @@ async fn run_safety_retry(
     let (server, _completions) = start_streaming_sse_server(response_sequences).await;
 
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     // Keep text-only retry fixtures independent of the optional Code Mode host.
-    let mut model_catalog = codex_models_manager::bundled_models_response()?;
+    let mut model_catalog = agent_core_models_manager::bundled_models_response()?;
     for model in model_catalog
         .models
         .iter_mut()
@@ -968,7 +968,7 @@ async fn run_safety_retry(
             });
         }
     }
-    let model_catalog_path = codex_home.path().join("models.json");
+    let model_catalog_path = agent_core_home.path().join("models.json");
     std::fs::write(&model_catalog_path, serde_json::to_vec(&model_catalog)?)?;
     let model_catalog_path = toml::Value::String(model_catalog_path.display().to_string());
     // The committed-steer case counts usage from the response that finishes before steering.
@@ -978,7 +978,7 @@ async fn run_safety_retry(
         ""
     };
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model = "{CURRENT_MODEL}"
@@ -999,8 +999,8 @@ goals = true
             server.uri()
         ),
     )?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.config.model = Some(CURRENT_MODEL.to_string());
     if scenario == SafetyRetryScenario::UnsupportedPermissions {
         app.model_catalog = Arc::new(ModelCatalog::new(
@@ -1079,7 +1079,7 @@ goals = true
         }
     }
 
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         app.config.sqlite.clone(),
         app.config.model_provider_id.clone(),
     )
@@ -1090,7 +1090,7 @@ goals = true
         .replace_thread_goal(
             source_thread_id,
             RETRY_GOAL,
-            codex_state::ThreadGoalStatus::Active,
+            agent_core_state::ThreadGoalStatus::Active,
             /*token_budget*/ Some(1_000),
         )
         .await
@@ -1108,7 +1108,7 @@ goals = true
             source_thread_id,
             /*time_delta_seconds*/ 12,
             /*token_delta*/ 50,
-            codex_state::GoalAccountingMode::ActiveOrStopped,
+            agent_core_state::GoalAccountingMode::ActiveOrStopped,
             Some(source_goal_id.as_str()),
         )
         .await

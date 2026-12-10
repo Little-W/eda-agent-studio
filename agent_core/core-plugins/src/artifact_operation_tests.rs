@@ -1,5 +1,5 @@
 use super::*;
-use codex_plugin::PluginId;
+use agent_core_plugin::PluginId;
 use pretty_assertions::assert_eq;
 
 #[test]

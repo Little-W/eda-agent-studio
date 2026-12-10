@@ -4,28 +4,28 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::ChatGptIdTokenClaims;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::AddCreditsNudgeCreditType;
-use codex_app_server_protocol::AddCreditsNudgeEmailStatus;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RateLimitReachedType;
-use codex_app_server_protocol::RateLimitResetCredit;
-use codex_app_server_protocol::RateLimitResetCreditStatus;
-use codex_app_server_protocol::RateLimitResetCreditsSummary;
-use codex_app_server_protocol::RateLimitResetType;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RateLimitWindow;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SendAddCreditsNudgeEmailParams;
-use codex_app_server_protocol::SendAddCreditsNudgeEmailResponse;
-use codex_app_server_protocol::SpendControlLimitSnapshot;
-use codex_app_server_protocol::SpendControlUnit;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_protocol::account::PlanType as AccountPlanType;
+use agent_core_app_server_protocol::AddCreditsNudgeCreditType;
+use agent_core_app_server_protocol::AddCreditsNudgeEmailStatus;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RateLimitReachedType;
+use agent_core_app_server_protocol::RateLimitResetCredit;
+use agent_core_app_server_protocol::RateLimitResetCreditStatus;
+use agent_core_app_server_protocol::RateLimitResetCreditsSummary;
+use agent_core_app_server_protocol::RateLimitResetType;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RateLimitWindow;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SendAddCreditsNudgeEmailParams;
+use agent_core_app_server_protocol::SendAddCreditsNudgeEmailResponse;
+use agent_core_app_server_protocol::SpendControlLimitSnapshot;
+use agent_core_app_server_protocol::SpendControlUnit;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_protocol::account::PlanType as AccountPlanType;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashMap;
@@ -46,10 +46,10 @@ const INTERNAL_ERROR_CODE: i64 = -32603;
 
 #[tokio::test]
 async fn get_account_rate_limits_requires_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -75,10 +75,10 @@ async fn get_account_rate_limits_requires_auth() -> Result<()> {
 
 #[tokio::test]
 async fn get_account_rate_limits_requires_chatgpt_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -115,9 +115,9 @@ async fn get_account_rate_limits_returns_snapshot(
     plan_type: &str,
     expected_plan: AccountPlanType,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -128,7 +128,7 @@ async fn get_account_rate_limits_returns_snapshot(
     let server = MockServer::start().await;
     let server_url = server.uri();
     let startup_server = MockServer::start().await;
-    write_chatgpt_base_url(codex_home.path(), &startup_server.uri())?;
+    write_chatgpt_base_url(agent_core_home.path(), &startup_server.uri())?;
 
     let primary_reset_timestamp = chrono::DateTime::parse_from_rfc3339("2025-01-01T00:02:00Z")
         .expect("parse primary reset timestamp")
@@ -254,7 +254,7 @@ async fn get_account_rate_limits_returns_snapshot(
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -262,7 +262,7 @@ async fn get_account_rate_limits_returns_snapshot(
 
     // Account RPCs reload the effective config, but custom endpoints keep their original auth.
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "chatgpt_base_url = {server_url:?}\n[features.runtime_agent_instances]\nenabled = true\nmode = \"assertion_only\"\n",
         ),
@@ -404,13 +404,13 @@ async fn get_account_rate_limits_filters_banner_by_identity(
     restricted: bool,
     permitted: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut claims = ChatGptIdTokenClaims::new()
         .plan_type("team")
         .chatgpt_user_id("user-a");
     claims.chatgpt_account_is_fedramp = restricted;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("workspace-a")
             .claims(claims),
@@ -418,7 +418,7 @@ async fn get_account_rate_limits_filters_banner_by_identity(
     )?;
 
     let server = MockServer::start().await;
-    write_chatgpt_base_url(codex_home.path(), &server.uri())?;
+    write_chatgpt_base_url(agent_core_home.path(), &server.uri())?;
     let banner = json!({
         "banner_type": "selected_model_limit", "model_slug": "test-model-a",
         "presentation": "inline", "title": "Usage limit reached",
@@ -449,7 +449,7 @@ async fn get_account_rate_limits_filters_banner_by_identity(
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -473,9 +473,9 @@ async fn get_account_rate_limits_filters_banner_by_identity(
 
 #[tokio::test]
 async fn get_account_rate_limits_preserves_count_when_reset_credit_details_fail() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .plan_type("pro"),
@@ -483,7 +483,7 @@ async fn get_account_rate_limits_preserves_count_when_reset_credit_details_fail(
     )?;
 
     let server = MockServer::start().await;
-    write_chatgpt_base_url(codex_home.path(), &server.uri())?;
+    write_chatgpt_base_url(agent_core_home.path(), &server.uri())?;
 
     Mock::given(method("GET"))
         .and(path("/api/codex/usage"))
@@ -512,7 +512,7 @@ async fn get_account_rate_limits_preserves_count_when_reset_credit_details_fail(
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -535,10 +535,10 @@ async fn get_account_rate_limits_preserves_count_when_reset_credit_details_fail(
 
 #[tokio::test]
 async fn send_add_credits_nudge_email_requires_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -568,10 +568,10 @@ async fn send_add_credits_nudge_email_requires_auth() -> Result<()> {
 
 #[tokio::test]
 async fn send_add_credits_nudge_email_requires_chatgpt_auth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -603,9 +603,9 @@ async fn send_add_credits_nudge_email_requires_chatgpt_auth() -> Result<()> {
 #[cfg_attr(target_os = "windows", ignore = "covered by Linux and macOS CI")]
 #[tokio::test]
 async fn send_add_credits_nudge_email_posts_expected_body() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .plan_type("pro"),
@@ -614,7 +614,7 @@ async fn send_add_credits_nudge_email_posts_expected_body() -> Result<()> {
 
     let server = MockServer::start().await;
     let server_url = server.uri();
-    write_chatgpt_base_url(codex_home.path(), &server_url)?;
+    write_chatgpt_base_url(agent_core_home.path(), &server_url)?;
 
     Mock::given(method("POST"))
         .and(path("/api/codex/accounts/send_add_credits_nudge_email"))
@@ -628,7 +628,7 @@ async fn send_add_credits_nudge_email_posts_expected_body() -> Result<()> {
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -651,9 +651,9 @@ async fn send_add_credits_nudge_email_posts_expected_body() -> Result<()> {
 #[cfg_attr(target_os = "windows", ignore = "covered by Linux and macOS CI")]
 #[tokio::test]
 async fn send_add_credits_nudge_email_maps_cooldown() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .plan_type("pro"),
@@ -662,7 +662,7 @@ async fn send_add_credits_nudge_email_maps_cooldown() -> Result<()> {
 
     let server = MockServer::start().await;
     let server_url = server.uri();
-    write_chatgpt_base_url(codex_home.path(), &server_url)?;
+    write_chatgpt_base_url(agent_core_home.path(), &server_url)?;
 
     Mock::given(method("POST"))
         .and(path("/api/codex/accounts/send_add_credits_nudge_email"))
@@ -671,7 +671,7 @@ async fn send_add_credits_nudge_email_maps_cooldown() -> Result<()> {
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -694,9 +694,9 @@ async fn send_add_credits_nudge_email_maps_cooldown() -> Result<()> {
 #[cfg_attr(target_os = "windows", ignore = "covered by Linux and macOS CI")]
 #[tokio::test]
 async fn send_add_credits_nudge_email_surfaces_backend_failure() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .plan_type("pro"),
@@ -705,7 +705,7 @@ async fn send_add_credits_nudge_email_surfaces_backend_failure() -> Result<()> {
 
     let server = MockServer::start().await;
     let server_url = server.uri();
-    write_chatgpt_base_url(codex_home.path(), &server_url)?;
+    write_chatgpt_base_url(agent_core_home.path(), &server_url)?;
 
     Mock::given(method("POST"))
         .and(path("/api/codex/accounts/send_add_credits_nudge_email"))
@@ -714,7 +714,7 @@ async fn send_add_credits_nudge_email_surfaces_backend_failure() -> Result<()> {
         .await;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -756,8 +756,8 @@ async fn login_with_api_key(mcp: &mut TestAppServer, api_key: &str) -> Result<()
     Ok(())
 }
 
-fn write_chatgpt_base_url(codex_home: &Path, base_url: &str) -> std::io::Result<()> {
-    let config_toml = codex_home.join("config.toml");
+fn write_chatgpt_base_url(agent_core_home: &Path, base_url: &str) -> std::io::Result<()> {
+    let config_toml = agent_core_home.join("config.toml");
     std::fs::write(config_toml, format!("chatgpt_base_url = \"{base_url}\"\n"))
 }
 
@@ -835,39 +835,39 @@ async fn account_requests_share_runtime_and_rotate_on_restart(mode: &str) -> Res
                 );
             }
             let id = app
-                .send_apps_list_request(codex_app_server_protocol::AppsListParams {
+                .send_apps_list_request(agent_core_app_server_protocol::AppsListParams {
                     limit: None,
                     cursor: None,
                     thread_id: None,
                     force_refetch: true,
                 })
                 .await?;
-            let apps: codex_app_server_protocol::AppsListResponse =
+            let apps: agent_core_app_server_protocol::AppsListResponse =
                 timeout(DEFAULT_READ_TIMEOUT, app.read_response(id)).await??;
             assert!(!apps.data.is_empty(), "Apps list must return the mock app");
             let id = app
-                .send_apps_read_request(codex_app_server_protocol::AppsReadParams {
+                .send_apps_read_request(agent_core_app_server_protocol::AppsReadParams {
                     app_ids: vec!["details-only".into()],
                     thread_id: None,
                     include_tools: false,
                 })
                 .await?;
-            let apps: codex_app_server_protocol::AppsReadResponse =
+            let apps: agent_core_app_server_protocol::AppsReadResponse =
                 timeout(DEFAULT_READ_TIMEOUT, app.read_response(id)).await??;
             assert_eq!(apps.apps[0].id, "details-only");
             let id = app
                 .send_request("account/securitySetup/read", /*params*/ None)
                 .await?;
-            let response: codex_app_server_protocol::GetAccountSecuritySetupResponse =
+            let response: agent_core_app_server_protocol::GetAccountSecuritySetupResponse =
                 timeout(DEFAULT_READ_TIMEOUT, app.read_response(id)).await??;
             assert_eq!(
                 response.notice,
-                Some(codex_app_server_protocol::AccountSecuritySetupNotice {
+                Some(agent_core_app_server_protocol::AccountSecuritySetupNotice {
                     account_id: "account-123".into(),
                     user_id: "user-123".into(),
                     title: "Set up security".into(),
                     description: "Account security reminder".into(),
-                    action: codex_app_server_protocol::AccountSecuritySetupAction {
+                    action: agent_core_app_server_protocol::AccountSecuritySetupAction {
                         label: "Settings".into(),
                         url: "https://chatgpt.com/cyber".into(),
                     },
@@ -1099,7 +1099,7 @@ async fn security_setup_requires_matching_saved_chatgpt_login(kind: &str) -> Res
     let id = app
         .send_request("account/securitySetup/read", /*params*/ None)
         .await?;
-    let response: codex_app_server_protocol::GetAccountSecuritySetupResponse =
+    let response: agent_core_app_server_protocol::GetAccountSecuritySetupResponse =
         timeout(DEFAULT_READ_TIMEOUT, app.read_response(id)).await??;
     assert_eq!(response.notice, None);
     server.verify().await;

@@ -1,19 +1,19 @@
 //! Verifies merged MCPs follow the enabled environment scope while preserving all package identities.
 
 use super::*;
-use codex_config::McpServerTransportConfig;
-use codex_core::config::ConfigBuilder;
-use codex_core_plugins::PluginIdentity;
-use codex_extension_api::SelectedPluginContribution;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core_plugins::PluginIdentity;
+use agent_core_extension_api::SelectedPluginContribution;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn merged_mcp_declarations_require_an_executor_location() -> anyhow::Result<()> {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let mut config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![("features.plugins".to_string(), true.into())])
         .build()
         .await?;
@@ -121,7 +121,7 @@ async fn merged_mcp_declarations_require_an_executor_location() -> anyhow::Resul
         assert_eq!(command, "node");
         assert_eq!(
             cwd.as_ref()
-                .map(codex_utils_path_uri::LegacyAppPathString::as_str),
+                .map(agent_core_utils_path_uri::LegacyAppPathString::as_str),
             Some(format!("{root}/mcp").as_str())
         );
     }

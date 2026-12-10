@@ -5,7 +5,7 @@ use std::io;
 
 use crate::terminal_capabilities::NotificationCapabilities;
 use bel::BelBackend;
-use codex_config::types::NotificationMethod;
+use agent_core_config::types::NotificationMethod;
 use osc::OscBackend;
 use osc::OscProtocol;
 
@@ -57,9 +57,9 @@ pub fn detect_backend(method: NotificationMethod) -> DesktopNotificationBackend 
 mod tests {
     use super::detect_backend;
     use crate::terminal_capabilities::NotificationCapabilities;
-    use codex_config::types::NotificationMethod;
-    use codex_terminal_detection::TerminalInfo;
-    use codex_terminal_detection::TerminalName;
+    use agent_core_config::types::NotificationMethod;
+    use agent_core_terminal_detection::TerminalInfo;
+    use agent_core_terminal_detection::TerminalName;
     use pretty_assertions::assert_eq;
 
     fn test_terminal(name: TerminalName) -> TerminalInfo {

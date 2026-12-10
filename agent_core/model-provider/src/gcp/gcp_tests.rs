@@ -1,8 +1,8 @@
-use codex_models_manager::ModelsManagerConfig;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::openai_models::ModelOrigin;
-use codex_protocol::protocol::MultiAgentVersion;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::protocol::MultiAgentVersion;
 use pretty_assertions::assert_eq;
 
 use super::*;
@@ -246,7 +246,7 @@ async fn bundled_vertex_models_filter_catalog_and_normalize_unsupported_tool_met
         PathBuf::from("unused-codex-home"),
         /*config_model_catalog*/ None,
     );
-    let bundled_models = codex_models_manager::bundled_models_response()
+    let bundled_models = agent_core_models_manager::bundled_models_response()
         .expect("bundled model catalog should deserialize")
         .models;
     let mut expected: Vec<_> = [
@@ -298,7 +298,7 @@ async fn configured_vertex_models_filter_catalog_and_normalize_tool_metadata_wit
             ModelProviderInfo::create_gcp_provider(),
             /*auth_manager*/ None,
         );
-        let mut configured_model = codex_models_manager::bundled_models_response()
+        let mut configured_model = agent_core_models_manager::bundled_models_response()
             .expect("bundled model catalog should deserialize")
             .models
             .into_iter()

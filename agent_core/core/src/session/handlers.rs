@@ -10,8 +10,8 @@ use crate::realtime_conversation::handle_speech as handle_realtime_conversation_
 use crate::realtime_conversation::handle_start as handle_realtime_conversation_start;
 use crate::realtime_conversation::handle_text as handle_realtime_conversation_text;
 use async_channel::Receiver;
-use codex_features::Feature;
-use codex_otel::set_parent_from_w3c_trace_context;
+use agent_core_features::Feature;
+use agent_core_otel::set_parent_from_w3c_trace_context;
 use tracing::Instrument;
 use tracing::debug_span;
 use tracing::info_span;
@@ -32,32 +32,32 @@ use crate::tasks::UserShellCommandTask;
 use crate::tasks::execute_user_shell_command;
 use crate::thread_manager::AgentTreeShutdownFailure;
 use crate::thread_manager::thread_store_error_kind;
-use codex_protocol::approvals::ExecApprovalKind;
-use codex_protocol::error::CodexErr;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeConversationListVoicesResponseEvent;
-use codex_protocol::protocol::RealtimeVoicesList;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ReviewRequest;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::protocol::WarningEvent;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_thread_store::PersistContext;
+use agent_core_protocol::approvals::ExecApprovalKind;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeConversationListVoicesResponseEvent;
+use agent_core_protocol::protocol::RealtimeVoicesList;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ReviewRequest;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_thread_store::PersistContext;
 
 use crate::context_manager::is_instruction_turn_boundary;
-use codex_protocol::dynamic_tools::DynamicToolCallResult;
-use codex_protocol::mcp::RequestId as ProtocolRequestId;
-use codex_protocol::protocol::AgentStatus;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult;
+use agent_core_protocol::mcp::RequestId as ProtocolRequestId;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
 use futures::StreamExt;
 use futures::future::BoxFuture;
 use futures::stream::Peekable;
@@ -188,7 +188,7 @@ pub async fn inter_agent_communication(
     sess: &Arc<Session>,
     sub_id: String,
     communication: crate::PendingAgentMessage,
-    start_options: codex_protocol::turn_input::TurnStartOptions,
+    start_options: agent_core_protocol::turn_input::TurnStartOptions,
 ) {
     let trigger_turn = communication.trigger_turn;
     sess.input_queue
@@ -243,14 +243,14 @@ pub async fn resolve_elicitation(
     sess: &Arc<Session>,
     server_name: String,
     request_id: ProtocolRequestId,
-    decision: codex_protocol::approvals::ElicitationAction,
+    decision: agent_core_protocol::approvals::ElicitationAction,
     content: Option<Value>,
     meta: Option<Value>,
 ) {
     let action = match decision {
-        codex_protocol::approvals::ElicitationAction::Accept => ElicitationAction::Accept,
-        codex_protocol::approvals::ElicitationAction::Decline => ElicitationAction::Decline,
-        codex_protocol::approvals::ElicitationAction::Cancel => ElicitationAction::Cancel,
+        agent_core_protocol::approvals::ElicitationAction::Accept => ElicitationAction::Accept,
+        agent_core_protocol::approvals::ElicitationAction::Decline => ElicitationAction::Decline,
+        agent_core_protocol::approvals::ElicitationAction::Cancel => ElicitationAction::Cancel,
     };
     let content = match action {
         // Preserve the legacy fallback for clients that only send an action.
@@ -613,7 +613,7 @@ pub(super) async fn shutdown_session_runtime(sess: &Arc<Session>) {
 async fn emit_thread_stop_lifecycle(sess: &Session) {
     for contributor in sess.services.extensions.thread_lifecycle_contributors() {
         contributor
-            .on_thread_stop(codex_extension_api::ThreadStopInput {
+            .on_thread_stop(agent_core_extension_api::ThreadStopInput {
                 session_store: &sess.services.session_extension_data,
                 thread_store: &sess.services.thread_extension_data,
             })
@@ -670,7 +670,7 @@ pub async fn shutdown(sess: &Arc<Session>, sub_id: String) -> bool {
         .record_protocol_event(&event.msg);
     sess.services
         .rollout_thread_trace
-        .record_ended(codex_rollout_trace::RolloutStatus::Completed);
+        .record_ended(agent_core_rollout_trace::RolloutStatus::Completed);
     sess.deliver_event_raw(event).await;
     true
 }
@@ -972,7 +972,7 @@ pub(super) async fn submission_loop(
                     // must leave responsibility for the thread with the current worker.
                     let should_exit = matches!(
                         &result,
-                        Ok(codex_protocol::turn_input::SuspendTurnOutcome::Suspended { .. })
+                        Ok(agent_core_protocol::turn_input::SuspendTurnOutcome::Suspended { .. })
                     );
                     let _ = reply.send(result);
                     should_exit
@@ -1169,7 +1169,7 @@ pub(super) async fn submission_loop(
         }
         sess.services
             .rollout_thread_trace
-            .record_ended(codex_rollout_trace::RolloutStatus::Aborted);
+            .record_ended(agent_core_rollout_trace::RolloutStatus::Aborted);
     }
     debug!("Agent loop exited");
 }

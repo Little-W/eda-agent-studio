@@ -61,12 +61,12 @@ impl OAuthLoginControl {
     /// Returns the control shared across this runtime's provider configurations.
     pub fn for_runtime(runtime: &crate::AuthRuntimeConfig) -> Arc<Self> {
         Self::for_host(
-            &runtime.codex_home,
+            &runtime.agent_core_home,
             runtime.auth_route_config.http_client_factory(),
         )
     }
 
-    pub(super) fn for_host(codex_home: &std::path::Path, factory: &HttpClientFactory) -> Arc<Self> {
+    pub(super) fn for_host(agent_core_home: &std::path::Path, factory: &HttpClientFactory) -> Arc<Self> {
         type Controls = Vec<(PathBuf, HttpClientFactory, Arc<OAuthLoginControl>)>;
         static CONTROLS: OnceLock<std::sync::Mutex<Controls>> = OnceLock::new();
         let mut controls = CONTROLS
@@ -81,7 +81,7 @@ impl OAuthLoginControl {
         });
         if let Some((_, _, control)) = controls
             .iter()
-            .find(|(home, routes, _)| home == codex_home && routes == factory)
+            .find(|(home, routes, _)| home == agent_core_home && routes == factory)
         {
             return Arc::clone(control);
         }
@@ -90,7 +90,7 @@ impl OAuthLoginControl {
             status_tx: broadcast::channel(/*capacity*/ 16).0,
         });
         controls.push((
-            codex_home.to_path_buf(),
+            agent_core_home.to_path_buf(),
             factory.clone(),
             Arc::clone(&control),
         ));
@@ -119,10 +119,10 @@ pub fn subscribe_oauth_session_status(
 }
 
 pub(super) fn status_sender_for_host(
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     factory: &HttpClientFactory,
 ) -> broadcast::Sender<OAuthSessionStatusChange> {
-    OAuthLoginControl::for_host(codex_home, factory)
+    OAuthLoginControl::for_host(agent_core_home, factory)
         .status_tx
         .clone()
 }
@@ -132,13 +132,13 @@ impl OAuthSessionManager {
     pub fn try_start_login(&self) -> io::Result<OAuthLoginAttempt<'_>> {
         Ok(OAuthLoginAttempt {
             manager: self,
-            _lock: storage::try_lock_login(&self.state.codex_home, &self.credential_id())?,
+            _lock: storage::try_lock_login(&self.state.agent_core_home, &self.credential_id())?,
         })
     }
 
     /// Reuse a saved sign-in, or reserve a new one before releasing the store lock.
     pub async fn start_login_if_required(&self) -> io::Result<Option<OAuthLoginAttempt<'_>>> {
-        let _store_lock = storage::lock_credentials(&self.state.codex_home).await?;
+        let _store_lock = storage::lock_credentials(&self.state.agent_core_home).await?;
         if self
             .load_token_async()
             .await?
@@ -152,7 +152,7 @@ impl OAuthSessionManager {
     /// Identifies the persisted sign-in without refreshing an expired access token.
     /// Refresh preserves this ID; explicit login creates a new one.
     pub async fn authorization_id(&self) -> io::Result<String> {
-        let _lock = storage::lock_credentials(&self.state.codex_home).await?;
+        let _lock = storage::lock_credentials(&self.state.agent_core_home).await?;
         self.load_token_async()
             .await?
             .and_then(|token| token.authorization_id)
@@ -171,7 +171,7 @@ impl OAuthSessionManager {
     /// Removes the persisted grant and its in-memory copy without contacting the issuer.
     pub async fn logout(&self) -> io::Result<bool> {
         let mut cached = self.lock_cached_token().await?;
-        let credential_lock = storage::lock_credentials(&self.state.codex_home).await?;
+        let credential_lock = storage::lock_credentials(&self.state.agent_core_home).await?;
         let manager = self.clone();
         tokio::task::spawn_blocking(move || {
             let _credential_lock = credential_lock;
@@ -402,7 +402,7 @@ impl OAuthSessionManager {
         cached.token = previous_token;
         // If saving fails, the next request can retry without asking the user to sign in again.
         cached.pending = Some(token);
-        let credential_lock = Arc::new(storage::lock_credentials(&self.state.codex_home).await?);
+        let credential_lock = Arc::new(storage::lock_credentials(&self.state.agent_core_home).await?);
         cached.token = self.load_token_async().await?;
         self.persist_pending(cached, &credential_lock).await?;
         Ok(())
@@ -475,7 +475,7 @@ impl OAuthLoginAttempt<'_> {
         let candidate = OAuthSessionManager {
             state: Arc::new(OAuthSessionState {
                 config: manager.state.config.clone(),
-                codex_home: manager.state.codex_home.clone(),
+                agent_core_home: manager.state.agent_core_home.clone(),
                 storage: OAuthSessionStorage::InMemory(Default::default()),
                 http_client: manager.state.http_client.clone(),
                 http_client_factory: manager.state.http_client_factory.clone(),
@@ -498,7 +498,7 @@ impl OAuthLoginAttempt<'_> {
             .ok_or_else(|| io::Error::other("No replacement OAuth grant"))?;
 
         let mut cached = manager.lock_cached_token().await?;
-        let lock = Arc::new(storage::lock_credentials(&manager.state.codex_home).await?);
+        let lock = Arc::new(storage::lock_credentials(&manager.state.agent_core_home).await?);
         let current = manager.load_token_async().await?;
         // Refresh can rotate the old token during validation. Respect a concurrent logout.
         if previous != current

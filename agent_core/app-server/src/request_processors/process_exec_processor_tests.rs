@@ -4,7 +4,7 @@
 use super::*;
 use crate::outgoing_message::OutgoingEnvelope;
 use crate::outgoing_message::OutgoingMessage;
-use codex_analytics::AnalyticsEventsClient;
+use agent_core_analytics::AnalyticsEventsClient;
 use pretty_assertions::assert_eq;
 
 fn start_collector(
@@ -102,7 +102,7 @@ async fn inherited_pipe_does_not_restart_the_grace_period_for_each_chunk() {
 #[tokio::test]
 async fn timed_out_stderr_closes_while_stdout_is_still_open() {
     let dir = tempfile::tempdir().unwrap();
-    let mut child = codex_utils_pty::spawn_pipe_process_no_stdin(
+    let mut child = agent_core_utils_pty::spawn_pipe_process_no_stdin(
         "/bin/sh",
         &[
             "-c".into(),
@@ -171,7 +171,7 @@ async fn windows_terminal_reports_exit_before_closing_the_console() {
         ),
     )
     .unwrap();
-    let spawned = codex_utils_pty::spawn_pty_process(
+    let spawned = agent_core_utils_pty::spawn_pty_process(
         "cmd.exe",
         &[
             "/d".into(),
@@ -182,7 +182,7 @@ async fn windows_terminal_reports_exit_before_closing_the_console() {
         &std::env::vars().collect(),
         /*arg0*/ &None,
         TerminalSize::default(),
-        codex_utils_pty::ChildFds::Inherited(&[]),
+        agent_core_utils_pty::ChildFds::Inherited(&[]),
     )
     .await
     .unwrap();
@@ -195,7 +195,7 @@ async fn windows_terminal_reports_exit_before_closing_the_console() {
         )),
         request_id: ConnectionRequestId {
             connection_id: ConnectionId(1),
-            request_id: codex_app_server_protocol::RequestId::Integer(1),
+            request_id: agent_core_app_server_protocol::RequestId::Integer(1),
         },
         process_handle: "console".into(),
         spawned,

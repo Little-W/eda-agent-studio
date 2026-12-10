@@ -141,11 +141,7 @@ test("Automatic EDA Report Analyzer returns PASS (score 100) for clean DFT repor
   try {
     const reportsDir = path.join(dir, "reports");
     await mkdir(reportsDir, { recursive: true });
-    await writeFile(
-      path.join(reportsDir, "post_drc.rpt"),
-      "Total DRC violations: 0\n",
-      "utf8",
-    );
+    await writeFile(path.join(reportsDir, "post_drc.rpt"), "Total DRC violations: 0\n", "utf8");
     await writeFile(
       path.join(reportsDir, "timing.rpt"),
       "  slack (MET)                                          0.42\n",
@@ -165,13 +161,13 @@ test("Automatic EDA Report Analyzer returns PASS (score 100) for clean DFT repor
 });
 
 test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrelated sections, and deletes", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "codex-toml-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "agent-core-toml-"));
   try {
     const configPath = path.join(dir, "config.toml");
     await writeFile(
       configPath,
       [
-        '# User comment preserved',
+        "# User comment preserved",
         'approval_policy = "on-request"',
         "",
         "[sandbox]",

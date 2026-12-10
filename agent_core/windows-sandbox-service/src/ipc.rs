@@ -13,12 +13,12 @@ use anyhow::Result;
 use anyhow::bail;
 pub(crate) use authentication::ClientIdentity;
 use authentication::authenticate_client;
-use codex_windows_sandbox::FramedProvisioningMessage;
-use codex_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
-use codex_windows_sandbox::ProvisioningMessage;
-use codex_windows_sandbox::SandboxProvisioningResponse;
-use codex_windows_sandbox::to_wide;
-use codex_windows_sandbox::write_provisioning_frame;
+use agent_core_windows_sandbox::FramedProvisioningMessage;
+use agent_core_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
+use agent_core_windows_sandbox::ProvisioningMessage;
+use agent_core_windows_sandbox::SandboxProvisioningResponse;
+use agent_core_windows_sandbox::to_wide;
+use agent_core_windows_sandbox::write_provisioning_frame;
 pub(crate) use home::pin_directory;
 pub(crate) use home::pin_existing_ancestors;
 pub(crate) use request::ProvisioningRequest;
@@ -71,7 +71,7 @@ pub(crate) fn run(
     on_authenticated_user: impl Fn(
         InstallationRecord,
         OwnedHandle,
-        codex_windows_sandbox::SetupRuntime,
+        agent_core_windows_sandbox::SetupRuntime,
     ) -> Result<InstallationRecord>,
     on_session_change: impl Fn() -> Result<()>,
 ) -> Result<()> {
@@ -265,7 +265,7 @@ fn handle_request(
     on_authenticated_user: &dyn Fn(
         InstallationRecord,
         OwnedHandle,
-        codex_windows_sandbox::SetupRuntime,
+        agent_core_windows_sandbox::SetupRuntime,
     ) -> Result<InstallationRecord>,
 ) -> Result<SandboxProvisioningResponse> {
     let deadline = Instant::now() + REQUEST_IDLE_TIMEOUT;
@@ -375,7 +375,7 @@ fn policy_rejection_diagnostic(error: &anyhow::Error) -> String {
             .and_then(std::io::Error::get_ref)
             .map(|inner| inner as &(dyn std::error::Error + 'static))
             .unwrap_or(cause);
-        if let Some(cloud) = inner.downcast_ref::<codex_config::CloudConfigBundleLoadError>() {
+        if let Some(cloud) = inner.downcast_ref::<agent_core_config::CloudConfigBundleLoadError>() {
             return Some(format!(
                 "cloud={:?} http={:?}",
                 cloud.code(),

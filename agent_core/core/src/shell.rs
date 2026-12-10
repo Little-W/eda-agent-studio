@@ -1,12 +1,12 @@
-use codex_exec_server::ShellInfo;
-use codex_shell_command::shell_detect::DetectedShell;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::ShellInfo;
+use agent_core_shell_command::shell_detect::DetectedShell;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use serde::Deserialize;
 use serde::Serialize;
 use std::path::PathBuf;
 
-pub use codex_shell_command::shell_detect::ShellType;
+pub use agent_core_shell_command::shell_detect::ShellType;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Shell {
@@ -152,24 +152,24 @@ impl ShellInvocation {
 
 #[cfg(all(test, unix))]
 fn ultimate_fallback_shell() -> Shell {
-    codex_shell_command::shell_detect::ultimate_fallback_shell().into()
+    agent_core_shell_command::shell_detect::ultimate_fallback_shell().into()
 }
 
 pub fn get_shell_by_model_provided_path(shell_path: &PathBuf) -> Shell {
-    codex_shell_command::shell_detect::get_shell_by_model_provided_path(shell_path).into()
+    agent_core_shell_command::shell_detect::get_shell_by_model_provided_path(shell_path).into()
 }
 
 pub fn get_shell(shell_type: ShellType) -> Option<Shell> {
-    codex_shell_command::shell_detect::get_shell(shell_type).map(Into::into)
+    agent_core_shell_command::shell_detect::get_shell(shell_type).map(Into::into)
 }
 
 pub fn default_user_shell() -> Shell {
-    codex_shell_command::shell_detect::default_user_shell().into()
+    agent_core_shell_command::shell_detect::default_user_shell().into()
 }
 
 #[cfg(all(test, target_os = "macos"))]
 fn default_user_shell_from_path(user_shell_path: Option<PathBuf>) -> Shell {
-    codex_shell_command::shell_detect::default_user_shell_from_path(user_shell_path).into()
+    agent_core_shell_command::shell_detect::default_user_shell_from_path(user_shell_path).into()
 }
 
 #[cfg(test)]

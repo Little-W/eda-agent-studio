@@ -5,9 +5,9 @@ use super::*;
 #[tokio::test]
 async fn approvals_reviewer_error_retains_config_cause() -> Result<()> {
     let (mut app, mut events, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    let config_path = codex_home.path().join("config.toml");
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(&config_path, "")?;
     let mut app_server = start_config_write_test_app_server(&app).await?;
     let mut tui = crate::tui::test_support::make_test_tui()?;

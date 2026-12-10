@@ -1,12 +1,12 @@
-# codex-otel
+# agent-core-otel
 
-`codex-otel` is the OpenTelemetry integration crate for Codex. It provides:
+`agent-core-otel` is the OpenTelemetry integration crate for Codex. It provides:
 
-- Provider wiring for log/trace/metric exporters (`codex_otel::OtelProvider`
-  and `codex_otel::provider`).
-- Session-scoped business event emission via `codex_otel::SessionTelemetry`.
-- Low-level metrics APIs via `codex_otel::metrics`.
-- Trace-context helpers via `codex_otel::trace_context` and crate-root re-exports.
+- Provider wiring for log/trace/metric exporters (`agent_core_otel::OtelProvider`
+  and `agent_core_otel::provider`).
+- Session-scoped business event emission via `agent_core_otel::SessionTelemetry`.
+- Low-level metrics APIs via `agent_core_otel::metrics`.
+- Trace-context helpers via `agent_core_otel::trace_context` and crate-root re-exports.
 
 ## Tracing and logs
 
@@ -15,18 +15,18 @@ metrics (when enabled), then attach its layers to your `tracing_subscriber`
 registry:
 
 ```rust
-use codex_http_client::{HttpClientFactory, OutboundProxyPolicy};
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelSettings;
-use codex_otel::OtelProvider;
+use agent_core_http_client::{HttpClientFactory, OutboundProxyPolicy};
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::OtelProvider;
 use tracing_subscriber::prelude::*;
 
 let settings = OtelSettings {
     headers_helper: None,
     http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
     environment: "dev".to_string(),
-    service_name: "codex-cli".to_string(),
+    service_name: "agent-core-cli".to_string(),
     service_version: env!("CARGO_PKG_VERSION").to_string(),
     exporter: OtelExporter::OtlpHttp {
         endpoint: "https://otlp.example.com".to_string(),
@@ -81,7 +81,7 @@ Codex-specific session events. Rich session/business events should go through
 `SessionTelemetry`; subsystem-owned audit events can stay with the owning subsystem.
 
 ```rust
-use codex_otel::SessionTelemetry;
+use agent_core_otel::SessionTelemetry;
 
 let manager = SessionTelemetry::new(
     conversation_id,
@@ -189,17 +189,17 @@ cumulative metrics. The values `delta`, `cumulative`, and `lowmemory` are case-i
 unset, empty, or unrecognized values retain the delta default. This setting does not change
 the built-in Statsig exporter or on-demand runtime snapshots.
 
-`codex-otel` also provides `OtelExporter::Statsig`, a shorthand for exporting OTLP/HTTP JSON metrics
+`agent-core-otel` also provides `OtelExporter::Statsig`, a shorthand for exporting OTLP/HTTP JSON metrics
 to Statsig using Codex-internal defaults.
 
 Statsig ingestion (OTLP/HTTP JSON) example:
 
 ```rust
-use codex_otel::config::{OtelExporter, OtelHttpProtocol};
+use agent_core_otel::config::{OtelExporter, OtelHttpProtocol};
 
 let metrics = MetricsClient::new(MetricsConfig::otlp(
     "dev",
-    "codex-cli",
+    "agent-core-cli",
     env!("CARGO_PKG_VERSION"),
     OtelExporter::OtlpHttp {
         endpoint: "https://api.statsig.com/otlp".to_string(),
@@ -222,7 +222,7 @@ In-memory (tests):
 let exporter = InMemoryMetricExporter::default();
 let metrics = MetricsClient::new(MetricsConfig::in_memory(
     "test",
-    "codex-cli",
+    "agent-core-cli",
     env!("CARGO_PKG_VERSION"),
     exporter.clone(),
 ))?;
@@ -255,8 +255,8 @@ This measures client send attempts, not disconnect rates or engine cache reuse.
 Trace propagation helpers remain separate from the session event emitter:
 
 ```rust
-use codex_otel::current_span_w3c_trace_context;
-use codex_otel::set_parent_from_w3c_trace_context;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_otel::set_parent_from_w3c_trace_context;
 ```
 
 ## Shutdown

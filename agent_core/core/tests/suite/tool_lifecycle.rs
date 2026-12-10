@@ -6,28 +6,28 @@ use std::time::Duration;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::McpToolResultInput;
-use codex_extension_api::McpToolSource;
-use codex_extension_api::ResponseItem;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_extension_api::ToolStartInput;
-use codex_features::Feature;
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::ContentItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::McpToolResultInput;
+use agent_core_extension_api::McpToolSource;
+use agent_core_extension_api::ResponseItem;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_features::Feature;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_LIST_TOOL;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_NAMESPACE;
@@ -550,8 +550,8 @@ async fn tool_start_receives_frozen_host_plugin_root() -> Result<()> {
     skip_if_wine_exec!(Ok(()), "requires a native test_stdio_server");
 
     let server = responses::start_mock_server().await;
-    let codex_home = Arc::new(tempfile::tempdir()?);
-    let plugin_root = super::plugins::write_sample_plugin_manifest_and_config(codex_home.as_ref());
+    let agent_core_home = Arc::new(tempfile::tempdir()?);
+    let plugin_root = super::plugins::write_sample_plugin_manifest_and_config(agent_core_home.as_ref());
     let test_env = test_env().await?;
     let server_config = json!({
         "command": super::rmcp_client::remote_aware_stdio_server_bin()?,
@@ -567,7 +567,7 @@ async fn tool_start_receives_frozen_host_plugin_root() -> Result<()> {
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     extensions.tool_lifecycle_contributor(recorder.clone());
     let test = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_extensions(Arc::new(extensions.build()))
         .with_model_info_override("gpt-5.4", |model| model.supports_search_tool = false)
         .build_with_environment(&server, test_env)

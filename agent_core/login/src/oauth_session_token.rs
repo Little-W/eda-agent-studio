@@ -6,7 +6,7 @@ use crate::oauth::OAuthError;
 use crate::oauth::generate_state;
 use crate::oauth::sanitize_url_for_logging;
 use chrono::Utc;
-use codex_secrets::redact_secrets;
+use agent_core_secrets::redact_secrets;
 use oauth2::TokenResponse as _;
 use serde::Deserialize;
 use serde::Serialize;

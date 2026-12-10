@@ -1,4 +1,4 @@
-use codex_app_server_protocol::ApplicationStorageRequirements;
+use agent_core_app_server_protocol::ApplicationStorageRequirements;
 use std::sync::Arc;
 
 use crate::config_manager::ConfigManager;
@@ -9,58 +9,58 @@ use crate::model_catalog::ModelCatalog;
 use crate::otel_config::map_otel_requirements_to_api;
 use crate::outgoing_message::ConnectionRequestId;
 use crate::outgoing_message::OutgoingMessageSender;
-use codex_analytics::AnalyticsEventsClient;
-use codex_app_server_protocol::AllowDenyRequirement;
-use codex_app_server_protocol::AutoReviewRequirements;
-use codex_app_server_protocol::BrowserUseAccessApprovalLifetime;
-use codex_app_server_protocol::BrowserUseOriginPolicy;
-use codex_app_server_protocol::BrowserUseRequirements;
-use codex_app_server_protocol::CliAuthCredentialsStoreMode;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::ComputerUseMacosRequirements;
-use codex_app_server_protocol::ComputerUseRequirements;
-use codex_app_server_protocol::ComputerUseWindowsExeRequirement;
-use codex_app_server_protocol::ComputerUseWindowsRequirements;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigRequirements;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::ConfigValueWriteParams;
-use codex_app_server_protocol::ConfigWriteErrorCode;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::ConfiguredHookFailurePolicy;
-use codex_app_server_protocol::ConfiguredHookHandler;
-use codex_app_server_protocol::ConfiguredHookMatcherGroup;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetParams;
-use codex_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
-use codex_app_server_protocol::FeedbackRequirements;
-use codex_app_server_protocol::InAppBrowserRequirements;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::ManagedHooksRequirements;
-use codex_app_server_protocol::ModelProviderCapabilitiesReadResponse;
-use codex_app_server_protocol::ModelsRequirements;
-use codex_app_server_protocol::NetworkDomainPermission;
-use codex_app_server_protocol::NetworkRequirements;
-use codex_app_server_protocol::NetworkUnixSocketPermission;
-use codex_app_server_protocol::NewThreadModelDefaults;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::WindowsSandboxImplementation;
-use codex_config::ConfigRequirementsToml;
-use codex_config::HookEventsToml;
-use codex_config::HookHandlerConfig as CoreHookHandlerConfig;
-use codex_config::ManagedHooksRequirementsToml;
-use codex_config::MatcherGroup as CoreMatcherGroup;
-use codex_config::ResidencyRequirement as CoreResidencyRequirement;
-use codex_config::SandboxModeRequirement as CoreSandboxModeRequirement;
-use codex_core::ThreadManager;
-use codex_features::Feature;
-use codex_features::canonical_feature_for_key;
-use codex_features::feature_for_key;
-use codex_model_provider::create_model_provider;
-use codex_plugin::PluginId;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_protocol::config_types::WebSearchMode;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_app_server_protocol::AllowDenyRequirement;
+use agent_core_app_server_protocol::AutoReviewRequirements;
+use agent_core_app_server_protocol::BrowserUseAccessApprovalLifetime;
+use agent_core_app_server_protocol::BrowserUseOriginPolicy;
+use agent_core_app_server_protocol::BrowserUseRequirements;
+use agent_core_app_server_protocol::CliAuthCredentialsStoreMode;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::ComputerUseMacosRequirements;
+use agent_core_app_server_protocol::ComputerUseRequirements;
+use agent_core_app_server_protocol::ComputerUseWindowsExeRequirement;
+use agent_core_app_server_protocol::ComputerUseWindowsRequirements;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_app_server_protocol::ConfigReadResponse;
+use agent_core_app_server_protocol::ConfigRequirements;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::ConfigValueWriteParams;
+use agent_core_app_server_protocol::ConfigWriteErrorCode;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::ConfiguredHookFailurePolicy;
+use agent_core_app_server_protocol::ConfiguredHookHandler;
+use agent_core_app_server_protocol::ConfiguredHookMatcherGroup;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetParams;
+use agent_core_app_server_protocol::ExperimentalFeatureEnablementSetResponse;
+use agent_core_app_server_protocol::FeedbackRequirements;
+use agent_core_app_server_protocol::InAppBrowserRequirements;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::ManagedHooksRequirements;
+use agent_core_app_server_protocol::ModelProviderCapabilitiesReadResponse;
+use agent_core_app_server_protocol::ModelsRequirements;
+use agent_core_app_server_protocol::NetworkDomainPermission;
+use agent_core_app_server_protocol::NetworkRequirements;
+use agent_core_app_server_protocol::NetworkUnixSocketPermission;
+use agent_core_app_server_protocol::NewThreadModelDefaults;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::WindowsSandboxImplementation;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::HookEventsToml;
+use agent_core_config::HookHandlerConfig as CoreHookHandlerConfig;
+use agent_core_config::ManagedHooksRequirementsToml;
+use agent_core_config::MatcherGroup as CoreMatcherGroup;
+use agent_core_config::ResidencyRequirement as CoreResidencyRequirement;
+use agent_core_config::SandboxModeRequirement as CoreSandboxModeRequirement;
+use agent_core_core::ThreadManager;
+use agent_core_features::Feature;
+use agent_core_features::canonical_feature_for_key;
+use agent_core_features::feature_for_key;
+use agent_core_model_provider::create_model_provider;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::WebSearchMode;
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -227,8 +227,8 @@ impl ConfigRequestProcessor {
 
     pub(crate) async fn model_provider_list(
         &self,
-        params: codex_app_server_protocol::ModelProviderListParams,
-    ) -> Result<codex_app_server_protocol::ModelProviderListResponse, JSONRPCErrorError> {
+        params: agent_core_app_server_protocol::ModelProviderListParams,
+    ) -> Result<agent_core_app_server_protocol::ModelProviderListResponse, JSONRPCErrorError> {
         self.config_manager
             .model_provider_list(params)
             .await
@@ -237,8 +237,8 @@ impl ConfigRequestProcessor {
 
     pub(crate) async fn model_provider_config_write(
         &self,
-        params: codex_app_server_protocol::ModelProviderConfigWriteParams,
-    ) -> Result<codex_app_server_protocol::ModelProviderConfigWriteResponse, JSONRPCErrorError>
+        params: agent_core_app_server_protocol::ModelProviderConfigWriteParams,
+    ) -> Result<agent_core_app_server_protocol::ModelProviderConfigWriteResponse, JSONRPCErrorError>
     {
         let result = self
             .config_manager
@@ -254,7 +254,7 @@ impl ConfigRequestProcessor {
 
     pub(crate) fn model_provider_default_set(
         &self,
-        params: codex_app_server_protocol::ModelProviderDefaultSetParams,
+        params: agent_core_app_server_protocol::ModelProviderDefaultSetParams,
     ) -> futures::future::BoxFuture<'_, Result<ClientResponsePayload, JSONRPCErrorError>> {
         // Keep provider config resolution off the shared request dispatcher stack.
         Box::pin(async move {
@@ -264,7 +264,7 @@ impl ConfigRequestProcessor {
                 .await
                 .map_err(map_error);
             let response = self.handle_config_mutation_result(result).await?;
-            if response.status == codex_app_server_protocol::WriteStatus::Ok {
+            if response.status == agent_core_app_server_protocol::WriteStatus::Ok {
                 self.model_catalog.invalidate().await;
             }
             Ok(ClientResponsePayload::ModelProviderDefaultSet(response))
@@ -300,7 +300,7 @@ impl ConfigRequestProcessor {
     async fn load_latest_config(
         &self,
         fallback_cwd: Option<PathBuf>,
-    ) -> Result<codex_core::config::Config, JSONRPCErrorError> {
+    ) -> Result<agent_core_core::config::Config, JSONRPCErrorError> {
         self.config_manager
             .load_latest_config(fallback_cwd)
             .await
@@ -315,7 +315,7 @@ impl ConfigRequestProcessor {
         &self,
         params: ConfigValueWriteParams,
     ) -> Result<ConfigWriteResponse, JSONRPCErrorError> {
-        let pending_changes = codex_core_plugins::toggles::collect_plugin_enabled_candidates(
+        let pending_changes = agent_core_core_plugins::toggles::collect_plugin_enabled_candidates(
             [(&params.key_path, &params.value)].into_iter(),
         );
         let response = self
@@ -331,7 +331,7 @@ impl ConfigRequestProcessor {
         &self,
         params: ConfigBatchWriteParams,
     ) -> Result<ConfigWriteResponse, JSONRPCErrorError> {
-        let pending_changes = codex_core_plugins::toggles::collect_plugin_enabled_candidates(
+        let pending_changes = agent_core_core_plugins::toggles::collect_plugin_enabled_candidates(
             params
                 .edits
                 .iter()
@@ -487,13 +487,13 @@ async fn reload_user_config_inner(config_manager: &ConfigManager, thread_manager
                 Box::pin(thread.refresh_runtime_config(current_config, next_config)).await
             };
             match outcome {
-                codex_core::ConfigRefreshOutcome::Published => {
+                agent_core_core::ConfigRefreshOutcome::Published => {
                     if !promote_mcp {
                         break;
                     }
                 }
-                codex_core::ConfigRefreshOutcome::Stale => {}
-                codex_core::ConfigRefreshOutcome::Rejected => {
+                agent_core_core::ConfigRefreshOutcome::Stale => {}
+                agent_core_core::ConfigRefreshOutcome::Rejected => {
                     tracing::warn!(%thread_id, "stopped user configuration reload after rejected refresh");
                     break;
                 }
@@ -535,7 +535,7 @@ pub(crate) fn map_requirements_to_api(
         }),
         allowed_login_methods: Some(allowed_login_methods),
         application: requirements.application.map(|application| {
-            codex_app_server_protocol::ApplicationRequirements {
+            agent_core_app_server_protocol::ApplicationRequirements {
                 storage: application
                     .storage
                     .map(|storage| ApplicationStorageRequirements {
@@ -545,7 +545,7 @@ pub(crate) fn map_requirements_to_api(
                             .map(Into::into),
                     }),
                 network: application.network.map(|network| {
-                    codex_app_server_protocol::ApplicationNetworkRequirements {
+                    agent_core_app_server_protocol::ApplicationNetworkRequirements {
                         enabled: network.enabled,
                         domains: network
                             .domains
@@ -560,16 +560,16 @@ pub(crate) fn map_requirements_to_api(
         }),
         cli_auth_credentials_store: requirements.cli_auth_credentials_store.map(
             |mode| match mode {
-                codex_config::types::AuthCredentialsStoreMode::File => {
+                agent_core_config::types::AuthCredentialsStoreMode::File => {
                     CliAuthCredentialsStoreMode::File
                 }
-                codex_config::types::AuthCredentialsStoreMode::Keyring => {
+                agent_core_config::types::AuthCredentialsStoreMode::Keyring => {
                     CliAuthCredentialsStoreMode::Keyring
                 }
-                codex_config::types::AuthCredentialsStoreMode::Auto => {
+                agent_core_config::types::AuthCredentialsStoreMode::Auto => {
                     CliAuthCredentialsStoreMode::Auto
                 }
-                codex_config::types::AuthCredentialsStoreMode::Ephemeral => {
+                agent_core_config::types::AuthCredentialsStoreMode::Ephemeral => {
                     CliAuthCredentialsStoreMode::Ephemeral
                 }
             },
@@ -579,13 +579,13 @@ pub(crate) fn map_requirements_to_api(
         allowed_approval_policies: requirements.allowed_approval_policies.map(|policies| {
             policies
                 .into_iter()
-                .map(codex_app_server_protocol::AskForApproval::from)
+                .map(agent_core_app_server_protocol::AskForApproval::from)
                 .collect()
         }),
         allowed_approvals_reviewers: requirements.allowed_approvals_reviewers.map(|reviewers| {
             reviewers
                 .into_iter()
-                .map(codex_app_server_protocol::ApprovalsReviewer::from)
+                .map(agent_core_app_server_protocol::ApprovalsReviewer::from)
                 .collect()
         }),
         allowed_sandbox_modes: requirements.allowed_sandbox_modes.map(|modes| {
@@ -601,10 +601,10 @@ pub(crate) fn map_requirements_to_api(
                     implementations
                         .into_iter()
                         .map(|implementation| match implementation {
-                            codex_config::WindowsSandboxImplementationToml::Elevated => {
+                            agent_core_config::WindowsSandboxImplementationToml::Elevated => {
                                 WindowsSandboxImplementation::Elevated
                             }
-                            codex_config::WindowsSandboxImplementationToml::Unelevated => {
+                            agent_core_config::WindowsSandboxImplementationToml::Unelevated => {
                                 WindowsSandboxImplementation::Unelevated
                             }
                         })
@@ -678,7 +678,7 @@ pub(crate) fn map_requirements_to_api(
 }
 
 fn map_computer_use_requirements_to_api(
-    computer_use: codex_config::ComputerUseRequirementsToml,
+    computer_use: agent_core_config::ComputerUseRequirementsToml,
 ) -> ComputerUseRequirements {
     ComputerUseRequirements {
         allow_locked_computer_use: computer_use.allow_locked_computer_use,
@@ -724,15 +724,15 @@ fn map_computer_use_requirements_to_api(
 }
 
 fn map_browser_use_requirements_to_api(
-    browser_use: codex_config::BrowserUseRequirementsToml,
+    browser_use: agent_core_config::BrowserUseRequirementsToml,
 ) -> BrowserUseRequirements {
     BrowserUseRequirements {
         extension: browser_use.extension.map(|extension| {
-            codex_app_server_protocol::BrowserUseExtensionRequirements {
+            agent_core_app_server_protocol::BrowserUseExtensionRequirements {
                 request_headers: extension.request_headers.map(|headers| {
                     headers
                         .into_iter()
-                        .map(|header| codex_app_server_protocol::RequestHeader {
+                        .map(|header| agent_core_app_server_protocol::RequestHeader {
                             name: header.name,
                             value: header.value,
                         })
@@ -757,7 +757,7 @@ fn map_browser_use_requirements_to_api(
 }
 
 fn map_browser_use_origin_policy_to_api(
-    policy: codex_config::BrowserUseOriginPolicyToml,
+    policy: agent_core_config::BrowserUseOriginPolicyToml,
 ) -> BrowserUseOriginPolicy {
     BrowserUseOriginPolicy {
         access: policy.access.map(map_allow_deny_requirement_to_api),
@@ -775,22 +775,22 @@ fn map_browser_use_origin_policy_to_api(
 }
 
 fn map_allow_deny_requirement_to_api(
-    requirement: codex_config::AllowDenyRequirementToml,
+    requirement: agent_core_config::AllowDenyRequirementToml,
 ) -> AllowDenyRequirement {
     match requirement {
-        codex_config::AllowDenyRequirementToml::Allow => AllowDenyRequirement::Allow,
-        codex_config::AllowDenyRequirementToml::Deny => AllowDenyRequirement::Deny,
+        agent_core_config::AllowDenyRequirementToml::Allow => AllowDenyRequirement::Allow,
+        agent_core_config::AllowDenyRequirementToml::Deny => AllowDenyRequirement::Deny,
     }
 }
 
 fn map_browser_use_access_approval_lifetime_to_api(
-    lifetime: codex_config::BrowserUseAccessApprovalLifetimeToml,
+    lifetime: agent_core_config::BrowserUseAccessApprovalLifetimeToml,
 ) -> BrowserUseAccessApprovalLifetime {
     match lifetime {
-        codex_config::BrowserUseAccessApprovalLifetimeToml::Turn => {
+        agent_core_config::BrowserUseAccessApprovalLifetimeToml::Turn => {
             BrowserUseAccessApprovalLifetime::Turn
         }
-        codex_config::BrowserUseAccessApprovalLifetimeToml::Thread => {
+        agent_core_config::BrowserUseAccessApprovalLifetimeToml::Thread => {
             BrowserUseAccessApprovalLifetime::Thread
         }
     }
@@ -901,11 +901,11 @@ fn map_hook_handler_to_api(handler: CoreHookHandlerConfig) -> ConfiguredHookHand
 }
 
 fn map_hook_failure_policy_to_api(
-    policy: codex_config::HookFailurePolicy,
+    policy: agent_core_config::HookFailurePolicy,
 ) -> ConfiguredHookFailurePolicy {
     match policy {
-        codex_config::HookFailurePolicy::Continue => ConfiguredHookFailurePolicy::Continue,
-        codex_config::HookFailurePolicy::Block => ConfiguredHookFailurePolicy::Block,
+        agent_core_config::HookFailurePolicy::Continue => ConfiguredHookFailurePolicy::Continue,
+        agent_core_config::HookFailurePolicy::Block => ConfiguredHookFailurePolicy::Block,
     }
 }
 
@@ -920,27 +920,27 @@ fn map_sandbox_mode_requirement_to_api(mode: CoreSandboxModeRequirement) -> Opti
 
 fn map_residency_requirement_to_api(
     residency: CoreResidencyRequirement,
-) -> codex_app_server_protocol::ResidencyRequirement {
+) -> agent_core_app_server_protocol::ResidencyRequirement {
     match residency {
-        CoreResidencyRequirement::Us => codex_app_server_protocol::ResidencyRequirement::Us,
+        CoreResidencyRequirement::Us => agent_core_app_server_protocol::ResidencyRequirement::Us,
     }
 }
 
 fn map_network_requirements_to_api(
-    network: codex_config::NetworkRequirementsToml,
+    network: agent_core_config::NetworkRequirementsToml,
 ) -> NetworkRequirements {
     let allowed_domains = network
         .domains
         .as_ref()
-        .and_then(codex_config::NetworkDomainPermissionsToml::allowed_domains);
+        .and_then(agent_core_config::NetworkDomainPermissionsToml::allowed_domains);
     let denied_domains = network
         .domains
         .as_ref()
-        .and_then(codex_config::NetworkDomainPermissionsToml::denied_domains);
+        .and_then(agent_core_config::NetworkDomainPermissionsToml::denied_domains);
     let allow_unix_sockets = network
         .unix_sockets
         .as_ref()
-        .map(codex_config::NetworkUnixSocketPermissionsToml::allow_unix_sockets)
+        .map(agent_core_config::NetworkUnixSocketPermissionsToml::allow_unix_sockets)
         .filter(|entries| !entries.is_empty());
 
     NetworkRequirements {
@@ -978,20 +978,20 @@ fn map_network_requirements_to_api(
 }
 
 fn map_network_domain_permission_to_api(
-    permission: codex_config::NetworkDomainPermissionToml,
+    permission: agent_core_config::NetworkDomainPermissionToml,
 ) -> NetworkDomainPermission {
     match permission {
-        codex_config::NetworkDomainPermissionToml::Allow => NetworkDomainPermission::Allow,
-        codex_config::NetworkDomainPermissionToml::Deny => NetworkDomainPermission::Deny,
+        agent_core_config::NetworkDomainPermissionToml::Allow => NetworkDomainPermission::Allow,
+        agent_core_config::NetworkDomainPermissionToml::Deny => NetworkDomainPermission::Deny,
     }
 }
 
 fn map_network_unix_socket_permission_to_api(
-    permission: codex_config::NetworkUnixSocketPermissionToml,
+    permission: agent_core_config::NetworkUnixSocketPermissionToml,
 ) -> NetworkUnixSocketPermission {
     match permission {
-        codex_config::NetworkUnixSocketPermissionToml::Allow => NetworkUnixSocketPermission::Allow,
-        codex_config::NetworkUnixSocketPermissionToml::Deny => NetworkUnixSocketPermission::Deny,
+        agent_core_config::NetworkUnixSocketPermissionToml::Allow => NetworkUnixSocketPermission::Allow,
+        agent_core_config::NetworkUnixSocketPermissionToml::Deny => NetworkUnixSocketPermission::Deny,
     }
 }
 
@@ -1016,40 +1016,40 @@ mod tests {
     use super::map_requirements_to_api;
     use super::reload_user_config;
     use crate::config_manager::ConfigManager;
-    use codex_app_server_protocol::AllowDenyRequirement;
-    use codex_app_server_protocol::AutoReviewRequirements;
-    use codex_app_server_protocol::BrowserUseAccessApprovalLifetime;
-    use codex_app_server_protocol::BrowserUseOriginPolicy;
-    use codex_app_server_protocol::BrowserUseRequirements;
-    use codex_app_server_protocol::ComputerUseMacosRequirements;
-    use codex_app_server_protocol::ComputerUseRequirements;
-    use codex_app_server_protocol::ComputerUseWindowsExeRequirement;
-    use codex_app_server_protocol::ComputerUseWindowsRequirements;
-    use codex_app_server_protocol::FeedbackRequirements;
-    use codex_app_server_protocol::WindowsSandboxImplementation;
-    use codex_config::AllowDenyRequirementToml;
-    use codex_config::AutoReviewRequirementsToml;
-    use codex_config::BrowserUseAccessApprovalLifetimeToml;
-    use codex_config::BrowserUseOriginPolicyToml;
-    use codex_config::BrowserUseRequirementsToml;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::ComputerUseMacosRequirementsToml;
-    use codex_config::ComputerUseRequirementsToml;
-    use codex_config::ComputerUseWindowsExeRequirementToml;
-    use codex_config::ComputerUseWindowsRequirementsToml;
-    use codex_config::ConfigRequirementsToml;
-    use codex_config::LoaderOverrides;
-    use codex_config::ModelsRequirementsToml;
-    use codex_config::NewThreadModelDefaultsToml;
-    use codex_config::WindowsRequirementsToml;
-    use codex_config::types::FeedbackConfigToml;
-    use codex_config::types::ToolSuggestDisabledTool;
-    use codex_exec_server::EnvironmentManager;
-    use codex_login::CodexAuth;
-    use codex_protocol::config_types::ForcedLoginMethod;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_app_server_protocol::AllowDenyRequirement;
+    use agent_core_app_server_protocol::AutoReviewRequirements;
+    use agent_core_app_server_protocol::BrowserUseAccessApprovalLifetime;
+    use agent_core_app_server_protocol::BrowserUseOriginPolicy;
+    use agent_core_app_server_protocol::BrowserUseRequirements;
+    use agent_core_app_server_protocol::ComputerUseMacosRequirements;
+    use agent_core_app_server_protocol::ComputerUseRequirements;
+    use agent_core_app_server_protocol::ComputerUseWindowsExeRequirement;
+    use agent_core_app_server_protocol::ComputerUseWindowsRequirements;
+    use agent_core_app_server_protocol::FeedbackRequirements;
+    use agent_core_app_server_protocol::WindowsSandboxImplementation;
+    use agent_core_config::AllowDenyRequirementToml;
+    use agent_core_config::AutoReviewRequirementsToml;
+    use agent_core_config::BrowserUseAccessApprovalLifetimeToml;
+    use agent_core_config::BrowserUseOriginPolicyToml;
+    use agent_core_config::BrowserUseRequirementsToml;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::ComputerUseMacosRequirementsToml;
+    use agent_core_config::ComputerUseRequirementsToml;
+    use agent_core_config::ComputerUseWindowsExeRequirementToml;
+    use agent_core_config::ComputerUseWindowsRequirementsToml;
+    use agent_core_config::ConfigRequirementsToml;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_config::ModelsRequirementsToml;
+    use agent_core_config::NewThreadModelDefaultsToml;
+    use agent_core_config::WindowsRequirementsToml;
+    use agent_core_config::types::FeedbackConfigToml;
+    use agent_core_config::types::ToolSuggestDisabledTool;
+    use agent_core_exec_server::EnvironmentManager;
+    use agent_core_login::CodexAuth;
+    use agent_core_protocol::config_types::ForcedLoginMethod;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
     use std::collections::BTreeMap;
     use std::sync::Arc;
@@ -1088,21 +1088,21 @@ client_id = "mcp-client"
         let initial = config_manager
             .load_latest_config(Some(home.path().to_path_buf()))
             .await?;
-        let thread_manager = codex_core::test_support::thread_manager_with_models_provider_and_home(
+        let thread_manager = agent_core_core::test_support::thread_manager_with_models_provider_and_home(
             CodexAuth::from_api_key("dummy"),
             initial.model_provider.clone(),
-            initial.codex_home.to_path_buf(),
+            initial.agent_core_home.to_path_buf(),
             Arc::new(EnvironmentManager::default_for_tests()),
         );
         let thread = thread_manager
-            .start_thread(codex_core::StartThreadOptions::new(initial))
+            .start_thread(agent_core_core::StartThreadOptions::new(initial))
             .await?
             .thread;
         assert!(thread.config().await.mcp_servers.get()["enterprise"].enabled);
 
         std::fs::write(&requirements_path, "[mcp_servers]\n")?;
         std::fs::write(
-            home.path().join(codex_config::CONFIG_TOML_FILE),
+            home.path().join(agent_core_config::CONFIG_TOML_FILE),
             "[tool_suggest]\ndisabled_tools = [{ type = 'connector', id = 'calendar' }]\n",
         )?;
         reload_user_config(&config_manager, &thread_manager).await;
@@ -1127,7 +1127,7 @@ client_id = "mcp-client"
 
     fn map_test_requirements(
         requirements: ConfigRequirementsToml,
-    ) -> codex_app_server_protocol::ConfigRequirements {
+    ) -> agent_core_app_server_protocol::ConfigRequirements {
         map_requirements_to_api(
             Some(requirements),
             vec![ForcedLoginMethod::Api, ForcedLoginMethod::Chatgpt],
@@ -1230,8 +1230,8 @@ client_id = "mcp-client"
         let mapped = map_test_requirements(ConfigRequirementsToml {
             allow_browser_and_computer_use: Some(false),
             browser_use: Some(BrowserUseRequirementsToml {
-                extension: Some(codex_config::BrowserUseExtensionRequirementsToml {
-                    request_headers: Some(vec![codex_config::RequestHeaderToml {
+                extension: Some(agent_core_config::BrowserUseExtensionRequirementsToml {
+                    request_headers: Some(vec![agent_core_config::RequestHeaderToml {
                         name: "x-browser-agent".into(),
                         value: "ChatGPT/{{session_id}}".into(),
                     }]),
@@ -1294,8 +1294,8 @@ client_id = "mcp-client"
         assert_eq!(
             mapped.browser_use,
             Some(BrowserUseRequirements {
-                extension: Some(codex_app_server_protocol::BrowserUseExtensionRequirements {
-                    request_headers: Some(vec![codex_app_server_protocol::RequestHeader {
+                extension: Some(agent_core_app_server_protocol::BrowserUseExtensionRequirements {
+                    request_headers: Some(vec![agent_core_app_server_protocol::RequestHeader {
                         name: "x-browser-agent".into(),
                         value: "ChatGPT/{{session_id}}".into()
                     }]),
@@ -1360,8 +1360,8 @@ client_id = "mcp-client"
         let mapped = map_test_requirements(ConfigRequirementsToml {
             windows: Some(WindowsRequirementsToml {
                 allowed_sandbox_implementations: Some(vec![
-                    codex_config::WindowsSandboxImplementationToml::Elevated,
-                    codex_config::WindowsSandboxImplementationToml::Unelevated,
+                    agent_core_config::WindowsSandboxImplementationToml::Elevated,
+                    agent_core_config::WindowsSandboxImplementationToml::Unelevated,
                 ]),
                 allow_mxc: None,
                 require_mxc: None,

@@ -1,42 +1,42 @@
 use crate::session::tests::update_turn_settings_for_test;
-use codex_mcp::McpServerKey;
+use agent_core_mcp::McpServerKey;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_mcp::ToolInfo;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::openai_models::WebSearchToolType;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_tools::DiscoverablePluginInfo;
-use codex_tools::DiscoverableTool;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolCall as ExtensionToolCall;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExposure;
-use codex_tools::ToolName;
-use codex_tools::ToolOutput;
-use codex_tools::ToolSpec;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::ToolInfo;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_LUNA_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::openai_models::WebSearchToolType;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_tools::DiscoverablePluginInfo;
+use agent_core_tools::DiscoverableTool;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolCall as ExtensionToolCall;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExposure;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolOutput;
+use agent_core_tools::ToolSpec;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -227,7 +227,7 @@ fn plan_with_model(
     model_info: &ModelInfo,
     inputs: ToolPlanInputs,
 ) -> ToolRouter {
-    let mcp = codex_mcp::McpBinding::empty(mcp_config_for_test(&turn.config));
+    let mcp = agent_core_mcp::McpBinding::empty(mcp_config_for_test(&turn.config));
     let mut registry = build_core_tool_registry(
         turn,
         model_info,
@@ -325,7 +325,7 @@ impl ToolExecutor for TestNamespaceExtensionTool {
     }
 
     fn spec(&self) -> ToolSpec {
-        ToolSpec::Namespace(codex_tools::ResponsesApiNamespace {
+        ToolSpec::Namespace(agent_core_tools::ResponsesApiNamespace {
             name: self.namespace.to_string(),
             description: "Test namespace.".to_string(),
             tools: vec![ResponsesApiNamespaceTool::Function(ResponsesApiTool {
@@ -333,15 +333,15 @@ impl ToolExecutor for TestNamespaceExtensionTool {
                 description: "Test namespace tool.".to_string(),
                 strict: false,
                 defer_loading: None,
-                parameters: codex_tools::JsonSchema::default(),
+                parameters: agent_core_tools::JsonSchema::default(),
                 output_schema: None,
             })],
         })
     }
 
-    fn handle<'a>(&'a self, _call: ExtensionToolCall<'a>) -> codex_tools::ToolExecutorFuture<'a> {
+    fn handle<'a>(&'a self, _call: ExtensionToolCall<'a>) -> agent_core_tools::ToolExecutorFuture<'a> {
         Box::pin(async {
-            Ok(Box::new(codex_tools::JsonToolOutput::new(json!({}))) as Box<dyn ToolOutput>)
+            Ok(Box::new(agent_core_tools::JsonToolOutput::new(json!({}))) as Box<dyn ToolOutput>)
         })
     }
 }
@@ -359,10 +359,10 @@ impl ToolExecutor for DeferredExtensionTool {
             description: "Echoes arguments through an extension tool.".to_string(),
             strict: true,
             defer_loading: None,
-            parameters: codex_tools::JsonSchema::object(
+            parameters: agent_core_tools::JsonSchema::object(
                 BTreeMap::from([(
                     "message".to_string(),
-                    codex_tools::JsonSchema::string(/*description*/ None),
+                    agent_core_tools::JsonSchema::string(/*description*/ None),
                 )]),
                 Some(vec!["message".to_string()]),
                 Some(false.into()),
@@ -375,7 +375,7 @@ impl ToolExecutor for DeferredExtensionTool {
         ToolExposure::Deferred
     }
 
-    fn handle<'a>(&'a self, _call: ExtensionToolCall<'a>) -> codex_tools::ToolExecutorFuture<'a> {
+    fn handle<'a>(&'a self, _call: ExtensionToolCall<'a>) -> agent_core_tools::ToolExecutorFuture<'a> {
         Box::pin(async { panic!("spec planning should not execute extension tools") })
     }
 }
@@ -435,7 +435,7 @@ fn mcp_runtime(
 }
 
 fn dynamic_tool(namespace: Option<&str>, name: &str, defer_loading: bool) -> DynamicToolSpec {
-    let function = codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+    let function = agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
         name: name.to_string(),
         description: format!("{name} dynamic tool"),
         input_schema: json!({
@@ -447,11 +447,11 @@ fn dynamic_tool(namespace: Option<&str>, name: &str, defer_loading: bool) -> Dyn
     };
     match namespace {
         Some(namespace) => {
-            DynamicToolSpec::Namespace(codex_protocol::dynamic_tools::DynamicToolNamespaceSpec {
+            DynamicToolSpec::Namespace(agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec {
                 name: namespace.to_string(),
                 description: format!("{namespace} dynamic tools"),
                 tools: vec![
-                    codex_protocol::dynamic_tools::DynamicToolNamespaceTool::Function(function),
+                    agent_core_protocol::dynamic_tools::DynamicToolNamespaceTool::Function(function),
                 ],
             })
         }
@@ -500,7 +500,7 @@ fn apply_patch_accepts_environment_id(spec: &ToolSpec) -> bool {
 #[tokio::test]
 async fn allowed_tools_filter_sources_before_code_mode_and_discovery() {
     use crate::tools::registry::ToolRegistry;
-    use codex_extension_api::ToolPolicy;
+    use agent_core_extension_api::ToolPolicy;
 
     for allowed in [
         None,
@@ -582,7 +582,7 @@ async fn allowed_tools_filter_sources_before_code_mode_and_discovery() {
 #[tokio::test]
 async fn reviewer_tool_policy_exclude_optional_core_tools() {
     let (mut session, mut turn) = make_session_and_context().await;
-    session.tool_policy = Arc::new(codex_guardian_reviewer::reviewer_tool_policy());
+    session.tool_policy = Arc::new(agent_core_guardian_reviewer::reviewer_tool_policy());
     set_feature(&mut turn, Feature::ViewImage, /*enabled*/ true);
     Arc::make_mut(&mut turn.config).update_plan_enabled = true;
     turn.multi_agent_version = MultiAgentVersion::V2;
@@ -606,7 +606,7 @@ async fn reviewer_tool_policy_exclude_optional_core_tools() {
         router
             .model_visible_specs()
             .iter()
-            .map(codex_tools::ToolSpec::name)
+            .map(agent_core_tools::ToolSpec::name)
             .collect::<Vec<_>>(),
         vec!["exec_command", "write_stdin", "view_image"]
     );
@@ -620,19 +620,19 @@ async fn reviewer_tool_policy_respect_managed_shell_restrictions() {
         (None, ConfigShellToolType::Disabled),
     ] {
         let (mut session, mut turn) = make_session_and_context().await;
-        session.tool_policy = Arc::new(codex_guardian_reviewer::reviewer_tool_policy());
+        session.tool_policy = Arc::new(agent_core_guardian_reviewer::reviewer_tool_policy());
         set_feature(&mut turn, Feature::ViewImage, /*enabled*/ true);
         set_feature(&mut turn, Feature::CodeMode, /*enabled*/ true);
         if let Some(feature) = disabled_feature {
             let config = Arc::make_mut(&mut turn.config);
             config.features = crate::config::ManagedFeatures::from_configured(
                 config.features.get().clone(),
-                Some(codex_config::Sourced::new(
-                    codex_config::FeatureRequirementsToml {
+                Some(agent_core_config::Sourced::new(
+                    agent_core_config::FeatureRequirementsToml {
                         entries: BTreeMap::from([(feature.key().to_string(), false)]),
                         ..Default::default()
                     },
-                    codex_config::RequirementSource::Unknown,
+                    agent_core_config::RequirementSource::Unknown,
                 )),
             )
             .expect("managed shell restriction should be valid");
@@ -660,11 +660,11 @@ async fn reviewer_tool_policy_respect_managed_shell_restrictions() {
             router
                 .model_visible_specs()
                 .iter()
-                .map(codex_tools::ToolSpec::name)
+                .map(agent_core_tools::ToolSpec::name)
                 .collect::<Vec<_>>(),
             vec![
-                codex_code_mode::PUBLIC_TOOL_NAME,
-                codex_code_mode::WAIT_TOOL_NAME,
+                agent_core_code_mode::PUBLIC_TOOL_NAME,
+                agent_core_code_mode::WAIT_TOOL_NAME,
                 "view_image",
             ],
             "disabled feature: {disabled_feature:?}, shell type: {shell_type:?}"
@@ -675,7 +675,7 @@ async fn reviewer_tool_policy_respect_managed_shell_restrictions() {
 #[tokio::test]
 async fn reviewer_tool_policy_preserve_code_mode() {
     let (mut session, mut turn) = make_session_and_context().await;
-    session.tool_policy = Arc::new(codex_guardian_reviewer::reviewer_tool_policy());
+    session.tool_policy = Arc::new(agent_core_guardian_reviewer::reviewer_tool_policy());
     set_feature(&mut turn, Feature::CodeMode, /*enabled*/ true);
     let turn = Arc::new(turn);
     let step_context = StepContext::for_test(Arc::clone(&turn));
@@ -697,13 +697,13 @@ async fn reviewer_tool_policy_preserve_code_mode() {
         router
             .model_visible_specs()
             .iter()
-            .any(|tool| tool.name() == codex_code_mode::PUBLIC_TOOL_NAME)
+            .any(|tool| tool.name() == agent_core_code_mode::PUBLIC_TOOL_NAME)
     );
     assert!(
         router
             .model_visible_specs()
             .iter()
-            .any(|tool| tool.name() == codex_code_mode::WAIT_TOOL_NAME)
+            .any(|tool| tool.name() == agent_core_code_mode::WAIT_TOOL_NAME)
     );
 }
 
@@ -711,16 +711,16 @@ async fn reviewer_tool_policy_preserve_code_mode() {
 async fn reviewer_tool_policy_require_managed_secondary_environments() {
     for (secondary_profile, expected_tools) in [
         (
-            codex_protocol::models::PermissionProfile::workspace_write(),
+            agent_core_protocol::models::PermissionProfile::workspace_write(),
             vec!["exec_command", "write_stdin", "view_image"],
         ),
         (
-            codex_protocol::models::PermissionProfile::Disabled,
+            agent_core_protocol::models::PermissionProfile::Disabled,
             Vec::new(),
         ),
     ] {
         let (mut session, mut turn) = make_session_and_context().await;
-        session.tool_policy = Arc::new(codex_guardian_reviewer::reviewer_tool_policy());
+        session.tool_policy = Arc::new(agent_core_guardian_reviewer::reviewer_tool_policy());
         set_feature(&mut turn, Feature::ViewImage, /*enabled*/ true);
         let TurnEnvironmentState::Ready(primary) = turn
             .initial_environments
@@ -731,12 +731,12 @@ async fn reviewer_tool_policy_require_managed_secondary_environments() {
             panic!("default environment should be ready");
         };
         primary.config_mut().permission_profile =
-            codex_protocol::models::PermissionProfileSnapshot::legacy(
-                codex_protocol::models::PermissionProfile::workspace_write(),
+            agent_core_protocol::models::PermissionProfileSnapshot::legacy(
+                agent_core_protocol::models::PermissionProfile::workspace_write(),
             );
         duplicate_default_environment(&mut turn);
         let secondary_workspace_root =
-            codex_utils_path_uri::PathUri::from_abs_path(&turn.config.cwd.join("secondary"));
+            agent_core_utils_path_uri::PathUri::from_abs_path(&turn.config.cwd.join("secondary"));
         let TurnEnvironmentState::Ready(secondary) = turn
             .initial_environments
             .environments
@@ -747,7 +747,7 @@ async fn reviewer_tool_policy_require_managed_secondary_environments() {
         };
         secondary.config_mut().workspace_roots = vec![secondary_workspace_root];
         secondary.config_mut().permission_profile =
-            codex_protocol::models::PermissionProfileSnapshot::legacy(secondary_profile);
+            agent_core_protocol::models::PermissionProfileSnapshot::legacy(secondary_profile);
         let turn = Arc::new(turn);
         let step_context = StepContext::for_test(Arc::clone(&turn));
 
@@ -768,7 +768,7 @@ async fn reviewer_tool_policy_require_managed_secondary_environments() {
             router
                 .model_visible_specs()
                 .iter()
-                .map(codex_tools::ToolSpec::name)
+                .map(agent_core_tools::ToolSpec::name)
                 .collect::<Vec<_>>(),
             expected_tools
         );
@@ -943,8 +943,8 @@ async fn request_user_input_stays_direct_in_code_mode_only() {
 
     plan.assert_visible_contains(&[
         "request_user_input",
-        codex_code_mode::PUBLIC_TOOL_NAME,
-        codex_code_mode::WAIT_TOOL_NAME,
+        agent_core_code_mode::PUBLIC_TOOL_NAME,
+        agent_core_code_mode::WAIT_TOOL_NAME,
     ]);
     plan.assert_registered_contains(&["request_user_input"]);
     assert_eq!(
@@ -952,7 +952,7 @@ async fn request_user_input_stays_direct_in_code_mode_only() {
         ToolExposure::DirectModelOnly
     );
 
-    let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+    let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
         panic!("expected code mode exec tool");
     };
     assert!(!exec.description.contains("request_user_input"));
@@ -1017,7 +1017,7 @@ async fn disabling_shell_tools_disables_command_tools_for_all_environments() {
     let (attachment, _guard, _) = EnvironmentAttachment::new(
         "remote",
         Arc::new(
-            codex_exec_server::Environment::create_for_tests(Some(
+            agent_core_exec_server::Environment::create_for_tests(Some(
                 "ws://127.0.0.1:1/remote-exec-server".to_string(),
             ))
             .expect("remote test environment"),
@@ -1156,7 +1156,7 @@ async fn environment_tools_follow_the_step_context() {
     let environments = turn.initial_environments.clone();
     turn.initial_environments.environments.clear();
     let turn = Arc::new(turn);
-    let mcp = Arc::new(codex_mcp::McpBinding::empty(mcp_config_for_test(
+    let mcp = Arc::new(agent_core_mcp::McpBinding::empty(mcp_config_for_test(
         &turn.config,
     )));
 
@@ -1241,7 +1241,7 @@ async fn sleep_tool_stays_direct_and_outside_code_mode() {
         );
         plan.assert_registered_lacks(&[wait_agent_tool_name.as_str()]);
 
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         if code_mode_only {
@@ -1433,7 +1433,7 @@ async fn code_mode_tool_search_requires_experiment_and_model_capability() {
                 );
                 if tool_mode != ToolMode::Direct {
                     let ToolSpec::Freeform(exec) =
-                        plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME)
+                        plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME)
                     else {
                         panic!("expected code mode exec tool");
                     };
@@ -1490,7 +1490,7 @@ async fn code_mode_tool_search_respects_direct_only_functions() {
             },
         );
         assert_eq!(plan.code_mode_tool_names.get("tool_search"), None);
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert!(!exec.description.contains("await tools.tool_search("));
@@ -1539,7 +1539,7 @@ async fn dynamic_tool_search_does_not_enable_ranked_search_guidance() {
             plan.code_mode_tool_names.get("tool_search"),
             Some(&ToolName::plain("tool_search")),
         );
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert!(exec.description.contains("tool_search dynamic tool"));
@@ -1593,7 +1593,7 @@ async fn code_mode_tool_search_respects_exclusions_and_requires_deferred_tools()
                 .any(|name| name == "tool_search"),
             has_deferred_tools,
         );
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert!(!exec.description.contains("await tools.tool_search("));
@@ -1912,7 +1912,7 @@ async fn strict_tool_collisions_reject_external_and_synthetic_duplicates() {
             ToolPlanInputs {
                 dynamic_tools: vec![dynamic_tool(
                     /*namespace*/ None,
-                    codex_code_mode::PUBLIC_TOOL_NAME,
+                    agent_core_code_mode::PUBLIC_TOOL_NAME,
                     /*defer_loading*/ false,
                 )],
                 ..ToolPlanInputs::default()
@@ -1931,7 +1931,7 @@ async fn strict_tool_collisions_reject_external_and_synthetic_duplicates() {
                 )],
                 dynamic_tools: vec![dynamic_tool(
                     /*namespace*/ None,
-                    codex_tools::TOOL_SEARCH_TOOL_NAME,
+                    agent_core_tools::TOOL_SEARCH_TOOL_NAME,
                     /*defer_loading*/ false,
                 )],
                 ..ToolPlanInputs::default()
@@ -2241,7 +2241,7 @@ async fn code_mode_uses_the_first_normalized_tool_identity() {
             assert_eq!(shadow.description, "lookup dynamic tool");
         }
 
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert!(!exec.description.contains("lookup dynamic tool"));
@@ -2573,8 +2573,8 @@ async fn code_mode_only_exposes_code_executor_and_hides_nested_tools() {
         &["lookup".to_string()]
     );
     plain.assert_visible_lacks(&[
-        codex_code_mode::PUBLIC_TOOL_NAME,
-        codex_code_mode::WAIT_TOOL_NAME,
+        agent_core_code_mode::PUBLIC_TOOL_NAME,
+        agent_core_code_mode::WAIT_TOOL_NAME,
     ]);
     assert_eq!(
         (plain.tool_mode, plain.requires_code_mode_worker),
@@ -2596,8 +2596,8 @@ async fn code_mode_only_exposes_code_executor_and_hides_nested_tools() {
     )
     .await;
     code_mode_only.assert_visible_contains(&[
-        codex_code_mode::PUBLIC_TOOL_NAME,
-        codex_code_mode::WAIT_TOOL_NAME,
+        agent_core_code_mode::PUBLIC_TOOL_NAME,
+        agent_core_code_mode::WAIT_TOOL_NAME,
     ]);
     assert_eq!(
         (
@@ -2628,7 +2628,7 @@ async fn code_mode_all_tools_schema_uses_model_override_before_runtime_feature()
             });
         })
         .await;
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert_eq!(
@@ -2654,7 +2654,7 @@ async fn code_mode_config_updates_exec_description() {
         })
         .await;
 
-        let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+        let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
             panic!("expected code mode exec tool");
         };
         assert!(
@@ -2688,8 +2688,8 @@ async fn code_mode_only_exposes_configured_dynamic_namespace_directly() {
     .await;
 
     plan.assert_visible_contains(&[
-        codex_code_mode::PUBLIC_TOOL_NAME,
-        codex_code_mode::WAIT_TOOL_NAME,
+        agent_core_code_mode::PUBLIC_TOOL_NAME,
+        agent_core_code_mode::WAIT_TOOL_NAME,
         "direct_only",
     ]);
     plan.assert_visible_lacks(&["tool_search"]);
@@ -2704,7 +2704,7 @@ async fn code_mode_only_exposes_configured_dynamic_namespace_directly() {
         panic!("expected direct-only namespace function tool");
     };
     assert_eq!(tool.defer_loading, None);
-    let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+    let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
         panic!("expected code mode exec tool");
     };
     assert!(!exec.description.contains("direct_only_lookup(args:"));
@@ -2724,7 +2724,7 @@ async fn code_mode_only_exposes_default_namespace_tools_directly() {
     plan.assert_visible_contains(&["update_plan"]);
     assert_eq!(plan.exposure("update_plan"), ToolExposure::DirectModelOnly);
 
-    let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+    let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
         panic!("expected code mode exec tool");
     };
     assert!(!exec.description.contains("update_plan(args:"));
@@ -2754,7 +2754,7 @@ async fn excluded_deferred_namespaces_do_not_enable_nested_tool_guidance() {
     )
     .await;
 
-    let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+    let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
         panic!("expected code mode exec tool");
     };
     assert!(
@@ -2783,7 +2783,7 @@ async fn code_mode_excludes_default_namespace_tools() {
     plan.assert_registered_contains(&["update_plan"]);
     assert_eq!(plan.exposure("update_plan"), ToolExposure::Direct);
 
-    let ToolSpec::Freeform(exec) = plan.visible_spec(codex_code_mode::PUBLIC_TOOL_NAME) else {
+    let ToolSpec::Freeform(exec) = plan.visible_spec(agent_core_code_mode::PUBLIC_TOOL_NAME) else {
         panic!("expected code mode exec tool");
     };
     assert!(!exec.description.contains("update_plan(args:"));
@@ -3002,8 +3002,8 @@ async fn tool_mode_selector_overrides_feature_flags() {
     })
     .await;
     direct.assert_visible_lacks(&[
-        codex_code_mode::PUBLIC_TOOL_NAME,
-        codex_code_mode::WAIT_TOOL_NAME,
+        agent_core_code_mode::PUBLIC_TOOL_NAME,
+        agent_core_code_mode::WAIT_TOOL_NAME,
     ]);
 }
 
@@ -3423,8 +3423,8 @@ async fn hosted_web_search_and_standalone_image_generation_follow_runtime_gates(
         code_mode_only.visible_names,
         vec![
             // Code-mode entrypoints.
-            codex_code_mode::PUBLIC_TOOL_NAME,
-            codex_code_mode::WAIT_TOOL_NAME,
+            agent_core_code_mode::PUBLIC_TOOL_NAME,
+            agent_core_code_mode::WAIT_TOOL_NAME,
             "request_user_input",
             // Multi-agent v2 tools.
             MULTI_AGENT_V2_NAMESPACE,

@@ -10,34 +10,34 @@ use crate::store::PLUGINS_CACHE_DIR;
 use crate::store::PluginStore;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginAvailability;
-use codex_app_server_protocol::PluginDisabledReason;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_app_server_protocol::PluginInstallPolicySource;
-use codex_app_server_protocol::PluginInterface;
-use codex_app_server_protocol::ScheduledTaskSummary;
-use codex_app_server_protocol::SkillInterface;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::RequestBuilder;
-use codex_http_client::RouteAwareClientPool;
-use codex_http_client::RouteAwareRequestError;
-use codex_login::CodexAuth;
-use codex_login::default_client::default_headers;
-use codex_plugin::AppConnectorId;
-use codex_plugin::AppDeclaration;
-use codex_plugin::PluginCapabilitySummary;
-use codex_plugin::PluginId;
-use codex_plugin::app_connector_ids_from_declarations;
-use codex_plugin::prompt_safe_plugin_description;
-use codex_plugin_archive_verification::ArchiveVerificationFailure;
-use codex_plugin_archive_verification::RemotePluginArchiveDownload;
-use codex_plugin_archive_verification::SigningKeyCache;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_app_server_protocol::PluginDisabledReason;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_app_server_protocol::PluginInstallPolicySource;
+use agent_core_app_server_protocol::PluginInterface;
+use agent_core_app_server_protocol::ScheduledTaskSummary;
+use agent_core_app_server_protocol::SkillInterface;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::RequestBuilder;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_http_client::RouteAwareRequestError;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::default_headers;
+use agent_core_plugin::AppConnectorId;
+use agent_core_plugin::AppDeclaration;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::app_connector_ids_from_declarations;
+use agent_core_plugin::prompt_safe_plugin_description;
+use agent_core_plugin_archive_verification::ArchiveVerificationFailure;
+use agent_core_plugin_archive_verification::RemotePluginArchiveDownload;
+use agent_core_plugin_archive_verification::SigningKeyCache;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use futures::future::BoxFuture;
 use http::HeaderMap;
 use http::Method;
@@ -207,8 +207,8 @@ impl RemotePluginServiceConfig {
         product_sku: Option<String>,
         runtime_auth: (RuntimeAuthSlot, RuntimeAuthMode),
     ) -> Self {
-        if codex_http_client::classify_openai_api_url(&chatgpt_base_url)
-            == codex_http_client::OpenAiDestination::Other
+        if agent_core_http_client::classify_openai_api_url(&chatgpt_base_url)
+            == agent_core_http_client::OpenAiDestination::Other
         {
             return Self::new(chatgpt_base_url, http_client_factory, product_sku);
         }
@@ -241,7 +241,7 @@ impl RemotePluginServiceConfig {
         method: Method,
         url: &str,
         auth: &CodexAuth,
-    ) -> Result<RequestBuilder, codex_api::AuthError> {
+    ) -> Result<RequestBuilder, agent_core_api::AuthError> {
         let (request, headers) = self
             .prepare_authenticated_request(method, url, auth)
             .await?;
@@ -254,11 +254,11 @@ impl RemotePluginServiceConfig {
         method: Method,
         url: &'a str,
         auth: &'a CodexAuth,
-    ) -> BoxFuture<'a, Result<(RequestBuilder, HeaderMap), codex_api::AuthError>> {
+    ) -> BoxFuture<'a, Result<(RequestBuilder, HeaderMap), agent_core_api::AuthError>> {
         Box::pin(async move {
             if self.runtime_auth.is_some() {
-                codex_model_provider::validate_runtime_destination(Some(&self.chatgpt_base_url))
-                    .map_err(|error| codex_api::AuthError::Build(error.to_string()))?;
+                agent_core_model_provider::validate_runtime_destination(Some(&self.chatgpt_base_url))
+                    .map_err(|error| agent_core_api::AuthError::Build(error.to_string()))?;
             }
             let runtime = self
                 .runtime_auth
@@ -267,13 +267,13 @@ impl RemotePluginServiceConfig {
                     slot.get()
                         .map(|manager| (Arc::clone(manager), *mode))
                         .ok_or_else(|| {
-                            codex_api::AuthError::Build(
+                            agent_core_api::AuthError::Build(
                                 "runtime authentication has not been initialized".to_string(),
                             )
                         })
                 })
                 .transpose()?;
-            let resolved = codex_model_provider::auth_provider_for_request(
+            let resolved = agent_core_model_provider::auth_provider_for_request(
                 auth,
                 runtime.as_ref(),
                 &HeaderMap::new(),
@@ -288,7 +288,7 @@ impl RemotePluginServiceConfig {
                         runtime.http_client_factory().network_policy(),
                     )
                     .ok_or_else(|| {
-                        codex_api::AuthError::Build(
+                        agent_core_api::AuthError::Build(
                             "plugin credentials and transport must share the application network policy"
                                 .to_string(),
                         )
@@ -1130,7 +1130,7 @@ pub async fn fetch_remote_marketplaces(
 }
 
 pub(crate) async fn fetch_and_cache_remote_plugin_catalog(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
     scope: RemotePluginScope,
@@ -1138,21 +1138,21 @@ pub(crate) async fn fetch_and_cache_remote_plugin_catalog(
     let auth = ensure_chatgpt_auth(auth)?;
     let plugins = fetch_directory_plugins_for_scope(config, auth, scope).await?;
     catalog_cache::write_cached_directory_plugins(
-        codex_home, config, auth, scope, /*collection*/ None, &plugins,
+        agent_core_home, config, auth, scope, /*collection*/ None, &plugins,
     );
     Ok(())
 }
 
 pub async fn fetch_and_cache_global_remote_plugin_catalog(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
 ) -> Result<(), RemotePluginCatalogError> {
-    fetch_and_cache_remote_plugin_catalog(codex_home, config, auth, RemotePluginScope::Global).await
+    fetch_and_cache_remote_plugin_catalog(agent_core_home, config, auth, RemotePluginScope::Global).await
 }
 
 pub fn invalidate_cached_remote_plugin_catalog_scopes(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
     scopes: &[RemotePluginScope],
@@ -1162,11 +1162,11 @@ pub fn invalidate_cached_remote_plugin_catalog_scopes(
     };
     for scope in scopes {
         catalog_cache::remove_cached_directory_plugins(
-            codex_home, config, auth, *scope, /*collection*/ None,
+            agent_core_home, config, auth, *scope, /*collection*/ None,
         );
         if *scope == RemotePluginScope::Global {
             catalog_cache::remove_cached_directory_plugins(
-                codex_home,
+                agent_core_home,
                 config,
                 auth,
                 *scope,
@@ -1290,7 +1290,7 @@ fn recommended_plugins_mode(response: RecommendedPluginsResponse) -> Recommended
 }
 
 pub(crate) fn has_fresh_cached_remote_plugin_catalog(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
     scope: RemotePluginScope,
@@ -1299,7 +1299,7 @@ pub(crate) fn has_fresh_cached_remote_plugin_catalog(
         return false;
     };
     catalog_cache::has_cached_directory_plugins(
-        codex_home,
+        agent_core_home,
         config,
         auth,
         scope,
@@ -1308,12 +1308,12 @@ pub(crate) fn has_fresh_cached_remote_plugin_catalog(
 }
 
 pub fn cached_global_remote_discoverable_plugins(
-    codex_home: &Path,
+    agent_core_home: &Path,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
 ) -> Vec<RemoteDiscoverablePlugin> {
     catalog_cache::load_cached_directory_plugins(
-        codex_home,
+        agent_core_home,
         config,
         auth,
         RemotePluginScope::Global,
@@ -1883,7 +1883,7 @@ pub async fn resolve_remote_plugin_uninstall_target(
 pub async fn uninstall_remote_plugin(
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     target: RemotePluginUninstallTarget,
 ) -> Result<(), RemotePluginCatalogError> {
     let auth = ensure_chatgpt_auth(auth)?;
@@ -1915,7 +1915,7 @@ pub async fn uninstall_remote_plugin(
 
     let legacy_plugin_id = response.id;
     tokio::task::spawn_blocking(move || {
-        remove_remote_plugin_cache(codex_home, marketplace_name, plugin_name, legacy_plugin_id)
+        remove_remote_plugin_cache(agent_core_home, marketplace_name, plugin_name, legacy_plugin_id)
     })
     .await
     .map_err(|err| {
@@ -1929,12 +1929,12 @@ pub async fn uninstall_remote_plugin(
 }
 
 fn remove_remote_plugin_cache(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     marketplace_name: String,
     plugin_name: String,
     legacy_plugin_id: String,
 ) -> Result<(), String> {
-    let store = PluginStore::try_new(codex_home.clone())
+    let store = PluginStore::try_new(agent_core_home.clone())
         .map_err(|err| format!("failed to resolve remote plugin cache root: {err}"))?;
     let plugin_id =
         PluginId::new(plugin_name.clone(), marketplace_name.clone()).map_err(|err| {
@@ -1950,7 +1950,7 @@ fn remove_remote_plugin_cache(
         )
     })?;
 
-    let legacy_remote_plugin_cache_root = codex_home
+    let legacy_remote_plugin_cache_root = agent_core_home
         .join(PLUGINS_CACHE_DIR)
         .join(marketplace_name)
         .join(legacy_plugin_id);
@@ -2233,16 +2233,16 @@ struct DirectoryPluginsFetchOutcome {
 }
 
 async fn fetch_directory_plugins_for_scope_with_cache(
-    codex_home: Option<&Path>,
+    agent_core_home: Option<&Path>,
     config: &RemotePluginServiceConfig,
     auth: &CodexAuth,
     scope: RemotePluginScope,
     collection: Option<&str>,
     cache_mode: RemotePluginCatalogCacheMode,
 ) -> Result<DirectoryPluginsFetchOutcome, RemotePluginCatalogError> {
-    if let Some(codex_home) = codex_home
+    if let Some(agent_core_home) = agent_core_home
         && let Some(cached) = catalog_cache::load_cached_directory_plugins(
-            codex_home, config, auth, scope, collection, cache_mode,
+            agent_core_home, config, auth, scope, collection, cache_mode,
         )
     {
         return Ok(DirectoryPluginsFetchOutcome {
@@ -2258,9 +2258,9 @@ async fn fetch_directory_plugins_for_scope_with_cache(
     let plugins =
         fetch_directory_plugins_for_scope_with_optional_collection(config, auth, scope, collection)
             .await?;
-    if let Some(codex_home) = codex_home {
+    if let Some(agent_core_home) = agent_core_home {
         catalog_cache::write_cached_directory_plugins(
-            codex_home, config, auth, scope, collection, &plugins,
+            agent_core_home, config, auth, scope, collection, &plugins,
         );
     }
     Ok(DirectoryPluginsFetchOutcome {

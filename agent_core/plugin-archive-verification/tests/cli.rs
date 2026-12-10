@@ -6,8 +6,8 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_utils_cargo_bin::cargo_bin;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_utils_cargo_bin::cargo_bin;
 use common::ALLOW_HTTP_BUNDLE_DOWNLOADS;
 use common::PluginArchiveSigningFixture;
 use pretty_assertions::assert_eq;
@@ -191,7 +191,7 @@ remote_plugin = true
             .path()
             .join("plugins/cache/openai-curated-remote/linear")
             .join(private_version)
-            .join(".codex-plugin/plugin.json")
+            .join(".agent-core-plugin/plugin.json")
             .is_file()
     );
     Ok(())

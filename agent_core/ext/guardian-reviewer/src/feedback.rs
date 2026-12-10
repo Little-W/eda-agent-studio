@@ -3,10 +3,10 @@
 
 use crate::GuardianReviewResponse;
 use crate::GuardianReviewSessionOutcome;
-use codex_feedback::GuardianReviewRecord;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_feedback::GuardianReviewRecord;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
 use serde::Serialize;
 use std::io;
 use std::io::Write;
@@ -22,7 +22,7 @@ struct ReviewFeedbackRecord<'a> {
     reviewer_thread_id: ThreadId,
     reviewer_request_id: Option<&'a str>,
     reviewer_response_id: Option<&'a str>,
-    truncated: Option<&'a codex_guardian_context::TruncatedBytes>,
+    truncated: Option<&'a agent_core_guardian_context::TruncatedBytes>,
     model: &'a str,
     status: &'a str,
     decision: Option<&'a str>,

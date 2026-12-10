@@ -1,9 +1,9 @@
 //! Split readers keep their revocation wakeup and report denial even when writers fail first.
 
 use crate::*;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy::ReqwestDefault;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy::ReqwestDefault;
 use futures::SinkExt;
 use futures::StreamExt;
 use std::sync::atomic::AtomicBool;

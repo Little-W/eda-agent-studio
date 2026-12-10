@@ -23,17 +23,17 @@ use crate::named_session_lookup::LabelVerification;
 use crate::named_session_lookup::SessionCollection;
 use crate::named_session_lookup::display_label;
 use crate::named_session_lookup::lookup;
-use codex_app_server_protocol::Thread as AppServerThread;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLoadOptions;
-use codex_config::LoaderOverrides;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_protocol::ThreadId;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_home_dir::find_codex_home;
-use codex_utils_oss::get_default_model_for_oss_provider;
+use agent_core_app_server_protocol::Thread as AppServerThread;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::LoaderOverrides;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_home_dir::find_agent_core_home;
+use agent_core_utils_oss::get_default_model_for_oss_provider;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use color_eyre::eyre::eyre;
@@ -85,12 +85,12 @@ pub async fn run_session_archive_command(
     target: String,
     options: SessionArchiveCommandOptions,
 ) -> Result<String> {
-    let codex_home = find_codex_home().wrap_err("failed to find Codex home")?;
+    let agent_core_home = find_agent_core_home().wrap_err("failed to find Agent Core home")?;
     let mut app_server =
-        start_app_server_for_session_command(options, codex_home.to_path_buf()).await?;
+        start_app_server_for_session_command(options, agent_core_home.to_path_buf()).await?;
     run_session_archive_action_with_app_server(
         &mut app_server,
-        codex_home.as_path(),
+        agent_core_home.as_path(),
         action,
         &target,
     )
@@ -99,11 +99,11 @@ pub async fn run_session_archive_command(
 
 async fn run_session_archive_action_with_app_server(
     app_server: &mut AppServerSession,
-    codex_home: &Path,
+    agent_core_home: &Path,
     action: SessionArchiveAction,
     target: &str,
 ) -> Result<String> {
-    let resolved = resolve_session_target(app_server, codex_home, action, target).await?;
+    let resolved = resolve_session_target(app_server, agent_core_home, action, target).await?;
     let session_name = match action {
         SessionArchiveAction::Archive => {
             app_server.thread_archive(resolved.session_id).await?;
@@ -132,7 +132,7 @@ async fn run_session_archive_action_with_app_server(
 
 async fn resolve_session_target(
     app_server: &mut AppServerSession,
-    codex_home: &Path,
+    agent_core_home: &Path,
     action: SessionArchiveAction,
     target: &str,
 ) -> Result<ResolvedSessionTarget> {
@@ -168,7 +168,7 @@ async fn resolve_session_target(
     };
     if let Some(thread) = lookup(
         app_server,
-        codex_home,
+        agent_core_home,
         target,
         collections,
         &[super::resume_source_kinds(
@@ -226,7 +226,7 @@ fn confirm_session_delete(target: &ResolvedSessionTarget) -> Result<bool> {
 
 pub(super) async fn start_app_server_for_session_command(
     options: SessionArchiveCommandOptions,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
 ) -> Result<AppServerSession> {
     let SessionArchiveCommandOptions {
         cli,
@@ -246,7 +246,7 @@ pub(super) async fn start_app_server_for_session_command(
     let mut launch_loader_overrides = loader_overrides.clone();
     if let Some(profile_v2) = cli.config_profile_v2.as_ref() {
         launch_loader_overrides.user_config_path = Some(resolve_profile_v2_config_path(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             profile_v2,
         ));
         launch_loader_overrides.user_config_profile = Some(profile_v2.clone());
@@ -257,7 +257,7 @@ pub(super) async fn start_app_server_for_session_command(
         // to the selected server even when this caller has workload identity set.
         launch_loader_overrides.ignore_login_requirements = true;
         ConfigBuilder::default()
-            .codex_home(codex_home)
+            .agent_core_home(agent_core_home)
             .cli_overrides(cli_kv_overrides)
             .loader_overrides(launch_loader_overrides)
             .strict_config(strict_config)
@@ -272,7 +272,7 @@ pub(super) async fn start_app_server_for_session_command(
         .with_remote_cwd_override(cli.cwd.clone()));
     }
 
-    let workload_identity_selected = codex_login::is_workload_identity_selected();
+    let workload_identity_selected = agent_core_login::is_workload_identity_selected();
     let reuse_implicit_local_daemon = !cli.no_daemon
         && !workload_identity_selected
         && super::daemon_startup::config_exclusion(
@@ -283,7 +283,7 @@ pub(super) async fn start_app_server_for_session_command(
         )
         .is_none();
     let default_daemon = if explicit_remote_endpoint.is_none() && reuse_implicit_local_daemon {
-        super::maybe_probe_default_daemon_socket(codex_home.as_path()).await
+        super::maybe_probe_default_daemon_socket(agent_core_home.as_path()).await
     } else {
         None
     };
@@ -293,7 +293,7 @@ pub(super) async fn start_app_server_for_session_command(
         default_daemon,
         reuse_implicit_local_daemon,
         workload_identity_selected,
-        std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
+        std::env::var_os(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).as_deref(),
     )?;
     let remote_cwd_override = cli
         .cwd
@@ -318,17 +318,17 @@ pub(super) async fn start_app_server_for_session_command(
     let mut loader_overrides = loader_overrides;
     if let Some(profile_v2) = cli.config_profile_v2.as_ref() {
         loader_overrides.user_config_path = Some(resolve_profile_v2_config_path(
-            codex_home.as_path(),
+            agent_core_home.as_path(),
             profile_v2,
         ));
         loader_overrides.user_config_profile = Some(profile_v2.clone());
     }
     loader_overrides.ignore_login_requirements = app_server_target.uses_remote_workspace();
     let embedded_network_policy =
-        codex_app_server_client::EmbeddedNetworkPolicy::load(&loader_overrides).await;
+        agent_core_app_server_client::EmbeddedNetworkPolicy::load(&loader_overrides).await;
 
     let bootstrap_config = load_config_toml_with_layer_stack(
-        codex_home.as_path(),
+        agent_core_home.as_path(),
         config_cwd.as_ref(),
         cli_kv_overrides.clone(),
         ConfigLoadOptions {
@@ -343,7 +343,7 @@ pub(super) async fn start_app_server_for_session_command(
     let cloud_config_bundle = super::cloud_config_bundle_for_app_server_target(
         &app_server_target,
         &bootstrap_config,
-        codex_home.as_path(),
+        agent_core_home.as_path(),
         &embedded_network_policy,
         /*resolution*/ None,
     )
@@ -403,7 +403,7 @@ pub(super) async fn start_app_server_for_session_command(
         loader_overrides,
         strict_config,
         cloud_config_bundle,
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         &mut state_db,
         environment_manager,

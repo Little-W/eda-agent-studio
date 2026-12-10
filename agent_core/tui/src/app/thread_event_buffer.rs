@@ -52,9 +52,9 @@ impl ThreadEventStore {
         // Also reconcile notifications buffered while resume was fetching history.
         if let ThreadBufferedEvent::Notification(notification) = &event
             && let ServerNotification::ThreadStatusChanged(status) = notification.as_ref()
-            && status.status == codex_app_server_protocol::ThreadStatus::Idle
+            && status.status == agent_core_app_server_protocol::ThreadStatus::Idle
             && self.turns.last().is_some_and(|turn| {
-                turn.status == codex_app_server_protocol::TurnStatus::InProgress
+                turn.status == agent_core_app_server_protocol::TurnStatus::InProgress
                     && self.active_turn_id() == Some(turn.id.as_str())
             })
         {

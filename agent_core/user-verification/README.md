@@ -22,7 +22,7 @@ set -euo pipefail
 : "${SIGNING_IDENTITY:?Set its Apple Development identity}"
 run_dir=$(mktemp -d)
 app="$run_dir/HardwareTest.app"
-(cd codex-rs && cargo build --locked -p codex-user-verification --test hardware \
+(cd codex-rs && cargo build --locked -p agent-core-user-verification --test hardware \
   --message-format=json) > "$run_dir/build.jsonl"
 binary=$(jq -r 'select(.reason == "compiler-artifact" and .target.name == "hardware" and .executable != null) | .executable' "$run_dir/build.jsonl")
 mkdir -p "$app/Contents/MacOS"

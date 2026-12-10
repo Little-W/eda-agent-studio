@@ -10,14 +10,14 @@ use crate::line_truncation::line_width;
 use crate::render::highlight::MAX_HIGHLIGHT_LINE_BYTES;
 use crate::session_state::ThreadSessionState;
 use crate::wrapping::word_wrap_lines;
-use codex_app_server_protocol::AskForApproval;
-use codex_otel::RuntimeMetricTotals;
-use codex_otel::RuntimeMetricsSummary;
-use codex_protocol::ThreadId;
-use codex_protocol::account::PlanType;
-use codex_protocol::error::UnexpectedResponseError;
-use codex_protocol::parse_command::ParsedCommand;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_otel::RuntimeMetricTotals;
+use agent_core_otel::RuntimeMetricsSummary;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::error::UnexpectedResponseError;
+use agent_core_protocol::parse_command::ParsedCommand;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use dirs::home_dir;
 use http::StatusCode;
 use pretty_assertions::assert_eq;
@@ -27,9 +27,9 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use codex_app_server_protocol::CommandExecutionSource as ExecCommandSource;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::mcp::Tool;
+use agent_core_app_server_protocol::CommandExecutionSource as ExecCommandSource;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::mcp::Tool;
 use rmcp::model::ContentBlock;
 
 const SMALL_PNG_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
@@ -44,7 +44,7 @@ fn connected_server_version_notice_snapshot() {
             .expect("absolute socket path"),
         },
     };
-    let settings = codex_config::types::Tui {
+    let settings = agent_core_config::types::Tui {
         show_server_version_notice: true,
         ..Default::default()
     };
@@ -73,7 +73,7 @@ fn local_daemon_version_notice_snapshot() {
             .expect("absolute socket path"),
         },
     };
-    let settings = codex_config::types::Tui {
+    let settings = agent_core_config::types::Tui {
         show_server_version_notice: true,
         ..Default::default()
     };
@@ -112,9 +112,9 @@ fn local_daemon_version_notice_snapshot() {
 }
 
 async fn test_config() -> Config {
-    let codex_home = std::env::temp_dir();
+    let agent_core_home = std::env::temp_dir();
     ConfigBuilder::default()
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .build()
         .await
         .expect("config")
@@ -579,10 +579,10 @@ fn session_configured_event(model: &str) -> ThreadSessionState {
         model_provider_id: "test-provider".to_string(),
         service_tier: None,
         approval_policy: AskForApproval::Never,
-        approvals_reviewer: codex_protocol::config_types::ApprovalsReviewer::User,
+        approvals_reviewer: agent_core_protocol::config_types::ApprovalsReviewer::User,
         permission_profile: PermissionProfile::read_only(),
         active_permission_profile: None,
-        cwd: codex_utils_path_uri::PathUri::parse("file:///tmp/project").unwrap(),
+        cwd: agent_core_utils_path_uri::PathUri::parse("file:///tmp/project").unwrap(),
         runtime_workspace_roots: Vec::new(),
         instruction_source_paths: Vec::new(),
         reasoning_effort: None,
@@ -1004,7 +1004,7 @@ fn mcp_tools_output_from_statuses_renders_status_only_servers() {
         )]),
         resources: Vec::new(),
         resource_templates: Vec::new(),
-        auth_status: codex_app_server_protocol::McpAuthStatus::Unknown,
+        auth_status: agent_core_app_server_protocol::McpAuthStatus::Unknown,
     }];
 
     let cell =
@@ -1058,7 +1058,7 @@ fn mcp_tools_output_from_statuses_renders_verbose_inventory() {
             description: None,
             mime_type: None,
         }],
-        auth_status: codex_app_server_protocol::McpAuthStatus::Unsupported,
+        auth_status: agent_core_app_server_protocol::McpAuthStatus::Unsupported,
     }];
 
     let cell = new_mcp_tools_output_from_statuses(&statuses, McpServerStatusDetail::Full);
@@ -1938,7 +1938,7 @@ fn coalesced_reads_dedupe_names() {
 #[test]
 fn multiline_command_wraps_with_extra_indent_on_subsequent_lines() {
     // Create a completed exec cell with a multiline command
-    let cmd = "set -o pipefail\ncargo test -p codex-tui --quiet".to_string();
+    let cmd = "set -o pipefail\ncargo test -p agent-core-tui --quiet".to_string();
     let call_id = "c1".to_string();
     let mut cell = ExecCell::new(
         ExecCall {
@@ -2827,8 +2827,8 @@ fn deprecation_notice_renders_summary_with_details() {
 
 #[test]
 fn legacy_zsh_migration_notice_snapshot() {
-    let mut features = codex_features::Features::default();
-    features.record_legacy_usage_force("shell_zsh_fork", codex_features::Feature::ShellZshFork);
+    let mut features = agent_core_features::Features::default();
+    features.record_legacy_usage_force("shell_zsh_fork", agent_core_features::Feature::ShellZshFork);
     let usage = features
         .legacy_feature_usages()
         .next()

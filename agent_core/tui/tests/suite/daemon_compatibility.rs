@@ -6,8 +6,8 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
 use anyhow::ensure;
-use codex_app_server_protocol::InitializeResponse;
-use codex_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::InitializeResponse;
+use agent_core_app_server_protocol::JSONRPCMessage;
 use futures::SinkExt;
 use futures::StreamExt;
 use serde_json::json;
@@ -29,15 +29,15 @@ async fn read_version_probe_message(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn incompatible_daemon_can_run_embedded_for_explicit_features() -> Result<()> {
     for scenario in ["explicit enable", "explicit disable"] {
-        let cwd = codex_utils_cargo_bin::repo_root()?;
+        let cwd = agent_core_utils_cargo_bin::repo_root()?;
         let home = tempfile::tempdir_in("/tmp")?;
         write_test_config_with_bundled_models(home.path(), &cwd)?;
-        let socket = codex_app_server_client::app_server_control_socket_path(home.path())?;
+        let socket = agent_core_app_server_client::app_server_control_socket_path(home.path())?;
         std::fs::create_dir_all(socket.parent().unwrap())?;
         let listener = UnixListener::bind(socket.as_path())?;
         let initialize = InitializeResponse {
             user_agent: "daemon-test/0.0.0".into(),
-            codex_home: home.path().try_into()?,
+            agent_core_home: home.path().try_into()?,
             platform_family: std::env::consts::FAMILY.into(),
             platform_os: std::env::consts::OS.into(),
         };
@@ -83,7 +83,7 @@ async fn incompatible_daemon_can_run_embedded_for_explicit_features() -> Result<
             ensure!(
                 request.method == "initialize"
                     && request.params.as_ref().is_some_and(
-                        |params| params["clientInfo"]["name"] == "codex_app_server_daemon"
+                        |params| params["clientInfo"]["name"] == "agent_core_app_server_daemon"
                     ),
                 "expected the daemon version probe after the compatibility check",
             );

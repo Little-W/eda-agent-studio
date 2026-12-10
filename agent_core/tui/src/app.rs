@@ -95,73 +95,73 @@ use crate::update_action::UpdateAction;
 use crate::version::CODEX_CLI_VERSION;
 use crate::workspace_command::AppServerWorkspaceCommandRunner;
 use crate::workspace_command::WorkspaceCommandRunner;
-use codex_ansi_escape::ansi_escape_line;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::AddCreditsNudgeCreditType;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigValueWriteParams;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::FeedbackUploadParams;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::HooksListEntry;
-use codex_app_server_protocol::ListMcpServerStatusParams;
-use codex_app_server_protocol::ListMcpServerStatusResponse;
-use codex_app_server_protocol::McpServerStatus;
-use codex_app_server_protocol::McpServerStatusDetail;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::PluginListMarketplaceKind;
-use codex_app_server_protocol::PluginListParams;
-use codex_app_server_protocol::PluginListResponse;
-use codex_app_server_protocol::PluginMarketplaceEntry;
-use codex_app_server_protocol::PluginReadParams;
-use codex_app_server_protocol::PluginReadResponse;
-use codex_app_server_protocol::PluginUninstallParams;
-use codex_app_server_protocol::PluginUninstallResponse;
-use codex_app_server_protocol::SandboxMode as AppServerSandboxMode;
-use codex_app_server_protocol::SendAddCreditsNudgeEmailParams;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SkillErrorInfo;
-use codex_app_server_protocol::SkillsListParams;
-use codex_app_server_protocol::SkillsListResponse;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadMemoryMode;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadStartSource;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::WriteStatus;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::MemoriesToml;
-use codex_config::types::ModelAvailabilityNuxConfig;
-use codex_exec_server::EnvironmentManager;
-use codex_features::Feature;
-use codex_features::FeaturesToml;
-use codex_models_manager::model_presets::HIDE_GPT_5_1_CODEX_MAX_MIGRATION_PROMPT_CONFIG;
-use codex_models_manager::model_presets::HIDE_GPT5_1_MIGRATION_PROMPT_CONFIG;
-use codex_otel::SessionTelemetry;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelAvailabilityNux;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ModelUpgrade;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_rollout::StateDbHandle;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_approval_presets::builtin_permission_profile_for_active_permission_profile;
+use agent_core_ansi_escape::ansi_escape_line;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::AddCreditsNudgeCreditType;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigReadResponse;
+use agent_core_app_server_protocol::ConfigValueWriteParams;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::FeedbackUploadParams;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::HooksListEntry;
+use agent_core_app_server_protocol::ListMcpServerStatusParams;
+use agent_core_app_server_protocol::ListMcpServerStatusResponse;
+use agent_core_app_server_protocol::McpServerStatus;
+use agent_core_app_server_protocol::McpServerStatusDetail;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::PluginListMarketplaceKind;
+use agent_core_app_server_protocol::PluginListParams;
+use agent_core_app_server_protocol::PluginListResponse;
+use agent_core_app_server_protocol::PluginMarketplaceEntry;
+use agent_core_app_server_protocol::PluginReadParams;
+use agent_core_app_server_protocol::PluginReadResponse;
+use agent_core_app_server_protocol::PluginUninstallParams;
+use agent_core_app_server_protocol::PluginUninstallResponse;
+use agent_core_app_server_protocol::SandboxMode as AppServerSandboxMode;
+use agent_core_app_server_protocol::SendAddCreditsNudgeEmailParams;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SkillErrorInfo;
+use agent_core_app_server_protocol::SkillsListParams;
+use agent_core_app_server_protocol::SkillsListResponse;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadMemoryMode;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadStartSource;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::WriteStatus;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::MemoriesToml;
+use agent_core_config::types::ModelAvailabilityNuxConfig;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_features::Feature;
+use agent_core_features::FeaturesToml;
+use agent_core_models_manager::model_presets::HIDE_GPT_5_1_CODEX_MAX_MIGRATION_PROMPT_CONFIG;
+use agent_core_models_manager::model_presets::HIDE_GPT5_1_MIGRATION_PROMPT_CONFIG;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelAvailabilityNux;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ModelUpgrade;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_rollout::StateDbHandle;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_approval_presets::builtin_permission_profile_for_active_permission_profile;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use crossterm::event::KeyCode;
@@ -405,7 +405,7 @@ fn collab_receiver_is_not_found(
                 agents_states.get(receiver_thread_id).is_some_and(|state| {
                     matches!(
                         &state.status,
-                        codex_app_server_protocol::CollabAgentStatus::NotFound
+                        agent_core_app_server_protocol::CollabAgentStatus::NotFound
                     )
                 })
             }
@@ -416,15 +416,15 @@ fn collab_receiver_is_not_found(
 }
 
 fn default_exec_approval_decisions(
-    network_approval_context: Option<&codex_app_server_protocol::NetworkApprovalContext>,
-    proposed_execpolicy_amendment: Option<&codex_app_server_protocol::ExecPolicyAmendment>,
+    network_approval_context: Option<&agent_core_app_server_protocol::NetworkApprovalContext>,
+    proposed_execpolicy_amendment: Option<&agent_core_app_server_protocol::ExecPolicyAmendment>,
     proposed_network_policy_amendments: Option<
-        &[codex_app_server_protocol::NetworkPolicyAmendment],
+        &[agent_core_app_server_protocol::NetworkPolicyAmendment],
     >,
-    additional_permissions: Option<&codex_app_server_protocol::AdditionalPermissionProfile>,
-) -> Vec<codex_app_server_protocol::CommandExecutionApprovalDecision> {
-    use codex_app_server_protocol::CommandExecutionApprovalDecision;
-    use codex_app_server_protocol::NetworkPolicyRuleAction;
+    additional_permissions: Option<&agent_core_app_server_protocol::AdditionalPermissionProfile>,
+) -> Vec<agent_core_app_server_protocol::CommandExecutionApprovalDecision> {
+    use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+    use agent_core_app_server_protocol::NetworkPolicyRuleAction;
 
     if network_approval_context.is_some() {
         let mut decisions = vec![
@@ -645,7 +645,7 @@ pub(crate) struct App {
     ///
     /// This keeps scrollback consistent with the retained transcript after backtracking.
     pub(crate) backtrack_render_pending: bool,
-    pub(crate) feedback: codex_feedback::CodexFeedback,
+    pub(crate) feedback: agent_core_feedback::CodexFeedback,
     feedback_audience: FeedbackAudience,
     environment_manager: Arc<EnvironmentManager>,
     app_server_target: AppServerTarget,
@@ -657,7 +657,7 @@ pub(crate) struct App {
     daemon_cli_executable: Option<AbsolutePathBuf>,
     pub(crate) pending_update_action: Option<UpdateAction>,
     /// Retained through all loop exits so shutdown cannot interrupt stop followed by start.
-    daemon_restart: Option<JoinHandle<anyhow::Result<codex_app_server_daemon::LifecycleOutput>>>,
+    daemon_restart: Option<JoinHandle<anyhow::Result<agent_core_app_server_daemon::LifecycleOutput>>>,
     remote_control_pending: bool,
 
     /// Tracks the thread we intentionally shut down while exiting the app.
@@ -693,7 +693,7 @@ pub(crate) struct App {
     primary_session_configured: Option<ThreadSessionState>,
     pending_primary_events: VecDeque<ThreadBufferedEvent>,
     dynamic_tool_status_updates:
-        tokio::sync::broadcast::Sender<codex_app_server_protocol::ThreadStatusChangedNotification>,
+        tokio::sync::broadcast::Sender<agent_core_app_server_protocol::ThreadStatusChangedNotification>,
     pending_startup_thread_start: bool,
     pending_server_version_notice: Option<crate::status::remote_connection::ServerVersionNotice>,
     /// Opens the session picker after event dispatch returns, with a fresh stack.
@@ -739,7 +739,7 @@ struct PendingMcpLoginStart {
     name: String,
     environment_id: Option<String>,
     thread_id: ThreadId,
-    completions: Vec<codex_app_server_protocol::McpServerOauthLoginCompletedNotification>,
+    completions: Vec<agent_core_app_server_protocol::McpServerOauthLoginCompletedNotification>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -16,18 +16,18 @@ use bm25::Embedder;
 use bm25::EmbedderBuilder;
 use bm25::Language;
 use bm25::Scorer;
-use codex_prompts::ResolvedModelMessages;
-use codex_tools::CodeModeSchemaOptions;
-use codex_tools::IndirectNamespacePrefixes;
-use codex_tools::JsonToolOutput;
-use codex_tools::LoadableToolSpec;
-use codex_tools::TOOL_SEARCH_DEFAULT_LIMIT;
-use codex_tools::TOOL_SEARCH_TOOL_NAME;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchEntry;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSpec;
-use codex_tools::coalesce_loadable_tool_specs;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_tools::CodeModeSchemaOptions;
+use agent_core_tools::IndirectNamespacePrefixes;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::LoadableToolSpec;
+use agent_core_tools::TOOL_SEARCH_DEFAULT_LIMIT;
+use agent_core_tools::TOOL_SEARCH_TOOL_NAME;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchEntry;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::coalesce_loadable_tool_specs;
 use serde::Serialize;
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -214,7 +214,7 @@ impl ToolExecutor<ToolInvocation> for ToolSearchHandler {
         true
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }
@@ -300,8 +300,8 @@ impl ToolSearchHandler {
         for entry in self.search_entries(query).await? {
             for candidate_name in entry.tool_names() {
                 let candidate_name = candidate_name.with_default_namespace();
-                let name = codex_code_mode::normalize_code_mode_identifier(
-                    &codex_tools::code_mode_name_for_tool_name(&candidate_name),
+                let name = agent_core_code_mode::normalize_code_mode_identifier(
+                    &agent_core_tools::code_mode_name_for_tool_name(&candidate_name),
                 );
                 let Some(tool_name) =
                     router
@@ -320,7 +320,7 @@ impl ToolSearchHandler {
                     tool.cached_runtime().map(Arc::as_ref),
                     || Cow::Owned(Arc::unwrap_or_clone(tool.spec())),
                     schema_options,
-                    codex_code_mode::ToolCatalogFormat::Legacy,
+                    agent_core_code_mode::ToolCatalogFormat::Legacy,
                 );
                 let Some(definition) = definitions.iter().find(|definition| {
                     definition.tool_name.clone().with_default_namespace() == candidate_name
@@ -402,12 +402,12 @@ mod tests {
     use crate::tools::handlers::DynamicToolHandler;
     use crate::tools::handlers::McpHandler;
     use crate::tools::registry::ToolExposure;
-    use codex_mcp::ToolInfo;
-    use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
-    use codex_protocol::dynamic_tools::DynamicToolNamespaceSpec;
-    use codex_tools::ResponsesApiNamespace;
-    use codex_tools::ResponsesApiNamespaceTool;
-    use codex_tools::ResponsesApiTool;
+    use agent_core_mcp::ToolInfo;
+    use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
+    use agent_core_protocol::dynamic_tools::DynamicToolNamespaceSpec;
+    use agent_core_tools::ResponsesApiNamespace;
+    use agent_core_tools::ResponsesApiNamespaceTool;
+    use agent_core_tools::ResponsesApiTool;
     use pretty_assertions::assert_eq;
     use rmcp::model::Tool;
     use std::sync::Arc;
@@ -594,7 +594,7 @@ mod tests {
                             description: "Create events desktop tool".to_string(),
                             strict: false,
                             defer_loading: Some(true),
-                            parameters: codex_tools::JsonSchema::object(
+                            parameters: agent_core_tools::JsonSchema::object(
                                 Default::default(),
                                 /*required*/ None,
                                 Some(false.into()),
@@ -606,7 +606,7 @@ mod tests {
                             description: "List events desktop tool".to_string(),
                             strict: false,
                             defer_loading: Some(true),
-                            parameters: codex_tools::JsonSchema::object(
+                            parameters: agent_core_tools::JsonSchema::object(
                                 Default::default(),
                                 /*required*/ None,
                                 Some(false.into()),
@@ -624,10 +624,10 @@ mod tests {
                             .to_string(),
                         strict: false,
                         defer_loading: Some(true),
-                        parameters: codex_tools::JsonSchema::object(
+                        parameters: agent_core_tools::JsonSchema::object(
                             std::collections::BTreeMap::from([(
                                 "mode".to_string(),
-                                codex_tools::JsonSchema::string(/*description*/ None),
+                                agent_core_tools::JsonSchema::string(/*description*/ None),
                             )]),
                             Some(vec!["mode".to_string()]),
                             Some(false.into()),
@@ -645,7 +645,7 @@ mod tests {
         description_prefix: &str,
     ) -> ToolInfo {
         ToolInfo {
-            server_key: codex_mcp::McpServerKey::unscoped(server_name),
+            server_key: agent_core_mcp::McpServerKey::unscoped(server_name),
             supports_parallel_tool_calls: false,
             server_origin: None,
             callable_name: tool_name.to_string(),

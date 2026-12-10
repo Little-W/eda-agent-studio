@@ -1,10 +1,10 @@
 use super::*;
 use crate::collaboration_modes;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::CloudOperation;
-use codex_app_server_client::CloudUserMessageReceipt;
-use codex_config::LoaderOverrides;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::CloudOperation;
+use agent_core_app_server_client::CloudUserMessageReceipt;
+use agent_core_config::LoaderOverrides;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
 use crossterm::event::KeyCode;
 use pretty_assertions::assert_eq;
 
@@ -15,7 +15,7 @@ async fn session_model_selection_preserves_defaults_and_updates_active_thread() 
         app.config.model = Some("gpt-5.5".into());
         app.config.model_reasoning_effort = Some(ReasoningEffortConfig::Medium);
         app.config.plan_mode_reasoning_effort = Some(ReasoningEffortConfig::Low);
-        let config_path = app.config.codex_home.join("config.toml");
+        let config_path = app.config.agent_core_home.join("config.toml");
         let original = "# My defaults\nmodel = 'gpt-5.5'\nmodel_reasoning_effort = 'medium'\nplan_mode_reasoning_effort = 'low'\n";
         std::fs::write(&config_path, original)?;
         let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
@@ -171,7 +171,7 @@ async fn cloud_ultrafast_toggle_updates_the_conversation_on_admission() -> Resul
         app.active_thread_id = Some(thread_id);
         app.config.service_tier = Some("flex".into());
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -196,7 +196,7 @@ async fn cloud_ultrafast_toggle_updates_the_conversation_on_admission() -> Resul
         model.model = app.chat_widget.current_model().to_owned();
         app.chat_widget.local_settings.tui.terminal_title = Some(vec!["fast-mode".into()]);
         model.default_service_tier = Some("ultrafast".into());
-        model.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+        model.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
             id: "ultrafast".into(),
             name: "Ultrafast".into(),
             description: String::new(),
@@ -291,7 +291,7 @@ async fn cloud_speed_tracks_the_model_staged_for_the_next_turn() -> Result<()> {
     ] {
         let (mut app, mut events, mut ops) = make_test_app_with_channels().await;
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -323,7 +323,7 @@ async fn cloud_speed_tracks_the_model_staged_for_the_next_turn() -> Result<()> {
         let mut fast = standard.clone();
         fast.id = "fast-model".into();
         fast.model = fast.id.clone();
-        fast.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+        fast.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
             id: "ultrafast".into(),
             name: "Ultrafast".into(),
             description: String::new(),
@@ -409,12 +409,12 @@ async fn cloud_model_selection_waits_for_native_admission() -> Result<()> {
     for receipt in [
         Ok(CloudUserMessageReceipt::Started(turn.clone())),
         Ok(CloudUserMessageReceipt::Steered(turn)),
-        Err(codex_app_server_protocol::JSONRPCErrorError {
+        Err(agent_core_app_server_protocol::JSONRPCErrorError {
             code: -32602,
             message: "Cloud reply attachment failed local preflight".into(),
             data: None,
         }),
-        Err(codex_app_server_protocol::JSONRPCErrorError {
+        Err(agent_core_app_server_protocol::JSONRPCErrorError {
             code: -32000,
             message: "Native mutation outcome unknown".into(),
             data: None,
@@ -431,7 +431,7 @@ async fn cloud_model_selection_waits_for_native_admission() -> Result<()> {
         let original_effort = app.chat_widget.current_reasoning_effort();
         let original_tier = app.chat_widget.current_service_tier().map(str::to_owned);
         let (client, mut commands, _server_events) =
-            codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+            agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
         let mut server = AppServerSession::new(
             crate::backend_id::BackendId::new(),
             AppServerClient::Cloud(client),
@@ -462,7 +462,7 @@ async fn cloud_model_selection_waits_for_native_admission() -> Result<()> {
             .expect("Cloud model");
         selected.display_name = "Cloud Terra".into();
         selected.default_service_tier = Some("ultrafast".into());
-        selected.service_tiers = vec![codex_protocol::openai_models::ModelServiceTier {
+        selected.service_tiers = vec![agent_core_protocol::openai_models::ModelServiceTier {
             id: "ultrafast".into(),
             name: "Ultrafast".into(),
             description: String::new(),
@@ -607,7 +607,7 @@ async fn model_default_saves_report_server_outcomes_and_target_server_profile() 
     for outcome in ["saved", "overridden", "rejected"] {
         let (mut app, mut events, _ops) = make_test_app_with_channels().await;
         app.config.model_reasoning_effort = Some(ReasoningEffortConfig::Medium);
-        let local_config_path = app.config.codex_home.join("config.toml");
+        let local_config_path = app.config.agent_core_home.join("config.toml");
         let local_config_before = std::fs::read(&local_config_path).ok();
         let server_home = tempfile::tempdir()?;
         let base_path = server_home.path().join("config.toml");
@@ -635,7 +635,7 @@ async fn model_default_saves_report_server_outcomes_and_target_server_profile() 
             Vec::new()
         };
         let config = ConfigBuilder::default()
-            .codex_home(server_home.path().to_path_buf())
+            .agent_core_home(server_home.path().to_path_buf())
             .cli_overrides(overrides.clone())
             .loader_overrides(loader_overrides.clone())
             .harness_overrides(ConfigOverrides {
@@ -645,16 +645,16 @@ async fn model_default_saves_report_server_outcomes_and_target_server_profile() 
             .build()
             .await?;
         let client = crate::start_embedded_app_server(
-            codex_arg0::Arg0DispatchPaths::default(),
+            agent_core_arg0::Arg0DispatchPaths::default(),
             config,
             overrides,
             loader_overrides,
             /*strict_config*/ false,
-            codex_config::CloudConfigBundleLoader::default(),
-            codex_feedback::CodexFeedback::new(),
+            agent_core_config::CloudConfigBundleLoader::default(),
+            agent_core_feedback::CodexFeedback::new(),
             /*log_db*/ None,
             /*state_db*/ None,
-            Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+            Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
             Default::default(),
         )
         .await?;
@@ -747,7 +747,7 @@ async fn model_default_saves_report_server_outcomes_and_target_server_profile() 
 async fn changing_cloud_environment_carries_staged_settings_to_first_turn() -> Result<()> {
     use crate::app::backend_selection::NewBackendSession;
     use crate::app::backend_sessions::BackendSessions;
-    use codex_app_server_protocol::ClientRequest;
+    use agent_core_app_server_protocol::ClientRequest;
 
     let (mut app, mut events, mut ops) = make_test_app_with_channels().await;
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -756,7 +756,7 @@ async fn changing_cloud_environment_carries_staged_settings_to_first_turn() -> R
     let blank = embedded.start_thread(&app.config).await?;
     let source = blank.session.thread_id;
     let (client, mut commands, _server_events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 8);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 8);
     let owner = crate::backend_id::BackendId::new();
     let mut cloud = AppServerSession::new(
         owner,
@@ -798,7 +798,7 @@ async fn changing_cloud_environment_carries_staged_settings_to_first_turn() -> R
                 CloudOperation::StartThreadWithEnvironment {
                     request_id,
                     params,
-                    environment: codex_app_server_client::EnvironmentSelection::Saved(id),
+                    environment: agent_core_app_server_client::EnvironmentSelection::Saved(id),
                 } => {
                     starts.push(Some(id));
                     ClientRequest::ThreadStart {
@@ -836,7 +836,7 @@ async fn changing_cloud_environment_carries_staged_settings_to_first_turn() -> R
         .await?
         .expect("switch to Default");
     let default_draft = app.current_displayed_thread_id().expect("Default draft");
-    let saved = codex_app_server_client::SavedEnvironment {
+    let saved = agent_core_app_server_client::SavedEnvironment {
         id: "asenvcfg_saved".into(),
         name: "Saved".into(),
         workspace_shared: false,
@@ -903,8 +903,8 @@ async fn changing_cloud_environment_carries_staged_settings_to_first_turn() -> R
 async fn cloud_environment_preference_falls_back_when_catalog_is_unavailable() -> Result<()> {
     use crate::app::backend_selection::NewBackendSession;
     use crate::app::backend_sessions::BackendSessions;
-    use codex_app_server_client::EnvironmentSelection;
-    use codex_app_server_protocol::ClientRequest;
+    use agent_core_app_server_client::EnvironmentSelection;
+    use agent_core_app_server_protocol::ClientRequest;
 
     let (mut app, _events, _ops) = make_test_app_with_channels().await;
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -916,7 +916,7 @@ async fn cloud_environment_preference_falls_back_when_catalog_is_unavailable() -
     let proxy = local.request_handle();
 
     let (client, mut commands, _server_events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 8);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 8);
     let cloud_owner = crate::backend_id::BackendId::new();
     let cloud = AppServerSession::new(
         cloud_owner,
@@ -931,7 +931,7 @@ async fn cloud_environment_preference_falls_back_when_catalog_is_unavailable() -
 
     let mut backends = BackendSessions::from_initial(cloud, vec![local]);
     backends.settings.insert(local_owner, local_settings);
-    let saved = codex_app_server_client::SavedEnvironment {
+    let saved = agent_core_app_server_client::SavedEnvironment {
         id: "asenvcfg_rust".into(),
         name: "Rust".into(),
         workspace_shared: false,
@@ -1008,7 +1008,7 @@ async fn cloud_environment_preference_falls_back_when_catalog_is_unavailable() -
         .try_into()?;
     assert_eq!(saved_defaults, defaults);
     let reloaded = crate::legacy_core::config::ConfigBuilder::default()
-        .codex_home(app.local_settings.codex_home.to_path_buf())
+        .agent_core_home(app.local_settings.agent_core_home.to_path_buf())
         .fallback_cwd(Some(app.launch_cwd.clone()))
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()

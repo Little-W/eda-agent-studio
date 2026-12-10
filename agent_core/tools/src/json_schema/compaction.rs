@@ -8,7 +8,7 @@ use super::has_composition_keyword;
 use super::parse_local_definition_ref;
 use super::traversal::DefinitionTraversal;
 use super::traversal::for_each_schema_child_mut;
-use codex_utils_string::serialized_json_bytes;
+use agent_core_utils_string::serialized_json_bytes;
 use serde::Deserialize;
 use serde_json::Value as JsonValue;
 use serde_json::json;

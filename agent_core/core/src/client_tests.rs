@@ -20,68 +20,68 @@ use crate::responses_metadata::CodexResponsesMetadata;
 use crate::test_support::TestCodexResponsesRequestKind;
 use crate::test_support::responses_metadata as test_responses_metadata;
 use base64::Engine;
-use codex_api::AgentIdentityTelemetry;
-use codex_api::ApiError;
-use codex_api::ResponseEvent;
-use codex_api::TransportError;
-use codex_features::RuntimeAuthMode;
-use codex_history::HistoryInitialization;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_model_provider::BearerAuthProvider;
-use codex_model_provider::ModelProvider;
-use codex_model_provider::ModelProviderFuture;
-use codex_model_provider::ProviderAccountResult;
-use codex_model_provider::ProviderAuthRecoveryMessages;
-use codex_model_provider::ProviderUnauthorizedRecovery;
-use codex_model_provider::SharedModelProvider;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::CHATGPT_CODEX_BASE_URL;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::WireApi;
-use codex_model_provider_info::create_oss_provider_with_base_url;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ExecutedToolCall;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::models::ToolResultSource;
-use codex_protocol::models::ToolResultSources;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_rollout_trace::ExecutionStatus;
-use codex_rollout_trace::InferenceTraceAttempt;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_rollout_trace::RawPayloadKind;
-use codex_rollout_trace::RawTraceEventPayload;
-use codex_rollout_trace::RolloutTrace;
-use codex_rollout_trace::TraceWriter;
-use codex_rollout_trace::replay_bundle;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
-use codex_thread_context_ids::ThreadContextIds;
-use codex_thread_context_ids_test_support::thread_context_ids;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
+use agent_core_api::AgentIdentityTelemetry;
+use agent_core_api::ApiError;
+use agent_core_api::ResponseEvent;
+use agent_core_api::TransportError;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_history::HistoryInitialization;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_model_provider::BearerAuthProvider;
+use agent_core_model_provider::ModelProvider;
+use agent_core_model_provider::ModelProviderFuture;
+use agent_core_model_provider::ProviderAccountResult;
+use agent_core_model_provider::ProviderAuthRecoveryMessages;
+use agent_core_model_provider::ProviderUnauthorizedRecovery;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::WireApi;
+use agent_core_model_provider_info::create_oss_provider_with_base_url;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ExecutedToolCall;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::models::ToolResultSource;
+use agent_core_protocol::models::ToolResultSources;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_rollout_trace::ExecutionStatus;
+use agent_core_rollout_trace::InferenceTraceAttempt;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_rollout_trace::RawPayloadKind;
+use agent_core_rollout_trace::RawTraceEventPayload;
+use agent_core_rollout_trace::RolloutTrace;
+use agent_core_rollout_trace::TraceWriter;
+use agent_core_rollout_trace::replay_bundle;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
+use agent_core_thread_context_ids::ThreadContextIds;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -125,7 +125,7 @@ fn test_model_client_with_ids(
 ) -> ModelClient {
     let provider = create_oss_provider_with_base_url("https://example.com/v1", WireApi::Responses);
     ModelClient::new(
-        codex_model_provider::create_model_provider(provider, /*auth_manager*/ None),
+        agent_core_model_provider::create_model_provider(provider, /*auth_manager*/ None),
         AgentIdentityAuthPolicy::JwtOnly,
         thread_id,
         context_ids,
@@ -141,7 +141,7 @@ fn test_model_client_with_ids(
         /*output_token_replay_enabled*/ false,
         /*attestation_provider*/ None,
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
-        codex_model_provider::WorkspaceRoutingContext::new(
+        agent_core_model_provider::WorkspaceRoutingContext::new(
             "https://chatgpt.com/backend-api".into(),
         ),
         Vec::new(),
@@ -159,10 +159,10 @@ fn test_model_provider() -> SharedModelProvider {
 async fn workspace_routed_http_rejects_redirects_without_a_routing_header(
     runtime_mode: Option<RuntimeAuthMode>,
 ) {
-    use codex_client::HttpTransport;
-    use codex_login::WorkspaceRouting;
-    use codex_login::WorkspaceRoutingRequest;
-    use codex_login::WorkspaceRoutingResolver;
+    use agent_core_client::HttpTransport;
+    use agent_core_login::WorkspaceRouting;
+    use agent_core_login::WorkspaceRoutingRequest;
+    use agent_core_login::WorkspaceRoutingResolver;
 
     struct Routing(Option<&'static str>);
     impl WorkspaceRoutingResolver for Routing {
@@ -228,7 +228,7 @@ async fn workspace_routed_http_rejects_redirects_without_a_routing_header(
         ));
         let mut client = test_model_client(SessionSource::Exec);
         Arc::get_mut(&mut client.state).unwrap().provider =
-            codex_model_provider::ProviderAuthContext {
+            agent_core_model_provider::ProviderAuthContext {
                 credentials: manager,
                 runtime_auth: runtime_mode.map(|mode| (runtime, mode)),
             }
@@ -312,7 +312,7 @@ impl ModelProvider for SetupRefreshProvider {
 
     fn api_provider(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<codex_api::Provider>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<agent_core_api::Provider>> {
         Box::pin(async move {
             self.setup_calls.fetch_add(1, Ordering::SeqCst);
             let manager = self.inner.auth_manager().expect("auth manager");
@@ -329,7 +329,7 @@ impl ModelProvider for SetupRefreshProvider {
                     token,
                     workspace,
                 } => {
-                    codex_login::auth::login_with_chatgpt_auth_tokens(
+                    agent_core_login::auth::login_with_chatgpt_auth_tokens(
                         home, token, workspace, /*chatgpt_plan_type*/ None,
                     )?;
                     manager.reload().await;
@@ -341,10 +341,10 @@ impl ModelProvider for SetupRefreshProvider {
 
     fn models_manager(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
-        self.inner.models_manager(codex_home, config_model_catalog)
+        self.inner.models_manager(agent_core_home, config_model_catalog)
     }
 }
 
@@ -358,7 +358,7 @@ async fn client_setup_accepts_command_credential_refresh() {
         let token_path = tempdir.path().join("token.txt");
         std::fs::write(&token_path, "initial-token").unwrap();
         let mut info = test_model_provider().info().clone();
-        info.auth = Some(codex_protocol::config_types::ModelProviderAuthInfo {
+        info.auth = Some(agent_core_protocol::config_types::ModelProviderAuthInfo {
             command: if cfg!(windows) { "cmd.exe" } else { "cat" }.into(),
             args: if cfg!(windows) {
                 vec!["/D", "/C", "type", "token.txt"]
@@ -390,11 +390,11 @@ async fn client_setup_accepts_command_credential_refresh() {
         );
         let refreshed_revision = Some(*manager.auth_change_receiver().borrow());
         assert_ne!(
-            codex_model_provider::ResponsesConnectionKey::new(
+            agent_core_model_provider::ResponsesConnectionKey::new(
                 &setup.api_provider,
                 setup.auth_revision
             ),
-            codex_model_provider::ResponsesConnectionKey::new(
+            agent_core_model_provider::ResponsesConnectionKey::new(
                 &setup.api_provider,
                 refreshed_revision
             ),
@@ -457,7 +457,7 @@ async fn client_setup_rebuilds_chatgpt_refresh_but_rejects_account_switches() {
                 sampling_result_destination(&setup, /*include_internal*/ true, &empty),
                 None
             );
-            setup.api_provider.base_url = codex_model_provider_info::CHATGPT_CODEX_BASE_URL.into();
+            setup.api_provider.base_url = agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL.into();
             for (internal, response_headers, owner) in [
                 (true, &empty, setup.auth_owner.clone()),
                 (false, &empty, None),
@@ -566,19 +566,19 @@ async fn responses_request_includes_internal_metadata_for_provider_grant_or_firs
     use crate::tools::context::ToolCallSource;
     use crate::tools::context::ToolPayload;
     use crate::tools::router::ToolCall;
-    use codex_features::Feature;
-    use codex_features::Features;
+    use agent_core_features::Feature;
+    use agent_core_features::Features;
 
     let (session, turn) = crate::session::tests::make_session_and_context().await;
     let step = StepContext::for_test(Arc::new(turn));
     let mut features = Features::default();
     features.enable(Feature::ExecutedToolCallMetadata);
-    let recorder = ExecutedToolCalls::new(&features, &codex_history::InitialHistory::New);
+    let recorder = ExecutedToolCalls::new(&features, &agent_core_history::InitialHistory::New);
     let resource_metadata = json!({"openai/resource_access": {"payload": "x".repeat(600 * 1024)}});
     let mut outputs = Vec::new();
     for id in ["first", "second"] {
         let call = ToolCall {
-            tool_name: codex_tools::ToolName::plain("mcp__apps__read"),
+            tool_name: agent_core_tools::ToolName::plain("mcp__apps__read"),
             call_id: id.into(),
             payload: ToolPayload::Function {
                 arguments: json!({"query": id}).to_string(),
@@ -681,7 +681,7 @@ async fn responses_request_includes_internal_metadata_for_provider_grant_or_firs
                 &prompt,
                 &model,
                 /*effort*/ None,
-                codex_protocol::config_types::ReasoningSummary::None,
+                agent_core_protocol::config_types::ReasoningSummary::None,
                 /*service_tier*/ None,
                 &responses_metadata,
                 include_internal,
@@ -708,9 +708,9 @@ async fn responses_request_includes_internal_metadata_for_provider_grant_or_firs
                 include_internal,
                 responses_lite,
             );
-            let ws_request = codex_api::ResponseCreateWsRequest {
+            let ws_request = agent_core_api::ResponseCreateWsRequest {
                 client_metadata: Some(ws_client_metadata),
-                ..codex_api::ResponseCreateWsRequest::from(&request)
+                ..agent_core_api::ResponseCreateWsRequest::from(&request)
             };
             let ws_request = serde_json::to_value(ws_request)?;
             assert_eq!(ws_request["input"], expected_wire_input);
@@ -754,10 +754,10 @@ fn responses_request_preserves_result_metadata_above_previous_aggregate_budget()
     }
     let original_history = serde_json::to_value(&history)?;
 
-    let mut features = codex_features::Features::default();
-    features.enable(codex_features::Feature::ExecutedToolCallMetadata);
+    let mut features = agent_core_features::Features::default();
+    features.enable(agent_core_features::Feature::ExecutedToolCallMetadata);
     let recorder =
-        crate::tools::ExecutedToolCalls::new(&features, &codex_history::InitialHistory::New);
+        crate::tools::ExecutedToolCalls::new(&features, &agent_core_history::InitialHistory::New);
     let mut prompt = Prompt {
         input: history.clone(),
         base_instructions: BaseInstructions {
@@ -786,7 +786,7 @@ fn responses_request_preserves_result_metadata_above_previous_aggregate_budget()
         &prompt,
         &test_model_info(),
         /*effort*/ None,
-        codex_protocol::config_types::ReasoningSummary::None,
+        agent_core_protocol::config_types::ReasoningSummary::None,
         /*service_tier*/ None,
         &responses_metadata,
         client
@@ -897,7 +897,7 @@ fn websocket_incremental_reuse_tracks_raw_result_metadata() -> anyhow::Result<()
             },
             &test_model_info(),
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &responses_metadata,
             include_internal,
@@ -913,7 +913,7 @@ fn websocket_incremental_reuse_tracks_raw_result_metadata() -> anyhow::Result<()
             },
             &test_model_info(),
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &responses_metadata,
             include_internal,
@@ -958,7 +958,7 @@ fn websocket_continuation_reports_unavailable_response_state() {
             &Prompt::default(),
             &test_model_info(),
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &test_responses_metadata_for_client(
                 &client,
@@ -1057,7 +1057,7 @@ async fn responses_http_preserves_raw_tool_metadata_for_openai_custom_endpoint()
             &test_model_info(),
             &test_session_telemetry(),
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &responses_metadata,
             &InferenceTraceContext::disabled(),
@@ -1087,18 +1087,18 @@ fn prefix_ids_track_thread_and_payload(responses_lite: bool) -> anyhow::Result<(
     let mut model = test_model_info();
     model.use_responses_lite = responses_lite;
     let instructions_index = usize::from(responses_lite);
-    let mut tool = codex_tools::FreeformTool {
+    let mut tool = agent_core_tools::FreeformTool {
         name: "exec".to_string(),
         description: "Execute JavaScript.".to_string(),
         defer_loading: None,
-        format: codex_tools::FreeformToolFormat {
+        format: agent_core_tools::FreeformToolFormat {
             r#type: "grammar".to_string(),
             syntax: "lark".to_string(),
             definition: "start: /.+/".to_string(),
         },
     };
     let mut prompt = Prompt {
-        tools: vec![codex_tools::ToolSpec::Freeform(tool.clone())].into(),
+        tools: vec![agent_core_tools::ToolSpec::Freeform(tool.clone())].into(),
         base_instructions: BaseInstructions {
             text: "base instructions".to_string(),
             provenance: None,
@@ -1110,7 +1110,7 @@ fn prefix_ids_track_thread_and_payload(responses_lite: bool) -> anyhow::Result<(
             prompt,
             &model,
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &test_responses_metadata_for_client(
                 client,
@@ -1135,7 +1135,7 @@ fn prefix_ids_track_thread_and_payload(responses_lite: bool) -> anyhow::Result<(
 
     tool.description
         .push_str(" Updated execution instructions.");
-    prompt.tools = vec![codex_tools::ToolSpec::Freeform(tool)].into();
+    prompt.tools = vec![agent_core_tools::ToolSpec::Freeform(tool)].into();
     let changed_tools = build(&client, &prompt)?;
     assert_eq!(
         changed_tools.input[instructions_index],
@@ -1187,7 +1187,7 @@ fn websocket_continuation_reset_reason_survives_failed_reconnect_and_turn_bounda
                 &Prompt::default(),
                 &test_model_info(),
                 /*effort*/ None,
-                codex_protocol::config_types::ReasoningSummary::None,
+                agent_core_protocol::config_types::ReasoningSummary::None,
                 /*service_tier*/ None,
                 &test_responses_metadata_for_client(
                     &client,
@@ -1234,7 +1234,7 @@ fn reasoning_effort_in_request(
             &Prompt::default(),
             model_info,
             Some(effort),
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             &test_responses_metadata_for_client(
                 &client,
@@ -1457,15 +1457,15 @@ async fn prepared_prompt_trace_respects_connector_only_capture() -> anyhow::Resu
     });
 
     for general in [false, true] {
-        let mut features = codex_features::Features::default();
-        features.enable(codex_features::Feature::ConnectorToolResultPassthrough);
+        let mut features = agent_core_features::Features::default();
+        features.enable(agent_core_features::Feature::ConnectorToolResultPassthrough);
         if general {
-            features.enable(codex_features::Feature::ExecutedToolCallMetadata);
+            features.enable(agent_core_features::Feature::ExecutedToolCallMetadata);
         }
         let mut client = test_model_client(SessionSource::Cli);
         client.executed_tool_calls = Some(crate::tools::ExecutedToolCalls::new(
             &features,
-            &codex_history::InitialHistory::New,
+            &agent_core_history::InitialHistory::New,
         ));
         let temp = TempDir::new()?;
         let (writer, attempt) = inference_trace_fixture(&temp)?;
@@ -1479,7 +1479,7 @@ async fn prepared_prompt_trace_respects_connector_only_capture() -> anyhow::Resu
             .find(|p| p.kind == RawPayloadKind::PreparedPrompt)
             .expect("prepared prompt payload");
         let recorded: serde_json::Value = serde_json::from_slice(
-            codex_rollout_trace::PayloadReader::new(temp.path()).read(payload)?,
+            agent_core_rollout_trace::PayloadReader::new(temp.path()).read(payload)?,
         )?;
         let expected = if general {
             json!([unbound, bound])
@@ -1498,7 +1498,7 @@ fn output_message(id: &str, text: &str) -> ResponseItem {
     ResponseItem::Message {
         status: None,
         encrypted_content: None,
-        id: Some(codex_protocol::ResponseItemId::with_suffix("msg", id)),
+        id: Some(agent_core_protocol::ResponseItemId::with_suffix("msg", id)),
         role: "assistant".to_string(),
         content: vec![ContentItem::OutputText {
             annotations: None,
@@ -1650,7 +1650,7 @@ async fn websocket_git_status_published_during_handshake(warmup: bool) -> anyhow
             latest_git_commit_hash: Some("abc123".into()),
             associated_remote_urls: Some(BTreeMap::from([(
                 "origin".into(),
-                codex_git_utils::SanitizedGitUrl::try_from("https://example.invalid/repo").unwrap(),
+                agent_core_git_utils::SanitizedGitUrl::try_from("https://example.invalid/repo").unwrap(),
             )])),
             has_changes: None,
         },
@@ -1670,7 +1670,7 @@ async fn websocket_git_status_published_during_handshake(warmup: bool) -> anyhow
     let prompt = Arc::new(Prompt::default());
     let model = test_model_info();
     let telemetry = test_session_telemetry();
-    let summary = codex_protocol::config_types::ReasoningSummary::None;
+    let summary = agent_core_protocol::config_types::ReasoningSummary::None;
     if warmup {
         session
             .prewarm_websocket(
@@ -1848,8 +1848,8 @@ async fn incomplete_response_traces_attempted_call_without_streaming_it() -> any
     ] {
         let temp = TempDir::new()?;
         let attempt = started_inference_attempt(&temp)?;
-        let api_stream = futures::stream::iter([Err(codex_api::ApiError::ResponseIncomplete(
-            Box::new(codex_protocol::error::ResponseIncompleteError {
+        let api_stream = futures::stream::iter([Err(agent_core_api::ApiError::ResponseIncomplete(
+            Box::new(agent_core_protocol::error::ResponseIncompleteError {
                 reason: "invalid_recipient".to_string(),
                 response_id: Some("response".to_string()),
                 token_usage: None,
@@ -2055,7 +2055,7 @@ impl ModelProvider for TestRecoveryProvider {
 
     fn recover_from_unauthorized(
         &self,
-    ) -> ModelProviderFuture<'_, codex_protocol::error::Result<ProviderUnauthorizedRecovery>> {
+    ) -> ModelProviderFuture<'_, agent_core_protocol::error::Result<ProviderUnauthorizedRecovery>> {
         self.attempts.fetch_add(1, Ordering::Relaxed);
         Box::pin(async move {
             if self.should_fail {
@@ -2070,10 +2070,10 @@ impl ModelProvider for TestRecoveryProvider {
 
     fn models_manager(
         &self,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         config_model_catalog: Option<ModelsResponse>,
     ) -> SharedModelsManager {
-        self.inner.models_manager(codex_home, config_model_catalog)
+        self.inner.models_manager(agent_core_home, config_model_catalog)
     }
 }
 
@@ -2295,7 +2295,7 @@ fn model_client_with_counting_attestation(
         )
     };
     let model_client = ModelClient::new(
-        codex_model_provider::create_model_provider(provider, auth_manager),
+        agent_core_model_provider::create_model_provider(provider, auth_manager),
         AgentIdentityAuthPolicy::JwtOnly,
         ThreadId::new(),
         thread_context_ids(),
@@ -2313,7 +2313,7 @@ fn model_client_with_counting_attestation(
             calls: attestation_calls.clone(),
         })),
         HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
-        codex_model_provider::WorkspaceRoutingContext::new(
+        agent_core_model_provider::WorkspaceRoutingContext::new(
             "https://chatgpt.com/backend-api".into(),
         ),
         Vec::new(),
@@ -2407,12 +2407,12 @@ enum RealtimeCredentialChange {
 #[test_case::test_case(RealtimeCredentialChange::TokenDuringAttestation; "token changed before sideband setup")]
 #[tokio::test]
 async fn realtime_call_preserves_captured_account_binding(change: RealtimeCredentialChange) {
-    use codex_http_client::DestinationPolicy;
-    use codex_http_client::NetworkPolicyController;
-    use codex_login::AuthCredentialsStoreMode;
-    use codex_login::AuthKeyringBackendKind;
-    use codex_login::AuthRouteConfig;
-    use codex_login::auth::login_with_chatgpt_auth_tokens;
+    use agent_core_http_client::DestinationPolicy;
+    use agent_core_http_client::NetworkPolicyController;
+    use agent_core_login::AuthCredentialsStoreMode;
+    use agent_core_login::AuthKeyringBackendKind;
+    use agent_core_login::AuthRouteConfig;
+    use agent_core_login::auth::login_with_chatgpt_auth_tokens;
 
     #[derive(Debug)]
     struct RefreshDuringAttestation {
@@ -2527,22 +2527,22 @@ async fn realtime_call_preserves_captured_account_binding(change: RealtimeCreden
             calls: Arc::clone(&refreshes),
         }));
     }
-    let context = codex_model_provider::ProviderAuthContext {
+    let context = agent_core_model_provider::ProviderAuthContext {
         credentials,
         runtime_auth: None,
     };
     let result = model_client
         .create_realtime_call_with_headers(
             "offer-sdp".into(),
-            codex_api::RealtimeSessionConfig {
+            agent_core_api::RealtimeSessionConfig {
                 instructions: "hi".into(),
                 initial_items: Vec::new(),
                 delegation_ack_filler: None,
                 model: Some("gpt-realtime".into()),
                 session_id: Some("account-bound".into()),
-                event_parser: codex_api::RealtimeEventParser::V1,
-                session_mode: codex_api::RealtimeSessionMode::Conversational,
-                output_modality: codex_protocol::protocol::RealtimeOutputModality::Audio,
+                event_parser: agent_core_api::RealtimeEventParser::V1,
+                session_mode: agent_core_api::RealtimeSessionMode::Conversational,
+                output_modality: agent_core_protocol::protocol::RealtimeOutputModality::Audio,
             },
             http::HeaderMap::new(),
             Some(api_provider),
@@ -2596,7 +2596,7 @@ async fn existing_call_sideband_headers_include_attestation() {
     let (model_client, attestation_calls) =
         model_client_with_counting_attestation(/*include_attestation*/ true);
 
-    let context = codex_model_provider::ProviderAuthContext {
+    let context = agent_core_model_provider::ProviderAuthContext {
         credentials: model_client.auth_manager().unwrap(),
         runtime_auth: None,
     };
@@ -2623,7 +2623,7 @@ fn realtime_auth_context(
     model_client: &ModelClient,
     registration: &wiremock::MockServer,
     mode: RuntimeAuthMode,
-) -> codex_model_provider::ProviderAuthContext {
+) -> agent_core_model_provider::ProviderAuthContext {
     let runtime = Arc::new(RuntimeAuthManager::new(
         model_client.auth_manager().unwrap(),
         AgentHostAuthorization::InstallationId {
@@ -2636,7 +2636,7 @@ fn realtime_auth_context(
         },
         format!("{}/register", registration.uri()).parse().unwrap(),
     ));
-    codex_model_provider::ProviderAuthContext {
+    agent_core_model_provider::ProviderAuthContext {
         credentials: model_client.auth_manager().unwrap(),
         runtime_auth: Some((runtime, mode)),
     }
@@ -2658,8 +2658,8 @@ async fn realtime_auth_uses_request_scope_on_reconnect(mode: RuntimeAuthMode, ga
     );
     let mut info = ModelProviderInfo::create_openai_provider(/*base_url*/ None);
     if gateway {
-        info.gateway_oauth = Some(codex_model_provider_info::GatewayOAuthConfig::OAuth(
-            codex_model_provider_info::GatewayOAuthSettings {
+        info.gateway_oauth = Some(agent_core_model_provider_info::GatewayOAuthConfig::OAuth(
+            agent_core_model_provider_info::GatewayOAuthSettings {
                 authorization_url: format!("{}/authorize", registration.uri()),
                 device_authorization_url: None,
                 token_url: format!("{}/token", registration.uri()),
@@ -2668,7 +2668,7 @@ async fn realtime_auth_uses_request_scope_on_reconnect(mode: RuntimeAuthMode, ga
                 scopes: vec![],
                 redirect_port: None,
                 credentials_store: Default::default(),
-                delivery: codex_model_provider_info::GatewayOAuthDelivery::Header {
+                delivery: agent_core_model_provider_info::GatewayOAuthDelivery::Header {
                     name: "x-gateway-auth".into(),
                     scheme: "Bearer".into(),
                 },
@@ -2676,7 +2676,7 @@ async fn realtime_auth_uses_request_scope_on_reconnect(mode: RuntimeAuthMode, ga
         ));
     }
     let _gateway = gateway.then(|| {
-        codex_model_provider::test_support::seed_gateway_auth(
+        agent_core_model_provider::test_support::seed_gateway_auth(
             &info,
             &credentials,
             json!({"access_token": "gateway-token", "refresh_token": "refresh-secret", "expires_at": i64::MAX}),
@@ -2777,7 +2777,7 @@ async fn realtime_uses_openai_credentials_with_bedrock_inference() {
         model_client_with_counting_attestation(/*include_attestation*/ false);
     let credentials = AuthManager::from_auth_for_testing(CodexAuth::from_api_key("realtime-key"));
     let info = ModelProviderInfo::create_amazon_bedrock_provider(Some(
-        codex_model_provider_info::ModelProviderAwsAuthInfo {
+        agent_core_model_provider_info::ModelProviderAwsAuthInfo {
             profile: Some("configured-profile".into()),
             region: Some("us-east-1".into()),
             credential_export: None,
@@ -2786,7 +2786,7 @@ async fn realtime_uses_openai_credentials_with_bedrock_inference() {
     ));
     Arc::get_mut(&mut model_client.state).unwrap().provider =
         create_model_provider(info, Some(Arc::clone(&credentials)));
-    let context = codex_model_provider::ProviderAuthContext {
+    let context = agent_core_model_provider::ProviderAuthContext {
         credentials,
         runtime_auth: None,
     };
@@ -2866,15 +2866,15 @@ async fn realtime_custom_call_keeps_selected_key_for_openai_sideband(mode: Runti
     let call = model_client
         .create_realtime_call_with_headers(
             "offer-sdp".into(),
-            codex_api::RealtimeSessionConfig {
+            agent_core_api::RealtimeSessionConfig {
                 instructions: "hi".into(),
                 initial_items: Vec::new(),
                 delegation_ack_filler: None,
                 model: Some("gpt-realtime".into()),
                 session_id: Some("selected-key".into()),
-                event_parser: codex_api::RealtimeEventParser::V1,
-                session_mode: codex_api::RealtimeSessionMode::Conversational,
-                output_modality: codex_protocol::protocol::RealtimeOutputModality::Audio,
+                event_parser: agent_core_api::RealtimeEventParser::V1,
+                session_mode: agent_core_api::RealtimeSessionMode::Conversational,
+                output_modality: agent_core_protocol::protocol::RealtimeOutputModality::Audio,
             },
             http::HeaderMap::new(),
             Some(call_provider),
@@ -2972,11 +2972,11 @@ async fn non_chatgpt_codex_endpoints_omit_attestation_generation() {
 #[tokio::test]
 async fn intercepted_output_reaches_trace_and_websocket_bookkeeping() -> anyhow::Result<()> {
     struct ReplaceOutput;
-    impl codex_extension_api::ModelResponseInterceptor for ReplaceOutput {
+    impl agent_core_extension_api::ModelResponseInterceptor for ReplaceOutput {
         fn intercept(
             self: Box<Self>,
-            stream: codex_extension_api::ModelResponseStream,
-        ) -> codex_extension_api::ModelResponseStream {
+            stream: agent_core_extension_api::ModelResponseStream,
+        ) -> agent_core_extension_api::ModelResponseStream {
             Box::pin(stream.map(|event| {
                 event.map(|event| match event {
                     ResponseEvent::OutputItemDone(_) => {
@@ -3008,7 +3008,7 @@ async fn intercepted_output_reaches_trace_and_websocket_bookkeeping() -> anyhow:
     drop(tx_event);
     let (last_response_tx, last_response_rx) = tokio::sync::oneshot::channel();
     let mut stream = super::OpenedModelResponse {
-        stream: codex_api::ResponseStream {
+        stream: agent_core_api::ResponseStream {
             routing_affinity: None,
             rx_event,
             upstream_request_id: None,
@@ -3033,10 +3033,10 @@ async fn intercepted_output_reaches_trace_and_websocket_bookkeeping() -> anyhow:
     let payload = rollout
         .raw_payloads
         .values()
-        .find(|payload| payload.kind == codex_rollout_trace::RawPayloadKind::InferenceResponse)
+        .find(|payload| payload.kind == agent_core_rollout_trace::RawPayloadKind::InferenceResponse)
         .expect("response trace payload");
     let recorded: serde_json::Value = serde_json::from_slice(
-        codex_rollout_trace::PayloadReader::new(temp.path()).read(payload)?,
+        agent_core_rollout_trace::PayloadReader::new(temp.path()).read(payload)?,
     )?;
     assert_eq!(recorded["output_items"], serde_json::to_value(&delivered)?);
     Ok(())

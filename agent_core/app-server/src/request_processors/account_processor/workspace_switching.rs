@@ -1,14 +1,14 @@
 //! Lists the active managed login and switches its workspace through the account-session API.
 
 use super::*;
-use codex_app_server_protocol::AccountSession;
-use codex_app_server_protocol::AccountSessionWorkspace;
-use codex_app_server_protocol::AccountSessionWorkspaceKind;
-use codex_app_server_protocol::AccountSessionsListParams;
-use codex_app_server_protocol::AccountSessionsResponse;
-use codex_app_server_protocol::AccountSessionsSwitchParams;
-use codex_app_server_protocol::AccountSessionsSwitchResponse;
-use codex_core::McpRefreshReason;
+use agent_core_app_server_protocol::AccountSession;
+use agent_core_app_server_protocol::AccountSessionWorkspace;
+use agent_core_app_server_protocol::AccountSessionWorkspaceKind;
+use agent_core_app_server_protocol::AccountSessionsListParams;
+use agent_core_app_server_protocol::AccountSessionsResponse;
+use agent_core_app_server_protocol::AccountSessionsSwitchParams;
+use agent_core_app_server_protocol::AccountSessionsSwitchResponse;
+use agent_core_core::McpRefreshReason;
 
 impl AccountRequestProcessor {
     pub(crate) async fn list_account_sessions(
@@ -96,7 +96,7 @@ impl AccountRequestProcessor {
     async fn workspace_memberships(
         &self,
         auth: &CodexAuth,
-    ) -> Result<codex_backend_client::AccountsCheckResponse, JSONRPCErrorError> {
+    ) -> Result<agent_core_backend_client::AccountsCheckResponse, JSONRPCErrorError> {
         let client = BackendClient::from_auth(
             self.config.chatgpt_base_url.clone(),
             auth,

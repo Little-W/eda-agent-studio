@@ -2,14 +2,14 @@
 
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::BedrockCheckGovCloudRequirementsParams;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::LoginAccountParams;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::login_with_bedrock_api_key;
+use agent_core_app_server_protocol::BedrockCheckGovCloudRequirementsParams;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::LoginAccountParams;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::login_with_bedrock_api_key;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

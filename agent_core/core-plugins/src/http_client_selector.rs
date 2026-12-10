@@ -1,7 +1,7 @@
-use codex_http_client::NetworkPolicy;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RequestBuilder;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RequestBuilder;
+use agent_core_http_client::RouteAwareClientPool;
 use http::Method;
 use std::fmt::Debug;
 use std::sync::Arc;

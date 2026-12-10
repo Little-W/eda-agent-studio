@@ -1,19 +1,19 @@
 use super::*;
 use crate::sandboxing::SandboxPermissions;
 use crate::tools::hook_names::HookToolName;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::GranularApprovalConfig;
-use codex_protocol::sandbox::SandboxOverride;
-use codex_sandboxing::SandboxCommand;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::GranularApprovalConfig;
+use agent_core_protocol::sandbox::SandboxOverride;
+use agent_core_sandboxing::SandboxCommand;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashMap;
@@ -87,34 +87,34 @@ fn windows_sandbox_selection_distinguishes_configured_and_executor_defaults() {
     assert_eq!(
         executor_windows_sandbox_level(
             SandboxType::WindowsMxc,
-            codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+            agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
             &cwd,
         ),
-        codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+        agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
     );
     assert_eq!(
         executor_windows_sandbox_selection(
             SandboxType::WindowsMxc,
-            codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+            agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
             &cwd,
         ),
-        codex_file_system::WindowsSandboxSelection::Mxc,
+        agent_core_file_system::WindowsSandboxSelection::Mxc,
     );
     assert_eq!(
         configured_windows_sandbox_selection(
             SandboxType::None,
-            codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+            agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
             &cwd,
         ),
-        codex_file_system::WindowsSandboxSelection::Disabled,
+        agent_core_file_system::WindowsSandboxSelection::Disabled,
     );
     assert_eq!(
         executor_windows_sandbox_selection(
             SandboxType::None,
-            codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+            agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
             &cwd,
         ),
-        codex_file_system::WindowsSandboxSelection::RestrictedToken,
+        agent_core_file_system::WindowsSandboxSelection::RestrictedToken,
     );
 }
 
@@ -293,7 +293,7 @@ async fn windows_sandbox_env_preserves_denied_reads_or_rejects_unsupported_backe
             missing_path_behavior: None,
         },
     ]);
-    let permissions = codex_protocol::models::PermissionProfile::from_runtime_permissions(
+    let permissions = agent_core_protocol::models::PermissionProfile::from_runtime_permissions(
         &file_system_policy,
         NetworkSandboxPolicy::Restricted,
     );
@@ -312,7 +312,7 @@ async fn windows_sandbox_env_preserves_denied_reads_or_rejects_unsupported_backe
         sandbox_exe: None,
         use_legacy_landlock: false,
         windows_sandbox_type: SandboxType::WindowsRestrictedToken,
-        windows_sandbox_level: codex_protocol::config_types::WindowsSandboxLevel::Elevated,
+        windows_sandbox_level: agent_core_protocol::config_types::WindowsSandboxLevel::Elevated,
         network_denial_cancellation_token: None,
         network_proxy: None,
     };
@@ -346,7 +346,7 @@ async fn windows_sandbox_env_preserves_denied_reads_or_rejects_unsupported_backe
     assert_eq!(request.windows_sandbox_workspace_roots, vec![cwd]);
 
     attempt.windows_sandbox_level =
-        codex_protocol::config_types::WindowsSandboxLevel::RestrictedToken;
+        agent_core_protocol::config_types::WindowsSandboxLevel::RestrictedToken;
     let error = attempt
         .env_for(
             command(),
@@ -370,7 +370,7 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
         "file:///C:/workspace"
     })
     .expect("foreign workspace");
-    let exec_server_permissions = codex_protocol::models::PermissionProfile::workspace_write();
+    let exec_server_permissions = agent_core_protocol::models::PermissionProfile::workspace_write();
     let permissions = exec_server_permissions
         .clone()
         .materialize_project_roots_with_path_uris(std::slice::from_ref(&cwd_uri));
@@ -388,7 +388,7 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
         sandbox_exe: None,
         use_legacy_landlock: false,
         windows_sandbox_type: SandboxType::None,
-        windows_sandbox_level: codex_protocol::config_types::WindowsSandboxLevel::Disabled,
+        windows_sandbox_level: agent_core_protocol::config_types::WindowsSandboxLevel::Disabled,
         network_denial_cancellation_token: None,
         network_proxy: None,
     };
@@ -433,7 +433,7 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
     assert_eq!(request.sandbox(), SandboxType::None);
     assert_eq!(
         request.exec_server_sandbox,
-        Some(codex_exec_server::FileSystemSandboxContext {
+        Some(agent_core_exec_server::FileSystemSandboxContext {
             sandbox_override: SandboxOverride::NoOverride,
             permissions: exec_server_permissions.clone(),
             cwd: cwd_uri.clone(),
@@ -441,9 +441,9 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
             user_home_dir: None,
             temporary_directories: None,
             windows_sandbox_selection: if cfg!(windows) {
-                codex_file_system::WindowsSandboxSelection::Disabled
+                agent_core_file_system::WindowsSandboxSelection::Disabled
             } else {
-                codex_file_system::WindowsSandboxSelection::RestrictedToken
+                agent_core_file_system::WindowsSandboxSelection::RestrictedToken
             },
             windows_sandbox_proxy_settings_mode: None,
             use_legacy_landlock: false,
@@ -470,8 +470,8 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
         Some(expected_context)
     );
 
-    let disabled_proxy = codex_network_proxy::RemoteNetworkProxyConfig::from_effective_config(
-        &codex_network_proxy::NetworkProxyConfig {
+    let disabled_proxy = agent_core_network_proxy::RemoteNetworkProxyConfig::from_effective_config(
+        &agent_core_network_proxy::NetworkProxyConfig {
             enabled: false,
             ..Default::default()
         },
@@ -501,7 +501,7 @@ async fn exec_server_env_keeps_command_native_and_carries_sandbox_context() {
     assert!(!request.exec_server_enforce_managed_network);
     assert_eq!(request.exec_server_managed_network, Some(managed_network));
 
-    let full_access = codex_protocol::models::PermissionProfile::Disabled;
+    let full_access = agent_core_protocol::models::PermissionProfile::Disabled;
     attempt.permissions = &full_access;
     attempt.exec_server_permissions = &full_access;
     attempt.enforce_managed_network = false;

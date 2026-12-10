@@ -2,7 +2,7 @@
 //! Exercise executor invariants that the stdin reader normally enforces.
 
 use super::*;
-use codex_plugin_host::protocol::ReturnMode;
+use agent_core_plugin_host::protocol::ReturnMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

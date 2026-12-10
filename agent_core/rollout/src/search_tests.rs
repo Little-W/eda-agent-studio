@@ -127,7 +127,7 @@ mod streaming {
         let root = home.join(SESSIONS_SUBDIR);
         std::fs::create_dir(&root)?;
         let rg = home.join("gated-rg");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &rg,
             r#"#!/bin/sh
 for root do :; done
@@ -147,12 +147,12 @@ printf '%s\0001\n' "$root/second.jsonl"
         let home = TempDir::new()?;
         let rg = gated_rg(home.path())?;
         let root = home.path().join(SESSIONS_SUBDIR);
-        let codex_home = home.path().to_path_buf();
+        let agent_core_home = home.path().to_path_buf();
         let (sender, mut paths) = mpsc::channel(2);
         let search = tokio::spawn(async move {
             search_rollout_matches_with_progress(
                 &rg,
-                &codex_home,
+                &agent_core_home,
                 /*archived*/ false,
                 "needle",
                 Some(sender),
@@ -217,13 +217,13 @@ printf '%s\0001\n' "$root/second.jsonl"
         let home = TempDir::new()?;
         let rg = gated_rg(home.path())?;
         let root = home.path().join(SESSIONS_SUBDIR);
-        let codex_home = home.path().to_path_buf();
+        let agent_core_home = home.path().to_path_buf();
         let (sender, mut paths) = mpsc::channel(2);
         let (cancel, cancelled) = oneshot::channel::<()>();
         let search = tokio::spawn(async move {
             search_rollout_matches_with_progress(
                 &rg,
-                &codex_home,
+                &agent_core_home,
                 /*archived*/ false,
                 "needle",
                 Some(sender),
@@ -267,7 +267,7 @@ async fn search_finds_archive_published_while_ripgrep_is_running() -> io::Result
     let target = root.join("rollout-target.jsonl");
     std::fs::write(&target, line)?;
     let rg = home.path().join("rg");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &rg,
         "#!/bin/sh\nfor root do :; done\nprintf '%s\\0001\\n' \"$root/ready\"\nread release < \"$root/release\"\nexit 1\n",
     )?;

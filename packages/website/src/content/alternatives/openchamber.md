@@ -15,7 +15,7 @@ Paseo orchestrates many coding-agent harnesses from desktop, mobile, web, and th
 
 ## The main difference
 
-OpenChamber builds its agent workflow around OpenCode. Paseo runs OpenCode alongside Claude Code, Codex, Pi, ACP agents, and custom providers.
+OpenChamber builds its agent workflow around OpenCode. Paseo runs OpenCode alongside Claude Code, Agent Core, Pi, ACP agents, and custom providers.
 
 OpenChamber packages its web interface for iOS and Android with Capacitor. The interface runs inside WKWebView or Android WebView, with native integrations for notifications, secure storage, QR pairing, and widgets. Paseo's mobile client is built with React Native and distributed through the App Store and Google Play.
 
@@ -29,7 +29,7 @@ Paseo's daemon launches each provider through its own native harness or through 
 
 OpenChamber uses OpenCode as its agent runtime. OpenCode can connect to many model providers, and OpenChamber also offers integrations for subscriptions such as Claude.
 
-Paseo is multi-provider at the agent-harness layer. It runs Claude Code, Codex, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
+Paseo is multi-provider at the agent-harness layer. It runs Claude Code, Agent Core, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
 
 ## Application plugins
 
@@ -66,7 +66,7 @@ Both tools provide iOS and Android clients and support dictation and spoken repl
 | Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | -                                              |
 | Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | -                                              |
 | SSH access                   | Yes                                                                                                | -                                              |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | OpenCode                                       |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | OpenCode                                       |
 | Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Yes (Git worktrees, multi-run comparisons)     |
 | Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | -                                              |
 | Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | Yes (Agent Control Tool, OpenCode agents only) |

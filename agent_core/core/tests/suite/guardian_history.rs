@@ -4,32 +4,32 @@ use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_core::ForkSnapshot;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::config::ThreadStoreConfig;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_protocol::AgentPath;
-use codex_protocol::TranscriptFormat;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ImageReference;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PrepareForkParams;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::ThreadStoreConfig;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::TranscriptFormat;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PrepareForkParams;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -130,9 +130,9 @@ async fn guardian_history_survives_restart_and_user_fork(
         initial
             .thread_manager
             .fork_prepared_thread(
-                codex_core::StartThreadOptions::new(initial.config.clone()),
+                agent_core_core::StartThreadOptions::new(initial.config.clone()),
                 prepared,
-                codex_thread_store::InheritedHistoryVisibility::Full,
+                agent_core_thread_store::InheritedHistoryVisibility::Full,
             )
             .await?
     } else {
@@ -140,7 +140,7 @@ async fn guardian_history_survives_restart_and_user_fork(
             .thread_manager
             .fork_thread_from_history(
                 ForkSnapshot::Interrupted,
-                codex_core::StartThreadOptions::new(initial.config.clone()),
+                agent_core_core::StartThreadOptions::new(initial.config.clone()),
                 history.clone(),
             )
             .await?
@@ -354,7 +354,7 @@ async fn guardian_attributes_local_compaction_to_assistant(
         .collect::<Vec<_>>();
     assert_eq!(reviews.len(), 1);
     let text = reviews[0].message_input_texts("user").join("\n");
-    let summary = format!("{}\n{SUMMARY}", codex_core::compact::SUMMARY_PREFIX);
+    let summary = format!("{}\n{SUMMARY}", agent_core_core::compact::SUMMARY_PREFIX);
     match transcript_format {
         TranscriptFormat::Line => {
             assert!(text.contains(&format!("assistant: {summary}")), "{text}");
@@ -749,14 +749,14 @@ async fn guardian_answers_survive_compaction_and_eviction() -> Result<()> {
     Ok(())
 }
 
-#[test_case(codex_guardian_context::ContextBudgeting::Fixed; "fixed_capture")]
-#[test_case(codex_guardian_context::ContextBudgeting::Elastic; "elastic_capture")]
+#[test_case(agent_core_guardian_context::ContextBudgeting::Fixed; "fixed_capture")]
+#[test_case(agent_core_guardian_context::ContextBudgeting::Elastic; "elastic_capture")]
 #[tokio::test]
 async fn guardian_storage_policy_applies_before_capture_and_resume(
-    budgeting: codex_guardian_context::ContextBudgeting,
+    budgeting: agent_core_guardian_context::ContextBudgeting,
 ) -> Result<()> {
-    use codex_guardian_context as guardian_context;
-    use codex_history::RetainedContextEntry::AssistantMessage;
+    use agent_core_guardian_context as guardian_context;
+    use agent_core_history::RetainedContextEntry::AssistantMessage;
     const HISTORY_ENTRIES: usize = 140;
     const FIXED_ENTRY_LIMIT: usize = 128;
     const FIXED_ASSISTANT_LIMIT: usize = 8;

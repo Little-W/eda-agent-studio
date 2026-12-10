@@ -3,13 +3,13 @@
 use std::path::Path;
 
 use crate::app_server_session::AppServerSession;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_app_server_protocol::ThreadSourceKind;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_app_server_protocol::ThreadSourceKind;
+use agent_core_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 
@@ -53,7 +53,7 @@ pub(super) fn display_label(thread: &Thread) -> &str {
 /// Resolve server-listed labels and reject distinct matches before selecting an ID.
 pub(super) async fn lookup(
     app_server: &mut AppServerSession,
-    codex_home: &Path,
+    agent_core_home: &Path,
     name: &str,
     collections: &[SessionCollection],
     source_kind_filters: &[Vec<ThreadSourceKind>],
@@ -96,7 +96,7 @@ pub(super) async fn lookup(
                     .await
                     .wrap_err("failed to list sessions while resolving session label")?;
                 unverified_pagination |= response.next_cursor.as_deref().is_some_and(|cursor| {
-                    !cursor.contains('|') || codex_rollout::parse_cursor(cursor).is_none()
+                    !cursor.contains('|') || agent_core_rollout::parse_cursor(cursor).is_none()
                 });
                 for thread in response.data {
                     if display_label(&thread) != name {
@@ -105,13 +105,13 @@ pub(super) async fn lookup(
                     if !app_server.uses_remote_workspace()
                         && let Some(path) = thread.path.as_ref()
                     {
-                        let expected_root = codex_home.join(match collection {
-                            SessionCollection::Active => codex_rollout::SESSIONS_SUBDIR,
-                            SessionCollection::Archived => codex_rollout::ARCHIVED_SESSIONS_SUBDIR,
+                        let expected_root = agent_core_home.join(match collection {
+                            SessionCollection::Active => agent_core_rollout::SESSIONS_SUBDIR,
+                            SessionCollection::Archived => agent_core_rollout::ARCHIVED_SESSIONS_SUBDIR,
                         });
                         if !path.starts_with(expected_root)
                             || (thread.history_mode == ThreadHistoryMode::Legacy
-                                && codex_rollout::existing_rollout_path(path).await.is_none())
+                                && agent_core_rollout::existing_rollout_path(path).await.is_none())
                         {
                             continue;
                         }

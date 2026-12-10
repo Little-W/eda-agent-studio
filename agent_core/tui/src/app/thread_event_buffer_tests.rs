@@ -4,13 +4,13 @@ use crate::app::Turn;
 use crate::app::TurnStatus;
 use crate::test_support::PathBufExt;
 use crate::test_support::test_path_buf;
-use codex_app_server_protocol::AgentMessageDeltaNotification;
-use codex_app_server_protocol::CommandExecutionRequestApprovalParams;
-use codex_app_server_protocol::RequestId as AppServerRequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::AgentMessageDeltaNotification;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalParams;
+use agent_core_app_server_protocol::RequestId as AppServerRequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_protocol::ThreadId;
 use pretty_assertions::assert_eq;
 
 fn turn_started_notification(thread_id: ThreadId, turn_id: &str) -> ServerNotification {

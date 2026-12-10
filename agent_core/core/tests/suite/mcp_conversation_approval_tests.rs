@@ -1,11 +1,11 @@
 //! Exercise MCP approval and handoff against a host store that outlives Core.
 
 use super::*;
-use codex_core::ForkSnapshot;
-use codex_core::McpToolApprovalKey;
-use codex_core::McpToolApprovalStore;
-use codex_protocol::ThreadId;
-use codex_protocol::mcp_approval_meta::CONVERSATION_GRANT_KEY;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::McpToolApprovalKey;
+use agent_core_core::McpToolApprovalStore;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::mcp_approval_meta::CONVERSATION_GRANT_KEY;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::wait_for_successful_turn;
 use futures::future::BoxFuture;
@@ -331,7 +331,7 @@ approvals_reviewer = "auto_review"
             .unwrap();
             config.config_layer_stack = config
                 .config_layer_stack
-                .with_user_config(&config.codex_home.join("config.toml").abs(), policy)
+                .with_user_config(&config.agent_core_home.join("config.toml").abs(), policy)
                 .unwrap();
         })
         .restart_with_auto_env(&server, &initial)

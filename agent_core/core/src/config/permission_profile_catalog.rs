@@ -1,11 +1,11 @@
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigPathContext;
-use codex_config::RequirementSource;
-use codex_config::SandboxModeRequirement;
-use codex_config::Sourced;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::sandbox_mode_requirement_for_permission_profile;
-use codex_protocol::models::PermissionProfile;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::RequirementSource;
+use agent_core_config::SandboxModeRequirement;
+use agent_core_config::Sourced;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::sandbox_mode_requirement_for_permission_profile;
+use agent_core_protocol::models::PermissionProfile;
 
 use super::ConstraintError;
 use super::ConstraintResult;

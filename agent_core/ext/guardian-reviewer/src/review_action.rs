@@ -10,7 +10,7 @@ use crate::guardian_request_target_item_id;
 #[derive(Clone)]
 pub struct ReviewAction {
     pub action: Result<serde_json::Value, String>,
-    pub category: codex_protocol::openai_models::GuardianScope,
+    pub category: agent_core_protocol::openai_models::GuardianScope,
     /// Actual host invocation, absent when the approval has no originating tool call.
     pub tool_call_id: Option<String>,
     pub request: Result<GuardianApprovalRequest, String>,

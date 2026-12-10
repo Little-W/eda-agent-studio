@@ -2,8 +2,8 @@
 //! completed assessments from failures without assigning risk to errors.
 
 use crate::GuardianAssessment;
-use codex_analytics::GuardianReviewFailureReason;
-use codex_protocol::protocol::CodexErrorInfo;
+use agent_core_analytics::GuardianReviewFailureReason;
+use agent_core_protocol::protocol::CodexErrorInfo;
 use tokio::time::Instant;
 
 #[derive(Debug)]
@@ -106,7 +106,7 @@ pub struct GuardianReviewResponse {
     assessment: anyhow::Result<GuardianAssessment>,
     pub(crate) inference: Option<ReviewInference>,
     /// Evidence removed when preparing the initial input for this review turn.
-    pub(crate) truncated: Option<codex_guardian_context::TruncatedBytes>,
+    pub(crate) truncated: Option<agent_core_guardian_context::TruncatedBytes>,
     pub(crate) recovered_denial: bool,
 }
 

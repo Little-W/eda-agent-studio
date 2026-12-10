@@ -13,7 +13,7 @@ impl ThreadRequestProcessor {
             self.finalize_thread_teardown(thread_id).await;
             self.outgoing
                 .send_server_notification(ServerNotification::ThreadClosed(
-                    codex_app_server_protocol::ThreadClosedNotification {
+                    agent_core_app_server_protocol::ThreadClosedNotification {
                         thread_id: thread_id.to_string(),
                     },
                 ))

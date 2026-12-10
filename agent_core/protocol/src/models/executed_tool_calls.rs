@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use codex_utils_string::serialized_json_bytes;
-use codex_utils_string::to_json_string_bounded;
+use agent_core_utils_string::serialized_json_bytes;
+use agent_core_utils_string::to_json_string_bounded;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;

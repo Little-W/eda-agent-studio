@@ -4,15 +4,15 @@ use std::sync::Mutex;
 use std::sync::Weak;
 use std::time::Instant;
 
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::TurnAbortInput;
-use codex_extension_api::TurnErrorInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_otel::sanitize_metric_tag_value;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::TurnAbortInput;
+use agent_core_extension_api::TurnErrorInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_otel::sanitize_metric_tag_value;
+use agent_core_protocol::openai_models::ModelInfo;
 
 use crate::state::SkillsSessionState;
 
@@ -25,7 +25,7 @@ pub fn record_plugin_turn_usage(turn_store: &ExtensionData, plugin_id: Option<&s
 
 pub(crate) struct SkillTurnMetrics {
     pub(crate) turn_id: String,
-    pub(crate) turn_metadata: Option<Arc<dyn codex_analytics::TurnAnalyticsMetadata>>,
+    pub(crate) turn_metadata: Option<Arc<dyn agent_core_analytics::TurnAnalyticsMetadata>>,
     model_slug: String,
     pub(crate) reasoning_effort: String,
     started_at: Instant,
@@ -114,7 +114,7 @@ impl TurnLifecycleContributor for SkillTelemetry {
                 turn_id: input.turn_id.to_string(),
                 turn_metadata: input
                     .turn_store
-                    .get::<Arc<dyn codex_analytics::TurnAnalyticsMetadata>>()
+                    .get::<Arc<dyn agent_core_analytics::TurnAnalyticsMetadata>>()
                     .map(|metadata| metadata.as_ref().clone()),
                 model_slug: sanitize_metric_tag_value(input.collaboration_mode.model()),
                 reasoning_effort,

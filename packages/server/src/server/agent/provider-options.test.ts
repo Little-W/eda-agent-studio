@@ -9,10 +9,10 @@ import { AgentManager } from "./agent-manager.js";
 import { validateProviderOptions } from "./provider-options.js";
 import { applyClaudeToolPolicy, ClaudeProviderOptionsSchema } from "./providers/claude/options.js";
 import {
-  applyCodexMcpToolApproval,
-  applyCodexToolPolicy,
-  CodexProviderOptionsSchema,
-} from "./providers/codex/options.js";
+  applyAgentCoreMcpToolApproval,
+  applyAgentCoreToolPolicy,
+  AgentCoreProviderOptionsSchema,
+} from "./providers/agent-core/options.js";
 import {
   buildOpenCodePermissionRules,
   OpenCodeProviderOptionsSchema,
@@ -26,7 +26,7 @@ const hubPolicy = {
 describe("provider-owned option schemas", () => {
   test("accepts Codex native workspace-write and network policy nesting", () => {
     expect(
-      CodexProviderOptionsSchema.parse({
+      AgentCoreProviderOptionsSchema.parse({
         approval_policy: "never",
         sandbox_mode: "workspace-write",
         sandbox_workspace_write: {
@@ -48,7 +48,7 @@ describe("provider-owned option schemas", () => {
 
   test("reports the exact invalid Codex option path", () => {
     expect(() =>
-      validateProviderOptions("codex", CodexProviderOptionsSchema, {
+      validateProviderOptions("codex", AgentCoreProviderOptionsSchema, {
         sandbox_workspace_write: { writable_roots: ["/tmp", 42] },
       }),
     ).toThrow("providerOptions.sandbox_workspace_write.writable_roots[1]");
@@ -122,7 +122,7 @@ describe("provider-owned option schemas", () => {
   });
 
   test.each([
-    ["codex", CodexProviderOptionsSchema, { cwd: "/tmp" }],
+    ["codex", AgentCoreProviderOptionsSchema, { cwd: "/tmp" }],
     ["claude", ClaudeProviderOptionsSchema, { hooks: {} }],
     ["opencode", OpenCodeProviderOptionsSchema, { mcp: {} }],
   ])("rejects Paseo-owned or executable %s keys", (provider, schema, options) => {
@@ -155,7 +155,7 @@ describe("exact MCP preapproval mappings", () => {
 
   test("Codex enables and approves only the granted server tool without replacing mcp_servers", () => {
     expect(
-      applyCodexToolPolicy(
+      applyAgentCoreToolPolicy(
         {
           "mcp_servers.hub": { url: "http://127.0.0.1/hub" },
           "mcp_servers.unrelated": { url: "http://127.0.0.1/unrelated" },
@@ -174,9 +174,12 @@ describe("exact MCP preapproval mappings", () => {
   });
 
   test("Codex preapproval for an uninjected server uses dotted field keys and empty policy is a no-op", () => {
-    expect(applyCodexToolPolicy({}, { preapproved: [] })).toEqual({});
+    expect(applyAgentCoreToolPolicy({}, { preapproved: [] })).toEqual({});
     expect(
-      applyCodexToolPolicy({ "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" } }, hubPolicy),
+      applyAgentCoreToolPolicy(
+        { "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" } },
+        hubPolicy,
+      ),
     ).toEqual({
       "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" },
       "mcp_servers.hub.enabled_tools": ["finish_execution"],
@@ -184,7 +187,7 @@ describe("exact MCP preapproval mappings", () => {
       "mcp_servers.hub.tools": { finish_execution: { approval_mode: "approve" } },
     });
     expect(
-      applyCodexToolPolicy(
+      applyAgentCoreToolPolicy(
         { "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" } },
         { preapproved: [{ kind: "mcp", server: "my.dotted", tool: "ping" }] },
       ),
@@ -202,7 +205,7 @@ describe("exact MCP preapproval mappings", () => {
 
   test("Codex speak approval sets tools.speak.approval_mode without restricting enabled_tools", () => {
     expect(
-      applyCodexMcpToolApproval(
+      applyAgentCoreMcpToolApproval(
         {
           "mcp_servers.paseo": { url: "http://127.0.0.1/mcp/agents?callerAgentId=a1" },
           "mcp_servers.other": { command: "node" },
@@ -219,7 +222,7 @@ describe("exact MCP preapproval mappings", () => {
     });
 
     expect(
-      applyCodexMcpToolApproval(
+      applyAgentCoreMcpToolApproval(
         {
           mcp_servers: {
             paseo: { url: "http://127.0.0.1/mcp/agents?callerAgentId=a1" },
@@ -240,7 +243,7 @@ describe("exact MCP preapproval mappings", () => {
     });
 
     expect(
-      applyCodexMcpToolApproval({ "mcp_servers.other": { command: "node" } }, "paseo", "speak"),
+      applyAgentCoreMcpToolApproval({ "mcp_servers.other": { command: "node" } }, "paseo", "speak"),
     ).toEqual({
       "mcp_servers.other": { command: "node" },
     });

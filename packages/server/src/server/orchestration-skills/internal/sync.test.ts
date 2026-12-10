@@ -9,7 +9,7 @@ interface Sandbox {
   sourceDir: string;
   agentsDir: string;
   claudeDir: string;
-  codexDir: string;
+  agentCoreDir: string;
   antigravityDir: string;
   installDirs: string[];
 }
@@ -19,11 +19,11 @@ async function makeSandbox(): Promise<Sandbox> {
   const sourceDir = path.join(root, "bundle");
   const agentsDir = path.join(root, "home", ".agents", "skills");
   const claudeDir = path.join(root, "home", ".claude", "skills");
-  const codexDir = path.join(root, "home", ".codex", "skills");
+  const agentCoreDir = path.join(root, "home", ".eda-agent-studio", "agent_core", "skills");
   const antigravityDir = path.join(root, "home", ".gemini", "config", "skills");
   const installDirs = [agentsDir, claudeDir, antigravityDir];
   await fs.mkdir(sourceDir, { recursive: true });
-  return { root, sourceDir, agentsDir, claudeDir, codexDir, antigravityDir, installDirs };
+  return { root, sourceDir, agentsDir, claudeDir, agentCoreDir, antigravityDir, installDirs };
 }
 
 async function writeBundleSkill(
@@ -62,7 +62,7 @@ describe("syncSkills", () => {
     const result = await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
@@ -83,7 +83,9 @@ describe("syncSkills", () => {
       "utf-8",
     );
     expect(antigravityContent).toBe("new paseo content");
-    await expect(fs.stat(path.join(sandbox.codexDir, "paseo", "SKILL.md"))).rejects.toMatchObject({
+    await expect(
+      fs.stat(path.join(sandbox.agentCoreDir, "paseo", "SKILL.md")),
+    ).rejects.toMatchObject({
       code: "ENOENT",
     });
   });
@@ -97,7 +99,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo-committee"],
     });
 
@@ -110,9 +112,11 @@ describe("syncSkills", () => {
         "utf-8",
       ),
     ).toBe("roles content");
-    await expect(fs.stat(path.join(sandbox.codexDir, "paseo-committee"))).rejects.toMatchObject({
-      code: "ENOENT",
-    });
+    await expect(fs.stat(path.join(sandbox.agentCoreDir, "paseo-committee"))).rejects.toMatchObject(
+      {
+        code: "ENOENT",
+      },
+    );
 
     const claudeSkillDir = path.join(sandbox.claudeDir, "paseo-committee");
     expect((await fs.lstat(claudeSkillDir)).isDirectory()).toBe(true);
@@ -145,7 +149,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
@@ -165,7 +169,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
@@ -175,7 +179,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
@@ -205,7 +209,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
@@ -241,7 +245,7 @@ describe("syncSkills", () => {
         syncSkills({
           sourceDir: sandbox.sourceDir,
           installDirs: sandbox.installDirs,
-          codexDir: sandbox.codexDir,
+          agentCoreDir: sandbox.agentCoreDir,
           skillNames: ["paseo"],
         }),
       ).rejects.toThrow("Cannot sync through symbolic link");
@@ -273,7 +277,7 @@ describe("syncSkills", () => {
         syncSkills({
           sourceDir: sandbox.sourceDir,
           installDirs: sandbox.installDirs,
-          codexDir: sandbox.codexDir,
+          agentCoreDir: sandbox.agentCoreDir,
           skillNames: ["paseo"],
         }),
       ).rejects.toThrow("Cannot sync through symbolic link");
@@ -295,7 +299,7 @@ describe("syncSkills", () => {
     const first = await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
     expect(first.changedFiles).toBeGreaterThan(0);
@@ -303,7 +307,7 @@ describe("syncSkills", () => {
     const second = await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
     expect(second.changedFiles).toBe(0);
@@ -317,7 +321,7 @@ describe("syncSkills", () => {
     const result = await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo", "paseo-removed"],
       onSkillError: (name, error) => errors.push({ name, error }),
     });
@@ -339,7 +343,7 @@ describe("syncSkills", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo", "paseo-deprecated"],
     });
 
@@ -353,7 +357,7 @@ describe("syncSkills", () => {
     const result = await syncSkills({
       sourceDir: missingSourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
       onSkillError: (skillName) => errors.push(skillName),
     });
@@ -372,7 +376,7 @@ describe("syncSkills", () => {
     const result = await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
       onSkillError: (skillName) => errors.push(skillName),
     });
@@ -398,18 +402,18 @@ describe("removeSkill", () => {
     await syncSkills({
       sourceDir: sandbox.sourceDir,
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
       skillNames: ["paseo"],
     });
 
     await removeSkill("paseo", {
       installDirs: sandbox.installDirs,
-      codexDir: sandbox.codexDir,
+      agentCoreDir: sandbox.agentCoreDir,
     });
 
     await expect(fs.access(path.join(sandbox.agentsDir, "paseo"))).rejects.toThrow();
     await expect(fs.access(path.join(sandbox.claudeDir, "paseo"))).rejects.toThrow();
-    await expect(fs.access(path.join(sandbox.codexDir, "paseo"))).rejects.toThrow();
+    await expect(fs.access(path.join(sandbox.agentCoreDir, "paseo"))).rejects.toThrow();
     await expect(fs.access(path.join(sandbox.antigravityDir, "paseo"))).rejects.toThrow();
   });
 
@@ -417,7 +421,7 @@ describe("removeSkill", () => {
     await expect(
       removeSkill("does-not-exist", {
         installDirs: sandbox.installDirs,
-        codexDir: sandbox.codexDir,
+        agentCoreDir: sandbox.agentCoreDir,
       }),
     ).resolves.toBeUndefined();
   });

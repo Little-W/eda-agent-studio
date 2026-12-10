@@ -8,8 +8,8 @@ async fn widget_homes_remain_isolated_until_their_owners_drop() {
     let (first, _first_events, _first_ops) = make_chatwidget_manual(/*model_override*/ None).await;
     let (second, _second_events, _second_ops) =
         make_chatwidget_manual(/*model_override*/ None).await;
-    let first_home = first.config.codex_home.clone();
-    let second_home = second.config.codex_home.clone();
+    let first_home = first.config.agent_core_home.clone();
+    let second_home = second.config.agent_core_home.clone();
     assert_ne!(first_home, second_home);
 
     std::fs::create_dir_all(first_home.join("log")).expect("first fixture directory");

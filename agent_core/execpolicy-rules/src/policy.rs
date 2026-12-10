@@ -12,7 +12,7 @@ use crate::rule::RuleMatch;
 use crate::rule::RuleRef;
 use crate::rule::canonical_key;
 use crate::rule::normalize_network_rule_host;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use multimap::MultiMap;
 use serde::Deserialize;
 use serde::Serialize;

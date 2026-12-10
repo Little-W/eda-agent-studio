@@ -7,28 +7,28 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthHeaders;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::login_with_api_key;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::AgentPath;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthHeaders;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::login_with_api_key;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
@@ -166,7 +166,7 @@ async fn auth_rotation_refreshes_before_turn_with_best_effort(
         .get_models_manager()
         .raw_model_catalog(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     let auth: Arc<dyn ExternalAuth> = if stalls_auth {
@@ -288,7 +288,7 @@ async fn auth_and_provider_switches_do_not_reuse_chatgpt_catalog() -> Result<()>
         manager
             .raw_model_catalog(
                 RefreshStrategy::Offline,
-                codex_core::test_support::default_http_client_factory()
+                agent_core_core::test_support::default_http_client_factory()
             )
             .await
             .models,
@@ -318,7 +318,7 @@ async fn auth_and_provider_switches_do_not_reuse_chatgpt_catalog() -> Result<()>
                 .map(|base_url| format!("{base_url}/models").into());
             config
                 .features
-                .enable(codex_features::Feature::ApiKeyModelDiscovery)
+                .enable(agent_core_features::Feature::ApiKeyModelDiscovery)
                 .expect("enable API-key model discovery");
         })
         .with_model("gpt-5.5")

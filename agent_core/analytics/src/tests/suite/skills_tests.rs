@@ -11,7 +11,7 @@ use crate::reducer::normalize_path_for_skill_id;
 use crate::reducer::skill_id_for_local_skill;
 use crate::tests::support::TEST_PRODUCT_CLIENT_ID;
 use crate::tests::support::test_tracking_context;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::path::PathBuf;
@@ -129,7 +129,7 @@ async fn reducer_ingests_skill_invoked_fact() {
                     location: SkillInvocationLocation::Host {
                         path: PathUri::from_host_native_path(&skill_path)
                             .expect("native skill path"),
-                        scope: codex_protocol::protocol::SkillScope::User,
+                        scope: agent_core_protocol::protocol::SkillScope::User,
                     },
                     plugin_id: None,
                     remote_plugin_id: None,
@@ -182,7 +182,7 @@ async fn reducer_includes_plugin_ids_for_plugin_skill_invocations() {
                     location: SkillInvocationLocation::Host {
                         path: PathUri::from_host_native_path(&skill_path)
                             .expect("native skill path"),
-                        scope: codex_protocol::protocol::SkillScope::User,
+                        scope: agent_core_protocol::protocol::SkillScope::User,
                     },
                     plugin_id: Some("sample@test".to_string()),
                     remote_plugin_id: Some("plugins~Plugin_sample".to_string()),

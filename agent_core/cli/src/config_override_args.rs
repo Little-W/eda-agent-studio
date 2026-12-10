@@ -4,7 +4,7 @@ use crate::MultitoolCli;
 use crate::Subcommand;
 use clap::CommandFactory;
 use clap::FromArgMatches;
-use codex_utils_cli::collect_config_overrides;
+use agent_core_utils_cli::collect_config_overrides;
 use std::ffi::OsString;
 
 pub(super) fn try_parse_from(

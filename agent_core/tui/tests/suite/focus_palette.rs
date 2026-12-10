@@ -39,10 +39,10 @@ mod tui_mode_picker;
 
 #[test]
 fn startup_finishes_when_launcher_restores_blocking_input() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
-    let codex_home = tempfile::tempdir()?;
-    write_test_config(codex_home.path(), &repo_root)?;
-    let mut terminal = PtyCodex::start(&repo_root, codex_home, &[])?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
+    let agent_core_home = tempfile::tempdir()?;
+    write_test_config(agent_core_home.path(), &repo_root)?;
+    let mut terminal = PtyCodex::start(&repo_root, agent_core_home, &[])?;
 
     let deadline = Instant::now() + STARTUP_TIMEOUT;
     while !contains_bytes(&terminal.output, b"\x1b[6n") {
@@ -69,11 +69,11 @@ fn startup_finishes_when_launcher_restores_blocking_input() -> Result<()> {
 
 #[test]
 fn focus_gained_with_unanswered_palette_queries_preserves_immediate_input() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
-    let codex_home = tempfile::tempdir()?;
-    write_test_config(codex_home.path(), &repo_root)?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
+    let agent_core_home = tempfile::tempdir()?;
+    write_test_config(agent_core_home.path(), &repo_root)?;
 
-    let mut terminal = PtyCodex::start(&repo_root, codex_home, &["--no-alt-screen"])?;
+    let mut terminal = PtyCodex::start(&repo_root, agent_core_home, &["--no-alt-screen"])?;
     terminal.wait_for_startup()?;
 
     let startup_output_len = terminal.output.len();
@@ -98,8 +98,8 @@ fn idle_focus_loss_does_not_write_to_the_terminal() -> Result<()> {
     let quiet_period = Duration::from_secs(/*secs*/ 1);
 
     for fullscreen in [false, true] {
-        let codex_home = tempfile::tempdir()?;
-        write_test_config(codex_home.path(), workspace.path())?;
+        let agent_core_home = tempfile::tempdir()?;
+        write_test_config(agent_core_home.path(), workspace.path())?;
         let mut args = vec![
             "--no-daemon",
             "-c",
@@ -112,7 +112,7 @@ fn idle_focus_loss_does_not_write_to_the_terminal() -> Result<()> {
         if !fullscreen {
             args.push("--no-alt-screen");
         }
-        let mut terminal = PtyCodex::start(workspace.path(), codex_home, &args)?;
+        let mut terminal = PtyCodex::start(workspace.path(), agent_core_home, &args)?;
         terminal.wait_for_startup()?;
         terminal.wait_for_screen("GPT-5.6-Terra")?;
         assert_eq!(terminal.parser.screen().alternate_screen(), fullscreen);
@@ -154,11 +154,11 @@ async fn interactive_startup_honors_codex_home_symlink_opt_out() -> Result<()> {
     core_test_support::skip_if_sandbox!(Ok(()));
     let workspace = tempfile::tempdir()?;
     let workspace_path = workspace.path().canonicalize()?;
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let target = tempfile::tempdir()?;
-    let visualizations = codex_home.path().join("visualizations");
+    let visualizations = agent_core_home.path().join("visualizations");
     std::os::unix::fs::symlink(target.path(), &visualizations)?;
-    write_test_config(codex_home.path(), &workspace_path)?;
+    write_test_config(agent_core_home.path(), &workspace_path)?;
 
     let server = responses::start_mock_server().await;
     // Automatic thread-title requests must not consume the tool responses.
@@ -199,7 +199,7 @@ async fn interactive_startup_honors_codex_home_symlink_opt_out() -> Result<()> {
     .await;
     let base_url = server.uri();
     let visualizations = toml::Value::String(visualizations.display().to_string());
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?;
     std::fs::write(
         config_path,
@@ -219,7 +219,7 @@ async fn interactive_startup_honors_codex_home_symlink_opt_out() -> Result<()> {
     // local executor and its sandbox policy.
     let mut terminal = PtyCodex::start(
         &workspace_path,
-        codex_home,
+        agent_core_home,
         &[
             "--no-alt-screen",
             "-c",
@@ -254,10 +254,10 @@ async fn interactive_startup_honors_codex_home_symlink_opt_out() -> Result<()> {
 
 #[test]
 fn default_owned_screen_entry_paints_before_sync_ends_and_exit_clears_inline_draft() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
-    let codex_home = tempfile::tempdir()?;
-    write_test_config(codex_home.path(), &repo_root)?;
-    let mut terminal = PtyCodex::start(&repo_root, codex_home, &[])?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
+    let agent_core_home = tempfile::tempdir()?;
+    write_test_config(agent_core_home.path(), &repo_root)?;
+    let mut terminal = PtyCodex::start(&repo_root, agent_core_home, &[])?;
     terminal.wait_for_startup()?;
     let deadline = Instant::now() + STARTUP_TIMEOUT;
     while !terminal.parser.screen().alternate_screen() && Instant::now() < deadline {
@@ -325,10 +325,10 @@ fn default_owned_screen_entry_paints_before_sync_ends_and_exit_clears_inline_dra
 
 #[test]
 fn quit_drains_mouse_reports_when_startup_da1_is_late() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
-    let codex_home = tempfile::tempdir()?;
-    write_test_config(codex_home.path(), &repo_root)?;
-    let mut terminal = PtyCodex::start(&repo_root, codex_home, &[])?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
+    let agent_core_home = tempfile::tempdir()?;
+    write_test_config(agent_core_home.path(), &repo_root)?;
+    let mut terminal = PtyCodex::start(&repo_root, agent_core_home, &[])?;
     // Withhold the startup DA1 until the TUI has entered the alternate screen.
     terminal.keyboard_answered = true;
     terminal.wait_for_screen("GPT-5.6-Terra")?;
@@ -391,12 +391,12 @@ fn check_exit_reports(terminal: &mut PtyCodex, query: &[u8], reply: &[u8]) -> Re
 
 #[test]
 fn fullscreen_transcript_can_opt_out_to_terminal_scrollback() -> Result<()> {
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
-    let codex_home = tempfile::tempdir()?;
-    write_test_config(codex_home.path(), &repo_root)?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
+    let agent_core_home = tempfile::tempdir()?;
+    write_test_config(agent_core_home.path(), &repo_root)?;
     let mut terminal = PtyCodex::start(
         &repo_root,
-        codex_home,
+        agent_core_home,
         &["-c", "tui.fullscreen_transcript=false"],
     )?;
     terminal.wait_for_startup()?;
@@ -431,33 +431,33 @@ pub(super) struct PtyCodex {
 impl PtyCodex {
     pub(super) fn start(
         repo_root: &Path,
-        codex_home: TempDir,
+        agent_core_home: TempDir,
         extra_args: &[&str],
     ) -> Result<Self> {
-        let codex = codex_utils_cargo_bin::cargo_bin("codex-tui")
-            .or_else(|_| codex_utils_cargo_bin::cargo_bin("codex"))?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent-core-tui")
+            .or_else(|_| agent_core_utils_cargo_bin::cargo_bin("agent_core"))?;
         Self::start_binary(
-            &codex, repo_root, codex_home, extra_args, /*editor*/ None,
+            &codex, repo_root, agent_core_home, extra_args, /*editor*/ None,
         )
     }
 
     /// Include the CLI dispatch futures when testing production stack headroom.
     pub(super) fn start_cli(
         repo_root: &Path,
-        codex_home: TempDir,
+        agent_core_home: TempDir,
         extra_args: &[&str],
     ) -> Result<Self> {
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")
-            .context("build codex-cli and set CARGO_BIN_EXE_codex to its executable")?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")
+            .context("build agent-core-cli and set CARGO_BIN_EXE_agent_core to its executable")?;
         Self::start_binary(
-            &codex, repo_root, codex_home, extra_args, /*editor*/ None,
+            &codex, repo_root, agent_core_home, extra_args, /*editor*/ None,
         )
     }
 
     fn start_binary(
         codex: &Path,
         repo_root: &Path,
-        codex_home: TempDir,
+        agent_core_home: TempDir,
         extra_args: &[&str],
         editor: Option<&Path>,
     ) -> Result<Self> {
@@ -518,10 +518,10 @@ impl PtyCodex {
             // This synthetic terminal supports enhanced keys, regardless of the host policy.
             .env("CODEX_TUI_DISABLE_KEYBOARD_ENHANCEMENT", "0")
             // Exercise the fixture's login state even on hosts configured with workload identity.
-            .env_remove(codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR)
-            .env_remove(codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR)
+            .env_remove(agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR)
+            .env_remove(agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR)
             .env("OPENAI_API_KEY", "focus-palette-test")
-            .env("CODEX_HOME", codex_home.path())
+            .env("CODEX_HOME", agent_core_home.path())
             .stdin(stdin)
             .stdout(stdout)
             .stderr(slave.try_clone()?)
@@ -540,7 +540,7 @@ impl PtyCodex {
             palette_answered: false,
             keyboard_answered: false,
             answer_handoff_queries: false,
-            _codex_home: codex_home,
+            _codex_home: agent_core_home,
         })
     }
 
@@ -706,24 +706,24 @@ fn contains_bytes(buffer: &[u8], needle: &[u8]) -> bool {
 }
 
 pub(super) fn write_test_config_with_bundled_models(
-    codex_home: &Path,
+    agent_core_home: &Path,
     repo_root: &Path,
 ) -> Result<()> {
-    write_test_config(codex_home, repo_root)?;
+    write_test_config(agent_core_home, repo_root)?;
     // Model fetches must not delay the startup screens this PTY is waiting for.
-    let catalog = codex_home.join("models.json");
+    let catalog = agent_core_home.join("models.json");
     std::fs::write(
         &catalog,
-        serde_json::to_vec(&codex_models_manager::bundled_models_response()?)?,
+        serde_json::to_vec(&agent_core_models_manager::bundled_models_response()?)?,
     )?;
     let catalog = serde_json::to_string(&catalog)?;
-    let path = codex_home.join("config.toml");
+    let path = agent_core_home.join("config.toml");
     let config = std::fs::read_to_string(&path)?;
     std::fs::write(path, format!("model_catalog_json = {catalog}\n{config}"))?;
     Ok(())
 }
 
-pub(super) fn write_test_config(codex_home: &Path, repo_root: &Path) -> Result<()> {
+pub(super) fn write_test_config(agent_core_home: &Path, repo_root: &Path) -> Result<()> {
     let repo_root = repo_root.display();
     let config = format!(
         "model = \"gpt-5.6-terra\"\nmodel_provider = \"openai\"\n\
@@ -732,10 +732,10 @@ pub(super) fn write_test_config(codex_home: &Path, repo_root: &Path) -> Result<(
          notice.model_migrations.\"gpt-5.6-terra\" = \"gpt-6-sol\"\n\n\
          [projects.\"{repo_root}\"]\ntrust_level = \"trusted\"\n"
     );
-    std::fs::write(codex_home.join("config.toml"), config)
+    std::fs::write(agent_core_home.join("config.toml"), config)
         .context("write focus-test Codex configuration")?;
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         r#"{"OPENAI_API_KEY":"focus-palette-test","tokens":null,"last_refresh":null}"#,
     )
     .context("write focus-test API-key authentication")
@@ -785,7 +785,7 @@ fn no_daemon_skips_startup_and_discovery() -> Result<()> {
             config,
             contents.replace("features.daemon_auto_start = false\n", ""),
         )?;
-        let socket_path = codex_app_server_client::app_server_control_socket_path(home.path())?;
+        let socket_path = agent_core_app_server_client::app_server_control_socket_path(home.path())?;
         std::fs::create_dir_all(socket_path.as_path().parent().unwrap())?;
         let listener = if running {
             let listener = std::os::unix::net::UnixListener::bind(socket_path.as_path())?;
@@ -875,7 +875,7 @@ fn auto_daemon_start_failure_exits_with_manual_fallback_hint() -> Result<()> {
             ensure!(!status.success());
             let output = String::from_utf8_lossy(&terminal.output);
             let failure = &output[output.find("Error:").context("missing fatal error")?..];
-            let failure = codex_ansi_escape::ansi_escape(failure)
+            let failure = agent_core_ansi_escape::ansi_escape(failure)
                 .to_string()
                 .replace(
                     terminal

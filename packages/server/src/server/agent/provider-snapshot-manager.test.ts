@@ -1363,7 +1363,7 @@ describe("ProviderSnapshotManager public surface", () => {
       const result = await diagnosticRequest;
       expect(result.diagnostic).toContain("codex diagnostics available");
       expect(result.diagnostic).toContain(
-        `Status: Error: Timed out refreshing Codex after ${TEST_REFRESH_TIMEOUT_MS}ms`,
+        `Status: Error: Timed out refreshing AgentCore after ${TEST_REFRESH_TIMEOUT_MS}ms`,
       );
     } finally {
       manager.destroy();
@@ -1403,10 +1403,10 @@ describe("ProviderSnapshotManager public surface", () => {
       await vi.advanceTimersByTimeAsync(TEST_REFRESH_TIMEOUT_MS);
       const result = await diagnosticRequest;
       expect(result.diagnostic).toContain(
-        `Error: Timed out collecting Codex diagnostic after ${TEST_REFRESH_TIMEOUT_MS}ms`,
+        `Error: Timed out collecting AgentCore diagnostic after ${TEST_REFRESH_TIMEOUT_MS}ms`,
       );
       expect(result.diagnostic).toContain(
-        `Status: Error: Timed out refreshing Codex after ${TEST_REFRESH_TIMEOUT_MS}ms`,
+        `Status: Error: Timed out refreshing AgentCore after ${TEST_REFRESH_TIMEOUT_MS}ms`,
       );
     } finally {
       manager.destroy();
@@ -1436,7 +1436,7 @@ describe("ProviderSnapshotManager public surface", () => {
 
       const result = await diagnosticRequest;
       expect(result.diagnostic).toContain(
-        `Error: Timed out collecting Codex diagnostic after ${TEST_REFRESH_TIMEOUT_MS}ms`,
+        `Error: Timed out collecting AgentCore diagnostic after ${TEST_REFRESH_TIMEOUT_MS}ms`,
       );
       expect(result.diagnostic).toContain("Models: 1");
       expect(result.diagnostic).toContain("Status: Ready");

@@ -8,9 +8,9 @@ use crate::discover_v2::capability_discoveries::load_capability_discoveries;
 use crate::discover_v2::capability_locations::CapabilityLocationRequest;
 use crate::discover_v2::capability_locations::CapabilityLocations;
 use crate::discover_v2::capability_locations::prewarm_locations;
-use codex_config::loader::system_config_toml_file;
-use codex_file_watcher::WatchRegistration;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::loader::system_config_toml_file;
+use agent_core_file_watcher::WatchRegistration;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -63,7 +63,7 @@ impl CapabilityManager {
             .prewarmed_locations
             .get_or_try_init(|| async {
                 let request = CapabilityLocationRequest {
-                    codex_home: PathUri::from_abs_path(&codex_utils_home_dir::find_codex_home()?),
+                    agent_core_home: PathUri::from_abs_path(&agent_core_utils_home_dir::find_agent_core_home()?),
                     user_home: dirs::home_dir()
                         .and_then(|home| PathUri::from_host_native_path(home).ok()),
                     system_skills_root: system_config_toml_file()?

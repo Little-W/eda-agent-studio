@@ -1,11 +1,11 @@
 [package]
-name = "codex-ollama"
+name = "agent-core-ollama"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_ollama"
+name = "agent_core_ollama"
 path = "src/lib.rs"
 doctest = false
 
@@ -19,18 +19,18 @@ ignored = ["rustls"]
 [dependencies]
 async-stream = { workspace = true }
 bytes = { workspace = true }
-codex-http-client = { workspace = true }
+agent-core-http-client = { workspace = true }
 futures = { workspace = true }
 memchr = { workspace = true }
 rustls = { workspace = true, features = ["prefer-post-quantum"] }
 semver = { workspace = true }
 serde_json = { workspace = true, features = ["arbitrary_precision"] }
 tokio = { workspace = true, features = [
-    "io-std",
-    "macros",
-    "process",
-    "rt-multi-thread",
-    "signal",
+  "io-std",
+  "macros",
+  "process",
+  "rt-multi-thread",
+  "signal",
 ] }
 tracing = { workspace = true, features = ["log"] }
 
@@ -42,7 +42,7 @@ openssl-sys = { workspace = true, features = ["vendored"] }
 openssl-sys = { workspace = true, features = ["vendored"] }
 
 [dev-dependencies]
-codex-core = { workspace = true }
+agent-core-core = { workspace = true }
 assert_matches = { workspace = true }
 pretty_assertions = { workspace = true }
 wiremock = { workspace = true }

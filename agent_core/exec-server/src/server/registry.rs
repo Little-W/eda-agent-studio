@@ -1,6 +1,6 @@
-use codex_file_system::FileSystemSandboxContext;
-use codex_file_system::WireFileSystemSandboxContext;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_file_system::WireFileSystemSandboxContext;
+use agent_core_utils_path_uri::PathUri;
 use opentelemetry::trace::TraceContextExt;
 use std::sync::Arc;
 
@@ -87,7 +87,7 @@ pub(crate) fn build_router() -> RpcRouter<ExecServerHandler> {
         |handler: Arc<ExecServerHandler>, params: WireExecParams, trace| async move {
             let launch_context = trace
                 .as_ref()
-                .and_then(codex_otel::context_from_w3c_trace_context)
+                .and_then(agent_core_otel::context_from_w3c_trace_context)
                 .map(|context| context.span().span_context().clone());
             handler.exec(params.into(), launch_context).await
         },

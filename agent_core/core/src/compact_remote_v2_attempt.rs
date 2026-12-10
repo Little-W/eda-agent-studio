@@ -2,9 +2,9 @@
 //! Only known legacy compaction models omit final-answer schemas.
 
 use crate::context::UserGoalUpdate;
-use codex_login::AuthOwner;
-use codex_protocol::ResponseItemId;
-use codex_protocol::openai_models::CatalogModel;
+use agent_core_login::AuthOwner;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::openai_models::CatalogModel;
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -24,18 +24,18 @@ use crate::responses_metadata::CompactionTurnMetadata;
 use crate::session::CompactionPrefix;
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::CompactionTrigger;
-use codex_history::CodexHarnessMetadata;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TokenUsage;
-use codex_rollout_trace::CompactionTraceContext;
-use codex_tools::ToolSpec;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_rollout_trace::CompactionTraceContext;
+use agent_core_tools::ToolSpec;
 use tokio_util::sync::CancellationToken;
 use tracing::info;
 
@@ -67,7 +67,7 @@ pub(crate) struct BackgroundCompactionCandidate {
 pub(crate) struct BackgroundCompactionInput {
     prefix: CompactionPrefix,
     turn_state: Option<String>,
-    window: (String, u64, codex_protocol::ContextWindowId),
+    window: (String, u64, agent_core_protocol::ContextWindowId),
     base_instructions: BaseInstructions,
     input: Vec<ResponseItem>,
     metadata: Vec<Option<CodexHarnessMetadata>>,
@@ -313,7 +313,7 @@ pub(crate) async fn capture_background_input(
     base_instructions: BaseInstructions,
     turn_state: Option<String>,
     auth_owner: Option<AuthOwner>,
-    window: (String, u64, codex_protocol::ContextWindowId),
+    window: (String, u64, agent_core_protocol::ContextWindowId),
 ) -> BackgroundCompactionInput {
     let base_instructions =
         if step_context.incremental_tools_feature().is_some() && snapshot.has_tool_declarations() {
@@ -378,7 +378,7 @@ pub(crate) async fn run_background_compaction(
         phase,
     );
     let mut request = crate::hook_runtime::sampling::SamplingRequest::new(
-        codex_hooks::SamplingKind::BackgroundCompaction,
+        agent_core_hooks::SamplingKind::BackgroundCompaction,
     );
     let attempt = run_remote_compact_v2_attempt(
         &mut request,

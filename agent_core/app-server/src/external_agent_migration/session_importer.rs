@@ -6,42 +6,42 @@ use std::sync::Arc;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_arg0::Arg0DispatchPaths;
-use codex_core::ThreadManager;
-use codex_core::config::ConfigOverrides;
-use codex_external_agent_migration::ExternalAgentConfigImportItemResult;
-use codex_external_agent_migration::record_import_error;
-use codex_external_agent_migration::sessions::CompletedExternalAgentSessionImport;
-use codex_external_agent_migration::sessions::ExistingSessionAppend;
-use codex_external_agent_migration::sessions::ExternalAgentSessionMigration;
-use codex_external_agent_migration::sessions::ImportedExternalAgentSession;
-use codex_external_agent_migration::sessions::ImportedSessionConnectorAttribution;
-use codex_external_agent_migration::sessions::PendingSessionImport;
-use codex_external_agent_migration::sessions::SessionImportTarget;
-use codex_external_agent_migration::sessions::SessionMetadataMode;
-use codex_external_agent_migration::sessions::append_existing_session;
-use codex_external_agent_migration::sessions::append_imported_session_connector_names;
-use codex_external_agent_migration::sessions::detect_imported_cla_session_connectors_by_source_path;
-use codex_external_agent_migration::sessions::prepare_validated_session_import_with_metadata_mode;
-use codex_external_agent_migration::sessions::record_completed_session_imports;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_prompts::render_model_instructions;
-use codex_protocol::ThreadId;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_rollout::RolloutItem;
-use codex_rollout::into_persisted_rollout_items;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ThreadMetadataPatch;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::UpdateThreadMetadataParams;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_external_agent_migration::ExternalAgentConfigImportItemResult;
+use agent_core_external_agent_migration::record_import_error;
+use agent_core_external_agent_migration::sessions::CompletedExternalAgentSessionImport;
+use agent_core_external_agent_migration::sessions::ExistingSessionAppend;
+use agent_core_external_agent_migration::sessions::ExternalAgentSessionMigration;
+use agent_core_external_agent_migration::sessions::ImportedExternalAgentSession;
+use agent_core_external_agent_migration::sessions::ImportedSessionConnectorAttribution;
+use agent_core_external_agent_migration::sessions::PendingSessionImport;
+use agent_core_external_agent_migration::sessions::SessionImportTarget;
+use agent_core_external_agent_migration::sessions::SessionMetadataMode;
+use agent_core_external_agent_migration::sessions::append_existing_session;
+use agent_core_external_agent_migration::sessions::append_imported_session_connector_names;
+use agent_core_external_agent_migration::sessions::detect_imported_cla_session_connectors_by_source_path;
+use agent_core_external_agent_migration::sessions::prepare_validated_session_import_with_metadata_mode;
+use agent_core_external_agent_migration::sessions::record_completed_session_imports;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::into_persisted_rollout_items;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ThreadMetadataPatch;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::UpdateThreadMetadataParams;
 use futures::StreamExt;
 use tokio::sync::Semaphore;
 
@@ -67,7 +67,7 @@ enum SessionImportOutcome {
 
 #[derive(Clone)]
 pub(super) struct ExternalAgentSessionImporter {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     connector_metadata_roots: Vec<PathBuf>,
     permits: Arc<Semaphore>,
     append_checkpoint_permits: Arc<Semaphore>,
@@ -79,7 +79,7 @@ pub(super) struct ExternalAgentSessionImporter {
 
 impl ExternalAgentSessionImporter {
     pub(super) fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         connector_metadata_roots: Vec<PathBuf>,
         thread_manager: Arc<ThreadManager>,
         thread_store: Arc<dyn ThreadStore>,
@@ -87,7 +87,7 @@ impl ExternalAgentSessionImporter {
         arg0_paths: Arg0DispatchPaths,
     ) -> Self {
         Self {
-            codex_home,
+            agent_core_home,
             connector_metadata_roots,
             permits: Arc::new(Semaphore::new(1)),
             append_checkpoint_permits: Arc::new(Semaphore::new(1)),
@@ -181,7 +181,7 @@ impl ExternalAgentSessionImporter {
             }
         }
         if let Err(err) = append_imported_session_connector_names(
-            &self.codex_home,
+            &self.agent_core_home,
             appended_connector_names_by_source_path,
         ) {
             record_import_error(
@@ -246,7 +246,7 @@ impl ExternalAgentSessionImporter {
             .into_iter()
             .map(|completed_import| completed_import.import)
             .collect();
-        if let Err(err) = record_completed_session_imports(&self.codex_home, completed_imports) {
+        if let Err(err) = record_completed_session_imports(&self.agent_core_home, completed_imports) {
             record_import_error(
                 &mut item_result,
                 "session_ledger_update",
@@ -301,7 +301,7 @@ impl ExternalAgentSessionImporter {
                 let cwd = session.cwd.clone();
                 let title = session.title.clone();
                 let appended = append_existing_session(
-                    &self.codex_home,
+                    &self.agent_core_home,
                     self.append_checkpoint_permits.as_ref(),
                     self.thread_manager.as_ref(),
                     self.thread_store.as_ref(),
@@ -369,9 +369,9 @@ impl ExternalAgentSessionImporter {
         session: ExternalAgentSessionMigration,
         metadata_mode: SessionMetadataMode,
     ) -> Result<Option<PendingSessionImport>, SessionImportStepFailure> {
-        let codex_home = self.codex_home.clone();
+        let agent_core_home = self.agent_core_home.clone();
         tokio::task::spawn_blocking(move || {
-            prepare_validated_session_import_with_metadata_mode(&codex_home, session, metadata_mode)
+            prepare_validated_session_import_with_metadata_mode(&agent_core_home, session, metadata_mode)
         })
         .await
         .map_err(|err| {
@@ -432,7 +432,7 @@ impl ExternalAgentSessionImporter {
                     format!("failed to load imported session config: {err}"),
                 )
             })?;
-        let originator = codex_login::default_client::originator().value;
+        let originator = agent_core_login::default_client::originator().value;
         let models_manager = self.thread_manager.models_manager_for_config(&config);
         let models_manager = models_manager
             .for_originator(&originator)
@@ -503,7 +503,7 @@ impl ExternalAgentSessionImporter {
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
-            initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
+            initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
             metadata: ThreadPersistenceMetadata {
                 cwd: Some(cwd.clone()),
                 model_provider: model_provider.clone(),
@@ -541,7 +541,7 @@ impl ExternalAgentSessionImporter {
             .unwrap_or((now, now));
         let title = title
             .as_deref()
-            .and_then(codex_core::util::normalize_thread_name);
+            .and_then(agent_core_core::util::normalize_thread_name);
         let metadata = ThreadMetadataPatch {
             title,
             preview: first_user_message.clone(),

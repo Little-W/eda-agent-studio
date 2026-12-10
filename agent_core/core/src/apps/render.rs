@@ -1,9 +1,9 @@
 use crate::connectors::AppInfo;
 use crate::context::AppsInstructions;
 use crate::context::ContextualUserFragment;
-use codex_protocol::protocol::APPS_INSTRUCTIONS_CLOSE_TAG;
-use codex_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_protocol::protocol::APPS_INSTRUCTIONS_CLOSE_TAG;
+use agent_core_protocol::protocol::APPS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol_test_support::ContentItemTestExt;
 
 pub(crate) fn render_apps_section(connectors: &[AppInfo]) -> Option<String> {
     connectors

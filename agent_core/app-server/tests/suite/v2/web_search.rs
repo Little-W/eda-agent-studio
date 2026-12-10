@@ -7,27 +7,27 @@ use app_test_support::ChatGptAuthFixture;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadSettingsUpdateResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_app_server_protocol::WebSearchAction;
-use codex_app_server_protocol::WebSearchItem;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdateResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_app_server_protocol::WebSearchAction;
+use agent_core_app_server_protocol::WebSearchItem;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_DANGER_FULL_ACCESS;
 use core_test_support::responses;
 use core_test_support::responses::strip_response_item_ids_from_json;
 use pretty_assertions::assert_eq;
@@ -151,7 +151,7 @@ async fn standalone_web_search_uses_new_permissions_only_on_the_next_turn(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config = MockResponsesConfig::new(&server.uri())
         .with_root_config(root_config)
         .enable_feature(Feature::StandaloneWebSearch)
@@ -161,12 +161,12 @@ async fn standalone_web_search_uses_new_permissions_only_on_the_next_turn(
     if indexed_default {
         config = config.enable_feature(Feature::WebSearchIndexedDefault);
     }
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
     if !requirements.is_empty() {
-        std::fs::write(codex_home.path().join("requirements.toml"), requirements)?;
+        std::fs::write(agent_core_home.path().join("requirements.toml"), requirements)?;
     }
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
     let thread_id = app
@@ -308,7 +308,7 @@ async fn assert_standalone_web_search_round_trips_output(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config = MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!("chatgpt_base_url = \"{}\"", server.uri()))
         .enable_feature(Feature::StandaloneWebSearch)
@@ -316,7 +316,7 @@ async fn assert_standalone_web_search_round_trips_output(
     let config = if literature_search {
         let mut paper_model = model_info_from_slug(model);
         paper_model.experimental_supported_tools = vec!["literature_search_query".to_string()];
-        let catalog_path = codex_home.path().join("models.json");
+        let catalog_path = agent_core_home.path().join("models.json");
         std::fs::write(
             &catalog_path,
             serde_json::to_vec(
@@ -344,11 +344,11 @@ async fn assert_standalone_web_search_round_trips_output(
             .with_provider_config("supports_standalone_web_search = true")
             .with_provider_config("requires_openai_auth = false"),
     };
-    config.write(codex_home.path())?;
+    config.write(agent_core_home.path())?;
 
     if matches!(provider, WebSearchProvider::ChatGpt) {
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new("access-chatgpt"),
             AuthCredentialsStoreMode::File,
         )?;
@@ -365,7 +365,7 @@ async fn assert_standalone_web_search_round_trips_output(
     };
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&env_overrides)
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -568,7 +568,7 @@ async fn assert_standalone_web_search_round_trips_output(
 
     drop(mcp);
     let mut reloaded_mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&env_overrides)
         .without_managed_config()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)

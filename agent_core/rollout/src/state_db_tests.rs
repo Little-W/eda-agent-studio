@@ -7,12 +7,12 @@ use chrono::DateTime;
 use chrono::NaiveDateTime;
 use chrono::Timelike;
 use chrono::Utc;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 use tempfile::TempDir;
@@ -53,14 +53,14 @@ fn cursor_to_anchor_preserves_recency_tie_breaker() {
 #[tokio::test]
 async fn list_threads_db_rejects_mismatched_sqlite_config_without_cleanup() -> anyhow::Result<()> {
     let root = TempDir::new().expect("temp dir");
-    let runtime_sqlite = codex_state::SqliteConfig::new_for_testing(
+    let runtime_sqlite = agent_core_state::SqliteConfig::new_for_testing(
         root.path().join("runtime-sqlite").as_path().abs(),
     );
-    let requested_sqlite = codex_state::SqliteConfig::new_for_testing(
+    let requested_sqlite = agent_core_state::SqliteConfig::new_for_testing(
         root.path().join("requested-sqlite").as_path().abs(),
     );
     let runtime =
-        codex_state::StateRuntime::init(runtime_sqlite, "test-provider".to_string()).await?;
+        agent_core_state::StateRuntime::init(runtime_sqlite, "test-provider".to_string()).await?;
     let thread_id = ThreadId::new();
     let metadata = ThreadMetadataBuilder::new(
         thread_id,
@@ -98,8 +98,8 @@ async fn list_threads_db_rejects_mismatched_sqlite_config_without_cleanup() -> a
 #[tokio::test]
 async fn try_init_waits_for_concurrent_startup_backfill() -> anyhow::Result<()> {
     let home = TempDir::new().expect("temp dir");
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -115,7 +115,7 @@ async fn try_init_waits_for_concurrent_startup_backfill() -> anyhow::Result<()> 
 
     let initialized = try_init_with_roots_and_backfill_lease(
         home.path().to_path_buf(),
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
         /*backfill_lease_seconds*/ 60,
     )
@@ -123,7 +123,7 @@ async fn try_init_waits_for_concurrent_startup_backfill() -> anyhow::Result<()> 
     complete_backfill.await??;
     assert_eq!(
         initialized.get_backfill_state().await?.status,
-        codex_state::BackfillStatus::Complete
+        agent_core_state::BackfillStatus::Complete
     );
 
     Ok(())
@@ -132,8 +132,8 @@ async fn try_init_waits_for_concurrent_startup_backfill() -> anyhow::Result<()> 
 #[tokio::test]
 async fn try_init_times_out_waiting_for_stuck_startup_backfill() -> anyhow::Result<()> {
     let home = TempDir::new().expect("temp dir");
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -142,7 +142,7 @@ async fn try_init_times_out_waiting_for_stuck_startup_backfill() -> anyhow::Resu
 
     let result = try_init_with_roots_and_backfill_lease(
         home.path().to_path_buf(),
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
         /*backfill_lease_seconds*/ 60,
     )
@@ -166,8 +166,8 @@ async fn reconcile_rollout_preserves_existing_explicit_title() -> anyhow::Result
     let thread_id = ThreadId::new();
     let rollout_path =
         write_rollout_with_user_message(home.path(), thread_id, "Hey", ThreadHistoryMode::Legacy)?;
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -220,8 +220,8 @@ async fn filesystem_repair_preserves_existing_rollout_path() -> anyhow::Result<(
         "Current",
         ThreadHistoryMode::Paginated,
     )?;
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -271,8 +271,8 @@ async fn reconcile_rollout_preserves_existing_paginated_memory_mode() -> anyhow:
         "Hey",
         ThreadHistoryMode::Paginated,
     )?;
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;

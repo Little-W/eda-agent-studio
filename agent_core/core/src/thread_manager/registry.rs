@@ -5,10 +5,10 @@
 use crate::CodexThread;
 use crate::ConfigRefreshOutcome;
 use crate::config::Config;
-use codex_config::CloudConfigBundleBinding;
-use codex_config::CloudConfigBundleBindingStatus;
-use codex_config::GuardianPolicySnapshot;
-use codex_protocol::ThreadId;
+use agent_core_config::CloudConfigBundleBinding;
+use agent_core_config::CloudConfigBundleBindingStatus;
+use agent_core_config::GuardianPolicySnapshot;
+use agent_core_protocol::ThreadId;
 use futures::future::BoxFuture;
 use futures::future::join_all;
 use std::collections::HashMap;

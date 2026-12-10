@@ -28,46 +28,46 @@ use std::time::Instant;
 
 use anyhow::Context;
 use clap::Parser;
-use codex_api::ApiError;
-use codex_api::ResponsesWebsocketClient;
-use codex_api::TransportError;
-use codex_api::is_azure_responses_provider;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::ConfigLoadError;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::config::Config;
-use codex_core::config::ConfigOverrides;
-use codex_core::config::LoaderOverrides;
-use codex_core::config::find_codex_home;
-use codex_features::FEATURES;
-use codex_features::Feature;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RouteAwareClientPool;
-use codex_install_context::CodexPackageLayout;
-use codex_install_context::InstallContext;
-use codex_install_context::InstallMethod;
-use codex_install_context::StandalonePlatform;
-use codex_login::AuthDotJson;
-use codex_login::AuthManager;
-use codex_login::CODEX_ACCESS_TOKEN_ENV_VAR;
-use codex_login::CODEX_API_KEY_ENV_VAR;
-use codex_login::CodexAuth;
-use codex_login::OPENAI_API_KEY_ENV_VAR;
-use codex_login::default_client::create_client_without_request_logging;
-use codex_login::default_client::default_headers;
-use codex_login::load_auth_dot_json;
-use codex_model_provider::create_model_provider;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::protocol::AskForApproval;
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalInfo;
-use codex_terminal_detection::TerminalName;
-use codex_terminal_detection::terminal_info;
-use codex_tui::Cli as TuiCli;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_api::ApiError;
+use agent_core_api::ResponsesWebsocketClient;
+use agent_core_api::TransportError;
+use agent_core_api::is_azure_responses_provider;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::ConfigLoadError;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_core::config::LoaderOverrides;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_features::FEATURES;
+use agent_core_features::Feature;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_install_context::CodexPackageLayout;
+use agent_core_install_context::InstallContext;
+use agent_core_install_context::InstallMethod;
+use agent_core_install_context::StandalonePlatform;
+use agent_core_login::AuthDotJson;
+use agent_core_login::AuthManager;
+use agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR;
+use agent_core_login::CODEX_API_KEY_ENV_VAR;
+use agent_core_login::CodexAuth;
+use agent_core_login::OPENAI_API_KEY_ENV_VAR;
+use agent_core_login::default_client::create_client_without_request_logging;
+use agent_core_login::default_client::default_headers;
+use agent_core_login::load_auth_dot_json;
+use agent_core_model_provider::create_model_provider;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalInfo;
+use agent_core_terminal_detection::TerminalName;
+use agent_core_terminal_detection::terminal_info;
+use agent_core_tui::Cli as TuiCli;
+use agent_core_utils_cli::CliConfigOverrides;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::Method;
@@ -672,7 +672,7 @@ fn config_overrides_from_interactive(
         interactive.approval_policy.map(Into::into)
     };
     let sandbox_mode = if interactive.dangerously_bypass_approvals_and_sandbox {
-        Some(codex_protocol::config_types::SandboxMode::DangerFullAccess)
+        Some(agent_core_protocol::config_types::SandboxMode::DangerFullAccess)
     } else {
         interactive.sandbox_mode.map(Into::into)
     };
@@ -1128,7 +1128,7 @@ fn config_check(config: &Config) -> DoctorCheck {
     details
         .push("configuration scope: invocation config, including cloud-managed policy".to_string());
     details.push("active thread overrides: not inspected".to_string());
-    details.push(format!("CODEX_HOME: {}", config.codex_home.display()));
+    details.push(format!("CODEX_HOME: {}", config.agent_core_home.display()));
     details.push(format!("cwd: {}", config.cwd.display()));
     details.push(format!(
         "model: {}",
@@ -1216,7 +1216,7 @@ fn feature_flag_details(config: &Config, details: &mut Vec<String>) {
 }
 
 fn config_toml_details(config: &Config, details: &mut Vec<String>) {
-    let config_path = config.codex_home.join(codex_config::CONFIG_TOML_FILE);
+    let config_path = config.agent_core_home.join(agent_core_config::CONFIG_TOML_FILE);
     details.push(format!("config.toml: {}", config_path.display()));
     match std::fs::read_to_string(&config_path) {
         Ok(contents) => match toml::from_str::<toml::Value>(&contents) {
@@ -1232,7 +1232,7 @@ fn config_toml_details(config: &Config, details: &mut Vec<String>) {
 
 fn auth_check(config: &Config, workload_identity_authenticated: bool) -> DoctorCheck {
     let mut details = Vec::new();
-    let auth_path = config.codex_home.join("auth.json");
+    let auth_path = config.agent_core_home.join("auth.json");
     details.push(format!(
         "auth storage mode: {:?}",
         config.cli_auth_credentials_store_mode
@@ -1275,7 +1275,7 @@ fn auth_check(config: &Config, workload_identity_authenticated: bool) -> DoctorC
     }
 
     match load_auth_dot_json(
-        &config.codex_home,
+        &config.agent_core_home,
         config.cli_auth_credentials_store_mode,
         config.auth_keyring_backend_kind(),
     ) {
@@ -1399,7 +1399,7 @@ fn provider_specific_auth_check(
     }
 }
 
-fn stored_auth_mode(auth: &codex_login::AuthDotJson) -> &'static str {
+fn stored_auth_mode(auth: &agent_core_login::AuthDotJson) -> &'static str {
     match stored_auth_mode_value(auth) {
         AuthMode::ApiKey => "api_key",
         AuthMode::Chatgpt => "chatgpt",
@@ -2152,7 +2152,7 @@ fn terminal_size_issues(inputs: &TerminalCheckInputs) -> Vec<DoctorIssue> {
 
 async fn state_check(config: &Config, command: &DoctorCommand) -> DoctorCheck {
     let mut details = Vec::new();
-    path_readiness(&mut details, "CODEX_HOME", &config.codex_home);
+    path_readiness(&mut details, "CODEX_HOME", &config.agent_core_home);
     path_readiness(&mut details, "log dir", &config.log_dir);
     path_readiness(&mut details, "sqlite home", config.sqlite_config().home());
 
@@ -2177,7 +2177,7 @@ async fn state_check(config: &Config, command: &DoctorCommand) -> DoctorCheck {
         }
         status = status.max(db_status);
     }
-    rollout_stats_details(&mut details, &config.codex_home);
+    rollout_stats_details(&mut details, &config.agent_core_home);
     standalone_release_cache_details(&mut details);
 
     let summary = match status {
@@ -2211,7 +2211,7 @@ async fn state_check(config: &Config, command: &DoctorCommand) -> DoctorCheck {
 }
 
 async fn sqlite_integrity_detail(
-    sqlite: &codex_state::SqliteConfig,
+    sqlite: &agent_core_state::SqliteConfig,
     details: &mut Vec<String>,
     label: &str,
     path: &Path,
@@ -2222,10 +2222,10 @@ async fn sqlite_integrity_detail(
         return CheckStatus::Ok;
     }
 
-    let (rows, timed_out) = match codex_state::sqlite_integrity_check(sqlite, path, deadline).await
+    let (rows, timed_out) = match agent_core_state::sqlite_integrity_check(sqlite, path, deadline).await
     {
-        Ok(codex_state::SqliteIntegrityCheck::Complete(rows)) => (rows, false),
-        Ok(codex_state::SqliteIntegrityCheck::TimedOut(rows)) => (rows, true),
+        Ok(agent_core_state::SqliteIntegrityCheck::Complete(rows)) => (rows, false),
+        Ok(agent_core_state::SqliteIntegrityCheck::TimedOut(rows)) => (rows, true),
         Err(err) => {
             details.push(format!("{label} integrity: {err}"));
             return CheckStatus::Fail;
@@ -2247,9 +2247,9 @@ async fn sqlite_integrity_detail(
     }
 }
 
-fn rollout_stats_details(details: &mut Vec<String>, codex_home: &Path) {
-    let active = collect_rollout_stats(&codex_home.join("sessions"));
-    let archived = collect_rollout_stats(&codex_home.join("archived_sessions"));
+fn rollout_stats_details(details: &mut Vec<String>, agent_core_home: &Path) {
+    let active = collect_rollout_stats(&agent_core_home.join("sessions"));
+    let archived = collect_rollout_stats(&agent_core_home.join("archived_sessions"));
     push_rollout_stats_detail(details, "active rollout files", active);
     push_rollout_stats_detail(details, "archived rollout files", archived);
 }
@@ -2324,7 +2324,7 @@ fn collect_rollout_stats_inner(path: &Path, stats: &mut RolloutStats) {
 }
 
 fn is_rollout_file(path: &Path) -> bool {
-    let path = codex_rollout::plain_rollout_path(path);
+    let path = agent_core_rollout::plain_rollout_path(path);
     path.extension() == Some(OsStr::new("jsonl"))
         && path
             .file_name()
@@ -2364,8 +2364,8 @@ async fn websocket_reachability_check(
         let runtime_auth = if config.features.enabled(Feature::RuntimeAgentInstances)
             && let Some(credentials) = &auth_manager
         {
-            let installation_id = codex_core::resolve_installation_id(&config.codex_home).await?;
-            codex_core::build_runtime_auth_manager(
+            let installation_id = agent_core_core::resolve_installation_id(&config.agent_core_home).await?;
+            agent_core_core::build_runtime_auth_manager(
                 config,
                 Arc::clone(credentials),
                 &installation_id,
@@ -2375,14 +2375,14 @@ async fn websocket_reachability_check(
             None
         };
         let runtime_provider = match auth_manager {
-            Some(credentials) => codex_model_provider::ProviderAuthContext {
+            Some(credentials) => agent_core_model_provider::ProviderAuthContext {
                 credentials,
                 runtime_auth,
             }
             .model_provider(provider.clone()),
             None => create_model_provider(provider.clone(), /*auth_manager*/ None),
         };
-        codex_model_provider::resolve_request(
+        agent_core_model_provider::resolve_request(
             runtime_provider.as_ref(),
             /*scope*/ None,
             Some(&config.workspace_routing_context()),
@@ -2618,8 +2618,8 @@ async fn dns_address_family_details(host: &str, port: u16) -> Vec<String> {
 }
 
 fn fallback_state_check() -> DoctorCheck {
-    let codex_home = find_codex_home();
-    match codex_home {
+    let agent_core_home = find_agent_core_home();
+    match agent_core_home {
         Ok(path) => DoctorCheck::new(
             "state.paths",
             "state",
@@ -2677,7 +2677,7 @@ fn provider_reachability_plan(config: &Config) -> ReachabilityPlan {
             .collect::<HashMap<_, _>>()
     });
     let stored_auth = load_auth_dot_json(
-        &config.codex_home,
+        &config.agent_core_home,
         config.cli_auth_credentials_store_mode,
         config.auth_keyring_backend_kind(),
     )
@@ -3210,7 +3210,7 @@ mod tests {
     use std::sync::Mutex;
 
     use clap::Parser;
-    use codex_protocol::config_types::SandboxMode;
+    use agent_core_protocol::config_types::SandboxMode;
     use pretty_assertions::assert_eq;
 
     use super::*;
@@ -3377,7 +3377,7 @@ mod tests {
             },
             ApiError::Stream(message()),
             ApiError::ResponseIncomplete(Box::new(
-                codex_protocol::error::ResponseIncompleteError {
+                agent_core_protocol::error::ResponseIncompleteError {
                     partial_output: vec![],
                     reason: message(),
                     response_id: Some(message()),
@@ -3480,7 +3480,7 @@ mod tests {
     fn startup_warning_counts_group_known_sources() {
         let warnings = vec![
             "Skipped loading 2 skill(s) due to invalid SKILL.md files.".to_string(),
-            "[features].codex_hooks is deprecated. Use [features].hooks instead.".to_string(),
+            "[features].agent_core_hooks is deprecated. Use [features].hooks instead.".to_string(),
             "plugin example failed to load".to_string(),
             "MCP server example failed to start".to_string(),
         ];
@@ -3521,7 +3521,7 @@ mod tests {
         ]);
         let arg0_paths = Arg0DispatchPaths {
             codex_self_exe: Some(PathBuf::from("/bin/codex")),
-            codex_linux_sandbox_exe: Some(PathBuf::from("/bin/codex-linux-sandbox")),
+            codex_linux_sandbox_exe: Some(PathBuf::from("/bin/agent-core-linux-sandbox")),
             ..Default::default()
         };
 

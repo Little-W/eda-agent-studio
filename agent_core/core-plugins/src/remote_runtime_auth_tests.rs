@@ -2,20 +2,20 @@
 
 use super::*;
 use base64::Engine;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::AuthRouteConfig;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthRouteConfig;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use uuid::Uuid;
@@ -93,7 +93,7 @@ async fn plugin_runtime_auth_shares_registration_and_strips_cross_origin_auth() 
         let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)
             .with_network_policy(policy.clone());
         let home = tempfile::tempdir().unwrap();
-        codex_login::auth::login_with_chatgpt_auth_tokens(
+        agent_core_login::auth::login_with_chatgpt_auth_tokens(
             home.path(),
             &token,
             "account-a",

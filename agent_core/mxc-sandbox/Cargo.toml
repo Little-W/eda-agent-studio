@@ -1,5 +1,5 @@
 [package]
-name = "codex-mxc-sandbox"
+name = "agent-core-mxc-sandbox"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,11 +16,11 @@ ignored = ["tracelogging"]
 
 [dependencies]
 anyhow = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-windows-sandbox = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-windows-sandbox = { workspace = true }
 mxc-sdk = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -30,13 +30,13 @@ thiserror = { workspace = true }
 # 1.2.4 imports OneCore_apiset, which the GNU Windows toolchain does not ship.
 tracelogging = "=1.2.3"
 windows-sys = { workspace = true, features = [
-    "Win32_Foundation",
-    "Win32_Globalization",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Com",
-    "Win32_System_SystemInformation",
-    "Win32_System_WindowsProgramming",
-    "Win32_UI_Shell",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_SystemInformation",
+  "Win32_System_WindowsProgramming",
+  "Win32_UI_Shell",
 ] }
 
 [dev-dependencies]

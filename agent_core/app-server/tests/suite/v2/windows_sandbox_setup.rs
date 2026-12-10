@@ -4,14 +4,14 @@ use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
 use app_test_support::to_response;
 use app_test_support::write_mock_responses_config_toml;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::WindowsSandboxReadiness;
-use codex_app_server_protocol::WindowsSandboxReadinessResponse;
-use codex_app_server_protocol::WindowsSandboxSetupCompletedNotification;
-use codex_app_server_protocol::WindowsSandboxSetupMode;
-use codex_app_server_protocol::WindowsSandboxSetupStartParams;
-use codex_app_server_protocol::WindowsSandboxSetupStartResponse;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::WindowsSandboxReadiness;
+use agent_core_app_server_protocol::WindowsSandboxReadinessResponse;
+use agent_core_app_server_protocol::WindowsSandboxSetupCompletedNotification;
+use agent_core_app_server_protocol::WindowsSandboxSetupMode;
+use agent_core_app_server_protocol::WindowsSandboxSetupStartParams;
+use agent_core_app_server_protocol::WindowsSandboxSetupStartResponse;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use tempfile::TempDir;
@@ -27,22 +27,22 @@ async fn startup_mxc_preference_is_resolved_before_readiness(
     prefer_mxc: bool,
     deny_local_binding: bool,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut config_toml = "[features]\nprefer_mxc = false\n".to_string();
     if deny_local_binding {
         config_toml
             .push_str("[features.network_proxy]\nenabled = true\nallow_local_binding = false\n");
     }
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(&config_path, &config_toml)?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_args(&["-c", &format!("features.prefer_mxc={prefer_mxc}")])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
     let mxc_selected =
-        prefer_mxc && !deny_local_binding && codex_sandboxing::windows_mxc_available();
+        prefer_mxc && !deny_local_binding && agent_core_sandboxing::windows_mxc_available();
     let request_id = mcp
         .send_raw_request("windowsSandbox/readiness", /*params*/ None)
         .await?;
@@ -66,9 +66,9 @@ async fn startup_mxc_preference_is_resolved_before_readiness(
 async fn windows_sandbox_setup_start_emits_completion_notification() -> Result<()> {
     let responses = Vec::new();
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_mock_responses_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         &BTreeMap::new(),
         /*auto_compact_limit*/ 500_000,
@@ -77,7 +77,7 @@ async fn windows_sandbox_setup_start_emits_completion_notification() -> Result<(
         "compact prompt",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -143,8 +143,8 @@ async fn setup_validates_permissions_before_provisioning(
     registered_core: bool,
     expected_error: &str,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join("config.toml");
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(&config_path, config)?;
     // Registered tests use a nonexistent service; an invalid hint detects any legacy service call.
     let service_family = if registered_core {
@@ -156,7 +156,7 @@ async fn setup_validates_permissions_before_provisioning(
         "invalid-service-family".into()
     };
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .without_managed_config()
         .with_env_overrides(&[
@@ -169,11 +169,11 @@ async fn setup_validates_permissions_before_provisioning(
                 Some(&service_family),
             ),
             (
-                codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR,
+                agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR,
                 None,
             ),
             (
-                codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR,
+                agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR,
                 None,
             ),
         ])
@@ -214,9 +214,9 @@ async fn setup_validates_permissions_before_provisioning(
 
 #[tokio::test]
 async fn windows_sandbox_setup_start_rejects_relative_cwd() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;

@@ -4,11 +4,11 @@
 use super::LocalAgentControl;
 use super::LocalAgentRuntime;
 use crate::agent::api::AgentTarget;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::protocol::SessionSource;
 
 impl LocalAgentControl {
     pub(crate) fn resolve_target(

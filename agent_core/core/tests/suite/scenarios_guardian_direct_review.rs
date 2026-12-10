@@ -2,27 +2,27 @@
 
 use super::super::rmcp_client::remote_aware_environment_id;
 use anyhow::Result;
-use codex_core::CodexThread;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::guardian_review::GuardianReviewResult;
-use codex_core::guardian_review::RecordedReviewMode;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::CodexThread;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::guardian_review::GuardianReviewResult;
+use agent_core_core::guardian_review::RecordedReviewMode;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -56,7 +56,7 @@ use wiremock::matchers;
 pub(in crate::suite) async fn assess_with_transcript_reviewer(
     thread: &CodexThread,
     tool_call: &ResponseItem,
-) -> codex_protocol::error::Result<GuardianReviewResult> {
+) -> agent_core_protocol::error::Result<GuardianReviewResult> {
     thread
         .review_recorded_call(
             tool_call,
@@ -75,7 +75,7 @@ async fn direct_exec_review_matches_live_action_without_execution() -> Result<()
         super::configure_scenario_catalog(config);
         config.approvals_reviewer = ApprovalsReviewer::AutoReview;
         config.permissions.approval_policy = Constrained::allow_any(AskForApproval::OnRequest);
-        let rules = config.codex_home.join("rules");
+        let rules = config.agent_core_home.join("rules");
         std::fs::create_dir_all(&rules).expect("create rules directory");
         std::fs::write(
             rules.join("approved.rules"),
@@ -189,7 +189,7 @@ async fn direct_exec_review_matches_live_action_without_execution() -> Result<()
         .unwrap_err();
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::InvalidRequest(_)
+        agent_core_protocol::error::CodexErrorDetails::InvalidRequest(_)
     ));
 
     let tool_call: ResponseItem = serde_json::from_value(json!({
@@ -221,7 +221,7 @@ async fn direct_exec_review_matches_live_action_without_execution() -> Result<()
         .unwrap_err();
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::InvalidRequest(message)
+        agent_core_protocol::error::CodexErrorDetails::InvalidRequest(message)
             if message.contains("does not support replaying request_permissions")
     ));
 
@@ -1284,11 +1284,11 @@ async fn direct_patch_review_stops_at_canonical_hook(
         .expect_err("canonical patch hook must stop Guardian review");
     match stop {
         PatchReviewStop::Denied => assert!(matches!(error.details(),
-            codex_protocol::error::CodexErrorDetails::InvalidRequest(message) if message.contains(reason)
+            agent_core_protocol::error::CodexErrorDetails::InvalidRequest(message) if message.contains(reason)
         )),
         PatchReviewStop::Cancelled => assert!(matches!(
             error.details(),
-            codex_protocol::error::CodexErrorDetails::TurnAborted
+            agent_core_protocol::error::CodexErrorDetails::TurnAborted
         )),
     }
     drop(connection);
@@ -1519,7 +1519,7 @@ async fn direct_permissions_review_matches_live_action() -> Result<()> {
 }
 
 #[test_case::test_case(AskForApproval::Never; "never")]
-#[test_case::test_case(AskForApproval::Granular(codex_protocol::protocol::GranularApprovalConfig {
+#[test_case::test_case(AskForApproval::Granular(agent_core_protocol::protocol::GranularApprovalConfig {
     sandbox_approval: true,
     rules: true,
     mcp_elicitations: true,
@@ -1613,7 +1613,7 @@ async fn direct_exec_review_applies_hook_rewrite_before_policy_check() -> Result
             core_test_support::hooks::trust_discovered_hooks(config);
             config.approvals_reviewer = ApprovalsReviewer::AutoReview;
             config.permissions.approval_policy = Constrained::allow_any(AskForApproval::OnRequest);
-            let rules = config.codex_home.join("rules");
+            let rules = config.agent_core_home.join("rules");
             std::fs::create_dir_all(&rules).expect("create rules directory");
             std::fs::write(
                 rules.join("direct-review.rules"),
@@ -1716,7 +1716,7 @@ async fn direct_exec_review_honors_hook_denial_before_policy_skip() -> Result<()
         .with_config(|config| {
             super::configure_scenario_catalog(config);
             core_test_support::hooks::trust_discovered_hooks(config);
-            let rules = config.codex_home.join("rules");
+            let rules = config.agent_core_home.join("rules");
             std::fs::create_dir_all(&rules).expect("create rules directory");
             std::fs::write(
                 rules.join("direct-review.rules"),
@@ -1755,7 +1755,7 @@ async fn direct_exec_review_honors_hook_denial_before_policy_skip() -> Result<()
         .expect_err("hook must reject the call before policy can skip review");
     assert!(matches!(
         error.details(),
-        codex_protocol::error::CodexErrorDetails::InvalidRequest(message) if message.contains(reason)
+        agent_core_protocol::error::CodexErrorDetails::InvalidRequest(message) if message.contains(reason)
     ));
     assert!(mock.requests().is_empty());
 
@@ -1770,7 +1770,7 @@ async fn direct_exec_review_honors_hook_denial_before_policy_skip() -> Result<()
     assert!(matches!(
         completed,
         EventMsg::HookCompleted(event)
-            if event.run.status == codex_protocol::protocol::HookRunStatus::Blocked
+            if event.run.status == agent_core_protocol::protocol::HookRunStatus::Blocked
     ));
 
     test.codex.flush_rollout().await?;

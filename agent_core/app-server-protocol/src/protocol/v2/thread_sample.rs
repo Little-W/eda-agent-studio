@@ -4,7 +4,7 @@ use super::ThreadSource;
 use crate::JsonSchema;
 use crate::RequestId;
 use crate::TS;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;

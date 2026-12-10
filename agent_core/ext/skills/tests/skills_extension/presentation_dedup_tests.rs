@@ -1,8 +1,8 @@
 //! Pre-budget deduplication preserves source packages and aliases across executor readiness changes.
 
 use super::*;
-use codex_exec_server::EnvironmentManager;
-use codex_extension_api::ToolEnvironment;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_extension_api::ToolEnvironment;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -118,7 +118,7 @@ async fn cloud_preference_preserves_aliases_reads_and_executor_fallback() -> Tes
                 WorldStateContributionInput {
                     previous_world_state: Some(&previous),
                     model_info: &model_info,
-                    thread_id: codex_protocol::ThreadId::new(),
+                    thread_id: agent_core_protocol::ThreadId::new(),
                     turn_id: stage,
                     environments: &[],
 

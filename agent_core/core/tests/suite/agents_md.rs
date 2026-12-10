@@ -1,45 +1,45 @@
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_exec_server::REMOTE_ENVIRONMENT_ID;
-use codex_extension_api::Instructions;
-use codex_extension_api::LoadInstructionsFuture;
-use codex_extension_api::LoadedUserInstructions;
-use codex_extension_api::ThreadInstructionsProvider;
-use codex_extension_api::UserInstructionsProvider;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_home::CodexHomeUserInstructionsProvider;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ForkBoundary;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PrepareForkParams;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
-use codex_utils_string::approx_bytes_for_tokens;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_exec_server::REMOTE_ENVIRONMENT_ID;
+use agent_core_extension_api::Instructions;
+use agent_core_extension_api::LoadInstructionsFuture;
+use agent_core_extension_api::LoadedUserInstructions;
+use agent_core_extension_api::ThreadInstructionsProvider;
+use agent_core_extension_api::UserInstructionsProvider;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_home::AgentCoreHomeUserInstructionsProvider;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ForkBoundary;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PrepareForkParams;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_string::approx_bytes_for_tokens;
 use core_test_support::PathBufExt;
 use core_test_support::create_directory_symlink;
 use core_test_support::load_default_config_for_test;
@@ -93,7 +93,7 @@ const SPAWN_SEED_PROMPT: &str = "seed parent history";
 const PROVIDER_WARNING: &str = "global instruction source unavailable; using fallback";
 
 struct WarningInstructionsProvider {
-    inner: CodexHomeUserInstructionsProvider,
+    inner: AgentCoreHomeUserInstructionsProvider,
     warning_active: AtomicBool,
 }
 
@@ -208,7 +208,7 @@ fn remove_agents_md_world_state_section(rollout_path: &Path) -> Result<()> {
     let mut removed_section = false;
     let retained = rollout
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?
         .into_iter()
         .map(|mut line| {
@@ -251,7 +251,7 @@ fn assert_single_instruction_fragment(request: &responses::ResponsesRequest, exp
 }
 
 pub(super) async fn submit_thread_turn(
-    thread: &Arc<codex_core::CodexThread>,
+    thread: &Arc<agent_core_core::CodexThread>,
     prompt: &str,
 ) -> Result<()> {
     thread
@@ -265,8 +265,8 @@ pub(super) async fn submit_thread_turn(
 }
 
 pub(super) async fn persisted_resume_history(
-    thread: &Arc<codex_core::CodexThread>,
-    store: &dyn codex_thread_store::ThreadStore,
+    thread: &Arc<agent_core_core::CodexThread>,
+    store: &dyn agent_core_thread_store::ThreadStore,
 ) -> Result<(ThreadId, InitialHistory)> {
     thread.ensure_rollout_materialized().await;
     thread.flush_rollout().await?;
@@ -283,7 +283,7 @@ pub(super) async fn persisted_resume_history(
             conversation_id: thread_id,
             history: Arc::new(
                 store
-                    .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+                    .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
                         thread_id,
                         include_archived: true,
                     })
@@ -945,7 +945,7 @@ async fn tightening_environment_read_permissions_invalidates_cached_project_inst
     let home = Arc::new(TempDir::new()?);
     let global_source = write_global_file(&home, GLOBAL_AGENTS_FILENAME, GLOBAL_INSTRUCTIONS)?;
     let provider = Arc::new(WarningInstructionsProvider {
-        inner: CodexHomeUserInstructionsProvider::new(home.path().to_path_buf().abs()),
+        inner: AgentCoreHomeUserInstructionsProvider::new(home.path().to_path_buf().abs()),
         warning_active: AtomicBool::new(/*v*/ false),
     });
     let mut builder = test_codex()
@@ -1044,7 +1044,7 @@ async fn loads_user_instructions_without_a_default_environment() -> Result<()> {
     let global_source =
         write_global_file(home.as_ref(), GLOBAL_AGENTS_FILENAME, GLOBAL_INSTRUCTIONS)?;
     let provider = Arc::new(RecordingUserInstructionsProvider::new(Arc::new(
-        CodexHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
+        AgentCoreHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
             home.path().to_path_buf(),
         )?),
     )));
@@ -1101,7 +1101,7 @@ async fn loads_user_instructions_without_a_default_environment() -> Result<()> {
 
 struct ThreadInstructionsFixture {
     test: TestCodex,
-    thread: Arc<codex_core::CodexThread>,
+    thread: Arc<agent_core_core::CodexThread>,
     provider: Arc<RecordingThreadInstructionsProvider>,
 }
 
@@ -1110,7 +1110,7 @@ impl ThreadInstructionsFixture {
         let home = Arc::new(TempDir::new()?);
         write_global_file(home.as_ref(), GLOBAL_AGENTS_FILENAME, GLOBAL_INSTRUCTIONS)?;
         let global_provider = Arc::new(RecordingUserInstructionsProvider::new(Arc::new(
-            CodexHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
+            AgentCoreHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
                 home.path().to_path_buf(),
             )?),
         )));
@@ -1177,7 +1177,7 @@ async fn thread_provider_composes_and_clears_only_its_instructions() -> Result<(
     .await;
     insta::assert_snapshot!(warning, @"Combined user instructions use 86 bytes, above the 20-byte `project_doc_max_bytes` setting. The total includes global and thread instructions. The limit applies only to project files.");
     let sources = vec![
-        PathUri::from_abs_path(&fixture.test.config.codex_home.join(GLOBAL_AGENTS_FILENAME)),
+        PathUri::from_abs_path(&fixture.test.config.agent_core_home.join(GLOBAL_AGENTS_FILENAME)),
         fixture.test.workspace_path_uri(GLOBAL_AGENTS_FILENAME)?,
     ];
     assert_eq!(fixture.thread.instruction_sources().await, sources);
@@ -1333,10 +1333,10 @@ async fn isolated_guardian_keeps_applied_thread_instructions() -> Result<()> {
     let server = start_mock_server().await;
     let test = test_codex()
         .with_config(|config| {
-            config.permissions.approval_policy = codex_core::config::Constrained::allow_any(
-                codex_protocol::protocol::AskForApproval::OnRequest,
+            config.permissions.approval_policy = agent_core_core::config::Constrained::allow_any(
+                agent_core_protocol::protocol::AskForApproval::OnRequest,
             );
-            config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::AutoReview;
+            config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::AutoReview;
         })
         .build_with_auto_env(&server)
         .await?;
@@ -1615,7 +1615,7 @@ async fn fork_preserves_thread_instructions(
                 .fork_prepared_thread(
                     options,
                     prepared,
-                    codex_thread_store::InheritedHistoryVisibility::Full,
+                    agent_core_thread_store::InheritedHistoryVisibility::Full,
                 )
                 .await?
         }
@@ -1959,7 +1959,7 @@ async fn multi_environment_thread_refreshes_global_and_keeps_repository_snapshot
     let global_source =
         write_global_file(home.as_ref(), GLOBAL_AGENTS_FILENAME, GLOBAL_INSTRUCTIONS)?;
     let provider = Arc::new(RecordingUserInstructionsProvider::new(Arc::new(
-        CodexHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
+        AgentCoreHomeUserInstructionsProvider::new(AbsolutePathBuf::try_from(
             home.path().to_path_buf(),
         )?),
     )));
@@ -2351,7 +2351,7 @@ async fn fork_injects_changed_agents_md_once() -> Result<()> {
         .thread_manager
         .fork_legacy_thread(
             ForkSnapshot::Interrupted,
-            codex_core::StartThreadOptions::new(fork_config),
+            agent_core_core::StartThreadOptions::new(fork_config),
             rollout_path,
         )
         .await?;

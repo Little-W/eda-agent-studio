@@ -2,8 +2,8 @@ use anyhow::Context as _;
 use anyhow::ensure;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -20,86 +20,86 @@ use std::time::Duration;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
-use codex_config::types::McpServerAuth;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerEnvVar;
-use codex_config::types::McpServerTransportConfig;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_core::AgentMcpMetadataRecipient;
-use codex_core::EnvironmentConfig;
-use codex_core::EnvironmentMcpPolicy;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::X_CODEX_ROUTING_HINT_HEADER;
-use codex_core::config::Config;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::Environment;
-use codex_exec_server::HttpRedirectPolicy;
-use codex_exec_server::HttpRequestParams;
-use codex_features::Feature;
-use codex_http_client::HttpClientBuilder;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::MCP_SANDBOX_LAUNCHER_META_KEY;
-use codex_mcp::MCP_SANDBOX_STATE_CAPABILITY;
-use codex_mcp::MCP_SANDBOX_STATE_META_CAPABILITY;
-use codex_mcp::McpProtocolMode;
-use codex_mcp::SandboxState;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_config::types::McpServerAuth;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerEnvVar;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_core::AgentMcpMetadataRecipient;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::EnvironmentMcpPolicy;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::X_CODEX_ROUTING_HINT_HEADER;
+use agent_core_core::config::Config;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::MCP_SANDBOX_LAUNCHER_META_KEY;
+use agent_core_mcp::MCP_SANDBOX_STATE_CAPABILITY;
+use agent_core_mcp::MCP_SANDBOX_STATE_META_CAPABILITY;
+use agent_core_mcp::McpProtocolMode;
+use agent_core_mcp::SandboxState;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_utils_path_uri::LegacyAppPathString;
 
-use codex_history::RolloutItem;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::mcp_policy::McpServerIdentity;
-use codex_protocol::mcp_policy::McpServerRequirement;
-use codex_protocol::mcp_policy::PluginMcpRequirements;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ConfirmationPolicies;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::McpInvocation;
-use codex_protocol::protocol::McpStartupFailureReason;
-use codex_protocol::protocol::McpStartupStatus;
-use codex_protocol::protocol::McpToolCallBeginEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::turn_input::TurnInput;
-use codex_protocol::user_input::UserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_path_uri::PathUri;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::mcp_policy::McpServerIdentity;
+use agent_core_protocol::mcp_policy::McpServerRequirement;
+use agent_core_protocol::mcp_policy::PluginMcpRequirements;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ConfirmationPolicies;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::McpInvocation;
+use agent_core_protocol::protocol::McpStartupFailureReason;
+use agent_core_protocol::protocol::McpStartupStatus;
+use agent_core_protocol::protocol::McpToolCallBeginEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::turn_input::TurnInput;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::assert_regex_match;
 use core_test_support::is_remote_test_environment;
@@ -231,7 +231,7 @@ pub(super) fn remote_aware_environment_id() -> String {
     if is_remote_test_environment() {
         REMOTE_MCP_ENVIRONMENT.to_string()
     } else {
-        codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string()
+        agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string()
     }
 }
 
@@ -336,7 +336,7 @@ struct TestMcpServerOptions {
 impl Default for TestMcpServerOptions {
     fn default() -> Self {
         Self {
-            environment_id: codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+            environment_id: agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
             auth: McpServerAuth::default(),
             supports_parallel_tool_calls: false,
             tool_timeout_sec: None,
@@ -817,11 +817,11 @@ async fn environment_mcp_policy_filters_runtime_config_and_model_tools(
     .await;
     let command = remote_aware_stdio_server_bin()?;
     let allowed_command = command.clone();
-    let codex_home = Arc::new(tempdir()?);
+    let agent_core_home = Arc::new(tempdir()?);
     let test_env = test_env().await?;
     if from_plugin {
         let plugin_root =
-            super::plugins::write_sample_plugin_manifest_and_config(codex_home.as_ref());
+            super::plugins::write_sample_plugin_manifest_and_config(agent_core_home.as_ref());
         let plugin_server = json!({
             "command": command,
             "environment_id": remote_aware_environment_id(),
@@ -838,7 +838,7 @@ async fn environment_mcp_policy_filters_runtime_config_and_model_tools(
         )?;
     }
     let fixture = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_model_info_override("gpt-5.4", |model| model.supports_search_tool = false)
         .with_config(move |config| {
             if !from_plugin {
@@ -1504,9 +1504,9 @@ async fn stdio_mcp_tool_names_respect_selected_servers() -> anyhow::Result<()> {
 
     let command = remote_aware_stdio_server_bin()?;
     let fixture = test_codex()
-        .with_pre_build_hook(move |codex_home| {
+        .with_pre_build_hook(move |agent_core_home| {
             fs::write(
-                codex_home.join("config.toml"),
+                agent_core_home.join("config.toml"),
                 r#"
 [features.non_prefixed_mcp_tool_names]
 enabled = true
@@ -2298,7 +2298,7 @@ async fn stdio_server_uses_configured_cwd_before_runtime_fallback() -> anyhow::R
 #[serial(mcp_cwd)]
 async fn local_stdio_server_uses_runtime_fallback_cwd_when_config_omits_cwd() -> anyhow::Result<()>
 {
-    use codex_core::StartThreadOptions;
+    use agent_core_core::StartThreadOptions;
     use core_test_support::exec_server::ExecServerProcess;
     use core_test_support::test_codex::local;
 
@@ -2318,9 +2318,9 @@ async fn local_stdio_server_uses_runtime_fallback_cwd_when_config_omits_cwd() ->
     let additional_workspace = tempdir()?;
     let additional_root = AbsolutePathBuf::try_from(additional_workspace.path().to_path_buf())?;
 
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
-    codex_skills_extension::install(&mut extensions, |config: &Config| {
-        codex_skills_extension::SkillsExtensionConfig {
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
+    agent_core_skills_extension::install(&mut extensions, |config: &Config| {
+        agent_core_skills_extension::SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: false,
@@ -2346,7 +2346,7 @@ async fn local_stdio_server_uses_runtime_fallback_cwd_when_config_omits_cwd() ->
                 .parent()
                 .expect("relative test server path should include a parent");
             fs::create_dir_all(target_dir).expect("create relative MCP bin directory");
-            codex_utils_cargo_bin::copy_executable(&rmcp_test_server_bin, &target_bin)
+            agent_core_utils_cargo_bin::copy_executable(&rmcp_test_server_bin, &target_bin)
                 .expect("copy test stdio server");
 
             insert_mcp_server(
@@ -2553,7 +2553,7 @@ async fn stdio_mcp_tool_call_includes_sandbox_state_meta(
     let call_id = "sandbox-meta-call";
     let restricted_call_id = "owner-restricted-call";
     let namespace = format!("mcp__{server_name}");
-    let mut models = codex_models_manager::bundled_models_response()?;
+    let mut models = agent_core_models_manager::bundled_models_response()?;
     let model = models
         .models
         .iter_mut()
@@ -2722,7 +2722,7 @@ async fn stdio_mcp_tool_call_includes_sandbox_state_meta(
         .get_models_manager()
         .list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(models_mock.requests().len(), 1);
@@ -2834,7 +2834,7 @@ async fn stdio_mcp_tool_call_includes_sandbox_state_meta(
         use_mxc: prefer_mxc && cfg!(windows) && !attachment_owned_permissions,
     })?;
     let expected_launcher = (remote_aware_environment_id()
-        == codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID)
+        == agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID)
         .then_some(fixture.config.codex_self_exe.as_ref())
         .flatten()
         .map(|executable| json!({"codexExecutable": executable}));
@@ -3639,7 +3639,7 @@ async fn stdio_image_responses_are_sanitized_for_text_only_model() -> anyhow::Re
                 description: Some("Test model without image input support".to_string()),
                 default_reasoning_level: None,
                 supported_reasoning_levels: vec![ReasoningEffortPreset {
-                    effort: codex_protocol::openai_models::ReasoningEffort::Medium,
+                    effort: agent_core_protocol::openai_models::ReasoningEffort::Medium,
                     description: "Medium".to_string(),
                 }],
                 shell_type: ConfigShellToolType::UnifiedExec,
@@ -3741,7 +3741,7 @@ async fn stdio_image_responses_are_sanitized_for_text_only_model() -> anyhow::Re
         .get_models_manager()
         .list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert_eq!(models_mock.requests().len(), 1);
@@ -4289,7 +4289,7 @@ async fn streamable_http_tool_call_round_trip(mode: HeadersHelperMode) -> anyhow
                     env_http_headers: None,
                     http_headers_helper_env_vars: None,
                     http_headers_helper: http_headers_helper
-                        .map(codex_config::McpHttpHeadersHelper::new),
+                        .map(agent_core_config::McpHttpHeadersHelper::new),
                 },
                 TestMcpServerOptions {
                     environment_id: remote_aware_environment_id(),
@@ -4514,9 +4514,9 @@ async fn configured_chatgpt_base_url_does_not_grant_mcp_chatgpt_auth() -> anyhow
 
     let fixture = test_codex()
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
-        .with_pre_build_hook(move |codex_home| {
+        .with_pre_build_hook(move |agent_core_home| {
             fs::write(
-                codex_home.join("config.toml"),
+                agent_core_home.join("config.toml"),
                 format!(
                     r#"
 chatgpt_base_url = "{untrusted_chatgpt_base_url}"
@@ -4566,7 +4566,7 @@ auth = "chatgpt"
 /// This test writes to a fallback credentials file in CODEX_HOME.
 /// Ideally, we wouldn't need to serialize the test but it's much more cumbersome to wire CODEX_HOME through the code.
 #[test]
-#[serial(codex_home)]
+#[serial(agent_core_home)]
 fn streamable_http_with_oauth_round_trip() -> anyhow::Result<()> {
     const TEST_STACK_SIZE_BYTES: usize = 8 * 1024 * 1024;
 
@@ -4877,11 +4877,11 @@ async fn streamable_http_with_oauth_round_trip_impl() -> anyhow::Result<()> {
     .context("the newly discovered OAuth server did not recover after its store was unlocked")??;
 
     assert!(
-        codex_rmcp_client::delete_oauth_tokens(
+        agent_core_rmcp_client::delete_oauth_tokens(
             discovered_credential_name.as_ref(),
             http_server.url(),
             OAuthCredentialsStoreMode::File,
-            codex_config::types::AuthKeyringBackendKind::default(),
+            agent_core_config::types::AuthKeyringBackendKind::default(),
         )
         .await?
     );
@@ -5389,11 +5389,11 @@ async fn write_fallback_oauth_tokens(
         "expires_at": expires_at,
     }))?;
 
-    codex_rmcp_client::save_oauth_tokens(
+    agent_core_rmcp_client::save_oauth_tokens(
         server_name,
         &tokens,
         OAuthCredentialsStoreMode::File,
-        codex_config::types::AuthKeyringBackendKind::default(),
+        agent_core_config::types::AuthKeyringBackendKind::default(),
     )
     .await
 }

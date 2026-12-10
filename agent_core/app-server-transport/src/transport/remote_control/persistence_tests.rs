@@ -1,8 +1,8 @@
 //! Checks the persistence boundary when an operation loses its caller.
 
 use super::*;
-use codex_core::test_support::auth_manager_from_auth;
-use codex_login::CodexAuth;
+use agent_core_core::test_support::auth_manager_from_auth;
+use agent_core_login::CodexAuth;
 use futures::poll;
 use pretty_assertions::assert_eq;
 use tokio::sync::oneshot;

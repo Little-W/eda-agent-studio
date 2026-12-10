@@ -1,6 +1,6 @@
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
-use codex_rollout::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_rollout::RolloutItem;
 use std::sync::Arc;
 
 use super::LocalThreadStore;

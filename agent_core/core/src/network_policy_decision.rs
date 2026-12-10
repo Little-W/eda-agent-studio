@@ -1,12 +1,12 @@
-use codex_execpolicy::Decision as ExecPolicyDecision;
-use codex_execpolicy::NetworkRuleProtocol as ExecPolicyNetworkRuleProtocol;
-use codex_network_proxy::BlockedRequest;
-use codex_network_proxy::NetworkPolicyDecision;
-use codex_protocol::approvals::NetworkApprovalContext;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::approvals::NetworkPolicyAmendment;
-use codex_protocol::approvals::NetworkPolicyRuleAction;
-use codex_protocol::network_policy::NetworkPolicyDecisionPayload;
+use agent_core_execpolicy::Decision as ExecPolicyDecision;
+use agent_core_execpolicy::NetworkRuleProtocol as ExecPolicyNetworkRuleProtocol;
+use agent_core_network_proxy::BlockedRequest;
+use agent_core_network_proxy::NetworkPolicyDecision;
+use agent_core_protocol::approvals::NetworkApprovalContext;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::approvals::NetworkPolicyAmendment;
+use agent_core_protocol::approvals::NetworkPolicyRuleAction;
+use agent_core_protocol::network_policy::NetworkPolicyDecisionPayload;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExecPolicyNetworkRuleAmendment {

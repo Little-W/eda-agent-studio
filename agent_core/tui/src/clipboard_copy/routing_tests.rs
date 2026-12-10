@@ -8,7 +8,7 @@ use super::CopyOutcome;
 use super::CopyStatus;
 use super::OSC52_MAX_RAW_BYTES;
 use super::copy_to_clipboard_with;
-use codex_terminal_detection::TerminalName;
+use agent_core_terminal_detection::TerminalName;
 use pretty_assertions::assert_eq;
 use std::cell::RefCell;
 

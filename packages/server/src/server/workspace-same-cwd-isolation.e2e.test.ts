@@ -553,7 +553,7 @@ test("two workspaces sharing one cwd compute agent status per workspaceId", asyn
     //    "needs_input" signal onto workspace A only — its same-cwd sibling B
     //    owns nothing and stays done.
     const agentA = await client.createAgent({
-      ...getAskModeConfig("codex"),
+      ...getAskModeConfig("agent_core"),
       cwd,
       workspaceId: WORKSPACE_A,
       title: "Workspace A agent",
@@ -597,7 +597,7 @@ test("two workspaces sharing one cwd compute agent status per workspaceId", asyn
     //    each workspace owns its own parked agent, so both read needs_input —
     //    by per-id ownership, not by sharing a cwd.
     const agentB = await client.createAgent({
-      ...getAskModeConfig("codex"),
+      ...getAskModeConfig("agent_core"),
       cwd,
       workspaceId: WORKSPACE_B,
       title: "Workspace B agent",

@@ -4,27 +4,27 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::process_telemetry::ProcessTelemetry;
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_exec_server_protocol::ProcessStartErrorData;
-use codex_file_system::WindowsSandboxSelection;
-use codex_network_proxy::NetworkPolicyAuditObserver;
-use codex_network_proxy::NetworkPolicyDecider;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::NetworkProxyHandle;
-use codex_network_proxy::NetworkProxyState;
-use codex_network_proxy::PreparedNetworkRoute;
-use codex_network_proxy::RemoteCredentialBrokerCache;
-use codex_network_proxy::ShellStartupCredentials;
-use codex_sandboxing::SandboxCommand;
-use codex_sandboxing::SandboxExecutables;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxNetwork;
-use codex_sandboxing::SandboxTransformRequest;
-use codex_sandboxing::WrappedSandboxCommand;
-use codex_sandboxing::executor_managed_proxy_routing;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::ProcessStartErrorData;
+use agent_core_file_system::WindowsSandboxSelection;
+use agent_core_network_proxy::NetworkPolicyAuditObserver;
+use agent_core_network_proxy::NetworkPolicyDecider;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkProxyHandle;
+use agent_core_network_proxy::NetworkProxyState;
+use agent_core_network_proxy::PreparedNetworkRoute;
+use agent_core_network_proxy::RemoteCredentialBrokerCache;
+use agent_core_network_proxy::ShellStartupCredentials;
+use agent_core_sandboxing::SandboxCommand;
+use agent_core_sandboxing::SandboxExecutables;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxNetwork;
+use agent_core_sandboxing::SandboxTransformRequest;
+use agent_core_sandboxing::WrappedSandboxCommand;
+use agent_core_sandboxing::executor_managed_proxy_routing;
 #[cfg(windows)]
-use codex_shell_command::shell_detect::fallback_powershell_shell_for_windows_sandbox;
-use codex_utils_path_uri::PathUri;
+use agent_core_shell_command::shell_detect::fallback_powershell_shell_for_windows_sandbox;
+use agent_core_utils_path_uri::PathUri;
 
 #[cfg(unix)]
 use crate::CODEX_ARG0_EXEC_HELPER_ARG1;
@@ -64,7 +64,7 @@ pub(crate) async fn prepare_exec_request_with_telemetry(
                 "MXC custom argv0 is not supported".to_owned(),
             ));
         }
-        if !codex_sandboxing::windows_mxc_available() {
+        if !agent_core_sandboxing::windows_mxc_available() {
             return Err(
                 ProcessStartErrorData::SandboxUnavailable.attach_to(invalid_params(
                     "native MXC is unavailable on this executor".to_owned(),
@@ -178,7 +178,7 @@ pub(crate) async fn prepare_exec_request_with_telemetry(
             windows_sandbox_level,
         })
         .map_err(|err| match err {
-            codex_sandboxing::SandboxTransformError::SandboxUnavailable => {
+            agent_core_sandboxing::SandboxTransformError::SandboxUnavailable => {
                 ProcessStartErrorData::SandboxUnavailable.attach_to(invalid_params(err.to_string()))
             }
             err => sandbox_preparation_error(err),
@@ -228,12 +228,12 @@ async fn prepare_managed_network(
     );
     let Some(routing) = routing else {
         let mut native_env = env;
-        codex_network_proxy::strip_managed_proxy_env(&mut native_env);
+        agent_core_network_proxy::strip_managed_proxy_env(&mut native_env);
         return without_executor_proxy(native_env);
     };
     let mut state = NetworkProxyState::from_remote_launch_config(
         launch.clone(),
-        codex_utils_path_uri::Platform::native(),
+        agent_core_utils_path_uri::Platform::native(),
         credential_brokers,
         &env,
     )
@@ -259,13 +259,13 @@ async fn prepare_managed_network(
     if let Some(launch_context) = &telemetry.launch_context {
         state.set_launch_span_context(launch_context.clone());
     }
-    state.set_process_log_metadata(codex_network_proxy::NetworkProxyProcessLogMetadata {
+    state.set_process_log_metadata(agent_core_network_proxy::NetworkProxyProcessLogMetadata {
         thread_id: telemetry.thread_id.clone(),
         tool_call_id: telemetry.tool_call_id.clone(),
         executor_identity: telemetry
             .executor_registration
             .as_ref()
-            .map(|registration| codex_network_proxy::ExecutorLogIdentity {
+            .map(|registration| agent_core_network_proxy::ExecutorLogIdentity {
                 environment_id: registration.environment_id.clone(),
                 registration_id: registration.executor_registration_id.clone(),
             }),

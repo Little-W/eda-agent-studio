@@ -1,9 +1,9 @@
 //! Exercises resolved local MXC selection in a real thread and snapshots its permission context.
 
 use anyhow::Result;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::sandbox::SandboxType;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::sandbox::SandboxType;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses::ev_completed;
@@ -43,7 +43,7 @@ async fn preferred_mxc_reaches_local_thread_and_permission_context(prefer_mxc: b
         .await?;
     test.submit_text_turn("Inspect the sandbox.").await?;
     assert_eq!(
-        codex_core::test_support::environment_windows_sandbox_types(&test.codex).await,
+        agent_core_core::test_support::environment_windows_sandbox_types(&test.codex).await,
         vec![(
             "local".to_string(),
             if prefer_mxc {

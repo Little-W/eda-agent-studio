@@ -19,12 +19,12 @@ use crate::local_stdio_transport::DiscoveryOutcome;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_config::McpServerOAuthConfig;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::McpServerEnvVar;
-use codex_exec_server::HttpClient;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_otel::auth_storage::AuthStorageOriginator;
+use agent_core_config::McpServerOAuthConfig;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::McpServerEnvVar;
+use agent_core_exec_server::HttpClient;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use http::HeaderMap;
@@ -114,7 +114,7 @@ use crate::stdio_server_launcher::StdioServerTransport;
 use crate::stdio_server_launcher::StdioTermination;
 use crate::tool_list_changes::track_tool_list_changes;
 use crate::utils::build_default_headers;
-use codex_config::types::OAuthCredentialsStoreMode;
+use agent_core_config::types::OAuthCredentialsStoreMode;
 
 #[path = "session_expiry_transport.rs"]
 mod session_expiry_transport;

@@ -10,10 +10,10 @@ use crate::state::ActiveTurn;
 use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolPayload;
 use crate::turn_diff_tracker::TurnDiffTracker;
-use codex_guardian_context::RenderedVerifiedAnswers;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_guardian_context::RenderedVerifiedAnswers;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashMap;
@@ -37,7 +37,7 @@ async fn request_user_input_rejects_restricted_threads() {
         cancellation_token: tokio_util::sync::CancellationToken::new(),
         tracker: Arc::new(Mutex::new(TurnDiffTracker::default())),
         call_id: "call-1".into(),
-        tool_name: codex_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
+        tool_name: agent_core_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
         source: crate::tools::context::ToolCallSource::Direct,
         native_call: None,
         environments: Default::default(),
@@ -117,7 +117,7 @@ async fn request_user_input_sets_non_blocking_outside_plan_mode(
                 cancellation_token: tokio_util::sync::CancellationToken::new(),
                 tracker: Arc::new(Mutex::new(TurnDiffTracker::default())),
                 call_id: "call-1".into(),
-                tool_name: codex_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
+                tool_name: agent_core_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
                 source: crate::tools::context::ToolCallSource::Direct,
                 native_call: None,
                 environments: Default::default(),
@@ -181,7 +181,7 @@ async fn request_user_input_sets_non_blocking_outside_plan_mode(
     let RenderedVerifiedAnswers {
         fragments,
         complete,
-    } = codex_guardian_context::render_verified_answers(
+    } = agent_core_guardian_context::render_verified_answers(
         history.retained_context().expect("host context snapshot"),
     );
     let expected_fragments = expected
@@ -241,7 +241,7 @@ async fn request_user_input_sets_blocking_from_turn_mode() {
                 cancellation_token: tokio_util::sync::CancellationToken::new(),
                 tracker: Arc::new(Mutex::new(TurnDiffTracker::default())),
                 call_id: "call-1".into(),
-                tool_name: codex_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
+                tool_name: agent_core_tools::ToolName::plain(REQUEST_USER_INPUT_TOOL_NAME),
                 source: crate::tools::context::ToolCallSource::Direct,
                 native_call: None,
                 environments: Default::default(),

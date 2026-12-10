@@ -1,7 +1,7 @@
 use super::Client;
 use super::RequestError;
-use codex_http_client::OPENAI_ORGANIZATION_HEADER;
-use codex_http_client::OPENAI_PROJECT_HEADER;
+use agent_core_http_client::OPENAI_ORGANIZATION_HEADER;
+use agent_core_http_client::OPENAI_PROJECT_HEADER;
 use http::HeaderMap;
 use http::Method;
 use http::header::CONTENT_TYPE;
@@ -105,9 +105,9 @@ mod tests {
     use super::ApiKeyTurnCost;
     use super::ApiKeyTurnCostStatus;
     use super::Client;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
-    use codex_login::CodexAuth;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
+    use agent_core_login::CodexAuth;
     use http::HeaderMap;
     use http::HeaderValue;
     use pretty_assertions::assert_eq;

@@ -2,11 +2,11 @@
 
 use super::*;
 use anyhow::Context;
-use codex_app_server_client::EnvironmentSelection;
-use codex_app_server_client::RemoteAppServerClient;
-use codex_app_server_client::RemoteAppServerConnectArgs;
-use codex_app_server_client::RemoteAppServerEndpoint;
-use codex_app_server_client::cloud_backend;
+use agent_core_app_server_client::EnvironmentSelection;
+use agent_core_app_server_client::RemoteAppServerClient;
+use agent_core_app_server_client::RemoteAppServerConnectArgs;
+use agent_core_app_server_client::RemoteAppServerEndpoint;
+use agent_core_app_server_client::cloud_backend;
 
 pub(super) async fn run(cli: Cli, endpoint: RemoteAppServerEndpoint) -> anyhow::Result<()> {
     anyhow::ensure!(
@@ -48,7 +48,7 @@ pub(super) async fn run(cli: Cli, endpoint: RemoteAppServerEndpoint) -> anyhow::
             }
             "model_reasoning_effort" => {
                 effort = Some(
-                    serde_json::from_value::<codex_protocol::openai_models::ReasoningEffort>(
+                    serde_json::from_value::<agent_core_protocol::openai_models::ReasoningEffort>(
                         serde_json::to_value(value)?,
                     )
                     .context("invalid model_reasoning_effort override")?,
@@ -73,7 +73,7 @@ pub(super) async fn run(cli: Cli, endpoint: RemoteAppServerEndpoint) -> anyhow::
         RemoteAppServerClient::connect(RemoteAppServerConnectArgs {
             required_human_approval: false,
             endpoint,
-            client_name: "codex_exec".into(),
+            client_name: "agent_core_exec".into(),
             client_version: env!("CARGO_PKG_VERSION").into(),
             experimental_api: true,
             mcp_server_openai_form_elicitation: false,
@@ -131,7 +131,7 @@ pub(super) async fn run_cloud(
         config,
         loader_overrides,
         strict_config,
-        codex_cloud_config::managed_config_bundle_loader_for_auth,
+        agent_core_cloud_config::managed_config_bundle_loader_for_auth,
     )
     .await
     .map_err(|err| anyhow::anyhow!("{err}"))?;
@@ -149,9 +149,9 @@ pub(super) async fn run_cloud(
 
 pub(super) struct PreparedTurn {
     session_id: Option<String>,
-    input: Vec<codex_app_server_protocol::UserInput>,
+    input: Vec<agent_core_app_server_protocol::UserInput>,
     processor: Box<dyn EventProcessor>,
-    bound_output: Option<codex_exec_server::BoundOutput>,
+    bound_output: Option<agent_core_exec_server::BoundOutput>,
 }
 
 pub(super) fn prepare(
@@ -184,9 +184,9 @@ pub(super) fn prepare(
     let mut image_bytes = 0;
     for path in images {
         let mut image = UserInput::LocalImage { path, detail: None };
-        codex_user_input::snapshot_local_user_input(&mut image)?;
+        agent_core_user_input::snapshot_local_user_input(&mut image)?;
         if let UserInput::Image {
-            image: codex_protocol::models::ImageReference::Inline { image_url },
+            image: agent_core_protocol::models::ImageReference::Inline { image_url },
             ..
         } = &image
         {
@@ -198,13 +198,13 @@ pub(super) fn prepare(
         }
         input.push(image.into());
     }
-    input.push(codex_app_server_protocol::UserInput::Text {
+    input.push(agent_core_app_server_protocol::UserInput::Text {
         text: prompt,
         text_elements: Vec::new(),
     });
     let bound_output = last_message_file
         .as_deref()
-        .map(codex_exec_server::BoundOutput::open)
+        .map(agent_core_exec_server::BoundOutput::open)
         .transpose()?;
     let processor: Box<dyn EventProcessor> = if json {
         Box::new(EventProcessorWithJsonOutput::new(last_message_file))
@@ -232,7 +232,7 @@ async fn run_turn(
     client: AppServerClient,
     turn: PreparedTurn,
     model: Option<String>,
-    effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+    effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
     environment: Option<EnvironmentSelection>,
 ) -> anyhow::Result<()> {
     let PreparedTurn {
@@ -287,7 +287,7 @@ async fn run_turn(
     anyhow::ensure!(
         !matches!(
             thread.status,
-            codex_app_server_protocol::ThreadStatus::Active { .. }
+            agent_core_app_server_protocol::ThreadStatus::Active { .. }
         ),
         "remote thread already has an active turn"
     );

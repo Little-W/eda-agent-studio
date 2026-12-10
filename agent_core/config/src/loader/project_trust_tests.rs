@@ -15,8 +15,8 @@ use crate::loader::test_support::TestFileSystem;
 use crate::loader::test_support::load_layers;
 use crate::loader::test_support::write_project_config;
 use crate::merge::merge_toml_values;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use tempfile::tempdir;
@@ -175,10 +175,10 @@ wire_api = "responses"
     )
     .await?;
 
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &project_root,
         TrustLevel::Trusted,
         /*project_root_markers*/ None,
@@ -193,7 +193,7 @@ wire_api = "responses"
 
     let cwd = AbsolutePathBuf::from_absolute_path(&project_root)?;
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         LoaderOverrides::with_managed_config_path_for_tests(managed_config_path),
     )
@@ -284,10 +284,10 @@ async fn project_trust_does_not_match_configured_alias_for_canonical_cwd() -> st
     .await?;
     std::os::unix::fs::symlink(&project_root, &alias_root)?;
 
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &alias_root,
         TrustLevel::Trusted,
         /*project_root_markers*/ None,
@@ -295,7 +295,7 @@ async fn project_trust_does_not_match_configured_alias_for_canonical_cwd() -> st
     .await?;
 
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         AbsolutePathBuf::from_absolute_path(&project_root)?,
         LoaderOverrides::default(),
     )
@@ -331,13 +331,13 @@ async fn invalid_project_config_ignored_when_untrusted_or_unknown() -> std::io::
     ];
 
     for (name, trust_level) in cases {
-        let codex_home = tmp.path().join(format!("home_{name}"));
-        tokio::fs::create_dir_all(&codex_home).await?;
-        let config_path = codex_home.join(CONFIG_TOML_FILE);
+        let agent_core_home = tmp.path().join(format!("home_{name}"));
+        tokio::fs::create_dir_all(&agent_core_home).await?;
+        let config_path = agent_core_home.join(CONFIG_TOML_FILE);
 
         if let Some(trust_level) = trust_level {
             write_project_config(
-                &codex_home,
+                &agent_core_home,
                 &project_root,
                 trust_level,
                 /*project_root_markers*/ None,
@@ -361,7 +361,7 @@ async fn invalid_project_config_ignored_when_untrusted_or_unknown() -> std::io::
             .await?;
         }
 
-        let layers = load_layers(&codex_home, cwd.clone(), LoaderOverrides::default()).await?;
+        let layers = load_layers(&agent_core_home, cwd.clone(), LoaderOverrides::default()).await?;
         let project_layers: Vec<_> = layers
             .all_layers_high_to_low()
             .filter(|layer| matches!(layer.name, ConfigLayerSource::Project { .. }))
@@ -405,11 +405,11 @@ async fn project_layer_without_config_toml_is_disabled_when_untrusted_or_unknown
     ];
 
     for (name, trust_level, expect_disabled) in cases {
-        let codex_home = tmp.path().join(format!("home_no_config_{name}"));
-        tokio::fs::create_dir_all(&codex_home).await?;
+        let agent_core_home = tmp.path().join(format!("home_no_config_{name}"));
+        tokio::fs::create_dir_all(&agent_core_home).await?;
         if let Some(trust_level) = trust_level {
             write_project_config(
-                &codex_home,
+                &agent_core_home,
                 &project_root,
                 trust_level,
                 /*project_root_markers*/ None,
@@ -417,7 +417,7 @@ async fn project_layer_without_config_toml_is_disabled_when_untrusted_or_unknown
             .await?;
         }
 
-        let layers = load_layers(&codex_home, cwd.clone(), LoaderOverrides::default()).await?;
+        let layers = load_layers(&agent_core_home, cwd.clone(), LoaderOverrides::default()).await?;
         let project_layers: Vec<_> = layers
             .all_layers_high_to_low()
             .filter(|layer| matches!(layer.name, ConfigLayerSource::Project { .. }))
@@ -449,10 +449,10 @@ async fn cli_overrides_with_relative_paths_do_not_break_trust_check() -> std::io
     tokio::fs::create_dir_all(&nested).await?;
     tokio::fs::write(project_root.join(".git"), "gitdir: here").await?;
 
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &project_root,
         TrustLevel::Trusted,
         /*project_root_markers*/ None,
@@ -467,7 +467,7 @@ async fn cli_overrides_with_relative_paths_do_not_break_trust_check() -> std::io
 
     load_config_layers_state(
         &TestFileSystem,
-        &codex_home,
+        &agent_core_home,
         Some(cwd),
         &cli_overrides,
         LoaderOverrides::default(),
@@ -707,15 +707,15 @@ async fn credential_masking_preserves_project_protections_in_both_loaders() {
         ),
     ] {
         let tmp = tempdir().expect("tempdir");
-        let codex_home = tmp.path().join("codex-home");
+        let agent_core_home = tmp.path().join("agent-core-home");
         let project = tmp.path().join("project");
         let dot_codex = project.join(".codex");
-        std::fs::create_dir_all(&codex_home).expect("create Codex home");
+        std::fs::create_dir_all(&agent_core_home).expect("create Codex home");
         std::fs::create_dir_all(&dot_codex).expect("create project config directory");
         std::fs::write(project.join(".project-root"), "").expect("write project marker");
         let project_key = TomlValue::String(project_trust_key(&project)).to_string();
         std::fs::write(
-            codex_home.join(CONFIG_TOML_FILE),
+            agent_core_home.join(CONFIG_TOML_FILE),
             format!("project_root_markers=['.project-root']\n[projects.{project_key}]\ntrust_level='trusted'\n{features}"),
         )
         .expect("write trusted config");
@@ -733,7 +733,7 @@ async fn credential_masking_preserves_project_protections_in_both_loaders() {
         let cwd = AbsolutePathBuf::from_absolute_path(&project).expect("absolute cwd");
         let stack = load_config_layers_state(
             &TestFileSystem,
-            &codex_home,
+            &agent_core_home,
             Some(cwd.clone()),
             &[],
             overrides.clone(),
@@ -743,7 +743,7 @@ async fn credential_masking_preserves_project_protections_in_both_loaders() {
         .expect("load config stack");
         let local = local::load_local_config_layers_with_overrides(
             &TestFileSystem,
-            &codex_home,
+            &agent_core_home,
             &cwd,
             &overrides,
         )
@@ -835,7 +835,7 @@ fn project_environment_filters_keep_excluded_hosts_out_of_children() {
             .clone()
             .try_into()
             .expect("valid shell environment policy");
-        let actual = codex_protocol::shell_environment::populate_env(
+        let actual = agent_core_protocol::shell_environment::populate_env(
             [
                 ("GH_HOST", host),
                 ("AWS_SECRET_ACCESS_KEY", "unrelated_secret"),

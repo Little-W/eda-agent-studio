@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_utils_cached_str::CodexCachedStr;
+use agent_core_utils_cached_str::CodexCachedStr;
 use schemars::JsonSchema;
 use schemars::r#gen::SchemaGenerator;
 use schemars::schema::InstanceType;

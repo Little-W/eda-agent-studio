@@ -5,10 +5,10 @@ codex_rust_crate(
     name = "windows-sandbox-service",
     binary_test_target_compatible_with = ["@platforms//os:windows"],
     compile_data = ["src/registered_runtime/removal.ps1"],
-    crate_name = "codex_windows_sandbox_service",
+    crate_name = "agent_core_windows_sandbox_service",
 )
 
 release_binary(
-    binary = ":codex-windows-sandbox-service",
+    binary = ":agent-core-windows-sandbox-service",
     target_compatible_with = ["@platforms//os:windows"],
 )

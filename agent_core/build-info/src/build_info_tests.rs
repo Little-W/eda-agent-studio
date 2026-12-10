@@ -1,6 +1,6 @@
 use std::fs;
 
-use codex_install_context::InstallContext;
+use agent_core_install_context::InstallContext;
 use pretty_assertions::assert_eq;
 use semver::Version;
 use tempfile::tempdir;

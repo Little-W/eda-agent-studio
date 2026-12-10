@@ -11,8 +11,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
 
 use super::LineageWalk;
 use super::LocalThreadStore;
@@ -67,7 +67,7 @@ impl AncestorReads {
         path: &Path,
         is_cancelled: F,
     ) -> io::Result<impl Read + Seek> {
-        let file = codex_rollout::open_rollout_seekable_reader(path, is_cancelled);
+        let file = agent_core_rollout::open_rollout_seekable_reader(path, is_cancelled);
         let Some(end) = self.cutoff(path) else {
             return file;
         };

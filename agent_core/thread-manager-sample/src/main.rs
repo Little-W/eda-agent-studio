@@ -8,78 +8,78 @@ use std::sync::Arc;
 use anyhow::Context;
 use anyhow::bail;
 use clap::Parser;
-use codex_core_api::AbsolutePathBuf;
-use codex_core_api::AltScreenMode;
-use codex_core_api::ApprovalsReviewer;
-use codex_core_api::Arg0DispatchPaths;
-use codex_core_api::AskForApproval;
-use codex_core_api::AuthKeyringBackendKind;
-use codex_core_api::AuthManager;
-use codex_core_api::AutoCompactTokenLimitScope;
-use codex_core_api::CodexAppsToolsCache;
-use codex_core_api::CodexHomeUserInstructionsProvider;
-use codex_core_api::CodexThread;
-use codex_core_api::Config;
-use codex_core_api::ConfigLayerStack;
-use codex_core_api::ConfigLoadOptions;
-use codex_core_api::ConfigRequirements;
-use codex_core_api::ConfigRequirementsToml;
-use codex_core_api::Constrained;
-use codex_core_api::EnvironmentManager;
-use codex_core_api::EventMsg;
-use codex_core_api::ExecServerRuntimeOptions;
-use codex_core_api::ExtensionRegistryBuilder;
-use codex_core_api::Feature;
-use codex_core_api::Features;
-use codex_core_api::GhostSnapshotConfig;
-use codex_core_api::History;
-use codex_core_api::MemoriesConfig;
-use codex_core_api::ModelAvailabilityNuxConfig;
-use codex_core_api::ModelCatalogSettings;
-use codex_core_api::MultiAgentV2Config;
-use codex_core_api::NewThread;
-use codex_core_api::Notice;
-use codex_core_api::OPENAI_PROVIDER_ID;
-use codex_core_api::OtelConfig;
-use codex_core_api::PermissionProfile;
-use codex_core_api::Permissions;
-use codex_core_api::ProjectConfig;
-use codex_core_api::RealtimeAudioConfig;
-use codex_core_api::RealtimeConfig;
-use codex_core_api::SessionPickerViewMode;
-use codex_core_api::SessionSource;
-use codex_core_api::SqliteConfig;
-use codex_core_api::StartIfIdleSubmission;
-use codex_core_api::StartThreadOptions;
-use codex_core_api::TerminalResizeReflowConfig;
-use codex_core_api::ThreadManager;
-use codex_core_api::ThreadStoreBuilder;
-use codex_core_api::ThreadStoreConfig;
-use codex_core_api::ToolSuggestConfig;
-use codex_core_api::TuiKeymap;
-use codex_core_api::TuiNotificationSettings;
-use codex_core_api::TuiPetAnchor;
-use codex_core_api::TurnInputRequest;
-use codex_core_api::UriBasedFileOpener;
-use codex_core_api::UserInput;
-use codex_core_api::WebSearchMode;
-use codex_core_api::arg0_dispatch_or_else;
-use codex_core_api::bootstrap_auth_config;
-use codex_core_api::built_in_model_providers;
-use codex_core_api::find_codex_home;
-use codex_core_api::init_state_db;
-use codex_core_api::install_image_generation_extension;
-use codex_core_api::item_event_to_server_notification;
-use codex_core_api::load_config_toml_with_layer_stack;
-use codex_core_api::local_agent_graph_store_from_state_db;
-use codex_core_api::passthrough_image_store;
-use codex_core_api::resolve_bootstrap_respect_system_proxy;
-use codex_core_api::resolve_installation_id;
-use codex_core_api::set_default_originator;
+use agent_core_core_api::AbsolutePathBuf;
+use agent_core_core_api::AltScreenMode;
+use agent_core_core_api::ApprovalsReviewer;
+use agent_core_core_api::Arg0DispatchPaths;
+use agent_core_core_api::AskForApproval;
+use agent_core_core_api::AuthKeyringBackendKind;
+use agent_core_core_api::AuthManager;
+use agent_core_core_api::AutoCompactTokenLimitScope;
+use agent_core_core_api::CodexAppsToolsCache;
+use agent_core_core_api::AgentCoreHomeUserInstructionsProvider;
+use agent_core_core_api::CodexThread;
+use agent_core_core_api::Config;
+use agent_core_core_api::ConfigLayerStack;
+use agent_core_core_api::ConfigLoadOptions;
+use agent_core_core_api::ConfigRequirements;
+use agent_core_core_api::ConfigRequirementsToml;
+use agent_core_core_api::Constrained;
+use agent_core_core_api::EnvironmentManager;
+use agent_core_core_api::EventMsg;
+use agent_core_core_api::ExecServerRuntimeOptions;
+use agent_core_core_api::ExtensionRegistryBuilder;
+use agent_core_core_api::Feature;
+use agent_core_core_api::Features;
+use agent_core_core_api::GhostSnapshotConfig;
+use agent_core_core_api::History;
+use agent_core_core_api::MemoriesConfig;
+use agent_core_core_api::ModelAvailabilityNuxConfig;
+use agent_core_core_api::ModelCatalogSettings;
+use agent_core_core_api::MultiAgentV2Config;
+use agent_core_core_api::NewThread;
+use agent_core_core_api::Notice;
+use agent_core_core_api::OPENAI_PROVIDER_ID;
+use agent_core_core_api::OtelConfig;
+use agent_core_core_api::PermissionProfile;
+use agent_core_core_api::Permissions;
+use agent_core_core_api::ProjectConfig;
+use agent_core_core_api::RealtimeAudioConfig;
+use agent_core_core_api::RealtimeConfig;
+use agent_core_core_api::SessionPickerViewMode;
+use agent_core_core_api::SessionSource;
+use agent_core_core_api::SqliteConfig;
+use agent_core_core_api::StartIfIdleSubmission;
+use agent_core_core_api::StartThreadOptions;
+use agent_core_core_api::TerminalResizeReflowConfig;
+use agent_core_core_api::ThreadManager;
+use agent_core_core_api::ThreadStoreBuilder;
+use agent_core_core_api::ThreadStoreConfig;
+use agent_core_core_api::ToolSuggestConfig;
+use agent_core_core_api::TuiKeymap;
+use agent_core_core_api::TuiNotificationSettings;
+use agent_core_core_api::TuiPetAnchor;
+use agent_core_core_api::TurnInputRequest;
+use agent_core_core_api::UriBasedFileOpener;
+use agent_core_core_api::UserInput;
+use agent_core_core_api::WebSearchMode;
+use agent_core_core_api::arg0_dispatch_or_else;
+use agent_core_core_api::bootstrap_auth_config;
+use agent_core_core_api::built_in_model_providers;
+use agent_core_core_api::find_agent_core_home;
+use agent_core_core_api::init_state_db;
+use agent_core_core_api::install_image_generation_extension;
+use agent_core_core_api::item_event_to_server_notification;
+use agent_core_core_api::load_config_toml_with_layer_stack;
+use agent_core_core_api::local_agent_graph_store_from_state_db;
+use agent_core_core_api::passthrough_image_store;
+use agent_core_core_api::resolve_bootstrap_respect_system_proxy;
+use agent_core_core_api::resolve_installation_id;
+use agent_core_core_api::set_default_originator;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "codex-thread-manager-sample",
+    name = "agent-core-thread-manager-sample",
     about = "Run one Codex turn through ThreadManager and print mapped notifications as newline-delimited JSON."
 )]
 struct Args {
@@ -132,25 +132,25 @@ async fn run_main(arg0_paths: Arg0DispatchPaths) -> anyhow::Result<()> {
     let thread_store = ThreadStoreBuilder::from_config(&config, state_db.clone()).build();
     let environment_manager = Arc::new(
         EnvironmentManager::from_codex_home(
-            config.codex_home.clone(),
+            config.agent_core_home.clone(),
             Some(local_runtime_paths),
             config.http_client_factory(),
         )
         .await?,
     );
-    let installation_id = resolve_installation_id(&config.codex_home).await?;
-    let user_instructions_provider = Arc::new(CodexHomeUserInstructionsProvider::new(
-        config.codex_home.clone(),
+    let installation_id = resolve_installation_id(&config.agent_core_home).await?;
+    let user_instructions_provider = Arc::new(AgentCoreHomeUserInstructionsProvider::new(
+        config.agent_core_home.clone(),
     ));
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     install_image_generation_extension(&mut extensions, auth_manager.clone(), |config: &Config| {
-        Some(config.codex_home.clone())
+        Some(config.agent_core_home.clone())
     });
-    let startup = codex_core_api::build_startup_models(
+    let startup = agent_core_core_api::build_startup_models(
         &config,
         Arc::clone(&auth_manager),
         installation_id,
-        Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
+        Arc::new(ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())),
     );
     let thread_manager = ThreadManager::new(
         &config,
@@ -190,19 +190,19 @@ async fn new_config(
     model: Option<String>,
     arg0_paths: Arg0DispatchPaths,
 ) -> anyhow::Result<Config> {
-    let codex_home = find_codex_home().context("find Codex home")?;
+    let agent_core_home = find_agent_core_home().context("find Agent Core home")?;
     let cwd = AbsolutePathBuf::current_dir().context("resolve current directory")?;
     // Resolve auth through the shared bootstrap path so cargo-run builds retain the configured
     // secure store instead of the full Config loader's local-development file-store override.
     let bootstrap = load_config_toml_with_layer_stack(
-        codex_home.as_path(),
+        agent_core_home.as_path(),
         Some(&cwd),
         Vec::new(),
         ConfigLoadOptions::default(),
     )
     .await
     .context("load authentication configuration")?;
-    let auth_config = bootstrap_auth_config(codex_home.as_path(), &bootstrap)?;
+    let auth_config = bootstrap_auth_config(agent_core_home.as_path(), &bootstrap)?;
     let requirements = bootstrap.config_layer_stack.requirements();
     let requirements_toml = bootstrap.config_layer_stack.requirements_toml();
     // Preserve auth restrictions for every manager rebuilt from Config without importing
@@ -352,11 +352,11 @@ async fn new_config(
         agent_roles: BTreeMap::new(),
         memories: MemoriesConfig::default(),
         sqlite: SqliteConfig::from_sqlite_home_with_nfs_enforcement(
-            codex_home.clone(),
+            agent_core_home.clone(),
             /*enforce_delete_on_nfs*/ false,
         ),
-        log_dir: codex_home.join("log").to_path_buf(),
-        codex_home,
+        log_dir: agent_core_home.join("log").to_path_buf(),
+        agent_core_home,
         history: History::default(),
         rollout_trace_limits: Default::default(),
         ephemeral: true,

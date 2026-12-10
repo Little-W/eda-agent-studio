@@ -5,12 +5,12 @@ use super::analytics::wait_for_matching_analytics_event;
 use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -61,7 +61,7 @@ async fn critical_path_reaches_turn_event(finish: Finish, capture: Capture) -> R
         .respond_with(response)
         .mount(&server)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut features = BTreeMap::from([(Feature::RuntimeMetrics, true)]);
     match capture {
         Capture::Default => {}
@@ -76,10 +76,10 @@ async fn critical_path_reaches_turn_event(finish: Finish, capture: Capture) -> R
         .with_root_config(&format!("chatgpt_base_url = {:?}", server.uri()))
         .with_provider_config("supports_websockets = false")
         .with_features(&features)
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized()
         .await?;

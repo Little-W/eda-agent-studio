@@ -2,13 +2,13 @@
 
 use super::AgentMcpMetadataRecipient;
 use super::GuardianMcpHandoffRecipient;
-use codex_config::McpServerConfig;
-use codex_mcp::McpPluginAttribution;
-use codex_mcp::McpServerKey;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::McpServerSource;
-use codex_mcp::ResolvedMcpCatalog;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::McpServerConfig;
+use agent_core_mcp::McpPluginAttribution;
+use agent_core_mcp::McpServerKey;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::McpServerSource;
+use agent_core_mcp::ResolvedMcpCatalog;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

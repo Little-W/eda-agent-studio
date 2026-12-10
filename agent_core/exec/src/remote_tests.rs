@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use super::*;
-use codex_app_server_client::CloudClient;
-use codex_app_server_client::CloudOperation;
+use agent_core_app_server_client::CloudClient;
+use agent_core_app_server_client::CloudOperation;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -18,7 +18,7 @@ async fn cloud_exec_only_replaces_output_after_recovering_the_completed_turn() -
         (false, Some(-32000)),
     ] {
         std::fs::write(&path, "previous output")?;
-        let input = vec![codex_app_server_protocol::UserInput::Text {
+        let input = vec![agent_core_app_server_protocol::UserInput::Text {
             text: "Say hello".into(),
             text_elements: Vec::new(),
         }];
@@ -26,7 +26,7 @@ async fn cloud_exec_only_replaces_output_after_recovering_the_completed_turn() -
             session_id: None,
             input: input.clone(),
             processor: Box::new(EventProcessorWithJsonOutput::new(Some(path.clone()))),
-            bound_output: Some(codex_exec_server::BoundOutput::open(&path)?),
+            bound_output: Some(agent_core_exec_server::BoundOutput::open(&path)?),
         };
         let (client, mut commands, events) = CloudClient::channel(/*capacity*/ 1);
         let worker = async {
@@ -78,7 +78,7 @@ async fn cloud_exec_only_replaces_output_after_recovering_the_completed_turn() -
             if let Some(code) = rejection {
                 command
                     .response
-                    .send(Ok(Err(codex_app_server_protocol::JSONRPCErrorError {
+                    .send(Ok(Err(agent_core_app_server_protocol::JSONRPCErrorError {
                         code,
                         message: "request failed".into(),
                         data: None,

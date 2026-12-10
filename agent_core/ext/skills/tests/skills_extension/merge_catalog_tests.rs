@@ -1,14 +1,14 @@
 //! Exercises V2 catalog merging, retained read routes, and unchanged legacy rendering.
 
 use super::*;
-use codex_core_plugin_common::PluginIdentity;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_extension_api::SelectedPluginIdentity;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_extension_api::ToolEnvironment;
-use codex_extension_api::ToolExecutor;
-use codex_skills_extension::detect_implicit_skill_invocation;
+use agent_core_core_plugin_common::PluginIdentity;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_extension_api::SelectedPluginIdentity;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_extension_api::ToolEnvironment;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_skills_extension::detect_implicit_skill_invocation;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -69,7 +69,7 @@ fn provider(entries: Vec<SkillCatalogEntry>) -> StaticSkillProvider {
 }
 
 struct MergeHarness {
-    registry: codex_extension_api::ExtensionRegistry<TestConfig>,
+    registry: agent_core_extension_api::ExtensionRegistry<TestConfig>,
     catalog_metrics: Arc<RecordingMetrics>,
     session_store: ExtensionData,
     thread_store: ExtensionData,
@@ -148,7 +148,7 @@ impl MergeHarness {
         let access = FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS);
         prepare_step(
             &self.registry,
-            codex_extension_api::StepPreparationInput {
+            agent_core_extension_api::StepPreparationInput {
                 selected_plugins: &selected_plugins,
                 turn_id: self.turn_store.level_id(),
                 ready_selected_capability_roots: &self
@@ -181,7 +181,7 @@ impl MergeHarness {
         step_store: &ExtensionData,
     ) -> Result<String, Box<dyn std::error::Error>> {
         let turn_store = &self.turn_store;
-        if let Some(plugins) = turn_store.get::<codex_extension_api::SelectedPluginSnapshot>() {
+        if let Some(plugins) = turn_store.get::<agent_core_extension_api::SelectedPluginSnapshot>() {
             step_store.insert(plugins.as_ref().clone());
         }
         if let Some(snapshots) = &self.snapshots {
@@ -197,7 +197,7 @@ impl MergeHarness {
                 previous_world_state: None,
                 step_store,
                 model_info: &catalog_model_info(),
-                thread_id: codex_protocol::ThreadId::new(),
+                thread_id: agent_core_protocol::ThreadId::new(),
                 turn_id: turn_store.level_id(),
                 environments: &[],
                 extension_metrics: None,
@@ -1211,7 +1211,7 @@ async fn v2_implicit_and_explicit_invocations_retain_their_step_catalog() -> Tes
     let original = detect(&harness.step_store).expect("prepared step skill");
     assert_eq!(original.remote_plugin_id, cloud.remote_plugin_id);
     assert_eq!(original.plugin_id.as_deref(), Some("matching"));
-    assert_matches!(&original.location, codex_analytics::SkillInvocationLocation::Resource { id, .. } if id == cloud.main_prompt.as_str());
+    assert_matches!(&original.location, agent_core_analytics::SkillInvocationLocation::Resource { id, .. } if id == cloud.main_prompt.as_str());
 
     let next_step = ExtensionData::new("step-2");
     harness.turn_store.insert(SelectedPluginSnapshot::default());
@@ -1250,7 +1250,7 @@ async fn v2_implicit_and_explicit_invocations_retain_their_step_catalog() -> Tes
                 step_store,
                 turn_id: "turn-1".to_string(),
                 user_input,
-                environments: vec![codex_extension_api::TurnInputEnvironment {
+                environments: vec![agent_core_extension_api::TurnInputEnvironment {
                     environment_id: "env-1".to_string(),
                     cwd: workdir.clone(),
                     fs: &FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS),

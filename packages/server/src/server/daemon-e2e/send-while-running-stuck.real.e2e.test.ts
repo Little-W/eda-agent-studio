@@ -21,7 +21,7 @@ describe("daemon E2E (real codex) - send while running recovery", () => {
   let canRun = false;
 
   beforeAll(async () => {
-    canRun = await canRunRealProvider("codex");
+    canRun = await canRunRealProvider("agent_core");
   });
 
   beforeEach((context) => {
@@ -34,7 +34,7 @@ describe("daemon E2E (real codex) - send while running recovery", () => {
     const logger = pino({ level: "silent" });
     const cwd = tmpCwd();
     const daemon = await createTestPaseoDaemon({
-      agentClients: createRealProviderClients(["codex"], logger),
+      agentClients: createRealProviderClients(["agent_core"], logger),
       logger,
     });
 
@@ -50,7 +50,7 @@ describe("daemon E2E (real codex) - send while running recovery", () => {
       const agent = await primary.createAgent({
         cwd,
         title: "stuck-repro-real-codex",
-        ...getRealProviderConfig("codex"),
+        ...getRealProviderConfig("agent_core"),
       });
 
       await primary.sendMessage(agent.id, "Run: sleep 5");

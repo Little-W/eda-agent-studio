@@ -1,7 +1,7 @@
 //! Subscription labels for TUI surfaces, preserving status-specific plan detail.
 
-use codex_protocol::account::PlanType;
-use codex_protocol::auth::KnownPlan;
+use agent_core_protocol::account::PlanType;
+use agent_core_protocol::auth::KnownPlan;
 
 pub(crate) enum SubscriptionDisplay {
     Status,

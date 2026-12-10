@@ -1,12 +1,12 @@
 //! Reads immutable realtime snapshots by observation time or committed position.
 //! Cursors retain the query and snapshot bound so late seals appear in catch-up reads.
 
-use codex_app_server_protocol::ThreadRealtimeCoverage;
-use codex_app_server_protocol::ThreadRealtimeEntry;
-use codex_app_server_protocol::ThreadRealtimeItem;
-use codex_app_server_protocol::ThreadRealtimeOrder;
-use codex_protocol::ThreadId;
-use codex_protocol::realtime::RealtimeItem;
+use agent_core_app_server_protocol::ThreadRealtimeCoverage;
+use agent_core_app_server_protocol::ThreadRealtimeEntry;
+use agent_core_app_server_protocol::ThreadRealtimeItem;
+use agent_core_app_server_protocol::ThreadRealtimeOrder;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::realtime::RealtimeItem;
 use serde::Deserialize;
 use serde::Serialize;
 use sqlx::QueryBuilder;
@@ -81,7 +81,7 @@ pub(in crate::local) async fn list_realtime(
         )
         .await;
     };
-    let meta = codex_rollout::read_session_meta_line(&resolved.path)
+    let meta = agent_core_rollout::read_session_meta_line(&resolved.path)
         .await
         .map_err(thread_history_error)?
         .meta;
@@ -135,7 +135,7 @@ async fn recovery_snapshot(
         "load_realtime_session",
     )
     .await?;
-    let meta = codex_rollout::read_session_meta_line(&resolved.path)
+    let meta = agent_core_rollout::read_session_meta_line(&resolved.path)
         .await
         .map_err(thread_history_error)?
         .meta;
@@ -194,7 +194,7 @@ ORDER BY rollout_ordinal
         .any(|item| {
             matches!(
                 item.content,
-                codex_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted
+                agent_core_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted
             )
         })
         .then_some(items))

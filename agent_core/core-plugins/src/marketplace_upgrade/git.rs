@@ -9,7 +9,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 pub(super) fn git_remote_revision(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source: &str,
     ref_name: Option<&str>,
     timeout: Duration,
@@ -24,7 +24,7 @@ pub(super) fn git_remote_revision(
     let ref_name = ref_name.unwrap_or("HEAD");
     let mut command = git_command(mode);
     let _trusted_repository = matches!(mode, PluginGitMode::Automatic)
-        .then(|| crate::configure_trusted_git_repository(&mut command, codex_home))
+        .then(|| crate::configure_trusted_git_repository(&mut command, agent_core_home))
         .transpose()?;
     let output = run_git_command_with_timeout(
         command.arg("ls-remote").arg(source).arg(ref_name),
@@ -94,7 +94,7 @@ pub(super) struct CloneReference<'a> {
 /// Stages a clone for checkout. If the reference clone fails (for example, because another
 /// upgrade replaced the installed object store), retries a plain clone in a fresh directory.
 pub(super) fn stage_git_clone(
-    codex_home: &Path,
+    agent_core_home: &Path,
     install_root: &Path,
     source: &str,
     sparse_paths: &[String],
@@ -109,7 +109,7 @@ pub(super) fn stage_git_clone(
             )
         })?;
         clone_git_source(
-            codex_home,
+            agent_core_home,
             source,
             sparse_paths,
             staged_dir.path(),
@@ -132,7 +132,7 @@ pub(super) fn stage_git_clone(
 /// Git uses the recorded installation commit for alternate-ref negotiation and copies the
 /// borrowed objects it needs before the upgrade can replace the installed directory.
 fn clone_git_source(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source: &str,
     sparse_paths: &[String],
     destination: &Path,
@@ -143,7 +143,7 @@ fn clone_git_source(
     let destination = git_path_arg(destination);
     let mut command = git_command(mode);
     let _trusted_repository = matches!(mode, PluginGitMode::Automatic)
-        .then(|| crate::configure_trusted_git_repository(&mut command, codex_home))
+        .then(|| crate::configure_trusted_git_repository(&mut command, agent_core_home))
         .transpose()?;
     if let Some(reference) = reference {
         // Git normally enumerates all refs in the alternate, including private local branches.
@@ -368,7 +368,7 @@ mod tests {
             command.get_args().collect::<Vec<_>>(),
             [
                 OsStr::new("-c"),
-                OsStr::new(codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG),
+                OsStr::new(agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG),
             ]
         );
         assert_eq!(

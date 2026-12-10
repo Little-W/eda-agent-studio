@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::legacy_core::config::Config;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::*;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::*;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::responses;
@@ -109,17 +109,17 @@ pub(super) async fn exercise(
     existing_thread: &str,
 ) -> color_eyre::Result<()> {
     let mut config = config.clone();
-    config.cwd = codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
+    config.cwd = agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(
         dunce::canonicalize(repository)?,
     )?;
     config
         .features
-        .enable(codex_features::Feature::ToolCallMcpElicitation)?;
-    config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::User;
+        .enable(agent_core_features::Feature::ToolCallMcpElicitation)?;
+    config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::User;
     config
         .permissions
         .approval_policy
-        .set(codex_protocol::protocol::AskForApproval::OnRequest)?;
+        .set(agent_core_protocol::protocol::AskForApproval::OnRequest)?;
     let started = server.start_thread(&config).await?;
     let thread = started.session.thread_id.to_string();
     let other = server
@@ -145,8 +145,8 @@ pub(super) async fn exercise(
     let mut overrides = None;
     server.thread_tool_transport().configure_mcp(&mut overrides);
     let overrides = overrides.unwrap();
-    let mcp = &overrides["mcp_servers.codex_tui"];
-    let client = codex_http_client::HttpClientBuilder::new().build_direct()?;
+    let mcp = &overrides["mcp_servers.agent_core_tui"];
+    let client = agent_core_http_client::HttpClientBuilder::new().build_direct()?;
     tokio::time::timeout(Duration::from_secs(/*secs*/ 20), async {
         loop {
             let response = client.post(mcp["url"].as_str().unwrap())

@@ -1,7 +1,7 @@
-use codex_app_server_protocol::ThreadSourceKind;
-use codex_core::INTERACTIVE_SESSION_SOURCES;
-use codex_protocol::protocol::SessionSource as CoreSessionSource;
-use codex_protocol::protocol::SubAgentSource as CoreSubAgentSource;
+use agent_core_app_server_protocol::ThreadSourceKind;
+use agent_core_core::INTERACTIVE_SESSION_SOURCES;
+use agent_core_protocol::protocol::SessionSource as CoreSessionSource;
+use agent_core_protocol::protocol::SubAgentSource as CoreSubAgentSource;
 
 pub(crate) fn compute_source_filters(
     source_kinds: Option<Vec<ThreadSourceKind>>,
@@ -84,7 +84,7 @@ pub(crate) fn source_kind_matches(source: &CoreSessionSource, filter: &[ThreadSo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::ThreadId;
+    use agent_core_protocol::ThreadId;
     use pretty_assertions::assert_eq;
     use uuid::Uuid;
 

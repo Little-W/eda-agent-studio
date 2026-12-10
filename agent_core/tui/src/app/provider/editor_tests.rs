@@ -3,9 +3,9 @@
 use super::*;
 use crate::app::test_support::make_test_app;
 use crate::chatwidget::tests::render_bottom_popup;
-use codex_app_server_protocol::GatewayAuth;
-use codex_app_server_protocol::ModelProviderSummary;
-use codex_app_server_protocol::ProviderSettings;
+use agent_core_app_server_protocol::GatewayAuth;
+use agent_core_app_server_protocol::ModelProviderSummary;
+use agent_core_app_server_protocol::ProviderSettings;
 use crossterm::event::KeyEventKind;
 use crossterm::event::KeyModifiers;
 use pretty_assertions::assert_eq;

@@ -2,12 +2,12 @@
 
 use crate::ConfigLayerSource;
 use crate::ConfigLayerStack;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 /// Returns the opted-in home without consulting project config or rereading config files.
 pub fn allowed_symlinked_codex_home(
     config_layer_stack: &ConfigLayerStack,
-    codex_home: &AbsolutePathBuf,
+    agent_core_home: &AbsolutePathBuf,
 ) -> Option<AbsolutePathBuf> {
     let enabled = config_layer_stack
         .layers_low_to_high()
@@ -23,6 +23,6 @@ pub fn allowed_symlinked_codex_home(
     let alias = std::env::var_os("CODEX_HOME")
         .filter(|path| !path.is_empty())
         .and_then(|path| AbsolutePathBuf::from_absolute_path(path).ok())
-        .filter(|path| path.canonicalize().ok().as_ref() == Some(codex_home));
-    Some(alias.unwrap_or_else(|| codex_home.clone()))
+        .filter(|path| path.canonicalize().ok().as_ref() == Some(agent_core_home));
+    Some(alias.unwrap_or_else(|| agent_core_home.clone()))
 }

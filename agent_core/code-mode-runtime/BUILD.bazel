@@ -6,5 +6,5 @@ codex_rust_crate(
         "src/runtime/content.js",
         "src/runtime/settled.js",
     ],
-    crate_name = "codex_code_mode_runtime",
+    crate_name = "agent_core_code_mode_runtime",
 )

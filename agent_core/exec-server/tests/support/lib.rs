@@ -1,6 +1,6 @@
-use codex_exec_server::EnvironmentManager;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 
 pub mod relay;
 

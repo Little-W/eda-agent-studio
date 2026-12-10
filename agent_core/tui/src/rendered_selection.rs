@@ -203,7 +203,7 @@ fn surface_lines(surface: &Buffer) -> Vec<Line<'static>> {
             while column < surface.area.right() {
                 let cell = &surface[(column, row)];
                 spans.push(Span::styled(
-                    codex_ansi_escape::ansi_escape_line(cell.symbol()).to_string(),
+                    agent_core_ansi_escape::ansi_escape_line(cell.symbol()).to_string(),
                     cell.style(),
                 ));
                 column += cell.cell_width().max(/*other*/ 1);

@@ -1,5 +1,5 @@
 use super::*;
-use codex_otel::MetricsConfig;
+use agent_core_otel::MetricsConfig;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -11,7 +11,7 @@ fn metrics() -> MetricsClient {
     MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )

@@ -1,11 +1,11 @@
 //! Translates Windows sandbox selection and validates explicit remote MXC requests.
 
-use codex_file_system::FileSystemSandboxContext;
-use codex_file_system::WindowsSandboxSelection;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_sandboxing::SandboxSelection;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::SandboxablePreference;
+use agent_core_file_system::FileSystemSandboxContext;
+use agent_core_file_system::WindowsSandboxSelection;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_sandboxing::SandboxSelection;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::SandboxablePreference;
 
 pub(crate) fn validate_remote_mxc(info: &crate::EnvironmentInfo) -> std::io::Result<()> {
     if !info.capabilities.windows_mxc {

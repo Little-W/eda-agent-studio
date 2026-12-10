@@ -1,8 +1,8 @@
 //! Root communications select worker-specific windows without rewriting worker prompts.
 
 use super::*;
-use codex_core::CodexThread;
-use codex_guardian_context::ContextBudgeting;
+use agent_core_core::CodexThread;
+use agent_core_guardian_context::ContextBudgeting;
 use pretty_assertions::assert_eq;
 
 async fn root_messages(thread: &CodexThread) -> Vec<GuardianRootMessage> {
@@ -59,7 +59,7 @@ pub(crate) async fn handoff_scenario(native_history: bool) -> Result<Vec<Respons
     let mut test = test_codex()
         .with_model("gpt-5.5")
         .with_model_info_override("gpt-5.5", |model| {
-            model.multi_agent_version = Some(codex_protocol::protocol::MultiAgentVersion::V2);
+            model.multi_agent_version = Some(agent_core_protocol::protocol::MultiAgentVersion::V2);
         })
         .with_extensions(Arc::new(extensions.build()))
         .with_config(move |config| {
@@ -300,7 +300,7 @@ pub(crate) async fn handoff_scenario(native_history: bool) -> Result<Vec<Respons
     ]);
     assert_eq!(root_messages(&beta).await, beta_messages);
     let evidence = test.codex.capture_guardian_root_evidence().await?;
-    let evidence: codex_core::GuardianRootEvidence =
+    let evidence: agent_core_core::GuardianRootEvidence =
         serde_json::from_slice(&serde_json::to_vec(&evidence)?)?;
     for (path, worker) in [("/root/alpha/leaf", &leaf), ("/root/beta", &beta)] {
         let mut projected = evidence.project(&AgentPath::try_from(path).expect("worker path"))?;
@@ -360,7 +360,7 @@ pub(crate) async fn handoff_scenario(native_history: bool) -> Result<Vec<Respons
     const ANSWER_REPETITIONS: usize = 200;
     let large_answer = "Only if conditions hold. ".repeat(ANSWER_REPETITIONS);
     let original = "Never publish project details. ".repeat(200);
-    let excerpt = codex_guardian_context::truncate_text(&original, /*max_tokens*/ 900);
+    let excerpt = agent_core_guardian_context::truncate_text(&original, /*max_tokens*/ 900);
     let history = serde_json::from_value(json!([{"type":"compacted", "payload": {
         "message":"Old ID-less checkpoint.", "replacement_history":[],
         "guardian_history":[{"type":"message", "role":"user",

@@ -8,23 +8,23 @@ use crate::cache::CloudConfigBundleCache;
 use crate::metrics::bundle_shape_tag;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_backend_client::ConfigBundleResponse;
-use codex_backend_client::DeliveredTomlFragment;
-use codex_config::AbsolutePathBuf;
-use codex_config::CloudConfigBundleBindingStatus;
-use codex_config::CloudConfigFragment;
-use codex_config::CloudConfigTomlBundle;
-use codex_config::CloudRequirementsFragment;
-use codex_config::CloudRequirementsTomlBundle;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::ConfigBuilder;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::CodexAuth;
-use codex_login::auth::AgentIdentityAuth;
-use codex_login::auth::AgentIdentityAuthRecord;
-use codex_login::auth::ExternalAuth;
-use codex_login::auth::ExternalAuthRefreshContext;
-use codex_protocol::account::PlanType;
+use agent_core_backend_client::ConfigBundleResponse;
+use agent_core_backend_client::DeliveredTomlFragment;
+use agent_core_config::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundleBindingStatus;
+use agent_core_config::CloudConfigFragment;
+use agent_core_config::CloudConfigTomlBundle;
+use agent_core_config::CloudRequirementsFragment;
+use agent_core_config::CloudRequirementsTomlBundle;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::AgentIdentityAuth;
+use agent_core_login::auth::AgentIdentityAuthRecord;
+use agent_core_login::auth::ExternalAuth;
+use agent_core_login::auth::ExternalAuthRefreshContext;
+use agent_core_protocol::account::PlanType;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::VecDeque;
@@ -35,13 +35,13 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use tempfile::tempdir;
 
-fn write_auth_json(codex_home: &Path, value: serde_json::Value) -> std::io::Result<()> {
-    std::fs::write(codex_home.join("auth.json"), serde_json::to_string(&value)?)?;
+fn write_auth_json(agent_core_home: &Path, value: serde_json::Value) -> std::io::Result<()> {
+    std::fs::write(agent_core_home.join("auth.json"), serde_json::to_string(&value)?)?;
     Ok(())
 }
 
-fn create_test_cache(codex_home: &Path) -> CloudConfigBundleCache {
-    CloudConfigBundleCache::new(AbsolutePathBuf::resolve_path_against_base(codex_home, "/"))
+fn create_test_cache(agent_core_home: &Path) -> CloudConfigBundleCache {
+    CloudConfigBundleCache::new(AbsolutePathBuf::resolve_path_against_base(agent_core_home, "/"))
 }
 
 async fn write_test_cache(cache: &CloudConfigBundleCache, bundle: CloudConfigBundle) {
@@ -77,7 +77,7 @@ async fn auth_manager_with_api_key() -> Arc<AuthManager> {
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     )
@@ -108,7 +108,7 @@ async fn auth_manager_with_plan_and_identity(
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     )
@@ -120,7 +120,7 @@ async fn auth_manager_with_plan(plan_type: &str) -> Arc<AuthManager> {
 
 async fn auth_manager_with_agent_identity_business_plan() -> Arc<AuthManager> {
     let key_material =
-        codex_agent_identity::generate_agent_key_material().expect("generate agent key material");
+        agent_core_agent_identity::generate_agent_key_material().expect("generate agent key material");
     AuthManager::from_auth_for_testing(CodexAuth::AgentIdentity(
         AgentIdentityAuth::from_record(
             AgentIdentityAuthRecord {
@@ -134,7 +134,7 @@ async fn auth_manager_with_agent_identity_business_plan() -> Arc<AuthManager> {
                 task_id: Some("task-123".to_string()),
             },
             "https://auth.openai.com/api/accounts",
-            &codex_login::test_support::transport_default_auth_route_config(),
+            &agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await
         .expect("agent identity record should be complete"),
@@ -242,13 +242,13 @@ fn request_error() -> BundleRequestError {
 
 #[tokio::test]
 async fn superseded_staged_cache_write_cannot_replace_newer_service_bundle() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let auth_manager = auth_manager_with_plan("business").await;
     let auth = auth_manager.auth().await.expect("auth");
     let service = Arc::new(CloudConfigBundleService::new(
         auth_manager,
         Arc::new(StaticBundleClient::new(test_bundle())),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Duration::from_secs(10),
     ));
     let old = test_bundle();
@@ -294,7 +294,7 @@ async fn superseded_staged_cache_write_cannot_replace_newer_service_bundle() {
             .bundle,
         new
     );
-    let files: Vec<_> = std::fs::read_dir(codex_home.path())
+    let files: Vec<_> = std::fs::read_dir(agent_core_home.path())
         .expect("read cache directory")
         .map(|entry| entry.expect("directory entry").path())
         .collect();
@@ -303,13 +303,13 @@ async fn superseded_staged_cache_write_cannot_replace_newer_service_bundle() {
 
 #[tokio::test]
 async fn retired_policy_discards_staged_cache_and_retains_previous_payload() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let auth_manager = auth_manager_with_plan("business").await;
     let auth = auth_manager.auth().await.expect("auth");
     let service = CloudConfigBundleService::new(
         auth_manager,
         Arc::new(StaticBundleClient::new(test_bundle())),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Duration::from_secs(10),
     );
     let previous = test_bundle();
@@ -331,7 +331,7 @@ async fn retired_policy_discards_staged_cache_and_retains_previous_payload() {
         )
         .await
         .expect("stage changed cache");
-    let loader = codex_config::CloudConfigBundleLoader::new(async { Ok(None) })
+    let loader = agent_core_config::CloudConfigBundleLoader::new(async { Ok(None) })
         .with_ema_policy_snapshots(service.policy.clone(), || async {
             CloudConfigBundleSnapshot {
                 config_server: None,
@@ -471,7 +471,7 @@ struct TestExternalChatgptAuth {
 }
 
 impl ExternalAuth for TestExternalChatgptAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async {
             self.current
                 .read()
@@ -483,7 +483,7 @@ impl ExternalAuth for TestExternalChatgptAuth {
     fn refresh(
         &self,
         _context: ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async {
             let refreshed = self.refreshed.clone();
             *self
@@ -548,11 +548,11 @@ fn bundle_shape_tag_describes_sorted_enterprise_sources() {
 #[tokio::test]
 async fn get_bundle_skips_non_chatgpt_auth() {
     let fetcher = Arc::new(StaticBundleClient::new(test_bundle()));
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_api_key().await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -563,11 +563,11 @@ async fn get_bundle_skips_non_chatgpt_auth() {
 #[tokio::test]
 async fn get_bundle_skips_individual_plan() {
     let fetcher = Arc::new(StaticBundleClient::new(test_bundle()));
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("pro").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -593,11 +593,11 @@ async fn get_bundle_allows_eligible_workspace_plans_and_writes_cache() {
     ] {
         let bundle = test_bundle();
         let fetcher = Arc::new(StaticBundleClient::new(bundle.clone()));
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         let service = CloudConfigBundleService::new(
             auth_manager_with_plan(plan_type).await,
             fetcher.clone(),
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             CLOUD_CONFIG_BUNDLE_TIMEOUT,
         );
 
@@ -612,7 +612,7 @@ async fn get_bundle_allows_eligible_workspace_plans_and_writes_cache() {
             "plan_type: {plan_type}"
         );
         assert!(
-            codex_home
+            agent_core_home
                 .path()
                 .join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME)
                 .exists(),
@@ -625,18 +625,18 @@ async fn get_bundle_allows_eligible_workspace_plans_and_writes_cache() {
 async fn get_bundle_allows_agent_identity_business_plan() {
     let bundle = test_bundle();
     let fetcher = Arc::new(StaticBundleClient::new(bundle.clone()));
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_agent_identity_business_plan().await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
     assert_eq!(service.load_startup_bundle().await, Ok(Some(bundle)));
     assert_eq!(fetcher.request_count.load(Ordering::SeqCst), 1);
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME)
             .exists()
@@ -650,11 +650,11 @@ async fn get_bundle_skips_team_like_business_plans() {
         "self_serve_business_usage_based",
     ] {
         let fetcher = Arc::new(StaticBundleClient::new(test_bundle()));
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         let service = CloudConfigBundleService::new(
             auth_manager_with_plan(plan_type).await,
             fetcher.clone(),
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             CLOUD_CONFIG_BUNDLE_TIMEOUT,
         );
 
@@ -665,7 +665,7 @@ async fn get_bundle_skips_team_like_business_plans() {
 
 #[tokio::test]
 async fn get_bundle_rejects_invalid_remote_bundle_before_cache_write() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let mut invalid = invalid_config_bundle();
     invalid.config_toml.enterprise_managed[0].contents =
         "secret_credential = [secret-token".to_string();
@@ -673,7 +673,7 @@ async fn get_bundle_rejects_invalid_remote_bundle_before_cache_write() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -688,7 +688,7 @@ async fn get_bundle_rejects_invalid_remote_bundle_before_cache_write() {
     assert!(!format!("{err:?}").contains("secret"));
     assert_eq!(fetcher.request_count.load(Ordering::SeqCst), 1);
     assert!(
-        !codex_home
+        !agent_core_home
             .path()
             .join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME)
             .exists()
@@ -697,8 +697,8 @@ async fn get_bundle_rejects_invalid_remote_bundle_before_cache_write() {
 
 #[tokio::test]
 async fn invalid_requirements_do_not_replace_cached_bundle() {
-    let codex_home = tempdir().expect("tempdir");
-    let cache = create_test_cache(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir");
+    let cache = create_test_cache(agent_core_home.path());
     let previous = test_bundle();
     write_test_cache(&cache, previous.clone()).await;
 
@@ -719,7 +719,7 @@ async fn invalid_requirements_do_not_replace_cached_bundle() {
         let service = CloudConfigBundleService::new(
             auth_manager,
             Arc::new(StaticBundleClient::new(invalid.clone())),
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             CLOUD_CONFIG_BUNDLE_TIMEOUT,
         );
         let error = service
@@ -742,15 +742,15 @@ async fn invalid_requirements_do_not_replace_cached_bundle() {
 
 #[tokio::test]
 async fn get_bundle_ignores_invalid_cache_and_refetches() {
-    let codex_home = tempdir().expect("tempdir");
-    let cache = create_test_cache(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir");
+    let cache = create_test_cache(agent_core_home.path());
     write_test_cache(&cache, invalid_config_bundle()).await;
     let replacement_bundle = test_bundle();
     let fetcher = Arc::new(StaticBundleClient::new(replacement_bundle.clone()));
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -771,19 +771,19 @@ async fn get_bundle_ignores_invalid_cache_and_refetches() {
 
 #[tokio::test]
 async fn get_bundle_empty_response_is_success_and_cached() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let fetcher = Arc::new(StaticBundleClient::new(CloudConfigBundle::default()));
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("enterprise").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
     assert_eq!(service.load_startup_bundle().await, Ok(None));
     assert_eq!(fetcher.request_count.load(Ordering::SeqCst), 1);
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join(CLOUD_CONFIG_BUNDLE_CACHE_FILENAME)
             .exists()
@@ -793,11 +793,11 @@ async fn get_bundle_empty_response_is_success_and_cached() {
 #[tokio::test]
 async fn get_bundle_uses_cache_when_valid() {
     let bundle = test_bundle();
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let prime_service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::new(StaticBundleClient::new(bundle.clone())),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let _ = prime_service.load_startup_bundle().await;
@@ -806,7 +806,7 @@ async fn get_bundle_uses_cache_when_valid() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -816,8 +816,8 @@ async fn get_bundle_uses_cache_when_valid() {
 
 #[tokio::test]
 async fn get_bundle_without_cache_ignores_and_preserves_valid_cache() {
-    let codex_home = tempdir().expect("tempdir");
-    let cache = create_test_cache(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir");
+    let cache = create_test_cache(agent_core_home.path());
     write_test_cache(&cache, CloudConfigBundle::default()).await;
     let cached_bytes = std::fs::read(cache.path()).expect("read cache");
     let bundle = test_bundle();
@@ -825,7 +825,7 @@ async fn get_bundle_without_cache_ignores_and_preserves_valid_cache() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     )
     .without_cache();
@@ -843,8 +843,8 @@ async fn get_bundle_without_cache_ignores_and_preserves_valid_cache() {
 
 #[tokio::test(start_paused = true)]
 async fn get_bundle_without_cache_fails_closed_on_request_failure() {
-    let codex_home = tempdir().expect("tempdir");
-    write_test_cache(&create_test_cache(codex_home.path()), test_bundle()).await;
+    let agent_core_home = tempdir().expect("tempdir");
+    write_test_cache(&create_test_cache(agent_core_home.path()), test_bundle()).await;
     let fetcher = Arc::new(SequenceBundleClient::new(vec![
         Err(request_error());
         CLOUD_CONFIG_BUNDLE_MAX_ATTEMPTS
@@ -852,7 +852,7 @@ async fn get_bundle_without_cache_fails_closed_on_request_failure() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     )
     .without_cache();
@@ -870,12 +870,12 @@ async fn get_bundle_without_cache_fails_closed_on_request_failure() {
 
 #[tokio::test]
 async fn get_bundle_ignores_cache_for_different_auth_identity() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let prime_service = CloudConfigBundleService::new(
         auth_manager_with_plan_and_identity("business", Some("user-12345"), Some("account-12345"))
             .await,
         Arc::new(StaticBundleClient::new(test_bundle())),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let _ = prime_service.load_startup_bundle().await;
@@ -897,7 +897,7 @@ async fn get_bundle_ignores_cache_for_different_auth_identity() {
         auth_manager_with_plan_and_identity("business", Some("user-99999"), Some("account-12345"))
             .await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -910,11 +910,11 @@ async fn get_bundle_ignores_cache_for_different_auth_identity() {
 
 #[tokio::test(start_paused = true)]
 async fn get_bundle_times_out() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("enterprise").await,
         Arc::new(PendingBundleClient),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let handle = tokio::spawn(async move { service.load_startup_bundle_with_timeout().await });
@@ -934,11 +934,11 @@ async fn get_bundle_retries_until_success() {
         Err(request_error()),
         Ok(test_bundle()),
     ]));
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -975,7 +975,7 @@ async fn get_bundle_recovers_after_unauthorized_reload() {
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -997,11 +997,11 @@ async fn get_bundle_recovers_after_unauthorized_reload() {
         bundle: test_bundle(),
         request_count: AtomicUsize::new(0),
     });
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1032,7 +1032,7 @@ async fn get_bundle_recovers_after_unauthorized_reload_updates_cache_identity() 
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -1054,16 +1054,16 @@ async fn get_bundle_recovers_after_unauthorized_reload_updates_cache_identity() 
         bundle: test_bundle(),
         request_count: AtomicUsize::new(0),
     });
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
     assert_eq!(service.load_startup_bundle().await, Ok(Some(test_bundle())));
-    let cache = create_test_cache(codex_home.path());
+    let cache = create_test_cache(agent_core_home.path());
     assert_eq!(
         cache
             .load(Some("user-99999"), Some("account-12345"))
@@ -1097,7 +1097,7 @@ async fn get_bundle_surfaces_auth_recovery_message() {
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -1117,11 +1117,11 @@ async fn get_bundle_surfaces_auth_recovery_message() {
         message: "GET /config/bundle failed: 401".to_string(),
         request_count: AtomicUsize::new(0),
     });
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1151,7 +1151,7 @@ async fn external_auth_recovers_once_per_bundle_fetch() {
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -1183,11 +1183,11 @@ async fn external_auth_recovers_once_per_bundle_fetch() {
         bundle: test_bundle(),
         request_count: AtomicUsize::new(0),
     });
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         Arc::clone(&auth_manager),
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1209,7 +1209,7 @@ async fn external_auth_recovers_once_per_bundle_fetch() {
     let retrying = CloudConfigBundleService::new(
         Arc::clone(&auth_manager),
         retried_fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     )
     .without_cache();
@@ -1223,11 +1223,11 @@ async fn external_auth_recovers_once_per_bundle_fetch() {
 
 #[tokio::test]
 async fn get_bundle_does_not_use_cache_when_auth_identity_is_incomplete() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let prime_service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::new(StaticBundleClient::new(test_bundle())),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let _ = prime_service.load_startup_bundle().await;
@@ -1253,7 +1253,7 @@ async fn get_bundle_does_not_use_cache_when_auth_identity_is_incomplete() {
         )
         .await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1270,11 +1270,11 @@ async fn get_bundle_stops_after_max_retries() {
         Err(request_error());
         CLOUD_CONFIG_BUNDLE_MAX_ATTEMPTS
     ]));
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("enterprise").await,
         fetcher.clone(),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1307,7 +1307,7 @@ async fn refresh_from_remote_updates_cached_bundle() {
             }],
         },
     };
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let fetcher = Arc::new(SequenceBundleClient::new(vec![
         Ok(test_bundle()),
         Ok(replacement_bundle.clone()),
@@ -1315,7 +1315,7 @@ async fn refresh_from_remote_updates_cached_bundle() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         fetcher,
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
 
@@ -1326,7 +1326,7 @@ async fn refresh_from_remote_updates_cached_bundle() {
         Ok(Some(replacement_bundle.clone()))
     );
 
-    let cache = create_test_cache(codex_home.path());
+    let cache = create_test_cache(agent_core_home.path());
     let signed_payload = cache
         .load(Some("user-12345"), Some("account-12345"))
         .await
@@ -1336,7 +1336,7 @@ async fn refresh_from_remote_updates_cached_bundle() {
 
 #[tokio::test(start_paused = true)]
 async fn production_loader_recovers_startup_timeouts_in_background() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let fetcher = Arc::new(SequenceBundleClient {
         timeout_attempts: 2,
         ..SequenceBundleClient::new(vec![Ok(test_bundle())])
@@ -1344,7 +1344,7 @@ async fn production_loader_recovers_startup_timeouts_in_background() {
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::clone(&fetcher),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (loader, _) = crate::bundle_loader::managed_config_bundle_loader_for_service(service);
@@ -1387,8 +1387,8 @@ async fn production_loader_recovers_startup_timeouts_in_background() {
         tokio::task::yield_now().await;
     }
     let config = ConfigBuilder::default()
-        .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home.path().to_path_buf())
+        .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(loader.clone())
         .build()
         .await
@@ -1396,7 +1396,7 @@ async fn production_loader_recovers_startup_timeouts_in_background() {
     assert_eq!(config.model.as_deref(), Some("gpt-5"));
     assert_eq!(
         config.permissions.approval_policy.value(),
-        codex_protocol::protocol::AskForApproval::Never
+        agent_core_protocol::protocol::AskForApproval::Never
     );
 
     tokio::time::timeout(
@@ -1416,7 +1416,7 @@ async fn production_loader_recovers_startup_timeouts_in_background() {
 
 #[tokio::test(start_paused = true)]
 async fn production_loader_restores_normal_refresh_interval_after_non_timeout_error() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let fetcher = Arc::new(SequenceBundleClient {
         timeout_attempts: 1,
         ..SequenceBundleClient::new(vec![Ok(invalid_config_bundle()), Ok(test_bundle())])
@@ -1424,7 +1424,7 @@ async fn production_loader_restores_normal_refresh_interval_after_non_timeout_er
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::clone(&fetcher),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (loader, _) = crate::bundle_loader::managed_config_bundle_loader_for_service(service);
@@ -1478,7 +1478,7 @@ async fn production_loader_restores_normal_refresh_interval_after_non_timeout_er
 
 #[tokio::test(start_paused = true)]
 async fn production_loader_refreshes_later_configs_and_preserves_failed_refreshes() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let initial_bundle = test_bundle();
     let refreshed_bundle = CloudConfigBundle {
         config_toml: CloudConfigTomlBundle {
@@ -1496,7 +1496,7 @@ async fn production_loader_refreshes_later_configs_and_preserves_failed_refreshe
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::clone(&fetcher),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (loader, _) = crate::bundle_loader::managed_config_bundle_loader_for_service(service);
@@ -1517,7 +1517,7 @@ async fn production_loader_refreshes_later_configs_and_preserves_failed_refreshe
         tokio::task::yield_now().await;
     }
     let refreshed_config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cloud_config_bundle(loader.clone())
         .build()
         .await
@@ -1547,12 +1547,12 @@ async fn production_loader_refreshes_later_configs_and_preserves_failed_refreshe
 
 #[tokio::test(start_paused = true)]
 async fn each_loader_owns_refresh_until_its_last_clone_is_dropped() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let fetcher = Arc::new(SequenceBundleClient::new(vec![Ok(test_bundle()); 3]));
     let service = CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::clone(&fetcher),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (loader, original_task) =
@@ -1578,7 +1578,7 @@ async fn each_loader_owns_refresh_until_its_last_clone_is_dropped() {
         )
         .await,
         Arc::clone(&replacement_fetcher),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (replacement_loader, replacement_task) =
@@ -1614,9 +1614,9 @@ async fn each_loader_owns_refresh_until_its_last_clone_is_dropped() {
 #[tokio::test(start_paused = true)]
 async fn dropping_loader_cancels_in_flight_startup_and_refresh() {
     for starts_from_cache in [false, true] {
-        let codex_home = tempdir().expect("tempdir");
+        let agent_core_home = tempdir().expect("tempdir");
         if starts_from_cache {
-            write_test_cache(&create_test_cache(codex_home.path()), test_bundle()).await;
+            write_test_cache(&create_test_cache(agent_core_home.path()), test_bundle()).await;
         }
         let request_started = Arc::new(tokio::sync::Notify::new());
         let request_cancelled = Arc::new(tokio::sync::Notify::new());
@@ -1626,7 +1626,7 @@ async fn dropping_loader_cancels_in_flight_startup_and_refresh() {
                 request_started: Arc::clone(&request_started),
                 request_cancelled: Arc::clone(&request_cancelled),
             }),
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             CLOUD_CONFIG_BUNDLE_TIMEOUT,
         );
         let (loader, _) = crate::bundle_loader::managed_config_bundle_loader_for_service(service);
@@ -1647,7 +1647,7 @@ async fn dropping_loader_cancels_in_flight_startup_and_refresh() {
 
 #[tokio::test(start_paused = true)]
 async fn refresh_can_clear_preserve_and_restore_the_latest_bundle() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let mut invalid = test_bundle();
     invalid.requirements_toml.enterprise_managed[0].contents = "invalid = [".to_string();
     let mut responses = vec![
@@ -1661,7 +1661,7 @@ async fn refresh_can_clear_preserve_and_restore_the_latest_bundle() {
     let service = Arc::new(CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::new(SequenceBundleClient::new(responses)),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     ));
 
@@ -1721,7 +1721,7 @@ async fn refresh_can_clear_preserve_and_restore_the_latest_bundle() {
 
 #[tokio::test(start_paused = true)]
 async fn refresh_replaces_initial_errors_and_recovers_with_success() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let initial_error = BundleRequestError::Retryable(RetryableFailureKind::Request {
         status_code: Some(500),
     });
@@ -1734,7 +1734,7 @@ async fn refresh_replaces_initial_errors_and_recovers_with_success() {
     let service = Arc::new(CloudConfigBundleService::new(
         auth_manager_with_plan("business").await,
         Arc::new(SequenceBundleClient::new(responses)),
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     ));
 
@@ -1768,7 +1768,7 @@ async fn refresh_replaces_initial_errors_and_recovers_with_success() {
 #[test]
 fn bundle_response_conversion_preserves_fragment_order() {
     let response = ConfigBundleResponse {
-        config_toml: Some(Some(Box::new(codex_backend_client::DeliveredConfigToml {
+        config_toml: Some(Some(Box::new(agent_core_backend_client::DeliveredConfigToml {
             enterprise_managed: Some(Some(vec![
                 DeliveredTomlFragment::new(
                     "cfg_high".to_string(),
@@ -1784,7 +1784,7 @@ fn bundle_response_conversion_preserves_fragment_order() {
             managed_layers: None,
         }))),
         requirements_toml: Some(Some(Box::new(
-            codex_backend_client::DeliveredRequirementsToml {
+            agent_core_backend_client::DeliveredRequirementsToml {
                 enterprise_managed: Some(Some(vec![DeliveredTomlFragment::new(
                     "req_high".to_string(),
                     "High requirements".to_string(),

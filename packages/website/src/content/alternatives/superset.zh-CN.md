@@ -37,7 +37,7 @@ Superset 在打开应用时需要 Superset 账号和 GitHub 登录。它的同�
 
 Superset 支持许多基于 CLI 的编码 Agent，并允许你添加自定义的终端 Agent。
 
-Paseo 通过原生的结构化 harness 运行 Claude Code、Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 通过原生的结构化 harness 运行 Claude Code、Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
 
 ## 应用插件 {#application-plugins}
 
@@ -76,7 +76,7 @@ Superset 有一个免费的个人版。团队功能、远程访问和集成属�
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | Superset 云服务（付费套餐）                            |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | -                                                      |
 | SSH 访问                       | 是                                                                                 | -                                                      |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | CLI Agent、自定义终端 Agent                            |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | CLI Agent、自定义终端 Agent                            |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree）                                     |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | 是（为受支持的 Agent 提供生命周期状态）                |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | 是（CLI、SDK 和 MCP 服务器可以创建工作区并启动 Agent） |

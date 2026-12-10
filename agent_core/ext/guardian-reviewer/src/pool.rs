@@ -10,9 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-use codex_analytics::GuardianReviewAnalyticsResult;
-use codex_analytics::GuardianReviewSessionKind;
-use codex_extension_api::ExtensionFuture;
+use agent_core_analytics::GuardianReviewAnalyticsResult;
+use agent_core_analytics::GuardianReviewSessionKind;
+use agent_core_extension_api::ExtensionFuture;
 use tokio::sync::Mutex;
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;

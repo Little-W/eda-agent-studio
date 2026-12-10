@@ -1,4 +1,4 @@
-use codex_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::CatalogModel;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -21,14 +21,14 @@ use crate::tools::events::ToolEmitter;
 use crate::tools::events::ToolEventCtx;
 use crate::tools::events::ToolEventFailure;
 use crate::tools::events::ToolEventStage;
-use codex_core_plugins::PluginCommandAttribution;
-use codex_protocol::exec_output::ExecToolCallOutput;
-use codex_protocol::exec_output::StreamOutput;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandOutputDeltaEvent;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ExecOutputStream;
-use codex_utils_path_uri::PathUri;
+use agent_core_core_plugins::PluginCommandAttribution;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
+use agent_core_protocol::exec_output::StreamOutput;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandOutputDeltaEvent;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecOutputStream;
+use agent_core_utils_path_uri::PathUri;
 
 pub(crate) const TRAILING_OUTPUT_GRACE: Duration = Duration::from_millis(100);
 
@@ -305,7 +305,7 @@ impl Emitter {
 /// text when the transcript is empty.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn emit_exec_end_for_unified_exec(
-    sandbox_type: Option<codex_protocol::sandbox::SandboxType>,
+    sandbox_type: Option<agent_core_protocol::sandbox::SandboxType>,
     session_ref: Arc<Session>,
     turn_ref: Arc<TurnContext>,
     model_info: Arc<CatalogModel>,
@@ -357,7 +357,7 @@ pub(crate) async fn emit_exec_end_for_unified_exec(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn emit_failed_exec_end_for_unified_exec(
-    sandbox_type: Option<codex_protocol::sandbox::SandboxType>,
+    sandbox_type: Option<agent_core_protocol::sandbox::SandboxType>,
     session_ref: Arc<Session>,
     turn_ref: Arc<TurnContext>,
     model_info: Arc<CatalogModel>,

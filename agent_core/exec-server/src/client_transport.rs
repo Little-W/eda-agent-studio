@@ -19,16 +19,16 @@ use tracing::debug;
 use tracing::instrument::WithSubscriber;
 use tracing::warn;
 
-use codex_api::AuthError;
-use codex_api::AuthProvider;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::Request;
-use codex_http_client::RequestCompression;
-use codex_protocol::shell_environment::scrub_non_inheritable_env_vars;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
-use codex_websocket_client::WebSocketConnection;
-use codex_websocket_client::WebSocketConnector;
-use codex_websocket_client::WebSocketTlsMode;
+use agent_core_api::AuthError;
+use agent_core_api::AuthProvider;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::Request;
+use agent_core_http_client::RequestCompression;
+use agent_core_protocol::shell_environment::scrub_non_inheritable_env_vars;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_websocket_client::WebSocketConnection;
+use agent_core_websocket_client::WebSocketConnector;
+use agent_core_websocket_client::WebSocketTlsMode;
 use http::HeaderMap;
 
 use crate::ExecServerClient;
@@ -98,7 +98,7 @@ async fn connect_noise_bundle(
     .await
     .map_err(|_| {
         ExecServerError::EnvironmentRegistryRequest(
-            codex_http_client::RouteAwareRequestError::Timeout,
+            agent_core_http_client::RouteAwareRequestError::Timeout,
         )
     })?
 }
@@ -920,7 +920,7 @@ impl ExecServerClient {
             Err(_) => {
                 tracing::event!(
                     name: "codex.exec_server.noise_handshake_failed",
-                    target: "codex_otel.trace_safe",
+                    target: "agent_core_otel.trace_safe",
                     tracing::Level::WARN,
                     event.name = "codex.exec_server.noise_handshake_failed",
                     noise_event = "handshake",
@@ -1060,7 +1060,7 @@ fn is_rendezvous_harness_url(websocket_url: &str) -> bool {
 }
 
 fn stdio_command_process(stdio_command: &StdioExecServerCommand) -> Command {
-    let mut command = Command::from(codex_utils_process::background_command(
+    let mut command = Command::from(agent_core_utils_process::background_command(
         &stdio_command.program,
     ));
     command.args(&stdio_command.args);

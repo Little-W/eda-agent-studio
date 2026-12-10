@@ -10,15 +10,15 @@ use crate::tools::runtimes::maybe_wrap_shell_lc_with_snapshot;
 #[cfg(unix)]
 use crate::tools::runtimes::prepare_brokered_shell_snapshot_env;
 #[cfg(unix)]
-use codex_network_proxy::CredentialProviderConfig;
+use agent_core_network_proxy::CredentialProviderConfig;
 #[cfg(unix)]
-use codex_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::NetworkProxyConfig;
 #[cfg(unix)]
-use codex_protocol::config_types::EnvironmentVariablePattern;
+use agent_core_protocol::config_types::EnvironmentVariablePattern;
 #[cfg(unix)]
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(unix)]
-use codex_protocol::sandbox::SandboxOverride;
+use agent_core_protocol::sandbox::SandboxOverride;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use pretty_assertions::assert_eq;
@@ -268,16 +268,16 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
     use crate::environment_selection::ThreadEnvironments;
     use crate::environment_selection::TurnEnvironmentSnapshot;
     use crate::tools::sandboxing::SandboxAttempt;
-    use codex_exec_server::EnvironmentManager;
-    use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-    use codex_protocol::config_types::WindowsSandboxLevel;
-    use codex_protocol::protocol::EnvironmentConfig;
-    use codex_protocol::protocol::EnvironmentConfigState;
-    use codex_protocol::protocol::TurnEnvironmentSelection;
-    use codex_sandboxing::SandboxManager;
-    use codex_sandboxing::SandboxSelection;
-    use codex_sandboxing::SandboxType;
-    use codex_sandboxing::SandboxablePreference;
+    use agent_core_exec_server::EnvironmentManager;
+    use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+    use agent_core_protocol::config_types::WindowsSandboxLevel;
+    use agent_core_protocol::protocol::EnvironmentConfig;
+    use agent_core_protocol::protocol::EnvironmentConfigState;
+    use agent_core_protocol::protocol::TurnEnvironmentSelection;
+    use agent_core_sandboxing::SandboxManager;
+    use agent_core_sandboxing::SandboxSelection;
+    use agent_core_sandboxing::SandboxType;
+    use agent_core_sandboxing::SandboxablePreference;
     use tokio_util::sync::CancellationToken;
 
     let dir = tempdir()?;
@@ -297,7 +297,7 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
         "test".to_string(),
         /*log_user_prompts*/ false,
         "test".to_string(),
-        codex_protocol::protocol::SessionSource::Cli,
+        agent_core_protocol::protocol::SessionSource::Cli,
     );
     let shell = Shell {
         shell_type: ShellType::Bash,
@@ -319,8 +319,8 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
     let started_proxy = network_spec
         .start_proxy(
             &permission_profile,
-            codex_network_proxy::ManagedProxyRouting::SharedIngress,
-            codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+            agent_core_network_proxy::ManagedProxyRouting::SharedIngress,
+            agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
             /*policy_decider*/ None,
             /*blocked_request_observer*/ None,
             /*enable_network_approval_flow*/ false,
@@ -339,7 +339,7 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
     ] {
         let (_sender, receiver) = watch::channel(state);
         let config = Arc::new(ShellSnapshotConfig {
-            codex_home: dir.path().abs(),
+            agent_core_home: dir.path().abs(),
             session_id,
             session_telemetry: session_telemetry.clone(),
             state_db: None,
@@ -494,12 +494,12 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
         .resolve_env(/*target*/ None)
         .expect("brokered environment");
     let mut tool_config = crate::config::ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(dir.path().to_path_buf())
+        .agent_core_home(dir.path().to_path_buf())
         .build()
         .await?;
     tool_config
         .features
-        .enable(codex_features::Feature::ShellSnapshot)?;
+        .enable(agent_core_features::Feature::ShellSnapshot)?;
     tool_config.permissions.network = Some(network_spec);
     let cwd = dir.path().abs();
     let cwd_uri = PathUri::from_abs_path(&cwd);
@@ -618,10 +618,10 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
         (original_config, false),
     ] {
         proxy
-            .replace_config_state(codex_network_proxy::build_config_state(
+            .replace_config_state(agent_core_network_proxy::build_config_state(
                 config,
-                codex_network_proxy::NetworkProxyConstraints::default(),
-                codex_utils_path_uri::Platform::native(),
+                agent_core_network_proxy::NetworkProxyConstraints::default(),
+                agent_core_utils_path_uri::Platform::native(),
             )?)
             .await?;
         assert_eq!(
@@ -667,10 +667,10 @@ async fn inactive_profiles_keep_snapshots_but_active_brokers_require_sandbox() -
         let mut config = proxy.current_cfg().await?;
         config.set_credential_broker_openai_base_url(Some("https://new-gateway.example/v1"));
         proxy
-            .replace_config_state(codex_network_proxy::build_config_state(
+            .replace_config_state(agent_core_network_proxy::build_config_state(
                 config,
-                codex_network_proxy::NetworkProxyConstraints::default(),
-                codex_utils_path_uri::Platform::native(),
+                agent_core_network_proxy::NetworkProxyConstraints::default(),
+                agent_core_utils_path_uri::Platform::native(),
             )?)
             .await?;
         fs::write(dir.path().join("finish-startup"), "").await?;
@@ -740,8 +740,8 @@ async fn credential_snapshot_proxy() -> Result<crate::config::StartedNetworkProx
     Ok(network_spec
         .start_proxy(
             &permission_profile,
-            codex_network_proxy::ManagedProxyRouting::SharedIngress,
-            codex_network_proxy::LocalBindingPolicy::DefaultFalse,
+            agent_core_network_proxy::ManagedProxyRouting::SharedIngress,
+            agent_core_network_proxy::LocalBindingPolicy::DefaultFalse,
             /*policy_decider*/ None,
             /*blocked_request_observer*/ None,
             /*enable_network_approval_flow*/ false,
@@ -1092,7 +1092,7 @@ async fn snapshot_discovers_and_redacts_shell_initialized_credentials() -> Resul
         Some("https://api.snapshot.example/v1")
     );
     let explicit_vendor_policy = ShellEnvironmentPolicy {
-        inherit: codex_protocol::config_types::ShellEnvironmentPolicyInherit::None,
+        inherit: agent_core_protocol::config_types::ShellEnvironmentPolicyInherit::None,
         r#set: HashMap::from([("VENDOR_PASSWORD".to_string(), "pin_abcdefgh".to_string())]),
         ..ShellEnvironmentPolicy::default()
     };
@@ -1940,8 +1940,8 @@ async fn windows_powershell_snapshot_includes_sections() -> Result<()> {
     Ok(())
 }
 
-async fn write_rollout_stub(codex_home: &Path, session_id: ThreadId) -> Result<PathBuf> {
-    let dir = codex_home
+async fn write_rollout_stub(agent_core_home: &Path, session_id: ThreadId) -> Result<PathBuf> {
+    let dir = agent_core_home
         .join("sessions")
         .join("2025")
         .join("01")
@@ -1955,8 +1955,8 @@ async fn write_rollout_stub(codex_home: &Path, session_id: ThreadId) -> Result<P
 #[tokio::test]
 async fn cleanup_stale_snapshots_removes_orphans_and_keeps_live() -> Result<()> {
     let dir = tempdir()?;
-    let codex_home = dir.path().abs();
-    let snapshot_dir = codex_home.join(SNAPSHOT_DIR);
+    let agent_core_home = dir.path().abs();
+    let snapshot_dir = agent_core_home.join(SNAPSHOT_DIR);
     fs::create_dir_all(&snapshot_dir).await?;
 
     let live_session = ThreadId::new();
@@ -1965,12 +1965,12 @@ async fn cleanup_stale_snapshots_removes_orphans_and_keeps_live() -> Result<()> 
     let orphan_snapshot = snapshot_dir.join(format!("{orphan_session}.456.sh"));
     let invalid_snapshot = snapshot_dir.join("not-a-snapshot.txt");
 
-    write_rollout_stub(&codex_home, live_session).await?;
+    write_rollout_stub(&agent_core_home, live_session).await?;
     fs::write(&live_snapshot, "live").await?;
     fs::write(&orphan_snapshot, "orphan").await?;
     fs::write(&invalid_snapshot, "invalid").await?;
 
-    cleanup_stale_snapshots(&codex_home, ThreadId::new(), /*state_db*/ None).await?;
+    cleanup_stale_snapshots(&agent_core_home, ThreadId::new(), /*state_db*/ None).await?;
 
     assert_eq!(live_snapshot.exists(), true);
     assert_eq!(orphan_snapshot.exists(), false);
@@ -1982,18 +1982,18 @@ async fn cleanup_stale_snapshots_removes_orphans_and_keeps_live() -> Result<()> 
 #[tokio::test]
 async fn cleanup_stale_snapshots_removes_stale_rollouts() -> Result<()> {
     let dir = tempdir()?;
-    let codex_home = dir.path().abs();
-    let snapshot_dir = codex_home.join(SNAPSHOT_DIR);
+    let agent_core_home = dir.path().abs();
+    let snapshot_dir = agent_core_home.join(SNAPSHOT_DIR);
     fs::create_dir_all(&snapshot_dir).await?;
 
     let stale_session = ThreadId::new();
     let stale_snapshot = snapshot_dir.join(format!("{stale_session}.123.sh"));
-    let rollout_path = write_rollout_stub(&codex_home, stale_session).await?;
+    let rollout_path = write_rollout_stub(&agent_core_home, stale_session).await?;
     fs::write(&stale_snapshot, "stale").await?;
 
     set_file_mtime(&rollout_path, SNAPSHOT_RETENTION + Duration::from_secs(60))?;
 
-    cleanup_stale_snapshots(&codex_home, ThreadId::new(), /*state_db*/ None).await?;
+    cleanup_stale_snapshots(&agent_core_home, ThreadId::new(), /*state_db*/ None).await?;
 
     assert_eq!(stale_snapshot.exists(), false);
     Ok(())
@@ -2003,18 +2003,18 @@ async fn cleanup_stale_snapshots_removes_stale_rollouts() -> Result<()> {
 #[tokio::test]
 async fn cleanup_stale_snapshots_skips_active_session() -> Result<()> {
     let dir = tempdir()?;
-    let codex_home = dir.path().abs();
-    let snapshot_dir = codex_home.join(SNAPSHOT_DIR);
+    let agent_core_home = dir.path().abs();
+    let snapshot_dir = agent_core_home.join(SNAPSHOT_DIR);
     fs::create_dir_all(&snapshot_dir).await?;
 
     let active_session = ThreadId::new();
     let active_snapshot = snapshot_dir.join(format!("{active_session}.123.sh"));
-    let rollout_path = write_rollout_stub(&codex_home, active_session).await?;
+    let rollout_path = write_rollout_stub(&agent_core_home, active_session).await?;
     fs::write(&active_snapshot, "active").await?;
 
     set_file_mtime(&rollout_path, SNAPSHOT_RETENTION + Duration::from_secs(60))?;
 
-    cleanup_stale_snapshots(&codex_home, active_session, /*state_db*/ None).await?;
+    cleanup_stale_snapshots(&agent_core_home, active_session, /*state_db*/ None).await?;
 
     assert_eq!(active_snapshot.exists(), true);
     Ok(())

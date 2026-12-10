@@ -2,9 +2,9 @@
 
 use std::path::PathBuf;
 
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;

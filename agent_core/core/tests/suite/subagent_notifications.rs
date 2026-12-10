@@ -1,55 +1,55 @@
 use anyhow::Result;
 use assert_matches::assert_matches;
-use codex_agent_graph_store::AgentGraphStore;
-use codex_agent_graph_store::AgentGraphStoreError;
-use codex_agent_graph_store::AgentGraphStoreFuture;
-use codex_agent_graph_store::ThreadSpawnEdgeStatus;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_core::AgentRuntimeOwnership;
-use codex_core::AgentTurnAdmission;
-use codex_core::InheritedSessionId;
-use codex_core::RestrictRootCapabilities;
-use codex_core::StartThreadOptions;
-use codex_core::ThreadConfigSnapshot;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::config::AgentRoleConfig;
-use codex_core::config::Config;
-use codex_core::config::CurrentTimeReminderConfig;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::items::SubAgentActivityItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::MultiAgentMessages;
-use codex_protocol::openai_models::MultiAgentRoleMessages;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentActivityKind;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_thread_store::DeleteThreadsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::ThreadStoreError;
+use agent_core_agent_graph_store::AgentGraphStore;
+use agent_core_agent_graph_store::AgentGraphStoreError;
+use agent_core_agent_graph_store::AgentGraphStoreFuture;
+use agent_core_agent_graph_store::ThreadSpawnEdgeStatus;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core::AgentRuntimeOwnership;
+use agent_core_core::AgentTurnAdmission;
+use agent_core_core::InheritedSessionId;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::ThreadConfigSnapshot;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::config::AgentRoleConfig;
+use agent_core_core::config::Config;
+use agent_core_core::config::CurrentTimeReminderConfig;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::items::SubAgentActivityItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::MultiAgentMessages;
+use agent_core_protocol::openai_models::MultiAgentRoleMessages;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::MULTI_AGENT_MODE_OPEN_TAG;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_thread_store::DeleteThreadsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::ThreadStoreError;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::responses::assert_parent_turn;
@@ -202,8 +202,8 @@ fn role_block(description: &str, role_name: &str) -> Option<String> {
     Some(block.join("\n"))
 }
 
-fn write_home_skill(codex_home: &Path, dir: &str, name: &str, description: &str) -> Result<()> {
-    let skill_dir = codex_home.join("skills").join(dir);
+fn write_home_skill(agent_core_home: &Path, dir: &str, name: &str, description: &str) -> Result<()> {
+    let skill_dir = agent_core_home.join("skills").join(dir);
     fs::create_dir_all(&skill_dir)?;
     let contents = format!("---\nname: {name}\ndescription: {description}\n---\n\n# Body\n");
     fs::write(skill_dir.join("SKILL.md"), contents)?;
@@ -1223,7 +1223,7 @@ async fn spawned_child_receives_forked_parent_context(
     )?;
     // Read the acknowledged fork from storage without flushing the live child first.
     let reopened_store =
-        codex_core::ThreadStoreBuilder::from_config(&test.config, /*state_db*/ None).build();
+        agent_core_core::ThreadStoreBuilder::from_config(&test.config, /*state_db*/ None).build();
     let persisted = reopened_store
         .load_latest_model_context(LoadThreadHistoryParams {
             thread_id: child_thread_id,
@@ -1777,7 +1777,7 @@ async fn spawned_full_history_v2_child_uses_model_precedence_without_dropping_co
             config.include_environment_context = false;
             config.current_time_reminder = Some(CurrentTimeReminderConfig {
                 reminder_interval_seconds: 0,
-                clock_source: codex_features::CurrentTimeSource::External,
+                clock_source: agent_core_features::CurrentTimeSource::External,
                 ..CurrentTimeReminderConfig::default()
             });
         }
@@ -1809,7 +1809,7 @@ async fn spawned_full_history_v2_child_uses_model_precedence_without_dropping_co
         #[derive(Default)]
         struct FailFirstClockRead(std::sync::atomic::AtomicBool);
 
-        impl codex_core::TimeProvider for FailFirstClockRead {
+        impl agent_core_core::TimeProvider for FailFirstClockRead {
             fn current_time(
                 &self,
                 _thread_id: ThreadId,
@@ -1824,7 +1824,7 @@ async fn spawned_full_history_v2_child_uses_model_precedence_without_dropping_co
                 &self,
                 _thread_id: ThreadId,
                 _duration: Duration,
-            ) -> codex_core::SleepFuture<'_> {
+            ) -> agent_core_core::SleepFuture<'_> {
                 Box::pin(async { Ok(()) })
             }
         }
@@ -2042,7 +2042,7 @@ async fn spawned_full_history_v2_child_uses_model_precedence_without_dropping_co
         )?;
         let child_thread = test.thread_manager.get_thread(child_thread_id).await?;
         child_thread.flush_rollout().await?;
-        let child_rollout = codex_rollout::RolloutRecorder::get_rollout_history(
+        let child_rollout = agent_core_rollout::RolloutRecorder::get_rollout_history(
             &child_thread
                 .rollout_path()
                 .expect("child rollout should exist"),
@@ -2100,7 +2100,7 @@ async fn spawned_full_history_v2_child_uses_model_precedence_without_dropping_co
                 .is_some_and(|history| !history.is_empty())
         );
         let expected_window =
-            codex_protocol::ContextWindowId::parse(window_ids[1]).expect("UUIDv7 child window");
+            agent_core_protocol::ContextWindowId::parse(window_ids[1]).expect("UUIDv7 child window");
         assert_eq!(
             (
                 checkpoint.window_number,
@@ -2534,7 +2534,7 @@ async fn multi_agent_v2_spawn_sends_agent_message_to_child(
     test.submit_text_turn(TURN_1_PROMPT).await?;
     test.codex.ensure_rollout_materialized().await;
     test.codex.flush_rollout().await?;
-    let rollout = codex_rollout::RolloutRecorder::get_rollout_history(
+    let rollout = agent_core_rollout::RolloutRecorder::get_rollout_history(
         &test.codex.rollout_path().expect("parent rollout path"),
     )
     .await?;
@@ -3026,7 +3026,7 @@ async fn plaintext_multi_agent_v2_completion_sends_agent_message(
 
         test.codex.ensure_rollout_materialized().await;
         test.codex.flush_rollout().await?;
-        let rollout = codex_rollout::RolloutRecorder::get_rollout_history(
+        let rollout = agent_core_rollout::RolloutRecorder::get_rollout_history(
             &test.codex.rollout_path().expect("parent rollout path"),
         )
         .await?;
@@ -3071,7 +3071,7 @@ async fn plaintext_multi_agent_v2_completion_sends_agent_message(
                 id: format!("subagent-completed-{child_turn_id}"),
                 kind: SubAgentActivityKind::Completed,
                 agent_thread_id: child_thread_id,
-                agent_path: codex_protocol::AgentPath::root()
+                agent_path: agent_core_protocol::AgentPath::root()
                     .join("worker")
                     .expect("worker path"),
             }
@@ -3322,7 +3322,7 @@ async fn multi_agent_v2_peer_followup_completion_notifies_initiating_turn(
         // queue-only wake and completion routing exercised below.
         worker_thread
             .thread_extension_data()
-            .insert(codex_extension_items::sleep::SleepItem {
+            .insert(agent_core_extension_items::sleep::SleepItem {
                 id: "peer-worker-sleep".to_string(),
                 duration_ms: 60_000,
             });
@@ -3338,9 +3338,9 @@ async fn multi_agent_v2_peer_followup_completion_notifies_initiating_turn(
         .await;
         worker_thread
             .submit(Op::InterAgentCommunication {
-                communication: codex_protocol::protocol::InterAgentCommunication::new(
-                    codex_protocol::AgentPath::root(),
-                    codex_protocol::AgentPath::try_from("/root/worker").expect("worker path"),
+                communication: agent_core_protocol::protocol::InterAgentCommunication::new(
+                    agent_core_protocol::AgentPath::root(),
+                    agent_core_protocol::AgentPath::try_from("/root/worker").expect("worker path"),
                     Vec::new(),
                     "wake sleeping peer work".to_string(),
                     /*trigger_turn*/ false,
@@ -3389,7 +3389,7 @@ async fn multi_agent_v2_peer_followup_completion_notifies_initiating_turn(
                 id: format!("subagent-completed-{worker_followup_turn_id}"),
                 kind: SubAgentActivityKind::Completed,
                 agent_thread_id: worker_thread_id,
-                agent_path: codex_protocol::AgentPath::root()
+                agent_path: agent_core_protocol::AgentPath::root()
                     .join("worker")
                     .expect("worker path"),
             },
@@ -3452,7 +3452,7 @@ async fn skill_instructions_in_parent_and_spawned_child(include_instructions: bo
     skip_if_no_network!(Ok(()));
 
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_skills_extension::install(&mut extensions, |config: &Config| SkillsExtensionConfig {
+    agent_core_skills_extension::install(&mut extensions, |config: &Config| SkillsExtensionConfig {
         include_instructions: config.include_skill_instructions,
         catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
         omit_descriptions: false,
@@ -3471,7 +3471,7 @@ async fn skill_instructions_in_parent_and_spawned_child(include_instructions: bo
             config.config_layer_stack = ConfigLayerStack::new(
                 vec![ConfigLayerEntry::new(
                     ConfigLayerSource::System {
-                        file: config.codex_home.join("config.toml"),
+                        file: config.agent_core_home.join("config.toml"),
                     },
                     toml::Table::new().into(),
                 )],
@@ -3511,7 +3511,7 @@ async fn spawn_agent_role_overrides_requested_model_and_reasoning_settings() -> 
         }),
         |builder| {
             builder.with_config(|config| {
-                let role_path = config.codex_home.join("custom-role.toml");
+                let role_path = config.agent_core_home.join("custom-role.toml");
                 std::fs::write(
                     &role_path,
                     format!(
@@ -3551,7 +3551,7 @@ async fn spawn_agent_preserves_configured_defaults_through_unrelated_role() -> R
         }),
         |builder| {
             builder.with_config(|config| {
-                let role_path = config.codex_home.join("instructions-only-role.toml");
+                let role_path = config.agent_core_home.join("instructions-only-role.toml");
                 std::fs::write(&role_path, "developer_instructions = \"Stay focused\"\n")
                     .expect("write role config");
                 config.agent_roles.insert(
@@ -3672,8 +3672,8 @@ async fn failed_spawn_edge_leaves_no_child_history(fork_context: bool) -> Result
     // Keep history independent of topology; SQLite metadata can repair missing edges.
     let store = Arc::new(LocalThreadStore::new(
         LocalThreadStoreConfig {
-            codex_home: home.path().to_path_buf(),
-            sqlite: codex_state::SqliteConfig::new_for_testing(home.path().try_into()?),
+            agent_core_home: home.path().to_path_buf(),
+            sqlite: agent_core_state::SqliteConfig::new_for_testing(home.path().try_into()?),
             default_model_provider_id: "openai".to_string(),
         },
         /*state_db*/ None,
@@ -3801,7 +3801,7 @@ async fn spawn_agent_rejects_reasoning_effort_unsupported_by_role_model() -> Res
                 .features
                 .enable(Feature::Collab)
                 .expect("test config should allow feature update");
-            let role_path = config.codex_home.join("model-only-role.toml");
+            let role_path = config.agent_core_home.join("model-only-role.toml");
             std::fs::write(&role_path, format!("model = \"{ROLE_MODEL}\"\n"))
                 .expect("write role config");
             config.agent_roles.insert(
@@ -3868,7 +3868,7 @@ async fn spawn_agent_tool_description_mentions_role_locked_settings() -> Result<
             .enable(Feature::Collab)
             .expect("test config should allow feature update");
         config.multi_agent_v2.hide_spawn_agent_metadata = false;
-        let role_path = config.codex_home.join("custom-role.toml");
+        let role_path = config.agent_core_home.join("custom-role.toml");
         std::fs::write(
             &role_path,
             format!(

@@ -1,10 +1,10 @@
 use clap::Args;
 use clap::FromArgMatches;
 use clap::Parser;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::ApprovalModeCliArg;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::SharedCliOptions;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::ApprovalModeCliArg;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::SharedCliOptions;
 
 /// Permission preset and its precedence for the initial thread.
 #[derive(Clone, Debug)]
@@ -24,7 +24,7 @@ pub struct Cli {
     #[arg(value_name = "PROMPT", value_hint = clap::ValueHint::Other)]
     pub prompt: Option<String>,
 
-    /// Error out when config.toml contains fields that are not recognized by this version of Codex.
+    /// Error out when config.toml contains fields that are not recognized by this version of Agent Core.
     #[arg(long = "strict-config", default_value_t = false)]
     pub strict_config: bool,
 
@@ -75,7 +75,7 @@ pub struct Cli {
     pub fork_show_all: bool,
 
     #[clap(flatten)]
-    pub cloud: codex_utils_cli::CloudOptions,
+    pub cloud: agent_core_utils_cli::CloudOptions,
 
     #[clap(flatten)]
     pub shared: TuiSharedCliOptions,
@@ -166,7 +166,7 @@ fn mark_tui_args(cmd: clap::Command) -> clap::Command {
     .mut_arg("auto_review", |arg| {
         arg.conflicts_with("approval_policy").help(
             "Route approval requests through automatic review using the workspace-write sandbox. \
-             Applies to the initial conversation only. With `codex agents`, applies throughout the session.",
+             Applies to the initial conversation only. With `agent_core agents`, applies throughout the session.",
         )
     })
 }

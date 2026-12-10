@@ -1,16 +1,16 @@
 use chrono::DateTime;
 use chrono::Utc;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::find_thread_name_by_id;
-use codex_rollout::read_session_meta_line;
-use codex_rollout::read_thread_item_from_rollout;
-use codex_state::ThreadMetadata;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::find_thread_name_by_id;
+use agent_core_rollout::read_session_meta_line;
+use agent_core_rollout::read_thread_item_from_rollout;
+use agent_core_state::ThreadMetadata;
 
 use super::LocalThreadStore;
 use super::helpers::distinct_thread_metadata_title;
@@ -45,9 +45,9 @@ pub(super) async fn read_session_meta(
     let meta = match read_session_meta_line(&path).await {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
             // Archive moves precede SQLite updates. Follow the selected immutable rollout.
-            path = if let Some(rollout_id) = codex_rollout::rollout_id_from_path(&path) {
-                codex_rollout::find_rollout_path_by_rollout_id(
-                    store.config.codex_home.as_path(),
+            path = if let Some(rollout_id) = agent_core_rollout::rollout_id_from_path(&path) {
+                agent_core_rollout::find_rollout_path_by_rollout_id(
+                    store.config.agent_core_home.as_path(),
                     rollout_id,
                 )
                 .await
@@ -71,7 +71,7 @@ pub(super) async fn read_session_meta(
     .meta;
     if meta.id != params.thread_id
         || (!params.include_archived
-            && rollout_path_is_archived(store.config.codex_home.as_path(), &path))
+            && rollout_path_is_archived(store.config.agent_core_home.as_path(), &path))
     {
         return Err(not_found());
     }
@@ -129,7 +129,7 @@ pub(super) async fn read_thread(
             if (include_archived
                 || (metadata.archived_at.is_none()
                     && !rollout_path_is_archived(
-                        store.config.codex_home.as_path(),
+                        store.config.agent_core_home.as_path(),
                         &metadata.rollout_path,
                     )))
                 && (!include_history
@@ -198,9 +198,9 @@ pub(super) async fn read_thread(
 
 async fn sqlite_rollout_path_can_load_history_for_thread(
     path: &std::path::Path,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
 ) -> bool {
-    if codex_rollout::existing_rollout_path(path).await.is_none() {
+    if agent_core_rollout::existing_rollout_path(path).await.is_none() {
         return false;
     }
     // SQLite metadata can outlive a moved/recreated rollout path. When history is
@@ -275,7 +275,7 @@ pub(super) async fn resolve_requested_rollout_path(
     rollout_path: std::path::PathBuf,
 ) -> ThreadStoreResult<std::path::PathBuf> {
     let path = if rollout_path.is_relative() {
-        store.config.codex_home.join(rollout_path)
+        store.config.agent_core_home.join(rollout_path)
     } else {
         rollout_path
     };
@@ -299,7 +299,7 @@ pub(super) async fn resolve_requested_rollout_path(
     const MAX_ROLLOUT_RESOLUTION_RETRIES: usize = 3;
     let mut retries_remaining = MAX_ROLLOUT_RESOLUTION_RETRIES;
     loop {
-        if let Some(resolved_path) = codex_rollout::existing_rollout_path(&path).await {
+        if let Some(resolved_path) = agent_core_rollout::existing_rollout_path(&path).await {
             match std::fs::canonicalize(&resolved_path) {
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound && retries_remaining > 0 => {
                 }
@@ -354,7 +354,7 @@ async fn read_thread_from_rollout_path(
     store: &LocalThreadStore,
     path: &std::path::Path,
 ) -> ThreadStoreResult<StoredThread> {
-    let archived = rollout_path_is_archived(store.config.codex_home.as_path(), path);
+    let archived = rollout_path_is_archived(store.config.agent_core_home.as_path(), path);
     let Some(item) = read_thread_item_from_rollout(path.to_path_buf()).await else {
         let header = read_required_session_meta_line(path).await?;
         return Ok(stored_thread_from_meta_line(store, header, path, archived));
@@ -378,7 +378,7 @@ async fn read_thread_from_rollout_path(
     }
     if thread.history_mode == ThreadHistoryMode::Legacy
         && let Ok(Some(name)) =
-            find_thread_name_by_id(store.config.codex_home.as_path(), &thread.thread_id).await
+            find_thread_name_by_id(store.config.agent_core_home.as_path(), &thread.thread_id).await
         && !name.trim().is_empty()
     {
         set_thread_name(&mut thread, name);
@@ -388,7 +388,7 @@ async fn read_thread_from_rollout_path(
 
 pub(super) async fn load_history_items(
     path: &std::path::Path,
-) -> ThreadStoreResult<Vec<codex_rollout::RolloutItem>> {
+) -> ThreadStoreResult<Vec<agent_core_rollout::RolloutItem>> {
     let (items, _, _) = RolloutRecorder::load_rollout_items(path)
         .await
         .map_err(|err| ThreadStoreError::Internal {
@@ -399,7 +399,7 @@ pub(super) async fn load_history_items(
 
 async fn read_sqlite_metadata(
     store: &LocalThreadStore,
-    thread_id: codex_protocol::ThreadId,
+    thread_id: agent_core_protocol::ThreadId,
 ) -> Option<ThreadMetadata> {
     let runtime = store.state_db().await?;
     runtime.get_thread(thread_id).await.ok().flatten()
@@ -423,7 +423,7 @@ async fn stored_thread_from_sqlite_metadata(
         }
         Ok(meta_line) => Some(meta_line.meta),
         Err(_)
-            if codex_rollout::existing_rollout_path(metadata.rollout_path.as_path())
+            if agent_core_rollout::existing_rollout_path(metadata.rollout_path.as_path())
                 .await
                 .is_none() =>
         {
@@ -469,13 +469,13 @@ async fn stored_thread_from_metadata(
 pub(super) fn stored_thread_from_state_metadata(
     store: &LocalThreadStore,
     metadata: ThreadMetadata,
-    parent_thread_id: Option<codex_protocol::ThreadId>,
+    parent_thread_id: Option<agent_core_protocol::ThreadId>,
 ) -> StoredThread {
     let name = match metadata.history_mode {
         ThreadHistoryMode::Paginated => sqlite_thread_name(&metadata),
         ThreadHistoryMode::Legacy => distinct_thread_metadata_title(&metadata),
     };
-    let rollout_path = codex_rollout::plain_rollout_path(metadata.rollout_path.as_path());
+    let rollout_path = agent_core_rollout::plain_rollout_path(metadata.rollout_path.as_path());
     let preview = metadata
         .preview
         .or_else(|| metadata.first_user_message.clone())
@@ -543,7 +543,7 @@ async fn thread_name_from_metadata(
             if title.is_some() && !has_guardian_default_title(metadata) {
                 title
             } else {
-                find_thread_name_by_id(store.config.codex_home.as_path(), &metadata.id)
+                find_thread_name_by_id(store.config.agent_core_home.as_path(), &metadata.id)
                     .await
                     .ok()
                     .flatten()
@@ -579,7 +579,7 @@ fn stored_thread_from_meta_line(
         .and_then(|meta| meta.modified().ok())
         .map(DateTime::<Utc>::from)
         .unwrap_or(created_at);
-    let rollout_path = codex_rollout::plain_rollout_path(path);
+    let rollout_path = agent_core_rollout::plain_rollout_path(path);
     StoredThread {
         creator_user_id: meta.creator_user_id,
         creator_account_id: meta.creator_account_id,
@@ -639,18 +639,18 @@ mod tests {
     use std::path::PathBuf;
 
     use chrono::Utc;
-    use codex_protocol::ThreadId;
-    use codex_protocol::items::TurnItem;
-    use codex_protocol::items::UserMessageItem;
-    use codex_protocol::openai_models::ReasoningEffort;
-    use codex_protocol::protocol::EventMsg;
-    use codex_protocol::protocol::ItemCompletedEvent;
-    use codex_protocol::protocol::SandboxPolicy;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::ThreadHistoryMode;
-    use codex_protocol::user_input::UserInput;
-    use codex_rollout::RolloutItem;
-    use codex_state::ThreadMetadataBuilder;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::items::TurnItem;
+    use agent_core_protocol::items::UserMessageItem;
+    use agent_core_protocol::openai_models::ReasoningEffort;
+    use agent_core_protocol::protocol::EventMsg;
+    use agent_core_protocol::protocol::ItemCompletedEvent;
+    use agent_core_protocol::protocol::SandboxPolicy;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
+    use agent_core_protocol::user_input::UserInput;
+    use agent_core_rollout::RolloutItem;
+    use agent_core_state::ThreadMetadataBuilder;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
     use uuid::Uuid;
@@ -730,7 +730,7 @@ mod tests {
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         let active_path =
             write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -751,9 +751,9 @@ mod tests {
         let mut metadata = builder.build(config.default_model_provider_id.as_str());
         metadata.recency_at = recency_at;
         metadata.title = "Stale SQLite name".to_string();
-        metadata.section = Some(codex_state::ThreadSection {
-            id: codex_state::PINNED_THREAD_SECTION_ID.to_string(),
-            name: codex_state::PINNED_THREAD_SECTION_NAME.to_string(),
+        metadata.section = Some(agent_core_state::ThreadSection {
+            id: agent_core_state::PINNED_THREAD_SECTION_ID.to_string(),
+            name: agent_core_state::PINNED_THREAD_SECTION_NAME.to_string(),
             appearance: None,
         });
         metadata.section_position = Some(2_000_000);
@@ -762,7 +762,7 @@ mod tests {
             .upsert_thread(&metadata)
             .await
             .expect("state db upsert should succeed");
-        codex_rollout::append_thread_name(home.path(), thread_id, "Latest index name")
+        agent_core_rollout::append_thread_name(home.path(), thread_id, "Latest index name")
             .await
             .expect("append thread name");
 
@@ -780,7 +780,7 @@ mod tests {
         assert_eq!(thread.recency_at, recency_at);
         assert_eq!(
             thread.section.as_ref().map(|section| section.id.as_str()),
-            Some(codex_state::PINNED_THREAD_SECTION_ID)
+            Some(agent_core_state::PINNED_THREAD_SECTION_ID)
         );
         assert_eq!(thread.section_position, Some(2_000_000));
         assert_eq!(thread.section_entered_at, Some(recency_at));
@@ -903,7 +903,7 @@ mod tests {
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         let rollout_path =
             write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -948,7 +948,7 @@ mod tests {
             ThreadHistoryMode::Paginated,
         )
         .expect("session file");
-        codex_rollout::append_rollout_item_to_path(
+        agent_core_rollout::append_rollout_item_to_path(
             &rollout_path,
             &RolloutItem::EventMsg(EventMsg::ItemCompleted(ItemCompletedEvent {
                 content_token_count: None,
@@ -964,7 +964,7 @@ mod tests {
         )
         .await
         .expect("append rollout user message");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -990,7 +990,7 @@ mod tests {
             .upsert_thread(&metadata)
             .await
             .expect("state db upsert should succeed");
-        codex_rollout::append_thread_name(home.path(), thread_id, "Stale index name")
+        agent_core_rollout::append_thread_name(home.path(), thread_id, "Stale index name")
             .await
             .expect("append legacy thread name");
 
@@ -1041,7 +1041,7 @@ mod tests {
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         let rollout_path =
             write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1091,7 +1091,7 @@ mod tests {
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         let rollout_path =
             write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1131,7 +1131,7 @@ mod tests {
     async fn read_thread_preserves_sqlite_cwd_when_rollout_metadata_is_stale() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1287,7 +1287,7 @@ mod tests {
         let uuid = Uuid::from_u128(213);
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
-        codex_rollout::append_thread_name(home.path(), thread_id, "Legacy title")
+        agent_core_rollout::append_thread_name(home.path(), thread_id, "Legacy title")
             .await
             .expect("append legacy thread name");
 
@@ -1329,7 +1329,7 @@ mod tests {
         });
         writeln!(file, "{meta}").expect("write session meta");
 
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1402,7 +1402,7 @@ mod tests {
         let rollout_path =
             write_session_file(home.path(), "2025-01-03T12-00-00", uuid).expect("session file");
         let stale_path = external.path().join("missing-rollout.jsonl");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1459,7 +1459,7 @@ mod tests {
         let other_uuid = Uuid::from_u128(222);
         let stale_path = write_session_file(external.path(), "2025-01-04T12-00-00", other_uuid)
             .expect("other session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1560,7 +1560,7 @@ mod tests {
         let rollout_path = external
             .path()
             .join(format!("rollout-2025-01-03T12-00-00-{uuid}.jsonl"));
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1622,7 +1622,7 @@ mod tests {
         let rollout_path = external
             .path()
             .join(format!("rollout-2025-01-03T12-00-00-{uuid}.jsonl"));
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -1677,7 +1677,7 @@ mod tests {
         let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
         let archived_path = write_archived_session_file(home.path(), "2025-01-03T12-00-00", uuid)
             .expect("archived session file");
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )

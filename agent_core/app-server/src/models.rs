@@ -1,9 +1,9 @@
-use codex_app_server_protocol::Model;
-use codex_app_server_protocol::ModelServiceTier;
-use codex_app_server_protocol::ModelUpgradeInfo;
-use codex_app_server_protocol::ReasoningEffortOption;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_app_server_protocol::Model;
+use agent_core_app_server_protocol::ModelServiceTier;
+use agent_core_app_server_protocol::ModelUpgradeInfo;
+use agent_core_app_server_protocol::ReasoningEffortOption;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
 
 pub fn supported_models(models: Vec<ModelPreset>, include_hidden: bool) -> Vec<Model> {
     models

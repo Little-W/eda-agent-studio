@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 use uuid::Uuid;
 

@@ -3,13 +3,13 @@
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_user_verification::UserVerificationCancellationReason;
-use codex_user_verification::UserVerificationError;
-use codex_user_verification::UserVerificationKeyNamespace;
-use codex_user_verification::UserVerificationProvider;
-use codex_user_verification::UserVerificationRequest;
-use codex_user_verification::UserVerificationRequestGuard;
-use codex_user_verification::platform_provider;
+use agent_core_user_verification::UserVerificationCancellationReason;
+use agent_core_user_verification::UserVerificationError;
+use agent_core_user_verification::UserVerificationKeyNamespace;
+use agent_core_user_verification::UserVerificationProvider;
+use agent_core_user_verification::UserVerificationRequest;
+use agent_core_user_verification::UserVerificationRequestGuard;
+use agent_core_user_verification::platform_provider;
 use p256::ecdsa::Signature;
 use p256::ecdsa::VerifyingKey;
 use p256::ecdsa::signature::Verifier as _;

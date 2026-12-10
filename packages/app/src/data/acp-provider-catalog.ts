@@ -203,7 +203,7 @@ const CATALOG_DATA = [
     id: "gjc",
     title: "Gajae Code",
     description:
-      "Runs on the Claude/Codex/Gemini subscription you already pay for. Plan-before-mutation workflows, evidence-gated execution, and approval prompts for shell and destructive edits.",
+      "Uses the subscription configured for its agent provider. Includes planning workflows and approval prompts for shell commands and destructive edits.",
     version: "manual",
     iconId: "gjc",
     installLink: "https://gajae-code.com",

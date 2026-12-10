@@ -3,8 +3,8 @@
 use super::tools::CommandHistory;
 use crate::exec_cell::ExecCell;
 use crate::history_cell::HistoryCell;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::Turn;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::Turn;
 use std::sync::Arc;
 
 pub(crate) fn join_exploration_groups(
@@ -46,7 +46,7 @@ fn adjacent_items<'a>(
     older: &ExecCell,
     newer: &ExecCell,
     turns: &'a [Turn],
-) -> Option<&'a [codex_app_server_protocol::ThreadItem]> {
+) -> Option<&'a [agent_core_app_server_protocol::ThreadItem]> {
     if !older.is_exploring_cell() || older.should_flush() || !newer.is_exploring_cell() {
         return None;
     }
@@ -58,7 +58,7 @@ fn adjacent_items<'a>(
     super::computer_groups::adjacent_activity_items(&ids, turns)
 }
 
-pub(super) fn completed_group(items: &[codex_app_server_protocol::ThreadItem]) -> Option<ExecCell> {
+pub(super) fn completed_group(items: &[agent_core_app_server_protocol::ThreadItem]) -> Option<ExecCell> {
     let mut group: Option<ExecCell> = None;
     for entry in items {
         let item = &entry.payload;

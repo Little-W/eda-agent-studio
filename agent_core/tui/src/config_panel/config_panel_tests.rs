@@ -7,12 +7,12 @@ use crate::bottom_pane::BottomPaneView;
 use crate::bottom_pane::CancellationEvent;
 use crate::keymap::RuntimeKeymap;
 use crate::render::renderable::Renderable;
-use codex_config::types::CopyOnSelect;
-use codex_config::types::Notifications;
-use codex_config::types::ResumeCwdMode;
-use codex_config::types::RightClickPaste;
-use codex_config::types::SessionPickerViewMode;
-use codex_config::types::Tui;
+use agent_core_config::types::CopyOnSelect;
+use agent_core_config::types::Notifications;
+use agent_core_config::types::ResumeCwdMode;
+use agent_core_config::types::RightClickPaste;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_config::types::Tui;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -330,7 +330,7 @@ fn session_picker_layout_uses_editor_handoff_and_saves_choice() {
 
 #[test]
 fn reasoning_summary_picker_saves_explicit_auto() {
-    use codex_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::ReasoningSummary;
 
     let (tx, mut rx) = unbounded_channel();
     let keymap = RuntimeKeymap::defaults().list;

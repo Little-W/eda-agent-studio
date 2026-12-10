@@ -1,11 +1,11 @@
 //! Model-switch compaction must retain the historical model/program pair across replay.
 
 use super::*;
-use codex_core::CodexThread;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnStartOptions;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_core::CodexThread;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnStartOptions;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 use wiremock::ResponseTemplate;
@@ -350,7 +350,7 @@ async fn model_switch_program_pair(
     // Even when the previous model summarizes, the replacement belongs to the current model.
     let rollout = fs::read_to_string(thread.rollout_path().expect("rollout"))?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<Result<Vec<_>, _>>()?;
     let checkpoint = rollout
         .iter()

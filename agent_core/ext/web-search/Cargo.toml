@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-web-search-extension"
+name = "agent-core-web-search-extension"
 version.workspace = true
 
 [lib]
-name = "codex_web_search_extension"
+name = "agent_core_web_search_extension"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,17 +13,17 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-api = { workspace = true }
-codex-core = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-extension-items = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-tools = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-extension-items = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-tools = { workspace = true }
 http = { workspace = true }
 schemars = { workspace = true }
 serde_json = { workspace = true }

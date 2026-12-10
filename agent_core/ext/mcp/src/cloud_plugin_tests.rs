@@ -8,24 +8,24 @@ use crate::PluginProviders;
 use crate::PluginsThreadState;
 use crate::install_plugin_providers;
 use anyhow::Context;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core_plugins::ExecutorPluginProvider;
-use codex_core_plugins::PluginCatalog;
-use codex_core_plugins::PluginCatalogEntry;
-use codex_core_plugins::PluginIdentity;
-use codex_exec_server::EnvironmentManager;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_features::Feature;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::Op;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core_plugins::ExecutorPluginProvider;
+use agent_core_core_plugins::PluginCatalog;
+use agent_core_core_plugins::PluginCatalogEntry;
+use agent_core_core_plugins::PluginIdentity;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_features::Feature;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::Op;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
 use core_test_support::responses;
@@ -50,8 +50,8 @@ use tokio::sync::Notify;
 #[tokio::test]
 async fn cloud_source_policy_skips_startup_discovery() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
-    let mut config = codex_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+    let mut config = agent_core_core::config::ConfigBuilder::default()
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .build()
         .await?;
@@ -70,7 +70,7 @@ async fn cloud_source_policy_skips_startup_discovery() -> anyhow::Result<()> {
     contributor
         .on_thread_start(ThreadStartInput {
             config: &config,
-            session_source: &codex_protocol::protocol::SessionSource::Exec,
+            session_source: &agent_core_protocol::protocol::SessionSource::Exec,
             persistent_thread_state_available: false,
             environments: &[],
             mcp_resource_client: None,
@@ -93,8 +93,8 @@ async fn cloud_source_policy_skips_startup_discovery() -> anyhow::Result<()> {
 #[tokio::test]
 async fn disabling_plugins_clears_cloud_catalog_and_skips_discovery() -> anyhow::Result<()> {
     let config_home = tempfile::tempdir()?;
-    let mut config = codex_core::config::ConfigBuilder::default()
-        .codex_home(config_home.path().to_path_buf())
+    let mut config = agent_core_core::config::ConfigBuilder::default()
+        .agent_core_home(config_home.path().to_path_buf())
         .fallback_cwd(Some(config_home.path().to_path_buf()))
         .build()
         .await?;
@@ -108,7 +108,7 @@ async fn disabling_plugins_clears_cloud_catalog_and_skips_discovery() -> anyhow:
     let registry = builder.build();
     let session = ExtensionData::new("session");
     let thread = ExtensionData::new("thread");
-    let thread_init = codex_extension_api::ExtensionDataInit::default();
+    let thread_init = agent_core_extension_api::ExtensionDataInit::default();
     for (turn_id, plugins_enabled, reply) in [
         ("off", false, Ok(cloud_catalog())),
         ("on", true, Ok(cloud_catalog())),
@@ -149,7 +149,7 @@ async fn disabling_plugins_clears_cloud_catalog_and_skips_discovery() -> anyhow:
                 .await;
         }
         registry.mcp_server_contributors()[0]
-            .contribute(codex_extension_api::McpServerContributionContext::for_step(
+            .contribute(agent_core_extension_api::McpServerContributionContext::for_step(
                 &config,
                 &thread_init,
                 &thread,
@@ -174,15 +174,15 @@ async fn disabling_plugins_clears_cloud_catalog_and_skips_discovery() -> anyhow:
 #[tokio::test]
 async fn account_change_clears_hosted_plugins_before_waiting_for_executor() -> anyhow::Result<()> {
     struct UnreadyExecutor;
-    impl codex_exec_server::NoiseRendezvousConnectProvider for UnreadyExecutor {
+    impl agent_core_exec_server::NoiseRendezvousConnectProvider for UnreadyExecutor {
         fn connect_bundle(
             &self,
-            _: codex_exec_server::NoiseChannelPublicKey,
+            _: agent_core_exec_server::NoiseChannelPublicKey,
         ) -> futures::future::BoxFuture<
             '_,
             Result<
-                codex_exec_server::NoiseRendezvousConnectBundle,
-                codex_exec_server::ExecServerError,
+                agent_core_exec_server::NoiseRendezvousConnectBundle,
+                agent_core_exec_server::ExecServerError,
             >,
         > {
             Box::pin(futures::future::pending())
@@ -190,8 +190,8 @@ async fn account_change_clears_hosted_plugins_before_waiting_for_executor() -> a
     }
 
     let home = tempfile::tempdir()?;
-    let mut config = codex_core::config::ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+    let mut config = agent_core_core::config::ConfigBuilder::default()
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .build()
         .await?;
@@ -220,7 +220,7 @@ async fn account_change_clears_hosted_plugins_before_waiting_for_executor() -> a
             path: PathUri::parse("file:///plugins/demo")?,
         },
     }];
-    let init = codex_extension_api::ExtensionDataInit::default();
+    let init = agent_core_extension_api::ExtensionDataInit::default();
     let context = McpServerContributionContext::for_step(
         &config, &init, &thread, "test", &roots, /*executor_capability_discovery*/ None,
         /*executor_capability_discovery_v2*/ None,
@@ -242,7 +242,7 @@ async fn partial_or_warning_cloud_catalogs_retry_with_backoff_and_recover() {
         for initial_client in [
             None,
             Some(McpResourceClient::new(Arc::new(
-                codex_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
+                agent_core_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
             ))),
         ] {
             let provider = Arc::new(CloudProvider::default());
@@ -302,12 +302,12 @@ async fn partial_or_warning_cloud_catalogs_retry_with_backoff_and_recover() {
             // A new auth scope bypasses a retry cooldown immediately.
             provider.set_reply(Ok(retryable));
             session.insert(McpResourceClient::new(Arc::new(
-                codex_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
+                agent_core_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
             )));
             assert!(contributor.refresh_catalog_for_step(input).await);
             assert!(!contributor.refresh_catalog_for_step(input).await);
             session.insert(McpResourceClient::new(Arc::new(
-                codex_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
+                agent_core_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
             )));
             provider.set_reply(Ok(complete.clone()));
             assert!(contributor.refresh_catalog_for_step(input).await);
@@ -392,7 +392,7 @@ async fn cloud_refresh_reuses_catalogs_and_retries() {
 
         // Clearing an old auth scope still requires rebuilding, even on failure.
         session.insert(McpResourceClient::new(Arc::new(
-            codex_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
+            agent_core_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
         )));
         assert!(contributor.refresh_catalog_for_step(next_input).await);
         assert_eq!(state.cloud_catalog(), None);
@@ -455,7 +455,7 @@ async fn explicit_cloud_refresh_replaces_cached_catalog() {
 
     // Switching auth scopes clears the old catalog before the failed lookup.
     session.insert(McpResourceClient::new(Arc::new(
-        codex_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
+        agent_core_mcp::McpRuntime::empty(/*prefix_mcp_tool_names*/ false),
     )));
     assert_eq!(
         contributor.refresh_cloud_catalog(input.into()).await,
@@ -566,7 +566,7 @@ fn cloud_catalog() -> PluginCatalog {
             version: "1.0.0".to_string(),
             mcp_servers: Default::default(),
             connector_ids: vec!["calendar".to_string()],
-            locations: vec![codex_core_plugins::PluginSourceLocation::Cloud {
+            locations: vec![agent_core_core_plugins::PluginSourceLocation::Cloud {
                 resource_uri: "plugin://plugin_remote".to_string(),
                 bundle_uri: None,
                 release_id: None,
@@ -646,7 +646,7 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
         )
         .with_exec_server_url("none")
         .with_extensions(Arc::new(extensions.build()))
-        .with_auth(codex_login::CodexAuth::from_external_chatgpt_tokens(
+        .with_auth(agent_core_login::CodexAuth::from_external_chatgpt_tokens(
             "header.e30.initial",
             "account-a",
             /*chatgpt_plan_type*/ None,
@@ -666,7 +666,7 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
             config.chatgpt_base_url = apps_server.chatgpt_base_url;
         });
     let test = builder.build_with_auto_env(&server).await?;
-    assert!(!test.config.mcp_servers.get()[codex_mcp::CODEX_APPS_MCP_SERVER_NAME].enabled);
+    assert!(!test.config.mcp_servers.get()[agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME].enabled);
     let calendar = ("calendar", "list_events", "Cloud Demo");
     let gmail = ("gmail", "search_email", "Gmail Demo");
     for (turn, reply, expected_plugin, new_account, tool_call) in [
@@ -863,8 +863,8 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
                 .clone()
                 .context("cloud provider resource client missing")?;
             let previous_auth =
-                resources.auth_cache_key_for_server(codex_mcp::CODEX_APPS_MCP_SERVER_NAME);
-            codex_login::auth::login_with_chatgpt_auth_tokens(
+                resources.auth_cache_key_for_server(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME);
+            agent_core_login::auth::login_with_chatgpt_auth_tokens(
                 test.codex_home_path(),
                 "header.e30.changed",
                 account,
@@ -873,7 +873,7 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
             test.thread_manager.auth_manager().reload().await;
             tokio::time::timeout(std::time::Duration::from_secs(10), async {
                 loop {
-                    if resources.auth_cache_key_for_server(codex_mcp::CODEX_APPS_MCP_SERVER_NAME)
+                    if resources.auth_cache_key_for_server(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME)
                         != previous_auth
                         && test
                             .codex
@@ -933,12 +933,12 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
                             .clone()
                             .context("cloud provider resource client missing")?;
                         let previous_auth = resources
-                            .auth_cache_key_for_server(codex_mcp::CODEX_APPS_MCP_SERVER_NAME);
+                            .auth_cache_key_for_server(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME);
                         let previous_resource =
-                            resources.server_cache_key(codex_mcp::CODEX_APPS_MCP_SERVER_NAME);
+                            resources.server_cache_key(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME);
                         if turn == "in-flight-resource-change" {
                             test.codex.submit(Op::RefreshMcpServers).await?;
-                            while resources.server_cache_key(codex_mcp::CODEX_APPS_MCP_SERVER_NAME)
+                            while resources.server_cache_key(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME)
                                 == previous_resource
                             {
                                 tokio::task::yield_now().await;
@@ -949,7 +949,7 @@ async fn run_cloud_catalog_refresh_lifecycle() -> anyhow::Result<()> {
                             );
                         } else {
                             // Rotate credentials without replacing the captured runtime/client.
-                            codex_login::auth::login_with_chatgpt_auth_tokens(
+                            agent_core_login::auth::login_with_chatgpt_auth_tokens(
                                 test.codex_home_path(),
                                 "header.e30.rotated",
                                 "account-b",

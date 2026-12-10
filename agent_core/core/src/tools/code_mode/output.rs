@@ -3,8 +3,8 @@
 
 use std::time::Duration;
 
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::ResponseInputItem;
 
 use crate::tools::context::FunctionToolOutput;
 use crate::tools::context::ToolOutput;

@@ -4,22 +4,22 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_protocol::protocol::CodexResponseHandoffMode;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::ConversationStartTransport;
-use codex_protocol::protocol::ConversationTextParams;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeAttachmentOptions;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::protocol::RealtimeExistingCallAuth;
-use codex_protocol::protocol::RealtimeOutputModality;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::protocol::CodexResponseHandoffMode;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::ConversationStartTransport;
+use agent_core_protocol::protocol::ConversationTextParams;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeAttachmentOptions;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::protocol::RealtimeExistingCallAuth;
+use agent_core_protocol::protocol::RealtimeOutputModality;
 use core_test_support::responses::start_mock_server;
 use core_test_support::responses::start_websocket_server;
 use core_test_support::runtime_auth::PROBE_SERVER;
@@ -306,11 +306,11 @@ async fn observer_authentication_fails_closed(case: RejectedObserver) -> Result<
     skip_if_no_network!(Ok(()));
     let server = start_mock_server().await;
     let observer = start_websocket_server(vec![vec![]]).await;
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
     let auth = match case {
         RejectedObserver::ApiKey => CodexAuth::from_api_key("not-host-headers"),
@@ -333,7 +333,7 @@ async fn observer_authentication_fails_closed(case: RejectedObserver) -> Result<
     if matches!(case, RejectedObserver::NetworkPolicy) {
         controller.publish(
             controller.policy().revision(),
-            codex_http_client::DestinationPolicy::Restricted {
+            agent_core_http_client::DestinationPolicy::Restricted {
                 allowed_hosts: Default::default(),
             },
         );
@@ -406,11 +406,11 @@ async fn existing_call_uses_selected_endpoint_and_runtime_auth(
     let configured_endpoint = start_websocket_server(events.clone()).await;
     let call_endpoint = start_websocket_server(events).await;
     let configured_base_url = configured_endpoint.uri().to_string();
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let policy = controller.policy();
     controller.publish(
         policy.revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -488,13 +488,13 @@ async fn existing_call_uses_selected_endpoint_and_runtime_auth(
     if matches!(selection, EndpointSelection::Revoked) {
         controller.publish(
             controller.policy().revision(),
-            codex_http_client::DestinationPolicy::Restricted {
+            agent_core_http_client::DestinationPolicy::Restricted {
                 allowed_hosts: Default::default(),
             },
         );
         let error = wait_for_event_match(&test.codex, |event| match event {
             EventMsg::RealtimeConversationRealtime(event) => match &event.payload {
-                codex_protocol::protocol::RealtimeEvent::Error(message) => Some(message.clone()),
+                agent_core_protocol::protocol::RealtimeEvent::Error(message) => Some(message.clone()),
                 _ => None,
             },
             _ => None,
@@ -504,7 +504,7 @@ async fn existing_call_uses_selected_endpoint_and_runtime_auth(
         // Recovery must not revive a sideband whose denial was reported as terminal.
         controller.publish(
             controller.policy().revision(),
-            codex_http_client::DestinationPolicy::Unrestricted,
+            agent_core_http_client::DestinationPolicy::Unrestricted,
         );
         assert!(
             !selected

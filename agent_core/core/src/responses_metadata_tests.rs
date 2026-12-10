@@ -32,8 +32,8 @@ fn memory_positive_status_requires_matching_head_and_unknown_full_status() {
     let root = std::path::Path::new("/workspace/東京");
     let mut metadata = metadata_with_remote("https://example.invalid/repo");
     metadata.request_kind = Some(CodexResponsesRequestKind::Memory);
-    let observation = |head: &str| codex_git_utils::GitWorktreeStatus {
-        head_commit_hash: Some(codex_git_utils::GitSha::new(head)),
+    let observation = |head: &str| agent_core_git_utils::GitWorktreeStatus {
+        head_commit_hash: Some(agent_core_git_utils::GitSha::new(head)),
         has_changes: true,
     };
     metadata.apply_memory_git_change_observation(root, observation("abc123"));

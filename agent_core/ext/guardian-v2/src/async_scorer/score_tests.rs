@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::SystemTime;
 
-use codex_extension_api::ExtensionData;
-use codex_protocol::security_risk::SecurityRiskScore;
+use agent_core_extension_api::ExtensionData;
+use agent_core_protocol::security_risk::SecurityRiskScore;
 use pretty_assertions::assert_eq;
 
 use super::GuardianV2ScoreProgress;

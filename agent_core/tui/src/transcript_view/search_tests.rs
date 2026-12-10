@@ -1103,7 +1103,7 @@ fn find_expands_only_the_match_and_preserves_manual_disclosures() {
                         /*exit_code*/ 0,
                         String::new(),
                     )),
-                    source: codex_app_server_protocol::CommandExecutionSource::Agent,
+                    source: agent_core_app_server_protocol::CommandExecutionSource::Agent,
                     start_time: None,
                     duration: None,
                     interaction_input: None,
@@ -1381,7 +1381,7 @@ fn find_reveals_hidden_command_output_and_restores_compact_presentation() {
             output: Some(crate::exec_cell::CommandOutput::new(
                 /*exit_code*/ 0, output,
             )),
-            source: codex_app_server_protocol::CommandExecutionSource::Agent,
+            source: agent_core_app_server_protocol::CommandExecutionSource::Agent,
             start_time: None,
             duration: None,
             interaction_input: None,

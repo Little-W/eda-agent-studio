@@ -8,7 +8,7 @@ use std::io;
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
-use codex_utils_pty::process_group::kill_process_group;
+use agent_core_utils_pty::process_group::kill_process_group;
 use tokio::process::Child;
 use tokio::process::ChildStdout;
 use tokio::process::Command;

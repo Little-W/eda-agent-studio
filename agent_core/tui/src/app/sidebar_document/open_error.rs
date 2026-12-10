@@ -2,8 +2,8 @@
 use crate::app_server_session::fs::PreviewUnavailable;
 use crate::style;
 use crate::style::StatusTone;
-use codex_app_server_client::TypedRequestError;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_utils_path_uri::PathUri;
 use color_eyre::Report;
 use ratatui::style::Styled;
 

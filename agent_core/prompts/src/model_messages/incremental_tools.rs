@@ -1,8 +1,8 @@
 //! Resolves incremental catalog wording without changing catalog identity or update timing.
 //! Text is owned because world-state sections outlive the borrowed model metadata.
 
-use codex_protocol::openai_models::IncrementalToolMessages;
-use codex_utils_cached_str::CodexCachedStr;
+use agent_core_protocol::openai_models::IncrementalToolMessages;
+use agent_core_utils_cached_str::CodexCachedStr;
 
 /// Resolved static wording; consumers retain ownership of runtime names and instructions.
 #[derive(Debug, Clone, PartialEq, Eq)]

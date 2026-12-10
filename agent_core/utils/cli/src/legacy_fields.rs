@@ -104,7 +104,7 @@ pub(super) fn fields(path: &str) -> &'static str {
             cli_resume_account_check code_mode code_mode_buffered_exec code_mode_host code_mode_host_grpc
             code_mode_host_output_truncation code_mode_interrupt code_mode_mcp_result_dedup code_mode_only
             code_mode_only_strict_3p_tools code_mode_prewarm code_mode_tool_description_first
-            code_mode_tool_search codex_apps_mcp_2026_07_28 codex_git_commit codex_hooks collab
+            code_mode_tool_search codex_apps_mcp_2026_07_28 codex_git_commit agent_core_hooks collab
             collaboration_modes command_sessions_world_state compact_filesystem_context compaction_image_budget
             computer_use concurrent_reasoning_summaries connector_tool_result_passthrough connectors
             content_item_kinds context_management credential_masking critical_path_timing current_time_reminder

@@ -38,21 +38,21 @@ use crate::wrapping::RtOptions;
 use crate::wrapping::adaptive_wrap_lines;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadListCwdFilter;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnarchiveResponse;
-use codex_config::types::SessionPickerViewMode;
-use codex_protocol::ThreadId;
-use codex_utils_path as path_utils;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadListCwdFilter;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnarchiveResponse;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_path as path_utils;
 use color_eyre::eyre::Result;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
@@ -463,7 +463,7 @@ fn resume_picker_backends(
 
 struct PickerPage {
     rows: Vec<Row>,
-    read_states: HashMap<String, codex_app_server_protocol::ThreadReadState>,
+    read_states: HashMap<String, agent_core_app_server_protocol::ThreadReadState>,
     history_modes: HashMap<ThreadId, ThreadHistoryMode>,
     next_cursor: Option<PageCursor>,
     num_scanned_files: usize,
@@ -472,7 +472,7 @@ struct PickerPage {
 
 #[derive(Clone)]
 struct SessionPickerViewPersistence {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
 }
 
 struct SessionPickerRunOptions {
@@ -654,7 +654,7 @@ async fn run_resume_picker_with_launch_context(
             local_settings.tui.session_picker_view.unwrap_or_default(),
         ),
         view_persistence: Some(SessionPickerViewPersistence {
-            codex_home: local_settings.codex_home.to_path_buf(),
+            agent_core_home: local_settings.agent_core_home.to_path_buf(),
         }),
         keymap: runtime_keymap,
         initial_page_mode: if uses_remote_workspace || has_multiple_backends {
@@ -712,7 +712,7 @@ pub async fn run_fork_picker_with_app_server(
             local_settings.tui.session_picker_view.unwrap_or_default(),
         ),
         view_persistence: Some(SessionPickerViewPersistence {
-            codex_home: local_settings.codex_home.to_path_buf(),
+            agent_core_home: local_settings.agent_core_home.to_path_buf(),
         }),
         keymap: runtime_keymap,
         initial_page_mode: if uses_remote_workspace {
@@ -2223,8 +2223,8 @@ impl PickerState {
         };
         paths_match(row_cwd, filter_cwd)
             || (self.filter_mode == SessionFilterMode::Repo
-                && codex_git_utils::repository_identity(row_cwd)
-                    .zip(codex_git_utils::repository_identity(filter_cwd))
+                && agent_core_git_utils::repository_identity(row_cwd)
+                    .zip(agent_core_git_utils::repository_identity(filter_cwd))
                     .is_some_and(|(row, filter)| {
                         row.common_dir == filter.common_dir
                             && row.relative_cwd == filter.relative_cwd
@@ -2479,7 +2479,7 @@ impl PickerState {
             return Ok(());
         };
 
-        ConfigEditsBuilder::new(&persistence.codex_home)
+        ConfigEditsBuilder::new(&persistence.agent_core_home)
             .set_session_picker_view(SessionPickerViewMode::from(self.density))
             .apply()
             .await
@@ -2672,7 +2672,7 @@ pub(crate) fn repository_cwd_filter(
     uses_remote_filesystem: bool,
 ) -> ThreadListCwdFilter {
     if !uses_remote_filesystem
-        && let Some(cwds) = codex_git_utils::linked_worktree_cwds(cwd)
+        && let Some(cwds) = agent_core_git_utils::linked_worktree_cwds(cwd)
         && cwds.len() > 1
     {
         return ThreadListCwdFilter::Many(
@@ -2685,7 +2685,7 @@ pub(crate) fn repository_cwd_filter(
 }
 
 fn local_repo_filter_available(cwd: &Path) -> bool {
-    codex_git_utils::linked_worktree_cwds(cwd).is_some_and(|cwds| {
+    agent_core_git_utils::linked_worktree_cwds(cwd).is_some_and(|cwds| {
         cwds.into_iter()
             .filter_map(|cwd| dunce::canonicalize(cwd).ok())
             .collect::<HashSet<_>>()
@@ -4238,13 +4238,13 @@ fn render_empty_state_line(state: &PickerState) -> Line<'static> {
 mod tests {
     use super::*;
     use chrono::Duration;
-    use codex_app_server_protocol::ThreadItem;
-    use codex_app_server_protocol::ThreadItemPayload;
-    use codex_app_server_protocol::ThreadSourceKind;
-    use codex_config::CONFIG_TOML_FILE;
-    use codex_protocol::ThreadId;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_app_server_protocol::ThreadItem;
+    use agent_core_app_server_protocol::ThreadItemPayload;
+    use agent_core_app_server_protocol::ThreadSourceKind;
+    use agent_core_config::CONFIG_TOML_FILE;
+    use agent_core_protocol::ThreadId;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
 
     use crossterm::event::KeyCode;
     use crossterm::event::KeyEvent;
@@ -4259,10 +4259,10 @@ mod tests {
 
     #[tokio::test]
     async fn cloud_picker_pages_send_desktop_originators() {
-        use codex_app_server_client::AppServerClient;
-        use codex_app_server_client::CloudClient;
-        use codex_app_server_client::CloudOperation;
-        use codex_app_server_protocol::ClientRequest;
+        use agent_core_app_server_client::AppServerClient;
+        use agent_core_app_server_client::CloudClient;
+        use agent_core_app_server_client::CloudOperation;
+        use agent_core_app_server_protocol::ClientRequest;
         use serde_json::json;
 
         let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 1);
@@ -4535,7 +4535,7 @@ mod tests {
             single
         );
         let config = crate::legacy_core::config::ConfigBuilder::default()
-            .codex_home(root.path().to_path_buf())
+            .agent_core_home(root.path().to_path_buf())
             .build()
             .await
             .unwrap();
@@ -5271,8 +5271,8 @@ mod tests {
         );
         local_page.read_states.insert(
             unread_id.to_string(),
-            codex_app_server_protocol::ThreadReadState {
-                first_unread: Some(codex_app_server_protocol::ThreadUnreadPosition::ThreadStart),
+            agent_core_app_server_protocol::ThreadReadState {
+                first_unread: Some(agent_core_app_server_protocol::ThreadUnreadPosition::ThreadStart),
                 revision: "revision".into(),
             },
         );
@@ -6354,7 +6354,7 @@ mod tests {
             SessionPickerAction::Resume,
         );
         state.view_persistence = Some(SessionPickerViewPersistence {
-            codex_home: tmp.path().to_path_buf(),
+            agent_core_home: tmp.path().to_path_buf(),
         });
 
         state
@@ -6389,7 +6389,7 @@ session_picker_view = "dense"
             SessionPickerAction::Resume,
         );
         state.view_persistence = Some(SessionPickerViewPersistence {
-            codex_home: codex_home_file,
+            agent_core_home: codex_home_file,
         });
 
         state
@@ -7831,11 +7831,11 @@ session_picker_view = "dense"
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: None,
             cwd: test_path_buf("/tmp").abs().into(),
             cli_version: String::from("0.0.0"),
-            source: codex_app_server_protocol::SessionSource::Cli,
+            source: agent_core_app_server_protocol::SessionSource::Cli,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: None,
@@ -7880,26 +7880,26 @@ session_picker_view = "dense"
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: None,
             cwd: test_path_buf("/tmp").abs().into(),
             cli_version: String::from("0.0.0"),
-            source: codex_app_server_protocol::SessionSource::Cli,
+            source: agent_core_app_server_protocol::SessionSource::Cli,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: None,
             agent_role: None,
             git_info: None,
             name: None,
-            turns: vec![codex_app_server_protocol::Turn {
+            turns: vec![agent_core_app_server_protocol::Turn {
                 id: String::from("turn-1"),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: vec![
                     ThreadItem::untimed(ThreadItemPayload::UserMessage {
                         id: String::from("user-1"),
                         client_id: None,
-                        content: vec![codex_app_server_protocol::UserInput::Text {
+                        content: vec![agent_core_app_server_protocol::UserInput::Text {
                             text: String::from("hello from user"),
                             text_elements: Vec::new(),
                         }],
@@ -7918,7 +7918,7 @@ session_picker_view = "dense"
                         text: String::from("1. Do the thing"),
                     }),
                 ],
-                status: codex_app_server_protocol::TurnStatus::Completed,
+                status: agent_core_app_server_protocol::TurnStatus::Completed,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -7926,11 +7926,11 @@ session_picker_view = "dense"
             }],
         };
 
-        thread.turns.push(codex_app_server_protocol::Turn {
+        thread.turns.push(agent_core_app_server_protocol::Turn {
             id: String::from("turn-2"),
             items: Vec::new(),
-            status: codex_app_server_protocol::TurnStatus::Failed,
-            error: Some(codex_app_server_protocol::TurnError {
+            status: agent_core_app_server_protocol::TurnStatus::Failed,
+            error: Some(agent_core_app_server_protocol::TurnError {
                 message: String::from("Connection lost"),
                 codex_error_info: None,
                 additional_details: None,
@@ -7984,27 +7984,27 @@ session_picker_view = "dense"
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: None,
             cwd: test_path_buf("/tmp").abs().into(),
             cli_version: String::from("0.0.0"),
-            source: codex_app_server_protocol::SessionSource::Cli,
+            source: agent_core_app_server_protocol::SessionSource::Cli,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: None,
             agent_role: None,
             git_info: None,
             name: None,
-            turns: vec![codex_app_server_protocol::Turn {
+            turns: vec![agent_core_app_server_protocol::Turn {
                 id: String::from("turn-1"),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: vec![ThreadItem::untimed(ThreadItemPayload::Reasoning {
                     id: String::from("reasoning-1"),
                     summary: Vec::new(),
                     content: vec![String::from("private raw chain of thought")],
                 })],
-                status: codex_app_server_protocol::TurnStatus::Completed,
+                status: agent_core_app_server_protocol::TurnStatus::Completed,
                 error: None,
                 started_at: None,
                 completed_at: None,
@@ -8065,27 +8065,27 @@ session_picker_view = "dense"
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: None,
             cwd: test_path_buf("/tmp").abs().into(),
             cli_version: String::from("0.0.0"),
-            source: codex_app_server_protocol::SessionSource::Cli,
+            source: agent_core_app_server_protocol::SessionSource::Cli,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: None,
             agent_role: None,
             git_info: None,
             name: None,
-            turns: vec![codex_app_server_protocol::Turn {
+            turns: vec![agent_core_app_server_protocol::Turn {
                 id: String::from("turn-1"),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: vec![ThreadItem::untimed(ThreadItemPayload::Reasoning {
                     id: String::from("reasoning-1"),
                     summary: vec![String::from("public summary")],
                     content: vec![String::from("raw reasoning content")],
                 })],
-                status: codex_app_server_protocol::TurnStatus::Completed,
+                status: agent_core_app_server_protocol::TurnStatus::Completed,
                 error: None,
                 started_at: None,
                 completed_at: None,

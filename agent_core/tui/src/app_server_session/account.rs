@@ -2,14 +2,14 @@
 
 use super::*;
 use crate::config_update::EffectiveConfig;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_model_provider_info::built_in_model_providers;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_model_provider_info::built_in_model_providers;
 
 #[derive(Default)]
 pub(crate) struct SessionAccount {
     pub(crate) display: Option<StatusAccountDisplay>,
-    pub(crate) plan: Option<codex_protocol::account::PlanType>,
+    pub(crate) plan: Option<agent_core_protocol::account::PlanType>,
     pub(crate) requires_openai_auth: bool,
 }
 

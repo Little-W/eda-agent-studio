@@ -1,7 +1,7 @@
 //! Custom provider overrides constrain web access and enable V2 compaction.
 
 use super::*;
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 use pretty_assertions::assert_eq;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

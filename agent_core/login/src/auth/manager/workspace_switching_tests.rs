@@ -91,7 +91,7 @@ async fn workspace_switch_preserves_login_and_survives_reload() -> anyhow::Resul
     let before = *manager.auth_change_state_receiver().borrow();
     manager.switch_workspace("login-1", "business").await?;
     enforce_login_restrictions(&AuthConfig {
-        codex_home: home.path().to_path_buf(),
+        agent_core_home: home.path().to_path_buf(),
         auth_credentials_store_mode: AuthCredentialsStoreMode::File,
         keyring_backend_kind: AuthKeyringBackendKind::default(),
         forced_login_method: None,

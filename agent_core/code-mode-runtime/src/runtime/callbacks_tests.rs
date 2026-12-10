@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc as std_mpsc;
 
-use codex_code_mode_protocol::CodeModeToolKind;
-use codex_code_mode_protocol::EnabledToolMetadata;
-use codex_protocol::ToolName;
+use agent_core_code_mode_protocol::CodeModeToolKind;
+use agent_core_code_mode_protocol::EnabledToolMetadata;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::sync::mpsc;

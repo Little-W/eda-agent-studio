@@ -1,18 +1,18 @@
 //! Converts reviewer outcomes into decisions and reports. The host publishes these
 //! reports and applies them only to the action whose evidence was reviewed.
 
-use codex_analytics::GuardianReviewAnalyticsResult;
-use codex_analytics::GuardianReviewDecision;
-use codex_analytics::GuardianReviewTerminalStatus;
-use codex_prompts::ResolvedModelMessages;
-use codex_prompts::render_guardian_rejection;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::GuardianAssessmentEvent;
-use codex_protocol::protocol::GuardianAssessmentOutcome;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::GuardianRiskLevel;
-use codex_protocol::protocol::GuardianUserAuthorization;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_analytics::GuardianReviewAnalyticsResult;
+use agent_core_analytics::GuardianReviewDecision;
+use agent_core_analytics::GuardianReviewTerminalStatus;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_prompts::render_guardian_rejection;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::GuardianAssessmentEvent;
+use agent_core_protocol::protocol::GuardianAssessmentOutcome;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::GuardianRiskLevel;
+use agent_core_protocol::protocol::GuardianUserAuthorization;
+use agent_core_protocol::protocol::ReviewDecision;
 
 use crate::GuardianReviewError;
 use crate::GuardianReviewOutcome;

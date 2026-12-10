@@ -1,5 +1,5 @@
 use super::*;
-use codex_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItem;
 use pretty_assertions::assert_eq;
 
 fn paste_hidden_plan_shell_payload(chat: &mut ChatWidget) -> String {
@@ -807,7 +807,7 @@ async fn plan_implementation_popup_skips_replayed_turn_complete() {
         vec![AppServerTurn {
             id: "turn-1".to_string(),
             root_turn_id: None,
-            items_view: codex_app_server_protocol::TurnItemsView::Full,
+            items_view: agent_core_app_server_protocol::TurnItemsView::Full,
             items: vec![ThreadItem::untimed(
                 AppServerThreadItemPayload::AgentMessage {
                     moderation: None,
@@ -851,7 +851,7 @@ async fn plan_implementation_popup_shows_once_when_replay_precedes_live_turn_com
         vec![AppServerTurn {
             id: "turn-1".to_string(),
             root_turn_id: None,
-            items_view: codex_app_server_protocol::TurnItemsView::Full,
+            items_view: agent_core_app_server_protocol::TurnItemsView::Full,
             items: vec![ThreadItem::untimed(
                 AppServerThreadItemPayload::AgentMessage {
                     moderation: None,
@@ -1164,7 +1164,7 @@ async fn submit_user_message_queues_while_compaction_turn_is_running() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1210,7 +1210,7 @@ async fn submit_user_message_queues_while_compaction_turn_is_running() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::Completed,
                 error: None,
@@ -1269,7 +1269,7 @@ async fn submit_user_message_emits_structured_plugin_mentions_from_bindings() {
     chat.handle_thread_session(configured);
     chat.set_feature_enabled(Feature::Plugins, /*enabled*/ true);
     chat.bottom_pane
-        .set_plugin_mentions(Some(vec![codex_plugin::PluginCapabilitySummary {
+        .set_plugin_mentions(Some(vec![agent_core_plugin::PluginCapabilitySummary {
             config_name: "sample@test".to_string(),
             display_name: "Sample Plugin".to_string(),
             plugin_namespace: None,
@@ -1613,9 +1613,9 @@ async fn vim_mode_default_enabled_starts_composer_in_insert_mode() {
 async fn make_startup_chat_with_cli_overrides(
     cli_overrides: Vec<(String, TomlValue)>,
 ) -> ChatWidget {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cfg = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cli_overrides(cli_overrides)
         .build()
         .await
@@ -1634,7 +1634,7 @@ async fn make_startup_chat_with_cli_overrides(
         has_chatgpt_account: false,
         has_codex_backend_auth: false,
         model_catalog: test_model_catalog(&cfg),
-        feedback: codex_feedback::CodexFeedback::new(),
+        feedback: agent_core_feedback::CodexFeedback::new(),
         is_first_run: true,
         status_account_display: None,
         initial_plan_type: None,

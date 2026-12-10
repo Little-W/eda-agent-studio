@@ -1,16 +1,16 @@
 use anyhow::Result;
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::TurnInputRequest;
-use codex_core::config::AgentRoleConfig;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ReadThreadParams;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::AgentRoleConfig;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ReadThreadParams;
 use core_test_support::responses::assert_parent_turn;
 use core_test_support::responses::assert_root_turn;
 use core_test_support::responses::ev_assistant_message;
@@ -143,7 +143,7 @@ async fn mount_root_collaboration_call(
 }
 
 fn configure_multi_agent_v2_with_role(
-    config: &mut codex_core::config::Config,
+    config: &mut agent_core_core::config::Config,
     model_provider_base_url: &str,
 ) {
     config
@@ -158,7 +158,7 @@ fn configure_multi_agent_v2_with_role(
         Some(SUBAGENT_DEVELOPER_INSTRUCTIONS.to_string());
     // Keep the root, worker, grandchild, and sibling resident until explicit shutdown.
     config.multi_agent_v2.max_concurrent_threads_per_session = 4;
-    let role_path = config.codex_home.join("durable-worker-role.toml");
+    let role_path = config.agent_core_home.join("durable-worker-role.toml");
     std::fs::write(
         &role_path,
         format!(
@@ -310,7 +310,7 @@ async fn cold_root_resume_restores_agent_identity_and_role_on_followup() -> Resu
                 }
                 body["client_metadata"]["thread_id"]
                     .as_str()
-                    .and_then(|thread_id| codex_protocol::ThreadId::from_string(thread_id).ok())
+                    .and_then(|thread_id| agent_core_protocol::ThreadId::from_string(thread_id).ok())
             })
         {
             break thread_id;
@@ -469,7 +469,7 @@ async fn cold_root_resume_restores_agent_identity_and_role_on_followup() -> Resu
         .mount(&server)
         .await;
     let analytics_client = AnalyticsEventsClient::new(
-        codex_core::test_support::auth_manager_from_auth(
+        agent_core_core::test_support::auth_manager_from_auth(
             CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ),
         server.uri(),
@@ -531,7 +531,7 @@ async fn cold_root_resume_restores_agent_identity_and_role_on_followup() -> Resu
     let redirected_server = start_mock_server().await;
     let redirected_base_url = format!("{}/v1", redirected_server.uri());
     std::fs::write(
-        resumed.config.codex_home.join("durable-worker-role.toml"),
+        resumed.config.agent_core_home.join("durable-worker-role.toml"),
         format!(
             r#"model = "{ROLE_MODEL}"
 model_reasoning_effort = "high"
@@ -654,7 +654,7 @@ openai_base_url = "{redirected_base_url}"
             && request.body_contains_text(QUEUED_MESSAGE)
             && !request.body_contains_text(FOLLOWUP_TASK)
     }));
-    let body_for = |text: &str, thread: codex_protocol::ThreadId| {
+    let body_for = |text: &str, thread: agent_core_protocol::ThreadId| {
         requests
             .iter()
             .find_map(|request| {

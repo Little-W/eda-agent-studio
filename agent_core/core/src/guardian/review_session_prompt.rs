@@ -1,16 +1,16 @@
 //! Captures synchronous evidence once for the common preparation pass.
 //! Reviewer-history token measurement is needed only for captured images.
 
-use codex_guardian_context::ElasticSection;
-use codex_guardian_reviewer::GuardianPromptItems;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelOrigin;
-use codex_tools::normalize_output_image_detail;
+use agent_core_guardian_context::ElasticSection;
+use agent_core_guardian_reviewer::GuardianPromptItems;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelOrigin;
+use agent_core_tools::normalize_output_image_detail;
 use std::borrow::Cow;
 use tracing::warn;
 
@@ -85,14 +85,14 @@ pub(super) async fn build_guardian_prompt_items(
         model_info,
         mode: image_mode,
     };
-    codex_guardian_reviewer::compose_guardian_prompt_with_preparation(
+    agent_core_guardian_reviewer::compose_guardian_prompt_with_preparation(
         collected.sections,
         &collected.profile,
         mode,
         collected.history_version,
         &collected.session_id,
         collected.node_repl_evidence_sequence,
-        codex_guardian_context::SyncPreparation {
+        agent_core_guardian_context::SyncPreparation {
             elastic: params.spawn_config.guardian_sync_elastic_budget.as_ref(),
             reviewer_history: reviewer_history.annotated_items(),
             context_window,
@@ -110,7 +110,7 @@ struct ReviewImagePreparer<'a> {
     mode: ImagePreparationMode,
 }
 
-impl codex_guardian_context::SyncImagePreparer for ReviewImagePreparer<'_> {
+impl agent_core_guardian_context::SyncImagePreparer for ReviewImagePreparer<'_> {
     fn prepare<'image>(
         &self,
         image: &'image ImageReference,

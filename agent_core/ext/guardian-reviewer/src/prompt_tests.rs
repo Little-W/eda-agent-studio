@@ -8,15 +8,15 @@ use super::guardian_truncate_text;
 use crate::GuardianApprovalRequest;
 use crate::GuardianMcpAnnotations;
 use crate::build_guardian_planned_action;
-use codex_guardian_context::ContextProfile;
-use codex_guardian_context::SectionHistory;
-use codex_guardian_context::SectionInput;
-use codex_guardian_context::default_registry;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::SandboxPermissions;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_guardian_context::ContextProfile;
+use agent_core_guardian_context::SectionHistory;
+use agent_core_guardian_context::SectionInput;
+use agent_core_guardian_context::default_registry;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::SandboxPermissions;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -61,7 +61,7 @@ fn guardian_parent_history() -> Vec<ResponseItem> {
             call_id: Some("call-1".to_string()),
             name: None,
             namespace: None,
-            output: codex_protocol::models::FunctionCallOutputPayload::from_text(
+            output: agent_core_protocol::models::FunctionCallOutputPayload::from_text(
                 "repo visibility: public".to_string(),
             ),
             internal_chat_message_metadata_passthrough: None,
@@ -105,11 +105,11 @@ fn guardian_mcp_request(server: &str, tool_name: &str) -> GuardianApprovalReques
     }
 }
 
-fn guardian_prompt_text(items: &[codex_protocol::user_input::UserInput]) -> String {
+fn guardian_prompt_text(items: &[agent_core_protocol::user_input::UserInput]) -> String {
     items
         .iter()
         .map(|item| match item {
-            codex_protocol::user_input::UserInput::Text { text, .. } => text.as_str(),
+            agent_core_protocol::user_input::UserInput::Text { text, .. } => text.as_str(),
             _ => "",
         })
         .collect::<String>()

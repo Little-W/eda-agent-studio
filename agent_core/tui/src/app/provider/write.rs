@@ -12,10 +12,10 @@ use super::editor;
 use super::loading_with_notice;
 use super::progress;
 use super::rpc;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ModelProviderConfigWriteParams;
-use codex_app_server_protocol::WriteStatus;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ModelProviderConfigWriteParams;
+use agent_core_app_server_protocol::WriteStatus;
 use tokio::sync::watch;
 
 const SAVING_VIEW: &str = "model_provider_saving";

@@ -5,11 +5,11 @@ use std::time::UNIX_EPOCH;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;

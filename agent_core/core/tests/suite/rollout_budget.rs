@@ -1,29 +1,29 @@
 use super::agent_control::HostRuntime;
 use super::agent_control::install_host_runtime;
 use anyhow::Result;
-use codex_core::AgentRuntimeOwnership;
-use codex_core::AgentUsageAccounting;
-use codex_core::AgentUsageReport;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::UsageAccountingDecision;
-use codex_core::config::Config;
-use codex_core::config::RolloutBudgetConfig;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_model_provider_info::built_in_model_providers;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::AgentRuntimeOwnership;
+use agent_core_core::AgentUsageAccounting;
+use agent_core_core::AgentUsageReport;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::UsageAccountingDecision;
+use agent_core_core::config::Config;
+use agent_core_core::config::RolloutBudgetConfig;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -75,7 +75,7 @@ impl AgentUsageAccounting for HostAccounting {
     fn report_usage(
         &self,
         report: AgentUsageReport,
-    ) -> BoxFuture<'_, codex_protocol::error::Result<UsageAccountingDecision>> {
+    ) -> BoxFuture<'_, agent_core_protocol::error::Result<UsageAccountingDecision>> {
         Box::pin(async move {
             let report_count = {
                 let mut reports = self.reports.lock().expect("usage reports");
@@ -225,8 +225,8 @@ async fn adds_weighted_initial_and_threshold_reminders(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invalid_provider_rollout_budget_units_fail_without_retry() -> Result<()> {
-    use codex_history::RolloutItem;
-    use codex_protocol::models::ResponseItem;
+    use agent_core_history::RolloutItem;
+    use agent_core_protocol::models::ResponseItem;
     use core_test_support::responses::ev_apply_patch_custom_tool_call;
 
     skip_if_no_network!(Ok(()));
@@ -325,7 +325,7 @@ async fn host_turn_exhaustion_posts_response_state_and_allows_a_later_turn() -> 
     let test = test_codex()
         .with_config(|config| {
             config.response_process_mode =
-                codex_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
+                agent_core_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
         })
         .with_extensions(Arc::new(extensions.build()))
         .build_with_auto_env(&server)
@@ -580,7 +580,7 @@ async fn exhausted_budget_respects_enforcement_on_current_and_later_turns(
     let late = Arc::new(HostAccounting::default());
     // This real Guardian policy replays accepted text only after Completed.
     test.codex.thread_extension_data().insert(
-        codex_guardian_reviewer::ReviewResponseSelection::new(/*reconsider_denials*/ true),
+        agent_core_guardian_reviewer::ReviewResponseSelection::new(/*reconsider_denials*/ true),
     );
     if owner == AgentRuntimeOwnership::Host {
         // Neither the owner nor the accounting provider can change after startup.
@@ -618,10 +618,10 @@ async fn exhausted_budget_respects_enforcement_on_current_and_later_turns(
 
     test.codex.ensure_rollout_materialized().await;
     let history = test.codex.load_history(/*include_archived*/ false).await?;
-    assert!(history.items.iter().any(|item| matches!(item, codex_history::RolloutItem::ResponseItem(envelope)
-        if matches!(&envelope.item, codex_protocol::models::ResponseItem::Message { role, content, .. }
+    assert!(history.items.iter().any(|item| matches!(item, agent_core_history::RolloutItem::ResponseItem(envelope)
+        if matches!(&envelope.item, agent_core_protocol::models::ResponseItem::Message { role, content, .. }
             if role == "assistant" && content.iter().any(|part| matches!(part,
-                codex_protocol::models::ContentItem::OutputText { text, .. } if text == ACCEPTED_REVIEW))))),
+                agent_core_protocol::models::ContentItem::OutputText { text, .. } if text == ACCEPTED_REVIEW))))),
         "a shared stop must not discard Guardian's already-selected final text");
     if owner == AgentRuntimeOwnership::Controller && enforce_limit {
         let warning_roles = history

@@ -15,14 +15,14 @@ use crate::metrics::emit_fetch_attempt_metric;
 use crate::metrics::emit_fetch_final_metric;
 use crate::metrics::emit_load_metric;
 use crate::validation::validate_bundle;
-use codex_async_utils::backoff;
-use codex_config::AbsolutePathBuf;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLoadError;
-use codex_config::CloudConfigBundleLoadErrorCode;
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_login::AuthManager;
+use agent_core_async_utils::backoff;
+use agent_core_config::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLoadError;
+use agent_core_config::CloudConfigBundleLoadErrorCode;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_login::AuthManager;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -55,7 +55,7 @@ pub(crate) struct CloudConfigBundleService<S: BundleSource> {
     pub(crate) source: S,
     cache: CloudConfigBundleCache,
     cache_enabled: bool,
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     timeout: Duration,
     latest_bundle: OnceCell<Mutex<CloudConfigBundleSnapshot>>,
     pub(crate) policy: CloudConfigBundlePolicy,
@@ -65,7 +65,7 @@ impl<C: BundleClient + 'static> CloudConfigBundleService<ChatGptSource<C>> {
     pub(crate) fn new(
         auth_manager: Arc<AuthManager>,
         client: Arc<C>,
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         timeout: Duration,
     ) -> Self {
         Self::from_source(
@@ -73,24 +73,24 @@ impl<C: BundleClient + 'static> CloudConfigBundleService<ChatGptSource<C>> {
                 auth_manager,
                 client,
             },
-            codex_home,
+            agent_core_home,
             timeout,
         )
     }
 }
 
 impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
-    pub(crate) fn from_source(source: S, codex_home: PathBuf, timeout: Duration) -> Self {
-        let codex_home = AbsolutePathBuf::resolve_path_against_base(codex_home, "/");
+    pub(crate) fn from_source(source: S, agent_core_home: PathBuf, timeout: Duration) -> Self {
+        let agent_core_home = AbsolutePathBuf::resolve_path_against_base(agent_core_home, "/");
         let cache = match source.cache_namespace() {
-            Some(namespace) => CloudConfigBundleCache::for_source(codex_home.clone(), &namespace),
-            None => CloudConfigBundleCache::new(codex_home.clone()),
+            Some(namespace) => CloudConfigBundleCache::for_source(agent_core_home.clone(), &namespace),
+            None => CloudConfigBundleCache::new(agent_core_home.clone()),
         };
         Self {
             source,
             cache,
             cache_enabled: true,
-            codex_home,
+            agent_core_home,
             timeout,
             latest_bundle: OnceCell::new(),
             policy: CloudConfigBundlePolicy::default(),
@@ -106,7 +106,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
     pub(crate) async fn load_for_login(
         mut self,
     ) -> std::io::Result<(
-        codex_config::CloudConfigBundleLoader,
+        agent_core_config::CloudConfigBundleLoader,
         impl Future<Output = ()>,
     )> {
         let cache_enabled = self.cache_enabled;
@@ -127,7 +127,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
             }
         };
         Ok((
-            codex_config::CloudConfigBundleLoader::from_snapshot(snapshot),
+            agent_core_config::CloudConfigBundleLoader::from_snapshot(snapshot),
             publish_cache,
         ))
     }
@@ -160,7 +160,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
         &self,
     ) -> Result<Option<CloudConfigBundle>, CloudConfigBundleLoadError> {
         let _timer =
-            codex_otel::start_global_timer("codex.cloud_config_bundle.fetch.duration_ms", &[]);
+            agent_core_otel::start_global_timer("codex.cloud_config_bundle.fetch.duration_ms", &[]);
         let started_at = Instant::now();
         let load_result = timeout(self.timeout, self.load_startup_bundle())
             .await
@@ -244,7 +244,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
     ) -> CachedBundleLookup {
         match self.cache.load(chatgpt_user_id, account_id).await {
             Ok(signed_payload) => {
-                if let Err(err) = validate_bundle(&signed_payload.bundle, &self.codex_home) {
+                if let Err(err) = validate_bundle(&signed_payload.bundle, &self.agent_core_home) {
                     tracing::warn!(
                         path = %self.cache.path().display(),
                         error = %err,
@@ -396,7 +396,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
     ) -> Result<Option<CloudConfigBundle>, CloudConfigBundleLoadError> {
         emit_fetch_attempt_metric(trigger, attempt, "success", /*status_code*/ None);
         let revision = self.policy.observe_remote_bundle(&bundle);
-        if let Err(err) = validate_bundle(&bundle, &self.codex_home) {
+        if let Err(err) = validate_bundle(&bundle, &self.agent_core_home) {
             emit_fetch_final_metric(
                 trigger,
                 "error",
@@ -429,7 +429,7 @@ impl<S: BundleSource + 'static> CloudConfigBundleService<S> {
         &self,
         auth: &S::Auth,
         bundle: CloudConfigBundle,
-        revision: codex_config::CloudConfigBundlePolicyRevision,
+        revision: agent_core_config::CloudConfigBundlePolicyRevision,
     ) {
         let (chatgpt_user_id, account_id) = self.source.identity(auth);
         let result = match self

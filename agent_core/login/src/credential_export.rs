@@ -4,7 +4,7 @@ use std::io;
 use std::ops::Deref;
 use std::process::Stdio;
 
-use codex_model_provider_info::CredentialExportConfig;
+use agent_core_model_provider_info::CredentialExportConfig;
 use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 
@@ -19,7 +19,7 @@ pub async fn run_credential_export(
         .validate("credential_export")
         .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
     let program = &config.command;
-    let mut command = Command::from(codex_utils_process::background_command(program));
+    let mut command = Command::from(agent_core_utils_process::background_command(program));
     command
         .args(config.args.iter().map(Deref::deref))
         .stdin(Stdio::null())

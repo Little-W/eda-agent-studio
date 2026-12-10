@@ -4,9 +4,9 @@
 //! partial phase timings.
 
 use crate::agent::types::SpawnAgentForkMode;
-use codex_otel::SessionTelemetry;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 use std::time::Duration;
 
 pub(super) struct SpawnMeasurements {

@@ -7,16 +7,16 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::PoisonError;
 
-use codex_guardian_context::NodeReplContext;
-use codex_guardian_context::NodeReplResponse;
-use codex_guardian_context::NodeReplReviewEvidenceMode;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageReference;
-use codex_protocol::user_input::UserInput;
-use codex_protocol::user_input::UserInput::Image;
-use codex_protocol::user_input::UserInput::Text;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_guardian_context::NodeReplContext;
+use agent_core_guardian_context::NodeReplResponse;
+use agent_core_guardian_context::NodeReplReviewEvidenceMode;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_protocol::user_input::UserInput::Image;
+use agent_core_protocol::user_input::UserInput::Text;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 
 use crate::prompt::guardian_truncate_text;
 
@@ -304,7 +304,7 @@ pub struct NodeReplReviewEvidenceSnapshot {
 impl NodeReplReviewEvidenceSnapshot {
     pub fn context(&self, mode: NodeReplReviewEvidenceMode) -> NodeReplContext<'_> {
         NodeReplContext {
-            budgeting: codex_guardian_context::ContextBudgeting::Fixed,
+            budgeting: agent_core_guardian_context::ContextBudgeting::Fixed,
             responses: &self.responses,
             omitted_responses: self.omitted_responses,
             mode,

@@ -37,8 +37,8 @@ fn discovery_contract_round_trips_json() -> Result<(), Box<dyn std::error::Error
         short_description: None,
         path: PathUri::parse("file:///plugin/skills/example/SKILL.md")?,
         discovery_root: None,
-        dependencies: Some(codex_skills::SkillDependencies {
-            tools: vec![codex_skills::SkillToolDependency {
+        dependencies: Some(agent_core_skills::SkillDependencies {
+            tools: vec![agent_core_skills::SkillToolDependency {
                 r#type: "mcp".into(),
                 value: "deploy".into(),
                 description: None,
@@ -48,7 +48,7 @@ fn discovery_contract_round_trips_json() -> Result<(), Box<dyn std::error::Error
                 oauth_callback_port: Some(3118),
             }],
         }),
-        policy: Some(codex_skills::SkillPolicy {
+        policy: Some(agent_core_skills::SkillPolicy {
             allow_implicit_invocation: Some(false),
             products: vec![],
         }),

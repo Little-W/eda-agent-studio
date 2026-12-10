@@ -1,29 +1,29 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use codex_analytics::PluginInstallRequestSource;
-use codex_analytics::PluginInstallRequested;
-use codex_analytics::PluginInstallRequestedPlugin;
-use codex_analytics::build_track_events_context;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_core_plugins::remote::REMOTE_GLOBAL_MARKETPLACE_NAME;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpServerKey;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_tools::DiscoverableTool;
-use codex_tools::DiscoverableToolAction;
-use codex_tools::DiscoverableToolType;
-use codex_tools::LIST_AVAILABLE_PLUGINS_TO_INSTALL_TOOL_NAME;
-use codex_tools::REQUEST_PLUGIN_INSTALL_PERSIST_ALWAYS_VALUE;
-use codex_tools::REQUEST_PLUGIN_INSTALL_PERSIST_KEY;
-use codex_tools::REQUEST_PLUGIN_INSTALL_TOOL_NAME;
-use codex_tools::RequestPluginInstallArgs;
-use codex_tools::RequestPluginInstallResult;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_tools::build_request_plugin_install_elicitation_request;
-use codex_tools::filter_request_plugin_install_discoverable_tools_for_client;
+use agent_core_analytics::PluginInstallRequestSource;
+use agent_core_analytics::PluginInstallRequested;
+use agent_core_analytics::PluginInstallRequestedPlugin;
+use agent_core_analytics::build_track_events_context;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_core_plugins::remote::REMOTE_GLOBAL_MARKETPLACE_NAME;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpServerKey;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_tools::DiscoverableTool;
+use agent_core_tools::DiscoverableToolAction;
+use agent_core_tools::DiscoverableToolType;
+use agent_core_tools::LIST_AVAILABLE_PLUGINS_TO_INSTALL_TOOL_NAME;
+use agent_core_tools::REQUEST_PLUGIN_INSTALL_PERSIST_ALWAYS_VALUE;
+use agent_core_tools::REQUEST_PLUGIN_INSTALL_PERSIST_KEY;
+use agent_core_tools::REQUEST_PLUGIN_INSTALL_TOOL_NAME;
+use agent_core_tools::RequestPluginInstallArgs;
+use agent_core_tools::RequestPluginInstallResult;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::build_request_plugin_install_elicitation_request;
+use agent_core_tools::filter_request_plugin_install_discoverable_tools_for_client;
 use rmcp::model::RequestId;
 use serde::Deserialize;
 use serde_json::Value;
@@ -81,7 +81,7 @@ impl ToolExecutor<ToolInvocation> for RequestPluginInstallHandler {
         false
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }
@@ -140,10 +140,10 @@ impl RequestPluginInstallHandler {
         }
         if (requested_tool_type == Some(DiscoverableToolType::Plugin)
             || self.presentation == ToolSuggestPresentation::RecommendationContext)
-            && turn.app_server_client_name.as_deref() == Some("codex-tui")
+            && turn.app_server_client_name.as_deref() == Some("agent-core-tui")
         {
             return Err(FunctionCallError::RespondToModel(
-                "plugin install requests are not available in codex-tui yet".to_string(),
+                "plugin install requests are not available in agent-core-tui yet".to_string(),
             ));
         }
 
@@ -192,7 +192,7 @@ impl RequestPluginInstallHandler {
         let tool = if self.presentation == ToolSuggestPresentation::RecommendationContext {
             let plugin_id = tool.id().to_string();
             let plugins_config = turn.config.plugins_config_input();
-            match codex_core_plugins::hydrate_selected_recommended_plugin_install_metadata(
+            match agent_core_core_plugins::hydrate_selected_recommended_plugin_install_metadata(
                 &session
                     .services
                     .plugins_manager
@@ -354,7 +354,7 @@ async fn maybe_persist_disabled_install_request(
         return;
     }
 
-    if let Err(err) = persist_disabled_install_request(&turn.config.codex_home, tool).await {
+    if let Err(err) = persist_disabled_install_request(&turn.config.agent_core_home, tool).await {
         warn!(
             error = %err,
             tool_id = tool.id(),
@@ -383,10 +383,10 @@ fn request_plugin_install_response_requests_persistent_disable(
 }
 
 async fn persist_disabled_install_request(
-    codex_home: &codex_utils_absolute_path::AbsolutePathBuf,
+    agent_core_home: &agent_core_utils_absolute_path::AbsolutePathBuf,
     tool: &DiscoverableTool,
 ) -> anyhow::Result<()> {
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits([ConfigEdit::AddToolSuggestDisabledTool(
             disabled_install_request(tool),
         )])
@@ -406,9 +406,9 @@ fn disabled_install_request(tool: &DiscoverableTool) -> ToolSuggestDisabledTool 
 async fn verify_request_plugin_install_completed(
     session: &Arc<crate::session::session::Session>,
     turn: &crate::session::turn_context::TurnContext,
-    mcp: &codex_mcp::McpBinding,
+    mcp: &agent_core_mcp::McpBinding,
     tool: &DiscoverableTool,
-    install_auth: Option<&codex_login::CodexAuth>,
+    install_auth: Option<&agent_core_login::CodexAuth>,
 ) -> bool {
     let current_auth = session.services.auth_manager.auth().await;
     let auth = current_auth.as_ref();
@@ -483,7 +483,7 @@ async fn verify_request_plugin_install_completed(
 async fn refresh_remote_installed_plugins_cache_after_install(
     session: &crate::session::session::Session,
     turn: &crate::session::turn_context::TurnContext,
-    auth: Option<&codex_login::CodexAuth>,
+    auth: Option<&agent_core_login::CodexAuth>,
     tool_id: &str,
 ) {
     let plugins_manager = &session.services.plugins_manager;
@@ -506,8 +506,8 @@ async fn refresh_remote_installed_plugins_cache_after_install(
 async fn refresh_missing_requested_connectors(
     session: &Arc<crate::session::session::Session>,
     turn: &crate::session::turn_context::TurnContext,
-    mcp: &codex_mcp::McpBinding,
-    auth: Option<&codex_login::CodexAuth>,
+    mcp: &agent_core_mcp::McpBinding,
+    auth: Option<&agent_core_login::CodexAuth>,
     expected_connector_ids: &[String],
     tool_id: &str,
 ) -> Option<Vec<AppInfo>> {
@@ -560,7 +560,7 @@ fn verified_connector_install_completed(tool_id: &str, accessible_connectors: &[
 fn verified_plugin_install_completed(
     tool_id: &str,
     config: &crate::config::Config,
-    plugins_manager: &codex_core_plugins::PluginsManager,
+    plugins_manager: &agent_core_core_plugins::PluginsManager,
 ) -> bool {
     let plugins_input = config.plugins_config_input();
     plugins_manager

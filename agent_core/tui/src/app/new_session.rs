@@ -21,7 +21,7 @@ pub(crate) fn has_launch_setting(
 
 pub(super) fn overlay_reasoning_summary(
     config: &mut Config,
-    defaults: &codex_app_server_protocol::Config,
+    defaults: &agent_core_app_server_protocol::Config,
     cli_kv_overrides: &[(String, TomlValue)],
 ) {
     if !has_launch_setting(config, cli_kv_overrides, "model_reasoning_summary") {
@@ -32,7 +32,7 @@ pub(super) fn overlay_reasoning_summary(
 
 pub(super) fn overlay_model_providers(
     config: &mut Config,
-    defaults: &codex_app_server_protocol::Config,
+    defaults: &agent_core_app_server_protocol::Config,
 ) {
     if let Some(providers) = defaults
         .additional
@@ -40,7 +40,7 @@ pub(super) fn overlay_model_providers(
         .and_then(serde_json::Value::as_object)
     {
         let built_in =
-            codex_model_provider_info::built_in_model_providers(/*openai_base_url*/ None);
+            agent_core_model_provider_info::built_in_model_providers(/*openai_base_url*/ None);
         for (id, definition) in providers {
             if !built_in.contains_key(id)
                 && let Ok(provider) = serde_json::from_value(definition.clone())
@@ -53,7 +53,7 @@ pub(super) fn overlay_model_providers(
 
 pub(super) fn overlay_startup_defaults(
     config: &mut Config,
-    defaults: &codex_app_server_protocol::Config,
+    defaults: &agent_core_app_server_protocol::Config,
     cli_kv_overrides: &[(String, TomlValue)],
     harness_overrides: &ConfigOverrides,
 ) {
@@ -88,7 +88,7 @@ impl App {
         &self,
         config: &mut Config,
         server: &AppServerSession,
-        defaults: Option<&codex_app_server_protocol::Config>,
+        defaults: Option<&agent_core_app_server_protocol::Config>,
     ) -> StartupLaunchChoices {
         let mut choices = StartupLaunchChoices::from_launch(
             &self.cli_kv_overrides,
@@ -147,7 +147,7 @@ impl App {
         config.model_provider_id = server
             .explicit_model_provider(config)
             .or_else(|| defaults?.model_provider.clone())
-            .unwrap_or_else(|| codex_model_provider_info::OPENAI_PROVIDER_ID.to_owned());
+            .unwrap_or_else(|| agent_core_model_provider_info::OPENAI_PROVIDER_ID.to_owned());
         if let Some(defaults) = defaults {
             overlay_model_providers(config, defaults);
         }

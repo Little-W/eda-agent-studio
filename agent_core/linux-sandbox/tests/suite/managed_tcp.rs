@@ -1,7 +1,7 @@
 //! Exercise native name resolution and ordinary TCP through the two-stage Linux launcher.
 
 use super::*;
-use codex_utils_cargo_bin::runfiles;
+use agent_core_utils_cargo_bin::runfiles;
 use pretty_assertions::assert_eq;
 use socks5_protocol::CommandRequest;
 use socks5_protocol::sync::FromIO;
@@ -81,7 +81,7 @@ async fn managed_tcp_native_client_uses_attributed_socks_and_preserves_restricti
             "managed_tcp_test_bubblewrap_noble_amd64/usr/bin/bwrap"
         )
         .expect("Ubuntu bubblewrap test fixture");
-        codex_utils_cargo_bin::copy_executable(&bwrap, &bin.path().join("bwrap")).unwrap();
+        agent_core_utils_cargo_bin::copy_executable(&bwrap, &bin.path().join("bwrap")).unwrap();
         let path = env.get("PATH").map(String::as_str).unwrap_or_default();
         env.insert("PATH".into(), format!("{path}:{}", bin.path().display()));
         Some(bin)

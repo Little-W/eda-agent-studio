@@ -3,8 +3,8 @@
 //! Checks final recommendation bounds without truncating runtime identities.
 
 use super::*;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_tools::DiscoverablePluginInfo;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_tools::DiscoverablePluginInfo;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -25,7 +25,7 @@ fn recommendation_wording_keeps_runtime_identities_within_the_derived_final_boun
         }));
         51
     ];
-    let messages = codex_prompts::ResolvedPluginRecommendationMessages {
+    let messages = agent_core_prompts::ResolvedPluginRecommendationMessages {
         intro: "é".repeat(250),
     };
     let fragment = RecommendedPluginsInstructions::from_plugins(&plugins, &messages).unwrap();

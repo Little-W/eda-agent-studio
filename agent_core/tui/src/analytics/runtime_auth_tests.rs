@@ -8,12 +8,12 @@ use crate::legacy_core::config::ConfigBuilder;
 use anyhow::Context;
 use anyhow::Result;
 use base64::Engine;
-use codex_backend_client::AnalyticsReport;
-use codex_backend_client::AnalyticsResponse;
-use codex_config::LoaderOverrides;
-use codex_features::Feature;
-use codex_features::RuntimeAuthMode;
-use codex_protocol::account::PlanType;
+use agent_core_backend_client::AnalyticsReport;
+use agent_core_backend_client::AnalyticsResponse;
+use agent_core_config::LoaderOverrides;
+use agent_core_features::Feature;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_protocol::account::PlanType;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy;
 use core_test_support::skip_if_no_network;
@@ -34,12 +34,12 @@ async fn runtime_client(
 ) -> Result<(tempfile::TempDir, Live)> {
     let home = tempfile::tempdir()?;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
     config.chatgpt_base_url = base_url.to_string();
-    config.cli_auth_credentials_store_mode = codex_login::AuthCredentialsStoreMode::File;
+    config.cli_auth_credentials_store_mode = agent_core_login::AuthCredentialsStoreMode::File;
     config.features.enable(Feature::RuntimeAgentInstances)?;
     config.runtime_auth_mode = mode;
     sign_in(home.path(), "account-a", "user-a", "plus");
@@ -81,7 +81,7 @@ async fn analytics_runtime_covers_regional_account_and_report_requests() -> Resu
                 assert_eq!(
                     response,
                     AnalyticsResponse::Usage(
-                        codex_backend_client::analytics_models::DailyProductSurfaceUsageResponse::default(),
+                        agent_core_backend_client::analytics_models::DailyProductSurfaceUsageResponse::default(),
                     ),
                 );
             }

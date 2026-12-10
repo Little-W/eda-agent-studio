@@ -7,17 +7,17 @@ use crate::bespoke_event_handling::apply_bespoke_event_handling;
 use crate::outgoing_message::OutgoingEnvelope;
 use crate::outgoing_message::OutgoingMessage;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ThreadQueueAddParams;
-use codex_app_server_protocol::ThreadQueueStartParams;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::NoopExtensionEventSink;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_protocol::protocol::Event;
-use codex_queue_extension::QueuedItemService;
-use codex_thread_store::LocalQueueStore;
+use agent_core_app_server_protocol::ThreadQueueAddParams;
+use agent_core_app_server_protocol::ThreadQueueStartParams;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::NoopExtensionEventSink;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_protocol::protocol::Event;
+use agent_core_queue_extension::QueuedItemService;
+use agent_core_thread_store::LocalQueueStore;
 use core_test_support::test_codex::test_codex;
 use core_test_support::wait_for_event;
 use pretty_assertions::assert_eq;
@@ -94,7 +94,7 @@ async fn interrupt_reply_waits_for_the_requested_turn(queued: bool) -> anyhow::R
     let outgoing = Arc::new(OutgoingMessageSender::new(tx, analytics.clone()));
     let watcher = SkillsWatcher::new(
         test.thread_manager.skills_service(),
-        &test.config.codex_home,
+        &test.config.agent_core_home,
         outgoing.clone(),
     );
     let processor = TurnRequestProcessor::new(
@@ -103,7 +103,7 @@ async fn interrupt_reply_waits_for_the_requested_turn(queued: bool) -> anyhow::R
         outgoing.clone(),
         analytics,
         Arc::new(test.config.clone()),
-        ConfigManager::without_managed_config_for_tests(test.config.codex_home.to_path_buf()),
+        ConfigManager::without_managed_config_for_tests(test.config.agent_core_home.to_path_buf()),
         Default::default(),
         ThreadStateManager::new(),
         ThreadWatchManager::new(),

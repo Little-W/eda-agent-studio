@@ -2,12 +2,12 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_install_context::InstallContext;
-use codex_rollout::RolloutConfig;
-use codex_rollout::RolloutSnippetMatcher;
-use codex_rollout::parse_cursor;
-use codex_rollout::search_rollout_matches_with_progress;
-use codex_utils_absolute_path::normalize_windows_device_path;
+use agent_core_install_context::InstallContext;
+use agent_core_rollout::RolloutConfig;
+use agent_core_rollout::RolloutSnippetMatcher;
+use agent_core_rollout::parse_cursor;
+use agent_core_rollout::search_rollout_matches_with_progress;
+use agent_core_utils_absolute_path::normalize_windows_device_path;
 use futures::FutureExt;
 use futures::future::pending;
 use tokio::sync::mpsc;
@@ -36,7 +36,7 @@ mod tests;
 mod progress;
 
 struct ThreadSearchItem {
-    item: codex_rollout::ThreadItem,
+    item: agent_core_rollout::ThreadItem,
     snippet: String,
 }
 
@@ -77,9 +77,9 @@ pub(super) async fn search_threads_observed(
         })
         .transpose()?;
     let sort_key = match params.sort_key {
-        ThreadSortKey::CreatedAt => codex_rollout::ThreadSortKey::CreatedAt,
-        ThreadSortKey::UpdatedAt => codex_rollout::ThreadSortKey::UpdatedAt,
-        ThreadSortKey::RecencyAt => codex_rollout::ThreadSortKey::RecencyAt,
+        ThreadSortKey::CreatedAt => agent_core_rollout::ThreadSortKey::CreatedAt,
+        ThreadSortKey::UpdatedAt => agent_core_rollout::ThreadSortKey::UpdatedAt,
+        ThreadSortKey::RecencyAt => agent_core_rollout::ThreadSortKey::RecencyAt,
         ThreadSortKey::SectionPosition => {
             return Err(ThreadStoreError::InvalidRequest {
                 message: "section-position sorting requires a section filter".to_owned(),
@@ -87,8 +87,8 @@ pub(super) async fn search_threads_observed(
         }
     };
     let sort_direction = match params.sort_direction {
-        SortDirection::Asc => codex_rollout::SortDirection::Asc,
-        SortDirection::Desc => codex_rollout::SortDirection::Desc,
+        SortDirection::Asc => agent_core_rollout::SortDirection::Asc,
+        SortDirection::Desc => agent_core_rollout::SortDirection::Desc,
     };
     let state_db = tokio::select! {
         biased;
@@ -96,9 +96,9 @@ pub(super) async fn search_threads_observed(
         db = store.state_db() => db,
     };
     let rollout_config = RolloutConfig {
-        codex_home: store.config.codex_home.clone(),
+        agent_core_home: store.config.agent_core_home.clone(),
         sqlite: store.config.sqlite.clone(),
-        cwd: store.config.codex_home.clone(),
+        cwd: store.config.agent_core_home.clone(),
         model_provider_id: store.config.default_model_provider_id.clone(),
         generate_memories: false,
     };
@@ -115,7 +115,7 @@ pub(super) async fn search_threads_observed(
         let (paths, candidates) = mpsc::channel(16);
         let discovery = search_rollout_matches_with_progress(
             &rg_command,
-            &store.config.codex_home,
+            &store.config.agent_core_home,
             params.archived,
             search_term,
             Some(paths),
@@ -143,7 +143,7 @@ pub(super) async fn search_threads_observed(
     } else {
         search_rollout_matches_with_progress(
             &rg_command,
-            &store.config.codex_home,
+            &store.config.agent_core_home,
             params.archived,
             search_term,
             /*progress*/ None,
@@ -173,17 +173,17 @@ fn search_cancelled() -> ThreadStoreError {
 struct SearchContext<'a, 'term> {
     store: &'a LocalThreadStore,
     params: &'a SearchThreadsParams,
-    state_db: Option<codex_rollout::StateDbHandle>,
+    state_db: Option<agent_core_rollout::StateDbHandle>,
     rollout_config: &'a RolloutConfig,
-    cursor: Option<codex_rollout::Cursor>,
-    sort_key: codex_rollout::ThreadSortKey,
-    sort_direction: codex_rollout::SortDirection,
+    cursor: Option<agent_core_rollout::Cursor>,
+    sort_key: agent_core_rollout::ThreadSortKey,
+    sort_direction: agent_core_rollout::SortDirection,
     matcher: &'a mut RolloutSnippetMatcher<'term>,
 }
 
 async fn finish_search(
     context: SearchContext<'_, '_>,
-    matching_rollouts: codex_rollout::RolloutSearchMatches,
+    matching_rollouts: agent_core_rollout::RolloutSearchMatches,
 ) -> ThreadStoreResult<ThreadSearchPage> {
     let SearchContext {
         store,
@@ -238,7 +238,7 @@ async fn finish_search(
             sort_direction,
         )
         .await?;
-        let page = codex_rollout::ThreadsPage::from(page);
+        let page = agent_core_rollout::ThreadsPage::from(page);
         let page_thread_ids: Vec<_> = page
             .items
             .iter()
@@ -312,9 +312,9 @@ async fn verified_snippet(
 async fn eligible_search_item(
     store: &LocalThreadStore,
     params: &SearchThreadsParams,
-    item: &codex_rollout::ThreadItem,
-    ids: &[codex_protocol::ThreadId],
-    originals: &mut Option<HashMap<codex_protocol::ThreadId, PathBuf>>,
+    item: &agent_core_rollout::ThreadItem,
+    ids: &[agent_core_protocol::ThreadId],
+    originals: &mut Option<HashMap<agent_core_protocol::ThreadId, PathBuf>>,
 ) -> bool {
     if !matches_source(params, item) {
         return false;
@@ -323,7 +323,7 @@ async fn eligible_search_item(
         (Some(account), Some(id)) => {
             account
                 .includes(
-                    &store.config.codex_home,
+                    &store.config.agent_core_home,
                     id,
                     Some(&item.path),
                     ids,
@@ -336,13 +336,13 @@ async fn eligible_search_item(
     }
 }
 
-fn matches_source(params: &SearchThreadsParams, item: &codex_rollout::ThreadItem) -> bool {
+fn matches_source(params: &SearchThreadsParams, item: &agent_core_rollout::ThreadItem) -> bool {
     params.source_kinds.as_ref().is_none_or(|kinds| {
         kinds.iter().any(|kind| {
             kind.matches(
                 item.source
                     .as_ref()
-                    .unwrap_or(&codex_protocol::protocol::SessionSource::Unknown),
+                    .unwrap_or(&agent_core_protocol::protocol::SessionSource::Unknown),
             )
         })
     })
@@ -350,7 +350,7 @@ fn matches_source(params: &SearchThreadsParams, item: &codex_rollout::ThreadItem
 
 async fn materialize_search_results(
     store: &LocalThreadStore,
-    state_db: Option<&codex_state::StateRuntime>,
+    state_db: Option<&agent_core_state::StateRuntime>,
     archived: bool,
     matching_items: Vec<ThreadSearchItem>,
 ) -> Vec<StoredThreadSearchResult> {
@@ -391,7 +391,7 @@ async fn materialize_search_results(
 }
 
 fn rollout_search_path(path: &Path) -> PathBuf {
-    let path = codex_rollout::plain_rollout_path(path);
+    let path = agent_core_rollout::plain_rollout_path(path);
     // Resume can persist a Windows namespace prefix while filesystem search returns the
     // ordinary spelling. Normalize both join keys without requiring the uncompressed file
     // to exist, and retain the filename identifying the selected rollout after a revert.
@@ -406,7 +406,7 @@ fn rollout_search_path(path: &Path) -> PathBuf {
 fn cursor_from_thread_search_item(
     item: &ThreadSearchItem,
     sort_key: ThreadSortKey,
-) -> Option<codex_rollout::Cursor> {
+) -> Option<agent_core_rollout::Cursor> {
     let timestamp = match sort_key {
         ThreadSortKey::CreatedAt => item.item.created_at.as_deref()?,
         ThreadSortKey::UpdatedAt => item

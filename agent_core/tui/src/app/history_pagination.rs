@@ -12,8 +12,8 @@ use crate::pager_overlay::TranscriptHistoryState;
 use crate::thread_transcript::RawReasoningVisibility;
 use crate::thread_transcript::TranscriptCells;
 use crate::thread_transcript::thread_items_to_transcript_cells;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
 
 #[path = "history_completion.rs"]
 mod completion;
@@ -646,7 +646,7 @@ pub(super) fn merge_older_turns(current_turns: &mut Vec<Turn>, mut older_turns: 
             .into_iter()
             .filter(|item| !current.items.iter().any(|known| known.id() == item.id()))
             .collect::<Vec<_>>();
-        if current.items_view == codex_app_server_protocol::TurnItemsView::NotLoaded {
+        if current.items_view == agent_core_app_server_protocol::TurnItemsView::NotLoaded {
             current.items_view = turn.items_view;
         }
         current.items.splice(0..0, items);

@@ -2,30 +2,30 @@
 //! Parent token-budget mode must not replace Guardian's summary compaction.
 
 use anyhow::Result;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::message_from_parts;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::config::CurrentTimeReminderConfig;
-use codex_core::config::RolloutBudgetConfig;
-use codex_core::context::GuardianContextMode;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_guardian_context::MANUAL_APPROVAL_CONTENT_KIND;
-use codex_guardian_context::MANUAL_APPROVAL_DEVELOPER_PREFIX;
-use codex_guardian_context::MAX_TEXT_PART_ESTIMATED_TOKENS;
-use codex_history::RolloutItem;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::openai_models::AutoReviewMessages;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::CurrentTimeReminderConfig;
+use agent_core_core::config::RolloutBudgetConfig;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_guardian_context::MANUAL_APPROVAL_CONTENT_KIND;
+use agent_core_guardian_context::MANUAL_APPROVAL_DEVELOPER_PREFIX;
+use agent_core_guardian_context::MAX_TEXT_PART_ESTIMATED_TOKENS;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::openai_models::AutoReviewMessages;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
@@ -304,7 +304,7 @@ async fn review_respects_complete_context_budget(
             | ReviewerResponse::CompactionError
     ) {
         builder = builder
-            .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?);
+            .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?);
     }
     let image_store = Arc::new(RecordingFileAttachmentStore::default());
     if matches!(reviewer_response, ReviewerResponse::FileImageContinuation) {
@@ -766,7 +766,7 @@ async fn oversized_action_preserves_review_policy_and_next_review(
     let mut terminal_assessment = None;
     let event = wait_for_event(&test.codex, |event| {
         if let EventMsg::GuardianAssessment(assessment) = event
-            && assessment.status != codex_protocol::protocol::GuardianAssessmentStatus::InProgress
+            && assessment.status != agent_core_protocol::protocol::GuardianAssessmentStatus::InProgress
         {
             terminal_assessment = Some((assessment.status, assessment.risk_level));
         }
@@ -784,7 +784,7 @@ async fn oversized_action_preserves_review_policy_and_next_review(
         assert_eq!(
             terminal_assessment,
             Some((
-                codex_protocol::protocol::GuardianAssessmentStatus::Aborted,
+                agent_core_protocol::protocol::GuardianAssessmentStatus::Aborted,
                 None
             ))
         );
@@ -838,7 +838,7 @@ async fn oversized_action_preserves_review_policy_and_next_review(
             .expect("full transcript end")
             .0;
         for text in &assistant_evidence {
-            let capped = codex_guardian_context::truncate_text(text, /*max_tokens*/ 5_000);
+            let capped = agent_core_guardian_context::truncate_text(text, /*max_tokens*/ 5_000);
             assert!(transcript.contains(&format!("assistant: {capped}\n")));
         }
     }
@@ -849,7 +849,7 @@ async fn oversized_action_preserves_review_policy_and_next_review(
         .concat();
     assert!(context.contains("echo complete-action-review"));
     let historical_arguments =
-        codex_guardian_context::truncate_text(&oversized, /*max_tokens*/ 1_000);
+        agent_core_guardian_context::truncate_text(&oversized, /*max_tokens*/ 1_000);
     assert!(context.contains(&format!("tool exec_command call: {historical_arguments}\n")));
     assert!(
         requests

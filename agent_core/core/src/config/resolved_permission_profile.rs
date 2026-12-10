@@ -1,10 +1,10 @@
-use codex_config::Constrained;
-use codex_config::ConstraintResult;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::models::ProfileWorkspaceRoot;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::Constrained;
+use agent_core_config::ConstraintResult;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::ProfileWorkspaceRoot;
+use agent_core_utils_path_uri::PathUri;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PermissionProfileState {

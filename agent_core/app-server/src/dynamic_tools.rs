@@ -1,8 +1,8 @@
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallResult;
-use codex_core::CodexThread;
-use codex_protocol::dynamic_tools::DynamicToolCallResult as CoreDynamicToolCallResult;
-use codex_protocol::protocol::Op;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallResult;
+use agent_core_core::CodexThread;
+use agent_core_protocol::dynamic_tools::DynamicToolCallResult as CoreDynamicToolCallResult;
+use agent_core_protocol::protocol::Op;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use tracing::error;
@@ -97,9 +97,9 @@ fn decode_response(value: serde_json::Value) -> CoreDynamicToolCallResult {
 
 fn fallback_response(message: &str) -> CoreDynamicToolCallResult {
     // Advertising support does not mean the client selected structured results.
-    CoreDynamicToolCallResult::ContentItems(codex_protocol::dynamic_tools::DynamicToolResponse {
+    CoreDynamicToolCallResult::ContentItems(agent_core_protocol::dynamic_tools::DynamicToolResponse {
         content_items: vec![
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText {
                 text: message.to_string(),
             },
         ],

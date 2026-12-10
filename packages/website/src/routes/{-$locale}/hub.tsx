@@ -223,7 +223,7 @@ function AuthoringYamlCard() {
         <YamlLine k="daemon" v="devbox" indent={4} />
         <YamlLine k="cwd" v="/workspace/app" indent={4} />
         <YamlKey k="agent" indent={2} />
-        <YamlLine k="provider" v="codex" indent={4} />
+        <YamlLine k="provider" v="agent_core" indent={4} />
         <YamlLine k="mode" v="full-access" indent={4} />
         <YamlLine k="continuation" v="{ mode: conversation }" indent={2} />
         <YamlLine k="prompt" v="|" indent={2} />

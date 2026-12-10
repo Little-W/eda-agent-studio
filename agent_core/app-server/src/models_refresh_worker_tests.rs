@@ -3,23 +3,23 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_feedback::CodexFeedback;
-use codex_http_client::HttpClientFactory;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::ModelsEndpointClient;
-use codex_models_manager::manager::ModelsEndpointFuture;
-use codex_models_manager::manager::ModelsEndpointResponse;
-use codex_models_manager::manager::OpenAiModelsManager;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CoreResult;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_feedback::CodexFeedback;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::ModelsEndpointClient;
+use agent_core_models_manager::manager::ModelsEndpointFuture;
+use agent_core_models_manager::manager::ModelsEndpointResponse;
+use agent_core_models_manager::manager::OpenAiModelsManager;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CoreResult;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use tokio::sync::Notify;
@@ -30,31 +30,31 @@ use tracing_subscriber::layer::SubscriberExt;
 use super::*;
 
 fn test_thread_manager(
-    config: &codex_core::config::Config,
+    config: &agent_core_core::config::Config,
     models_manager: Option<SharedModelsManager>,
-    auth_manager: Arc<codex_login::AuthManager>,
-) -> Arc<codex_core::ThreadManager> {
+    auth_manager: Arc<agent_core_login::AuthManager>,
+) -> Arc<agent_core_core::ThreadManager> {
     let factory = match models_manager {
-        Some(models) => codex_core::test_support::fixed_model_catalog(models),
-        None => Arc::new(ModelCatalogSettings::disk(config.codex_home.to_path_buf())),
+        Some(models) => agent_core_core::test_support::fixed_model_catalog(models),
+        None => Arc::new(ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())),
     };
-    let startup = codex_core::build_startup_models(
+    let startup = agent_core_core::build_startup_models(
         config,
         auth_manager,
         uuid::Uuid::new_v4().to_string(),
         factory,
     );
-    Arc::new(codex_core::ThreadManager::new(
+    Arc::new(agent_core_core::ThreadManager::new(
         config,
         startup,
-        codex_core::CodexAppsToolsCache::default(),
-        codex_protocol::protocol::SessionSource::Exec,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
-        codex_extension_api::empty_extension_registry(),
-        Arc::new(codex_core::test_support::EmptyUserInstructionsProvider),
+        agent_core_core::CodexAppsToolsCache::default(),
+        agent_core_protocol::protocol::SessionSource::Exec,
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
+        agent_core_extension_api::empty_extension_registry(),
+        Arc::new(agent_core_core::test_support::EmptyUserInstructionsProvider),
         /*analytics_events_client*/ None,
-        codex_core::passthrough_image_store(),
-        codex_core::ThreadStoreBuilder::from_config(config, /*state_db*/ None).build(),
+        agent_core_core::passthrough_image_store(),
+        agent_core_core::ThreadStoreBuilder::from_config(config, /*state_db*/ None).build(),
         /*agent_graph_store*/ None,
         /*attestation_provider*/ None,
         /*external_time_provider*/ None,
@@ -93,7 +93,7 @@ impl TestModelsEndpoint {
 impl ModelsEndpointClient for TestModelsEndpoint {
     fn for_originator(
         &self,
-        _originator: codex_models_manager::ModelCatalogOriginator,
+        _originator: agent_core_models_manager::ModelCatalogOriginator,
     ) -> Option<Arc<dyn ModelsEndpointClient>> {
         self.originator_endpoint
             .clone()
@@ -141,25 +141,25 @@ impl ModelsEndpointClient for TestModelsEndpoint {
 
 #[tokio::test]
 async fn refreshes_immediately_periodically_and_stops_when_dropped() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let mut endpoint = TestModelsEndpoint::new();
     let work_endpoint = TestModelsEndpoint::new();
     work_endpoint.release_second_fetch.notify_one();
     Arc::get_mut(&mut endpoint).unwrap().originator_endpoint = Some(work_endpoint.clone());
-    let requirements_path = codex_home.path().join("requirements.toml");
+    let requirements_path = agent_core_home.path().join("requirements.toml");
     std::fs::write(&requirements_path, "model_provider = 'ollama'").unwrap();
     let config_manager = crate::config_manager::ConfigManager::new_for_tests(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         vec![("model_provider".to_string(), "ollama".into())],
         LoaderOverrides::with_managed_config_path_for_tests(
-            codex_home.path().join("managed_config.toml"),
+            agent_core_home.path().join("managed_config.toml"),
         ),
         CloudConfigBundleLoader::default(),
     );
     // The TUI forwards its typed --oss selection through the raw CLI overrides too.
     let config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 model_provider: Some("ollama".to_string()),
@@ -170,13 +170,13 @@ async fn refreshes_immediately_periodically_and_stops_when_dropped() {
             .unwrap(),
     );
     let models_manager: SharedModelsManager = Arc::new(OpenAiModelsManager::new(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         /*auth_manager*/ None,
     ));
     let work_manager = models_manager.for_originator("codex_work_desktop").unwrap();
     let mut work_updates = work_manager.model_catalog_updates().unwrap();
-    let auth_manager = codex_login::AuthManager::shared_from_config(
+    let auth_manager = agent_core_login::AuthManager::shared_from_config(
         config.as_ref(),
         /*enable_codex_api_key_env*/ false,
     )
@@ -275,7 +275,7 @@ async fn background_refresh_blocks_invalid_requirements_then_recovers() -> anyho
         endpoint.clone(),
         /*auth_manager*/ None,
     ));
-    let auth_manager = codex_login::AuthManager::shared_from_config(
+    let auth_manager = agent_core_login::AuthManager::shared_from_config(
         config.as_ref(),
         /*enable_codex_api_key_env*/ false,
     )
@@ -345,8 +345,8 @@ async fn catalog_reload_recovers_after_cloud_failure() -> anyhow::Result<()> {
         let failed = Arc::clone(&loader_failed);
         async move {
             if failed.load(Ordering::SeqCst) {
-                Err(codex_config::CloudConfigBundleLoadError::new(
-                    codex_config::CloudConfigBundleLoadErrorCode::RequestFailed,
+                Err(agent_core_config::CloudConfigBundleLoadError::new(
+                    agent_core_config::CloudConfigBundleLoadErrorCode::RequestFailed,
                     /*status_code*/ None,
                     "test cloud timeout",
                 ))
@@ -365,7 +365,7 @@ async fn catalog_reload_recovers_after_cloud_failure() -> anyhow::Result<()> {
         loader,
     );
     let config = Arc::new(manager.load_non_project_config().await?);
-    let auth = codex_login::AuthManager::shared_from_config(
+    let auth = agent_core_login::AuthManager::shared_from_config(
         config.as_ref(),
         /*enable_codex_api_key_env*/ false,
     )
@@ -418,7 +418,7 @@ async fn catalog_reload_recovers_original_project_after_startup_fallback() -> an
         .await?;
     assert!(startup.used_defaults);
     let config = Arc::new(startup.config);
-    let auth = codex_login::AuthManager::shared_from_config(
+    let auth = agent_core_login::AuthManager::shared_from_config(
         config.as_ref(),
         /*enable_codex_api_key_env*/ false,
     )
@@ -429,7 +429,7 @@ async fn catalog_reload_recovers_original_project_after_startup_fallback() -> an
         Arc::clone(&config),
         test_thread_manager(&config, /*models_manager*/ None, auth),
     );
-    let mut model = codex_models_manager::bundled_models_response()?
+    let mut model = agent_core_models_manager::bundled_models_response()?
         .models
         .remove(0);
     model.slug = "project-model".into();

@@ -1,30 +1,30 @@
 use std::sync::Arc;
 
-use codex_config::McpServerTransportConfig;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::McpManager;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::plugins_manager_for_config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpServerKey;
+use agent_core_config::McpServerTransportConfig;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::McpManager;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::plugins_manager_for_config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpServerKey;
 use pretty_assertions::assert_eq;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 #[tokio::test]
 async fn contributes_hosted_plugin_runtime_without_an_executor() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![
             ("features.apps".to_string(), true.into()),
             ("chatgpt_base_url".to_string(), "https://chatgpt.com".into()),
@@ -49,10 +49,10 @@ async fn contributes_hosted_plugin_runtime_without_an_executor() -> TestResult {
 
 #[tokio::test]
 async fn runtime_overlay_preserves_disabled_server() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![
             ("features.apps".to_string(), true.into()),
             (
@@ -71,14 +71,14 @@ async fn runtime_overlay_preserves_disabled_server() -> TestResult {
 
     let configured = manager.configured_servers(&config).await;
     // Standalone login must still reject requirements-denied, explicitly disabled entries.
-    let login_client = Arc::new(codex_exec_server::RouteAwareHttpClient::new(
+    let login_client = Arc::new(agent_core_exec_server::RouteAwareHttpClient::new(
         config.http_client_factory(),
     ));
     assert_eq!(
-        codex_mcp::apply_http_headers_helper(
+        agent_core_mcp::apply_http_headers_helper(
             login_client,
             &configured[CODEX_APPS_MCP_SERVER_NAME],
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
         )
         .err(),
         Some("the MCP server is disabled by managed requirements".to_string())
@@ -94,10 +94,10 @@ async fn runtime_overlay_preserves_disabled_server() -> TestResult {
 
 #[tokio::test]
 async fn default_fallback_overwrites_reserved_config_without_an_extension() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![
             ("features.apps".to_string(), true.into()),
             (
@@ -128,16 +128,16 @@ async fn default_fallback_overwrites_reserved_config_without_an_extension() -> T
 
 #[tokio::test]
 async fn later_extension_can_remove_same_name_registration() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![("features.apps".to_string(), true.into())])
         .build()
         .await?;
     let auth = CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let mut builder = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install(&mut builder);
+    agent_core_mcp_extension::install(&mut builder);
     builder.mcp_server_contributor(Arc::new(RemoveCodexApps));
     let manager = McpManager::new_with_extensions(
         Arc::new(plugins_manager_for_config(
@@ -145,7 +145,7 @@ async fn later_extension_can_remove_same_name_registration() -> TestResult {
             AuthManager::from_auth_for_testing(auth.clone()),
         )),
         Arc::new(builder.build()),
-        codex_core::CodexAppsToolsCache::default(),
+        agent_core_core::CodexAppsToolsCache::default(),
     );
 
     let servers = manager.effective_servers(&config, Some(&auth)).await;
@@ -156,10 +156,10 @@ async fn later_extension_can_remove_same_name_registration() -> TestResult {
 
 #[tokio::test]
 async fn hosted_apps_mcp_requires_chatgpt_auth() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![("features.apps".to_string(), true.into())])
         .build()
         .await?;
@@ -174,10 +174,10 @@ async fn hosted_apps_mcp_requires_chatgpt_auth() -> TestResult {
 
 #[tokio::test]
 async fn disabled_apps_remove_reserved_server_config_for_all_hosts() -> TestResult {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
-        .fallback_cwd(Some(codex_home.path().to_path_buf()))
+        .agent_core_home(agent_core_home.path().to_path_buf())
+        .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
         .cli_overrides(vec![
             ("features.apps".to_string(), false.into()),
             (
@@ -203,14 +203,14 @@ async fn disabled_apps_remove_reserved_server_config_for_all_hosts() -> TestResu
 
 fn installed_manager(config: &Config, auth: Option<CodexAuth>) -> McpManager {
     let mut builder = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install(&mut builder);
+    agent_core_mcp_extension::install(&mut builder);
     McpManager::new_with_extensions(
         Arc::new(plugins_manager_for_config(
             config,
             auth_manager_from_optional_auth(auth),
         )),
         Arc::new(builder.build()),
-        codex_core::CodexAppsToolsCache::default(),
+        agent_core_core::CodexAppsToolsCache::default(),
     )
 }
 
@@ -224,7 +224,7 @@ impl McpServerContributor<Config> for RemoveCodexApps {
     fn contribute<'a>(
         &'a self,
         _context: McpServerContributionContext<'a, Config>,
-    ) -> codex_extension_api::ExtensionFuture<'a, Vec<McpServerContribution>> {
+    ) -> agent_core_extension_api::ExtensionFuture<'a, Vec<McpServerContribution>> {
         Box::pin(async move {
             vec![McpServerContribution::Remove {
                 name: CODEX_APPS_MCP_SERVER_NAME.to_string(),

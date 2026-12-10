@@ -1,10 +1,10 @@
-//! Startup shared by the full Codex CLI and the standalone executor.
+//! Startup shared by the full Agent Core CLI and the standalone executor.
 //! Internal sandbox and filesystem re-exec modes always dispatch before argument parsing.
 
 use clap::CommandFactory;
 use clap::Parser;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::collect_config_overrides;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::collect_config_overrides;
 
 mod command;
 mod config;
@@ -15,7 +15,7 @@ mod exec_server_telemetry;
 pub use command::ExecServerCommand;
 
 #[derive(Debug, Parser)]
-#[command(name = "codex-exec-server", bin_name = "codex-exec-server", version)]
+#[command(name = "agent-core-exec-server", bin_name = "agent-core-exec-server", version)]
 struct ExecServerCli {
     #[command(flatten)]
     config_overrides: CliConfigOverrides,
@@ -25,7 +25,7 @@ struct ExecServerCli {
 
 /// Starts the executor after dispatching internal helper modes and preparing runtime paths.
 pub fn run_standalone() -> anyhow::Result<()> {
-    codex_arg0::arg0_dispatch_or_else(|paths| async move {
+    agent_core_arg0::arg0_dispatch_or_else(|paths| async move {
         let args: Vec<_> = std::env::args_os().collect();
         let mut cli = ExecServerCli::parse_from(&args);
         cli.config_overrides = collect_config_overrides(ExecServerCli::command(), args)

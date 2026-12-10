@@ -6,19 +6,19 @@ use super::*;
 use crate::config::config_fixture::load_base_config;
 use crate::config::config_fixture::load_base_config_in_cwd;
 use crate::config::config_fixture::load_base_toml;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::config_toml::ConfigToml;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_login::default_client::RESIDENCY_HEADER_NAME;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::RESIDENCY_HEADER_NAME;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use core_test_support::TempDirExt;
@@ -32,13 +32,13 @@ async fn managed_runtime_mode_pins_defaults_and_rejects_overrides() -> anyhow::R
         ("dual_header", RuntimeAuthMode::DualHeader),
         ("assertion_only", RuntimeAuthMode::AssertionOnly),
     ] {
-        let requirement: codex_config::ConfigRequirementsToml = toml::from_str(&format!(
+        let requirement: agent_core_config::ConfigRequirementsToml = toml::from_str(&format!(
             "[features.runtime_agent_instances]\nenabled = true\nmode = '{name}'"
         ))?;
         for local in ["", "[features]\nruntime_agent_instances = true"] {
-            let mut sourced = codex_config::ConfigRequirementsWithSources::default();
+            let mut sourced = agent_core_config::ConfigRequirementsWithSources::default();
             sourced.merge_unset_fields(RequirementSource::Unknown, requirement.clone());
-            let stack = codex_config::ConfigLayerStack::new(
+            let stack = agent_core_config::ConfigLayerStack::new(
                 Vec::new(),
                 sourced.try_into()?,
                 requirement.clone(),
@@ -102,7 +102,7 @@ fn unmanaged_runtime_modes_and_legacy_boolean_requirements_work() -> anyhow::Res
             expected
         );
     }
-    let requirement: codex_config::ConfigRequirementsToml =
+    let requirement: agent_core_config::ConfigRequirementsToml =
         toml::from_str("[features]\nruntime_agent_instances = false")?;
     let requirement = requirement.feature_requirements.unwrap();
     assert_eq!(
@@ -111,7 +111,7 @@ fn unmanaged_runtime_modes_and_legacy_boolean_requirements_work() -> anyhow::Res
     );
     assert_eq!(requirement.runtime_auth_mode, None);
     assert!(
-        toml::from_str::<codex_config::ConfigRequirementsToml>(
+        toml::from_str::<agent_core_config::ConfigRequirementsToml>(
             "[features.runtime_agent_instances]\nmode = 'unknown'"
         )
         .is_err()
@@ -276,7 +276,7 @@ command = "print-token"
 
 #[tokio::test]
 async fn load_config_uses_resolved_cwd_for_default_gcp_auth() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let workspace = tempdir().expect("tempdir");
     let cwd = workspace.abs();
 
@@ -294,7 +294,7 @@ async fn load_config_uses_resolved_cwd_for_default_gcp_auth() {
                 },
             );
         }
-        let config = load_base_config_in_cwd(codex_home.abs(), cwd.as_path(), cfg)
+        let config = load_base_config_in_cwd(agent_core_home.abs(), cwd.as_path(), cfg)
             .await
             .expect("load config");
 
@@ -409,10 +409,10 @@ async fn forced_chatgpt_workspace_id_empty_values_disable_runtime_restriction()
 
 #[tokio::test]
 async fn config_defaults_to_file_cli_auth_store_mode() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml::default();
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.cli_auth_credentials_store_mode,
@@ -424,13 +424,13 @@ async fn config_defaults_to_file_cli_auth_store_mode() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn config_resolves_explicit_keyring_auth_store_mode() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         cli_auth_credentials_store: Some(AuthCredentialsStoreMode::Keyring),
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.cli_auth_credentials_store_mode,
@@ -449,9 +449,9 @@ async fn config_resolves_explicit_keyring_auth_store_mode() -> std::io::Result<(
 async fn config_applies_managed_auth_store_and_chatgpt_base_url(
     managed_url: &str,
 ) -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let managed_store = AuthCredentialsStoreMode::Keyring;
-    let requirements = codex_config::ConfigRequirements {
+    let requirements = agent_core_config::ConfigRequirements {
         cli_auth_credentials_store: Some(Sourced::new(managed_store, RequirementSource::Unknown)),
         chatgpt_base_url: Some(Sourced::new(
             managed_url.to_string(),
@@ -462,7 +462,7 @@ async fn config_applies_managed_auth_store_and_chatgpt_base_url(
     let config_layer_stack = ConfigLayerStack::new(
         Vec::new(),
         requirements,
-        codex_config::ConfigRequirementsToml::default(),
+        agent_core_config::ConfigRequirementsToml::default(),
     )?;
 
     let config = Config::load_config_with_layer_stack(
@@ -473,10 +473,10 @@ async fn config_applies_managed_auth_store_and_chatgpt_base_url(
             ..Default::default()
         },
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         config_layer_stack,
     )
     .await?;
@@ -502,20 +502,20 @@ async fn config_applies_managed_auth_store_and_chatgpt_base_url(
 
 #[tokio::test]
 async fn chatgpt_backend_url_defaults_follow_captured_auth() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let legacy = CodexAuth::from_api_key("legacy-key");
     let marked = CodexAuth::from_api_key("sk-proj-fedramp-test-key");
     let custom_url = "https://custom.example/backend-api/";
     for configured_url in [None, Some(custom_url), Some(DEFAULT_CHATGPT_BASE_URL)] {
         std::fs::write(
-            codex_home.path().join(CONFIG_TOML_FILE),
+            agent_core_home.path().join(CONFIG_TOML_FILE),
             configured_url
                 .map(|url| format!("chatgpt_base_url = '{url}'\n"))
                 .unwrap_or_default(),
         )?;
         let mut config = ConfigBuilder::without_managed_config_for_tests()
-            .codex_home(codex_home.path().to_path_buf())
-            .fallback_cwd(Some(codex_home.path().to_path_buf()))
+            .agent_core_home(agent_core_home.path().to_path_buf())
+            .fallback_cwd(Some(agent_core_home.path().to_path_buf()))
             .build()
             .await?;
         let raw_url = configured_url.unwrap_or(DEFAULT_CHATGPT_BASE_URL);
@@ -546,11 +546,11 @@ async fn chatgpt_backend_url_defaults_follow_captured_auth() -> std::io::Result<
 
 #[tokio::test]
 async fn project_cannot_be_the_only_xaa_opt_in_source() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let config_layer_stack = ConfigLayerStack::new(
         vec![ConfigLayerEntry::new(
             ConfigLayerSource::Project {
-                dot_codex_folder: codex_home.path().join("project/.codex").abs(),
+                dot_codex_folder: agent_core_home.path().join("project/.codex").abs(),
             },
             toml::toml! {
                 [features]
@@ -570,10 +570,10 @@ async fn project_cannot_be_the_only_xaa_opt_in_source() -> std::io::Result<()> {
         LOCAL_FS.as_ref(),
         cfg,
         ConfigOverrides {
-            cwd: Some(codex_home.path().to_path_buf()),
+            cwd: Some(agent_core_home.path().to_path_buf()),
             ..Default::default()
         },
-        codex_home.abs(),
+        agent_core_home.abs(),
         config_layer_stack,
     )
     .await
@@ -590,10 +590,10 @@ async fn project_cannot_be_the_only_xaa_opt_in_source() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn config_resolves_default_oauth_store_mode() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml::default();
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.mcp_oauth_credentials_store_mode,
@@ -659,13 +659,13 @@ fn local_dev_builds_force_file_mcp_oauth_store_modes() {
 
 #[tokio::test]
 async fn config_honors_explicit_file_oauth_store_mode() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         mcp_oauth_credentials_store: Some(OAuthCredentialsStoreMode::File),
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(
         config.mcp_oauth_credentials_store_mode,
@@ -677,27 +677,27 @@ async fn config_honors_explicit_file_oauth_store_mode() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn managed_config_overrides_oauth_store_mode() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
-    let managed_path = codex_home.path().join("managed_config.toml");
-    let config_path = codex_home.path().join(CONFIG_TOML_FILE);
+    let agent_core_home = TempDir::new()?;
+    let managed_path = agent_core_home.path().join("managed_config.toml");
+    let config_path = agent_core_home.path().join(CONFIG_TOML_FILE);
 
     std::fs::write(&config_path, "mcp_oauth_credentials_store = \"file\"\n")?;
     std::fs::write(&managed_path, "mcp_oauth_credentials_store = \"keyring\"\n")?;
 
     let overrides = LoaderOverrides::with_managed_config_path_for_tests(managed_path.clone());
 
-    let cwd = codex_home.path().abs();
+    let cwd = agent_core_home.path().abs();
     let config_layer_stack = load_config_layers_state(
         LOCAL_FS.as_ref(),
-        codex_home.path(),
+        agent_core_home.path(),
         Some(cwd),
         &Vec::new(),
         overrides,
-        &codex_config::NoopThreadConfigLoader,
+        &agent_core_config::NoopThreadConfigLoader,
     )
     .await?;
     let cfg =
-        deserialize_config_toml_with_base(config_layer_stack.effective_config(), codex_home.path())
+        deserialize_config_toml_with_base(config_layer_stack.effective_config(), agent_core_home.path())
             .map_err(|e| {
                 tracing::error!("Failed to deserialize overridden config: {e}");
                 e
@@ -707,7 +707,7 @@ async fn managed_config_overrides_oauth_store_mode() -> anyhow::Result<()> {
         Some(OAuthCredentialsStoreMode::Keyring),
     );
 
-    let final_config = load_base_config(codex_home.abs(), cfg).await?;
+    let final_config = load_base_config(agent_core_home.abs(), cfg).await?;
     assert_eq!(
         final_config.mcp_oauth_credentials_store_mode,
         resolve_mcp_oauth_credentials_store_mode(
@@ -721,8 +721,8 @@ async fn managed_config_overrides_oauth_store_mode() -> anyhow::Result<()> {
 
 #[tokio::test]
 async fn model_catalog_json_loads_from_path() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let catalog_path = codex_home.path().join("catalog.json");
+    let agent_core_home = TempDir::new()?;
+    let catalog_path = agent_core_home.path().join("catalog.json");
     let mut catalog = bundled_models_response()
         .unwrap_or_else(|err| panic!("bundled models.json should parse: {err}"));
     catalog.models = catalog.models.into_iter().take(1).collect();
@@ -736,7 +736,7 @@ async fn model_catalog_json_loads_from_path() -> std::io::Result<()> {
         ..Default::default()
     };
 
-    let config = load_base_config(codex_home.abs(), cfg).await?;
+    let config = load_base_config(agent_core_home.abs(), cfg).await?;
 
     assert_eq!(config.model_catalog, Some(catalog));
     Ok(())
@@ -744,8 +744,8 @@ async fn model_catalog_json_loads_from_path() -> std::io::Result<()> {
 
 #[tokio::test]
 async fn model_catalog_json_rejects_empty_catalog() -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
-    let catalog_path = codex_home.path().join("catalog.json");
+    let agent_core_home = TempDir::new()?;
+    let catalog_path = agent_core_home.path().join("catalog.json");
     std::fs::write(&catalog_path, r#"{"models":[]}"#)?;
 
     let cfg = ConfigToml {
@@ -753,7 +753,7 @@ async fn model_catalog_json_rejects_empty_catalog() -> std::io::Result<()> {
         ..Default::default()
     };
 
-    let err = load_base_config(codex_home.abs(), cfg)
+    let err = load_base_config(agent_core_home.abs(), cfg)
         .await
         .expect_err("empty custom catalog should fail config load");
 
@@ -768,13 +768,13 @@ async fn model_catalog_json_rejects_empty_catalog() -> std::io::Result<()> {
 #[tokio::test]
 async fn test_load_config_rejects_legacy_ollama_chat_provider_with_helpful_error()
 -> std::io::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cfg = ConfigToml {
         model_provider: Some(LEGACY_OLLAMA_CHAT_PROVIDER_ID.to_string()),
         ..Default::default()
     };
 
-    let result = load_base_config(codex_home.abs(), cfg).await;
+    let result = load_base_config(agent_core_home.abs(), cfg).await;
     assert!(result.is_err());
     let error = result.unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);

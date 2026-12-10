@@ -8,10 +8,10 @@ use super::eligible_search_item;
 use super::materialize_search_results;
 use super::rollout_search_path;
 use super::verified_snippet;
-use codex_protocol::ThreadId;
-use codex_rollout::RolloutSearchCandidate;
-use codex_rollout::RolloutSnippetMatcher;
-use codex_rollout::state_db::list_threads_db;
+use agent_core_protocol::ThreadId;
+use agent_core_rollout::RolloutSearchCandidate;
+use agent_core_rollout::RolloutSnippetMatcher;
+use agent_core_rollout::state_db::list_threads_db;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use tokio::sync::mpsc;
@@ -23,10 +23,10 @@ const CANDIDATE_BATCH: usize = 16;
 pub(super) struct SearchProgressContext<'a, 'term> {
     pub(super) store: &'a LocalThreadStore,
     pub(super) params: &'a SearchThreadsParams,
-    pub(super) state_db: Option<&'a codex_state::StateRuntime>,
-    pub(super) cursor: Option<&'a codex_rollout::Cursor>,
-    pub(super) sort_key: codex_rollout::ThreadSortKey,
-    pub(super) sort_direction: codex_rollout::SortDirection,
+    pub(super) state_db: Option<&'a agent_core_state::StateRuntime>,
+    pub(super) cursor: Option<&'a agent_core_rollout::Cursor>,
+    pub(super) sort_key: agent_core_rollout::ThreadSortKey,
+    pub(super) sort_direction: agent_core_rollout::SortDirection,
     pub(super) matcher: &'a mut RolloutSnippetMatcher<'term>,
 }
 
@@ -57,7 +57,7 @@ impl SearchProgressContext<'_, '_> {
                 .drain(..)
                 .filter_map(|candidate| {
                     let path = rollout_search_path(&candidate.path);
-                    let id = codex_rollout::thread_id_from_rollout_path(&path)?;
+                    let id = agent_core_rollout::thread_id_from_rollout_path(&path)?;
                     if !seen.insert(path.clone()) || emitted.contains(&id) {
                         return None;
                     }
@@ -71,7 +71,7 @@ impl SearchProgressContext<'_, '_> {
             let relation = self
                 .params
                 .include_attached_threads
-                .then_some(codex_state::ThreadRelationFilter::IncludeAttached);
+                .then_some(agent_core_state::ThreadRelationFilter::IncludeAttached);
             let Some(page) = list_threads_db(
                 Some(db),
                 db.sqlite(),
@@ -93,7 +93,7 @@ impl SearchProgressContext<'_, '_> {
             else {
                 continue;
             };
-            let page: codex_rollout::ThreadsPage = page.into();
+            let page: agent_core_rollout::ThreadsPage = page.into();
             let mut items = page
                 .items
                 .into_iter()

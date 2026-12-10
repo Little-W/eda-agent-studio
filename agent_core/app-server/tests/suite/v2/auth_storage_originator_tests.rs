@@ -12,18 +12,18 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
-use codex_login::login_with_api_key;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_login::login_with_api_key;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -39,7 +39,7 @@ use wiremock::ResponseTemplate;
 use wiremock::matchers::method;
 use wiremock::matchers::path;
 
-pub(super) async fn configure_collector(codex_home: &Path) -> Result<MockServer> {
+pub(super) async fn configure_collector(agent_core_home: &Path) -> Result<MockServer> {
     let collector = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/v1/metrics"))
@@ -50,7 +50,7 @@ pub(super) async fn configure_collector(codex_home: &Path) -> Result<MockServer>
     let mut config = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(codex_home.join("config.toml"))?;
+        .open(agent_core_home.join("config.toml"))?;
     writeln!(
         config,
         "\n[analytics]\nenabled = true\n[otel.metrics_exporter.otlp-http]\nendpoint = {endpoint:?}\nprotocol = \"json\""
@@ -124,11 +124,11 @@ pub(super) async fn assert_saved_originators(
 
 #[tokio::test]
 async fn concurrent_connections_export_their_own_storage_originator() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // An account switch revokes in-flight network requests, including delta exports.
     // Keep the account fixed while measuring writes from the three different clients.
     login_with_api_key(
-        codex_home.path(),
+        agent_core_home.path(),
         "sk-test-key",
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
@@ -137,14 +137,14 @@ async fn concurrent_connections_export_their_own_storage_originator() -> Result<
     // online model catalog refresh this three-client login test does not exercise.
     let backend = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "cli_auth_credentials_store = \"file\"\nfeatures.api_key_model_discovery = false\nchatgpt_base_url = {:?}\n",
             backend.uri()
         ),
     )?;
-    let collector = configure_collector(codex_home.path()).await?;
-    let (_process, address) = spawn_websocket_server(codex_home.path()).await?;
+    let collector = configure_collector(agent_core_home.path()).await?;
+    let (_process, address) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut clients = Vec::new();
     for name in ["Codex Desktop", "codex_vscode", "private-client-name"] {
         let mut client = connect_websocket(address).await?;
@@ -171,21 +171,21 @@ async fn concurrent_connections_export_their_own_storage_originator() -> Result<
 
 #[tokio::test]
 async fn turn_token_refresh_exports_thread_storage_originator() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let backend = MockServer::start().await;
     MockResponsesConfig::new(&backend.uri())
         .with_root_config("cli_auth_credentials_store = \"file\"")
         .with_provider_config("requires_openai_auth = true")
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("initial-access-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123"),
         AuthCredentialsStoreMode::File,
     )?;
-    let collector = configure_collector(codex_home.path()).await?;
+    let collector = configure_collector(agent_core_home.path()).await?;
 
     Mock::given(method("POST"))
         .and(path("/oauth/token"))
@@ -212,7 +212,7 @@ async fn turn_token_refresh_exports_thread_storage_originator() -> Result<()> {
     .await;
     let refresh_url = format!("{}/oauth/token", backend.uri());
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("OPENAI_API_KEY", None),
             (

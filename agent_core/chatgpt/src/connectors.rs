@@ -5,22 +5,22 @@ use std::time::Duration;
 use crate::chatgpt_client::chatgpt_get_request_with_timeout;
 use crate::chatgpt_client::chatgpt_post_request_with_timeout;
 
-use codex_connectors::AppInfo;
-use codex_connectors::ConnectorDirectoryCacheContext;
-use codex_connectors::ConnectorDirectoryCacheKey;
-use codex_connectors::ConnectorMetadata;
-use codex_connectors::ConnectorMetadataStore;
-use codex_connectors::ConnectorToolSummary;
-use codex_connectors::DirectoryListResponse;
-use codex_connectors::merge::merge_connectors;
-use codex_connectors::merge::merge_plugin_connectors;
-use codex_core::config::Config;
-pub use codex_core::connectors::list_accessible_connectors_from_mcp_tools_with_mcp_manager;
-pub use codex_core::connectors::list_cached_accessible_connectors_from_mcp_tools;
-use codex_features::RuntimeAuthMode;
-use codex_login::CodexAuth;
-use codex_plugin::AppConnectorId;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_connectors::AppInfo;
+use agent_core_connectors::ConnectorDirectoryCacheContext;
+use agent_core_connectors::ConnectorDirectoryCacheKey;
+use agent_core_connectors::ConnectorMetadata;
+use agent_core_connectors::ConnectorMetadataStore;
+use agent_core_connectors::ConnectorToolSummary;
+use agent_core_connectors::DirectoryListResponse;
+use agent_core_connectors::merge::merge_connectors;
+use agent_core_connectors::merge::merge_plugin_connectors;
+use agent_core_core::config::Config;
+pub use agent_core_core::connectors::list_accessible_connectors_from_mcp_tools_with_mcp_manager;
+pub use agent_core_core::connectors::list_cached_accessible_connectors_from_mcp_tools;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::CodexAuth;
+use agent_core_plugin::AppConnectorId;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use serde::Deserialize;
 use serde::Serialize;
 use std::sync::Arc;
@@ -43,7 +43,7 @@ pub fn list_cached_all_connectors(
 
     let auth = auth?;
     let cache_context = connector_directory_cache_context(config, auth);
-    let connectors = codex_connectors::cached_directory_connectors(&cache_context)?;
+    let connectors = agent_core_connectors::cached_directory_connectors(&cache_context)?;
     Some(merge_directory_and_plugin_connectors(
         connectors.to_vec(),
         plugin_apps,
@@ -64,9 +64,9 @@ pub async fn list_all_connectors_with_options(
         return Ok(Vec::new());
     }
     let auth = auth.ok_or_else(|| anyhow::anyhow!("ChatGPT auth not available"))?;
-    let runtime = codex_model_provider::runtime_auth_for_url(runtime, &config.chatgpt_base_url)?;
+    let runtime = agent_core_model_provider::runtime_auth_for_url(runtime, &config.chatgpt_base_url)?;
     let cache_context = connector_directory_cache_context(config, auth);
-    let connectors = codex_connectors::list_all_connectors_with_options(
+    let connectors = agent_core_connectors::list_all_connectors_with_options(
         cache_context,
         auth.is_workspace_account(),
         force_refetch,
@@ -115,7 +115,7 @@ pub async fn read_connector_metadata(
         "ChatGPT account ID not available, please re-run codex login"
     );
 
-    let runtime = codex_model_provider::runtime_auth_for_url(runtime, &config.chatgpt_base_url)?;
+    let runtime = agent_core_model_provider::runtime_auth_for_url(runtime, &config.chatgpt_base_url)?;
     let store = ConnectorMetadataStore::new(
         config.chatgpt_base_url.clone(),
         auth.get_account_id(),
@@ -271,7 +271,7 @@ fn connector_directory_cache_context(
     auth: &CodexAuth,
 ) -> ConnectorDirectoryCacheContext {
     ConnectorDirectoryCacheContext::new(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         ConnectorDirectoryCacheKey::new(
             config.chatgpt_base_url.clone(),
             auth.get_account_id(),
@@ -337,8 +337,8 @@ pub fn merge_connectors_with_accessible(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_connectors::metadata::connector_install_url;
-    use codex_plugin::AppConnectorId;
+    use agent_core_connectors::metadata::connector_install_url;
+    use agent_core_plugin::AppConnectorId;
     use pretty_assertions::assert_eq;
     use serde_json::json;
 

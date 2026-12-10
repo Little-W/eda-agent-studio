@@ -15,18 +15,18 @@ use super::connection_pool::RequestMode;
 use super::response::PendingResponse;
 use super::telemetry::SamplingTelemetry;
 use super::telemetry::record_retry;
-use codex_api::ApiError;
-use codex_api::ResponseEvent;
-use codex_api::ResponsesApiRequest;
-use codex_api::TransportError;
-use codex_core::cyber_access_program;
-use codex_extension_api::ExtensionMetrics;
-use codex_login::AuthOwner;
-use codex_login::UnauthorizedRecovery;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_api::ApiError;
+use agent_core_api::ResponseEvent;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::TransportError;
+use agent_core_core::cyber_access_program;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_login::AuthOwner;
+use agent_core_login::UnauthorizedRecovery;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use http::StatusCode;
 use serde_json::json;
 use std::collections::HashMap;
@@ -64,7 +64,7 @@ impl RetainedCompletion {
         let Some(output) = self.output.as_mut() else {
             return;
         };
-        let tokens = codex_guardian_context::estimate_input_tokens(&item);
+        let tokens = agent_core_guardian_context::estimate_input_tokens(&item);
         let valid_item = match &item {
             ResponseItem::Message { role, content, .. } => {
                 role == "assistant"

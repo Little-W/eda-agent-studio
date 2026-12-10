@@ -52,7 +52,7 @@ there.
 
 ```mermaid
 flowchart TD
-    subgraph Runtime["codex-core runtime"]
+    subgraph Runtime["agent-core-core runtime"]
         Protocol["protocol lifecycle\nthread start/end, turn start/end"]
         Inference["inference + compaction\nrequests, responses, checkpoints"]
         Tools["tool dispatch\ndirect model tools + code-mode nested tools"]
@@ -203,7 +203,7 @@ codex debug trace-reduce <trace-bundle>
 ```
 
 By default this writes `<trace-bundle>/state.json`. Within the recording binary,
-`codex_rollout_trace::replay_bundle` returns the same reduced graph in memory.
+`agent_core_rollout_trace::replay_bundle` returns the same reduced graph in memory.
 
 ## Raw Evidence vs Reduced Graph
 

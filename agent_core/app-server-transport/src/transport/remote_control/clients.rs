@@ -4,13 +4,13 @@ use super::auth::load_remote_control_auth;
 use super::auth::recover_remote_control_auth;
 use super::enroll::preview_remote_control_response_body;
 use super::protocol::normalize_remote_control_base_url;
-use codex_app_server_protocol::RemoteControlClient;
-use codex_app_server_protocol::RemoteControlClientsListOrder;
-use codex_app_server_protocol::RemoteControlClientsListParams;
-use codex_app_server_protocol::RemoteControlClientsListResponse;
-use codex_app_server_protocol::RemoteControlClientsRevokeParams;
-use codex_app_server_protocol::RemoteControlClientsRevokeResponse;
-use codex_http_client::CodexHeaderMap;
+use agent_core_app_server_protocol::RemoteControlClient;
+use agent_core_app_server_protocol::RemoteControlClientsListOrder;
+use agent_core_app_server_protocol::RemoteControlClientsListParams;
+use agent_core_app_server_protocol::RemoteControlClientsListResponse;
+use agent_core_app_server_protocol::RemoteControlClientsRevokeParams;
+use agent_core_app_server_protocol::RemoteControlClientsRevokeResponse;
+use agent_core_http_client::CodexHeaderMap;
 use serde::Deserialize;
 use std::io;
 use std::io::ErrorKind;
@@ -220,7 +220,7 @@ async fn send_client_management_request_once(
         .send()
         .await
         .map_err(|error| match error {
-            codex_http_client::HttpError::Policy(_) => super::auth::request_error(error),
+            agent_core_http_client::HttpError::Policy(_) => super::auth::request_error(error),
             error => io::Error::other(format!("failed to {action}: {error}")),
         })?;
     let headers = response.codex_headers().copy_request_id_headers();

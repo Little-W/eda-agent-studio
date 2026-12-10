@@ -14,7 +14,7 @@ use super::ChatComposer;
 use super::draft_state::ComposerMentionBinding;
 use crate::bottom_pane::LocalImageAttachment;
 use crate::bottom_pane::textarea::register::RegisterEvent;
-use codex_protocol::models::local_image_label_text;
+use agent_core_protocol::models::local_image_label_text;
 
 #[derive(Clone)]
 enum RegisterPayload {

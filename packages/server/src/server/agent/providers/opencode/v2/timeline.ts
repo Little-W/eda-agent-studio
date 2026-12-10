@@ -248,7 +248,7 @@ export class V2Timeline {
     const { output, images } = splitToolContent(part.state);
     const item = toolFromV2(part, output);
     if (item) push(item);
-    // Images follow their tool call as markdown, as Claude and Codex emit them,
+    // Images follow their tool call as markdown, as Claude and Agent Core emit them,
     // so base64 never reaches the tool output.
     for (const [index, image] of images.entries()) {
       const imageKey = `${key}:image:${index}`;

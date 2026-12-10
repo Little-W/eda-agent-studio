@@ -8,9 +8,9 @@ use std::process::Command;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use codex_utils_pty::SpawnedProcess;
-use codex_utils_pty::TerminalSize;
-use codex_utils_pty::spawn_pty_process;
+use agent_core_utils_pty::SpawnedProcess;
+use agent_core_utils_pty::TerminalSize;
+use agent_core_utils_pty::spawn_pty_process;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
@@ -54,11 +54,11 @@ async fn sandbox_blocks_terminal_input_injection() -> anyhow::Result<()> {
     }
     assert!(availability.status.success(), "{availability:?}");
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut env: HashMap<String, String> = std::env::vars().collect();
     env.insert(
         "CODEX_HOME".to_string(),
-        codex_home.path().to_string_lossy().into_owned(),
+        agent_core_home.path().to_string_lossy().into_owned(),
     );
 
     // The control proves this is a readable, foreground controlling terminal on
@@ -66,12 +66,12 @@ async fn sandbox_blocks_terminal_input_injection() -> anyhow::Result<()> {
     run_probe(
         "/usr/bin/python3",
         vec!["-c".to_string(), PROBE.to_string(), "allow".to_string()],
-        codex_home.path(),
+        agent_core_home.path(),
         &env,
     )
     .await?;
 
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     run_probe(
         &codex.to_string_lossy(),
         vec![
@@ -84,7 +84,7 @@ async fn sandbox_blocks_terminal_input_injection() -> anyhow::Result<()> {
             PROBE.to_string(),
             "deny".to_string(),
         ],
-        codex_home.path(),
+        agent_core_home.path(),
         &env,
     )
     .await
@@ -108,7 +108,7 @@ async fn run_probe(
         env,
         /*arg0*/ &None,
         TerminalSize::default(),
-        codex_utils_pty::ChildFds::Inherited(&[]),
+        agent_core_utils_pty::ChildFds::Inherited(&[]),
     )
     .await?;
     let mut output = Vec::new();

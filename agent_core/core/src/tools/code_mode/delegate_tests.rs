@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeSessionDelegate;
-use codex_code_mode::CodeModeToolKind;
-use codex_code_mode::CodeModeToolResult;
-use codex_tools::ToolName;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeSessionDelegate;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_tools::ToolName;
 use pretty_assertions::assert_eq;
 use tokio_util::sync::CancellationToken;
 use tracing::field::Field;
@@ -58,7 +58,7 @@ struct DispatchCapture {
 
 impl Layer<Registry> for DispatchCapture {
     fn on_new_span(&self, attributes: &Attributes<'_>, id: &Id, context: Context<'_, Registry>) {
-        if attributes.metadata().target() == "codex_core::tools::router"
+        if attributes.metadata().target() == "agent_core_core::tools::router"
             && attributes.metadata().name() == "dispatch_tool_call_with_state"
         {
             let parent = context
@@ -68,7 +68,7 @@ impl Layer<Registry> for DispatchCapture {
             self.router_parents.lock().unwrap().push(parent);
             return;
         }
-        if attributes.metadata().target() != "codex_core::tools::parallel"
+        if attributes.metadata().target() != "agent_core_core::tools::parallel"
             || attributes.metadata().name() != "dispatch_tool_call_with_code_mode_result"
         {
             return;
@@ -77,7 +77,7 @@ impl Layer<Registry> for DispatchCapture {
         attributes.record(&mut fields);
         let has_turn_ancestor = context.span(id).is_some_and(|span| {
             span.scope().any(|ancestor| {
-                ancestor.metadata().target() == "codex_core::tasks"
+                ancestor.metadata().target() == "agent_core_core::tasks"
                     && ancestor.metadata().name() == "turn"
             })
         });
@@ -95,18 +95,18 @@ impl ToolExecutor<ToolInvocation> for TestHandler {
         ToolName::plain("audit_probe").with_default_namespace()
     }
 
-    fn spec(&self) -> codex_tools::ToolSpec {
-        codex_tools::ToolSpec::Function(codex_tools::ResponsesApiTool {
+    fn spec(&self) -> agent_core_tools::ToolSpec {
+        agent_core_tools::ToolSpec::Function(agent_core_tools::ResponsesApiTool {
             name: "audit_probe".to_string(),
             description: "Return a marker for the code-mode dispatch test.".to_string(),
             strict: false,
             defer_loading: None,
-            parameters: codex_tools::JsonSchema::default(),
+            parameters: agent_core_tools::JsonSchema::default(),
             output_schema: None,
         })
     }
 
-    fn handle(&self, _invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, _invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async {
             Ok(Box::new(FunctionToolOutput::from_text(
                 "audit-probe-ok".to_string(),
@@ -220,8 +220,8 @@ async fn dropped_tool_callbacks_release_the_origin_before_dispatch() {
         CodeModeNestedToolCall {
             cell_id: cell_id.clone(),
             runtime_tool_call_id: "call-a".to_string(),
-            tool_name: codex_tools::ToolName::plain("test-tool"),
-            tool_kind: codex_code_mode::CodeModeToolKind::Function,
+            tool_name: agent_core_tools::ToolName::plain("test-tool"),
+            tool_kind: agent_core_code_mode::CodeModeToolKind::Function,
             input: None,
         },
         cancellation_token.clone(),

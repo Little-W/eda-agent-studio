@@ -9,24 +9,24 @@ use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
 use base64::Engine;
-use codex_config::McpServerOAuthConfig;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_exec_server::Environment;
-use codex_rmcp_client::McpAuthState;
-use codex_rmcp_client::McpLoginRequirement;
-use codex_rmcp_client::McpOAuthRefreshMode;
-use codex_rmcp_client::McpProtocolMode;
-use codex_rmcp_client::OAuthDiscoveryTimeout;
-use codex_rmcp_client::RmcpClient;
-use codex_rmcp_client::StoredOAuthTokens;
-use codex_rmcp_client::StreamableHttpRedirectMode;
-use codex_rmcp_client::WrappedOAuthTokenResponse;
-use codex_rmcp_client::determine_streamable_http_auth_status;
-use codex_rmcp_client::is_authentication_required_error;
-use codex_rmcp_client::save_oauth_tokens;
-use codex_rmcp_client::with_http_headers_helper;
-use codex_utils_cargo_bin::cargo_bin;
+use agent_core_config::McpServerOAuthConfig;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_exec_server::Environment;
+use agent_core_rmcp_client::McpAuthState;
+use agent_core_rmcp_client::McpLoginRequirement;
+use agent_core_rmcp_client::McpOAuthRefreshMode;
+use agent_core_rmcp_client::McpProtocolMode;
+use agent_core_rmcp_client::OAuthDiscoveryTimeout;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::StoredOAuthTokens;
+use agent_core_rmcp_client::StreamableHttpRedirectMode;
+use agent_core_rmcp_client::WrappedOAuthTokenResponse;
+use agent_core_rmcp_client::determine_streamable_http_auth_status;
+use agent_core_rmcp_client::is_authentication_required_error;
+use agent_core_rmcp_client::save_oauth_tokens;
+use agent_core_rmcp_client::with_http_headers_helper;
+use agent_core_utils_cargo_bin::cargo_bin;
 use oauth2::AccessToken;
 use oauth2::RefreshToken;
 use oauth2::basic::BasicTokenType;
@@ -153,7 +153,7 @@ async fn tool_call_preserves_challenge_only_after_silent_refresh_fails() -> anyh
             .await;
 
         // The child owns its credential store; the parallel test runner's environment is unchanged.
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let status = Command::new(std::env::current_exe()?)
             .args([
                 "oauth_tool_call_child",
@@ -161,7 +161,7 @@ async fn tool_call_preserves_challenge_only_after_silent_refresh_fails() -> anyh
                 "--ignored",
                 "--nocapture",
             ])
-            .env("CODEX_HOME", codex_home.path())
+            .env("CODEX_HOME", agent_core_home.path())
             .env(CHILD_SERVER_URL_ENV, server_url)
             .env(CHILD_REFRESH_SUCCEEDS_ENV, refresh_succeeds.to_string())
             .status()
@@ -282,10 +282,10 @@ async fn refreshes_confidential_client_without_persisting_secret() -> anyhow::Re
 async fn rejects_confidential_client_id_mismatch_before_contacting_provider() -> anyhow::Result<()>
 {
     let server = MockServer::start().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let status = Command::new(std::env::current_exe()?)
         .args(["oauth_startup_child", "--exact", "--ignored", "--nocapture"])
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env(CHILD_SERVER_URL_ENV, format!("{}/mcp", server.uri()))
         .env(CHILD_STORED_ISSUER_ENV, server.uri())
         .env(CHILD_RESOURCE_API_KEY_ENV, RESOURCE_API_KEY)
@@ -558,7 +558,7 @@ async fn assert_expired_token_refresh(
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let with_headers_helper = matches!(
         scenario,
         OAuthStartupScenario::GatewayHeadersHelper
@@ -571,7 +571,7 @@ async fn assert_expired_token_refresh(
     let mut command = Command::new(std::env::current_exe()?);
     command
         .args(["oauth_startup_child", "--exact", "--ignored", "--nocapture"])
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env(CHILD_SERVER_URL_ENV, server_url)
         .env(CHILD_STORED_ISSUER_ENV, authorization_server_issuer)
         .env(CHILD_RESOURCE_API_KEY_ENV, RESOURCE_API_KEY)
@@ -603,7 +603,7 @@ async fn assert_expired_token_refresh(
     let status = command.status().await?;
     assert!(status.success(), "OAuth startup child failed: {status}");
     let persisted_credentials =
-        std::fs::read_to_string(codex_home.path().join(".credentials.json"))?;
+        std::fs::read_to_string(agent_core_home.path().join(".credentials.json"))?;
     assert!(!persisted_credentials.contains(CLIENT_SECRET));
     assert!(!persisted_credentials.contains("client_secret"));
     if with_headers_helper {
@@ -744,7 +744,7 @@ async fn run_issuer_startup_child(
     stored_issuer: &str,
     access_token_expiry: &str,
 ) -> anyhow::Result<std::process::ExitStatus> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     Ok(Command::new(std::env::current_exe()?)
         .args([
             "issuer_startup_child",
@@ -752,7 +752,7 @@ async fn run_issuer_startup_child(
             "--ignored",
             "--nocapture",
         ])
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env(CHILD_SERVER_URL_ENV, server_url)
         .env(CHILD_STORED_ISSUER_ENV, stored_issuer)
         .env(CHILD_ACCESS_TOKEN_EXPIRY_ENV, access_token_expiry)
@@ -868,7 +868,7 @@ async fn does_not_refresh_against_metadata_from_second_discovery() -> anyhow::Re
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn reports_auth_status_for_persisted_credentials() -> anyhow::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let status = Command::new(std::env::current_exe()?)
         .args([
@@ -877,7 +877,7 @@ async fn reports_auth_status_for_persisted_credentials() -> anyhow::Result<()> {
             "--ignored",
             "--nocapture",
         ])
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .status()
         .await?;
 
@@ -901,7 +901,7 @@ async fn identifies_expired_unrefreshable_token_startup_error() -> anyhow::Resul
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let status = Command::new(std::env::current_exe()?)
         .args([
             "expired_unrefreshable_startup_child",
@@ -909,7 +909,7 @@ async fn identifies_expired_unrefreshable_token_startup_error() -> anyhow::Resul
             "--ignored",
             "--nocapture",
         ])
-        .env("CODEX_HOME", codex_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env(CHILD_SERVER_URL_ENV, format!("{}/mcp", server.uri()))
         .status()
         .await?;
@@ -1079,11 +1079,11 @@ async fn oauth_startup_child() -> anyhow::Result<()> {
     // persisted OAuth credentials and the startup refresh under test.
     let mut http_client = Environment::default_for_tests().get_http_client();
     if let Ok(helper_command) = std::env::var(CHILD_HELPER_COMMAND_ENV) {
-        let file = codex_config::AbsolutePathBuf::from_absolute_path(
+        let file = agent_core_config::AbsolutePathBuf::from_absolute_path(
             std::env::current_dir()?.join("config.toml"),
         )?;
-        let mut layers = vec![codex_config::ConfigLayerEntry::new(
-            codex_config::ConfigLayerSource::System { file: file.clone() },
+        let mut layers = vec![agent_core_config::ConfigLayerEntry::new(
+            agent_core_config::ConfigLayerSource::System { file: file.clone() },
             serde_json::from_value(json!({"mcp_servers": {SERVER_NAME: {
                 "url": server_url,
                 "http_headers_helper": helper_command,
@@ -1091,8 +1091,8 @@ async fn oauth_startup_child() -> anyhow::Result<()> {
             }}}))?,
         )];
         if std::env::var("MCP_TEST_GRANT_ENABLED")? == "no" {
-            layers.push(codex_config::ConfigLayerEntry::new(
-                codex_config::ConfigLayerSource::User {
+            layers.push(agent_core_config::ConfigLayerEntry::new(
+                agent_core_config::ConfigLayerSource::User {
                     file,
                     profile: None,
                 },
@@ -1102,12 +1102,12 @@ async fn oauth_startup_child() -> anyhow::Result<()> {
             ));
         }
         let stack =
-            codex_config::ConfigLayerStack::new(layers, Default::default(), Default::default())?;
+            agent_core_config::ConfigLayerStack::new(layers, Default::default(), Default::default())?;
         let mut server = stack.effective_config()["mcp_servers"][SERVER_NAME]
             .clone()
             .try_into()?;
-        codex_config::resolve_http_headers_helper_env(&stack, SERVER_NAME, &mut server);
-        let codex_config::McpServerTransportConfig::StreamableHttp {
+        agent_core_config::resolve_http_headers_helper_env(&stack, SERVER_NAME, &mut server);
+        let agent_core_config::McpServerTransportConfig::StreamableHttp {
             http_headers_helper: Some(helper),
             ..
         } = server.transport

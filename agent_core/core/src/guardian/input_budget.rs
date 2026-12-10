@@ -9,21 +9,21 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 
-use codex_features::Feature;
-use codex_guardian_context::ComposedContext;
-use codex_guardian_context::HistoryTruncation;
-use codex_guardian_context::PreparedElasticContext;
-use codex_guardian_context::RequestBudget;
-use codex_guardian_context::effective_input_token_limit;
-use codex_guardian_reviewer::ReviewResponseSelection;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::user_input::UserInput;
-use codex_user_input::ResolvedUserInput;
+use agent_core_features::Feature;
+use agent_core_guardian_context::ComposedContext;
+use agent_core_guardian_context::HistoryTruncation;
+use agent_core_guardian_context::PreparedElasticContext;
+use agent_core_guardian_context::RequestBudget;
+use agent_core_guardian_context::effective_input_token_limit;
+use agent_core_guardian_reviewer::ReviewResponseSelection;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_user_input::ResolvedUserInput;
 
 use crate::context::ContextualUserFragment;
 use crate::context::GuardianBudgetOmission;
@@ -38,7 +38,7 @@ use crate::session::turn_context::TurnContext;
 #[derive(Clone)]
 pub(crate) struct PendingReviewContext {
     pub context: ComposedContext,
-    pub elastic: Option<codex_guardian_context::ElasticBudgetConfig>,
+    pub elastic: Option<agent_core_guardian_context::ElasticBudgetConfig>,
 }
 
 /// Delivery preparation finishes before either budget policy selects evidence.
@@ -50,9 +50,9 @@ pub(super) enum PreparedReviewContext<'a> {
 impl<'a> PreparedReviewContext<'a> {
     pub(super) fn prepare(
         mut context: ComposedContext,
-        elastic: Option<&'a codex_guardian_context::ElasticBudgetConfig>,
+        elastic: Option<&'a agent_core_guardian_context::ElasticBudgetConfig>,
         history: &[ResponseItemEnvelope],
-    ) -> Result<Self, codex_guardian_context::SectionError> {
+    ) -> Result<Self, agent_core_guardian_context::SectionError> {
         match elastic {
             Some(config) => Ok(Self::Elastic(
                 context
@@ -60,7 +60,7 @@ impl<'a> PreparedReviewContext<'a> {
                     .prepare_delivery(history)?,
             )),
             None => {
-                codex_guardian_context::prepare_sync_delivery(&mut context, history)?;
+                agent_core_guardian_context::prepare_sync_delivery(&mut context, history)?;
                 Ok(Self::Fixed(context))
             }
         }
@@ -70,7 +70,7 @@ impl<'a> PreparedReviewContext<'a> {
         self,
         budget: RequestBudget,
         history_truncation: HistoryTruncation,
-    ) -> Result<ComposedContext, codex_guardian_context::SectionError> {
+    ) -> Result<ComposedContext, agent_core_guardian_context::SectionError> {
         let notice = GuardianBudgetOmission
             .render()
             .into_text()
@@ -82,7 +82,7 @@ impl<'a> PreparedReviewContext<'a> {
     }
 }
 
-pub(super) use codex_guardian_reviewer::CheckpointRecovery;
+pub(super) use agent_core_guardian_reviewer::CheckpointRecovery;
 
 /// Restart a reused reviewer before paying for a summary we would discard.
 /// A fresh checkpoint stays intact while final input selection makes the review fit.
@@ -106,7 +106,7 @@ pub(crate) fn should_compact(session: &Session) -> CodexResult<bool> {
 /// Frozen originals for this review, restored only if its live history is compacted.
 pub(super) struct RetainedReviewContext {
     pub context: ComposedContext,
-    pub elastic: Option<codex_guardian_context::ElasticBudgetConfig>,
+    pub elastic: Option<agent_core_guardian_context::ElasticBudgetConfig>,
     pub history_version: u64,
 }
 
@@ -123,7 +123,7 @@ pub(crate) async fn check_pending(session: &Session, turn: &TurnContext) -> Code
     };
     let base = session.get_prompt_base_instructions().await;
     let minimum_prefix =
-        codex_protocol::protocol::TruncationPolicy::Bytes(base.text.len()).token_budget();
+        agent_core_protocol::protocol::TruncationPolicy::Bytes(base.text.len()).token_budget();
     let maximum = effective_input_token_limit(turn.model_info(), turn.config.model_context_window)
         .saturating_sub(super::request_budget::INPUT_TOKEN_MARGIN);
     let context = pending.context.clone();
@@ -208,7 +208,7 @@ pub(crate) async fn finalize(
     let prompt = build_prompt(
         history
             .into_iter()
-            .map(codex_history::ResponseItemEnvelope::into_item)
+            .map(agent_core_history::ResponseItemEnvelope::into_item)
             .collect(),
         step,
         session.get_prompt_base_instructions().await,
@@ -290,7 +290,7 @@ pub(crate) async fn finalize(
                 .thread_extension_data
                 .insert(super::request_budget::ExhaustedReviewBudget::Detected);
             match error {
-                codex_guardian_context::SectionError::EvidenceLimitExceeded { .. } => {
+                agent_core_guardian_context::SectionError::EvidenceLimitExceeded { .. } => {
                     CodexErr::ContextWindowExceeded
                 }
                 error => CodexErr::InvalidRequest(error.to_string()),
@@ -302,9 +302,9 @@ pub(crate) async fn finalize(
                 .services
                 .session_telemetry
                 .histogram_with_boundaries(
-                    codex_guardian_context::SECTION_COST_METRIC,
+                    agent_core_guardian_context::SECTION_COST_METRIC,
                     i64::try_from(value).unwrap_or(i64::MAX),
-                    codex_guardian_context::SECTION_COST_BOUNDARIES,
+                    agent_core_guardian_context::SECTION_COST_BOUNDARIES,
                     &[
                         ("target", "sync"),
                         ("section", section),
@@ -337,7 +337,7 @@ pub(crate) async fn finalize(
                 })
                 .collect::<CodexResult<Vec<_>>>()?;
             if metadata.is_some() {
-                input[0] = TurnInput::ResponseItem(codex_history::ResponseItemEnvelope {
+                input[0] = TurnInput::ResponseItem(agent_core_history::ResponseItemEnvelope {
                     item: session.response_item_from_user_input(&user_input),
                     metadata,
                 });
@@ -345,7 +345,7 @@ pub(crate) async fn finalize(
                 *content = user_input;
             }
         }
-        Err(codex_guardian_context::SectionError::UnsupportedDelivery {
+        Err(agent_core_guardian_context::SectionError::UnsupportedDelivery {
             section: "conversation_transcript" | "planned_action",
         }) => {
             *input = context
@@ -408,7 +408,7 @@ pub(crate) async fn finalize(
     }
     for ((component, disposition), (original_bytes, retained_bytes)) in truncations {
         session.services.session_telemetry.counter(
-            codex_otel::GUARDIAN_REVIEW_TRUNCATION_METRIC,
+            agent_core_otel::GUARDIAN_REVIEW_TRUNCATION_METRIC,
             /*inc*/ 1,
             &[("component", component), ("disposition", disposition)],
         );
@@ -421,9 +421,9 @@ pub(crate) async fn finalize(
                 .services
                 .session_telemetry
                 .histogram_with_boundaries(
-                    codex_otel::GUARDIAN_REVIEW_TRUNCATION_BYTES_METRIC,
+                    agent_core_otel::GUARDIAN_REVIEW_TRUNCATION_BYTES_METRIC,
                     i64::try_from(bytes).unwrap_or(i64::MAX),
-                    codex_guardian_context::SECTION_COST_BOUNDARIES,
+                    agent_core_guardian_context::SECTION_COST_BOUNDARIES,
                     &[
                         ("component", component),
                         ("disposition", disposition),

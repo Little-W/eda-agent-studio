@@ -27,8 +27,8 @@ mod sixel;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_http_client::RouteAwareClientPool;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_http_client::RouteAwareClientPool;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use crate::tui::FrameRequester;
 
@@ -67,11 +67,11 @@ pub(crate) const DISABLED_PET_ID: &str = "disabled";
 /// deeper image-loading errors.
 async fn ensure_builtin_pack_for_pet(
     pet_id: &str,
-    codex_home: &std::path::Path,
+    agent_core_home: &std::path::Path,
     http_client: &RouteAwareClientPool,
 ) -> Result<()> {
     if let Some(pet) = catalog::builtin_pet(pet_id) {
-        asset_pack::ensure_builtin_pet(codex_home, pet, http_client).await?;
+        asset_pack::ensure_builtin_pet(agent_core_home, pet, http_client).await?;
     }
     Ok(())
 }
@@ -79,16 +79,16 @@ async fn ensure_builtin_pack_for_pet(
 /// Prepare a pet's built-in assets and load its synchronous state off the runtime.
 pub(crate) async fn load_pet_with_assets(
     pet_id: String,
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     frame_requester: FrameRequester,
     animations_enabled: bool,
     http_client: &RouteAwareClientPool,
 ) -> Result<AmbientPet> {
-    ensure_builtin_pack_for_pet(&pet_id, &codex_home, http_client).await?;
+    ensure_builtin_pack_for_pet(&pet_id, &agent_core_home, http_client).await?;
     tokio::task::spawn_blocking(move || {
         AmbientPet::load(
             Some(&pet_id),
-            &codex_home,
+            &agent_core_home,
             frame_requester,
             animations_enabled,
         )

@@ -1,23 +1,23 @@
 use std::sync::Arc;
 
-use codex_core::config::Config;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::MemoryContextFragment;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ContentItemKind;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_features::Feature;
-use codex_otel::MetricsClient;
-use codex_protocol::MemoryVersion;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_core::config::Config;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::MemoryContextFragment;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ContentItemKind;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_features::Feature;
+use agent_core_otel::MetricsClient;
+use agent_core_protocol::MemoryVersion;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use crate::local::LocalMemoriesBackend;
 use crate::prompts::build_memory_tool_developer_instructions;
@@ -39,7 +39,7 @@ impl MemoriesExtension {
 pub(crate) struct MemoriesExtensionConfig {
     pub(crate) enabled: bool,
     pub(crate) dedicated_tools: bool,
-    pub(crate) codex_home: AbsolutePathBuf,
+    pub(crate) agent_core_home: AbsolutePathBuf,
     pub(crate) version: MemoryVersion,
 }
 
@@ -48,7 +48,7 @@ impl MemoriesExtensionConfig {
         Self {
             enabled: config.features.enabled(Feature::MemoryTool) && config.memories.use_memories,
             dedicated_tools: config.memories.dedicated_tools,
-            codex_home: config.codex_home.clone(),
+            agent_core_home: config.agent_core_home.clone(),
             version: config.memories.version,
         }
     }
@@ -69,7 +69,7 @@ impl ContextContributor for MemoriesExtension {
             }
 
             let Some(instructions) =
-                build_memory_tool_developer_instructions(&config.codex_home, config.version).await
+                build_memory_tool_developer_instructions(&config.agent_core_home, config.version).await
             else {
                 return Vec::new();
             };
@@ -151,7 +151,7 @@ impl ToolContributor for MemoriesExtension {
         tools::memory_tools(
             LocalMemoriesBackend::from_memory_root(
                 config
-                    .codex_home
+                    .agent_core_home
                     .join(config.version.directory_name())
                     .to_path_buf(),
             ),

@@ -3,42 +3,42 @@
 use anyhow::Context;
 use anyhow::Result;
 #[cfg(unix)]
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::ApprovalsReviewer;
-use codex_core::CodexThread;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::config::ThreadStoreConfig;
-use codex_core::sandboxing::SandboxPermissions;
-use codex_features::Feature;
-use codex_protocol::approvals::NetworkApprovalProtocol;
-use codex_protocol::approvals::NetworkPolicyAmendment;
-use codex_protocol::approvals::NetworkPolicyRuleAction;
-use codex_protocol::config_types::CollaborationMode;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_core::CodexThread;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::ThreadStoreConfig;
+use agent_core_core::sandboxing::SandboxPermissions;
+use agent_core_features::Feature;
+use agent_core_protocol::approvals::NetworkApprovalProtocol;
+use agent_core_protocol::approvals::NetworkPolicyAmendment;
+use agent_core_protocol::approvals::NetworkPolicyRuleAction;
+use agent_core_protocol::config_types::CollaborationMode;
 #[cfg(unix)]
-use codex_protocol::config_types::EnvironmentVariablePattern;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
+use agent_core_protocol::config_types::EnvironmentVariablePattern;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
 #[cfg(unix)]
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::ApplyPatchApprovalRequestEvent;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecApprovalRequestEvent;
-use codex_protocol::protocol::ExecPolicyAmendment;
-use codex_protocol::protocol::GranularApprovalConfig;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::ApplyPatchApprovalRequestEvent;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecApprovalRequestEvent;
+use agent_core_protocol::protocol::ExecPolicyAmendment;
+use agent_core_protocol::protocol::GranularApprovalConfig;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::managed_network_requirements_loader;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
 use core_test_support::responses::ev_assistant_message;
@@ -2296,9 +2296,9 @@ async fn approving_execpolicy_amendment_emits_one_saved_prefix_notice(
     include_permissions_instructions: bool,
     catalog_heading: Option<&'static str>,
 ) -> Result<()> {
-    use codex_protocol::openai_models::ApprovalMessages;
-    use codex_protocol::openai_models::ModelMessages;
-    use codex_protocol::openai_models::PermissionMessages;
+    use agent_core_protocol::openai_models::ApprovalMessages;
+    use agent_core_protocol::openai_models::ModelMessages;
+    use agent_core_protocol::openai_models::PermissionMessages;
 
     let full_approval_override = catalog_heading.is_some();
     let server = start_mock_server().await;
@@ -2845,8 +2845,8 @@ async fn shell_startup_credentials_are_brokered(
     allow_login_shell: bool,
     login: bool,
 ) -> Result<()> {
-    use codex_otel::MetricsClient;
-    use codex_otel::MetricsConfig;
+    use agent_core_otel::MetricsClient;
+    use agent_core_otel::MetricsConfig;
     use opentelemetry_sdk::metrics::data::AggregatedMetrics;
     use opentelemetry_sdk::metrics::data::HistogramDataPoint;
     use opentelemetry_sdk::metrics::data::MetricData;
@@ -2869,7 +2869,7 @@ async fn shell_startup_credentials_are_brokered(
     let global_startup = matches!(shell_mode, "filtered_startup" | "startup_override");
 
     let builder = {
-        let Some(zsh) = codex_core::shell::get_shell(codex_core::shell::ShellType::Zsh) else {
+        let Some(zsh) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Zsh) else {
             return Ok(());
         };
         test_codex()
@@ -2920,12 +2920,12 @@ async fn shell_startup_credentials_are_brokered(
         "export LOGIN_SHELL_READY=ready\n",
     )?;
     let startup_shell = if global_startup {
-        let Some(zsh) = codex_core::shell::get_shell(codex_core::shell::ShellType::Zsh) else {
+        let Some(zsh) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Zsh) else {
             return Ok(());
         };
         let zsh_path = zsh.derive_exec_args("", /*use_login_shell*/ false)[0].clone();
         let path = startup_dir.join("zsh");
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &path,
             &format!(
                 "#!/bin/sh\nexport GH_ENTERPRISE_TOKEN='{REAL_GITHUB_TOKEN}'\nexport CUSTOM_API_KEY='{REAL_CUSTOM_TOKEN}'\nexport AUTH_HEADER=\"Bearer $GH_ENTERPRISE_TOKEN\"\nexec {} \"$@\"\n",
@@ -2962,7 +2962,7 @@ ZDOTDIR = "{}"
         .with_home(home)
         .with_cloud_config_bundle(managed_network_requirements_loader());
     if !allow_login_shell {
-        let Some(bash) = codex_core::shell::get_shell(codex_core::shell::ShellType::Bash) else {
+        let Some(bash) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Bash) else {
             return Ok(());
         };
         builder = builder.with_user_shell(bash);
@@ -3040,7 +3040,7 @@ ZDOTDIR = "{}"
     };
     let snapshot_dir_arg = shlex::try_join([snapshot_dir.to_string_lossy().as_ref()])?;
     let command = format!("{command}; /bin/cat {snapshot_dir_arg}/*.sh > captured-snapshot");
-    let Some(zsh) = codex_core::shell::get_shell(codex_core::shell::ShellType::Zsh) else {
+    let Some(zsh) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Zsh) else {
         return Ok(());
     };
     let mut arguments = json!({
@@ -3236,7 +3236,7 @@ async fn brokered_shell_snapshot_fallback(mode: &'static str) -> Result<()> {
         "ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     const REAL_CUSTOM_TOKEN: &str = "custom_abcdefghijklmnopqrstuvwx";
 
-    let Some(bash) = codex_core::shell::get_shell(codex_core::shell::ShellType::Bash) else {
+    let Some(bash) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Bash) else {
         return Ok(());
     };
     let startup_dir = tempfile::tempdir_in(std::env::current_dir()?)?;
@@ -3663,7 +3663,7 @@ GH_TOKEN = "{REAL_GITHUB_TOKEN}"
 async fn brokered_posix_startup_preserves_application_env(credential_startup: bool) -> Result<()> {
     skip_if_no_network!(Ok(()));
     const REAL_TOKEN: &str = "ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    let Some(shell) = codex_core::shell::get_shell(codex_core::shell::ShellType::Sh) else {
+    let Some(shell) = agent_core_core::shell::get_shell(agent_core_core::shell::ShellType::Sh) else {
         return Ok(());
     };
     let home = Arc::new(TempDir::new()?);

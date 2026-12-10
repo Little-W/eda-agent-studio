@@ -4,8 +4,8 @@ use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn detect_home_lists_config_skills_and_agents_md() {
-    let (_root, external_agent_home, codex_home) = fixture_paths();
-    let agents_skills = codex_home
+    let (_root, external_agent_home, agent_core_home) = fixture_paths();
+    let agents_skills = agent_core_home
         .parent()
         .map(|parent| parent.join(".agents").join("skills"))
         .unwrap_or_else(|| PathBuf::from(".agents").join("skills"));
@@ -21,7 +21,7 @@ async fn detect_home_lists_config_skills_and_agents_md() {
     )
     .expect("write settings");
 
-    let items = service_for_paths(external_agent_home.clone(), codex_home.clone())
+    let items = service_for_paths(external_agent_home.clone(), agent_core_home.clone())
         .detect(ExternalAgentConfigDetectOptions {
             include_home: true,
             include_memory: false,
@@ -36,7 +36,7 @@ async fn detect_home_lists_config_skills_and_agents_md() {
             description: format!(
                 "Migrate {} into {}",
                 external_agent_home.join("settings.json").display(),
-                codex_home.join("config.toml").display()
+                agent_core_home.join("config.toml").display()
             ),
             cwd: None,
             details: None,
@@ -59,7 +59,7 @@ async fn detect_home_lists_config_skills_and_agents_md() {
             description: format!(
                 "Migrate {} to {}",
                 external_agent_home.join(EXTERNAL_AGENT_CONFIG_MD).display(),
-                codex_home.join("AGENTS.md").display()
+                agent_core_home.join("AGENTS.md").display()
             ),
             cwd: None,
             details: None,
@@ -71,10 +71,10 @@ async fn detect_home_lists_config_skills_and_agents_md() {
 
 #[tokio::test]
 async fn detect_and_import_claude_commands_without_frontmatter() {
-    let (root, external_agent_home, codex_home) = fixture_paths();
+    let (root, external_agent_home, agent_core_home) = fixture_paths();
     let repo_root = root.path().join("repo");
     fs::create_dir_all(repo_root.join(".git")).expect("create git dir");
-    let service = service_for_paths(external_agent_home.clone(), codex_home);
+    let service = service_for_paths(external_agent_home.clone(), agent_core_home);
 
     for (cwd, source_commands, target_skills) in [
         (
@@ -140,10 +140,10 @@ async fn detect_and_import_claude_commands_without_frontmatter() {
 
 #[tokio::test]
 async fn detect_and_import_claude_commands_preserves_described_commands_on_collision() {
-    let (root, external_agent_home, codex_home) = fixture_paths();
+    let (root, external_agent_home, agent_core_home) = fixture_paths();
     let repo_root = root.path().join("repo");
     fs::create_dir_all(repo_root.join(".git")).expect("create git dir");
-    let service = service_for_paths(external_agent_home.clone(), codex_home);
+    let service = service_for_paths(external_agent_home.clone(), agent_core_home);
 
     for (cwd, source_commands, target_skills) in [
         (
@@ -257,16 +257,16 @@ async fn detect_and_import_claude_commands_preserves_described_commands_on_colli
 async fn detect_cursor_home_lists_user_and_managed_skills() {
     let root = TempDir::new().expect("create tempdir");
     let external_agent_home = root.path().join(".cursor");
-    let codex_home = root.path().join(".codex");
+    let agent_core_home = root.path().join(".codex");
     let user_skills = external_agent_home.join("skills");
     let managed_skills = external_agent_home.join("skills-cursor");
-    let target_skills = codex_home
+    let target_skills = agent_core_home
         .parent()
         .map(|parent| parent.join(".agents").join("skills"))
         .unwrap_or_else(|| PathBuf::from(".agents").join("skills"));
     fs::create_dir_all(user_skills.join("user-skill")).expect("create user skill");
     fs::create_dir_all(managed_skills.join("managed-skill")).expect("create managed skill");
-    let mut service = service_for_paths(external_agent_home, codex_home);
+    let mut service = service_for_paths(external_agent_home, agent_core_home);
     service.source = ExternalAgentSource::Cur;
 
     let items = service
@@ -304,11 +304,11 @@ async fn detect_cursor_home_lists_user_and_managed_skills() {
 async fn detect_cursor_repo_lists_skills_from_skills() {
     let root = TempDir::new().expect("create tempdir");
     let repo_root = root.path().join("repo");
-    let codex_home = root.path().join(".codex");
+    let agent_core_home = root.path().join(".codex");
     let source_skills = repo_root.join(".cursor").join("skills");
     fs::create_dir_all(repo_root.join(".git")).expect("create git dir");
     fs::create_dir_all(source_skills.join("skill-a")).expect("create repo skill");
-    let mut service = service_for_paths(root.path().join(".cursor"), codex_home);
+    let mut service = service_for_paths(root.path().join(".cursor"), agent_core_home);
     service.source = ExternalAgentSource::Cur;
 
     let items = service
@@ -340,7 +340,7 @@ async fn detect_cursor_repo_lists_skills_from_skills() {
 
 #[tokio::test]
 async fn detect_home_lists_recent_sessions() {
-    let (root, external_agent_home, codex_home) = fixture_paths();
+    let (root, external_agent_home, agent_core_home) = fixture_paths();
     let project_root = root.path().join("repo");
     let recent_timestamp = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let session_path = external_agent_home
@@ -361,7 +361,7 @@ async fn detect_home_lists_recent_sessions() {
     )
     .expect("write session");
 
-    let items = service_for_paths(external_agent_home.clone(), codex_home)
+    let items = service_for_paths(external_agent_home.clone(), agent_core_home)
         .detect(ExternalAgentConfigDetectOptions {
             include_home: true,
             include_memory: false,
@@ -447,7 +447,7 @@ async fn detect_repo_lists_agents_md_for_each_cwd() {
 async fn detect_repo_still_reports_non_plugin_items_when_home_config_is_invalid() {
     let root = TempDir::new().expect("create tempdir");
     let repo_root = root.path().join("repo");
-    let codex_home = root.path().join(".codex");
+    let agent_core_home = root.path().join(".codex");
     fs::create_dir_all(repo_root.join(".git")).expect("create git dir");
     fs::create_dir_all(
         repo_root
@@ -456,8 +456,8 @@ async fn detect_repo_still_reports_non_plugin_items_when_home_config_is_invalid(
             .join("skill-a"),
     )
     .expect("create repo skills");
-    fs::create_dir_all(&codex_home).expect("create codex home");
-    fs::write(codex_home.join("config.toml"), "this is not valid = [toml")
+    fs::create_dir_all(&agent_core_home).expect("create codex home");
+    fs::write(agent_core_home.join("config.toml"), "this is not valid = [toml")
         .expect("write invalid codex config");
     fs::write(
         repo_root.join(EXTERNAL_AGENT_DIR).join("settings.json"),
@@ -483,7 +483,7 @@ async fn detect_repo_still_reports_non_plugin_items_when_home_config_is_invalid(
     )
     .expect("write agents");
 
-    let items = service_for_paths(root.path().join(EXTERNAL_AGENT_DIR), codex_home)
+    let items = service_for_paths(root.path().join(EXTERNAL_AGENT_DIR), agent_core_home)
         .detect(ExternalAgentConfigDetectOptions {
             include_home: false,
             include_memory: false,
@@ -810,7 +810,7 @@ STATIC = "yes"
         .expect("mcp servers");
     let _supported_mcp_config: std::collections::HashMap<
         String,
-        codex_config::types::McpServerConfig,
+        agent_core_config::types::McpServerConfig,
     > = mcp_servers
         .try_into()
         .expect("migrated MCP config should be supported");
@@ -819,7 +819,7 @@ STATIC = "yes"
         &fs::read_to_string(repo_root.join(".codex").join("hooks.json")).expect("read hooks"),
     )
     .expect("parse hooks");
-    let _supported_hooks: codex_config::HooksFile =
+    let _supported_hooks: agent_core_config::HooksFile =
         serde_json::from_value(hooks.clone()).expect("migrated hooks should be supported");
     assert_eq!(
         hooks,

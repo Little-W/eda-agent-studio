@@ -4,7 +4,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -53,7 +53,7 @@ pub fn validate_span_attributes(attributes: &HashMap<String, String>) -> std::io
 pub struct OtelSettings {
     /// Optional credential helper shared by explicitly configured OTLP HTTP exporters.
     pub headers_helper: Option<OtelHeadersHelper>,
-    pub http_client_factory: codex_http_client::HttpClientFactory,
+    pub http_client_factory: agent_core_http_client::HttpClientFactory,
     pub environment: String,
     pub service_name: String,
     pub service_version: String,
@@ -71,7 +71,7 @@ pub struct OtelSettings {
 #[derive(Clone)]
 pub struct OtelHeadersHelper {
     pub command: String,
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     /// A managed executable runs directly from its parent directory. User commands run from Codex home.
     pub managed: bool,
     pub refresh_interval: Duration,

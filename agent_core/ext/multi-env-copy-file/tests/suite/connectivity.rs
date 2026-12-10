@@ -6,11 +6,11 @@ use pretty_assertions::assert_eq;
 /// The tool stays visible and reports the unavailable endpoint when called.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn copy_file_remains_available_with_unavailable_attachment() -> Result<()> {
-    use codex_protocol::protocol::TurnEnvironmentSelection;
+    use agent_core_protocol::protocol::TurnEnvironmentSelection;
 
     let server = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_multi_env_copy_file::install(&mut extensions);
+    agent_core_multi_env_copy_file::install(&mut extensions);
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
         .build_with_auto_env(&server)
@@ -107,10 +107,10 @@ async fn copy_file_remains_available_with_unavailable_attachment() -> Result<()>
 /// Losing a captured executor must return a model-visible transport error without copying bytes.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn copy_file_reports_disconnection_after_step_capture() -> Result<()> {
-    use codex_exec_server::EnvironmentConnectionState;
-    use codex_protocol::protocol::ThreadSettingsOverrides;
-    use codex_protocol::protocol::TurnEnvironmentSelection;
-    use codex_protocol::protocol::TurnEnvironmentSelections;
+    use agent_core_exec_server::EnvironmentConnectionState;
+    use agent_core_protocol::protocol::ThreadSettingsOverrides;
+    use agent_core_protocol::protocol::TurnEnvironmentSelection;
+    use agent_core_protocol::protocol::TurnEnvironmentSelections;
     use core_test_support::exec_server::ExecServerProcess;
     use core_test_support::streaming_sse::StreamingSseChunk;
     use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -157,7 +157,7 @@ async fn copy_file_reports_disconnection_after_step_capture() -> Result<()> {
     .await;
     let server = start_mock_server().await;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_multi_env_copy_file::install(&mut extensions);
+    agent_core_multi_env_copy_file::install(&mut extensions);
     let base_url = format!("{}/v1", streaming.uri());
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))

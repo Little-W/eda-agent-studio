@@ -21,11 +21,11 @@ use crate::budget::section_content_tokens;
 use crate::budget::section_tokens;
 use crate::composition::SectionDelivery;
 use crate::composition::SectionOutput;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_thread_context_ids::ThreadContextIds;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_thread_context_ids::ThreadContextIds;
 
 const REQUEST_BUDGET_EXCEEDED: SectionError = SectionError::EvidenceLimitExceeded {
     section: "request_budget",
@@ -170,7 +170,7 @@ pub(crate) fn allocation_section(
 pub struct PreparedElasticContext<'a> {
     pub(crate) context: ComposedContext,
     pub(crate) config: &'a ElasticBudgetConfig,
-    pub(crate) delivered_omissions: Option<codex_history::GuardianRetainedOmissions>,
+    pub(crate) delivered_omissions: Option<agent_core_history::GuardianRetainedOmissions>,
 }
 
 impl PreparedElasticContext<'_> {

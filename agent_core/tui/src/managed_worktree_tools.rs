@@ -5,21 +5,21 @@
 use crate::app_server_session::ATTACHED_SIDE_CHAT_SOURCE;
 use crate::legacy_core::config::Config;
 use crate::legacy_core::config::ConfigBuilder;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadAttachmentAddParams;
-use codex_app_server_protocol::ThreadAttachmentAddResponse;
-use codex_app_server_protocol::ThreadAttachmentListParams;
-use codex_app_server_protocol::ThreadAttachmentListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_worktree::CreateWorktree;
-use codex_worktree::WorktreeManager;
-use codex_worktree::WorktreeSettings;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadAttachmentAddParams;
+use agent_core_app_server_protocol::ThreadAttachmentAddResponse;
+use agent_core_app_server_protocol::ThreadAttachmentListParams;
+use agent_core_app_server_protocol::ThreadAttachmentListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_worktree::CreateWorktree;
+use agent_core_worktree::WorktreeManager;
+use agent_core_worktree::WorktreeSettings;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
@@ -72,19 +72,19 @@ impl ManagedWorktreeTools {
             "Worktree tools require a trusted source project"
         );
         let host = crate::legacy_core::config::load_config_toml_with_layer_stack(
-            &config.codex_home,
+            &config.agent_core_home,
             /*cwd*/ None,
             Vec::new(),
-            codex_config::ConfigLoadOptions::default(),
+            agent_core_config::ConfigLoadOptions::default(),
         )
         .await?;
         Ok(Self {
             manager: WorktreeManager::new(WorktreeSettings::for_cli(
-                &config.codex_home,
+                &config.agent_core_home,
                 host.config_toml.desktop.as_ref(),
             )?),
             source_config_builder: ConfigBuilder::default()
-                .codex_home(config.codex_home.to_path_buf()),
+                .agent_core_home(config.agent_core_home.to_path_buf()),
             operations: Arc::default(),
         })
     }
@@ -204,7 +204,7 @@ impl ManagedWorktreeTools {
                     .ok_or("Server cannot verify the task's execution environment")?;
                 if environments.is_empty()
                     || environments.iter().any(|environment| {
-                        environment.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+                        environment.environment_id != agent_core_exec_server::LOCAL_ENVIRONMENT_ID
                     })
                 {
                     return Err(
@@ -257,7 +257,7 @@ impl ManagedWorktreeTools {
                         let created = tokio::task::spawn_blocking(move || {
                             let base = match args.revision {
                                 Some(base) => base,
-                                None => codex_worktree::default_worktree_base(&source_cwd)?,
+                                None => agent_core_worktree::default_worktree_base(&source_cwd)?,
                             };
                             let checkout = manager.create(&CreateWorktree {
                                 source_cwd,

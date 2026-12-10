@@ -10,18 +10,18 @@ use crate::agent_communication::AgentCommunicationContext;
 use crate::agent_communication::AgentCommunicationKind;
 use crate::session_prefix::format_guardian_interruption_message;
 use crate::session_prefix::format_inter_agent_completion_message;
-use codex_protocol::AgentPath;
-use codex_protocol::ResponseItemId;
-use codex_protocol::items::SubAgentActivityItem;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentActivityKind;
-use codex_protocol::protocol::SubAgentSource;
-use codex_rollout_trace::AgentResultTracePayload;
-use codex_rollout_trace::ThreadTraceContext;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::items::SubAgentActivityItem;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_rollout_trace::AgentResultTracePayload;
+use agent_core_rollout_trace::ThreadTraceContext;
 use tracing::debug;
 
 impl LocalAgentControl {
@@ -128,7 +128,7 @@ impl LocalAgentControl {
                 TurnStartOptions::default(),
             )
             .await;
-        if let Some(metrics) = codex_otel::global() {
+        if let Some(metrics) = agent_core_otel::global() {
             let _ = metrics.counter(
                 "codex.multi_agent.result_delivery",
                 /*inc*/ 1,

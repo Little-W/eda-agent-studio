@@ -1,9 +1,9 @@
 //! Recognizes Guardian session sources and scopes legacy reviewer cache keys to the parent thread.
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 
 pub const GUARDIAN_REVIEWER_NAME: &str = "guardian";
 

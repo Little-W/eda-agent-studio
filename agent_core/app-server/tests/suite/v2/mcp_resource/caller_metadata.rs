@@ -1,9 +1,9 @@
 //! Public JSON-RPC coverage for caller metadata on MCP resource reads.
 
 use super::*;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_protocol::protocol::W3cTraceContext;
 use core_test_support::stdio_server_bin;
 use pretty_assertions::assert_eq;
 
@@ -48,15 +48,15 @@ async fn mcp_resource_read_forwards_rpc_trace_context() -> Result<()> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stdio_resource_receives_caller_metadata() -> Result<()> {
     let responses_server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_extra_config(&format!(
             "[mcp_servers.custom]\ncommand = {}",
             toml::Value::String(stdio_server_bin()?),
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;

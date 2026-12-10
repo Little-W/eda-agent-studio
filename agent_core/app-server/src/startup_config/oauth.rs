@@ -6,20 +6,20 @@ use super::startup_error;
 use crate::error_code::invalid_params;
 use crate::error_code::invalid_request;
 use crate::error_code::method_not_found;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GatewayOAuthCancelResponse;
-use codex_app_server_protocol::GatewayOAuthLoginParams;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthStatus;
-use codex_app_server_protocol::GatewayOAuthTarget;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCRequest;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::StartupGatewayOAuthChangedNotification;
-use codex_config::ConfigServerResolution;
-use codex_login::OAuthSessionManager;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GatewayOAuthCancelResponse;
+use agent_core_app_server_protocol::GatewayOAuthLoginParams;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthStatus;
+use agent_core_app_server_protocol::GatewayOAuthTarget;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCRequest;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::StartupGatewayOAuthChangedNotification;
+use agent_core_config::ConfigServerResolution;
+use agent_core_login::OAuthSessionManager;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use serde_json::Value;
@@ -53,9 +53,9 @@ async fn discover_session(
         return Ok(None);
     };
     let auth = bootstrap.auth_config();
-    let (resolved, session) = codex_cloud_config::config_server_auth_manager(
+    let (resolved, session) = agent_core_cloud_config::config_server_auth_manager(
         server,
-        auth.codex_home,
+        auth.agent_core_home,
         &auth.auth_route_config,
         previous.as_ref(),
     )

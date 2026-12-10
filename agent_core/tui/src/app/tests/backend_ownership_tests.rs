@@ -8,7 +8,7 @@ use crate::chatwidget::tests::helpers::assert_pending_steers_unadmitted;
 use crate::session_start::SessionStartAction;
 use crate::session_start::SessionStartConfig;
 use crate::session_start::complete_session_start;
-use codex_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadHistoryMode;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -154,7 +154,7 @@ async fn startup_fallback_requires_no_established_backend() -> Result<()> {
         let mut target = daemon_target.clone();
         target.preserve_selected_backend(&selection);
         let loader = LoaderOverrides::without_managed_config_for_tests();
-        let policy = codex_app_server_client::EmbeddedNetworkPolicy::load(&loader).await;
+        let policy = agent_core_app_server_client::EmbeddedNetworkPolicy::load(&loader).await;
         let mut state_db = None;
         let result = crate::start_app_server(
             &mut target,
@@ -164,7 +164,7 @@ async fn startup_fallback_requires_no_established_backend() -> Result<()> {
             loader,
             /*strict_config*/ false,
             crate::CloudConfigBundleLoader::default(),
-            codex_feedback::CodexFeedback::new(),
+            agent_core_feedback::CodexFeedback::new(),
             /*log_db*/ None,
             &mut state_db,
             Arc::clone(&app.environment_manager),
@@ -224,7 +224,7 @@ async fn auxiliary_picker_connection_preserves_backend_selection() -> Result<()>
     let mut consumer = sessions.pop().unwrap();
     let mut picker = sessions.pop().unwrap();
     let id = app_test_support::create_fake_rollout(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         "2026-01-01T00-00-00",
         "2026-01-01T00:00:00Z",
         "backend-owned session",
@@ -242,9 +242,9 @@ async fn auxiliary_picker_connection_preserves_backend_selection() -> Result<()>
     .expect("picker target");
     assert_eq!(target.backend_id, consumer.backend_id());
     crate::legacy_core::config::set_project_trust_level(
-        app.config.codex_home.as_path(),
+        app.config.agent_core_home.as_path(),
         app.config.cwd.as_path(),
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(std::io::Error::other)?;
     app.harness_overrides.cwd = Some(app.config.cwd.to_path_buf());
@@ -371,7 +371,7 @@ async fn read_only_resume_reconciles_receipts_before_writable_retry() -> Result<
     app.enqueue_primary_thread_session(current_session, Vec::new())
         .await?;
     app.chat_widget.handle_server_notification(
-        ServerNotification::TurnStarted(codex_app_server_protocol::TurnStartedNotification {
+        ServerNotification::TurnStarted(agent_core_app_server_protocol::TurnStartedNotification {
             thread_id: current_thread.to_string(),
             turn: test_turn("current", TurnStatus::InProgress, Vec::new()),
         }),
@@ -488,7 +488,7 @@ async fn read_only_resume_reconciles_receipts_before_writable_retry() -> Result<
         );
         app.chat_widget.handle_server_notification(
             ServerNotification::ItemCompleted(
-                codex_app_server_protocol::ItemCompletedNotification::new(
+                agent_core_app_server_protocol::ItemCompletedNotification::new(
                     resumed_thread.to_string(),
                     "resumed".into(),
                     item,

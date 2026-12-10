@@ -4,7 +4,7 @@
 use crate::ArchiveVerificationFailure;
 use aws_lc_rs::digest::Context;
 use aws_lc_rs::digest::SHA256;
-use codex_http_client::RequestBuilder;
+use agent_core_http_client::RequestBuilder;
 use http::HeaderMap;
 use http::header::AUTHORIZATION;
 use serde::Deserialize;
@@ -292,7 +292,7 @@ async fn fetch_signing_keys(
         Ok(CachedSigningKeys { keys, expires_at })
     }
     .await;
-    if let Some(metrics) = codex_otel::global() {
+    if let Some(metrics) = agent_core_otel::global() {
         let outcome = match &result {
             Ok(_) => "success",
             Err(failure) => failure.as_str(),

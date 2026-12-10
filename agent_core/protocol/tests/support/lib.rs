@@ -1,6 +1,6 @@
 //! Protocol fixtures and text assertions shared by test targets.
 
-use codex_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItem;
 
 /// Assertion helpers for tests that require text rather than media content.
 /// Implementations should fail at the calling assertion for non-text content.

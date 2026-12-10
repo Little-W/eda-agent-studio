@@ -5,7 +5,7 @@ use pretty_assertions::assert_eq;
 fn top_cli_parses_resume_prompt_after_config_flag() {
     const PROMPT: &str = "echo resume-with-global-flags-after-subcommand";
     let inner = parse_cli([
-        "codex-exec",
+        "agent-core-exec",
         "-cmodel_reasoning_effort=low",
         "resume",
         "--strict-config",
@@ -20,7 +20,7 @@ fn top_cli_parses_resume_prompt_after_config_flag() {
         PROMPT,
     ])
     .expect("parse");
-    let Some(codex_exec::Command::Resume(args)) = inner.command.as_ref() else {
+    let Some(agent_core_exec::Command::Resume(args)) = inner.command.as_ref() else {
         panic!("expected resume command");
     };
     let effective_prompt = args.prompt.clone().or_else(|| {
@@ -41,7 +41,7 @@ fn top_cli_parses_resume_prompt_after_config_flag() {
 #[test]
 fn rejects_unknown_root_override_even_with_resume_overrides() {
     let error = parse_cli([
-        "codex-exec",
+        "agent-core-exec",
         "-cfuture=true",
         "resume",
         "--last",

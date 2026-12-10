@@ -7,8 +7,8 @@ use super::literals;
 use super::posix_env_path_expansion_function;
 use crate::shell_detect::ShellType;
 use crate::shell_startup_script;
-use codex_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
-use codex_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
 use std::borrow::Cow;
 
 const SNAPSHOT_COMMAND_HELPER: &str = r#"__codex_snapshot_command() {

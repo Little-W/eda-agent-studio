@@ -1,13 +1,13 @@
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_rollout::ResponseItemEnvelope;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_rollout::ResponseItemEnvelope;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -24,7 +24,7 @@ use crate::ThreadStore;
 async fn retry_after_uncertain_local_input_seal_does_not_append_again() {
     let home = TempDir::new().unwrap();
     let uuid = Uuid::now_v7();
-    let thread_id = codex_protocol::ThreadId::from_string(&uuid.to_string()).unwrap();
+    let thread_id = agent_core_protocol::ThreadId::from_string(&uuid.to_string()).unwrap();
     let path = write_session_file_with_history_mode(
         home.path(),
         "2025-01-03T12-00-00",
@@ -103,7 +103,7 @@ async fn retry_after_uncertain_local_input_seal_does_not_append_again() {
 async fn retry_after_uncertain_local_carryover_seal_does_not_append_again() {
     let home = TempDir::new().unwrap();
     let uuid = Uuid::now_v7();
-    let thread_id = codex_protocol::ThreadId::from_string(&uuid.to_string()).unwrap();
+    let thread_id = agent_core_protocol::ThreadId::from_string(&uuid.to_string()).unwrap();
     let path = write_session_file_with_history_mode(
         home.path(),
         "2025-01-03T12-00-00",
@@ -132,7 +132,7 @@ async fn retry_after_uncertain_local_carryover_seal_does_not_append_again() {
         realtime_session_id: "call-1".into(),
         observed_at_ms: Some(2),
         content: RealtimeItemContent::SessionInputSaved {
-            reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+            reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
             source_event_ids: Vec::new(),
             input_item_id: "input-tail".into(),
             input: "last words".into(),

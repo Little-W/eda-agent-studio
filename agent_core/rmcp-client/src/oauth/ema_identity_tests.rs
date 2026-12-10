@@ -1,9 +1,9 @@
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_keyring_store::CredentialStoreError;
-use codex_keyring_store::KeyringStore;
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_keyring_store::CredentialStoreError;
+use agent_core_keyring_store::KeyringStore;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -373,7 +373,7 @@ fn ordinary_oauth_names_cannot_alias_enterprise_credential_keys() -> Result<()> 
     let _home = TempCodexHome::new();
     let issuer = "https://idp.example";
     let enterprise_name = "ema-idp:synthetic-identity";
-    let ordinary: codex_config::McpServerConfig = serde_json::from_value(json!({
+    let ordinary: agent_core_config::McpServerConfig = serde_json::from_value(json!({
         "url": issuer,
         "oauth": {"client_id": "idp-client"},
     }))?;

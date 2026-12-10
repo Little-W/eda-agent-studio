@@ -10,8 +10,8 @@
 use anyhow::Result;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -56,7 +56,7 @@ pub struct SpawnRequest {
     pub env: HashMap<String, String>,
     pub permission_profile: PermissionProfile,
     pub workspace_roots: Vec<AbsolutePathBuf>,
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub real_codex_home: PathBuf,
     pub cap_sids: Vec<String>,
     /// Optional managed-network identity added only to the child's restricting SID set.
@@ -197,7 +197,7 @@ mod tests {
                     env: HashMap::new(),
                     permission_profile: PermissionProfile::read_only(),
                     workspace_roots: workspace_roots.clone(),
-                    codex_home: PathBuf::from(r"C:\codex"),
+                    agent_core_home: PathBuf::from(r"C:\codex"),
                     real_codex_home: PathBuf::from(r"C:\Users\codex"),
                     cap_sids: vec!["S-1-15-3-1024-1".to_string()],
                     network_proxy_restricting_sid: Some("S-1-5-21-100-200-300-400".to_string()),

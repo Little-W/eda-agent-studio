@@ -4,10 +4,10 @@
 use super::*;
 use crate::backend_id::BackendId;
 use assert_matches::assert_matches;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::CloudClient;
-use codex_app_server_client::CloudOperation;
-use codex_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::CloudClient;
+use agent_core_app_server_client::CloudOperation;
+use agent_core_app_server_protocol::JSONRPCErrorError;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -161,9 +161,9 @@ async fn legacy_servers_and_failed_discovery_keep_the_startup_catalog_unscoped()
 
 #[tokio::test]
 async fn account_update_discards_new_thread_model_metadata() {
-    use codex_app_server_client::AppServerEvent;
-    use codex_app_server_protocol::AccountUpdatedNotification;
-    use codex_app_server_protocol::ServerNotification;
+    use agent_core_app_server_client::AppServerEvent;
+    use agent_core_app_server_protocol::AccountUpdatedNotification;
+    use agent_core_app_server_protocol::ServerNotification;
 
     let (client, _commands, events) = CloudClient::channel(/*capacity*/ 1);
     let mut session = AppServerSession::new(

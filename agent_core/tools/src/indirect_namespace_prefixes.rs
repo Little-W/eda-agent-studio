@@ -3,10 +3,10 @@
 
 use crate::LoadableToolSpec;
 use crate::ToolName;
-use codex_code_mode::ToolDefinition;
-use codex_code_mode::ToolNamespaceDescription;
-use codex_protocol::DEFAULT_FUNCTION_NAMESPACE;
-use codex_protocol::openai_models::IndirectDescriptionPrefixes;
+use agent_core_code_mode::ToolDefinition;
+use agent_core_code_mode::ToolNamespaceDescription;
+use agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE;
+use agent_core_protocol::openai_models::IndirectDescriptionPrefixes;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::collections::btree_map::Entry;

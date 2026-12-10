@@ -21,7 +21,7 @@ fn exec_requires_a_login_for_inference_but_not_for_a_promptless_fork() {
         (vec!["fork", "missing"], "Session not found: missing"),
     ] {
         let mut cmd = test.cmd();
-        for key in codex_protocol::shell_environment::NON_INHERITABLE_ENV_VARS {
+        for key in agent_core_protocol::shell_environment::NON_INHERITABLE_ENV_VARS {
             cmd.env_remove(key);
         }
         cmd.env_remove("CODEX_API_KEY")
@@ -40,7 +40,7 @@ fn exec_requires_a_login_for_inference_but_not_for_a_promptless_fork() {
 async fn exec_uses_codex_api_key_env_var() -> anyhow::Result<()> {
     let test = test_codex_exec();
     let server = start_sse_server().await;
-    let repo_root = codex_utils_cargo_bin::repo_root()?;
+    let repo_root = agent_core_utils_cargo_bin::repo_root()?;
 
     mount_sse_once_match(
         &server,
@@ -204,7 +204,7 @@ async fn exec_bootstrap_rejects_redirected_oauth_and_cloud_policy() -> anyhow::R
         let output = test
             .cmd_with_server(&inference)
             .env(
-                codex_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR,
+                agent_core_login::REFRESH_TOKEN_URL_OVERRIDE_ENV_VAR,
                 format!("{}/oauth/token", origin.uri()),
             )
             .arg("--skip-git-repo-check")

@@ -5,8 +5,8 @@
 use crate::GuardianReviewError;
 use crate::GuardianReviewOutcome;
 use crate::ReviewDeadline;
-use codex_analytics::GuardianReviewAnalyticsResult;
-use codex_protocol::protocol::CodexErrorInfo;
+use agent_core_analytics::GuardianReviewAnalyticsResult;
+use agent_core_protocol::protocol::CodexErrorInfo;
 use rand::Rng;
 use std::future::Future;
 use std::time::Duration;
@@ -24,7 +24,7 @@ pub struct GuardianReviewSessionLimits {
 pub async fn run_with_retry<Evidence, F, Attempt>(
     limits: GuardianReviewSessionLimits,
     external_cancel: Option<&CancellationToken>,
-    telemetry: Option<&codex_otel::SessionTelemetry>,
+    telemetry: Option<&agent_core_otel::SessionTelemetry>,
     mut run_attempt: F,
 ) -> (
     GuardianReviewOutcome,

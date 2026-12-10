@@ -3,8 +3,8 @@
 use super::*;
 use app_test_support::ChatGptIdTokenClaims;
 use app_test_support::encode_id_token;
-use codex_app_server_protocol::ChatgptAuthTokensRefreshResponse;
-use codex_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ChatgptAuthTokensRefreshResponse;
+use agent_core_app_server_protocol::ServerRequest;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;

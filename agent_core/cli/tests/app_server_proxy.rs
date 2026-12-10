@@ -1,7 +1,7 @@
 use std::io::ErrorKind;
 
 use anyhow::Context;
-use codex_uds::UnixListener;
+use agent_core_uds::UnixListener;
 use pretty_assertions::assert_eq;
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWriteExt;
@@ -48,7 +48,7 @@ async fn pipes_stdin_and_stdout_through_socket() -> anyhow::Result<()> {
         let stdin =
             std::fs::File::open(&request_path).context("failed to open child stdin fixture")?;
         let command =
-            codex_utils_process::background_command(codex_utils_cargo_bin::cargo_bin("codex")?);
+            agent_core_utils_process::background_command(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
         let output = Command::from(command)
             .args(["app-server", "proxy", "--sock"])
             .arg(&socket_path)

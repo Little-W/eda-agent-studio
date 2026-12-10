@@ -1,9 +1,9 @@
 use crate::keymap::RuntimeKeymap;
 use crate::keymap::keymap_action_id;
 use crate::terminal_hyperlinks::HyperlinkLine;
-use codex_config::types::TuiKeymap;
-use codex_features::FEATURES;
-use codex_protocol::account::PlanType;
+use agent_core_config::types::TuiKeymap;
+use agent_core_features::FEATURES;
+use agent_core_protocol::account::PlanType;
 use lazy_static::lazy_static;
 use rand::Rng;
 use rand::seq::IteratorRandom;
@@ -172,10 +172,10 @@ pub(crate) mod announcement {
     use crate::version::CODEX_CLI_VERSION;
     use chrono::NaiveDate;
     use chrono::Utc;
-    use codex_http_client::ClientRouteClass;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::RouteAwareClientPool;
-    use codex_protocol::account::PlanType;
+    use agent_core_http_client::ClientRouteClass;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::RouteAwareClientPool;
+    use agent_core_protocol::account::PlanType;
     use regex_lite::Regex;
     use serde::Deserialize;
     use std::sync::OnceLock;

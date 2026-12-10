@@ -12,9 +12,9 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
-use codex_core::config::Config;
-use codex_feedback::DOCTOR_REPORT_ATTACHMENT_FILENAME;
-use codex_feedback::FeedbackAttachment;
+use agent_core_core::config::Config;
+use agent_core_feedback::DOCTOR_REPORT_ATTACHMENT_FILENAME;
+use agent_core_feedback::FeedbackAttachment;
 use serde_json::Value;
 use tokio::process::Command;
 use tokio::time::timeout;
@@ -48,7 +48,7 @@ pub(crate) async fn doctor_feedback_report(
         .clone()
         .or_else(|| std::env::current_exe().ok())?;
 
-    let mut command = doctor_command(&executable, workspace, config.codex_home.as_path());
+    let mut command = doctor_command(&executable, workspace, config.agent_core_home.as_path());
     command.stdin(Stdio::null());
     command.kill_on_drop(/*kill_on_drop*/ true);
     let output = match timeout(DOCTOR_FEEDBACK_REPORT_TIMEOUT, command.output()).await {
@@ -105,16 +105,16 @@ pub(crate) async fn doctor_feedback_report(
     })
 }
 
-fn doctor_command(executable: &Path, cwd: &Path, codex_home: &Path) -> Command {
-    let mut command = Command::from(codex_utils_process::background_command(executable));
+fn doctor_command(executable: &Path, cwd: &Path, agent_core_home: &Path) -> Command {
+    let mut command = Command::from(agent_core_utils_process::background_command(executable));
     command
         .arg("--cd")
         .arg(cwd)
         .arg("doctor")
         .arg("--json")
         .arg("--feedback")
-        .current_dir(codex_home)
-        .env("CODEX_HOME", codex_home);
+        .current_dir(agent_core_home)
+        .env("CODEX_HOME", agent_core_home);
     command
 }
 
@@ -201,13 +201,13 @@ mod tests {
 
     #[test]
     fn doctor_command_keeps_missing_workspace_out_of_process_cwd() {
-        let codex_home = tempdir().expect("codex home");
-        let workspace = codex_home.path().join("deleted-workspace");
+        let agent_core_home = tempdir().expect("codex home");
+        let workspace = agent_core_home.path().join("deleted-workspace");
 
-        let command = doctor_command(Path::new("codex"), &workspace, codex_home.path());
+        let command = doctor_command(Path::new("codex"), &workspace, agent_core_home.path());
         let command = command.as_std();
 
-        assert_eq!(command.get_current_dir(), Some(codex_home.path()));
+        assert_eq!(command.get_current_dir(), Some(agent_core_home.path()));
         assert_eq!(
             command.get_args().collect::<Vec<_>>(),
             [
@@ -220,7 +220,7 @@ mod tests {
         );
         assert_eq!(
             command.get_envs().collect::<Vec<_>>(),
-            [("CODEX_HOME".as_ref(), Some(codex_home.path().as_os_str()))]
+            [("CODEX_HOME".as_ref(), Some(agent_core_home.path().as_os_str()))]
         );
     }
 

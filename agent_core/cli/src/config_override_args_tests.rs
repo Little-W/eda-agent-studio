@@ -89,7 +89,7 @@ fn fork_keeps_explicit_overrides_in_a_single_prefix_for_usage_counting() {
     ])
     .expect("parse");
     cli.interactive.shared.override_usage =
-        codex_utils_cli::OverrideUsage::capture(&cli.config_overrides).expect("capture");
+        agent_core_utils_cli::OverrideUsage::capture(&cli.config_overrides).expect("capture");
     super::expand_flags(&mut cli).expect("expand");
     let Some(Subcommand::Fork(fork)) = cli.subcommand else {
         panic!("expected fork");

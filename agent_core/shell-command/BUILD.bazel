@@ -6,5 +6,5 @@ codex_rust_crate(
         "src/command_safety/fixtures/powershell_lowering.json",
         "src/command_safety/powershell_parser.ps1",
     ],
-    crate_name = "codex_shell_command",
+    crate_name = "agent_core_shell_command",
 )

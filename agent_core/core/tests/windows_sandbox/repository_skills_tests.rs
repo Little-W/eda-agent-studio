@@ -1,23 +1,23 @@
 //! Verifies cached repository skills cannot bypass the elevated Windows read policy.
 
 use super::*;
-use codex_core::config::Config;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::FileSystemSandboxContext;
-use codex_exec_server::WindowsSandboxSelection;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_skills_extension::HostSkillsLoadInput;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::install;
+use agent_core_core::config::Config;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::WindowsSandboxSelection;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_skills_extension::HostSkillsLoadInput;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::install;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[serial(codex_home)]
+#[serial(agent_core_home)]
 async fn windows_elevated_repository_skills_enforce_cached_read_denials() -> anyhow::Result<()> {
     let _account_guard = WindowsSandboxAccountTestGuard::acquire()?;
-    let codex_home = codex_home_for_windows_sandbox_test("windows-repository-skills-codex-home")?;
-    let _codex_home_guard = EnvVarGuard::set("CODEX_HOME", codex_home.path().as_os_str());
+    let agent_core_home = codex_home_for_windows_sandbox_test("windows-repository-skills-codex-home")?;
+    let _codex_home_guard = EnvVarGuard::set("CODEX_HOME", agent_core_home.path().as_os_str());
     stage_windows_sandbox_helpers()?;
 
     const PRIVATE_BODY: &str = "WINDOWS_DENIED_SKILL_INSTRUCTIONS";
@@ -31,12 +31,12 @@ async fn windows_elevated_repository_skills_enforce_cached_read_denials() -> any
         bundled_skills_enabled: false,
         cloud_skill_enabled: false,
     });
-    let configured_codex_home = dunce::canonicalize(codex_home.path())?.abs();
+    let configured_codex_home = dunce::canonicalize(agent_core_home.path())?.abs();
     let builder = test_codex()
         .with_windows_cmd_shell()
         .with_extensions(Arc::new(extensions.build()))
         .with_config(move |config| {
-            config.codex_home = configured_codex_home;
+            config.agent_core_home = configured_codex_home;
             config.prefer_mxc = false;
             config.set_windows_elevated_sandbox_enabled(true);
             config.include_skill_instructions = true;

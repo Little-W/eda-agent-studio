@@ -20,7 +20,7 @@ fn augment_tool_spec_for_code_mode(spec: ToolSpec) -> ToolSpec {
 
 #[test]
 fn code_mode_input_schema_uses_the_larger_budget() {
-    let default_code_mode = codex_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES;
+    let default_code_mode = agent_core_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES;
     for (mcp, code_mode, expected) in [
         (None, None, default_code_mode),
         (Some(5_000), Some(1_000), default_code_mode),
@@ -58,19 +58,19 @@ fn code_mode_materializes_mcp_output_schemas() {
         super::collect_code_mode_tool_definitions(
             [&ToolSpec::Function(parsed)],
             Default::default(),
-            codex_code_mode::ToolCatalogFormat::Legacy,
+            agent_core_code_mode::ToolCatalogFormat::Legacy,
         ),
         super::collect_code_mode_tool_definitions(
             [&ToolSpec::Function(eager)],
             Default::default(),
-            codex_code_mode::ToolCatalogFormat::Legacy,
+            agent_core_code_mode::ToolCatalogFormat::Legacy,
         ),
     );
 }
 
 #[test]
 fn code_mode_restores_only_omitted_mcp_types_that_survive_compaction() {
-    use codex_code_mode::SchemaComposition;
+    use agent_core_code_mode::SchemaComposition;
 
     let source = json!({
         "type": "object",
@@ -86,7 +86,7 @@ fn code_mode_restores_only_omitted_mcp_types_that_survive_compaction() {
     assert_eq!(options.input_schema(&schema), Some(source.clone()));
 
     let dynamic =
-        crate::parse_dynamic_tool(&codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+        crate::parse_dynamic_tool(&agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "sample".into(),
             description: "Read sample data.".into(),
             input_schema: source.clone(),
@@ -112,8 +112,8 @@ fn code_mode_restores_only_omitted_mcp_types_that_survive_compaction() {
 
 #[test]
 fn code_mode_catalog_formats_render_the_same_composed_arguments() {
-    use codex_code_mode::SchemaComposition;
-    use codex_code_mode::ToolCatalogFormat;
+    use agent_core_code_mode::SchemaComposition;
+    use agent_core_code_mode::ToolCatalogFormat;
 
     let parameters = crate::json_schema::parse_external_tool_input_schema(
         &json!({
@@ -248,7 +248,7 @@ declare const tools: { lookup_order(args: { order_id: string; }): Promise<{ ok: 
 fn augment_tool_spec_for_code_mode_preserves_exec_tool_description() {
     assert_eq!(
         augment_tool_spec_for_code_mode(ToolSpec::Freeform(FreeformTool {
-            name: codex_code_mode::PUBLIC_TOOL_NAME.to_string(),
+            name: agent_core_code_mode::PUBLIC_TOOL_NAME.to_string(),
             description: "Run code".to_string(),
             defer_loading: None,
             format: FreeformToolFormat {
@@ -258,7 +258,7 @@ fn augment_tool_spec_for_code_mode_preserves_exec_tool_description() {
             },
         })),
         ToolSpec::Freeform(FreeformTool {
-            name: codex_code_mode::PUBLIC_TOOL_NAME.to_string(),
+            name: agent_core_code_mode::PUBLIC_TOOL_NAME.to_string(),
             description: "Run code".to_string(),
             defer_loading: None,
             format: FreeformToolFormat {
@@ -285,7 +285,7 @@ fn tool_spec_to_code_mode_tool_definition_returns_augmented_nested_tools() {
 
     assert_eq!(
         tool_spec_to_code_mode_tool_definition(&spec),
-        Some(codex_code_mode::ToolDefinition {
+        Some(agent_core_code_mode::ToolDefinition {
             name: "apply_patch".to_string(),
             tool_name: ToolName::plain("apply_patch"),
             description: r#"Apply a patch
@@ -295,7 +295,7 @@ exec tool declaration:
 declare const tools: { apply_patch(input: string): Promise<unknown>; };
 ```"#
                 .to_string(),
-            kind: codex_code_mode::CodeModeToolKind::Freeform,
+            kind: agent_core_code_mode::CodeModeToolKind::Freeform,
             input_schema: None,
             signature: None,
             input_schema_max_bytes: None,
@@ -323,7 +323,7 @@ fn tool_spec_to_code_mode_tool_definition_supports_namespaced_custom_tools() {
 
     assert_eq!(
         tool_spec_to_code_mode_tool_definition(&spec),
-        Some(codex_code_mode::ToolDefinition {
+        Some(agent_core_code_mode::ToolDefinition {
             name: "editor__apply_patch".to_string(),
             tool_name: ToolName::namespaced("editor", "apply_patch"),
             description: r#"Apply a patch
@@ -333,7 +333,7 @@ exec tool declaration:
 declare const tools: { editor__apply_patch(input: string): Promise<unknown>; };
 ```"#
                 .to_string(),
-            kind: codex_code_mode::CodeModeToolKind::Freeform,
+            kind: agent_core_code_mode::CodeModeToolKind::Freeform,
             input_schema: None,
             signature: None,
             input_schema_max_bytes: None,
@@ -375,7 +375,7 @@ fn tool_search_spec_converts_to_a_callable_code_mode_definition() {
                 "required": ["query"],
                 "additionalProperties": false,
             })),
-            Some(codex_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES),
+            Some(agent_core_code_mode::DEFAULT_INPUT_SCHEMA_MAX_BYTES),
         ),
     );
     assert!(

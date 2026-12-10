@@ -1,47 +1,47 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-core-plugins"
+name = "agent-core-core-plugins"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_core_plugins"
+name = "agent_core_core_plugins"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-utils-process = { workspace = true }
+agent-core-utils-process = { workspace = true }
 anyhow = { workspace = true }
 chrono = { workspace = true }
-codex-analytics = { workspace = true }
-codex-api = { workspace = true }
-codex-app-server-protocol = { workspace = true }
-codex-config = { workspace = true }
-codex-connectors = { workspace = true }
-codex-core-plugin-common = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-features = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-hooks = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-mcp = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-otel = { workspace = true }
-codex-plugin = { workspace = true }
-codex-plugin-archive-verification = { workspace = true }
-codex-protocol = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-skills = { workspace = true }
-codex-tools = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-plugins = { workspace = true }
+agent-core-analytics = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-connectors = { workspace = true }
+agent-core-core-plugin-common = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-hooks = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-mcp = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-plugin = { workspace = true }
+agent-core-plugin-archive-verification = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-skills = { workspace = true }
+agent-core-tools = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-plugins = { workspace = true }
 dirs = { workspace = true }
 flate2 = { workspace = true }
 futures = { workspace = true }
@@ -64,8 +64,8 @@ zip = { workspace = true }
 
 [dev-dependencies]
 base64 = { workspace = true }
-codex-exec-server-test-support = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-exec-server-test-support = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 libc = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }

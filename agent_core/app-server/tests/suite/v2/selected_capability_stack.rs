@@ -9,25 +9,25 @@ use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::to_response;
 use app_test_support::write_chatgpt_auth;
 use app_test_support::write_mock_responses_config_toml_with_chatgpt_base_url;
-use codex_app_server_protocol::AppInfo;
-use codex_app_server_protocol::CapabilityRootLocation;
-use codex_app_server_protocol::EnvironmentAddResponse;
-use codex_app_server_protocol::EnvironmentInfoResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SelectedCapabilityRoot;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnEnvironmentParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_exec_server::LOCAL_ENVIRONMENT_ID;
-use codex_protocol::protocol::PLUGINS_INSTRUCTIONS_OPEN_TAG;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::AppInfo;
+use agent_core_app_server_protocol::CapabilityRootLocation;
+use agent_core_app_server_protocol::EnvironmentAddResponse;
+use agent_core_app_server_protocol::EnvironmentInfoResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SelectedCapabilityRoot;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnEnvironmentParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_exec_server::LOCAL_ENVIRONMENT_ID;
+use agent_core_protocol::protocol::PLUGINS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::process::wait_for_pid_file;
 use core_test_support::responses;
 use core_test_support::responses::ResponsesRequest;
@@ -86,8 +86,8 @@ async fn selected_plugin_mcp_startup_respects_explicit_mentions(
     let explicitly_mentioned = !matches!(mention, PluginMention::Unmentioned);
     let responses_server = responses::start_mock_server().await;
     let fixture = selected_capability_fixture(&responses_server.uri(), &responses_server.uri())?;
-    mount_analytics_capture(&responses_server, fixture.codex_home.path()).await?;
-    let config_path = fixture.codex_home.path().join("config.toml");
+    mount_analytics_capture(&responses_server, fixture.agent_core_home.path()).await?;
+    let config_path = fixture.agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?.replace(
         "executor_capability_discovery = true",
         &format!("executor_capability_discovery = {executor_capability_discovery}"),
@@ -100,7 +100,7 @@ async fn selected_plugin_mcp_startup_respects_explicit_mentions(
     )
     .await;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(fixture.codex_home.path())
+        .with_codex_home(fixture.agent_core_home.path())
         // This fixture owns environments.toml and selects its environments explicitly.
         .without_auto_env()
         .build()
@@ -112,7 +112,7 @@ async fn selected_plugin_mcp_startup_respects_explicit_mentions(
         fixture.environment_cwd.clone(),
     )
     .await?;
-    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.codex_home.path()).await?;
+    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.agent_core_home.path()).await?;
     add_environment(&mut app_server, &exec_server_url).await?;
 
     let text_input = |text| UserInput::Text {
@@ -226,14 +226,14 @@ async fn managed_plugins_requirement_disables_selected_executor_plugin_capabilit
     )
     .await?;
     let fixture = selected_capability_fixture(&responses_server.uri(), &apps_url)?;
-    let config_path = fixture.codex_home.path().join("config.toml");
+    let config_path = fixture.agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?.replace(
         "executor_capability_discovery = true",
         &format!("executor_capability_discovery = {executor_capability_discovery}\nplugins = true"),
     );
     std::fs::write(config_path, config)?;
     std::fs::write(
-        fixture.codex_home.path().join("requirements.toml"),
+        fixture.agent_core_home.path().join("requirements.toml"),
         "[features]\nplugins = false\n",
     )?;
     let response_mock = responses::mount_sse_once(
@@ -247,7 +247,7 @@ async fn managed_plugins_requirement_disables_selected_executor_plugin_capabilit
     .await;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(fixture.codex_home.path())
+        .with_codex_home(fixture.agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -258,7 +258,7 @@ async fn managed_plugins_requirement_disables_selected_executor_plugin_capabilit
         fixture.environment_cwd.clone(),
     )
     .await?;
-    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.codex_home.path()).await?;
+    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.agent_core_home.path()).await?;
     add_environment(&mut app_server, &exec_server_url).await?;
 
     run_turn(
@@ -360,7 +360,7 @@ async fn selected_capability_stack_tracks_environment_selection_and_resume() -> 
     .await;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(fixture.codex_home.path())
+        .with_codex_home(fixture.agent_core_home.path())
         // This fixture owns environments.toml and selects its environments explicitly.
         .without_auto_env()
         .build()
@@ -384,7 +384,7 @@ async fn selected_capability_stack_tracks_environment_selection_and_resume() -> 
     let initial_requests = response_mock.requests();
     assert_selected_capabilities_absent(&initial_requests[0]);
 
-    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.codex_home.path()).await?;
+    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.agent_core_home.path()).await?;
     add_environment(&mut app_server, &exec_server_url).await?;
 
     // The next turn selects the executor; its server mention waits for MCP startup.
@@ -413,7 +413,7 @@ async fn selected_capability_stack_tracks_environment_selection_and_resume() -> 
     std::fs::remove_file(&fixture.pid_file)?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(fixture.codex_home.path())
+        .with_codex_home(fixture.agent_core_home.path())
         // This fixture owns environments.toml and selects its environments explicitly.
         .without_auto_env()
         .build()
@@ -449,7 +449,7 @@ async fn selected_capability_stack_tracks_environment_selection_and_resume() -> 
             .is_some_and(|text| text.contains(NO_SELECTED_SKILLS_MESSAGE))
     );
 
-    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.codex_home.path()).await?;
+    let (mut exec_server, exec_server_url) = spawn_exec_server(fixture.agent_core_home.path()).await?;
     add_environment(&mut app_server, &exec_server_url).await?;
 
     run_turn(
@@ -502,7 +502,7 @@ async fn selected_capability_stack_tracks_environment_selection_and_resume() -> 
 }
 
 struct SelectedCapabilityFixture {
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     _plugin: TempDir,
     pid_file: std::path::PathBuf,
     _unavailable_executor: std::net::TcpListener,
@@ -528,13 +528,13 @@ fn selected_capability_fixture(
     responses_server_uri: &str,
     apps_url: &str,
 ) -> Result<SelectedCapabilityFixture> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_mock_responses_config_toml_with_chatgpt_base_url(
-        codex_home.path(),
+        agent_core_home.path(),
         responses_server_uri,
         apps_url,
     )?;
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let config = std::fs::read_to_string(&config_path)?.replacen(
         "model_provider = \"mock_provider\"",
         "mcp_oauth_credentials_store = \"file\"\nmodel_provider = \"mock_provider\"",
@@ -548,7 +548,7 @@ fn selected_capability_fixture(
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .email("selected-capability-stack@example.com")
@@ -562,13 +562,13 @@ fn selected_capability_fixture(
     let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
     let exec_server_url = format!("ws://{}", listener.local_addr()?);
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{EXECUTOR_ID}\"\ninclude_local = true\n\n[[environments]]\nid = \"{EXECUTOR_ID}\"\nurl = \"{exec_server_url}\"\nconnect_timeout_sec = 0.05\n"
         ),
     )?;
 
-    let local_skill_dir = codex_home.path().join("skills/local-deploy");
+    let local_skill_dir = agent_core_home.path().join("skills/local-deploy");
     std::fs::create_dir_all(&local_skill_dir)?;
     std::fs::write(
         local_skill_dir.join("SKILL.md"),
@@ -578,7 +578,7 @@ fn selected_capability_fixture(
     )?;
 
     let plugin = TempDir::new()?;
-    let manifest_dir = plugin.path().join(".codex-plugin");
+    let manifest_dir = plugin.path().join(".agent-core-plugin");
     let skill_dir = plugin.path().join("skills/deploy");
     let pid_file = plugin.path().join("executor-mcp.pid");
     std::fs::create_dir_all(&manifest_dir)?;
@@ -622,7 +622,7 @@ fn selected_capability_fixture(
     };
     let environment_cwd = AbsolutePathBuf::try_from(plugin.path().to_path_buf())?;
     Ok(SelectedCapabilityFixture {
-        codex_home,
+        agent_core_home,
         _plugin: plugin,
         pid_file,
         _unavailable_executor: listener,
@@ -823,14 +823,14 @@ async fn add_environment(app_server: &mut TestAppServer, exec_server_url: &str) 
     Ok(())
 }
 
-async fn spawn_exec_server(codex_home: &std::path::Path) -> Result<(Child, String)> {
-    let mut child = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+async fn spawn_exec_server(agent_core_home: &std::path::Path) -> Result<(Child, String)> {
+    let mut child = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .kill_on_drop(true)
-        .env("CODEX_HOME", codex_home)
+        .env("CODEX_HOME", agent_core_home)
         .env(EXECUTOR_ENV_NAME, EXECUTOR_ENV_VALUE)
         .spawn()?;
     let stdout = child

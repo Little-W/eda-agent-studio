@@ -3,8 +3,8 @@
 use super::*;
 use crate::app::reconnect::ReconnectPresentation;
 use crate::app::reconnect::reconnect;
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -194,7 +194,7 @@ async fn reconnect_restores_history_permissions_and_resumes_unsent_input() -> Re
         let mut session = crate::start_embedded_app_server_for_picker(&app.config).await?;
         std::fs::write(
             app.config
-                .codex_home
+                .agent_core_home
                 .join("tui-thread-reference-capabilities"),
             "not a directory",
         )?;
@@ -202,7 +202,7 @@ async fn reconnect_restores_history_permissions_and_resumes_unsent_input() -> Re
         let transport = crate::dynamic_tools_mcp::ThreadToolTransport::Mcp(Arc::new(
             crate::dynamic_tools_mcp::DynamicToolMcpServer::start(
                 session.request_handle(),
-                codex_app_server_protocol::ThreadStartParams::default(),
+                agent_core_app_server_protocol::ThreadStartParams::default(),
                 app.config.features.get().clone(),
                 app.app_event_tx.clone(),
                 app.dynamic_tool_status_updates.clone(),
@@ -213,8 +213,8 @@ async fn reconnect_restores_history_permissions_and_resumes_unsent_input() -> Re
         ));
         let mut overrides = None;
         transport.configure_mcp(&mut overrides);
-        let mcp = overrides.unwrap().remove("mcp_servers.codex_tui").unwrap();
-        let client = codex_http_client::HttpClientBuilder::new().build_direct()?;
+        let mcp = overrides.unwrap().remove("mcp_servers.agent_core_tui").unwrap();
+        let client = agent_core_http_client::HttpClientBuilder::new().build_direct()?;
         let call_mcp = || {
             client
                 .post(mcp["url"].as_str().unwrap())

@@ -7,17 +7,17 @@ use super::ThreadBufferedEvent;
 use super::ThreadEventAttachment;
 use super::agents_overview_view::AgentsOverviewGroup;
 use crate::chatwidget::ChatWidget;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadActiveFlag;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadStatus;
-use codex_protocol::ThreadId;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadActiveFlag;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use std::collections::HashMap;
@@ -109,7 +109,7 @@ impl App {
             }
             ServerNotification::ItemCompleted(ItemCompletedNotification {
                 item:
-                    codex_app_server_protocol::ThreadItem {
+                    agent_core_app_server_protocol::ThreadItem {
                         payload: ThreadItemPayload::UserMessage { content, .. },
                         ..
                     },
@@ -125,7 +125,7 @@ impl App {
             }
             ServerNotification::ItemCompleted(ItemCompletedNotification {
                 item:
-                    codex_app_server_protocol::ThreadItem {
+                    agent_core_app_server_protocol::ThreadItem {
                         payload: ThreadItemPayload::AgentMessage { text, .. },
                         ..
                     },

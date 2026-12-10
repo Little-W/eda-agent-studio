@@ -1,5 +1,5 @@
 [package]
-name = "codex-exec-server"
+name = "agent-core-exec-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,42 +11,42 @@ doctest = false
 # Both modules are compiled and exercised by the exec-server unit test target.
 [package.metadata.cargo-shear]
 ignored-paths = [
-    "tests/unit/client_provisioning_tests.rs",
-    "src/discoverV2/tests/capability_watchers_tests.rs",
+  "tests/unit/client_provisioning_tests.rs",
+  "src/discoverV2/tests/capability_watchers_tests.rs",
 ]
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-utils-process = { workspace = true }
+agent-core-utils-process = { workspace = true }
 arc-swap = { workspace = true }
 axum = { workspace = true, features = ["http1", "tokio", "ws"] }
 base64 = { workspace = true }
 bytes = { workspace = true }
 clatter = { workspace = true }
-codex-api = { workspace = true }
-codex-build-info = { workspace = true }
-codex-config = { workspace = true }
-codex-core-plugin-common = { workspace = true }
-codex-http-client = { workspace = true }
-codex-exec-server-protocol = { workspace = true }
-codex-file-system = { workspace = true }
-codex-file-watcher = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-sandboxing = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-skills = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-home-dir = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-pty = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
-codex-websocket-auth = { workspace = true }
-codex-websocket-client = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-build-info = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-core-plugin-common = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-exec-server-protocol = { workspace = true }
+agent-core-file-system = { workspace = true }
+agent-core-file-watcher = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-sandboxing = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-skills = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-pty = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
+agent-core-websocket-auth = { workspace = true }
+agent-core-websocket-client = { workspace = true }
 dirs = { workspace = true }
 futures = { workspace = true }
 http = { workspace = true }
@@ -60,15 +60,15 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 toml = { workspace = true }
 tokio = { workspace = true, features = [
-    "fs",
-    "io-std",
-    "io-util",
-    "macros",
-    "net",
-    "process",
-    "rt-multi-thread",
-    "sync",
-    "time",
+  "fs",
+  "io-std",
+  "io-util",
+  "macros",
+  "net",
+  "process",
+  "rt-multi-thread",
+  "sync",
+  "time",
 ] }
 tokio-util = { workspace = true, features = ["io", "rt"] }
 tokio-tungstenite = { workspace = true }
@@ -77,32 +77,32 @@ url = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-codex-linux-sandbox = { workspace = true }
+agent-core-linux-sandbox = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
-codex-uds = { workspace = true }
+agent-core-uds = { workspace = true }
 libc = { workspace = true }
 rustix = { workspace = true, features = ["fs", "process"] }
 tempfile = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-codex-mxc-sandbox = { workspace = true }
+agent-core-mxc-sandbox = { workspace = true }
 windows-sys = { workspace = true, features = [
-    "Win32_Foundation",
-    "Win32_Security",
-    "Win32_Storage_FileSystem",
-    "Win32_System_IO",
-    "Win32_System_Pipes",
-    "Win32_System_Threading",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
 ] }
 
 [dev-dependencies]
 h2 = "0.4.19"
 anyhow = { workspace = true }
-codex-exec-server-test-support = { workspace = true }
-codex-test-binary-support = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
-codex-windows-sandbox-test-support = { workspace = true }
+agent-core-exec-server-test-support = { workspace = true }
+agent-core-test-binary-support = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
+agent-core-windows-sandbox-test-support = { workspace = true }
 ctor = { workspace = true }
 http = { workspace = true }
 opentelemetry_sdk = { workspace = true }

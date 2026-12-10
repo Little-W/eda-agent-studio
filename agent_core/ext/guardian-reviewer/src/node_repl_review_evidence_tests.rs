@@ -1,15 +1,15 @@
 #![cfg(test)]
 
-use codex_protocol::models::ImageReference;
-use codex_protocol::user_input::UserInput;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_utils_output_truncation::approx_bytes_for_tokens;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_utils_output_truncation::approx_bytes_for_tokens;
 use pretty_assertions::assert_eq;
 
 use super::GUARDIAN_MAX_NODE_REPL_TOOL_RESULT_TOKENS;
 use super::NodeReplReviewEvidence;
 use super::NodeReplReviewEvidenceMode;
-use codex_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::ContextualUserFragment;
 // Assert the existing rendering contract independently of its implementation constant.
 const MAX_RENDERED_BYTES: usize = 32_000;
 
@@ -201,7 +201,7 @@ fn direct_screenshots_keep_response_order_and_have_their_own_retention_budget() 
 
     assert_eq!(
         evidence.images(),
-        vec![codex_protocol::models::ContentItem::InputImage {
+        vec![agent_core_protocol::models::ContentItem::InputImage {
             image: ImageReference::Inline {
                 image_url: "data:image/png;base64,Yg==".into()
             },

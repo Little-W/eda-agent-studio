@@ -7,24 +7,24 @@ use crate::app_event::PermissionProfileSelection;
 use crate::app_server_session::AppServerSession;
 use crate::chatwidget::cyber_model_approval_reviewer;
 use crate::session_state::ThreadSessionState;
-use codex_app_server_protocol::ApprovalsReviewer as AppServerApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval as AppServerAskForApproval;
-use codex_app_server_protocol::ThreadSettings;
-use codex_app_server_protocol::ThreadSettingsUpdateParams;
-use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
-use codex_config::types::ApprovalsReviewer;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
+use agent_core_app_server_protocol::ApprovalsReviewer as AppServerApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval as AppServerAskForApproval;
+use agent_core_app_server_protocol::ThreadSettings;
+use agent_core_app_server_protocol::ThreadSettingsUpdateParams;
+use agent_core_app_server_protocol::ThreadSettingsUpdatedNotification;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER;
 
 impl App {
     pub(super) async fn sync_active_thread_model_setting(
         &mut self,
         app_server: &mut AppServerSession,
         model: String,
-        effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+        effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
     ) {
         let Some(mut params) = self.active_thread_model_setting_update_params(model) else {
             return;
@@ -57,7 +57,7 @@ impl App {
                     approval_policy: params.approval_policy,
                     approvals_reviewer: params
                         .approvals_reviewer
-                        .map(codex_app_server_protocol::ApprovalsReviewer::to_core),
+                        .map(agent_core_app_server_protocol::ApprovalsReviewer::to_core),
                     display_label: profile_id.clone(),
                 });
         let settings_updated = self.send_thread_settings_update(app_server, params).await;
@@ -120,7 +120,7 @@ impl App {
     pub(super) async fn sync_active_thread_reasoning_setting(
         &mut self,
         app_server: &mut AppServerSession,
-        effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+        effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
     ) {
         let Some(params) = self.active_thread_reasoning_setting_update_params(effort) else {
             return;
@@ -130,7 +130,7 @@ impl App {
 
     pub(super) fn active_thread_reasoning_setting_update_params(
         &self,
-        effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+        effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
     ) -> Option<ThreadSettingsUpdateParams> {
         let thread_id = self.active_thread_id?;
         Some(ThreadSettingsUpdateParams {
@@ -289,7 +289,7 @@ impl App {
 pub(super) fn apply_thread_settings_to_session(
     session: &mut ThreadSessionState,
     settings: &ThreadSettings,
-    cwd: &codex_utils_path_uri::PathUri,
+    cwd: &agent_core_utils_path_uri::PathUri,
 ) {
     let permission_profile = match settings.sandbox_policy.permission_profile_for_cwd(cwd) {
         Ok(profile) => profile,

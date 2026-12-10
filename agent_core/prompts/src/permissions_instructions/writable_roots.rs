@@ -7,7 +7,7 @@ use super::PermissionsInstructions;
 use crate::model_messages::permissions::ResolvedPermissionMessages;
 use crate::model_messages::permissions::WRITABLE_ROOT_TEMPLATE;
 use crate::model_messages::permissions::WRITABLE_ROOTS_TEMPLATE;
-use codex_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::ContextualUserFragment;
 
 const ROOTS_PLACEHOLDER: &str = "{{ roots }}";
 // Replacing the 11-byte marker leaves at most 989 bytes of catalog wording,

@@ -2,18 +2,18 @@
 
 use crate::config::Config;
 use crate::config::edit::ConfigEditsBuilder;
-use codex_config::config_toml::ConfigToml;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_features::FeaturesToml;
-use codex_login::default_client::originator;
-use codex_otel::sanitize_metric_tag_value;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::sandbox::effective_windows_sandbox_type;
-use codex_sandboxing::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_features::FeaturesToml;
+use agent_core_login::default_client::originator;
+use agent_core_otel::sanitize_metric_tag_value;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::sandbox::effective_windows_sandbox_type;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::Path;
@@ -24,15 +24,15 @@ use std::time::Instant;
 pub fn log_windows_sandbox_startup(config: &Config) {
     #[cfg(windows)]
     {
-        let sandbox_dir = codex_windows_sandbox::sandbox_dir(config.codex_home.as_path());
+        let sandbox_dir = agent_core_windows_sandbox::sandbox_dir(config.agent_core_home.as_path());
         let _ = std::fs::create_dir_all(&sandbox_dir);
-        let available = codex_sandboxing::windows_mxc_available();
-        codex_windows_sandbox::log_note(
+        let available = agent_core_sandboxing::windows_mxc_available();
+        agent_core_windows_sandbox::log_note(
             &format!("MXC availability: {available}"),
             Some(&sandbox_dir),
         );
         log_windows_sandbox_selection(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             config.effective_local_windows_sandbox_type(),
             WindowsSandboxLevel::from_config(config),
         );
@@ -43,24 +43,24 @@ pub fn log_windows_sandbox_startup(config: &Config) {
 
 /// Records the local backend after an accepted selection change.
 pub(crate) fn log_windows_sandbox_change(
-    codex_home: &Path,
+    agent_core_home: &Path,
     sandbox_type: SandboxType,
     sandbox_level: WindowsSandboxLevel,
 ) {
     #[cfg(windows)]
     {
-        let codex_home = codex_home.to_owned();
+        let agent_core_home = agent_core_home.to_owned();
         tokio::task::spawn_blocking(move || {
-            log_windows_sandbox_selection(&codex_home, sandbox_type, sandbox_level);
+            log_windows_sandbox_selection(&agent_core_home, sandbox_type, sandbox_level);
         });
     }
     #[cfg(not(windows))]
-    let _ = (codex_home, sandbox_type, sandbox_level);
+    let _ = (agent_core_home, sandbox_type, sandbox_level);
 }
 
 #[cfg(windows)]
 fn log_windows_sandbox_selection(
-    codex_home: &Path,
+    agent_core_home: &Path,
     sandbox_type: SandboxType,
     sandbox_level: WindowsSandboxLevel,
 ) {
@@ -73,9 +73,9 @@ fn log_windows_sandbox_selection(
             WindowsSandboxLevel::Elevated => "elevated",
         }
     };
-    let sandbox_dir = codex_windows_sandbox::sandbox_dir(codex_home);
+    let sandbox_dir = agent_core_windows_sandbox::sandbox_dir(agent_core_home);
     let _ = std::fs::create_dir_all(&sandbox_dir);
-    codex_windows_sandbox::log_note(
+    agent_core_windows_sandbox::log_note(
         &format!("Windows sandbox selection: {backend}"),
         Some(&sandbox_dir),
     );
@@ -85,11 +85,11 @@ fn log_windows_sandbox_selection(
 pub fn local_binding_policy_for_sandbox(
     sandbox_type: SandboxType,
     platform_os: Option<&str>,
-) -> codex_network_proxy::LocalBindingPolicy {
+) -> agent_core_network_proxy::LocalBindingPolicy {
     if sandbox_type == SandboxType::WindowsMxc && platform_os == Some("windows") {
-        codex_network_proxy::LocalBindingPolicy::RequireTrue
+        agent_core_network_proxy::LocalBindingPolicy::RequireTrue
     } else {
-        codex_network_proxy::LocalBindingPolicy::DefaultFalse
+        agent_core_network_proxy::LocalBindingPolicy::DefaultFalse
     }
 }
 
@@ -173,8 +173,8 @@ pub fn legacy_windows_sandbox_mode_from_entries(
 }
 
 #[cfg(target_os = "windows")]
-pub fn sandbox_setup_is_complete(codex_home: &Path) -> bool {
-    codex_windows_sandbox::sandbox_setup_is_complete(codex_home)
+pub fn sandbox_setup_is_complete(agent_core_home: &Path) -> bool {
+    agent_core_windows_sandbox::sandbox_setup_is_complete(agent_core_home)
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -188,28 +188,28 @@ pub fn prepare_elevated_sandbox(
     workspace_roots: &[AbsolutePathBuf],
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> anyhow::Result<()> {
-    if !sandbox_setup_is_complete(codex_home) {
+    if !sandbox_setup_is_complete(agent_core_home) {
         let permissions =
-            codex_windows_sandbox::ResolvedWindowsSandboxPermissions::try_from_permission_profile_for_workspace_roots(
+            agent_core_windows_sandbox::ResolvedWindowsSandboxPermissions::try_from_permission_profile_for_workspace_roots(
                 permission_profile,
                 workspace_roots,
             )?;
-        codex_windows_sandbox::run_elevated_setup(codex_windows_sandbox::SandboxSetupRequest {
+        agent_core_windows_sandbox::run_elevated_setup(agent_core_windows_sandbox::SandboxSetupRequest {
             permissions: &permissions,
             command_cwd,
             env_map,
-            codex_home,
+            agent_core_home,
             proxy_enforced: false,
         })?;
     }
-    codex_windows_sandbox::run_setup_refresh(
+    agent_core_windows_sandbox::run_setup_refresh(
         permission_profile,
         workspace_roots,
         command_cwd,
         env_map,
-        codex_home,
+        agent_core_home,
         /*proxy_enforced*/ false,
     )
 }
@@ -217,11 +217,11 @@ pub fn prepare_elevated_sandbox(
 #[cfg(any(target_os = "windows", test))]
 fn provisioning_settings(
     network: Option<&crate::config::NetworkProxySpec>,
-) -> std::io::Result<codex_windows_sandbox::WindowsSandboxProvisioningSettings> {
+) -> std::io::Result<agent_core_windows_sandbox::WindowsSandboxProvisioningSettings> {
     let Some(network) = network.filter(|network| network.enabled()) else {
-        return Ok(codex_windows_sandbox::WindowsSandboxProvisioningSettings::default());
+        return Ok(agent_core_windows_sandbox::WindowsSandboxProvisioningSettings::default());
     };
-    Ok(codex_windows_sandbox::WindowsSandboxProvisioningSettings {
+    Ok(agent_core_windows_sandbox::WindowsSandboxProvisioningSettings {
         proxy_ports: network.configured_proxy_ports()?,
         allow_local_binding: network.allow_local_binding(),
     })
@@ -229,12 +229,12 @@ fn provisioning_settings(
 
 #[cfg(target_os = "windows")]
 pub fn run_elevated_provisioning_setup(
-    codex_home: &Path,
+    agent_core_home: &Path,
     real_user: &str,
     network: Option<&crate::config::NetworkProxySpec>,
 ) -> anyhow::Result<()> {
-    codex_windows_sandbox::run_elevated_provisioning_setup(
-        codex_home,
+    agent_core_windows_sandbox::run_elevated_provisioning_setup(
+        agent_core_home,
         real_user,
         provisioning_settings(network)?,
     )
@@ -266,12 +266,12 @@ pub fn run_legacy_setup_preflight(
     workspace_roots: &[AbsolutePathBuf],
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> anyhow::Result<()> {
-    codex_windows_sandbox::run_windows_sandbox_legacy_preflight(
+    agent_core_windows_sandbox::run_windows_sandbox_legacy_preflight(
         permission_profile,
         workspace_roots,
-        codex_home,
+        agent_core_home,
         command_cwd,
         env_map,
     )
@@ -283,15 +283,15 @@ pub fn run_setup_refresh_with_extra_read_roots(
     workspace_roots: &[AbsolutePathBuf],
     command_cwd: &Path,
     env_map: &HashMap<String, String>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     extra_read_roots: Vec<PathBuf>,
 ) -> anyhow::Result<()> {
-    codex_windows_sandbox::run_setup_refresh_with_extra_read_roots(
+    agent_core_windows_sandbox::run_setup_refresh_with_extra_read_roots(
         permission_profile,
         workspace_roots,
         command_cwd,
         env_map,
-        codex_home,
+        agent_core_home,
         extra_read_roots,
         /*proxy_enforced*/ false,
     )
@@ -333,7 +333,7 @@ pub struct WindowsSandboxSetupRequest {
     pub workspace_roots: Vec<AbsolutePathBuf>,
     pub command_cwd: PathBuf,
     pub env_map: HashMap<String, String>,
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
 }
 
 pub async fn run_windows_sandbox_setup(request: WindowsSandboxSetupRequest) -> anyhow::Result<()> {
@@ -366,8 +366,8 @@ async fn run_windows_sandbox_setup_and_persist(
     let workspace_roots = request.workspace_roots;
     let command_cwd = request.command_cwd;
     let env_map = request.env_map;
-    let codex_home = request.codex_home;
-    let setup_codex_home = codex_home.clone();
+    let agent_core_home = request.agent_core_home;
+    let setup_codex_home = agent_core_home.clone();
 
     let setup_result = tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
         match mode {
@@ -397,7 +397,7 @@ async fn run_windows_sandbox_setup_and_persist(
 
     setup_result?;
 
-    ConfigEditsBuilder::new(codex_home.as_path())
+    ConfigEditsBuilder::new(agent_core_home.as_path())
         .set_windows_sandbox_mode(windows_sandbox_setup_mode_tag(mode))
         .clear_legacy_windows_sandbox_keys()
         .apply()
@@ -410,7 +410,7 @@ fn emit_windows_sandbox_setup_success_metrics(
     originator_tag: &str,
     duration: std::time::Duration,
 ) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let mode_tag = windows_sandbox_setup_mode_tag(mode);
@@ -436,7 +436,7 @@ pub fn emit_windows_sandbox_setup_failure_metrics(
     duration: std::time::Duration,
     _err: &anyhow::Error,
 ) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let originator_tag = sanitize_metric_tag_value(originator().value.as_str());
@@ -463,9 +463,9 @@ pub fn emit_windows_sandbox_setup_failure_metrics(
             let mut failure_tags: Vec<(&str, &str)> = vec![("originator", originator_tag)];
             let mut code_tag: Option<String> = None;
             let mut message_tag: Option<String> = None;
-            if let Some(failure) = codex_windows_sandbox::extract_setup_failure(_err) {
+            if let Some(failure) = agent_core_windows_sandbox::extract_setup_failure(_err) {
                 code_tag = Some(failure.code.as_str().to_string());
-                message_tag = Some(codex_windows_sandbox::sanitize_setup_metric_tag_value(
+                message_tag = Some(agent_core_windows_sandbox::sanitize_setup_metric_tag_value(
                     &failure.message,
                 ));
             }
@@ -476,10 +476,10 @@ pub fn emit_windows_sandbox_setup_failure_metrics(
                 failure_tags.push(("message", message));
             }
             let metric_name =
-                if codex_windows_sandbox::extract_setup_failure(_err).is_some_and(|failure| {
+                if agent_core_windows_sandbox::extract_setup_failure(_err).is_some_and(|failure| {
                     matches!(
                         failure.code,
-                        codex_windows_sandbox::SetupErrorCode::OrchestratorHelperLaunchCanceled
+                        agent_core_windows_sandbox::SetupErrorCode::OrchestratorHelperLaunchCanceled
                     )
                 }) {
                     "codex.windows_sandbox.elevated_setup_canceled"

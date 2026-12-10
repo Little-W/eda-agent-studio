@@ -4,9 +4,9 @@
 use super::*;
 use crate::ConfigRefreshOutcome;
 use crate::session::tests::make_session_and_context_with_auth_config_home_and_rx;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::McpServerKey;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::McpServerKey;
 use core_test_support::PathExt;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
@@ -70,7 +70,7 @@ async fn app_hook_dispatch_follows_current_policy() -> anyhow::Result<()> {
         let current = session.get_config().await;
         let mut next = (*current).clone();
         next.config_layer_stack = next.config_layer_stack.with_user_config(
-            &next.codex_home.join("config.toml").abs(),
+            &next.agent_core_home.join("config.toml").abs(),
             toml::from_str(&format!(
                 "[features]\napps = true\n[apps.calendar]\n{policy}"
             ))?,

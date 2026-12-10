@@ -2,8 +2,8 @@
 
 use super::*;
 use anyhow::Result;
-use codex_protocol::models::image_close_tag_text;
-use codex_protocol::models::local_image_open_tag_text_with_path;
+use agent_core_protocol::models::image_close_tag_text;
+use agent_core_protocol::models::local_image_open_tag_text_with_path;
 use pretty_assertions::assert_eq;
 
 // A tiny valid PNG (1x1) so image conversion tests don't depend on cross-crate
@@ -140,10 +140,10 @@ fn resolved_media_renders_after_source_files_are_removed() -> Result<()> {
             LocalImagePreparation::Defer => {
                 data_url_from_bytes("application/octet-stream", TINY_PNG_BYTES)
             }
-            LocalImagePreparation::Process => codex_utils_image::load_for_prompt_bytes(
+            LocalImagePreparation::Process => agent_core_utils_image::load_for_prompt_bytes(
                 &path,
                 TINY_PNG_BYTES.to_vec(),
-                codex_utils_image::PromptImageMode::Original,
+                agent_core_utils_image::PromptImageMode::Original,
             )?
             .into_data_url(),
         };

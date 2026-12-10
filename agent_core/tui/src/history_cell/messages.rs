@@ -608,7 +608,7 @@ impl HistoryCell for PendingAgentMessageCell {
 pub(crate) struct AgentMarkdownCell {
     /// Reply identity used for completion replacement and corrected copy ordering.
     pub(crate) interrupted_item: Option<(String, String)>,
-    pub(crate) phase: Option<codex_protocol::models::MessagePhase>,
+    pub(crate) phase: Option<agent_core_protocol::models::MessagePhase>,
     markdown_source: String,
     copy_source: Option<String>,
     cwd: PathBuf,
@@ -624,7 +624,7 @@ impl AgentMarkdownCell {
         source: String,
         cwd: &Path,
         context: Option<crate::inline_visualization::InlineVisualizationContext>,
-        questions: &[codex_protocol::items::AsyncUserInputQuestion],
+        questions: &[agent_core_protocol::items::AsyncUserInputQuestion],
     ) -> Self {
         Self::new_with_inline_visualizations(visible_markdown, cwd, context)
             .with_questions(questions)
@@ -675,7 +675,7 @@ impl AgentMarkdownCell {
 
     pub(crate) fn with_phase(
         mut self,
-        phase: Option<codex_protocol::models::MessagePhase>,
+        phase: Option<agent_core_protocol::models::MessagePhase>,
     ) -> Self {
         self.phase = phase;
         self
@@ -683,7 +683,7 @@ impl AgentMarkdownCell {
 
     pub(crate) fn with_questions(
         mut self,
-        questions: &[codex_protocol::items::AsyncUserInputQuestion],
+        questions: &[agent_core_protocol::items::AsyncUserInputQuestion],
     ) -> Self {
         self.question_titles =
             super::async_questions::title_ranges(&self.markdown_source, questions);

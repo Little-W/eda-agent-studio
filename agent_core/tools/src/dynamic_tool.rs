@@ -1,6 +1,6 @@
 use crate::ToolDefinition;
 use crate::json_schema::parse_external_tool_input_schema;
-use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
+use agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec;
 
 pub fn parse_dynamic_tool(
     tool: &DynamicToolFunctionSpec,

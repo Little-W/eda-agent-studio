@@ -1,29 +1,29 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-model-provider-info"
+name = "agent-core-model-provider-info"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_model_provider_info"
+name = "agent_core_model_provider_info"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-client = { workspace = true }
-codex-http-client = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
+agent-core-client = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
 http = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 maplit = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }

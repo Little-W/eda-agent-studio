@@ -1,12 +1,12 @@
 //! Exercises collaboration tools with Bedrock model catalogs.
 
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-use codex_model_provider_info::built_in_model_providers;
-use codex_protocol::protocol::MultiAgentVersion;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_protocol::protocol::MultiAgentVersion;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;

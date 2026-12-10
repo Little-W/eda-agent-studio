@@ -1,12 +1,12 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-attachment-store"
+name = "agent-core-attachment-store"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_attachment_store"
+name = "agent_core_attachment_store"
 path = "src/lib.rs"
 
 [lints]

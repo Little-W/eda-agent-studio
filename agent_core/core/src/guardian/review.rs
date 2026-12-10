@@ -7,24 +7,24 @@ pub(super) use request::PreparedApproval;
 pub(super) use request::ReviewAuthorization;
 
 use crate::guardian_review::ReviewRetrieval;
-use codex_analytics::GuardianApprovalRequestSource;
-use codex_analytics::GuardianReviewAnalyticsResult;
-use codex_core_plugins::PluginCommandAttribution;
-use codex_features::Feature;
-use codex_guardian_reviewer::GuardianAssessment;
-use codex_guardian_reviewer::GuardianReviewError;
-use codex_guardian_reviewer::GuardianReviewOutcome;
+use agent_core_analytics::GuardianApprovalRequestSource;
+use agent_core_analytics::GuardianReviewAnalyticsResult;
+use agent_core_core_plugins::PluginCommandAttribution;
+use agent_core_features::Feature;
+use agent_core_guardian_reviewer::GuardianAssessment;
+use agent_core_guardian_reviewer::GuardianReviewError;
+use agent_core_guardian_reviewer::GuardianReviewOutcome;
 #[cfg(test)]
-use codex_guardian_reviewer::GuardianReviewSessionLimits;
-use codex_guardian_reviewer::ReviewDeadline;
-use codex_guardian_reviewer::ReviewModel;
-use codex_guardian_reviewer::run_before_review_deadline;
+use agent_core_guardian_reviewer::GuardianReviewSessionLimits;
+use agent_core_guardian_reviewer::ReviewDeadline;
+use agent_core_guardian_reviewer::ReviewModel;
+use agent_core_guardian_reviewer::run_before_review_deadline;
 #[cfg(test)]
-use codex_guardian_reviewer::run_with_retry;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_guardian_reviewer::run_with_retry;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ReviewDecision;
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -49,7 +49,7 @@ use super::approval_request::guardian_request_turn_id;
 use super::approval_request::guardian_reviewed_action;
 use super::review_session::GuardianReviewSessionParams;
 use super::review_session::build_guardian_review_session_config;
-use codex_guardian_reviewer::guardian_output_schema;
+use agent_core_guardian_reviewer::guardian_output_schema;
 
 const GUARDIAN_PLUGIN_ATTRIBUTION_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -90,7 +90,7 @@ pub(crate) fn new_guardian_review_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-pub(crate) use codex_guardian_reviewer::routes_approval_policy_to_guardian;
+pub(crate) use agent_core_guardian_reviewer::routes_approval_policy_to_guardian;
 
 #[derive(Clone)]
 pub(crate) struct GuardianReviewOptions {
@@ -107,7 +107,7 @@ pub(super) struct GuardianReviewSessionConfig {
     pub(super) spawn_config: crate::config::Config,
     pub(super) node_repl_policy: GuardianNodeReplPolicy,
     review_model: ReviewModel,
-    default_reasoning_effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+    default_reasoning_effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
 }
 
 /// Selects the thread's reviewer and leaves configuration resolution under the caller's deadline.
@@ -140,7 +140,7 @@ pub(super) async fn guardian_review_session_config(
     let reviewer_config = session
         .services
         .thread_extension_data
-        .get::<codex_guardian_reviewer::ReviewerConfig<crate::config::Config>>()
+        .get::<agent_core_guardian_reviewer::ReviewerConfig<crate::config::Config>>()
         .ok_or_else(|| anyhow::anyhow!("Guardian reviewer configuration is not installed"))?;
     let model_messages = ResolvedModelMessages::from_model(&guardian_model_info);
     let mut reviewer_config = (reviewer_config.0)(turn.config.as_ref())?;

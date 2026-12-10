@@ -1,13 +1,13 @@
 //! Direct-call metadata coverage, including malformed calls and metadata budgets.
 
 use anyhow::Result;
-use codex_core::ForkSnapshot;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_features::Feature;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_model_provider::RemoteCompactionSupport;
+use agent_core_core::ForkSnapshot;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_features::Feature;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_model_provider::RemoteCompactionSupport;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_LIST_TOOL;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_NAMESPACE;
@@ -25,11 +25,11 @@ use wiremock::matchers::method;
 use wiremock::matchers::path;
 use wiremock::matchers::path_regex;
 
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::apps_test_server::configure_search_capable_model;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -61,10 +61,10 @@ async fn local_direct_connector_result_is_sent_only_on_its_originating_turn() ->
     skip_if_no_network!(Ok(()));
     if std::env::var_os(PROBE_SERVER).is_some() {
         let mut builder =
-            search_capable_apps_builder(codex_model_provider::DEFAULT_CHATGPT_BASE_URL)
+            search_capable_apps_builder(agent_core_model_provider::DEFAULT_CHATGPT_BASE_URL)
                 .with_config(|config| {
                     config.model_provider.base_url =
-                        Some(codex_model_provider_info::CHATGPT_CODEX_BASE_URL.to_owned());
+                        Some(agent_core_model_provider_info::CHATGPT_CODEX_BASE_URL.to_owned());
                     config.model_provider.include_internal_metadata = true;
                     config.analytics_enabled = Some(true);
                     config
@@ -628,7 +628,7 @@ async fn direct_call_metadata_during_compaction_respects_provider_support(
         RemoteCompactionSupport::Unsupported => assert!(compacted.iter().any(|item| {
             item["role"] == "user"
                 && item["content"][0]["text"]
-                    == format!("{}\n{summary}", codex_core::compact::SUMMARY_PREFIX)
+                    == format!("{}\n{summary}", agent_core_core::compact::SUMMARY_PREFIX)
         })),
         RemoteCompactionSupport::V2 => {
             assert!(compacted.iter().any(|item| {
@@ -925,7 +925,7 @@ async fn direct_metadata_limit_respects_provider_support(
     }
     let responses = mount_sse_sequence(&server, events).await;
     let mock_url = server.uri();
-    let configure_metadata = move |config: &mut codex_core::config::Config| {
+    let configure_metadata = move |config: &mut agent_core_core::config::Config| {
         assert_eq!(config.chatgpt_base_url, mock_url);
         assert_eq!(
             config.model_provider.base_url.as_deref(),

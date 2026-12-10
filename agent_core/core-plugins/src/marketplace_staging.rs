@@ -4,7 +4,7 @@
 //! Cleanup claims a limited batch under coordination, then deletes it outside that lock.
 //! Legacy directories use age thresholds because older binaries publish no owner lock.
 
-use codex_utils_path::symlink_metadata_if_exists;
+use agent_core_utils_path::symlink_metadata_if_exists;
 use std::fs;
 use std::fs::File;
 use std::io;

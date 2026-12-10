@@ -25,8 +25,8 @@ pub(crate) use transport::run_noise_websocket_listener;
 
 use crate::ExecServerRuntimeOptions;
 use crate::ExecServerTelemetry;
-use codex_http_client::HttpClientFactory;
-use codex_websocket_auth::WebsocketAuthSettings;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_websocket_auth::WebsocketAuthSettings;
 
 pub async fn run_main(
     listen_url: &str,
@@ -71,8 +71,8 @@ pub async fn run_main_with_telemetry(
 
 #[cfg(test)]
 mod tests {
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use opentelemetry::trace::TracerProvider as _;
     use opentelemetry_sdk::trace::InMemorySpanExporter;
     use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -104,7 +104,7 @@ mod tests {
                 ExecServerTelemetry::default(),
                 HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
                 super::RequestDispatchMode::Inline,
-                codex_websocket_auth::WebsocketAuthSettings::default(),
+                agent_core_websocket_auth::WebsocketAuthSettings::default(),
             )
             .await
             .expect_err("invalid listen URL should fail");

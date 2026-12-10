@@ -1,21 +1,21 @@
 use super::*;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirementsToml;
-use codex_exec_server::LOCAL_FS;
-use codex_skills::ImplicitSkillLookup;
-use codex_skills::LoadedSkillRoot;
-use codex_skills::SkillRootSnapshotCache;
-use codex_skills::SkillRootSnapshots;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::PathExt;
-use codex_utils_path_uri::PathUri;
-use codex_utils_plugins::PluginIdentity;
-use codex_utils_plugins::PluginSkillRoot;
-use codex_utils_plugins::SkillDiscoveryMode;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_skills::ImplicitSkillLookup;
+use agent_core_skills::LoadedSkillRoot;
+use agent_core_skills::SkillRootSnapshotCache;
+use agent_core_skills::SkillRootSnapshots;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_plugins::PluginIdentity;
+use agent_core_utils_plugins::PluginSkillRoot;
+use agent_core_utils_plugins::SkillDiscoveryMode;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -46,32 +46,32 @@ fn test_plugin_skill_snapshots() -> SkillRootSnapshots<PluginSkillRoot> {
     SkillRootSnapshots::new(Arc::new(TestPluginSkillSnapshotCache::default()))
 }
 
-fn write_user_skill(codex_home: &TempDir, dir: &str, name: &str, description: &str) {
-    let skill_dir = codex_home.path().join("skills").join(dir);
+fn write_user_skill(agent_core_home: &TempDir, dir: &str, name: &str, description: &str) {
+    let skill_dir = agent_core_home.path().join("skills").join(dir);
     fs::create_dir_all(&skill_dir).unwrap();
     let content = format!("---\nname: {name}\ndescription: {description}\n---\n\n# Body\n");
     fs::write(skill_dir.join("SKILL.md"), content).unwrap();
 }
 
 fn write_plugin_skill(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     marketplace: &str,
     plugin_name: &str,
     dir: &str,
     name: &str,
     description: &str,
 ) -> PathBuf {
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
         .join("plugins/cache")
         .join(marketplace)
         .join(plugin_name)
         .join("local");
     let skill_dir = plugin_root.join("skills").join(dir);
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).unwrap();
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).unwrap();
     fs::create_dir_all(&skill_dir).unwrap();
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(r#"{{"name":"{plugin_name}"}}"#),
     )
     .unwrap();
@@ -105,8 +105,8 @@ fn plugin_skill_root_for_skill_path(
     }
 }
 
-fn user_config_layer(codex_home: &TempDir, config_toml: &str) -> ConfigLayerEntry {
-    let config_path = AbsolutePathBuf::try_from(codex_home.path().join(CONFIG_TOML_FILE))
+fn user_config_layer(agent_core_home: &TempDir, config_toml: &str) -> ConfigLayerEntry {
+    let config_path = AbsolutePathBuf::try_from(agent_core_home.path().join(CONFIG_TOML_FILE))
         .expect("user config path should be absolute");
     ConfigLayerEntry::new(
         ConfigLayerSource::User {
@@ -117,9 +117,9 @@ fn user_config_layer(codex_home: &TempDir, config_toml: &str) -> ConfigLayerEntr
     )
 }
 
-fn config_stack(codex_home: &TempDir, user_config_toml: &str) -> ConfigLayerStack {
+fn config_stack(agent_core_home: &TempDir, user_config_toml: &str) -> ConfigLayerStack {
     ConfigLayerStack::new(
-        vec![user_config_layer(codex_home, user_config_toml)],
+        vec![user_config_layer(agent_core_home, user_config_toml)],
         Default::default(),
         ConfigRequirementsToml::default(),
     )
@@ -127,13 +127,13 @@ fn config_stack(codex_home: &TempDir, user_config_toml: &str) -> ConfigLayerStac
 }
 
 fn config_stack_with_session_flags(
-    codex_home: &TempDir,
+    agent_core_home: &TempDir,
     user_config_toml: &str,
     session_flags_toml: &str,
 ) -> ConfigLayerStack {
     ConfigLayerStack::new(
         vec![
-            user_config_layer(codex_home, user_config_toml),
+            user_config_layer(agent_core_home, user_config_toml),
             ConfigLayerEntry::new(
                 ConfigLayerSource::SessionFlags,
                 toml::from_str(session_flags_toml).expect("session layer toml"),
@@ -178,7 +178,7 @@ async fn skills_for_config_with_stack(
     skills_service
         .snapshot_for_config(
             &skills_input,
-            Some(&codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
+            Some(&agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
         )
         .await
         .outcome()
@@ -187,15 +187,15 @@ async fn skills_for_config_with_stack(
 
 #[tokio::test]
 async fn skills_for_config_reuses_cache_for_same_effective_config() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
-    write_user_skill(&codex_home, "a", "skill-a", "from a");
+    write_user_skill(&agent_core_home, "a", "skill-a", "from a");
     let outcome1 =
         skills_for_config_with_stack(&skills_service, &cwd, &config_layer_stack, &[]).await;
     assert!(
@@ -205,7 +205,7 @@ async fn skills_for_config_reuses_cache_for_same_effective_config() {
 
     // Write a new skill after the first call; the second call should reuse the config-aware cache
     // entry because the effective skill config is unchanged.
-    write_user_skill(&codex_home, "b", "skill-b", "from b");
+    write_user_skill(&agent_core_home, "b", "skill-b", "from b");
     let outcome2 =
         skills_for_config_with_stack(&skills_service, &cwd, &config_layer_stack, &[]).await;
     assert_eq!(outcome2.errors, outcome1.errors);
@@ -214,10 +214,10 @@ async fn skills_for_config_reuses_cache_for_same_effective_config() {
 
 #[tokio::test]
 async fn skills_for_config_bounds_plugin_generations_and_preserves_live_snapshots() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "search",
@@ -228,10 +228,10 @@ async fn skills_for_config_bounds_plugin_generations_and_preserves_live_snapshot
     let base_input = HostSkillsLoadInput::new(
         cwd.path().abs(),
         vec![plugin_root],
-        config_stack(&codex_home, "[skills.bundled]\nenabled = false\n"),
+        config_stack(&agent_core_home, "[skills.bundled]\nenabled = false\n"),
     );
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ false,
     );
     let mut generations = Vec::new();
@@ -254,7 +254,7 @@ async fn skills_for_config_bounds_plugin_generations_and_preserves_live_snapshot
         let snapshot = skills_service
             .snapshot_for_config(
                 &input,
-                Some(&codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
+                Some(&agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
             )
             .await;
 
@@ -270,7 +270,7 @@ async fn skills_for_config_bounds_plugin_generations_and_preserves_live_snapshot
                 .snapshot_for_config(
                     input,
                     Some(
-                        &codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS),
+                        &agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS),
                     ),
                 )
                 .await;
@@ -304,10 +304,10 @@ async fn skills_for_config_bounds_plugin_generations_and_preserves_live_snapshot
 
 #[tokio::test]
 async fn watchable_skill_root_paths_exclude_plugin_and_system_roots() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "search",
@@ -315,14 +315,14 @@ async fn watchable_skill_root_paths_exclude_plugin_and_system_roots() {
         "plugin skill",
     );
     let plugin_skill_root = plugin_skill_root_for_skill_path(&skill_path, "sample@test", "sample");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let input = HostSkillsLoadInput::new(
         cwd.path().abs(),
         vec![plugin_skill_root.clone()],
         config_layer_stack,
     );
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -330,18 +330,18 @@ async fn watchable_skill_root_paths_exclude_plugin_and_system_roots() {
         .watchable_skill_root_paths(&input, Arc::clone(&LOCAL_FS))
         .await;
 
-    assert!(watchable_paths.contains(&codex_home.path().join("skills").abs()));
+    assert!(watchable_paths.contains(&agent_core_home.path().join("skills").abs()));
     assert!(!watchable_paths.contains(&plugin_skill_root.path));
-    assert!(!watchable_paths.contains(&codex_home.path().join("skills/.system").abs()));
+    assert!(!watchable_paths.contains(&agent_core_home.path().join("skills/.system").abs()));
 }
 
 #[tokio::test]
 async fn snapshot_for_config_merges_extension_host_and_legacy_plugin_roots() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
-    write_user_skill(&codex_home, "user", "user-skill", "from the host loader");
+    write_user_skill(&agent_core_home, "user", "user-skill", "from the host loader");
     let plugin_skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "search",
@@ -350,21 +350,21 @@ async fn snapshot_for_config_merges_extension_host_and_legacy_plugin_roots() {
     );
     let plugin_skill_root =
         plugin_skill_root_for_skill_path(&plugin_skill_path, "sample@test", "sample");
-    let config_layer_stack = config_stack(&codex_home, "[skills.bundled]\nenabled = false\n");
+    let config_layer_stack = config_stack(&agent_core_home, "[skills.bundled]\nenabled = false\n");
     let input = HostSkillsLoadInput::new(
         cwd.path().abs(),
         vec![plugin_skill_root],
         config_layer_stack,
     );
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ false,
     );
 
     let snapshot = skills_service
         .snapshot_for_config(
             &input,
-            Some(&codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
+            Some(&agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
         )
         .await;
     let skills = snapshot
@@ -385,10 +385,10 @@ async fn snapshot_for_config_merges_extension_host_and_legacy_plugin_roots() {
 async fn snapshot_for_config_preserves_host_precedence_for_symlinked_plugin_root() {
     use std::os::unix::fs::symlink;
 
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let plugin_skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "search",
@@ -399,12 +399,12 @@ async fn snapshot_for_config_preserves_host_precedence_for_symlinked_plugin_root
         plugin_skill_root_for_skill_path(&plugin_skill_path, "sample@test", "sample");
     symlink(
         plugin_skill_root.path.as_path(),
-        codex_home.path().join("skills"),
+        agent_core_home.path().join("skills"),
     )
     .expect("symlink user skills root to plugin skills root");
-    let config_layer_stack = config_stack(&codex_home, "[skills.bundled]\nenabled = false\n");
+    let config_layer_stack = config_stack(&agent_core_home, "[skills.bundled]\nenabled = false\n");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ false,
     );
 
@@ -418,7 +418,7 @@ async fn snapshot_for_config_preserves_host_precedence_for_symlinked_plugin_root
 
     assert_eq!(
         outcome.skills,
-        vec![codex_skills::SkillMetadata {
+        vec![agent_core_skills::SkillMetadata {
             name: "sample:search".to_string(),
             description: "shared skill".to_string(),
             short_description: None,
@@ -439,16 +439,16 @@ async fn snapshot_for_config_preserves_host_precedence_for_symlinked_plugin_root
 
 #[tokio::test]
 async fn skills_list_snapshots_share_host_roots_only_within_one_request() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let first_cwd = tempfile::tempdir().expect("tempdir");
     let second_cwd = tempfile::tempdir().expect("tempdir");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let disabled_config_layer_stack = config_stack(
-        &codex_home,
+        &agent_core_home,
         &name_toggle_config("first-skill", /*enabled*/ false),
     );
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
     let request = skills_service.for_request();
@@ -456,7 +456,7 @@ async fn skills_list_snapshots_share_host_roots_only_within_one_request() {
         HostSkillsLoadInput::new(cwd.path().abs(), Vec::new(), config_layer_stack)
     };
 
-    write_user_skill(&codex_home, "first", "first-skill", "first skill");
+    write_user_skill(&agent_core_home, "first", "first-skill", "first skill");
     let first = request
         .snapshot_for_cwd(
             &input(&first_cwd, config_layer_stack.clone()),
@@ -465,7 +465,7 @@ async fn skills_list_snapshots_share_host_roots_only_within_one_request() {
         )
         .await;
 
-    write_user_skill(&codex_home, "second", "second-skill", "second skill");
+    write_user_skill(&agent_core_home, "second", "second-skill", "second skill");
     let second = request
         .snapshot_for_cwd(
             &input(&second_cwd, disabled_config_layer_stack),
@@ -504,21 +504,21 @@ async fn skills_list_snapshots_share_host_roots_only_within_one_request() {
 
 #[tokio::test]
 async fn skills_for_config_refreshes_cache_when_remote_plugin_id_changes() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "sample-search",
         "sample-search",
         "search sample data",
     );
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let mut plugin_skill_root =
         plugin_skill_root_for_skill_path(&skill_path, "sample@test", "sample");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -531,7 +531,7 @@ async fn skills_for_config_refreshes_cache_when_remote_plugin_id_changes() {
     let plugin_snapshot = skills_service
         .snapshot_for_config(
             &plugin_input,
-            Some(&codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
+            Some(&agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
         )
         .await;
     fs::write(
@@ -589,12 +589,12 @@ async fn skills_for_config_refreshes_cache_when_remote_plugin_id_changes() {
 
 #[tokio::test]
 async fn set_extra_roots_replaces_runtime_roots_and_clears_cache() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let extra_root = tempfile::tempdir().expect("tempdir");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -663,12 +663,12 @@ async fn set_extra_roots_replaces_runtime_roots_and_clears_cache() {
 
 #[tokio::test]
 async fn set_extra_roots_applies_to_config_loads_and_empty_clears() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let extra_root = tempfile::tempdir().expect("tempdir");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -713,10 +713,10 @@ async fn set_extra_roots_applies_to_config_loads_and_empty_clears() {
 
 #[tokio::test]
 async fn skills_for_config_disables_plugin_skills_by_name() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let skill_path = write_plugin_skill(
-        &codex_home,
+        &agent_core_home,
         "test",
         "sample",
         "sample-search",
@@ -724,13 +724,13 @@ async fn skills_for_config_disables_plugin_skills_by_name() {
         "search sample data",
     );
     let config_layer_stack = config_stack(
-        &codex_home,
+        &agent_core_home,
         &name_toggle_config("sample:sample-search", /*enabled*/ false),
     );
     let plugin_skill_root =
         plugin_skill_root_for_skill_path(&skill_path, "test-plugin@test", "sample");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -757,12 +757,12 @@ async fn skills_for_config_disables_plugin_skills_by_name() {
 
 #[tokio::test]
 async fn skills_for_cwd_loads_repo_and_user_roots_with_local_fs() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let repo_dot_codex = cwd.path().join(".codex");
     fs::create_dir_all(&repo_dot_codex).expect("create repo config dir");
 
-    write_user_skill(&codex_home, "user", "user-skill", "from local user root");
+    write_user_skill(&agent_core_home, "user", "user-skill", "from local user root");
     let repo_skill_dir = repo_dot_codex.join("skills/repo");
     fs::create_dir_all(&repo_skill_dir).expect("create repo skill dir");
     fs::write(
@@ -773,7 +773,7 @@ async fn skills_for_cwd_loads_repo_and_user_roots_with_local_fs() {
 
     let config_layer_stack = ConfigLayerStack::new(
         vec![
-            user_config_layer(&codex_home, ""),
+            user_config_layer(&agent_core_home, ""),
             ConfigLayerEntry::new(
                 ConfigLayerSource::Project {
                     dot_codex_folder: repo_dot_codex.abs(),
@@ -788,7 +788,7 @@ async fn skills_for_cwd_loads_repo_and_user_roots_with_local_fs() {
     let skills_input =
         HostSkillsLoadInput::new(cwd.path().abs(), Vec::new(), config_layer_stack.clone());
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -814,8 +814,8 @@ async fn skills_for_cwd_loads_repo_and_user_roots_with_local_fs() {
         .collect::<HashSet<_>>();
     assert!(loaded_names.contains("user-skill"));
     assert!(loaded_names.contains("repo-skill"));
-    let other_file_system: Arc<dyn codex_exec_server::ExecutorFileSystem> =
-        Arc::new(codex_exec_server::LocalFileSystem::unsandboxed());
+    let other_file_system: Arc<dyn agent_core_exec_server::ExecutorFileSystem> =
+        Arc::new(agent_core_exec_server::LocalFileSystem::unsandboxed());
     let other_access = FileSystemEnvironmentAccessor::unrestricted(&other_file_system);
     let other_snapshot = skills_service
         .snapshot_for_config(&skills_input, Some(&other_access))
@@ -854,12 +854,12 @@ async fn skills_for_cwd_loads_repo_and_user_roots_with_local_fs() {
 
 #[tokio::test]
 async fn skills_for_cwd_without_fs_skips_repo_roots() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
     let repo_dot_codex = cwd.path().join(".codex");
     fs::create_dir_all(&repo_dot_codex).expect("create repo config dir");
 
-    write_user_skill(&codex_home, "user", "user-skill", "from local user root");
+    write_user_skill(&agent_core_home, "user", "user-skill", "from local user root");
     let repo_skill_dir = repo_dot_codex.join("skills/repo");
     fs::create_dir_all(&repo_skill_dir).expect("create repo skill dir");
     fs::write(
@@ -870,7 +870,7 @@ async fn skills_for_cwd_without_fs_skips_repo_roots() {
 
     let config_layer_stack = ConfigLayerStack::new(
         vec![
-            user_config_layer(&codex_home, ""),
+            user_config_layer(&agent_core_home, ""),
             ConfigLayerEntry::new(
                 ConfigLayerSource::Project {
                     dot_codex_folder: repo_dot_codex.abs(),
@@ -885,7 +885,7 @@ async fn skills_for_cwd_without_fs_skips_repo_roots() {
     let skills_input =
         HostSkillsLoadInput::new(cwd.path().abs(), Vec::new(), config_layer_stack.clone());
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
 
@@ -911,18 +911,18 @@ async fn skills_for_cwd_without_fs_skips_repo_roots() {
 
 #[tokio::test]
 async fn skills_for_config_excludes_bundled_skills_when_disabled_in_config() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
-    let bundled_skill_dir = codex_home.path().join("skills/.system/bundled-skill");
+    let bundled_skill_dir = agent_core_home.path().join("skills/.system/bundled-skill");
     fs::create_dir_all(&bundled_skill_dir).expect("create bundled skill dir");
     fs::write(
         bundled_skill_dir.join("SKILL.md"),
         "---\nname: bundled-skill\ndescription: from bundled root\n---\n\n# Body\n",
     )
     .expect("write bundled skill");
-    let config_layer_stack = config_stack(&codex_home, "[skills.bundled]\nenabled = false\n");
+    let config_layer_stack = config_stack(&agent_core_home, "[skills.bundled]\nenabled = false\n");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ false,
     );
 
@@ -944,11 +944,11 @@ async fn skills_for_config_excludes_bundled_skills_when_disabled_in_config() {
 
 #[tokio::test]
 async fn skills_for_cwd_uses_cached_result_until_force_reload() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
-    let config_layer_stack = config_stack(&codex_home, "");
+    let config_layer_stack = config_stack(&agent_core_home, "");
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
     let base_input =
@@ -957,7 +957,7 @@ async fn skills_for_cwd_uses_cached_result_until_force_reload() {
         .clone()
         .with_plugin_skill_snapshots(Some(test_plugin_skill_snapshots()));
     let request = skills_service.for_request();
-    let access = codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS);
+    let access = agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS);
     let (config_snapshot, snapshot_a) = tokio::join!(
         skills_service.snapshot_for_config(&config_input, Some(&access)),
         request.snapshot_for_cwd(
@@ -978,7 +978,7 @@ async fn skills_for_cwd_uses_cached_result_until_force_reload() {
             .all(|skill| skill.name != "late-skill")
     );
 
-    write_user_skill(&codex_home, "late", "late-skill", "added after cache");
+    write_user_skill(&agent_core_home, "late", "late-skill", "added after cache");
 
     let snapshot_b = skills_service
         .for_request()
@@ -1015,9 +1015,9 @@ async fn skills_for_cwd_uses_cached_result_until_force_reload() {
 
 #[tokio::test]
 async fn skills_for_config_ignores_cwd_cache_when_session_flags_reenable_skill() {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let cwd = tempfile::tempdir().expect("tempdir");
-    let skill_dir = codex_home.path().join("skills").join("demo");
+    let skill_dir = agent_core_home.path().join("skills").join("demo");
     fs::create_dir_all(&skill_dir).expect("create skill dir");
     let skill_path = skill_dir.join("SKILL.md");
     fs::write(
@@ -1027,11 +1027,11 @@ async fn skills_for_config_ignores_cwd_cache_when_session_flags_reenable_skill()
     .expect("write skill");
     let disabled_skill_config = path_toggle_config(&skill_path, /*enabled*/ false);
     let enabled_skill_config = path_toggle_config(&skill_path, /*enabled*/ true);
-    let parent_stack = config_stack(&codex_home, &disabled_skill_config);
+    let parent_stack = config_stack(&agent_core_home, &disabled_skill_config);
     let child_stack =
-        config_stack_with_session_flags(&codex_home, &disabled_skill_config, &enabled_skill_config);
+        config_stack_with_session_flags(&agent_core_home, &disabled_skill_config, &enabled_skill_config);
     let skills_service = HostSkillsService::new(
-        codex_home.path().abs(),
+        agent_core_home.path().abs(),
         /*bundled_skills_enabled*/ true,
     );
     let parent_input = HostSkillsLoadInput::new(cwd.path().abs(), Vec::new(), parent_stack.clone());

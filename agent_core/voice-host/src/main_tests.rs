@@ -16,7 +16,7 @@ const CHILD_ENV: &str = "CODEX_VOICE_WATCHDOG_TEST_CHILD";
 fn queued_privacy_controls_and_close_precede_capture_service() {
     for message in [
         Message::SetAudioControls {
-            controls: codex_realtime_webrtc::AudioControls {
+            controls: agent_core_realtime_webrtc::AudioControls {
                 microphone_muted: true,
                 speaker_suppressed: true,
             },

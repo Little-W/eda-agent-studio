@@ -1,5 +1,5 @@
-use codex_config::config_toml::ConfigToml;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::Path;

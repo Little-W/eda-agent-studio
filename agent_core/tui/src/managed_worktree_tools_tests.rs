@@ -2,7 +2,7 @@ use super::*;
 use crate::app_server_session::SideChatStorage;
 use crate::legacy_core::config::ConfigOverrides;
 use crate::test_support::boxed_future;
-use codex_config::LoaderOverrides;
+use agent_core_config::LoaderOverrides;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::path::Path;
@@ -76,7 +76,7 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
     git(&repository, &["commit", "-m", "base"]);
     fs::write(repository.join("tracked.txt"), "source edits\n")?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(home.path().to_path_buf()),
             ..Default::default()
@@ -89,7 +89,7 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
     let original = fs::read_to_string(&config_path)?;
     fs::write(
         &config_path,
-        format!("{original}\n[mcp_servers.codex_tui]\nurl = 'http://127.0.0.1:1/mcp'\n"),
+        format!("{original}\n[mcp_servers.agent_core_tui]\nurl = 'http://127.0.0.1:1/mcp'\n"),
     )?;
     let error = Box::pin(server.start_thread(&config)).await.unwrap_err();
     assert!(error.to_string().contains("owns the TUI tools namespace"));
@@ -97,17 +97,17 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
     let started = Box::pin(server.start_thread(&config)).await?;
     assert!(started.task_tools_available);
     let thread_id = started.session.thread_id.to_string();
-    let _: codex_app_server_protocol::TurnStartResponse = server
+    let _: agent_core_app_server_protocol::TurnStartResponse = server
         .request_handle()
         .request_typed(ClientRequest::TurnStart {
             request_id: request_id(),
-            params: codex_app_server_protocol::TurnStartParams {
+            params: agent_core_app_server_protocol::TurnStartParams {
                 thread_id: thread_id.clone(),
                 cwd: Some(home.path().to_path_buf()),
                 environments: Some(serde_json::from_value(json!([
                     {"environmentId":"local", "cwd":repository}
                 ]))?),
-                input: vec![codex_app_server_protocol::UserInput::Text {
+                input: vec![agent_core_app_server_protocol::UserInput::Text {
                     text: "Prepare to work".to_owned(),
                     text_elements: Vec::new(),
                 }],
@@ -117,7 +117,7 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
         .await?;
     tokio::time::timeout(Duration::from_secs(20), async {
         loop {
-            if matches!(server.next_event().await, Some(event) if matches!(&event.event, codex_app_server_client::AppServerEvent::ServerNotification(notification) if matches!(notification.as_ref(), codex_app_server_protocol::ServerNotification::TurnCompleted(_)))) { break; }
+            if matches!(server.next_event().await, Some(event) if matches!(&event.event, agent_core_app_server_client::AppServerEvent::ServerNotification(notification) if matches!(notification.as_ref(), agent_core_app_server_protocol::ServerNotification::TurnCompleted(_)))) { break; }
         }
     }).await?;
     let tools = ManagedWorktreeTools::new(&config)
@@ -170,12 +170,12 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
     let mut enterprise_loader = LoaderOverrides::without_managed_config_for_tests();
     enterprise_loader.ignore_user_config = true;
     for builder in [
-        ConfigBuilder::default().codex_home(home.path().to_path_buf())
+        ConfigBuilder::default().agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-            .cli_overrides(vec![("projects".to_owned(), toml::Value::try_from(json!({codex_config::loader::project_trust_key(&repository): {"trust_level":"untrusted"}}))?)]),
-        ConfigBuilder::default().codex_home(home.path().to_path_buf())
+            .cli_overrides(vec![("projects".to_owned(), toml::Value::try_from(json!({agent_core_config::loader::project_trust_key(&repository): {"trust_level":"untrusted"}}))?)]),
+        ConfigBuilder::default().agent_core_home(home.path().to_path_buf())
             .loader_overrides(enterprise_loader)
-            .cloud_config_bundle(codex_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_config(format!("[projects.{:?}]\ntrust_level = \"untrusted\"\n", codex_config::loader::project_trust_key(&repository)))),
+            .cloud_config_bundle(agent_core_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_config(format!("[projects.{:?}]\ntrust_level = \"untrusted\"\n", agent_core_config::loader::project_trust_key(&repository)))),
     ] {
         let restricted = tools.clone().with_source_config_builder(builder);
         let refused = restricted.execute(server.request_handle(), thread_id.clone(), "create_worktree", json!({"async":true})).await;
@@ -318,7 +318,7 @@ async fn creation_attaches_to_original_task_and_survives_service_restart_scenari
     let resumed = Box::pin(resumed_server.resume_thread(
         &crate::test_support::client_settings(&config),
         config.clone(),
-        codex_protocol::ThreadId::from_string(&thread_id)?,
+        agent_core_protocol::ThreadId::from_string(&thread_id)?,
         crate::app_server_session::ResumeModelSettings::RestoreFromThread,
     ))
     .await?;

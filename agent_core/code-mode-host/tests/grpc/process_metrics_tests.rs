@@ -4,8 +4,8 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_code_mode::CodeModeProcessMetrics;
-use codex_code_mode::CodeModeProcessMetricsSample;
+use agent_core_code_mode::CodeModeProcessMetrics;
+use agent_core_code_mode::CodeModeProcessMetricsSample;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 use tokio_stream::wrappers::TcpListenerStream;
@@ -27,7 +27,7 @@ async fn metrics_failures_and_deadlines_preserve_sessions_and_keepalive() -> Res
     let (release, blocked) = std::sync::mpsc::channel::<()>();
     let blocked = Mutex::new(blocked);
     let (started_tx, mut started_rx) = tokio::sync::mpsc::unbounded_channel();
-    let host = codex_code_mode_host::GrpcCodeModeHost::with_process_metrics(Arc::new(move || {
+    let host = agent_core_code_mode_host::GrpcCodeModeHost::with_process_metrics(Arc::new(move || {
         match collector_calls.fetch_add(1, Ordering::SeqCst) {
             0 => Ok(snapshot.clone()),
             1 => Err("metrics unavailable".to_string()),
@@ -130,7 +130,7 @@ async fn remote_metrics_precondition_is_a_failure() -> Result<()> {
         tonic::transport::Server::builder()
             .add_service(
                 grpc::code_mode_host_server::CodeModeHostServer::with_interceptor(
-                    codex_code_mode_host::GrpcCodeModeHost::new(),
+                    agent_core_code_mode_host::GrpcCodeModeHost::new(),
                     |_request| {
                         Err(tonic::Status::failed_precondition(
                             "collector is misconfigured",
@@ -163,7 +163,7 @@ fn stuck_collector_does_not_block_runtime_shutdown() -> Result<()> {
             let calls = Arc::new(AtomicUsize::new(0));
             let collector_calls = calls.clone();
             let host =
-                codex_code_mode_host::GrpcCodeModeHost::with_process_metrics(Arc::new(move || {
+                agent_core_code_mode_host::GrpcCodeModeHost::with_process_metrics(Arc::new(move || {
                     collector_calls.fetch_add(1, Ordering::SeqCst);
                     loop {
                         std::thread::park();

@@ -1,13 +1,13 @@
 use super::*;
-use codex_app_server_protocol::AccountRateLimitsUpdatedNotification;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::CreditsSnapshot;
-use codex_app_server_protocol::ErrorNotification;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::RateLimitReachedType;
-use codex_app_server_protocol::RateLimitResetCreditsSummary;
-use codex_app_server_protocol::RateLimitSnapshot;
-use codex_app_server_protocol::RateLimitWindow;
+use agent_core_app_server_protocol::AccountRateLimitsUpdatedNotification;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::CreditsSnapshot;
+use agent_core_app_server_protocol::ErrorNotification;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::RateLimitReachedType;
+use agent_core_app_server_protocol::RateLimitResetCreditsSummary;
+use agent_core_app_server_protocol::RateLimitSnapshot;
+use agent_core_app_server_protocol::RateLimitWindow;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use pretty_assertions::assert_eq;
@@ -62,7 +62,7 @@ async fn deliver_rolling_rate_limit_snapshot(
 ) {
     app.handle_app_server_event(
         app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::AccountRateLimitsUpdated(AccountRateLimitsUpdatedNotification {
                 rate_limits: snapshot,
             }),
@@ -151,7 +151,7 @@ async fn backend_banner_state_survives_widget_replacement() -> Result<()> {
 
 #[tokio::test]
 async fn accepted_rate_limit_read_updates_billing_after_its_status_card_is_gone() -> Result<()> {
-    use codex_protocol::account::PlanType;
+    use agent_core_protocol::account::PlanType;
 
     let (mut app, mut events, _) = make_test_app_with_channels().await;
     let mut tui = crate::tui::test_support::make_test_tui()?;

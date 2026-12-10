@@ -303,7 +303,7 @@ pub fn plain_output_text(block: &serde_json::Value) -> Option<&str> {
 
 // === Adapter helpers ===
 //
-// These types and conversions intentionally live in `codex-protocol` so other crates can convert
+// These types and conversions intentionally live in `agent-core-protocol` so other crates can convert
 // “wire-shaped” MCP JSON (typically coming from rmcp model structs serialized with serde) into our
 // TS/JsonSchema-friendly protocol types without depending on `mcp-types`.
 

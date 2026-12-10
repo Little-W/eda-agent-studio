@@ -5,19 +5,19 @@ use crate::RegistrationError;
 use crate::RuntimeAgentInstance;
 use crate::RuntimeAuthBinding;
 use crate::RuntimeAuthError;
-use codex_api::AuthError;
-use codex_api::AuthHeaderTelemetry;
-use codex_api::AuthHeadersFuture;
-use codex_api::AuthProvider;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OPENAI_AGENT_ASSERTION_HEADER;
-use codex_http_client::OPENAI_FEDRAMP_HEADER;
-use codex_http_client::RUNTIME_AUTH_HEADERS;
-use codex_login::AuthChangeState;
-use codex_login::AuthOwner;
-use codex_login::CodexAuth;
+use agent_core_api::AuthError;
+use agent_core_api::AuthHeaderTelemetry;
+use agent_core_api::AuthHeadersFuture;
+use agent_core_api::AuthProvider;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OPENAI_AGENT_ASSERTION_HEADER;
+use agent_core_http_client::OPENAI_FEDRAMP_HEADER;
+use agent_core_http_client::RUNTIME_AUTH_HEADERS;
+use agent_core_login::AuthChangeState;
+use agent_core_login::AuthOwner;
+use agent_core_login::CodexAuth;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::StatusCode;
@@ -99,7 +99,7 @@ impl RuntimeAuth {
     }
 
     /// Use this selection for a request and its retries; select auth again for the next request.
-    pub fn into_auth_provider(self, mode: RuntimeAuthMode) -> codex_api::SharedAuthProvider {
+    pub fn into_auth_provider(self, mode: RuntimeAuthMode) -> agent_core_api::SharedAuthProvider {
         Arc::new(RuntimeRequestAuth { auth: self, mode })
     }
 

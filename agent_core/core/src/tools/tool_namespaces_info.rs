@@ -7,11 +7,11 @@ use crate::responses_metadata::TurnToolNamespacesInfo;
 use crate::responses_metadata::TurnToolSource;
 use crate::tools::registry::ToolExposure;
 use crate::tools::registry::ToolRegistry;
-use codex_protocol::DEFAULT_FUNCTION_NAMESPACE;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::TOOL_SEARCH_TOOL_NAME;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::TOOL_SEARCH_TOOL_NAME;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 
 const TOOL_SEARCH_FUNCTION_NAME: &str = "tool_search_tool";
 

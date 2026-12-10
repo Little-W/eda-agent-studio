@@ -3,15 +3,15 @@ use chrono::DateTime;
 #[cfg(test)]
 use chrono::Utc;
 #[cfg(test)]
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 #[cfg(test)]
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(test)]
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffort;
 #[cfg(test)]
-use codex_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::AskForApproval;
 #[cfg(test)]
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 #[cfg(test)]
 use std::path::Path;
 #[cfg(test)]
@@ -39,7 +39,7 @@ pub(crate) fn unique_temp_dir() -> PathBuf {
 
 #[cfg(test)]
 pub(super) fn test_thread_metadata(
-    codex_home: &Path,
+    agent_core_home: &Path,
     thread_id: ThreadId,
     cwd: PathBuf,
 ) -> ThreadMetadata {
@@ -50,7 +50,7 @@ pub(super) fn test_thread_metadata(
         creator_account_id: None,
         originator: None,
         id: thread_id,
-        rollout_path: codex_home.join(format!("rollout-{thread_id}.jsonl")),
+        rollout_path: agent_core_home.join(format!("rollout-{thread_id}.jsonl")),
         created_at: now,
         updated_at: now,
         recency_at: now,

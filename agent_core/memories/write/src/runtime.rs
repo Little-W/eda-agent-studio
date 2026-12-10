@@ -1,44 +1,44 @@
 use crate::metrics::MEMORY_STORAGE_BYTES;
 use crate::workspace::memory_storage_bytes;
-use codex_core::CodexThread;
-use codex_core::ModelClient;
-use codex_core::NewThread;
-use codex_core::Prompt;
-use codex_core::ResponseEvent;
-use codex_core::StartIfIdleSubmission;
-use codex_core::StartThreadOptions;
-use codex_core::ThreadManager;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::config::Config;
-use codex_core::content_items_to_text;
-use codex_core::detached_memory_responses_metadata;
-use codex_core::resolve_installation_id;
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::auth::AgentIdentityAuthPolicy;
-use codex_login::auth_env_telemetry::collect_auth_env_telemetry;
-use codex_login::default_client::originator;
-use codex_model_provider::ModelProvider;
-use codex_model_provider::ProviderAuthContext;
-use codex_model_provider::SharedModelProvider;
-use codex_otel::SessionTelemetry;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::MemoryVersion;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_state::MemoryStore;
-use codex_terminal_detection::user_agent;
+use agent_core_core::CodexThread;
+use agent_core_core::ModelClient;
+use agent_core_core::NewThread;
+use agent_core_core::Prompt;
+use agent_core_core::ResponseEvent;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::ThreadManager;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::config::Config;
+use agent_core_core::content_items_to_text;
+use agent_core_core::detached_memory_responses_metadata;
+use agent_core_core::resolve_installation_id;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::AgentIdentityAuthPolicy;
+use agent_core_login::auth_env_telemetry::collect_auth_env_telemetry;
+use agent_core_login::default_client::originator;
+use agent_core_model_provider::ModelProvider;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_model_provider::SharedModelProvider;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_state::MemoryStore;
+use agent_core_terminal_detection::user_agent;
 use futures::StreamExt;
 use std::path::Path;
 use std::sync::Arc;
@@ -60,7 +60,7 @@ pub(crate) struct StageOneRequestContext {
 }
 
 impl StageOneRequestContext {
-    pub(crate) fn start_timer(&self, name: &str) -> Option<codex_otel::Timer> {
+    pub(crate) fn start_timer(&self, name: &str) -> Option<agent_core_otel::Timer> {
         self.session_telemetry
             .start_timer(name, &memory_metric_tags(self.version, &[]))
             .ok()
@@ -139,7 +139,7 @@ fn build_session_telemetry(
 }
 
 impl MemoryStartupContext {
-    pub(crate) fn context_ids(&self) -> &codex_thread_context_ids::ThreadContextIds {
+    pub(crate) fn context_ids(&self) -> &agent_core_thread_context_ids::ThreadContextIds {
         self.thread.context_ids()
     }
 
@@ -277,7 +277,7 @@ impl MemoryStartupContext {
             .histogram(name, value, &memory_metric_tags(self.version, tags));
     }
 
-    pub(crate) fn start_timer(&self, name: &str) -> Option<codex_otel::Timer> {
+    pub(crate) fn start_timer(&self, name: &str) -> Option<agent_core_otel::Timer> {
         self.session_telemetry
             .start_timer(name, &memory_metric_tags(self.version, &[]))
             .ok()
@@ -321,10 +321,10 @@ impl MemoryStartupContext {
         prompt: Prompt,
         context: &StageOneRequestContext,
         mut git_probe: tokio::task::JoinSet<
-            Option<(std::path::PathBuf, codex_git_utils::GitWorktreeStatus)>,
+            Option<(std::path::PathBuf, agent_core_git_utils::GitWorktreeStatus)>,
         >,
     ) -> anyhow::Result<(String, Option<TokenUsage>)> {
-        let installation_id = resolve_installation_id(&config.codex_home).await?;
+        let installation_id = resolve_installation_id(&config.agent_core_home).await?;
         let config_snapshot = self.thread.config_snapshot().await;
         let session_source = config_snapshot.session_source;
         let session_id = SessionId::from(self.thread_id);
@@ -388,7 +388,7 @@ impl MemoryStartupContext {
                 ResponseEvent::OutputTextDelta(delta) => result.push_str(&delta),
                 ResponseEvent::OutputItemDone(item) => {
                     if result.is_empty()
-                        && let codex_protocol::models::ResponseItem::Message { content, .. } = item
+                        && let agent_core_protocol::models::ResponseItem::Message { content, .. } = item
                         && let Some(text) = content_items_to_text(&content)
                     {
                         result.push_str(&text);

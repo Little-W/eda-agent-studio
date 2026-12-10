@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::transcript_mode::TranscriptMode;
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallStatus;
-use codex_config::types::AltScreenMode;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallStatus;
+use agent_core_config::types::AltScreenMode;
 use pretty_assertions::assert_eq;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

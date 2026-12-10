@@ -3,9 +3,9 @@
 
 use std::time::Duration;
 
-use codex_core::context::GuardianContextMode;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolStartInput;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolStartInput;
 
 pub(super) struct ProbeComparison {
     probe: Option<bool>,
@@ -40,7 +40,7 @@ impl ProbeComparison {
         failure_reason: Option<&str>,
     ) {
         tracing::event!(
-            target: "codex_otel.log_only",
+            target: "agent_core_otel.log_only",
             tracing::Level::INFO,
             event.name = "codex.guardian_probe_comparison",
             stage = "async_scorer",

@@ -16,24 +16,24 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_code_mode::CellId;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_history::InitialHistory;
-use codex_login::AuthOwner;
-use codex_model_provider::provider_uses_first_party_auth_path;
-use codex_protocol::ResponseItemId;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::models::ExecutedToolCall;
-use codex_protocol::models::ExecutedToolCallArguments;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::ToolResultBody;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::models::executed_tool_call_metadata_bytes;
-use codex_protocol::models::normalize_executed_tool_call_completeness;
-use codex_protocol::openai_models::ToolMode;
-use codex_tool_call_id::ToolCallId;
+use agent_core_code_mode::CellId;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_history::InitialHistory;
+use agent_core_login::AuthOwner;
+use agent_core_model_provider::provider_uses_first_party_auth_path;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::models::ExecutedToolCall;
+use agent_core_protocol::models::ExecutedToolCallArguments;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::ToolResultBody;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::models::executed_tool_call_metadata_bytes;
+use agent_core_protocol::models::normalize_executed_tool_call_completeness;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_tool_call_id::ToolCallId;
 use indexmap::IndexMap;
 use serde_json::Value as JsonValue;
 use uuid::Uuid;
@@ -46,7 +46,7 @@ use crate::tools::context::ToolPayload;
 use crate::tools::metadata_metrics;
 use crate::tools::router::ToolCall;
 use crate::turn_metadata::TurnMetadataState;
-use codex_utils_string::serialized_json_bytes;
+use agent_core_utils_string::serialized_json_bytes;
 
 mod seen_ids;
 
@@ -500,8 +500,8 @@ impl ExecutedToolCalls {
                 )
                 .any(|(name, _static_value)| {
                     !Self::is_result_body_provider_header(name)
-                        && !name.eq_ignore_ascii_case(codex_client::OPENAI_ORGANIZATION_HEADER)
-                        && !name.eq_ignore_ascii_case(codex_client::OPENAI_PROJECT_HEADER)
+                        && !name.eq_ignore_ascii_case(agent_core_client::OPENAI_ORGANIZATION_HEADER)
+                        && !name.eq_ignore_ascii_case(agent_core_client::OPENAI_PROJECT_HEADER)
                 })
         {
             return None;
@@ -550,7 +550,7 @@ impl ExecutedToolCalls {
     pub(super) fn start_mcp_result_capture<'a>(
         &self,
         turn: &TurnContext,
-        call: &codex_mcp::PreparedMcpCall,
+        call: &agent_core_mcp::PreparedMcpCall,
         nested_call_id: Option<&'a str>,
     ) -> Option<ResultBodyCapture<'a>> {
         self.current_result_turn(turn)
@@ -581,7 +581,7 @@ impl ExecutedToolCalls {
                     && record.calls.iter().any(|call| {
                         nested_tool_names.contains(&call.name)
                             || nested_tool_names.contains(
-                                &codex_code_mode::normalize_code_mode_identifier(&call.name),
+                                &agent_core_code_mode::normalize_code_mode_identifier(&call.name),
                             )
                     })
             })
@@ -693,7 +693,7 @@ impl ExecutedToolCalls {
         &self,
         item: &mut ResponseItem,
         prepared: Option<(ExecutedToolCall, DirectCallPermit)>,
-        context_ids: &codex_thread_context_ids::ThreadContextIds,
+        context_ids: &agent_core_thread_context_ids::ThreadContextIds,
     ) {
         let Some((mut call, permit)) = prepared else {
             if self.captures_result_bodies
@@ -764,7 +764,7 @@ impl ExecutedToolCalls {
             "direct_retained",
             original_bytes,
             bytes,
-            codex_otel::global().as_ref(),
+            agent_core_otel::global().as_ref(),
         );
     }
 
@@ -1072,7 +1072,7 @@ fn recorded_call(call: &ToolCall) -> (ExecutedToolCall, usize) {
             serialized_json_bytes(arguments).unwrap_or(usize::MAX)
         }
     };
-    let name = codex_tools::code_mode_name_for_tool_name(&call.tool_name);
+    let name = agent_core_tools::code_mode_name_for_tool_name(&call.tool_name);
     let arguments = match &call.payload {
         ToolPayload::Function { arguments } => {
             serde_json::from_str(arguments).unwrap_or_else(|_| JsonValue::String(arguments.clone()))

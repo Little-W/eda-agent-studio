@@ -12,11 +12,11 @@
 //! 4. Completed runs only persist when they have user-facing output or a non-success status.
 use super::HistoryCell;
 use super::plain_lines;
-use codex_ansi_escape::ansi_escape;
-use codex_app_server_protocol::HookOutputEntry;
-use codex_app_server_protocol::HookOutputEntryKind;
-use codex_app_server_protocol::HookRunStatus;
-use codex_app_server_protocol::HookRunSummary;
+use agent_core_ansi_escape::ansi_escape;
+use agent_core_app_server_protocol::HookOutputEntry;
+use agent_core_app_server_protocol::HookOutputEntryKind;
+use agent_core_app_server_protocol::HookRunStatus;
+use agent_core_app_server_protocol::HookRunSummary;
 use ratatui::prelude::*;
 use ratatui::style::Stylize;
 use std::time::Duration;
@@ -536,7 +536,7 @@ mod tests {
     use super::*;
     use crate::test_support::PathBufExt;
     use crate::test_support::test_path_buf;
-    use codex_app_server_protocol::HookEventName;
+    use agent_core_app_server_protocol::HookEventName;
     use pretty_assertions::assert_eq;
     use ratatui::style::Color;
     use ratatui::style::Modifier;
@@ -766,11 +766,11 @@ mod tests {
         HookRunSummary {
             id: id.to_string(),
             event_name: HookEventName::PostToolUse,
-            handler_type: codex_app_server_protocol::HookHandlerType::Command,
-            execution_mode: codex_app_server_protocol::HookExecutionMode::Sync,
-            scope: codex_app_server_protocol::HookScope::Turn,
+            handler_type: agent_core_app_server_protocol::HookHandlerType::Command,
+            execution_mode: agent_core_app_server_protocol::HookExecutionMode::Sync,
+            scope: agent_core_app_server_protocol::HookScope::Turn,
             source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-            source: codex_app_server_protocol::HookSource::User,
+            source: agent_core_app_server_protocol::HookSource::User,
             display_order: 0,
             status: HookRunStatus::Running,
             status_message: Some("checking output policy".to_string()),

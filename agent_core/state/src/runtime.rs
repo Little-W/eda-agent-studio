@@ -24,8 +24,8 @@ use crate::telemetry::DbKind;
 use crate::telemetry::DbTelemetry;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
 use serde_json::Value;
 use sqlx::QueryBuilder;
 use sqlx::Row;
@@ -295,7 +295,7 @@ impl StateRuntime {
         // Keep creation lazy for users who have never used v2.
         if has_memories_v2
             && let Err(err) = runtime
-                .memories_for_version(codex_protocol::MemoryVersion::V2)
+                .memories_for_version(agent_core_protocol::MemoryVersion::V2)
                 .await
         {
             runtime.close().await;
@@ -356,18 +356,18 @@ impl StateRuntime {
     pub async fn clear_memory_data_in_sqlite_home(sqlite: &SqliteConfig) -> anyhow::Result<bool> {
         let mut cleared = false;
         for version in [
-            codex_protocol::MemoryVersion::V1,
-            codex_protocol::MemoryVersion::V2,
+            agent_core_protocol::MemoryVersion::V1,
+            agent_core_protocol::MemoryVersion::V2,
         ] {
             let path = match version {
-                codex_protocol::MemoryVersion::V1 => sqlite.memories_db_path(),
-                codex_protocol::MemoryVersion::V2 => sqlite.memories_v2_db_path(),
+                agent_core_protocol::MemoryVersion::V1 => sqlite.memories_db_path(),
+                agent_core_protocol::MemoryVersion::V2 => sqlite.memories_v2_db_path(),
             };
             if !tokio::fs::try_exists(path).await? {
                 continue;
             }
             let pool = match version {
-                codex_protocol::MemoryVersion::V1 => {
+                agent_core_protocol::MemoryVersion::V1 => {
                     sqlite
                         .open_memories_db(
                             &runtime_memories_migrator(),
@@ -375,7 +375,7 @@ impl StateRuntime {
                         )
                         .await?
                 }
-                codex_protocol::MemoryVersion::V2 => sqlite.open_memories_v2_db().await?,
+                agent_core_protocol::MemoryVersion::V2 => sqlite.open_memories_v2_db().await?,
             };
             let result = memories::clear_memory_data_in_pool(&pool).await;
             pool.close().await;
@@ -504,8 +504,8 @@ mod tests {
     use crate::DB_INIT_METRIC;
     use crate::DbTelemetry;
     use crate::migrations::STATE_MIGRATOR;
-    use codex_protocol::ThreadId;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_protocol::ThreadId;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use sqlx::SqlitePool;
     use sqlx::migrate::MigrateError;
@@ -579,11 +579,11 @@ mod tests {
 
     #[tokio::test]
     async fn sqlite_integrity_check_can_be_interrupted_and_retried() {
-        let codex_home = unique_temp_dir();
-        tokio::fs::create_dir_all(&codex_home)
+        let agent_core_home = unique_temp_dir();
+        tokio::fs::create_dir_all(&agent_core_home)
             .await
             .expect("create codex home");
-        let sqlite = crate::SqliteConfig::new_for_testing(codex_home.as_path().abs());
+        let sqlite = crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs());
         let path = sqlite.state_db_path();
         let pool = sqlite
             .open_read_write_pool(&path)
@@ -661,16 +661,16 @@ mod tests {
                 "row 1 missing from index sample_value".to_string()
             ]),
         );
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn open_state_sqlite_tolerates_newer_applied_migrations() {
-        let codex_home = unique_temp_dir();
-        tokio::fs::create_dir_all(&codex_home)
+        let agent_core_home = unique_temp_dir();
+        tokio::fs::create_dir_all(&agent_core_home)
             .await
             .expect("create codex home");
-        let sqlite = crate::SqliteConfig::new_for_testing(codex_home.as_path().abs());
+        let sqlite = crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs());
         let state_path = sqlite.state_db_path();
         let pool = sqlite
             .open_read_write_pool(&state_path)
@@ -708,16 +708,16 @@ mod tests {
             .expect("runtime migrator should tolerate newer applied migrations");
         tolerant_pool.close().await;
 
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn init_records_successful_sqlite_init_phases_to_explicit_telemetry() {
-        let codex_home = unique_temp_dir();
+        let agent_core_home = unique_temp_dir();
         let telemetry = TestTelemetry::default();
 
         let runtime = StateRuntime::init_with_telemetry_for_tests(
-            crate::SqliteConfig::new_for_testing(codex_home.as_path().abs()),
+            crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs()),
             "test-provider".to_string(),
             &telemetry,
         )
@@ -751,13 +751,13 @@ mod tests {
         assert_eq!(phases, expected);
 
         runtime.close().await;
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 
     #[tokio::test]
     async fn init_restores_independent_thread_timestamp_maxima() {
-        let codex_home = unique_temp_dir();
-        let sqlite = crate::SqliteConfig::new_for_testing(codex_home.as_path().abs());
+        let agent_core_home = unique_temp_dir();
+        let sqlite = crate::SqliteConfig::new_for_testing(agent_core_home.as_path().abs());
         let runtime = StateRuntime::init(sqlite.clone(), "test-provider".to_string())
             .await
             .expect("state runtime should initialize");
@@ -769,9 +769,9 @@ mod tests {
             let thread_id = ThreadId::from_string(thread_id).expect("valid thread id");
             runtime
                 .upsert_thread(&test_thread_metadata(
-                    &codex_home,
+                    &agent_core_home,
                     thread_id,
-                    codex_home.clone(),
+                    agent_core_home.clone(),
                 ))
                 .await
                 .expect("thread should be stored");
@@ -799,6 +799,6 @@ mod tests {
         );
 
         runtime.close().await;
-        let _ = tokio::fs::remove_dir_all(codex_home).await;
+        let _ = tokio::fs::remove_dir_all(agent_core_home).await;
     }
 }

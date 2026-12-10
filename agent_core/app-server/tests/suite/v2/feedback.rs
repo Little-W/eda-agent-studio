@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RequestId;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::io::AsyncBufReadExt;
@@ -196,8 +196,8 @@ async fn feedback_upload_recovers_persisted_evidence_and_reports_sqlite_failures
     use std::sync::Arc;
 
     use app_test_support::MockResponsesConfig;
-    use codex_app_server_protocol::ClientNotification;
-    use codex_protocol::ThreadId;
+    use agent_core_app_server_protocol::ClientNotification;
+    use agent_core_protocol::ThreadId;
     use tokio::io::AsyncReadExt;
     use tokio_rustls::TlsAcceptor;
     use tokio_rustls::rustls;
@@ -296,7 +296,7 @@ async fn feedback_upload_recovers_persisted_evidence_and_reports_sqlite_failures
         .await
         .sqlite;
     let state =
-        codex_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
+        agent_core_state::StateRuntime::init(sqlite.clone(), "mock_provider".to_string()).await?;
     let review = json!({
         "reviewed_thread_id": thread_id,
         "status": "denied",
@@ -315,18 +315,18 @@ async fn feedback_upload_recovers_persisted_evidence_and_reports_sqlite_failures
             .path()
             .join(format!("rollout-2026-10-01T12-00-00-{id}.jsonl"));
         std::fs::write(&rollout_path, serde_json::to_vec(&id)?)?;
-        let mut metadata = codex_state::ThreadMetadataBuilder::new(
+        let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
             id,
             rollout_path,
             chrono::Utc::now(),
-            codex_protocol::protocol::SessionSource::Cli,
+            agent_core_protocol::protocol::SessionSource::Cli,
         )
         .build("mock_provider");
         metadata.attached_thread_parent_id = parent;
         state.upsert_thread(&metadata).await?;
         if let Some(record) = record {
             state
-                .record_guardian_review_failure(&codex_feedback::GuardianReviewRecord::new(
+                .record_guardian_review_failure(&agent_core_feedback::GuardianReviewRecord::new(
                     id,
                     serde_json::to_vec(&record)?,
                 ))
@@ -390,9 +390,9 @@ async fn feedback_upload_recovers_persisted_evidence_and_reports_sqlite_failures
                 app_server.read_stream_until_notification_message("warning"),
             )
             .await??;
-            let warning: codex_app_server_protocol::WarningNotification =
+            let warning: agent_core_app_server_protocol::WarningNotification =
                 serde_json::from_value(notification.params.unwrap())?;
-            assert_eq!(warning, codex_app_server_protocol::WarningNotification {
+            assert_eq!(warning, agent_core_app_server_protocol::WarningNotification {
                 thread_id: None,
                 message: "Codex couldn't save diagnostic logs to its local database. Use /feedback with logs included before closing Codex, or run `codex doctor` for diagnostics.".to_string(),
             });
@@ -592,7 +592,7 @@ async fn feedback_save_preserves_selected_rollout_or_fails_without_upload() -> R
     let directory = tempfile::tempdir()?;
     let filename = format!(
         "rollout-2026-10-19T12-00-00-{}.jsonl",
-        codex_protocol::ThreadId::new()
+        agent_core_protocol::ThreadId::new()
     );
     let rollout = directory.path().join(&filename);
     let bytes = b"{\"synthetic\":true}\n";
@@ -641,7 +641,7 @@ async fn feedback_save_preserves_selected_rollout_or_fails_without_upload() -> R
 /// Automatic untouched rollouts are omitted; explicit missing and deleted persisted files fail.
 #[tokio::test]
 async fn feedback_save_handles_rollout_materialization() -> Result<()> {
-    use codex_app_server_protocol::ThreadStartParams;
+    use agent_core_app_server_protocol::ThreadStartParams;
     use std::io::Read;
     let server = app_test_support::create_mock_responses_server_repeating_assistant("Done").await;
     let home = tempfile::tempdir()?;

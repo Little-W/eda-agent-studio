@@ -9,14 +9,14 @@ use std::os::windows::io::OwnedHandle;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_exec_server::Environment;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::ExecutorStdioServerLauncher;
-use codex_rmcp_client::LocalStdioServerLauncher;
-use codex_rmcp_client::McpProtocolMode;
-use codex_rmcp_client::RmcpClient;
-use codex_rmcp_client::StdioServerLauncher;
+use agent_core_exec_server::Environment;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::ExecutorStdioServerLauncher;
+use agent_core_rmcp_client::LocalStdioServerLauncher;
+use agent_core_rmcp_client::McpProtocolMode;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::StdioServerLauncher;
 use futures::FutureExt;
 use rmcp::model::ClientCapabilities;
 use rmcp::model::Implementation;
@@ -66,7 +66,7 @@ fn wait_for_process_exit(process: &OwnedHandle) -> std::io::Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stdio_message_limits_preserve_legacy_local_compatibility() -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_stdio_server")?;
 
     for (executor, protocol_mode, accepts_oversized) in [
         (false, McpProtocolMode::Legacy, true),
@@ -138,7 +138,7 @@ async fn stdio_message_limits_preserve_legacy_local_compatibility() -> anyhow::R
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn local_stdio_initializes_without_a_console_directly_and_through_cmd() -> anyhow::Result<()>
 {
-    let server = codex_utils_cargo_bin::cargo_bin("test_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_stdio_server")?;
     let temp_dir = tempfile::tempdir()?;
     let console_state_file = temp_dir.path().join("console-state");
     let server_pid_file = temp_dir.path().join("server.pid");
@@ -221,7 +221,7 @@ async fn local_stdio_initializes_without_a_console_directly_and_through_cmd() ->
 #[cfg(windows)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn local_stdio_shutdown_terminates_descendants_after_server_exit() -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_stdio_server")?;
 
     for protocol_mode in [McpProtocolMode::Legacy, McpProtocolMode::V20260728] {
         let temp_dir = tempfile::tempdir()?;

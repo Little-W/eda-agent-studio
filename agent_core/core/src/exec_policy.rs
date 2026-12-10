@@ -5,31 +5,31 @@ use std::sync::Arc;
 
 use arc_swap::ArcSwap;
 
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_execpolicy::AmendError;
-use codex_execpolicy::Decision;
-use codex_execpolicy::Evaluation;
-use codex_execpolicy::MatchOptions;
-use codex_execpolicy::Policy;
-use codex_execpolicy::PolicyParser;
-use codex_execpolicy::RequirementsExecPolicy;
-use codex_execpolicy::RuleError as ExecPolicyRuleError;
-use codex_execpolicy::RuleMatch;
-use codex_execpolicy::blocking_append_allow_prefix_rule;
-use codex_execpolicy::blocking_append_network_rule;
-use codex_network_proxy::NetworkProxy;
-use codex_protocol::approvals::ExecPolicyAmendment;
-use codex_protocol::approvals::NetworkApprovalContext;
-use codex_protocol::approvals::NetworkPolicyAmendment;
-use codex_protocol::approvals::NetworkPolicyRuleAction;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemSandboxKind;
-use codex_protocol::protocol::AskForApproval;
-use codex_shell_command::is_dangerous_command::DangerousCommandMatch;
-use codex_shell_command::is_dangerous_command::DangerousCommandPlatform;
-use codex_shell_command::is_dangerous_command::dangerous_command_match_for_platform;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_execpolicy::AmendError;
+use agent_core_execpolicy::Decision;
+use agent_core_execpolicy::Evaluation;
+use agent_core_execpolicy::MatchOptions;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::PolicyParser;
+use agent_core_execpolicy::RequirementsExecPolicy;
+use agent_core_execpolicy::RuleError as ExecPolicyRuleError;
+use agent_core_execpolicy::RuleMatch;
+use agent_core_execpolicy::blocking_append_allow_prefix_rule;
+use agent_core_execpolicy::blocking_append_network_rule;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_protocol::approvals::ExecPolicyAmendment;
+use agent_core_protocol::approvals::NetworkApprovalContext;
+use agent_core_protocol::approvals::NetworkPolicyAmendment;
+use agent_core_protocol::approvals::NetworkPolicyRuleAction;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemSandboxKind;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_shell_command::is_dangerous_command::DangerousCommandMatch;
+use agent_core_shell_command::is_dangerous_command::DangerousCommandPlatform;
+use agent_core_shell_command::is_dangerous_command::dangerous_command_match_for_platform;
 use thiserror::Error;
 use tokio::fs;
 use tokio::sync::Semaphore;
@@ -41,8 +41,8 @@ use crate::network_policy_decision::ExecPolicyNetworkRuleAmendment;
 use crate::network_policy_decision::execpolicy_network_rule_amendment;
 use crate::sandboxing::SandboxPermissions;
 use crate::tools::sandboxing::ExecApprovalRequirement;
-use codex_shell_command::bash::parse_shell_lc_plain_commands;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_shell_command::bash::parse_shell_lc_plain_commands;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use shlex::try_join as shlex_try_join;
 
 mod executable_identity;
@@ -194,7 +194,7 @@ pub(crate) fn child_uses_parent_exec_policy(parent_config: &Config, child_config
         config
             .config_layer_stack
             .layers_low_to_high()
-            .filter_map(codex_config::ConfigLayerEntry::config_folder)
+            .filter_map(agent_core_config::ConfigLayerEntry::config_folder)
             .collect()
     }
 
@@ -263,7 +263,7 @@ pub enum ExecPolicyError {
     #[error("failed to parse rules file {path}: {source}")]
     ParsePolicy {
         path: String,
-        source: codex_execpolicy::Error,
+        source: agent_core_execpolicy::Error,
     },
 }
 
@@ -518,7 +518,7 @@ impl ExecPolicyManager {
 
     pub(crate) async fn append_amendment_and_update(
         &self,
-        codex_home: &Path,
+        agent_core_home: &Path,
         amendment: &ExecPolicyAmendment,
     ) -> Result<(), ExecPolicyUpdateError> {
         let _update_guard =
@@ -530,7 +530,7 @@ impl ExecPolicyManager {
                         "exec policy update semaphore closed".to_string(),
                     ),
                 })?;
-        let policy_path = default_policy_path(codex_home);
+        let policy_path = default_policy_path(agent_core_home);
         spawn_blocking({
             let policy_path = policy_path.clone();
             let prefix = amendment.command.clone();
@@ -569,7 +569,7 @@ impl ExecPolicyManager {
     /// Keeps the policy used by subsequent calls in step with native enforcement and persistence.
     pub(crate) async fn apply_network_rule_and_persist(
         &self,
-        codex_home: &Path,
+        agent_core_home: &Path,
         host: &str,
         amendment: &NetworkPolicyAmendment,
         approval_context: &NetworkApprovalContext,
@@ -616,7 +616,7 @@ impl ExecPolicyManager {
         } else {
             Some(on_policy_applied)
         };
-        let policy_path = default_policy_path(codex_home);
+        let policy_path = default_policy_path(agent_core_home);
         spawn_blocking({
             let policy_path = policy_path.clone();
             let host = host.to_owned();
@@ -658,7 +658,7 @@ pub async fn check_execpolicy_for_warnings(
     Ok(warning)
 }
 
-fn exec_policy_message_for_display(source: &codex_execpolicy::Error) -> String {
+fn exec_policy_message_for_display(source: &agent_core_execpolicy::Error) -> String {
     let message = source.to_string();
     if let Some(line) = message
         .lines()
@@ -818,13 +818,13 @@ fn dangerous_command_match_for_origin(
             dangerous_command_match_for_platform(command, command_platform)
         }
         ExecPolicyCommandOrigin::PowerShell => {
-            codex_shell_command::is_dangerous_command::dangerous_powershell_words_match(
+            agent_core_shell_command::is_dangerous_command::dangerous_powershell_words_match(
                 command,
                 command_platform,
             )
         }
         ExecPolicyCommandOrigin::PowerShellLiteral => {
-            codex_shell_command::is_dangerous_command::dangerous_powershell_literal_words_match(
+            agent_core_shell_command::is_dangerous_command::dangerous_powershell_literal_words_match(
                 command,
             )
         }
@@ -962,8 +962,8 @@ fn profile_has_managed_filesystem_restrictions(permission_profile: &PermissionPr
         && !file_system_sandbox_policy.has_full_disk_write_access()
 }
 
-pub(crate) fn default_policy_path(codex_home: &Path) -> PathBuf {
-    codex_home.join(RULES_DIR_NAME).join(DEFAULT_POLICY_FILE)
+pub(crate) fn default_policy_path(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(RULES_DIR_NAME).join(DEFAULT_POLICY_FILE)
 }
 
 #[cfg(test)]
@@ -986,9 +986,9 @@ fn commands_for_exec_policy_for_platform(
 
     if command_platform == DangerousCommandPlatform::Windows
         && let Some((_, script)) =
-            codex_shell_command::powershell::extract_powershell_command(command)
+            agent_core_shell_command::powershell::extract_powershell_command(command)
         && let Some(commands) =
-            codex_shell_command::powershell::parse_powershell_script_into_plain_commands(script)
+            agent_core_shell_command::powershell::parse_powershell_script_into_plain_commands(script)
         && !commands.is_empty()
     {
         return ExecPolicyCommands {
@@ -1004,7 +1004,7 @@ fn commands_for_exec_policy_for_platform(
 }
 
 fn powershell_command_origin(script: &str, commands: &[Vec<String>]) -> ExecPolicyCommandOrigin {
-    if codex_shell_command::is_dangerous_command::powershell_commands_are_independent(
+    if agent_core_shell_command::is_dangerous_command::powershell_commands_are_independent(
         script, commands,
     ) {
         ExecPolicyCommandOrigin::PowerShellLiteral

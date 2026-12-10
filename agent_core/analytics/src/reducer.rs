@@ -130,56 +130,56 @@ use crate::now_unix_seconds;
 use crate::option_i64_to_u64;
 use crate::serialize_enum_as_string;
 use crate::usize_to_u64;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ClientResponse;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::CollabAgentStatus;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::CommandAction;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionApprovalKind;
-use codex_app_server_protocol::CommandExecutionSource;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::DynamicToolCallOutputContentItem;
-use codex_app_server_protocol::DynamicToolCallStatus;
-use codex_app_server_protocol::FileChangeApprovalDecision;
-use codex_app_server_protocol::GuardianApprovalReviewAction;
-use codex_app_server_protocol::GuardianApprovalReviewStatus;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::McpToolCallStatus;
-use codex_app_server_protocol::NetworkPolicyRuleAction;
-use codex_app_server_protocol::PatchApplyStatus;
-use codex_app_server_protocol::PatchChangeKind;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::RequestPermissionProfile;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerResponse;
-use codex_app_server_protocol::SubAgentActivityKind;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_app_server_protocol::UserInput;
-use codex_app_server_protocol::WebSearchAction;
-use codex_git_utils::SanitizedGitUrl;
-use codex_git_utils::get_git_origin_url;
-use codex_git_utils::get_git_repo_root;
-use codex_login::default_client::originator;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::error::CodexErrorSubreason;
-use codex_protocol::items::ModelInvocationContext;
-use codex_protocol::items::is_safe_plugin_relative_path;
-use codex_protocol::mcp::is_node_repl_backed_connector;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SkillScope;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionsResponse as CoreRequestPermissionsResponse;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ClientResponse;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::CollabAgentStatus;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::CommandAction;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionApprovalKind;
+use agent_core_app_server_protocol::CommandExecutionSource;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::DynamicToolCallOutputContentItem;
+use agent_core_app_server_protocol::DynamicToolCallStatus;
+use agent_core_app_server_protocol::FileChangeApprovalDecision;
+use agent_core_app_server_protocol::GuardianApprovalReviewAction;
+use agent_core_app_server_protocol::GuardianApprovalReviewStatus;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::McpToolCallStatus;
+use agent_core_app_server_protocol::NetworkPolicyRuleAction;
+use agent_core_app_server_protocol::PatchApplyStatus;
+use agent_core_app_server_protocol::PatchChangeKind;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RequestPermissionProfile;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerResponse;
+use agent_core_app_server_protocol::SubAgentActivityKind;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::WebSearchAction;
+use agent_core_git_utils::SanitizedGitUrl;
+use agent_core_git_utils::get_git_origin_url;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_login::default_client::originator;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::error::CodexErrorSubreason;
+use agent_core_protocol::items::ModelInvocationContext;
+use agent_core_protocol::items::is_safe_plugin_relative_path;
+use agent_core_protocol::mcp::is_node_repl_backed_connector;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse as CoreRequestPermissionsResponse;
+use agent_core_utils_path_uri::PathUri;
 use sha1::Digest;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -340,7 +340,7 @@ impl<'a> AnalyticsDropSite<'a> {
     }
 
     fn tool_item(
-        notification: &'a codex_app_server_protocol::ItemCompletedNotification,
+        notification: &'a agent_core_app_server_protocol::ItemCompletedNotification,
         item_id: &'a str,
     ) -> Self {
         Self {
@@ -2533,7 +2533,7 @@ impl AnalyticsReducer {
     fn emit_thread_initialized(
         &mut self,
         connection_id: u64,
-        thread: codex_app_server_protocol::Thread,
+        thread: agent_core_app_server_protocol::Thread,
         model: String,
         initialization_mode: ThreadInitializationMode,
         thread_originator: Option<String>,
@@ -2542,8 +2542,8 @@ impl AnalyticsReducer {
         let session_source: SessionSource = thread.source.into();
         let is_worktree = thread.cwd.to_inferred_path_uri().and_then(|cwd| {
             let cwd = cwd.to_abs_path().ok()?;
-            codex_git_utils::repository_identity(cwd.as_path())?;
-            codex_git_utils::get_git_repo_root(cwd.canonicalize().ok()?.as_path())
+            agent_core_git_utils::repository_identity(cwd.as_path())?;
+            agent_core_git_utils::get_git_repo_root(cwd.canonicalize().ok()?.as_path())
                 .map(|root| root.join(".git").is_file())
         });
         let session_id = thread.session_id;
@@ -2693,7 +2693,7 @@ impl AnalyticsReducer {
 
     fn ingest_guardian_review_completed(
         &mut self,
-        notification: codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification,
+        notification: agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification,
         out: &mut Vec<TrackEventRequest>,
     ) {
         let Some((status, resolution)) = guardian_review_result(notification.review.status) else {
@@ -3916,7 +3916,7 @@ struct FileChangeCounts {
     move_: u64,
 }
 
-fn file_change_counts(changes: &[codex_app_server_protocol::FileUpdateChange]) -> FileChangeCounts {
+fn file_change_counts(changes: &[agent_core_app_server_protocol::FileUpdateChange]) -> FileChangeCounts {
     let mut counts = FileChangeCounts::default();
     for change in changes {
         match &change.kind {
@@ -4241,12 +4241,12 @@ fn personality_mode(personality: Option<Personality>) -> Option<String> {
     }
 }
 
-fn analytics_turn_status(status: codex_app_server_protocol::TurnStatus) -> Option<TurnStatus> {
+fn analytics_turn_status(status: agent_core_app_server_protocol::TurnStatus) -> Option<TurnStatus> {
     match status {
-        codex_app_server_protocol::TurnStatus::Completed => Some(TurnStatus::Completed),
-        codex_app_server_protocol::TurnStatus::Failed => Some(TurnStatus::Failed),
-        codex_app_server_protocol::TurnStatus::Interrupted => Some(TurnStatus::Interrupted),
-        codex_app_server_protocol::TurnStatus::InProgress => None,
+        agent_core_app_server_protocol::TurnStatus::Completed => Some(TurnStatus::Completed),
+        agent_core_app_server_protocol::TurnStatus::Failed => Some(TurnStatus::Failed),
+        agent_core_app_server_protocol::TurnStatus::Interrupted => Some(TurnStatus::Interrupted),
+        agent_core_app_server_protocol::TurnStatus::InProgress => None,
     }
 }
 
@@ -4315,12 +4315,12 @@ pub(crate) fn normalize_path_for_skill_id(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_app_server_protocol::ItemCompletedNotification;
-    use codex_app_server_protocol::JSONRPCErrorError;
-    use codex_app_server_protocol::ThreadClosedNotification;
-    use codex_protocol::models::SandboxEnforcement;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_app_server_protocol::ItemCompletedNotification;
+    use agent_core_app_server_protocol::JSONRPCErrorError;
+    use agent_core_app_server_protocol::ThreadClosedNotification;
+    use agent_core_protocol::models::SandboxEnforcement;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
     use pretty_assertions::assert_eq;
 
     #[tokio::test]

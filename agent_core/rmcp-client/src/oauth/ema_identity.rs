@@ -6,8 +6,8 @@ use std::future::Future;
 use anyhow::Result;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_keyring_store::KeyringStore;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_keyring_store::KeyringStore;
 use oauth2::TokenResponse;
 use tracing::instrument::WithSubscriber;
 

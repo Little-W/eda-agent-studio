@@ -1,5 +1,5 @@
 [package]
-name = "codex-thread-context-ids-test-support"
+name = "agent-core-thread-context-ids-test-support"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,4 +13,4 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-thread-context-ids = { workspace = true }
+agent-core-thread-context-ids = { workspace = true }

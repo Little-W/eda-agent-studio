@@ -5,14 +5,14 @@ use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn display_refresh_preserves_loaded_skills_and_tool_suggestions() {
-    let codex_home = TempDir::new().unwrap();
-    let marketplace_root = codex_home
+    let agent_core_home = TempDir::new().unwrap();
+    let marketplace_root = agent_core_home
         .path()
         .join("plugins/cache/openai-curated-remote");
     write_plugin(&marketplace_root, "sample/local", "sample");
     let plugin_root = marketplace_root.join("sample/local");
     write_file(
-        &codex_home.path().join(CONFIG_TOML_FILE),
+        &agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"[features]
 plugins = true
 remote_plugin = true
@@ -21,9 +21,9 @@ remote_plugin = true
 enabled = true
 "#,
     );
-    let config = load_config(codex_home.path(), codex_home.path()).await;
+    let config = load_config(agent_core_home.path(), agent_core_home.path()).await;
     let manager = test_plugins_manager_with_options(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some(Product::Codex),
         Some(AuthMode::Chatgpt),
     );

@@ -1,13 +1,13 @@
-use codex_backend_client::Client as BackendClient;
-use codex_backend_client::ConfigBundleResponse;
-use codex_backend_client::DeliveredTomlFragment;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigFragment;
-use codex_config::CloudConfigTomlBundle;
-use codex_config::CloudRequirementsFragment;
-use codex_config::CloudRequirementsTomlBundle;
-use codex_http_client::HttpClientFactory;
-use codex_login::CodexAuth;
+use agent_core_backend_client::Client as BackendClient;
+use agent_core_backend_client::ConfigBundleResponse;
+use agent_core_backend_client::DeliveredTomlFragment;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigFragment;
+use agent_core_config::CloudConfigTomlBundle;
+use agent_core_config::CloudRequirementsFragment;
+use agent_core_config::CloudRequirementsTomlBundle;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::CodexAuth;
 use std::future::Future;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,9 +26,9 @@ impl RetryableFailureKind {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum BundleRequestError {
-    Policy(codex_http_client::NetworkPolicyDenied),
+    Policy(agent_core_http_client::NetworkPolicyDenied),
     Fatal {
-        error: codex_config::CloudConfigBundleLoadError,
+        error: agent_core_config::CloudConfigBundleLoadError,
         metric_reason: Option<&'static str>,
     },
     Retryable(RetryableFailureKind),
@@ -45,8 +45,8 @@ impl BundleRequestError {
         metric_reason: Option<&'static str>,
     ) -> Self {
         Self::Fatal {
-            error: codex_config::CloudConfigBundleLoadError::new(
-                codex_config::CloudConfigBundleLoadErrorCode::Auth,
+            error: agent_core_config::CloudConfigBundleLoadError::new(
+                agent_core_config::CloudConfigBundleLoadErrorCode::Auth,
                 status_code,
                 message,
             ),
@@ -102,8 +102,8 @@ pub(crate) async fn fetch_bundle(
         .map_err(bundle_request_error)
 }
 
-fn bundle_request_error(error: codex_backend_client::RequestError) -> BundleRequestError {
-    if let codex_backend_client::RequestError::Policy(denied) = &error {
+fn bundle_request_error(error: agent_core_backend_client::RequestError) -> BundleRequestError {
+    if let agent_core_backend_client::RequestError::Policy(denied) = &error {
         return BundleRequestError::Policy(*denied);
     }
     let status_code = error.status().map(|status| status.as_u16());

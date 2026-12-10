@@ -7,7 +7,7 @@ codex_rust_crate(
         "src/assets/success.html",
         "src/assets/success_legacy.html",
     ],
-    crate_name = "codex_login",
+    crate_name = "agent_core_login",
     test_shard_counts = {
         # Gateway credential tests exercise real encryption and run serially on Windows.
         "login-unit-tests": 4,

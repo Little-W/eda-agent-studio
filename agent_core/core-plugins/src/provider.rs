@@ -2,8 +2,8 @@
 
 use crate::ExecutorPluginProviderError;
 use crate::PluginCatalog;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_mcp::McpResourceClient;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_mcp::McpResourceClient;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;

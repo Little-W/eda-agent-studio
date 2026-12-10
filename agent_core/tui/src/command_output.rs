@@ -10,7 +10,7 @@ use std::time::Instant;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 pub(crate) fn wsl_command(executable: &std::path::Path) -> tokio::process::Command {
     let mut command =
-        tokio::process::Command::from(codex_utils_process::background_command("/bin/sh"));
+        tokio::process::Command::from(agent_core_utils_process::background_command("/bin/sh"));
     command
         .args(["-c", r#"exec "$@""#, "codex-wsl-clipboard"])
         .arg(executable);

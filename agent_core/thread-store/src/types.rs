@@ -3,28 +3,28 @@ use std::sync::Arc;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_app_server_protocol::CodexErrorInfo;
-use codex_app_server_protocol::ThreadTimelineEntry;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::GitInfo;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode as MemoryMode;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_rollout::RolloutItem;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::CodexErrorInfo;
+use agent_core_app_server_protocol::ThreadTimelineEntry;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::GitInfo;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode as MemoryMode;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_rollout::RolloutItem;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
@@ -131,7 +131,7 @@ pub struct CreateThreadParams {
     /// First rollout ordinal that belongs to this subagent's projected history.
     pub subagent_history_start_ordinal: Option<u64>,
     /// Initial context-window identity captured when the thread was created.
-    pub initial_window_id: codex_protocol::ContextWindowId,
+    pub initial_window_id: agent_core_protocol::ContextWindowId,
     /// Runtime workspace roots at creation, excluding permission-profile roots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_workspace_roots: Option<Vec<AbsolutePathBuf>>,
@@ -782,7 +782,7 @@ pub struct StoredThread {
     /// Thread archive timestamp, if archived.
     pub archived_at: Option<DateTime<Utc>>,
     /// The user-selected section for this thread, if any.
-    pub section: Option<codex_state::ThreadSection>,
+    pub section: Option<agent_core_state::ThreadSection>,
     /// The server-owned ordering position within the thread's section.
     #[serde(default)]
     pub section_position: Option<i64>,
@@ -1284,8 +1284,8 @@ mod tests {
     }
 
     fn session_meta(history_mode: ThreadHistoryMode) -> RolloutItem {
-        RolloutItem::SessionMeta(Box::new(codex_protocol::protocol::SessionMetaLine {
-            meta: codex_protocol::protocol::SessionMeta {
+        RolloutItem::SessionMeta(Box::new(agent_core_protocol::protocol::SessionMetaLine {
+            meta: agent_core_protocol::protocol::SessionMeta {
                 history_mode,
                 ..Default::default()
             },

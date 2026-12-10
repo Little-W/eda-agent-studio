@@ -1,7 +1,7 @@
 use super::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct GuardianFollowupReviewReminder;
@@ -24,6 +24,6 @@ impl ContextualUserFragment for GuardianFollowupReviewReminder {
     }
 
     fn body(&self) -> ContentItem {
-        input_text(codex_guardian_reviewer::GUARDIAN_FOLLOWUP_REVIEW_REMINDER.to_string())
+        input_text(agent_core_guardian_reviewer::GUARDIAN_FOLLOWUP_REVIEW_REMINDER.to_string())
     }
 }

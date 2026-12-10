@@ -1,15 +1,15 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_rollout::RolloutConfig;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::RolloutRecorderParams;
-use codex_rollout::into_persisted_rollout_items;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_rollout::RolloutConfig;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::RolloutRecorderParams;
+use agent_core_rollout::into_persisted_rollout_items;
 use tracing::warn;
 
 use super::LocalThreadStore;
@@ -39,7 +39,7 @@ pub(super) async fn create_thread(
     {
         let lineage = store.resolve_rollout_lineage_for_reference(parent).await?;
         let prefix = super::model_context::load_for_fork(lineage, Some(base)).await?;
-        codex_rollout::next_model_id_ordinals(&prefix).0
+        agent_core_rollout::next_model_id_ordinals(&prefix).0
     } else {
         0
     };
@@ -118,7 +118,7 @@ pub(super) async fn resume_thread(
     let rollout_path =
         super::read_thread::resolve_requested_rollout_path(store, rollout_path).await?;
     if !params.include_archived
-        && super::helpers::rollout_path_is_archived(&store.config.codex_home, &rollout_path)
+        && super::helpers::rollout_path_is_archived(&store.config.agent_core_home, &rollout_path)
     {
         return Err(ThreadStoreError::InvalidRequest {
             message: format!("thread {} is archived", params.thread_id),
@@ -155,7 +155,7 @@ pub(super) async fn resume_thread(
             message: "local thread store requires a cwd".to_string(),
         })?;
     let config = RolloutConfig {
-        codex_home: store.config.codex_home.clone(),
+        agent_core_home: store.config.agent_core_home.clone(),
         sqlite: store.config.sqlite.clone(),
         cwd,
         model_provider_id: params.metadata.model_provider.clone(),
@@ -184,7 +184,7 @@ pub(super) async fn resume_thread(
             writer_lock,
         )
         .await?;
-    *cursor = codex_rollout::next_model_id_ordinals(&history).0;
+    *cursor = agent_core_rollout::next_model_id_ordinals(&history).0;
     Ok(history)
 }
 
@@ -208,15 +208,15 @@ pub(super) async fn append_items(
 pub(super) async fn seal_realtime_items(
     store: &LocalThreadStore,
     thread_id: ThreadId,
-    items: Vec<codex_protocol::realtime::RealtimeItem>,
+    items: Vec<agent_core_protocol::realtime::RealtimeItem>,
 ) -> ThreadStoreResult<()> {
     let id = items
         .last()
         .filter(|item| {
             matches!(
                 item.content,
-                codex_protocol::realtime::RealtimeItemContent::SessionInputSaved {
-                    reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+                agent_core_protocol::realtime::RealtimeItemContent::SessionInputSaved {
+                    reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
                     ..
                 }
             )
@@ -241,8 +241,8 @@ pub(super) async fn seal_realtime_items(
 pub(super) async fn seal_realtime_input(
     store: &LocalThreadStore,
     thread_id: ThreadId,
-    frames: Vec<codex_protocol::realtime::RealtimeItem>,
-    input: codex_rollout::ResponseItemEnvelope,
+    frames: Vec<agent_core_protocol::realtime::RealtimeItem>,
+    input: agent_core_rollout::ResponseItemEnvelope,
 ) -> ThreadStoreResult<()> {
     let id = input
         .realtime_handoff_item()
@@ -287,7 +287,7 @@ async fn seal_realtime_records(
     }
     if !seals.committed.contains(&id) {
         let mut items = into_persisted_rollout_items(items, history_mode);
-        let next = codex_rollout::stamp_item_ordinals(*cursor, &mut items);
+        let next = agent_core_rollout::stamp_item_ordinals(*cursor, &mut items);
         recorder
             .record_canonical_items(&items)
             .await
@@ -348,7 +348,7 @@ pub(super) async fn shutdown_thread(
         }
     }
     sync_materialized_rollout_path(store, thread_id, rollout_path.as_path()).await?;
-    if let Some(metrics) = codex_otel::global()
+    if let Some(metrics) = agent_core_otel::global()
         && let Ok(metadata) = tokio::fs::metadata(&rollout_path).await
     {
         let size_bytes = i64::try_from(metadata.len()).unwrap_or(i64::MAX);
@@ -395,21 +395,21 @@ pub(super) async fn discard_thread(
 
 async fn index_attached_thread(
     store: &LocalThreadStore,
-    state: &codex_state::StateRuntime,
+    state: &agent_core_state::StateRuntime,
     path: &std::path::Path,
 ) -> ThreadStoreResult<()> {
-    let meta = codex_rollout::read_session_meta_line(path)
+    let meta = agent_core_rollout::read_session_meta_line(path)
         .await
         .map_err(thread_store_io_error)?;
     let memory_mode = meta.meta.memory_mode.clone();
     let items = [RolloutItem::SessionMeta(Box::new(meta))];
-    let builder = codex_rollout::builder_from_items(&items, path).ok_or_else(|| {
+    let builder = agent_core_rollout::builder_from_items(&items, path).ok_or_else(|| {
         ThreadStoreError::Internal {
             message: format!("invalid attached thread metadata at {}", path.display()),
         }
     })?;
     let mut metadata = Box::new(state.build_thread_metadata(&builder));
-    if super::helpers::rollout_path_is_archived(&store.config.codex_home, path) {
+    if super::helpers::rollout_path_is_archived(&store.config.agent_core_home, path) {
         metadata.archived_at = Some(metadata.created_at);
     }
     state
@@ -448,7 +448,7 @@ async fn sync_materialized_rollout_path(
     thread_id: ThreadId,
     rollout_path: &std::path::Path,
 ) -> ThreadStoreResult<()> {
-    if codex_rollout::existing_rollout_path(rollout_path)
+    if agent_core_rollout::existing_rollout_path(rollout_path)
         .await
         .is_none()
     {
@@ -525,7 +525,7 @@ pub(super) async fn unpersisted_session_meta(
 ) -> Option<(PathBuf, SessionMeta)> {
     let (recorder, _, _) = live_writer_parts(store, thread_id).await.ok()?;
     // Materialized reads should not queue behind unrelated transcript writes.
-    if codex_rollout::existing_rollout_path(recorder.rollout_path())
+    if agent_core_rollout::existing_rollout_path(recorder.rollout_path())
         .await
         .is_some()
     {
@@ -554,7 +554,7 @@ async fn write_and_project(
             if items.is_empty() {
                 return Ok(());
             }
-            let next = codex_rollout::stamp_item_ordinals(*cursor, &mut items);
+            let next = agent_core_rollout::stamp_item_ordinals(*cursor, &mut items);
             recorder
                 .record_canonical_items(&items)
                 .await
@@ -573,7 +573,7 @@ async fn write_and_project(
         let rollout_path = recorder.rollout_path();
         // Only the plain file's length is a decoded JSONL byte offset.
         let flushed_len = if is_flush && store.state_db.is_some() {
-            tokio::fs::metadata(codex_rollout::plain_rollout_path(rollout_path))
+            tokio::fs::metadata(agent_core_rollout::plain_rollout_path(rollout_path))
                 .await
                 .ok()
                 .filter(std::fs::Metadata::is_file)

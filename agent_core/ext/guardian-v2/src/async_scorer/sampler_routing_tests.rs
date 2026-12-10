@@ -5,20 +5,20 @@ use super::proxy_websocket_servers;
 use super::sample_request;
 use super::sampler_config;
 use anyhow::Result;
-use codex_core::config::GuardianInferenceProvider;
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::WorkspaceRouting;
-use codex_login::WorkspaceRoutingRequest;
-use codex_login::WorkspaceRoutingResolver;
-use codex_model_provider::ModelProviderFuture;
-use codex_model_provider::create_model_provider;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_core::config::GuardianInferenceProvider;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::WorkspaceRouting;
+use agent_core_login::WorkspaceRoutingRequest;
+use agent_core_login::WorkspaceRoutingResolver;
+use agent_core_model_provider::ModelProviderFuture;
+use agent_core_model_provider::create_model_provider;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use core_test_support::responses;
 use core_test_support::responses::WebSocketConnectionConfig;
 use core_test_support::responses::ev_assistant_message;
@@ -203,10 +203,10 @@ async fn idle_classifier_retains_the_owning_threads_workspace_binding() -> Resul
         "{}/backend-api/codex",
         server.uri()
     )));
-    let session_store = codex_extension_api::ExtensionData::new("session-1");
-    let input = codex_extension_api::ThreadStartInput {
+    let session_store = agent_core_extension_api::ExtensionData::new("session-1");
+    let input = agent_core_extension_api::ThreadStartInput {
         config: &config,
-        session_source: &codex_protocol::protocol::SessionSource::Exec,
+        session_source: &agent_core_protocol::protocol::SessionSource::Exec,
         persistent_thread_state_available: false,
         environments: &[],
         mcp_resource_client: None,
@@ -216,7 +216,7 @@ async fn idle_classifier_retains_the_owning_threads_workspace_binding() -> Resul
     };
     let owning_context = input
         .thread_store
-        .get::<codex_model_provider::WorkspaceRoutingContext>()
+        .get::<agent_core_model_provider::WorkspaceRoutingContext>()
         .expect("Core seeds the owning thread's routing context before extensions start");
     let classifier = crate::async_scorer::startup::sampler_config(&input).await?;
     classifier
@@ -263,10 +263,10 @@ async fn host_guardian_classification_uses_its_own_access_program_policy() -> Re
         .build_with_auto_env(&actor)
         .await?;
 
-    let session_store = codex_extension_api::ExtensionData::new("session-1");
-    let input = codex_extension_api::ThreadStartInput {
+    let session_store = agent_core_extension_api::ExtensionData::new("session-1");
+    let input = agent_core_extension_api::ThreadStartInput {
         config: &test.config,
-        session_source: &codex_protocol::protocol::SessionSource::Exec,
+        session_source: &agent_core_protocol::protocol::SessionSource::Exec,
         persistent_thread_state_available: false,
         environments: &[],
         mcp_resource_client: None,

@@ -1,5 +1,5 @@
 use super::*;
-use codex_protocol::protocol::RateLimitReachedType;
+use agent_core_protocol::protocol::RateLimitReachedType;
 
 fn snapshot(
     primary_used_percent: Option<f64>,

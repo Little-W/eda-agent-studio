@@ -1,11 +1,11 @@
 //! Extension prompt placement with content and producer attribution kept together.
 
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::ContextualUserFragment;
-use codex_context_fragments::RenderedFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PromptSlot {

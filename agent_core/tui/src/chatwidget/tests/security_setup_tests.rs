@@ -75,7 +75,7 @@ async fn security_setup_dismissal_survives_usage_banner_replacement() {
             chat.handle_key_event(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         }
 
-        let response = codex_app_server_protocol::GetAccountRateLimitsResponse {
+        let response = agent_core_app_server_protocol::GetAccountRateLimitsResponse {
             ordinary_usage_allowed: None,
             account_id: Some("account".into()),
             rate_limit_upsell: Some(json!({
@@ -152,7 +152,7 @@ async fn security_setup_after_persona_grace_wraps_in_narrow_terminal() {
 async fn security_setup_respects_applicable_backend_banner() {
     for state in ["visible", "dismissed", "another-model"] {
         let (mut chat, _events, _ops) = make_chatwidget_manual(Some("test-model-a")).await;
-        let response = codex_app_server_protocol::GetAccountRateLimitsResponse {
+        let response = agent_core_app_server_protocol::GetAccountRateLimitsResponse {
             ordinary_usage_allowed: None,
             account_id: Some("workspace-a".into()),
             rate_limit_upsell: Some(json!({

@@ -13,45 +13,45 @@ use crate::session::tests::update_selected_settings_for_test;
 use crate::session::tests::update_turn_settings_for_test;
 use crate::session::turn_context::TurnEnvironment;
 use crate::state::TaskKind;
-use codex_config::AutoReviewRequirementsToml;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_config::ConfigRequirementsWithSources;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_extension_api::Instructions;
-use codex_extension_api::LoadInstructionsFuture;
-use codex_extension_api::LoadedUserInstructions;
-use codex_extension_api::ThreadInstructionsProvider;
-use codex_extension_api::UserInstructionsProvider;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_models_manager::ModelsManagerConfig;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::ModelsManagerFuture;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_models_manager::model_info::with_config_overrides;
-use codex_protocol::RequestCountry;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::openai_models::AsyncClassifierMode;
-use codex_protocol::openai_models::AutoReviewMessages;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::GuardianV2TranscriptModelConfig;
-use codex_protocol::openai_models::ModelOrigin;
-use codex_protocol::openai_models::ModelTokenBudgetConfig;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_config::AutoReviewRequirementsToml;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::ConfigRequirementsWithSources;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_extension_api::Instructions;
+use agent_core_extension_api::LoadInstructionsFuture;
+use agent_core_extension_api::LoadedUserInstructions;
+use agent_core_extension_api::ThreadInstructionsProvider;
+use agent_core_extension_api::UserInstructionsProvider;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::ModelsManagerFuture;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_models_manager::model_info::with_config_overrides;
+use agent_core_protocol::RequestCountry;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::openai_models::AsyncClassifierMode;
+use agent_core_protocol::openai_models::AutoReviewMessages;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::GuardianV2TranscriptModelConfig;
+use agent_core_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::openai_models::ModelTokenBudgetConfig;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::TurnAbortReason;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeSet;
 use std::sync::Mutex as StdMutex;
@@ -111,7 +111,7 @@ impl ThreadInstructionsProvider for GatedInstructionsProvider {
 async fn instruction_refresh_serializes_reads_and_releases_on_cancellation() {
     let (mut session, turn) = make_session_and_context().await;
     let turn = Arc::new(turn);
-    let source = turn.config.codex_home.join("AGENTS.md");
+    let source = turn.config.agent_core_home.join("AGENTS.md");
     let instructions = |text: &str| {
         Some(Instructions {
             text: text.to_string(),
@@ -174,7 +174,7 @@ async fn next_step_waits_for_environment_publication_before_capturing() {
     let ActivationFixture { session, turn, .. } = activation_fixture(activation_models()).await;
     let next_cwd = turn.config.cwd.join("next-step-environment");
     std::fs::create_dir_all(&next_cwd).expect("create next workspace");
-    let next_cwd = codex_utils_path_uri::PathUri::from_abs_path(&next_cwd);
+    let next_cwd = agent_core_utils_path_uri::PathUri::from_abs_path(&next_cwd);
     let mut selections = session.services.turn_environments.selections();
     let primary = selections.first_mut().expect("initial environment");
     assert_ne!(primary.cwd, next_cwd);
@@ -236,7 +236,7 @@ async fn thread_instruction_refresh_serializes_reads_and_releases_on_cancellatio
     let turn = Arc::new(turn);
     let global = global_text.map(|text| Instructions {
         text: text.to_string(),
-        source: Some(turn.config.codex_home.join("AGENTS.md")),
+        source: Some(turn.config.agent_core_home.join("AGENTS.md")),
     });
     let instructions = |text: &str| {
         Some(Instructions {
@@ -357,7 +357,7 @@ impl GatedModelsManager {
                 inner: StaticModelsManager::new(
                     /*auth_manager*/ None,
                     ModelsResponse { models },
-                    codex_models_manager::ModelOrigin::ExplicitConfig,
+                    agent_core_models_manager::ModelOrigin::ExplicitConfig,
                 ),
                 first_b_lookup: StdMutex::new(Some(Arc::clone(&lookup))),
             }),
@@ -375,7 +375,7 @@ impl ModelsManager for GatedModelsManager {
         &self,
         strategy: RefreshStrategy,
         factory: HttpClientFactory,
-    ) -> ModelsManagerFuture<'_, Vec<codex_models_manager::CatalogModel>> {
+    ) -> ModelsManagerFuture<'_, Vec<agent_core_models_manager::CatalogModel>> {
         self.inner.model_catalog_with_origins(strategy, factory)
     }
 

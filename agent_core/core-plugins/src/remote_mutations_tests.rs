@@ -6,8 +6,8 @@ use crate::test_support::load_plugins_config;
 use crate::test_support::test_auth_manager;
 use crate::test_support::test_plugins_manager_with_auth_manager;
 use crate::test_support::write_file;
-use codex_protocol::auth::AuthMode;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::atomic::AtomicBool;
@@ -42,7 +42,7 @@ async fn uninstall_serializes_backend_mutations_and_preserves_cache_on_failure()
         .unwrap();
         let cache = manager.store.plugin_base_root(&plugin_id);
         write_file(
-            cache.join("1.0.0/.codex-plugin/plugin.json").as_path(),
+            cache.join("1.0.0/.agent-core-plugin/plugin.json").as_path(),
             r#"{"name":"sample","version":"1.0.0"}"#,
         );
         Mock::given(method("GET"))
@@ -115,8 +115,8 @@ async fn uninstall_serializes_backend_mutations_and_preserves_cache_on_failure()
 /// Metadata-body cancellation would not exercise the separate request these tests protect.
 #[derive(Clone)]
 struct TransferHttpClients {
-    delegate: codex_http_client::RouteAwareClientPool,
-    controller: codex_http_client::NetworkPolicyController,
+    delegate: agent_core_http_client::RouteAwareClientPool,
+    controller: agent_core_http_client::NetworkPolicyController,
     switch_before_storage: Arc<AtomicBool>,
     api_origin: String,
     storage_origin: String,
@@ -137,7 +137,7 @@ impl crate::http_client_selector::HttpClientSelector for TransferHttpClients {
         })
     }
 
-    fn request(&self, method: http::Method, url: &str) -> codex_http_client::RequestBuilder {
+    fn request(&self, method: http::Method, url: &str) -> agent_core_http_client::RequestBuilder {
         if url.starts_with("https://storage.example/")
             && self.switch_before_storage.swap(false, Ordering::SeqCst)
         {
@@ -145,7 +145,7 @@ impl crate::http_client_selector::HttpClientSelector for TransferHttpClients {
             policy.invalidate();
             assert!(self.controller.publish(
                 policy.revision(),
-                codex_http_client::DestinationPolicy::Unrestricted,
+                agent_core_http_client::DestinationPolicy::Unrestricted,
             ));
         }
         self.delegate.request(
@@ -159,8 +159,8 @@ impl crate::http_client_selector::HttpClientSelector for TransferHttpClients {
         &self,
         method: http::Method,
         url: &str,
-        binding: &codex_http_client::NetworkPolicy,
-    ) -> Option<codex_http_client::RequestBuilder> {
+        binding: &agent_core_http_client::NetworkPolicy,
+    ) -> Option<agent_core_http_client::RequestBuilder> {
         Some(
             self.delegate
                 .with_account_binding(binding)?
@@ -168,7 +168,7 @@ impl crate::http_client_selector::HttpClientSelector for TransferHttpClients {
         )
     }
 
-    fn outbound_proxy_policy(&self) -> codex_http_client::OutboundProxyPolicy {
+    fn outbound_proxy_policy(&self) -> agent_core_http_client::OutboundProxyPolicy {
         self.delegate.outbound_proxy_policy()
     }
 }
@@ -185,21 +185,21 @@ struct PluginTransferTest {
 impl PluginTransferTest {
     async fn new(
         home: &std::path::Path,
-        mode: codex_features::RuntimeAuthMode,
+        mode: agent_core_features::RuntimeAuthMode,
         switch: bool,
     ) -> Self {
         use base64::Engine;
-        use codex_http_client::ClientRouteClass;
-        use codex_http_client::DestinationPolicy;
-        use codex_http_client::HttpClientFactory;
-        use codex_http_client::NetworkPolicyController;
-        use codex_http_client::OutboundProxyPolicy;
-        use codex_http_client::RouteAwareClientPool;
-        use codex_runtime_agent_instance::AgentHostAuthorization;
-        use codex_runtime_agent_instance::RuntimeAuthManager;
-        use codex_runtime_agent_instance::RuntimeAuthSlot;
-        use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-        use codex_runtime_agent_instance::RuntimeRole;
+        use agent_core_http_client::ClientRouteClass;
+        use agent_core_http_client::DestinationPolicy;
+        use agent_core_http_client::HttpClientFactory;
+        use agent_core_http_client::NetworkPolicyController;
+        use agent_core_http_client::OutboundProxyPolicy;
+        use agent_core_http_client::RouteAwareClientPool;
+        use agent_core_runtime_agent_instance::AgentHostAuthorization;
+        use agent_core_runtime_agent_instance::RuntimeAuthManager;
+        use agent_core_runtime_agent_instance::RuntimeAuthSlot;
+        use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+        use agent_core_runtime_agent_instance::RuntimeRole;
 
         let api = MockServer::start().await;
         let storage = MockServer::start().await;
@@ -225,7 +225,7 @@ impl PluginTransferTest {
             /*chatgpt_plan_type*/ None,
         )
         .unwrap();
-        let credentials = codex_login::AuthManager::from_auth_for_testing(auth.clone());
+        let credentials = agent_core_login::AuthManager::from_auth_for_testing(auth.clone());
         let slot = RuntimeAuthSlot::default();
         slot.set(Arc::new(RuntimeAuthManager::new(
             Arc::clone(&credentials),
@@ -288,7 +288,7 @@ impl PluginTransferTest {
         }
     }
 
-    async fn verify(&self, account_changed: bool, mode: codex_features::RuntimeAuthMode) {
+    async fn verify(&self, account_changed: bool, mode: agent_core_features::RuntimeAuthMode) {
         assert!(!self.switch_before_storage.load(Ordering::SeqCst));
         self.api.verify().await;
         let storage_requests = self.storage.received_requests().await.unwrap();
@@ -308,11 +308,11 @@ impl PluginTransferTest {
             }
             let authorization = request.headers["authorization"].to_str().unwrap();
             match mode {
-                codex_features::RuntimeAuthMode::DualHeader => {
+                agent_core_features::RuntimeAuthMode::DualHeader => {
                     assert!(authorization.starts_with("Bearer "));
                     assert!(request.headers.contains_key("x-openai-agent-assertion"));
                 }
-                codex_features::RuntimeAuthMode::AssertionOnly => {
+                agent_core_features::RuntimeAuthMode::AssertionOnly => {
                     assert!(authorization.starts_with("AgentAssertion "));
                     assert!(!request.headers.contains_key("x-openai-agent-assertion"));
                 }
@@ -323,9 +323,9 @@ impl PluginTransferTest {
 
 #[tokio::test]
 async fn plugin_share_keeps_account_binding_through_storage_upload() {
-    use codex_features::RuntimeAuthMode;
-    use codex_http_client::NetworkPolicyDenied;
-    use codex_http_client::RouteAwareRequestError;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_http_client::NetworkPolicyDenied;
+    use agent_core_http_client::RouteAwareRequestError;
 
     for mode in [RuntimeAuthMode::DualHeader, RuntimeAuthMode::AssertionOnly] {
         for account_changed in [false, true] {
@@ -333,7 +333,7 @@ async fn plugin_share_keeps_account_binding_through_storage_upload() {
             let fixture = PluginTransferTest::new(home.path(), mode, account_changed).await;
             let plugin_path = home.path().join("sample");
             write_file(
-                &plugin_path.join(".codex-plugin/plugin.json"),
+                &plugin_path.join(".agent-core-plugin/plugin.json"),
                 r#"{"name":"sample"}"#,
             );
             Mock::given(method("POST"))
@@ -390,9 +390,9 @@ async fn plugin_share_keeps_account_binding_through_storage_upload() {
 
 #[tokio::test]
 async fn plugin_install_keeps_account_binding_through_storage_download() {
-    use codex_features::RuntimeAuthMode;
-    use codex_http_client::NetworkPolicyDenied;
-    use codex_http_client::RouteAwareRequestError;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_http_client::NetworkPolicyDenied;
+    use agent_core_http_client::RouteAwareRequestError;
 
     for mode in [RuntimeAuthMode::DualHeader, RuntimeAuthMode::AssertionOnly] {
         for account_changed in [false, true] {

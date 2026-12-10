@@ -1,17 +1,17 @@
 //! Provider catalog and config writes used by the settings panel and sign-in wizard.
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::ModelProviderConfigWriteParams;
-use codex_app_server_protocol::ModelProviderConfigWriteResponse;
-use codex_app_server_protocol::ModelProviderDefaultSetParams;
-use codex_app_server_protocol::ModelProviderListParams;
-use codex_app_server_protocol::ModelProviderListResponse;
-use codex_app_server_protocol::ModelProviderSummary;
-use codex_app_server_protocol::ProviderSettingsPatch;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::ModelProviderConfigWriteParams;
+use agent_core_app_server_protocol::ModelProviderConfigWriteResponse;
+use agent_core_app_server_protocol::ModelProviderDefaultSetParams;
+use agent_core_app_server_protocol::ModelProviderListParams;
+use agent_core_app_server_protocol::ModelProviderListResponse;
+use agent_core_app_server_protocol::ModelProviderSummary;
+use agent_core_app_server_protocol::ProviderSettingsPatch;
+use agent_core_app_server_protocol::RequestId;
 use uuid::Uuid;
 
 pub(crate) const UNCONFIRMED_CREATE: &str =

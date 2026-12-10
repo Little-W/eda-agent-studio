@@ -1,5 +1,5 @@
 use super::now_unix_seconds;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use serde::Deserialize;
 use serde::Serialize;
 use sha2::Digest;
@@ -75,21 +75,21 @@ pub(crate) struct ImportedSourceState {
 }
 
 pub fn has_current_session_been_imported(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source_path: &Path,
 ) -> io::Result<bool> {
-    load_import_ledger(codex_home)?.contains_current_source(source_path)
+    load_import_ledger(agent_core_home)?.contains_current_source(source_path)
 }
 
 #[cfg(test)]
 pub(crate) fn record_imported_session(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source_path: &Path,
     imported_thread_id: ThreadId,
 ) -> io::Result<()> {
     let source_path = canonical_source_path(source_path)?;
     record_completed_session_imports(
-        codex_home,
+        agent_core_home,
         vec![CompletedExternalAgentSessionImport {
             source_content_sha256: session_content_sha256(&source_path)?,
             source_path,
@@ -101,11 +101,11 @@ pub(crate) fn record_imported_session(
 }
 
 pub(crate) fn find_existing_session_import(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source_path: &Path,
 ) -> io::Result<SessionImportSourceMapping> {
     let source_path = canonical_source_path(source_path)?;
-    let ledger = load_import_ledger(codex_home)?;
+    let ledger = load_import_ledger(agent_core_home)?;
     let mut matching_records = ledger
         .records
         .iter()
@@ -123,7 +123,7 @@ pub(crate) fn find_existing_session_import(
 }
 
 pub(super) fn checkpoint_existing_session_import(
-    codex_home: &Path,
+    agent_core_home: &Path,
     source_path: &Path,
     thread_id: ThreadId,
     expected_source_content_sha256: &str,
@@ -140,7 +140,7 @@ pub(super) fn checkpoint_existing_session_import(
         return Ok(false);
     }
 
-    let mut ledger = load_import_ledger(codex_home)?;
+    let mut ledger = load_import_ledger(agent_core_home)?;
     let mut matching_indices = ledger
         .records
         .iter()
@@ -161,18 +161,18 @@ pub(super) fn checkpoint_existing_session_import(
     record.content_sha256 = source_content_sha256.to_string();
     record.imported_at = now_unix_seconds();
     record.source_modified_at = source_modified_at;
-    save_import_ledger(codex_home, &ledger)?;
+    save_import_ledger(agent_core_home, &ledger)?;
     Ok(true)
 }
 
 pub fn record_completed_session_imports(
-    codex_home: &Path,
+    agent_core_home: &Path,
     imports: Vec<CompletedExternalAgentSessionImport>,
 ) -> io::Result<()> {
     if imports.is_empty() {
         return Ok(());
     }
-    let mut ledger = load_import_ledger(codex_home)?;
+    let mut ledger = load_import_ledger(agent_core_home)?;
     let imported_at = now_unix_seconds();
     for import in imports {
         let source_modified_at = session_modified_at(&import.source_path).ok().flatten();
@@ -201,17 +201,17 @@ pub fn record_completed_session_imports(
             title: import.title,
         });
     }
-    save_import_ledger(codex_home, &ledger)
+    save_import_ledger(agent_core_home, &ledger)
 }
 
 pub fn record_detected_session_connectors(
-    codex_home: &Path,
+    agent_core_home: &Path,
     connector_names_by_source_path: BTreeMap<PathBuf, Vec<String>>,
 ) -> io::Result<()> {
     if connector_names_by_source_path.is_empty() {
         return Ok(());
     }
-    let mut ledger = load_import_ledger(codex_home)?;
+    let mut ledger = load_import_ledger(agent_core_home)?;
     for (source_path, connector_names) in connector_names_by_source_path {
         let source_path = canonical_source_path(&source_path)?;
         if let Some(record) = ledger
@@ -231,17 +231,17 @@ pub fn record_detected_session_connectors(
                 connector_names: detected_connector_names,
             });
     }
-    save_import_ledger(codex_home, &ledger)
+    save_import_ledger(agent_core_home, &ledger)
 }
 
 pub fn append_imported_session_connector_names(
-    codex_home: &Path,
+    agent_core_home: &Path,
     connector_names_by_source_path: BTreeMap<PathBuf, Vec<String>>,
 ) -> io::Result<()> {
     if connector_names_by_source_path.is_empty() {
         return Ok(());
     }
-    let mut ledger = load_import_ledger(codex_home)?;
+    let mut ledger = load_import_ledger(agent_core_home)?;
     for (source_path, connector_names) in connector_names_by_source_path {
         let source_path = canonical_source_path(&source_path)?;
         for record in ledger
@@ -252,13 +252,13 @@ pub fn append_imported_session_connector_names(
             append_connector_names(&mut record.connector_names, connector_names.clone());
         }
     }
-    save_import_ledger(codex_home, &ledger)
+    save_import_ledger(agent_core_home, &ledger)
 }
 
 pub fn read_imported_connector_candidates(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> io::Result<Vec<ImportedConnectorCandidate>> {
-    let ledger = load_import_ledger(codex_home)?;
+    let ledger = load_import_ledger(agent_core_home)?;
     let mut connector_names_by_source = BTreeMap::<PathBuf, Vec<String>>::new();
     for record in ledger.detected_connector_records {
         connector_names_by_source
@@ -371,9 +371,9 @@ impl ImportedExternalAgentSessionLedger {
 }
 
 pub(crate) fn load_import_ledger(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> io::Result<ImportedExternalAgentSessionLedger> {
-    let path = import_ledger_path(codex_home);
+    let path = import_ledger_path(agent_core_home);
     let raw = match fs::read_to_string(path) {
         Ok(raw) => raw,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
@@ -390,17 +390,17 @@ pub(crate) fn load_import_ledger(
 }
 
 pub(crate) fn save_import_ledger(
-    codex_home: &Path,
+    agent_core_home: &Path,
     ledger: &ImportedExternalAgentSessionLedger,
 ) -> io::Result<()> {
-    fs::create_dir_all(codex_home)?;
-    let path = import_ledger_path(codex_home);
+    fs::create_dir_all(agent_core_home)?;
+    let path = import_ledger_path(agent_core_home);
     let raw = serde_json::to_vec_pretty(ledger).map_err(io::Error::other)?;
     fs::write(path, raw)
 }
 
-fn import_ledger_path(codex_home: &Path) -> PathBuf {
-    codex_home.join(SESSION_IMPORT_LEDGER_FILE)
+fn import_ledger_path(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(SESSION_IMPORT_LEDGER_FILE)
 }
 
 fn canonical_source_path(path: &Path) -> io::Result<PathBuf> {

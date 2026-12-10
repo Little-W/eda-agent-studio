@@ -1,5 +1,5 @@
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
 use std::future::Future;
 use std::io::ErrorKind;
 use std::mem::swap;
@@ -15,71 +15,71 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_agent_graph_store::AgentGraphStore;
-use codex_analytics::AnalyticsEventsClient;
-use codex_attachment_store::AttachmentStore;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_core::CodexThread;
-pub use codex_core::StartThreadOptions;
-use codex_core::ThreadManager;
-use codex_core::ThreadStoreBuilder;
-use codex_core::TimeProvider;
-pub use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::resolve_installation_id;
-use codex_core::shell::Shell;
-use codex_core::shell::get_shell_by_model_provided_path;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::RemoveOptions;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::LoadInstructionsFuture;
-use codex_extension_api::UserInstructionsProvider;
-use codex_extension_api::empty_extension_registry;
-use codex_features::Feature;
-use codex_home::CodexHomeUserInstructionsProvider;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::built_in_model_providers;
-use codex_models_manager::bundled_models_response;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::SharedModelsManager;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_FORM_EXTENSION_ID;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::openai_models::WebSearchToolType;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::RealtimeConversationVersion as RealtimeWsVersion;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionConfiguredEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ThreadStore;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_agent_graph_store::AgentGraphStore;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_attachment_store::AttachmentStore;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_core::CodexThread;
+pub use agent_core_core::StartThreadOptions;
+use agent_core_core::ThreadManager;
+use agent_core_core::ThreadStoreBuilder;
+use agent_core_core::TimeProvider;
+pub use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::resolve_installation_id;
+use agent_core_core::shell::Shell;
+use agent_core_core::shell::get_shell_by_model_provided_path;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::LoadInstructionsFuture;
+use agent_core_extension_api::UserInstructionsProvider;
+use agent_core_extension_api::empty_extension_registry;
+use agent_core_features::Feature;
+use agent_core_home::AgentCoreHomeUserInstructionsProvider;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::SharedModelsManager;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_FORM_EXTENSION_ID;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::WebSearchToolType;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::RealtimeConversationVersion as RealtimeWsVersion;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionConfiguredEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ThreadStore;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use serde_json::Value;
 use tempfile::TempDir;
@@ -137,7 +137,7 @@ impl UserInstructionsProvider for RecordingUserInstructionsProvider {
 /// Builds environment input without attaching any thread's capability roots.
 pub fn local_request(cwd: AbsolutePathBuf) -> TurnEnvironmentRequest {
     TurnEnvironmentRequest {
-        environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+        environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
         cwd: PathUri::from_abs_path(&cwd),
         workspace_roots: vec![PathUri::from_abs_path(&cwd)],
         config: EnvironmentConfigState::FromThread,
@@ -206,7 +206,7 @@ pub fn local_requests(cwd: AbsolutePathBuf) -> TurnEnvironmentRequests {
 
 #[derive(Debug)]
 pub struct TestEnv {
-    environment: codex_exec_server::Environment,
+    environment: agent_core_exec_server::Environment,
     exec_server_url: Option<String>,
     cwd: AbsolutePathBuf,
     selection: TurnEnvironmentSelection,
@@ -227,7 +227,7 @@ impl TestEnv {
         let selection = match exec_server_url {
             Some(_) => TurnEnvironmentSelection {
                 selected_capability_roots: Default::default(),
-                environment_id: codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
+                environment_id: agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
                 cwd: PathUri::from_abs_path(&cwd),
                 workspace_roots: vec![PathUri::from_abs_path(&cwd)],
                 config: EnvironmentConfigState::FromThread,
@@ -235,7 +235,7 @@ impl TestEnv {
             None => local(cwd.clone()),
         };
         let environment =
-            codex_exec_server::Environment::create_for_tests(exec_server_url.clone())?;
+            agent_core_exec_server::Environment::create_for_tests(exec_server_url.clone())?;
         Ok(Self {
             environment,
             exec_server_url,
@@ -250,7 +250,7 @@ impl TestEnv {
         &self.cwd
     }
 
-    pub fn environment(&self) -> &codex_exec_server::Environment {
+    pub fn environment(&self) -> &agent_core_exec_server::Environment {
         &self.environment
     }
 
@@ -292,7 +292,7 @@ pub async fn test_env() -> Result<TestEnv> {
         remote_env @ (TestEnvironment::Docker { .. } | TestEnvironment::WineExec) => {
             let websocket_url = remote_exec_server_url()?;
             let environment =
-                codex_exec_server::Environment::create_for_tests(Some(websocket_url.clone()))?;
+                agent_core_exec_server::Environment::create_for_tests(Some(websocket_url.clone()))?;
             let cwd = remote_env
                 .remote_cwd(&remote_test_instance_id())?
                 .context("remote test environment should define a cwd")?;
@@ -310,7 +310,7 @@ pub async fn test_env() -> Result<TestEnv> {
                 .await?;
             let selection = TurnEnvironmentSelection {
                 selected_capability_roots: Default::default(),
-                environment_id: codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
+                environment_id: agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string(),
                 cwd: cwd_uri.clone(),
                 workspace_roots: vec![cwd_uri.clone()],
                 config: EnvironmentConfigState::FromThread,
@@ -401,7 +401,7 @@ enum TestAuth {
 impl TestAuth {
     fn manager_for_home(&self, home: &Path) -> Arc<AuthManager> {
         match self {
-            Self::Cached(auth) => codex_core::test_support::auth_manager_from_auth_with_home(
+            Self::Cached(auth) => agent_core_core::test_support::auth_manager_from_auth_with_home(
                 auth.clone(),
                 home.to_path_buf(),
             ),
@@ -411,8 +411,8 @@ impl TestAuth {
 }
 
 pub struct TestCodexBuilder {
-    request_country: codex_protocol::RequestCountry,
-    apps_tools_cache: codex_core::CodexAppsToolsCache,
+    request_country: agent_core_protocol::RequestCountry,
+    apps_tools_cache: agent_core_core::CodexAppsToolsCache,
     config_mutators: Vec<Box<ConfigMutator>>,
     thread_manager_configurer: Option<Box<dyn FnOnce(ThreadManager) -> ThreadManager + Send>>,
     auth: TestAuth,
@@ -439,12 +439,12 @@ pub struct TestCodexBuilder {
 
 impl TestCodexBuilder {
     /// Set the initial country when creating a new thread.
-    pub fn with_request_country(mut self, request_country: codex_protocol::RequestCountry) -> Self {
+    pub fn with_request_country(mut self, request_country: agent_core_protocol::RequestCountry) -> Self {
         self.request_country = request_country;
         self
     }
 
-    pub fn with_apps_tools_cache(mut self, cache: codex_core::CodexAppsToolsCache) -> Self {
+    pub fn with_apps_tools_cache(mut self, cache: agent_core_core::CodexAppsToolsCache) -> Self {
         self.apps_tools_cache = cache;
         self
     }
@@ -820,22 +820,22 @@ impl TestCodexBuilder {
         #[cfg(target_os = "linux")]
         let codex_linux_sandbox_exe = Some(
             crate::find_codex_linux_sandbox_exe()
-                .context("should find binary for codex-linux-sandbox")?,
+                .context("should find binary for agent-core-linux-sandbox")?,
         );
         #[cfg(not(target_os = "linux"))]
         let codex_linux_sandbox_exe = None;
-        let local_runtime_paths = codex_exec_server::ExecServerRuntimeOptions::new(
+        let local_runtime_paths = agent_core_exec_server::ExecServerRuntimeOptions::new(
             crate::exec_server_helper_exe()?,
             codex_linux_sandbox_exe,
         )?;
         let environment_manager = Arc::new(if include_local_environment {
-            codex_exec_server::EnvironmentManager::create_for_tests_with_local(
+            agent_core_exec_server::EnvironmentManager::create_for_tests_with_local(
                 exec_server_url,
                 local_runtime_paths,
             )
             .await
         } else {
-            codex_exec_server::EnvironmentManager::create_for_tests(
+            agent_core_exec_server::EnvironmentManager::create_for_tests(
                 exec_server_url,
                 Some(local_runtime_paths),
             )
@@ -866,16 +866,16 @@ impl TestCodexBuilder {
         home: Arc<TempDir>,
         resume_from: Option<PathBuf>,
         mut test_env: TestEnv,
-        environment_manager: Arc<codex_exec_server::EnvironmentManager>,
+        environment_manager: Arc<agent_core_exec_server::EnvironmentManager>,
     ) -> anyhow::Result<TestCodex> {
-        let state_db = codex_core::init_state_db(&config).await;
+        let state_db = agent_core_core::init_state_db(&config).await;
         let thread_store = self.thread_store.clone().unwrap_or_else(|| {
             let sqlite = config.sqlite_config().clone();
             ThreadStoreBuilder::from_config(&config, state_db.clone())
                 .with_additional_cleanup(move |thread_ids| {
                     let sqlite = sqlite.clone();
                     Box::pin(async move {
-                        codex_agent_message_board_host::delete_agent_message_boards(
+                        agent_core_agent_message_board_host::delete_agent_message_boards(
                             &sqlite,
                             &thread_ids,
                         )
@@ -884,26 +884,26 @@ impl TestCodexBuilder {
                 })
                 .build()
         });
-        let installation_id = resolve_installation_id(&config.codex_home).await?;
+        let installation_id = resolve_installation_id(&config.agent_core_home).await?;
         let user_instructions_provider =
             self.user_instructions_provider.clone().unwrap_or_else(|| {
-                Arc::new(CodexHomeUserInstructionsProvider::new(
-                    config.codex_home.clone(),
+                Arc::new(AgentCoreHomeUserInstructionsProvider::new(
+                    config.agent_core_home.clone(),
                 ))
             });
-        let auth_manager = self.auth.manager_for_home(config.codex_home.as_path());
+        let auth_manager = self.auth.manager_for_home(config.agent_core_home.as_path());
         let code_mode_host_program = self
             .code_mode_host_program
             .take()
-            .or_else(|| codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").ok());
+            .or_else(|| agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").ok());
         let factory =
             match &self.models_manager {
-                Some(models) => codex_core::test_support::fixed_model_catalog(Arc::clone(models)),
+                Some(models) => agent_core_core::test_support::fixed_model_catalog(Arc::clone(models)),
                 None => Arc::new(self.model_catalog_settings.clone().unwrap_or_else(|| {
-                    ModelCatalogSettings::disk(config.codex_home.to_path_buf())
+                    ModelCatalogSettings::disk(config.agent_core_home.to_path_buf())
                 })),
             };
-        let startup = codex_core::build_startup_models(
+        let startup = agent_core_core::build_startup_models(
             &config,
             Arc::clone(&auth_manager),
             installation_id,
@@ -911,14 +911,14 @@ impl TestCodexBuilder {
         );
         let thread_manager = Arc::new_cyclic(|manager| {
             let mut extensions = self.extensions.to_builder();
-            codex_agent_message_board_host::install_agent_message_board(
+            agent_core_agent_message_board_host::install_agent_message_board(
                 &mut extensions,
                 manager.clone(),
             );
             if config.features.enabled(Feature::GuardianV2) {
-                codex_guardian_v2::install(&mut extensions, auth_manager.clone(), manager.clone());
+                agent_core_guardian_v2::install(&mut extensions, auth_manager.clone(), manager.clone());
             } else {
-                codex_guardian_v2::install_reviewer(&mut extensions, manager.clone());
+                agent_core_guardian_v2::install_reviewer(&mut extensions, manager.clone());
             }
             let thread_manager = ThreadManager::new(
                 &config,
@@ -932,7 +932,7 @@ impl TestCodexBuilder {
                 Arc::clone(&self.image_store),
                 Arc::clone(&thread_store),
                 self.agent_graph_store.clone().or_else(|| {
-                    codex_core::local_agent_graph_store_from_state_db(state_db.as_ref())
+                    agent_core_core::local_agent_graph_store_from_state_db(state_db.as_ref())
                 }),
                 /*attestation_provider*/ None,
                 /*external_time_provider*/ self.external_time_provider.clone(),
@@ -944,7 +944,7 @@ impl TestCodexBuilder {
             if config.features.enabled(Feature::CodeModeHost)
                 && let Some(code_mode_host_program) = code_mode_host_program
             {
-                codex_core::test_support::with_code_mode_host_program(
+                agent_core_core::test_support::with_code_mode_host_program(
                     thread_manager,
                     code_mode_host_program,
                     &config,
@@ -963,9 +963,9 @@ impl TestCodexBuilder {
 
         let new_conversation = match (resume_from, user_shell_override) {
             (Some(path), Some(user_shell_override)) => {
-                let auth_manager = self.auth.manager_for_home(config.codex_home.as_path());
+                let auth_manager = self.auth.manager_for_home(config.agent_core_home.as_path());
                 Box::pin(
-                    codex_core::test_support::resume_legacy_thread_from_rollout_with_user_shell_override(
+                    agent_core_core::test_support::resume_legacy_thread_from_rollout_with_user_shell_override(
                         thread_manager.as_ref(),
                         config.clone(),
                         path,
@@ -977,7 +977,7 @@ impl TestCodexBuilder {
                 .await?
             }
             (Some(path), None) => {
-                let auth_manager = self.auth.manager_for_home(config.codex_home.as_path());
+                let auth_manager = self.auth.manager_for_home(config.agent_core_home.as_path());
                 Box::pin(thread_manager.resume_legacy_thread_from_rollout(
                     config.clone(),
                     path,
@@ -989,7 +989,7 @@ impl TestCodexBuilder {
             }
             (None, Some(user_shell_override)) => {
                 Box::pin(
-                    codex_core::test_support::start_thread_with_user_shell_override(
+                    agent_core_core::test_support::start_thread_with_user_shell_override(
                         thread_manager.as_ref(),
                         config.clone(),
                         user_shell_override,
@@ -1067,21 +1067,21 @@ impl TestCodexBuilder {
         config.model = Some("gpt-5.5".to_string());
         config.cwd = cwd_override;
         config.model_provider = model_provider;
-        if let Ok(path) = codex_utils_cargo_bin::cargo_bin("codex") {
+        if let Ok(path) = agent_core_utils_cargo_bin::cargo_bin("codex") {
             config.codex_self_exe = Some(path);
-        } else if let Ok(path) = codex_utils_cargo_bin::cargo_bin("codex-exec") {
-            // `codex-exec` also supports `--codex-run-as-apply-patch`, so use it
+        } else if let Ok(path) = agent_core_utils_cargo_bin::cargo_bin("agent-core-exec") {
+            // `agent-core-exec` also supports `--codex-run-as-apply-patch`, so use it
             // when the multitool binary is not available in test builds.
             config.codex_self_exe = Some(path);
         } else if let Ok(exe) = std::env::current_exe()
             && let Some(bin_dir) = exe.parent().and_then(|parent| parent.parent())
         {
             let codex = bin_dir.join("codex");
-            let codex_exec = bin_dir.join("codex-exec");
+            let agent_core_exec = bin_dir.join("agent-core-exec");
             if codex.is_file() {
                 config.codex_self_exe = Some(codex);
-            } else if codex_exec.is_file() {
-                config.codex_self_exe = Some(codex_exec);
+            } else if agent_core_exec.is_file() {
+                config.codex_self_exe = Some(agent_core_exec);
             }
         }
 
@@ -1177,7 +1177,7 @@ impl TestCodex {
     }
 
     pub fn codex_home_path(&self) -> &Path {
-        self.config.codex_home.as_path()
+        self.config.agent_core_home.as_path()
     }
 
     pub fn workspace_path(&self, rel: impl AsRef<Path>) -> PathBuf {
@@ -1641,7 +1641,7 @@ pub fn test_codex() -> TestCodexBuilder {
         model_catalog_settings: None,
         thread_store: None,
         agent_graph_store: None,
-        image_store: codex_core::passthrough_image_store(),
+        image_store: agent_core_core::passthrough_image_store(),
     }
 }
 

@@ -4,8 +4,8 @@ use crate::app::tests::make_test_app_with_channels;
 use crate::app_event::AppEvent;
 use crate::chatwidget::tests::helpers::render_bottom_popup;
 use crate::legacy_core::config::ConfigBuilder;
-use codex_config::LoaderOverrides;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::LoaderOverrides;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use crossterm::event::KeyCode;
 use pretty_assertions::assert_eq;
 
@@ -74,7 +74,7 @@ async fn tui_mode_picker_saves_selected_config_without_changing_the_live_mode() 
             serde_json::json!({"tui": {"animations": false, "fullscreen_transcript": enabled}})
         );
         let reloaded = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides {
                 user_config_path: Some(selected.clone()),
                 ignore_project_config: true,

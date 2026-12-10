@@ -6,7 +6,7 @@ use crate::LocalFileSystem;
 use crate::discover_v2::capability_locations::tests::request;
 use crate::discover_v2::capability_locations::tests::write;
 use anyhow::Context;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
 
@@ -36,7 +36,7 @@ async fn watch_events_invalidate_discovery_and_no_subscription_disables_caching(
         "---\nname: demo\ndescription: original\n---\n",
     )?;
     let request = request(&root)?;
-    let demo_skill = request.codex_home.join("skills/demo/SKILL.md")?;
+    let demo_skill = request.agent_core_home.join("skills/demo/SKILL.md")?;
     let manager = CapabilityManager::new(LocalFileSystem::unsandboxed());
     manager.seed_prewarmed_locations(request.clone()).await?;
     let params = DiscoverV2CapabilitiesRequest {
@@ -82,7 +82,7 @@ async fn watch_events_invalidate_discovery_and_no_subscription_disables_caching(
     // Neither the plugin cache nor the user skills directory existed at startup.
     write(
         &root,
-        "codex/plugins/cache/acme/gmail/1.0.0/.codex-plugin/plugin.json",
+        "codex/plugins/cache/acme/gmail/1.0.0/.agent-core-plugin/plugin.json",
         r#"{"name":"gmail"}"#,
     )?;
     write(
@@ -138,7 +138,7 @@ async fn watch_events_invalidate_discovery_and_no_subscription_disables_caching(
     );
     let sandbox_params = DiscoverV2CapabilitiesRequest {
         sandbox: Some(crate::FileSystemSandboxContext::from_permission_profile(
-            codex_protocol::models::PermissionProfile::Disabled,
+            agent_core_protocol::models::PermissionProfile::Disabled,
             params.cwd.clone(),
         )),
         ..params.clone()
@@ -151,7 +151,7 @@ async fn watch_events_invalidate_discovery_and_no_subscription_disables_caching(
     assert_eq!(retained.sandbox_discoveries.lock().await.len(), 2);
     write(
         &root,
-        "codex/plugins/cache/acme/gmail/2.0.0/.codex-plugin/plugin.json",
+        "codex/plugins/cache/acme/gmail/2.0.0/.agent-core-plugin/plugin.json",
         r#"{"name":"gmail"}"#,
     )?;
     write(
@@ -246,7 +246,7 @@ async fn watch_events_invalidate_discovery_and_no_subscription_disables_caching(
     )?;
     write(
         &root,
-        "codex/plugins/cache/acme/calendar/1.0.0/.codex-plugin/plugin.json",
+        "codex/plugins/cache/acme/calendar/1.0.0/.agent-core-plugin/plugin.json",
         r#"{"name":"calendar"}"#,
     )?;
     let after = uncached.get_or_refresh_discovery(params.clone()).await?;
@@ -308,7 +308,7 @@ async fn failed_watch_registration_reloads_locations_and_contents() -> anyhow::R
     )?;
     write(
         &root,
-        "codex/plugins/cache/acme/calendar/1.0.0/.codex-plugin/plugin.json",
+        "codex/plugins/cache/acme/calendar/1.0.0/.agent-core-plugin/plugin.json",
         r#"{"name":"calendar"}"#,
     )?;
     let after = manager.get_or_refresh_discovery(params.clone()).await?;

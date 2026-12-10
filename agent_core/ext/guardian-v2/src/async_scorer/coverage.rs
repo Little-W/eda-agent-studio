@@ -1,11 +1,11 @@
 //! Selects tool calls for classification using the resolved model policy.
 
-use codex_extension_api::ToolPayload;
-use codex_protocol::ToolName;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianReviewMode::Adaptive;
-use codex_protocol::openai_models::GuardianScope;
+use agent_core_extension_api::ToolPayload;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianReviewMode::Adaptive;
+use agent_core_protocol::openai_models::GuardianScope;
 
 /// Full Access can require inspecting selected environments; evaluate it only for Auto Review.
 pub(super) fn background_scoring_allowed(

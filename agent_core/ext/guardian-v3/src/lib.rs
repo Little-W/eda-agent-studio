@@ -4,10 +4,10 @@
 
 #![recursion_limit = "256"]
 
-use codex_message_board::LocalBoard;
-use codex_message_board::LocalBoardOptions;
-use codex_protocol::SessionId;
-use codex_state::SqliteConfig;
+use agent_core_message_board::LocalBoard;
+use agent_core_message_board::LocalBoardOptions;
+use agent_core_protocol::SessionId;
+use agent_core_state::SqliteConfig;
 
 mod actor;
 mod conversation;
@@ -39,7 +39,7 @@ pub use retrieval_tools::install_retrieval_tools;
 const TRUNCATION_MARKER: &str = "…[truncated]…";
 
 /// Configures when the reviewer looks for more evidence while retaining board and authority rules.
-pub fn board_retrieval(instructions: Option<&str>) -> codex_core::guardian_review::ReviewRetrieval {
+pub fn board_retrieval(instructions: Option<&str>) -> agent_core_core::guardian_review::ReviewRetrieval {
     let strategy = instructions
         .map(str::trim)
         .filter(|text| !text.is_empty())
@@ -68,7 +68,7 @@ pub fn board_retrieval(instructions: Option<&str>) -> codex_core::guardian_revie
         "If a channel description contains [truncated], search or read the originals when the omitted text could affect your verdict. ",
         "Check for later restrictions or revocations.",
     );
-    codex_core::guardian_review::ReviewRetrieval::Extension(
+    agent_core_core::guardian_review::ReviewRetrieval::Extension(
         format!("{strategy} {board_rules}").into(),
     )
 }
@@ -93,8 +93,8 @@ pub fn local_board(sqlite: SqliteConfig, root: SessionId) -> LocalBoard {
 pub async fn delete_local_boards(
     sqlite: &SqliteConfig,
     roots: &[SessionId],
-) -> codex_protocol::error::Result<()> {
-    codex_message_board::LocalAgentMessageBoard::delete_boards(
+) -> agent_core_protocol::error::Result<()> {
+    agent_core_message_board::LocalAgentMessageBoard::delete_boards(
         sqlite,
         &local_board_options(),
         roots,

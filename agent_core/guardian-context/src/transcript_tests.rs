@@ -1,16 +1,16 @@
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::message_from_parts;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::LocalShellAction;
-use codex_protocol::models::LocalShellExecAction;
-use codex_protocol::models::LocalShellStatus;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::LocalShellAction;
+use agent_core_protocol::models::LocalShellExecAction;
+use agent_core_protocol::models::LocalShellStatus;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 
 use super::ConversationTranscriptConfig;
@@ -827,7 +827,7 @@ fn encrypted_messages_preserve_order_and_budget_for_both_reviewers() {
     use crate::ContextProfile;
     use crate::HistoryTruncation;
     use crate::RequestBudget;
-    use codex_protocol::models::AgentMessageInputContent;
+    use agent_core_protocol::models::AgentMessageInputContent;
     let message = ResponseItem::AgentMessage {
         id: None,
         author: "/root".into(),
@@ -981,7 +981,7 @@ fn collect_guardian_transcript_entries_includes_recent_tool_calls_and_output() {
             call_id: Some("call-1".to_string()),
             name: None,
             namespace: None,
-            output: codex_protocol::models::FunctionCallOutputPayload::from_text(
+            output: agent_core_protocol::models::FunctionCallOutputPayload::from_text(
                 "repo is public".to_string(),
             ),
             internal_chat_message_metadata_passthrough: None,
@@ -1033,7 +1033,7 @@ fn collect_guardian_transcript_entries_includes_recent_tool_calls_and_output() {
     let oversized_result = "é🙂".repeat(/*n*/ 10_000);
     if let ResponseItem::FunctionCallOutput { output, .. } = &mut items[2] {
         *output =
-            codex_protocol::models::FunctionCallOutputPayload::from_text(oversized_result.clone());
+            agent_core_protocol::models::FunctionCallOutputPayload::from_text(oversized_result.clone());
     }
     for token_cap in [profile.transcript.entry_limits.tool_tokens, 6_000] {
         profile.transcript.entry_limits.node_repl_output_tokens = token_cap;

@@ -1,23 +1,23 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-skills"
+name = "agent-core-skills"
 version.workspace = true
 build = "build.rs"
 
 [lib]
 doctest = false
-name = "codex_skills"
+name = "agent_core_skills"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 include_dir = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_yaml = { workspace = true }

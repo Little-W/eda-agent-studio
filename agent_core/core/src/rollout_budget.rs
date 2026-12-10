@@ -1,11 +1,11 @@
 mod work_gate;
 use crate::config::RolloutBudgetConfig;
 use crate::config::rollout_budget_threshold_reached;
-use codex_protocol::BudgetUnitsSum;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::BudgetUnitsSum;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::protocol::TokenUsage;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -54,8 +54,8 @@ impl ThreadBudgetPolicy {
 
     pub(crate) fn defer_compaction_start(
         &self,
-        source: &codex_protocol::protocol::SessionSource,
-        phase: codex_analytics::CompactionPhase,
+        source: &agent_core_protocol::protocol::SessionSource,
+        phase: agent_core_analytics::CompactionPhase,
     ) -> bool {
         work_gate::defer_compaction_start(self, source, phase)
     }

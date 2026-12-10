@@ -6,11 +6,11 @@ use crate::SectionContributor;
 use crate::SectionError;
 use crate::SectionInput;
 use crate::SectionScope;
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::TruncationPolicy;
 use serde_json::json;
 
 const MAX_TRUSTED_SKILL_TOKENS: usize = 768;

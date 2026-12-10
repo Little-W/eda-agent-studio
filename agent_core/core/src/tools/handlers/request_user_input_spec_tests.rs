@@ -1,11 +1,11 @@
 use super::*;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::request_user_input::RequestUserInputQuestion;
-use codex_protocol::request_user_input::RequestUserInputQuestionOption;
-use codex_tools::JsonSchema;
-use codex_tools::request_user_input_available_modes;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::request_user_input::RequestUserInputQuestion;
+use agent_core_protocol::request_user_input::RequestUserInputQuestionOption;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::request_user_input_available_modes;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 

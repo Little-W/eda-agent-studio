@@ -38,22 +38,22 @@ use crate::tests::support::sample_turn_start_request;
 use crate::tests::support::sample_turn_start_response;
 use crate::tests::support::sample_turn_started_notification;
 use crate::tests::support::test_turn_metadata;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SessionSource as AppServerSessionSource;
-use codex_app_server_protocol::ThreadArchivedNotification;
-use codex_app_server_protocol::ThreadSource as AppServerThreadSource;
-use codex_app_server_protocol::ThreadUnarchivedNotification;
-use codex_login::default_client::DEFAULT_ORIGINATOR;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SessionSource as AppServerSessionSource;
+use agent_core_app_server_protocol::ThreadArchivedNotification;
+use agent_core_app_server_protocol::ThreadSource as AppServerThreadSource;
+use agent_core_app_server_protocol::ThreadUnarchivedNotification;
+use agent_core_login::default_client::DEFAULT_ORIGINATOR;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -66,7 +66,7 @@ fn thread_initialized_event_serializes_expected_shape() {
             session_id: "session-thread-0".to_string(),
             app_server_client: CodexAppServerClientMetadata {
                 product_client_id: DEFAULT_ORIGINATOR.to_string(),
-                client_name: Some("codex-tui".to_string()),
+                client_name: Some("agent-core-tui".to_string()),
                 client_version: Some("1.0.0".to_string()),
                 rpc_transport: AppServerRpcTransport::Stdio,
                 experimental_api_enabled: Some(true),
@@ -100,7 +100,7 @@ fn thread_initialized_event_serializes_expected_shape() {
                 "session_id": "session-thread-0",
                 "app_server_client": {
                     "product_client_id": DEFAULT_ORIGINATOR,
-                    "client_name": "codex-tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.0.0",
                     "rpc_transport": "stdio",
                     "experimental_api_enabled": true
@@ -129,7 +129,7 @@ fn thread_initialized_event_serializes_expected_shape() {
 async fn thread_initialized_classifies_validated_linked_worktrees() {
     let root = std::env::temp_dir().join(format!(
         "codex-analytics-worktree-{}",
-        codex_protocol::ThreadId::new()
+        agent_core_protocol::ThreadId::new()
     ));
     let primary = root.join("primary");
     let linked = root.join("linked");
@@ -164,7 +164,7 @@ async fn thread_initialized_classifies_validated_linked_worktrees() {
         let ClientResponsePayload::ThreadStart(start) = &mut response else {
             panic!("expected thread/start response");
         };
-        start.thread.cwd = codex_utils_path_uri::LegacyAppPathString::from_path(cwd);
+        start.thread.cwd = agent_core_utils_path_uri::LegacyAppPathString::from_path(cwd);
         reducer
             .ingest(
                 AnalyticsFact::ClientResponse {
@@ -211,7 +211,7 @@ async fn initialize_caches_client_and_thread_lifecycle_publishes_once_initialize
                 connection_id: 7,
                 params: InitializeParams {
                     client_info: ClientInfo {
-                        name: "codex-tui".to_string(),
+                        name: "agent-core-tui".to_string(),
                         title: None,
                         version: "1.0.0".to_string(),
                     },
@@ -263,7 +263,7 @@ async fn initialize_caches_client_and_thread_lifecycle_publishes_once_initialize
     );
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["client_name"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["client_version"],
@@ -337,7 +337,7 @@ async fn thread_originator_overrides_shared_connection_across_thread_events() {
                 "thread_id": "thread-work",
                 "app_server_client": {
                     "product_client_id": TEST_PRODUCT_CLIENT_ID,
-                    "client_name": "codex-tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.0.0",
                     "rpc_transport": "websocket",
                     "experimental_api_enabled": false,
@@ -347,7 +347,7 @@ async fn thread_originator_overrides_shared_connection_across_thread_events() {
                 "thread_id": "thread-default",
                 "app_server_client": {
                     "product_client_id": DEFAULT_ORIGINATOR,
-                    "client_name": "codex-tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.0.0",
                     "rpc_transport": "websocket",
                     "experimental_api_enabled": false,
@@ -548,8 +548,8 @@ fn subagent_thread_started_review_serializes_expected_shape() {
             thread_id: "thread-review".to_string(),
             parent_thread_id: None,
             forked_from_thread_id: None,
-            product_client_id: "codex-tui".to_string(),
-            client_name: Some("codex-tui".to_string()),
+            product_client_id: "agent-core-tui".to_string(),
+            client_name: Some("agent-core-tui".to_string()),
             client_version: Some("1.0.0".to_string()),
             model: "gpt-5".to_string(),
             ephemeral: false,
@@ -564,11 +564,11 @@ fn subagent_thread_started_review_serializes_expected_shape() {
     assert_eq!(payload["event_params"]["thread_source"], "subagent");
     assert_eq!(
         payload["event_params"]["app_server_client"]["product_client_id"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(
         payload["event_params"]["app_server_client"]["client_name"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(
         payload["event_params"]["app_server_client"]["client_version"],
@@ -591,10 +591,10 @@ fn subagent_thread_started_review_serializes_expected_shape() {
 #[test]
 fn subagent_thread_started_thread_spawn_serializes_thread_lineage() {
     let parent_thread_id =
-        codex_protocol::ThreadId::from_string("11111111-1111-1111-1111-111111111111")
+        agent_core_protocol::ThreadId::from_string("11111111-1111-1111-1111-111111111111")
             .expect("valid thread id");
     let forked_from_thread_id =
-        codex_protocol::ThreadId::from_string("22222222-2222-4222-8222-222222222222")
+        agent_core_protocol::ThreadId::from_string("22222222-2222-4222-8222-222222222222")
             .expect("valid thread id");
     let event = TrackEventRequest::ThreadInitialized(subagent_thread_started_event_request(
         SubAgentThreadStartedInput {
@@ -602,8 +602,8 @@ fn subagent_thread_started_thread_spawn_serializes_thread_lineage() {
             thread_id: "thread-spawn".to_string(),
             parent_thread_id: Some(parent_thread_id.to_string()),
             forked_from_thread_id: Some(forked_from_thread_id.to_string()),
-            product_client_id: "codex-tui".to_string(),
-            client_name: Some("codex-tui".to_string()),
+            product_client_id: "agent-core-tui".to_string(),
+            client_name: Some("agent-core-tui".to_string()),
             client_version: Some("1.0.0".to_string()),
             model: "gpt-5".to_string(),
             ephemeral: true,
@@ -645,8 +645,8 @@ fn subagent_thread_started_memory_consolidation_serializes_expected_shape() {
             thread_id: "thread-memory".to_string(),
             parent_thread_id: None,
             forked_from_thread_id: None,
-            product_client_id: "codex-tui".to_string(),
-            client_name: Some("codex-tui".to_string()),
+            product_client_id: "agent-core-tui".to_string(),
+            client_name: Some("agent-core-tui".to_string()),
             client_version: Some("1.0.0".to_string()),
             model: "gpt-5".to_string(),
             ephemeral: false,
@@ -674,8 +674,8 @@ fn subagent_thread_started_other_serializes_expected_shape() {
             thread_id: "thread-guardian".to_string(),
             parent_thread_id: None,
             forked_from_thread_id: None,
-            product_client_id: "codex-tui".to_string(),
-            client_name: Some("codex-tui".to_string()),
+            product_client_id: "agent-core-tui".to_string(),
+            client_name: Some("agent-core-tui".to_string()),
             client_version: Some("1.0.0".to_string()),
             model: "gpt-5".to_string(),
             ephemeral: false,
@@ -695,7 +695,7 @@ fn subagent_thread_started_other_serializes_expected_shape() {
 #[test]
 fn subagent_thread_started_other_serializes_explicit_parent_thread_id() {
     let parent_thread_id =
-        codex_protocol::ThreadId::from_string("33333333-3333-4333-8333-333333333333")
+        agent_core_protocol::ThreadId::from_string("33333333-3333-4333-8333-333333333333")
             .expect("valid thread id");
     let event = TrackEventRequest::ThreadInitialized(subagent_thread_started_event_request(
         SubAgentThreadStartedInput {
@@ -703,8 +703,8 @@ fn subagent_thread_started_other_serializes_explicit_parent_thread_id() {
             thread_id: "thread-guardian".to_string(),
             parent_thread_id: Some(parent_thread_id.to_string()),
             forked_from_thread_id: None,
-            product_client_id: "codex-tui".to_string(),
-            client_name: Some("codex-tui".to_string()),
+            product_client_id: "agent-core-tui".to_string(),
+            client_name: Some("agent-core-tui".to_string()),
             client_version: Some("1.0.0".to_string()),
             model: "gpt-5".to_string(),
             ephemeral: false,
@@ -736,8 +736,8 @@ async fn subagent_thread_started_publishes_without_initialize() {
                     thread_id: "thread-review".to_string(),
                     parent_thread_id: None,
                     forked_from_thread_id: None,
-                    product_client_id: "codex-tui".to_string(),
-                    client_name: Some("codex-tui".to_string()),
+                    product_client_id: "agent-core-tui".to_string(),
+                    client_name: Some("agent-core-tui".to_string()),
                     client_version: Some("1.0.0".to_string()),
                     model: "gpt-5".to_string(),
                     ephemeral: false,
@@ -756,7 +756,7 @@ async fn subagent_thread_started_publishes_without_initialize() {
     assert_eq!(payload[0]["event_type"], "codex_thread_initialized");
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["product_client_id"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(payload[0]["event_params"]["thread_source"], "subagent");
     assert_eq!(payload[0]["event_params"]["subagent_source"], "review");
@@ -775,8 +775,8 @@ async fn subagent_tool_items_inherit_parent_connection_metadata() {
                     thread_id: "thread-subagent".to_string(),
                     parent_thread_id: Some("thread-1".to_string()),
                     forked_from_thread_id: None,
-                    product_client_id: "codex-tui".to_string(),
-                    client_name: Some("codex-tui".to_string()),
+                    product_client_id: "agent-core-tui".to_string(),
+                    client_name: Some("agent-core-tui".to_string()),
                     client_version: Some("1.0.0".to_string()),
                     model: "gpt-5".to_string(),
                     ephemeral: false,
@@ -907,7 +907,7 @@ async fn subagent_tool_items_inherit_parent_connection_metadata() {
     assert_eq!(payload[0]["event_params"]["parent_thread_id"], "thread-1");
     assert_eq!(
         payload[0]["event_params"]["app_server_client"]["client_name"],
-        "codex-tui"
+        "agent-core-tui"
     );
     assert_eq!(payload[1]["event_type"], "codex_dynamic_tool_call_event");
     assert_eq!(payload[1]["event_params"]["parent_thread_id"], "thread-1");

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use codex_protocol::user_input::UserInput;
-use codex_skills::extract_tool_mentions;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills::extract_tool_mentions;
 
 use crate::catalog::SkillAuthority;
 use crate::catalog::SkillCatalog;

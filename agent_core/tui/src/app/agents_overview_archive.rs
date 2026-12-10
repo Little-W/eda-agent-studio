@@ -4,9 +4,9 @@ use super::agents_overview_discovery::is_overview_root;
 use super::agents_overview_discovery::matches_query;
 use crate::app_server_session::AppServerSession;
 use crate::app_server_session::ThreadParamsMode;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ThreadStatus;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_protocol::ThreadId;
 use std::sync::PoisonError;
 use uuid::Uuid;
 

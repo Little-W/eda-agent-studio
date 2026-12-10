@@ -7,7 +7,7 @@ const desktopName =
 const HERO_SCENES = [
   { pill: "Orchestration", shows: "Pi · GLM-5.2" },
   { pill: "Remote", shows: "Tailscale" },
-  { pill: "Code review", shows: "Feedback sent to Codex" },
+  { pill: "Code review", shows: "Feedback sent to Agent Core" },
   { pill: "Pull requests", shows: "https://github.com/getpaseo/paseo/pull/3981" },
   { pill: "Plugins", shows: "app-tests (macos)" },
 ];

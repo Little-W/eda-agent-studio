@@ -1,13 +1,13 @@
 //! Composes synchronous review prompts from the host's captured context sections.
 //! Full/delta selection, empty-transcript text, and cursor accounting preserve the existing layout.
 
-use codex_guardian_context::CollectedContext;
-use codex_guardian_context::ComposedContext;
-use codex_guardian_context::ContextPresentation;
-use codex_guardian_context::ContextProfile;
-use codex_guardian_context::TranscriptCursor as GuardianTranscriptCursor;
-use codex_guardian_context::TranscriptMode as GuardianPromptMode;
-use codex_guardian_context::TranscriptSelection;
+use agent_core_guardian_context::CollectedContext;
+use agent_core_guardian_context::ComposedContext;
+use agent_core_guardian_context::ContextPresentation;
+use agent_core_guardian_context::ContextProfile;
+use agent_core_guardian_context::TranscriptCursor as GuardianTranscriptCursor;
+use agent_core_guardian_context::TranscriptMode as GuardianPromptMode;
+use agent_core_guardian_context::TranscriptSelection;
 
 pub const GUARDIAN_TRANSCRIPT_START: &str = ">>> TRANSCRIPT START\n";
 
@@ -27,12 +27,12 @@ pub fn compose_guardian_prompt(
 ) -> anyhow::Result<GuardianPromptItems> {
     let (offset, presentation, transcript_cursor) =
         select_transcript(&sections, mode, history_version, session_id);
-    let context = codex_guardian_context::prepare_context(
+    let context = agent_core_guardian_context::prepare_context(
         std::borrow::Cow::Owned(sections),
         profile,
         offset,
         presentation,
-        codex_guardian_context::ContextBudgeting::Fixed,
+        agent_core_guardian_context::ContextBudgeting::Fixed,
         &[],
     )?;
     Ok(GuardianPromptItems {
@@ -50,11 +50,11 @@ pub async fn compose_guardian_prompt_with_preparation(
     history_version: u64,
     session_id: &str,
     node_repl_evidence_sequence: u64,
-    preparation: codex_guardian_context::SyncPreparation<'_>,
+    preparation: agent_core_guardian_context::SyncPreparation<'_>,
 ) -> anyhow::Result<GuardianPromptItems> {
     let (offset, presentation, transcript_cursor) =
         select_transcript(&sections, mode, history_version, session_id);
-    let context = codex_guardian_context::prepare_sync_context_with_facts(
+    let context = agent_core_guardian_context::prepare_sync_context_with_facts(
         sections,
         profile,
         offset,
@@ -88,8 +88,8 @@ fn select_transcript<'a>(
 
 pub fn guardian_truncate_text(content: &str, token_cap: usize) -> (String, bool) {
     (
-        codex_guardian_context::truncate_text(content, token_cap),
-        content.len() > codex_utils_output_truncation::approx_bytes_for_tokens(token_cap),
+        agent_core_guardian_context::truncate_text(content, token_cap),
+        content.len() > agent_core_utils_output_truncation::approx_bytes_for_tokens(token_cap),
     )
 }
 

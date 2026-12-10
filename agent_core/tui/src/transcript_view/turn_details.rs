@@ -9,7 +9,7 @@ use crate::history_cell::FinalMessageSeparator;
 use crate::history_cell::ReasoningSummaryCell;
 use crate::history_cell::UserHistoryCell;
 use crate::history_cell::WebSearchCell;
-use codex_protocol::models::MessagePhase;
+use agent_core_protocol::models::MessagePhase;
 
 #[derive(Clone)]
 pub(crate) enum TurnRow {

@@ -1,9 +1,9 @@
 //! Covers the controller's RPC boundary, cancellation generations, and proof redaction.
 
 use super::*;
-use codex_app_server_protocol::McpServerElicitationRequest;
-use codex_app_server_protocol::McpServerElicitationRequestParams;
-use codex_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequest;
+use agent_core_app_server_protocol::McpServerElicitationRequestParams;
+use agent_core_app_server_protocol::ServerRequest;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -85,7 +85,7 @@ async fn user_verification_controller_preserves_typed_error_reasons_in_the_rpc_r
 }
 
 async fn run_verification_rpc_scenario(scenario: RpcScenario) -> color_eyre::Result<()> {
-    use codex_app_server_protocol::JSONRPCMessage;
+    use agent_core_app_server_protocol::JSONRPCMessage;
     use tokio_tungstenite::tungstenite::Message;
 
     let (mut app, mut event_rx, _op_rx) = crate::app::tests::make_test_app_with_channels().await;
@@ -318,10 +318,10 @@ async fn run_verification_rpc_scenario(scenario: RpcScenario) -> color_eyre::Res
         // second elicitation response before acknowledging this harmless read.
         session
             .request_handle()
-            .request_typed::<codex_app_server_protocol::UserVerificationStatusResponse>(
+            .request_typed::<agent_core_app_server_protocol::UserVerificationStatusResponse>(
                 ClientRequest::UserVerificationStatus {
                     request_id: RequestId::String("after-cancel".to_string()),
-                    params: codex_app_server_protocol::UserVerificationStatusParams {},
+                    params: agent_core_app_server_protocol::UserVerificationStatusParams {},
                 },
             )
             .await?;

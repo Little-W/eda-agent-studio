@@ -18,18 +18,18 @@ use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::get;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::CyberAccessProgram;
-use codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_login::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::CyberAccessProgram;
+use agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_login::AuthCredentialsStoreMode;
 use core_test_support::load_default_config_for_test;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -78,7 +78,7 @@ async fn computer_use_scoring_follows_model_review_requirement(
     });
     let (mcp_url, mcp_server) =
         start_mcp_server_with_tools(&["js"], /*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_url)
         .with_model(MODEL)
         .with_provider_config("supports_websockets = false")
@@ -88,15 +88,15 @@ async fn computer_use_scoring_follows_model_review_requirement(
             "[mcp_servers.{server_name}]\nurl = \"{mcp_url}/mcp\"\ndefault_tools_approval_mode = \"auto\"\n\n[features.guardianv2]\nenabled = true"
         ))
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
-    let config = load_default_config_for_test(&codex_home).await;
-    let ordinary_model = codex_core::test_support::construct_model_info_offline(MODEL, &config);
+        .write(agent_core_home.path())?;
+    let config = load_default_config_for_test(&agent_core_home).await;
+    let ordinary_model = agent_core_core::test_support::construct_model_info_offline(MODEL, &config);
     let mut reviewed_model =
-        codex_core::test_support::construct_model_info_offline(REVIEWED_MODEL, &config);
+        agent_core_core::test_support::construct_model_info_offline(REVIEWED_MODEL, &config);
     reviewed_model.node_repl_auto_review_required = true;
-    write_models_cache_with_models(codex_home.path(), vec![ordinary_model, reviewed_model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![ordinary_model, reviewed_model]).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let request_id = app_server
@@ -209,9 +209,9 @@ async fn guardian_programs_follow_each_turn_without_changing_parent_selection(
         let _ = axum::serve(listener, router).await;
     });
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 model = "{MODEL}"
@@ -239,24 +239,24 @@ computer_use_only = false
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt").plan_type("pro"),
         AuthCredentialsStoreMode::File,
     )?;
-    let config = load_default_config_for_test(&codex_home).await;
+    let config = load_default_config_for_test(&agent_core_home).await;
     let models = [MODEL, "gpt-5.6-luna", "gpt-6.1-sol"]
         .into_iter()
         .map(|slug| {
-            let mut info = codex_core::test_support::construct_model_info_offline(slug, &config);
+            let mut info = agent_core_core::test_support::construct_model_info_offline(slug, &config);
             if slug == MODEL {
                 info.auto_review_model_override = Some("gpt-6.1-sol".to_owned());
             }
             info
         })
         .collect();
-    write_models_cache_with_models(codex_home.path(), models).await?;
+    write_models_cache_with_models(agent_core_home.path(), models).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("OPENAI_API_KEY", None),
             ("CODEX_API_KEY", None),

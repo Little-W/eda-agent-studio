@@ -8,13 +8,13 @@ exports_files(
 codex_rust_crate(
     name = "plugin-archive-verification",
     compile_data = ["testdata/plugin_archive_signing_v1.json"],
-    crate_name = "codex_plugin_archive_verification",
+    crate_name = "agent_core_plugin_archive_verification",
     extra_binaries = [
-        "//codex-rs/app-server:codex-app-server",
+        "//codex-rs/app-server:agent-core-app-server",
         "//codex-rs/app-server:exec-server",
         "//codex-rs/bwrap:bwrap",
         "//codex-rs/cli:codex",
-        "//codex-rs/code-mode-host:codex-code-mode-host",
+        "//codex-rs/code-mode-host:agent-core-code-mode-host",
     ],
     integration_compile_data_extra = ["testdata/plugin_archive_signing_v1.json"],
     integration_test_timeout = "long",

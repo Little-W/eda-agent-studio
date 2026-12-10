@@ -7,13 +7,13 @@ import type { Logger } from "pino";
 import type { AgentClient, AgentProvider, AgentSessionConfig } from "../agent/agent-sdk-types.js";
 import type { ProviderRuntimeSettings } from "../agent/provider-launch-config.js";
 import { ClaudeAgentClient } from "../agent/providers/claude/agent.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { OpenCodeAgentClient } from "../agent/providers/opencode-agent.js";
 import { OmpAgentClient } from "../agent/providers/omp/agent.js";
 import { PiRpcAgentClient } from "../agent/providers/pi/agent.js";
 import { isCommandAvailable } from "../../executable-resolution/executable-resolution.js";
 
-export const realProviders = ["claude", "codex", "opencode", "pi", "omp"] as const;
+export const realProviders = ["claude", "agent_core", "opencode", "pi", "omp"] as const;
 export type RealProvider = (typeof realProviders)[number];
 export type RealProviderConfig = Pick<
   AgentSessionConfig,
@@ -23,14 +23,14 @@ export type RealProviderConfig = Pick<
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api";
 const OPENROUTER_OPENAI_BASE_URL = "https://openrouter.ai/api";
 const PI_AUTH_CONFIG_PATH = join(homedir(), ".pi", "agent", "auth.json");
-const CODEX_AUTH_CONFIG_PATH = join(homedir(), ".codex", "auth.json");
+const OPENAI_OAUTH_AUTH_CONFIG_PATH = join(homedir(), ".codex", "auth.json");
 const CLAUDE_REAL_TEST_MODEL = "haiku";
-const CODEX_REAL_TEST_MODEL = "~openai/gpt-latest";
+const AGENT_CORE_REAL_TEST_MODEL = "~openai/gpt-latest";
 const OPENCODE_REAL_TEST_MODEL = "openrouter/google/gemini-3.5-flash-lite";
 const PI_OPENROUTER_REAL_TEST_MODEL = "openrouter/google/gemini-2.5-flash-lite";
-const PI_CODEX_REAL_TEST_MODEL = "openai-codex/gpt-5.4";
+const PI_OPENAI_OAUTH_REAL_TEST_MODEL = "openai-codex/gpt-5.4";
 const OMP_OPENROUTER_REAL_TEST_MODEL = "openrouter/google/gemini-2.5-flash-lite";
-const OMP_CODEX_REAL_TEST_MODEL = "openai-codex/gpt-5.6-sol";
+const OMP_OPENAI_OAUTH_REAL_TEST_MODEL = "openai-codex/gpt-5.6-sol";
 
 const availabilityCache = new Map<RealProvider, Promise<boolean>>();
 
@@ -42,10 +42,10 @@ export function getRealProviderConfig(provider: RealProvider): RealProviderConfi
         model: CLAUDE_REAL_TEST_MODEL,
         modeId: "bypassPermissions",
       };
-    case "codex":
+    case "agent_core":
       return {
         provider,
-        model: CODEX_REAL_TEST_MODEL,
+        model: AGENT_CORE_REAL_TEST_MODEL,
         thinkingOptionId: "low",
         modeId: "full-access",
       };
@@ -73,7 +73,7 @@ export function getRealProviderConfig(provider: RealProvider): RealProviderConfi
 
 export function getRealProviderRuntimeSettings(provider: RealProvider): ProviderRuntimeSettings {
   if (provider === "omp" || provider === "pi") {
-    if (hasCodexAuthTokens()) {
+    if (hasOpenAiOAuthTokens()) {
       return {
         env: {
           // Clear stale shell-level keys so the local CLI auth stores win.
@@ -107,7 +107,7 @@ export function getRealProviderRuntimeSettings(provider: RealProvider): Provider
           CLAUDE_CODE_SUBAGENT_MODEL: "~anthropic/claude-haiku-latest",
         },
       };
-    case "codex":
+    case "agent_core":
       return {
         env: {
           OPENROUTER_API_KEY: apiKey,
@@ -137,12 +137,12 @@ export function createRealProviderClient(provider: RealProvider, logger: Logger)
   switch (provider) {
     case "claude":
       return new ClaudeAgentClient({ logger, runtimeSettings });
-    case "codex":
-      return new CodexAppServerAgentClient(logger, runtimeSettings, {
+    case "agent_core":
+      return new AgentCoreAgentClient(logger, runtimeSettings, {
         customProvider: {
-          id: "codex-openrouter",
-          label: "Codex OpenRouter",
-          extends: "codex",
+          id: "agent-core-openrouter",
+          label: "Agent Core OpenRouter",
+          extends: "agent_core",
         },
       });
     case "opencode":
@@ -185,7 +185,7 @@ function getOmpRealTestModel(): string {
   if (configured) {
     return configured;
   }
-  return hasCodexAuthTokens() ? OMP_CODEX_REAL_TEST_MODEL : OMP_OPENROUTER_REAL_TEST_MODEL;
+  return hasOpenAiOAuthTokens() ? OMP_OPENAI_OAUTH_REAL_TEST_MODEL : OMP_OPENROUTER_REAL_TEST_MODEL;
 }
 
 function getPiRealTestModel(): string {
@@ -193,7 +193,7 @@ function getPiRealTestModel(): string {
   if (configured) {
     return configured;
   }
-  return hasCodexAuthTokens() ? PI_CODEX_REAL_TEST_MODEL : PI_OPENROUTER_REAL_TEST_MODEL;
+  return hasOpenAiOAuthTokens() ? PI_OPENAI_OAUTH_REAL_TEST_MODEL : PI_OPENROUTER_REAL_TEST_MODEL;
 }
 
 function getOpenRouterApiKey(): string {
@@ -219,8 +219,8 @@ function readPiOpenRouterApiKey(): string | null {
   return typeof value.key === "string" && value.key.trim().length > 0 ? value.key.trim() : null;
 }
 
-function hasCodexAuthTokens(): boolean {
-  const auth = readJsonFile(CODEX_AUTH_CONFIG_PATH);
+function hasOpenAiOAuthTokens(): boolean {
+  const auth = readJsonFile(OPENAI_OAUTH_AUTH_CONFIG_PATH);
   if (!auth || typeof auth !== "object" || !("tokens" in auth)) {
     return false;
   }

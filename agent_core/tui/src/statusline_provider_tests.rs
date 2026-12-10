@@ -7,7 +7,7 @@ use super::test_support::reply;
 use super::test_support::row;
 use super::test_support::test_client;
 use super::*;
-use codex_app_server_protocol::McpServerStatus;
+use agent_core_app_server_protocol::McpServerStatus;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

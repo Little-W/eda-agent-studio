@@ -9,7 +9,7 @@ import pino from "pino";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { ClaudeAgentClient } from "../agent/providers/claude/agent.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { startHubActionSink, type HubActionSink } from "./test-utils/hub-action-sink.js";
 import { HubRelationshipHarness } from "./test-utils/relationship-harness.js";
 
@@ -37,7 +37,7 @@ describe.skipIf(!RUN_REAL_HUB_POLICY)("Hub provider policy (real providers)", ()
 
   beforeAll(async () => {
     hub = await HubRelationshipHarness.startWithRealAgentClients({
-      codex: new CodexAppServerAgentClient(logger),
+      codex: new AgentCoreAgentClient(logger),
       claude: new ClaudeAgentClient({ logger }),
     });
     await hub.beginConnect("synthetic-real-evidence-token").result;

@@ -2,55 +2,55 @@ use anyhow::Result;
 use app_test_support::TestAppServer;
 use app_test_support::test_path_buf_with_windows;
 use app_test_support::test_tmp_path_buf;
-use codex_app_server_protocol::AllowDenyRequirement;
-use codex_app_server_protocol::AppConfig;
-use codex_app_server_protocol::AppLinkConfig;
-use codex_app_server_protocol::AppLinksConfig;
-use codex_app_server_protocol::AppToolApproval;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AppsConfig;
-use codex_app_server_protocol::AppsDefaultConfig;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::BrowserUseAccessApprovalLifetime;
-use codex_app_server_protocol::BrowserUseConfig;
-use codex_app_server_protocol::BrowserUseOriginPolicy;
-use codex_app_server_protocol::BrowserUseOriginPolicyConfig;
-use codex_app_server_protocol::BrowserUseRequirements;
-use codex_app_server_protocol::CliAuthCredentialsStoreMode;
-use codex_app_server_protocol::ComputerUseConfig;
-use codex_app_server_protocol::ComputerUseMacosConfig;
-use codex_app_server_protocol::ComputerUseMacosRequirements;
-use codex_app_server_protocol::ComputerUseRequirements;
-use codex_app_server_protocol::ComputerUseWindowsConfig;
-use codex_app_server_protocol::ComputerUseWindowsExeConfig;
-use codex_app_server_protocol::ComputerUseWindowsExeRequirement;
-use codex_app_server_protocol::ComputerUseWindowsRequirements;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::ConfigLayerSource;
-use codex_app_server_protocol::ConfigReadParams;
-use codex_app_server_protocol::ConfigReadResponse;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::ConfigValueWriteParams;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::ConfiguredHookHandler;
-use codex_app_server_protocol::ForcedChatgptWorkspaceIds;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::NetworkDomainPermission;
-use codex_app_server_protocol::NetworkRequirements;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::ToolsV2;
-use codex_app_server_protocol::WriteStatus;
-use codex_core::config::set_project_trust_level;
-use codex_protocol::config_types::ToolExposureSurface;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::config_types::WebSearchContextSize;
-use codex_protocol::config_types::WebSearchLocation;
-use codex_protocol::config_types::WebSearchToolConfig;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::AllowDenyRequirement;
+use agent_core_app_server_protocol::AppConfig;
+use agent_core_app_server_protocol::AppLinkConfig;
+use agent_core_app_server_protocol::AppLinksConfig;
+use agent_core_app_server_protocol::AppToolApproval;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AppsConfig;
+use agent_core_app_server_protocol::AppsDefaultConfig;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::BrowserUseAccessApprovalLifetime;
+use agent_core_app_server_protocol::BrowserUseConfig;
+use agent_core_app_server_protocol::BrowserUseOriginPolicy;
+use agent_core_app_server_protocol::BrowserUseOriginPolicyConfig;
+use agent_core_app_server_protocol::BrowserUseRequirements;
+use agent_core_app_server_protocol::CliAuthCredentialsStoreMode;
+use agent_core_app_server_protocol::ComputerUseConfig;
+use agent_core_app_server_protocol::ComputerUseMacosConfig;
+use agent_core_app_server_protocol::ComputerUseMacosRequirements;
+use agent_core_app_server_protocol::ComputerUseRequirements;
+use agent_core_app_server_protocol::ComputerUseWindowsConfig;
+use agent_core_app_server_protocol::ComputerUseWindowsExeConfig;
+use agent_core_app_server_protocol::ComputerUseWindowsExeRequirement;
+use agent_core_app_server_protocol::ComputerUseWindowsRequirements;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::ConfigLayerSource;
+use agent_core_app_server_protocol::ConfigReadParams;
+use agent_core_app_server_protocol::ConfigReadResponse;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::ConfigValueWriteParams;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::ConfiguredHookHandler;
+use agent_core_app_server_protocol::ForcedChatgptWorkspaceIds;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::NetworkDomainPermission;
+use agent_core_app_server_protocol::NetworkRequirements;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::ToolsV2;
+use agent_core_app_server_protocol::WriteStatus;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_protocol::config_types::ToolExposureSurface;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::WebSearchContextSize;
+use agent_core_protocol::config_types::WebSearchLocation;
+use agent_core_protocol::config_types::WebSearchToolConfig;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -61,9 +61,9 @@ use tokio::time::timeout;
 // processing config RPCs under load.
 const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
-fn write_config(codex_home: &TempDir, contents: &str) -> Result<()> {
+fn write_config(agent_core_home: &TempDir, contents: &str) -> Result<()> {
     Ok(std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         contents,
     )?)
 }
@@ -73,15 +73,15 @@ async fn config_requirements_read_exposes_independent_speed_policy() -> Result<(
     for (fast_enabled, ultrafast_enabled) in
         [(false, false), (false, true), (true, false), (true, true)]
     {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join("requirements.toml"),
+            agent_core_home.path().join("requirements.toml"),
             format!(
                 "[features]\nfast_mode = {fast_enabled}\nultrafast_mode = {ultrafast_enabled}\n"
             ),
         )?;
         let mut app_server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
             .await?;
@@ -110,9 +110,9 @@ async fn config_requirements_read_exposes_independent_speed_policy() -> Result<(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_requirements_read_includes_network_review_domains() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"[experimental_network]
 enabled = true
 allowed_domains = ["**.example.com"]
@@ -120,7 +120,7 @@ review_domains = ["review.example.com"]
 "#,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -156,21 +156,21 @@ review_domains = ["review.example.com"]
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn managed_auth_settings_are_exposed_enforced_and_read_only() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"cli_auth_credentials_store = "file"
 chatgpt_base_url = "https://user.example/backend-api/"
 "#,
     )?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"cli_auth_credentials_store = "ephemeral"
 chatgpt_base_url = "https://managed.example/backend-api/"
 "#,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -245,7 +245,7 @@ chatgpt_base_url = "https://managed.example/backend-api/"
     }
 
     assert_eq!(
-        std::fs::read_to_string(codex_home.path().join("config.toml"))?,
+        std::fs::read_to_string(agent_core_home.path().join("config.toml"))?,
         "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"https://user.example/backend-api/\"\n",
     );
 
@@ -259,10 +259,10 @@ async fn config_requirements_read_reports_effective_allow_local() -> Result<()> 
         ("allow_local = true", true),
         ("allow_remote_control = false", true),
     ] {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join("requirements.toml"), toml)?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join("requirements.toml"), toml)?;
         let mut server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
             .await?;
@@ -276,9 +276,9 @@ async fn config_requirements_read_reports_effective_allow_local() -> Result<()> 
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_requirements_read_includes_remote_control_and_managed_hooks() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"allow_remote_control = false
 
 [hooks]
@@ -304,7 +304,7 @@ onFailure = "continue"
 "#,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -332,7 +332,7 @@ onFailure = "continue"
                 timeout_sec: None,
                 r#async: false,
                 status_message: None,
-                on_failure: Some(codex_app_server_protocol::ConfiguredHookFailurePolicy::Block),
+                on_failure: Some(agent_core_app_server_protocol::ConfiguredHookFailurePolicy::Block),
                 additional_context_limit: Some(4_096),
             },
             ConfiguredHookHandler::McpTool {
@@ -344,7 +344,7 @@ onFailure = "continue"
                 }))?,
                 timeout_sec: Some(30),
                 status_message: Some("Scanning file".to_string()),
-                on_failure: Some(codex_app_server_protocol::ConfiguredHookFailurePolicy::Continue),
+                on_failure: Some(agent_core_app_server_protocol::ConfiguredHookFailurePolicy::Continue),
                 additional_context_limit: Some(8_000),
             },
         ]
@@ -354,9 +354,9 @@ onFailure = "continue"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_requirements_read_includes_browser_and_computer_use_schema() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"
 allow_browser_and_computer_use = false
 
@@ -405,7 +405,7 @@ access = "deny"
 "#,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -421,8 +421,8 @@ access = "deny"
     assert_eq!(
         requirements.browser_use,
         Some(BrowserUseRequirements {
-            extension: Some(codex_app_server_protocol::BrowserUseExtensionRequirements {
-                request_headers: Some(vec![codex_app_server_protocol::RequestHeader {
+            extension: Some(agent_core_app_server_protocol::BrowserUseExtensionRequirements {
+                request_headers: Some(vec![agent_core_app_server_protocol::RequestHeader {
                     name: "x-browser-agent".to_string(),
                     value: "ChatGPT/{{session_id}}".to_string(),
                 }]),
@@ -485,16 +485,16 @@ access = "deny"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_requirements_read_includes_in_app_updates_policy() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"
 [features]
 in_app_updates = false
 "#,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build()
         .await?;
@@ -518,13 +518,13 @@ in_app_updates = false
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_requirements_read_includes_managed_model_policy_and_instructions() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         "developer_instructions = \"ordinary instructions\"\n",
     )?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"
 additional_developer_instructions = "Follow the managed policy.\nPreserve its formatting."
 
@@ -539,7 +539,7 @@ service_tier = "fast"
 "#,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -599,15 +599,15 @@ service_tier = "fast"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_disables_guardian_v2_when_managed_config_requires_guardian_v1() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_config(&codex_home, "[features]\nguardianv2 = true\n")?;
+    let agent_core_home = TempDir::new()?;
+    write_config(&agent_core_home, "[features]\nguardianv2 = true\n")?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "allowed_approvals_reviewers = [\"auto_review\"]\n",
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
@@ -633,20 +633,20 @@ async fn config_read_disables_guardian_v2_when_managed_config_requires_guardian_
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn managed_otel_tracestate_merges_fields_and_protects_only_required_fields() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"[otel.tracestate.vendor]
 tenant = "user"
 region = "us"
 "#,
     )?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "[otel.tracestate.vendor]\ntenant = \"enterprise\"\n",
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -737,9 +737,9 @@ async fn config_requirements_read_redacts_otel_exporter_headers(
     protocol: &str,
     metrics_exporter: &str,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -750,7 +750,7 @@ async fn config_requirements_read_redacts_otel_exporter_headers(
     };
     // Read policy without starting exporters or opening the example TLS files.
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"[otel]
 headers_helper = "$HELPER"
 headers_helper_refresh_interval_ms = 60000
@@ -789,9 +789,9 @@ tracestate = { managed = { tenant = "enterprise" } }"#
                     "headers": { "Authorization": "[redacted]" },
                     "protocol": protocol,
                     "tls": {
-                        "ca-certificate": codex_home.path().join("ca.pem"),
-                        "client-certificate": codex_home.path().join("client.pem"),
-                        "client-private-key": codex_home.path().join("client-key.pem"),
+                        "ca-certificate": agent_core_home.path().join("ca.pem"),
+                        "client-certificate": agent_core_home.path().join("client.pem"),
+                        "client-private-key": agent_core_home.path().join("client-key.pem"),
                     },
                 },
             },
@@ -800,7 +800,7 @@ tracestate = { managed = { tenant = "enterprise" } }"#
                     "endpoint": "http://127.0.0.1:4317",
                     "headers": { "x-api-key": "[redacted]" },
                     "tls": {
-                        "ca-certificate": codex_home.path().join("ca.pem"),
+                        "ca-certificate": agent_core_home.path().join("ca.pem"),
                         "client-certificate": null,
                         "client-private-key": null,
                     },
@@ -832,16 +832,16 @@ tracestate = { managed = { tenant = "enterprise" } }"#
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_redacts_otel_exporter_headers_from_effective_config_and_layers() -> Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"[otel]
 exporter = { otlp-http = { endpoint = "http://127.0.0.1:1/v1/logs", protocol = "json", headers = { Authorization = "logs-secret" } } }
 trace_exporter = { otlp-grpc = { endpoint = "http://127.0.0.1:1", headers = { Authorization = "traces-secret" } } }
 metrics_exporter = { otlp-http = { endpoint = "http://127.0.0.1:1/v1/metrics", protocol = "binary", headers = { Authorization = "metrics-secret" } } }"#,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_args(&[
             "-c",
@@ -925,19 +925,19 @@ async fn config_read_with_relative_cwd_picks_up_external_edits() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_returns_effective_and_layers() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 model = "gpt-user"
 sandbox_mode = "workspace-write"
 "#,
     )?;
-    let codex_home_path = codex_home.path().canonicalize()?;
+    let codex_home_path = agent_core_home.path().canonicalize()?;
     let user_file = AbsolutePathBuf::try_from(codex_home_path.join("config.toml"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -975,9 +975,9 @@ sandbox_mode = "workspace-write"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_tools() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 model = "gpt-user"
 
@@ -986,11 +986,11 @@ context_size = "low"
 allowed_domains = ["example.com"]
 "#,
     )?;
-    let codex_home_path = codex_home.path().canonicalize()?;
+    let codex_home_path = agent_core_home.path().canonicalize()?;
     let user_file = AbsolutePathBuf::try_from(codex_home_path.join("config.toml"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1046,9 +1046,9 @@ allowed_domains = ["example.com"]
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_browser_and_computer_use_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 [browser_use]
 allow_history_access = true
@@ -1078,7 +1078,7 @@ access = "allow"
 "#,
     )?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         r#"
 allow_browser_and_computer_use = false
 
@@ -1121,13 +1121,13 @@ product_name = "Microsoft Visual Studio Code"
 access = "deny"
 "#,
     )?;
-    set_project_trust_level(codex_home.path(), workspace.path(), TrustLevel::Trusted)?;
-    let codex_home_path = codex_home.path().canonicalize()?;
+    set_project_trust_level(agent_core_home.path(), workspace.path(), TrustLevel::Trusted)?;
+    let codex_home_path = agent_core_home.path().canonicalize()?;
     let user_file = AbsolutePathBuf::try_from(codex_home_path.join("config.toml"))?;
     let project_config = AbsolutePathBuf::try_from(project_config_dir)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1280,9 +1280,9 @@ access = "deny"
 async fn config_read_accepts_legacy_forced_chatgpt_workspace_id() -> Result<()> {
     const WORKSPACE_ID: &str = "123e4567-e89b-42d3-a456-426614174000";
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         &format!(
             r#"
 forced_chatgpt_workspace_id = "{WORKSPACE_ID}"
@@ -1291,7 +1291,7 @@ forced_chatgpt_workspace_id = "{WORKSPACE_ID}"
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1318,9 +1318,9 @@ async fn config_read_accepts_forced_chatgpt_workspace_id_list() -> Result<()> {
     const WORKSPACE_ID_A: &str = "123e4567-e89b-42d3-a456-426614174000";
     const WORKSPACE_ID_B: &str = "123e4567-e89b-42d3-a456-426614174001";
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         &format!(
             r#"
 forced_chatgpt_workspace_id = ["{WORKSPACE_ID_A}", "{WORKSPACE_ID_B}"]
@@ -1329,7 +1329,7 @@ forced_chatgpt_workspace_id = ["{WORKSPACE_ID_A}", "{WORKSPACE_ID_B}"]
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1356,9 +1356,9 @@ forced_chatgpt_workspace_id = ["{WORKSPACE_ID_A}", "{WORKSPACE_ID_B}"]
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_nested_web_search_tool_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 web_search = "live"
 
@@ -1370,7 +1370,7 @@ location = { country = "US", city = "New York", timezone = "America/New_York" }
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1403,9 +1403,9 @@ location = { country = "US", city = "New York", timezone = "America/New_York" }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_ignores_bool_web_search_tool_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 [tools]
 web_search = true
@@ -1413,7 +1413,7 @@ web_search = true
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1434,9 +1434,9 @@ web_search = true
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_apps() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 [apps._default]
 approvals_reviewer = "auto_review"
@@ -1471,11 +1471,11 @@ enabled = true
 enabled = false
 "#,
     )?;
-    let codex_home_path = codex_home.path().canonicalize()?;
+    let codex_home_path = agent_core_home.path().canonicalize()?;
     let user_file = AbsolutePathBuf::try_from(codex_home_path.join("config.toml"))?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1653,9 +1653,9 @@ enabled = false
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_desktop_settings() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 [desktop]
 appearanceTheme = "dark"
@@ -1668,7 +1668,7 @@ width = 320
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1698,8 +1698,8 @@ width = 320
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_project_layers_for_cwd() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_config(&codex_home, r#"model = "gpt-user""#)?;
+    let agent_core_home = TempDir::new()?;
+    write_config(&agent_core_home, r#"model = "gpt-user""#)?;
 
     let workspace = TempDir::new()?;
     let project_config_dir = workspace.path().join(".codex");
@@ -1710,11 +1710,11 @@ async fn config_read_includes_project_layers_for_cwd() -> Result<()> {
 model_reasoning_effort = "high"
 "#,
     )?;
-    set_project_trust_level(codex_home.path(), workspace.path(), TrustLevel::Trusted)?;
+    set_project_trust_level(agent_core_home.path(), workspace.path(), TrustLevel::Trusted)?;
     let project_config = AbsolutePathBuf::try_from(project_config_dir)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1742,8 +1742,8 @@ model_reasoning_effort = "high"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_respects_managed_project_root_markers() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_config(&codex_home, "model_context_window = 16384\n")?;
+    let agent_core_home = TempDir::new()?;
+    write_config(&agent_core_home, "model_context_window = 16384\n")?;
     let workspace = TempDir::new()?;
     let ancestor_config = workspace.path().join(".codex");
     let child = workspace.path().join("child");
@@ -1764,13 +1764,13 @@ async fn config_read_respects_managed_project_root_markers() -> Result<()> {
         child_config.join("config.toml"),
         "model_reasoning_effort = \"high\"\n",
     )?;
-    set_project_trust_level(codex_home.path(), workspace.path(), TrustLevel::Trusted)?;
-    let managed_path = codex_home.path().join("managed_config.toml");
+    set_project_trust_level(agent_core_home.path(), workspace.path(), TrustLevel::Trusted)?;
+    let managed_path = agent_core_home.path().join("managed_config.toml");
     std::fs::write(&managed_path, "project_root_markers = []\n")?;
     let managed_path = managed_path.to_string_lossy().into_owned();
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[("CODEX_APP_SERVER_MANAGED_CONFIG_PATH", Some(&managed_path))])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -1816,11 +1816,11 @@ async fn config_read_respects_managed_project_root_markers() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_includes_system_layer_and_overrides() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let user_dir = test_path_buf_with_windows("/user", Some(r"C:\Users\user"));
     let system_dir = test_path_buf_with_windows("/system", Some(r"C:\System"));
     write_config(
-        &codex_home,
+        &agent_core_home,
         &format!(
             r#"
 model = "gpt-user"
@@ -1834,10 +1834,10 @@ network_access = true
             serde_json::json!(user_dir)
         ),
     )?;
-    let codex_home_path = codex_home.path().canonicalize()?;
+    let codex_home_path = agent_core_home.path().canonicalize()?;
     let user_file = AbsolutePathBuf::try_from(codex_home_path.join("config.toml"))?;
 
-    let managed_path = codex_home.path().join("managed_config.toml");
+    let managed_path = agent_core_home.path().join("managed_config.toml");
     let managed_file = AbsolutePathBuf::try_from(managed_path.clone())?;
     std::fs::write(
         &managed_path,
@@ -1856,7 +1856,7 @@ writable_roots = [{}]
     let managed_path_str = managed_path.display().to_string();
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[(
             "CODEX_APP_SERVER_MANAGED_CONFIG_PATH",
@@ -1938,7 +1938,7 @@ writable_roots = [{}]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_value_write_replaces_value_despite_stale_daemon_update_setting() -> Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path().canonicalize()?;
+    let agent_core_home = temp_dir.path().canonicalize()?;
     write_config(
         &temp_dir,
         r#"
@@ -1948,12 +1948,12 @@ daemon_updates = true
 "#,
     )?;
     std::fs::write(
-        codex_home.join("requirements.toml"),
+        agent_core_home.join("requirements.toml"),
         "[features]\ndaemon_updates = false\n",
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1979,7 +1979,7 @@ daemon_updates = true
         .await?;
     let write: ConfigWriteResponse =
         timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(write_id)).await??;
-    let expected_file_path = AbsolutePathBuf::resolve_path_against_base("config.toml", codex_home);
+    let expected_file_path = AbsolutePathBuf::resolve_path_against_base("config.toml", agent_core_home);
 
     assert_eq!(write.status, WriteStatus::Ok);
     assert_eq!(write.file_path, expected_file_path);
@@ -2000,10 +2000,10 @@ daemon_updates = true
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_provider_write_reports_source_displacement() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_config(&codex_home, "")?;
+    let agent_core_home = TempDir::new()?;
+    write_config(&agent_core_home, "")?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_args(&[
             "-c",
@@ -2060,7 +2060,7 @@ async fn config_provider_write_reports_source_displacement() -> Result<()> {
             provider[field] = value;
         }
         let saved: toml::Value = toml::from_str(&std::fs::read_to_string(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
         )?)?;
         assert_eq!(
             serde_json::to_value(
@@ -2086,9 +2086,9 @@ async fn config_provider_write_reports_source_displacement() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_provider_field_removal_uses_higher_same_id_definition() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"[features.network_proxy.credentials.vendor]
 env = ["VENDOR_PASSWORD"]
 patterns = ["^pin_[a-z]{8}$"]
@@ -2096,7 +2096,7 @@ url_prefixes = ["https://fixed.example"]
 "#,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_args(&[
             "-c",
             "features.network_proxy.credentials.vendor.url_prefixes=['https://fixed.example']",
@@ -2117,7 +2117,7 @@ url_prefixes = ["https://fixed.example"]
     assert_eq!(write.status, WriteStatus::OkOverridden);
 
     let saved: toml::Value = toml::from_str(&std::fs::read_to_string(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
     )?)?;
     assert_eq!(
         serde_json::to_value(&saved["features"]["network_proxy"]["credentials"]["vendor"])?,
@@ -2143,7 +2143,7 @@ url_prefixes = ["https://fixed.example"]
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_provider_remapping_rejects_invalid_replacements_atomically() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let initial = r#"[features.network_proxy]
 enabled = true
 credential_broker = true
@@ -2152,9 +2152,9 @@ env = ["VENDOR_PASSWORD"]
 patterns = ["^pin_[a-z]{8}$"]
 url_prefixes = ["https://api.vendor.example"]
 "#;
-    write_config(&codex_home, initial)?;
+    write_config(&agent_core_home, initial)?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -2199,7 +2199,7 @@ url_prefixes = ["https://api.vendor.example"]
             Some(&json!("configValidationError"))
         );
         assert_eq!(
-            std::fs::read_to_string(codex_home.path().join("config.toml"))?,
+            std::fs::read_to_string(agent_core_home.path().join("config.toml"))?,
             initial
         );
     }
@@ -2235,7 +2235,7 @@ url_prefixes = ["https://api.vendor.example"]
         Some(&json!("configValidationError"))
     );
     assert_eq!(
-        std::fs::read_to_string(codex_home.path().join("config.toml"))?,
+        std::fs::read_to_string(agent_core_home.path().join("config.toml"))?,
         initial
     );
     let id = app_server
@@ -2327,9 +2327,9 @@ async fn config_provider_upsert_persists_displaced_siblings() -> Result<()> {
             Some("OTHER_PASSWORD"),
         ),
     ] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         write_config(
-            &codex_home,
+            &agent_core_home,
             r#"[features.network_proxy]
 enabled = true
 credential_broker = true
@@ -2348,7 +2348,7 @@ auth = ["bearer"]
 "#,
         )?;
         let mut app_server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
             .await?;
@@ -2418,11 +2418,11 @@ auth = ["bearer"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_value_write_updates_desktop_settings() -> Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path().canonicalize()?;
+    let agent_core_home = temp_dir.path().canonicalize()?;
     write_config(&temp_dir, "")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -2457,7 +2457,7 @@ async fn config_value_write_updates_desktop_settings() -> Result<()> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_read_after_pipelined_write_sees_written_value() -> Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path().canonicalize()?;
+    let agent_core_home = temp_dir.path().canonicalize()?;
     write_config(
         &temp_dir,
         r#"
@@ -2466,7 +2466,7 @@ model = "gpt-old"
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -2500,23 +2500,23 @@ model = "gpt-old"
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_value_write_rejects_version_conflict() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     write_config(
-        &codex_home,
+        &agent_core_home,
         r#"
 model = "gpt-old"
 "#,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
     let write_id = mcp
         .send_config_value_write_request(ConfigValueWriteParams {
-            file_path: Some(codex_home.path().join("config.toml").display().to_string()),
+            file_path: Some(agent_core_home.path().join("config.toml").display().to_string()),
             key_path: "model".to_string(),
             value: json!("gpt-new"),
             merge_strategy: MergeStrategy::Replace,
@@ -2543,11 +2543,11 @@ model = "gpt-old"
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_batch_write_applies_multiple_edits() -> Result<()> {
     let tmp_dir = TempDir::new()?;
-    let codex_home = tmp_dir.path().canonicalize()?;
+    let agent_core_home = tmp_dir.path().canonicalize()?;
     write_config(&tmp_dir, "")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -2555,7 +2555,7 @@ async fn config_batch_write_applies_multiple_edits() -> Result<()> {
     let writable_root = test_tmp_path_buf();
     let batch_id = mcp
         .send_config_batch_write_request(ConfigBatchWriteParams {
-            file_path: Some(codex_home.join("config.toml").display().to_string()),
+            file_path: Some(agent_core_home.join("config.toml").display().to_string()),
             edits: vec![
                 ConfigEdit {
                     key_path: "sandbox_mode".to_string(),
@@ -2578,7 +2578,7 @@ async fn config_batch_write_applies_multiple_edits() -> Result<()> {
     let batch_write: ConfigWriteResponse =
         timeout(DEFAULT_READ_TIMEOUT, mcp.read_response(batch_id)).await??;
     assert_eq!(batch_write.status, WriteStatus::Ok);
-    let expected_file_path = AbsolutePathBuf::resolve_path_against_base("config.toml", codex_home);
+    let expected_file_path = AbsolutePathBuf::resolve_path_against_base("config.toml", agent_core_home);
     assert_eq!(batch_write.file_path, expected_file_path);
 
     let read_id = mcp
@@ -2604,7 +2604,7 @@ async fn config_batch_write_applies_multiple_edits() -> Result<()> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_batch_write_round_trips_browser_and_computer_use_config() -> Result<()> {
     let tmp_dir = TempDir::new()?;
-    let codex_home = tmp_dir.path().canonicalize()?;
+    let agent_core_home = tmp_dir.path().canonicalize()?;
     write_config(
         &tmp_dir,
         r#"
@@ -2628,7 +2628,7 @@ access = "deny"
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -2720,12 +2720,12 @@ access = "deny"
     assert_eq!(batch_write.status, WriteStatus::Ok);
     assert_eq!(
         batch_write.file_path,
-        AbsolutePathBuf::resolve_path_against_base("config.toml", &codex_home)
+        AbsolutePathBuf::resolve_path_against_base("config.toml", &agent_core_home)
     );
     assert_eq!(batch_write.overridden_metadata, None);
 
     let persisted: toml::Value =
-        toml::from_str(&std::fs::read_to_string(codex_home.join("config.toml"))?)?;
+        toml::from_str(&std::fs::read_to_string(agent_core_home.join("config.toml"))?)?;
     let expected_persisted: toml::Value = toml::from_str(
         r#"
 model = "gpt-existing"
@@ -2836,7 +2836,7 @@ access = "deny"
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_batch_write_rejects_legacy_profile_tables() -> Result<()> {
     let tmp_dir = TempDir::new()?;
-    let codex_home = tmp_dir.path().canonicalize()?;
+    let agent_core_home = tmp_dir.path().canonicalize()?;
     write_config(
         &tmp_dir,
         r#"
@@ -2846,14 +2846,14 @@ model = "gpt-5.3-spark"
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
     let batch_id = mcp
         .send_config_batch_write_request(ConfigBatchWriteParams {
-            file_path: Some(codex_home.join("config.toml").display().to_string()),
+            file_path: Some(agent_core_home.join("config.toml").display().to_string()),
             edits: vec![
                 ConfigEdit {
                     key_path: "profiles.\"team.prod\".model".to_string(),
@@ -2888,7 +2888,7 @@ model = "gpt-5.3-spark"
     );
 
     let config: toml::Value =
-        toml::from_str(&std::fs::read_to_string(codex_home.join("config.toml"))?)?;
+        toml::from_str(&std::fs::read_to_string(agent_core_home.join("config.toml"))?)?;
     assert_eq!(
         config["profiles"]["team.prod"]["model"].as_str(),
         Some("gpt-5.3-spark")
@@ -2901,18 +2901,18 @@ model = "gpt-5.3-spark"
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_batch_write_updates_multiple_desktop_settings() -> Result<()> {
     let tmp_dir = TempDir::new()?;
-    let codex_home = tmp_dir.path().canonicalize()?;
+    let agent_core_home = tmp_dir.path().canonicalize()?;
     write_config(&tmp_dir, "")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
 
     let batch_id = mcp
         .send_config_batch_write_request(ConfigBatchWriteParams {
-            file_path: Some(codex_home.join("config.toml").display().to_string()),
+            file_path: Some(agent_core_home.join("config.toml").display().to_string()),
             edits: vec![
                 ConfigEdit {
                     key_path: "desktop.selected-avatar-id".to_string(),
@@ -2958,7 +2958,7 @@ async fn config_batch_write_updates_multiple_desktop_settings() -> Result<()> {
 }
 
 fn assert_config_layers(
-    layers: &[codex_app_server_protocol::ConfigLayer],
+    layers: &[agent_core_app_server_protocol::ConfigLayer],
     user_file: AbsolutePathBuf,
     managed_file: Option<AbsolutePathBuf>,
 ) {

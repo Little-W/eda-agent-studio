@@ -5,9 +5,9 @@ use super::session_model_selection::AstraModelPickerAction;
 use super::slash_command_args;
 use crate::app_event::AppEvent;
 use crate::history_cell;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffort;
 
 #[derive(Default)]
 struct ModelCommandArgs {

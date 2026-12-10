@@ -1,8 +1,8 @@
 use super::*;
 use crate::async_scorer::request::PreparedRequest;
 use crate::async_scorer::sampler::ConversationSample;
-use codex_guardian_context::TranscriptCursor;
-use codex_history::ResponseItemEnvelope;
+use agent_core_guardian_context::TranscriptCursor;
+use agent_core_history::ResponseItemEnvelope;
 use pretty_assertions::assert_eq;
 
 // The app-server approval matrix covers successful HTTP retention and both experiment arms.
@@ -29,8 +29,8 @@ async fn retained_websocket_requests_preserve_model_output_and_ids() -> Result<(
     config.quote_guardian_replies = true;
     let sampler = connect_sampler(config).await?;
     let mut committed = sample_request("parent").input;
-    let root = codex_protocol::AgentPath::root();
-    let mut child = codex_protocol::protocol::InterAgentCommunication::new_encrypted(
+    let root = agent_core_protocol::AgentPath::root();
+    let mut child = agent_core_protocol::protocol::InterAgentCommunication::new_encrypted(
         root.join("scoring").expect("scoring path"),
         root,
         Vec::new(),
@@ -38,7 +38,7 @@ async fn retained_websocket_requests_preserve_model_output_and_ids() -> Result<(
         /*trigger_turn*/ false,
     )
     .to_model_input_item();
-    child.set_id(Some(codex_protocol::ResponseItemId::with_suffix(
+    child.set_id(Some(agent_core_protocol::ResponseItemId::with_suffix(
         "amsg", "child",
     )));
     committed.push(child);
@@ -50,7 +50,7 @@ async fn retained_websocket_requests_preserve_model_output_and_ids() -> Result<(
         let input_tokens = request
             .input
             .iter()
-            .map(codex_guardian_context::estimate_input_tokens)
+            .map(agent_core_guardian_context::estimate_input_tokens)
             .fold(0usize, usize::saturating_add);
         let prepared = PreparedRequest {
             input: request
@@ -173,7 +173,7 @@ async fn retention_overflow_or_incomplete_stream_keeps_early_score() -> Result<(
         let input_tokens = request
             .input
             .iter()
-            .map(codex_guardian_context::estimate_input_tokens)
+            .map(agent_core_guardian_context::estimate_input_tokens)
             .fold(0usize, usize::saturating_add);
         let prepared = PreparedRequest {
             input: request

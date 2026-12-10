@@ -1,20 +1,20 @@
 use super::*;
 use crate::legacy_core::config::ConfigBuilder;
-use codex_config::ConfigLayerSource;
-use codex_config::LoaderOverrides;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_utils_absolute_path::test_support::PathBufExt;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::LoaderOverrides;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
 use pretty_assertions::assert_eq;
 
 async fn test_config() -> (tempfile::TempDir, Config) {
-    let codex_home = tempfile::tempdir().expect("tempdir");
+    let agent_core_home = tempfile::tempdir().expect("tempdir");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config");
-    (codex_home, config)
+    (agent_core_home, config)
 }
 
 fn defaults() -> NewThreadModelDefaults {
@@ -126,7 +126,7 @@ async fn selected_custom_provider_and_service_tier_preserve_the_profile_model() 
     )
     .expect("profile");
     let mut actual = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides {
             user_config_path: Some(home.path().join("custom.config.toml").abs()),
             user_config_profile: Some("custom".parse().expect("profile name")),
@@ -171,7 +171,7 @@ async fn managed_defaults_win_when_a_project_setting_shadows_the_selected_profil
     )
     .expect("trusted project");
     let mut actual = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides {
             user_config_path: Some(home.path().join("work.config.toml").abs()),
             user_config_profile: Some("work".parse().expect("profile name")),

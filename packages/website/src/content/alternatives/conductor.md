@@ -7,7 +7,7 @@ order: 50
 
 # Paseo vs Conductor
 
-Conductor is a proprietary macOS app for running Claude Code, Codex, Cursor, and OpenCode in parallel Git worktrees and managed cloud workspaces.
+Conductor is a proprietary macOS app for running Claude Code, OpenAI's agent, Cursor, and OpenCode in parallel Git worktrees and managed cloud workspaces.
 
 Paseo is an open source agentic development environment. Run parallel agents in separate worktrees, edit files, review diffs and pull requests, and test your app with terminals and a built-in desktop browser. Available on desktop, mobile, web, and CLI under Apache-2.0.
 
@@ -27,11 +27,11 @@ Conductor runs local workspaces through its macOS app and cloud workspaces in ma
 
 ## Providers
 
-Paseo runs Claude Code, Codex, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
+Paseo runs Claude Code, Agent Core, OpenCode, Pi, Antigravity, and Muse Code natively, plus 30+ more agents through the in-app catalog including GitHub Copilot, Cursor, Gemini CLI, and Amp. Paseo speaks the [Agent Client Protocol](https://agentclientprotocol.com), so any ACP agent works. Custom providers run any CLI agent. See [all supported providers](/agents).
 
-Conductor supports Claude Code, Codex, Cursor, and OpenCode.
+Conductor supports Claude Code, OpenAI's agent, Cursor, and OpenCode.
 
-Both tools use your provider credentials. Paseo launches the provider installed on your machine. Conductor bundles managed Claude Code and Codex binaries and provides managed integrations for Cursor and OpenCode.
+Both tools use your provider credentials. Paseo launches the provider installed on your machine. Conductor bundles managed Claude Code and OpenAI agent binaries and provides managed integrations for Cursor and OpenCode.
 
 ## Application plugins
 
@@ -52,7 +52,7 @@ Paseo's app handles commit, push, opening PRs, watching checks and reviews, and 
 Paseo has a CLI that mirrors the app:
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo run --host devbox:6767 "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -79,31 +79,31 @@ Paseo supports local speech-to-text and text-to-speech. Conductor does not curre
 
 ## Comparison
 
-|                              | Paseo                                                                                              | Conductor                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| License                      | Open source (Apache-2.0)                                                                           | Closed source                           |
-| Account required             | No                                                                                                 | Yes                                     |
-| Desktop app                  | Yes (one click install, daemon bundled)                                                            | Yes (macOS only)                        |
-| Mobile app                   | Yes (native, full parity with desktop)                                                             | Coming soon under Pro                   |
-| CLI                          | Yes (everything the app does)                                                                      | API under Pro                           |
-| Remote machines              | Yes (install the daemon anywhere)                                                                  | No (managed cloud workspaces under Pro) |
-| Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | -                                       |
-| Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | No                                      |
-| SSH access                   | Yes                                                                                                | No                                      |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | Claude Code, Codex, Cursor, OpenCode    |
-| Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Yes (Git worktrees)                     |
-| Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | -                                       |
-| Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | -                                       |
-| Editor                       | Yes                                                                                                | -                                       |
-| Terminals                    | Yes                                                                                                | Yes                                     |
-| Diff review                  | Yes (comments go to the agent)                                                                     | -                                       |
-| Pull requests in app         | GitHub, GitLab, Gitea, Forgejo, Codeberg                                                           | GitHub                                  |
-| In-app browser               | Yes (element picker, agent browser tools)                                                          | -                                       |
-| Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | -                                       |
-| Schedules and heartbeats     | Yes                                                                                                | -                                       |
-| Plan usage                   | Yes                                                                                                | -                                       |
-| Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                      |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | -                                       |
-| Telemetry                    | None                                                                                               | -                                       |
+|                              | Paseo                                                                                              | Conductor                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| License                      | Open source (Apache-2.0)                                                                           | Closed source                               |
+| Account required             | No                                                                                                 | Yes                                         |
+| Desktop app                  | Yes (one click install, daemon bundled)                                                            | Yes (macOS only)                            |
+| Mobile app                   | Yes (native, full parity with desktop)                                                             | Coming soon under Pro                       |
+| CLI                          | Yes (everything the app does)                                                                      | API under Pro                               |
+| Remote machines              | Yes (install the daemon anywhere)                                                                  | No (managed cloud workspaces under Pro)     |
+| Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | -                                           |
+| Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | No                                          |
+| SSH access                   | Yes                                                                                                | No                                          |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | Claude Code, OpenAI agent, Cursor, OpenCode |
+| Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Yes (Git worktrees)                         |
+| Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | -                                           |
+| Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | -                                           |
+| Editor                       | Yes                                                                                                | -                                           |
+| Terminals                    | Yes                                                                                                | Yes                                         |
+| Diff review                  | Yes (comments go to the agent)                                                                     | -                                           |
+| Pull requests in app         | GitHub, GitLab, Gitea, Forgejo, Codeberg                                                           | GitHub                                      |
+| In-app browser               | Yes (element picker, agent browser tools)                                                          | -                                           |
+| Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | -                                           |
+| Schedules and heartbeats     | Yes                                                                                                | -                                           |
+| Plan usage                   | Yes                                                                                                | -                                           |
+| Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                          |
+| Voice                        | Yes (local dictation, realtime voice)                                                              | -                                           |
+| Telemetry                    | None                                                                                               | -                                           |
 
 See also: [Paseo vs Superset](/alternatives/superset), [Paseo vs OpenChamber](/alternatives/openchamber), [Paseo vs Happy Coder](/alternatives/happy-coder).

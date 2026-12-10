@@ -6,9 +6,9 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::grpc;
 use http_body_util::Full;
 use pretty_assertions::assert_eq;
 use tokio::sync::Notify;

@@ -23,7 +23,7 @@ use crate::protocol::common::EXPERIMENTAL_SERVER_METHODS;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_history::RolloutLine;
+use agent_core_history::RolloutLine;
 use schemars::schema_for;
 use serde_json::Map;
 use serde_json::Value;
@@ -262,12 +262,12 @@ pub fn generate_json_with_experimental(out_dir: &Path, experimental_api: bool) -
         filter_experimental_schema(&mut bundle)?;
     }
     write_pretty_json(
-        out_dir.join("codex_app_server_protocol.schemas.json"),
+        out_dir.join("agent_core_app_server_protocol.schemas.json"),
         &bundle,
     )?;
     let flat_v2_bundle = build_flat_v2_schema(&bundle)?;
     write_pretty_json(
-        out_dir.join("codex_app_server_protocol.v2.schemas.json"),
+        out_dir.join("agent_core_app_server_protocol.v2.schemas.json"),
         &flat_v2_bundle,
     )?;
 
@@ -2494,7 +2494,7 @@ mod tests {
     }
 
     fn schema_root() -> Result<PathBuf> {
-        let typescript_index = codex_utils_cargo_bin::find_resource!("schema/typescript/index.ts")
+        let typescript_index = agent_core_utils_cargo_bin::find_resource!("schema/typescript/index.ts")
             .context("resolve TypeScript schema index.ts")?;
         let schema_root = typescript_index
             .parent()
@@ -2967,7 +2967,7 @@ permissionProfile?: string | null};
         assert_eq!(output_dir.join("EventMsg.json").exists(), false);
 
         let bundle_json =
-            fs::read_to_string(output_dir.join("codex_app_server_protocol.schemas.json"))?;
+            fs::read_to_string(output_dir.join("agent_core_app_server_protocol.schemas.json"))?;
         assert_eq!(bundle_json.contains("mockExperimentalField"), false);
         assert_eq!(bundle_json.contains("additionalPermissions"), false);
         assert_eq!(bundle_json.contains("MockExperimentalMethodParams"), false);
@@ -2976,7 +2976,7 @@ permissionProfile?: string | null};
             false
         );
         let flat_v2_bundle_json =
-            fs::read_to_string(output_dir.join("codex_app_server_protocol.v2.schemas.json"))?;
+            fs::read_to_string(output_dir.join("agent_core_app_server_protocol.v2.schemas.json"))?;
         assert_eq!(flat_v2_bundle_json.contains("mockExperimentalField"), false);
         assert_eq!(flat_v2_bundle_json.contains("additionalPermissions"), false);
         assert_eq!(
@@ -2998,7 +2998,7 @@ permissionProfile?: string | null};
             true
         );
         let flat_v2_bundle =
-            read_json_value(&output_dir.join("codex_app_server_protocol.v2.schemas.json"))?;
+            read_json_value(&output_dir.join("agent_core_app_server_protocol.v2.schemas.json"))?;
         let definitions = flat_v2_bundle["definitions"]
             .as_object()
             .expect("flat v2 bundle should include definitions");

@@ -2,10 +2,10 @@ use super::*;
 use crate::agent::child_config::build_agent_resume_config;
 use crate::agent::control::render_input_preview;
 use crate::tools::handlers::multi_agents_spec::create_send_input_tool_v1;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::Op;
-use codex_tools::ToolSpec;
-use codex_user_input::ResolvedUserInput;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::Op;
+use agent_core_tools::ToolSpec;
+use agent_core_user_input::ResolvedUserInput;
 
 pub(crate) struct Handler;
 
@@ -25,7 +25,7 @@ impl ToolExecutor<ToolInvocation> for Handler {
         )
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

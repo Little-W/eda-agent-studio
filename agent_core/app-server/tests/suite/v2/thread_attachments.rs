@@ -15,29 +15,29 @@ use app_test_support::TestAppServer;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::to_response;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadAttachment;
-use codex_app_server_protocol::ThreadAttachmentAddOutcome;
-use codex_app_server_protocol::ThreadAttachmentAddParams;
-use codex_app_server_protocol::ThreadAttachmentAddResponse;
-use codex_app_server_protocol::ThreadAttachmentListParams;
-use codex_app_server_protocol::ThreadAttachmentListResponse;
-use codex_app_server_protocol::ThreadAttachmentOperation;
-use codex_app_server_protocol::ThreadAttachmentOwner;
-use codex_app_server_protocol::ThreadAttachmentOwnerListParams;
-use codex_app_server_protocol::ThreadAttachmentOwnerListResponse;
-use codex_app_server_protocol::ThreadAttachmentRemoveParams;
-use codex_app_server_protocol::ThreadAttachmentRemoveResponse;
-use codex_app_server_protocol::ThreadAttachmentUpdatedNotification;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadAttachment;
+use agent_core_app_server_protocol::ThreadAttachmentAddOutcome;
+use agent_core_app_server_protocol::ThreadAttachmentAddParams;
+use agent_core_app_server_protocol::ThreadAttachmentAddResponse;
+use agent_core_app_server_protocol::ThreadAttachmentListParams;
+use agent_core_app_server_protocol::ThreadAttachmentListResponse;
+use agent_core_app_server_protocol::ThreadAttachmentOperation;
+use agent_core_app_server_protocol::ThreadAttachmentOwner;
+use agent_core_app_server_protocol::ThreadAttachmentOwnerListParams;
+use agent_core_app_server_protocol::ThreadAttachmentOwnerListResponse;
+use agent_core_app_server_protocol::ThreadAttachmentRemoveParams;
+use agent_core_app_server_protocol::ThreadAttachmentRemoveResponse;
+use agent_core_app_server_protocol::ThreadAttachmentUpdatedNotification;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_features::Feature;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -46,12 +46,12 @@ use tokio::time::timeout;
 #[tokio::test]
 async fn thread_attachments_support_unloaded_listing_and_idempotent_attachment() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let first_thread = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T08-00-00",
         "2025-01-06T08:00:00Z",
         "First thread",
@@ -59,7 +59,7 @@ async fn thread_attachments_support_unloaded_listing_and_idempotent_attachment()
         /*git_info*/ None,
     )?;
     let unrelated_thread = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T10-00-00",
         "2025-01-06T10:00:00Z",
         "Unrelated thread",
@@ -67,7 +67,7 @@ async fn thread_attachments_support_unloaded_listing_and_idempotent_attachment()
         /*git_info*/ None,
     )?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let request_id = server
@@ -290,12 +290,12 @@ async fn thread_attachments_support_unloaded_listing_and_idempotent_attachment()
 #[tokio::test]
 async fn attachment_removal_is_idempotent_and_allows_reattachment() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T08-00-00",
         "2025-01-06T08:00:00Z",
         "Stored thread",
@@ -303,7 +303,7 @@ async fn attachment_removal_is_idempotent_and_allows_reattachment() -> Result<()
         /*git_info*/ None,
     )?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let request_id = server
@@ -401,12 +401,12 @@ async fn attachment_removal_is_idempotent_and_allows_reattachment() -> Result<()
 #[tokio::test]
 async fn thread_attachment_requests_reject_invalid_identities_and_cursors() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -465,19 +465,19 @@ async fn thread_attachment_requests_reject_invalid_identities_and_cursors() -> R
 async fn thread_attachment_mutations_respond_before_broadcasting_updates_to_multiple_clients()
 -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let thread_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T08-00-00",
         "2025-01-06T08:00:00Z",
         "Stored thread",
         Some("mock_provider"),
         /*git_info*/ None,
     )?;
-    let (mut process, bind_addr) = spawn_websocket_server(codex_home.path()).await?;
+    let (mut process, bind_addr) = spawn_websocket_server(agent_core_home.path()).await?;
 
     let result = async {
         let mut first_client = connect_websocket(bind_addr).await?;

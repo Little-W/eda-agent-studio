@@ -1,17 +1,17 @@
 //! An unloaded worker retains its own permissions when a sibling wakes it.
 
 use super::*;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::ThreadEvictionOutcome;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::ThreadEvictionOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::sse_response;
 use pretty_assertions::assert_eq;
@@ -120,7 +120,7 @@ extends = "startup"
     if supports_read_restrictions {
         let memory_root = initial
             .config
-            .codex_home
+            .agent_core_home
             .join(initial.config.memories.version.directory_name());
         assert!(
             filesystem

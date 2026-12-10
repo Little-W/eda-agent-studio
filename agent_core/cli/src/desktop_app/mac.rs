@@ -422,7 +422,7 @@ mod tests {
         let executable_path = contents_path.join("MacOS/Codex");
         fs::create_dir_all(executable_path.parent().expect("executable parent"))
             .expect("create executable directory");
-        codex_utils_cargo_bin::copy_executable(Path::new("/usr/bin/true"), &executable_path)
+        agent_core_utils_cargo_bin::copy_executable(Path::new("/usr/bin/true"), &executable_path)
             .expect("copy executable into app bundle");
         fs::write(
             contents_path.join("Info.plist"),

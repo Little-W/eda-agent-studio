@@ -24,9 +24,9 @@ use crate::chatwidget::ThreadInputStateRestoreMode;
 use crate::chatwidget::UserMessage;
 use crate::startup_draft::StartupDraftPump;
 use crate::streaming::commit_tick::CommitTickScope;
-use codex_app_server_protocol::SkillScope;
-use codex_app_server_protocol::ThreadPrepareApprovedPlanParams;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_app_server_protocol::SkillScope;
+use agent_core_app_server_protocol::ThreadPrepareApprovedPlanParams;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,7 +60,7 @@ pub(super) struct PreparedFreshSession {
     pub(super) local_settings: crate::local_settings::LocalSettings,
     pub(super) saved_cloud_environment: Option<(
         crate::backend_id::BackendId,
-        codex_app_server_client::SavedEnvironment,
+        agent_core_app_server_client::SavedEnvironment,
     )>,
 }
 
@@ -343,11 +343,11 @@ impl App {
                 let agent_path = source_agent_path(&thread.source);
                 let is_running = matches!(
                     thread.status,
-                    codex_app_server_protocol::ThreadStatus::Active { .. }
+                    agent_core_app_server_protocol::ThreadStatus::Active { .. }
                 );
                 let is_closed = matches!(
                     thread.status,
-                    codex_app_server_protocol::ThreadStatus::NotLoaded
+                    agent_core_app_server_protocol::ThreadStatus::NotLoaded
                 );
                 self.upsert_agent_picker_thread(
                     thread_id,
@@ -1667,10 +1667,10 @@ impl App {
             }
         };
         let thread_id = prepared.started.session.thread_id;
-        let codex_home = app_server.codex_home_path(&prepared.config.codex_home);
+        let agent_core_home = app_server.codex_home_path(&prepared.config.agent_core_home);
         let attachment_path = crate::attachment_files::write_approved_plan(
             app_server,
-            codex_home.as_ref(),
+            agent_core_home.as_ref(),
             plan.clone(),
         )
         .await

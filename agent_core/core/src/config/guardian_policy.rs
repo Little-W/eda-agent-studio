@@ -3,11 +3,11 @@
 
 use super::guardian_policy_config_from_requirements;
 use super::normalize_guardian_policy_config;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_config::GuardianPolicySnapshot;
-use codex_config::config_toml::AutoReviewToml;
-use codex_protocol::config_types::ApprovalsReviewer;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::GuardianPolicySnapshot;
+use agent_core_config::config_toml::AutoReviewToml;
+use agent_core_protocol::config_types::ApprovalsReviewer;
 
 impl super::Config {
     pub(crate) fn apply_guardian_policy(

@@ -380,7 +380,7 @@ export interface StartCreatedAgentInitialPromptParams {
 
 /**
  * Outer bound on a run reaching "started" after dispatch.
- * Leave time for preparation and Codex's 90-second turn/start request.
+ * Leave time for preparation and Agent Core's 90-second turn/start request.
  * DaemonClient.sendAgentMessage waits longer so it can receive this error.
  */
 const AGENT_RUN_START_TIMEOUT_MS = 120_000;

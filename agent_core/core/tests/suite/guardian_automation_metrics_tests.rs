@@ -2,10 +2,10 @@
 //! Checks review counter attribution from admitted main and subagent turns.
 
 use super::*;
-use codex_core::TurnStartOptions;
-use codex_otel::GUARDIAN_REVIEW_COUNT_METRIC;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_core::TurnStartOptions;
+use agent_core_otel::GUARDIAN_REVIEW_COUNT_METRIC;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
 use opentelemetry_sdk::metrics::data::ScopeMetrics;

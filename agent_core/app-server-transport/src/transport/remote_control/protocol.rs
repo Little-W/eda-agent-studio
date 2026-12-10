@@ -1,7 +1,7 @@
 use crate::outgoing_message::OutgoingMessage;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
 use serde::Deserialize;
 use serde::Serialize;
 use std::io;

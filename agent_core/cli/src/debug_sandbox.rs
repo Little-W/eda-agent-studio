@@ -8,36 +8,36 @@ use std::path::PathBuf;
 use std::process::Stdio;
 
 use anyhow::Context as _;
-use codex_app_server::in_process::EmbeddedNetworkPolicy;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_core::config::NetworkProxyAuditMetadata;
-use codex_core::config::find_codex_home;
-use codex_core::exec_env::create_env;
+use agent_core_app_server::in_process::EmbeddedNetworkPolicy;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_core::config::NetworkProxyAuditMetadata;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_core::exec_env::create_env;
 #[cfg(target_os = "macos")]
-use codex_core::spawn::CODEX_SANDBOX_ENV_VAR;
-use codex_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR;
-use codex_core::windows_sandbox::local_binding_policy_for_sandbox;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::SandboxEnforcement;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_sandboxing::SandboxCommand;
-use codex_sandboxing::SandboxExecutables;
-use codex_sandboxing::SandboxManager;
-use codex_sandboxing::SandboxNetwork;
-use codex_sandboxing::SandboxSelection;
-use codex_sandboxing::SandboxTransformRequest;
-use codex_sandboxing::SandboxType as SandboxBackend;
-use codex_sandboxing::SandboxType::WindowsMxc;
-use codex_sandboxing::managed_proxy_routing_for_windows_sandbox;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::spawn::CODEX_SANDBOX_ENV_VAR;
+use agent_core_core::spawn::CODEX_SANDBOX_NETWORK_DISABLED_ENV_VAR;
+use agent_core_core::windows_sandbox::local_binding_policy_for_sandbox;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::SandboxEnforcement;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_sandboxing::SandboxCommand;
+use agent_core_sandboxing::SandboxExecutables;
+use agent_core_sandboxing::SandboxManager;
+use agent_core_sandboxing::SandboxNetwork;
+use agent_core_sandboxing::SandboxSelection;
+use agent_core_sandboxing::SandboxTransformRequest;
+use agent_core_sandboxing::SandboxType as SandboxBackend;
+use agent_core_sandboxing::SandboxType::WindowsMxc;
+use agent_core_sandboxing::managed_proxy_routing_for_windows_sandbox;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_path_uri::PathUri;
 use tokio::process::Child;
 use tokio::process::Command as TokioCommand;
 use toml::Value as TomlValue;
@@ -271,8 +271,8 @@ async fn run_command_under_sandbox(
 /// A child and the resources that must be released when that child exits.
 pub struct StartedSandboxChild {
     child: Child,
-    _network_proxy: Option<codex_core::config::StartedNetworkProxy>,
-    statsig: Option<std::sync::Arc<codex_core::statsig::StatsigRuntime>>,
+    _network_proxy: Option<agent_core_core::config::StartedNetworkProxy>,
+    statsig: Option<std::sync::Arc<agent_core_core::statsig::StatsigRuntime>>,
     #[cfg(target_os = "macos")]
     denial_logger: Option<DenialLogger>,
 }
@@ -298,7 +298,7 @@ impl StartedSandboxChild {
                 }
             }
         }
-        codex_core::statsig::StatsigRuntime::finish(self.statsig.take()).await;
+        agent_core_core::statsig::StatsigRuntime::finish(self.statsig.take()).await;
         handle_exit_status(status);
     }
 }
@@ -326,7 +326,7 @@ async fn start_command_under_sandbox(
         .sandbox_state
         .sandbox_state_json
         .as_deref()
-        .map(serde_json::from_str::<codex_mcp::SandboxState>)
+        .map(serde_json::from_str::<agent_core_mcp::SandboxState>)
         .transpose()
         .map_err(|err| anyhow::anyhow!("invalid --sandbox-state-json value: {err}"))?;
     let sandbox_state_readable_root = config_options
@@ -376,8 +376,8 @@ async fn start_command_under_sandbox(
         EmbeddedNetworkPolicy::default().activate(&mut config);
         config
             .start_statsig(
-                codex_core::statsig::StatsigSurface::Sandbox,
-                codex_core::statsig::HostIdentity::LocalAccount,
+                agent_core_core::statsig::StatsigSurface::Sandbox,
+                agent_core_core::statsig::HostIdentity::LocalAccount,
             )
             .await
     } else {
@@ -441,7 +441,7 @@ async fn start_command_under_sandbox(
                     .permissions
                     .network
                     .as_ref()
-                    .is_some_and(codex_core::config::NetworkProxySpec::transparent_tcp)
+                    .is_some_and(agent_core_core::config::NetworkProxySpec::transparent_tcp)
         }
         #[cfg(target_os = "macos")]
         SandboxType::Seatbelt => false,
@@ -480,7 +480,7 @@ async fn start_command_under_sandbox(
                     env,
                 )
                 .await;
-                codex_core::statsig::StatsigRuntime::finish(statsig).await;
+                agent_core_core::statsig::StatsigRuntime::finish(statsig).await;
                 std::process::exit(exit_code);
             }
             #[cfg(not(windows))]
@@ -517,7 +517,7 @@ async fn start_command_under_sandbox(
     };
     let network = network_proxy
         .as_ref()
-        .map(codex_core::config::StartedNetworkProxy::proxy);
+        .map(agent_core_core::config::StartedNetworkProxy::proxy);
     let sandbox_exe = match sandbox {
         SandboxBackend::LinuxSeccomp => config.codex_linux_sandbox_exe.clone(),
         WindowsMxc => Some(std::env::current_exe()?),
@@ -607,12 +607,12 @@ async fn run_command_under_windows_session(
     workspace_roots: Vec<AbsolutePathBuf>,
     env: std::collections::HashMap<String, String>,
 ) -> i32 {
-    use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-    use codex_protocol::config_types::WindowsSandboxLevel;
-    use codex_windows_sandbox::WindowsSandboxProxySettingsMode;
-    use codex_windows_sandbox::WindowsSandboxSessionRequest;
-    use codex_windows_sandbox::resolve_windows_deny_read_paths;
-    use codex_windows_sandbox::spawn_windows_sandbox_session_for_level;
+    use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+    use agent_core_protocol::config_types::WindowsSandboxLevel;
+    use agent_core_windows_sandbox::WindowsSandboxProxySettingsMode;
+    use agent_core_windows_sandbox::WindowsSandboxSessionRequest;
+    use agent_core_windows_sandbox::resolve_windows_deny_read_paths;
+    use agent_core_windows_sandbox::spawn_windows_sandbox_session_for_level;
 
     // Setup reconciles persistent deny ACLs against this list. An empty list
     // would discard the profile's denies, including on subsequent launches.
@@ -631,7 +631,7 @@ async fn run_command_under_windows_session(
     let spawned = spawn_windows_sandbox_session_for_level(WindowsSandboxSessionRequest {
         permission_profile,
         workspace_roots: workspace_roots.as_slice(),
-        codex_home: config.codex_home.as_path(),
+        agent_core_home: config.agent_core_home.as_path(),
         command,
         cwd: cwd.as_path(),
         env_map: env,
@@ -658,7 +658,7 @@ async fn run_command_under_windows_session(
         }
     };
 
-    codex_windows_sandbox::forward_sandbox_session_stdio(spawned).await
+    agent_core_windows_sandbox::forward_sandbox_session_stdio(spawned).await
 }
 
 async fn spawn_debug_sandbox_child(
@@ -699,7 +699,7 @@ async fn load_debug_sandbox_config(
     let cloud_config_bundle = cloud_config::bootstrap_cloud_config_bundle(
         &cli_overrides,
         &options,
-        find_codex_home,
+        find_agent_core_home,
         strict_config,
     )
     .await?;
@@ -708,7 +708,7 @@ async fn load_debug_sandbox_config(
         cli_overrides,
         codex_linux_sandbox_exe,
         options,
-        /*codex_home*/ None,
+        /*agent_core_home*/ None,
         cloud_config_bundle,
         strict_config,
     )
@@ -719,7 +719,7 @@ async fn load_debug_sandbox_config_with_codex_home(
     cli_overrides: Vec<(String, TomlValue)>,
     codex_linux_sandbox_exe: Option<PathBuf>,
     options: DebugSandboxConfigOptions,
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
     cloud_config_bundle: CloudConfigBundleLoader,
     strict_config: bool,
 ) -> anyhow::Result<Config> {
@@ -751,7 +751,7 @@ async fn load_debug_sandbox_config_with_codex_home(
             codex_linux_sandbox_exe: codex_linux_sandbox_exe.clone(),
             ..Default::default()
         },
-        codex_home.clone(),
+        agent_core_home.clone(),
         managed_requirements_mode,
         loader_overrides.clone(),
         cloud_config_bundle.clone(),
@@ -771,7 +771,7 @@ async fn load_debug_sandbox_config_with_codex_home(
             codex_linux_sandbox_exe,
             ..Default::default()
         },
-        codex_home,
+        agent_core_home,
         managed_requirements_mode,
         loader_overrides,
         cloud_config_bundle,
@@ -784,7 +784,7 @@ async fn load_debug_sandbox_config_with_codex_home(
 async fn build_debug_sandbox_config_with_loader_overrides(
     cli_overrides: Vec<(String, TomlValue)>,
     harness_overrides: ConfigOverrides,
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
     managed_requirements_mode: ManagedRequirementsMode,
     mut loader_overrides: LoaderOverrides,
     cloud_config_bundle: CloudConfigBundleLoader,
@@ -799,10 +799,10 @@ async fn build_debug_sandbox_config_with_loader_overrides(
         loader_overrides.ignore_managed_requirements = true;
     }
     builder = builder.loader_overrides(loader_overrides);
-    if let Some(codex_home) = codex_home {
+    if let Some(agent_core_home) = agent_core_home {
         builder = builder
-            .codex_home(codex_home.clone())
-            .fallback_cwd(Some(codex_home));
+            .agent_core_home(agent_core_home.clone())
+            .fallback_cwd(Some(agent_core_home));
     }
     let config = builder.build().await?;
     config.validate_windows_mxc_requirement()?;
@@ -824,8 +824,8 @@ fn cli_overrides_use_legacy_sandbox_mode(cli_overrides: &[(String, TomlValue)]) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_config::ConfigRequirementsToml;
-    use codex_config::test_support::CloudConfigBundleFixture;
+    use agent_core_config::ConfigRequirementsToml;
+    use agent_core_config::test_support::CloudConfigBundleFixture;
     use pretty_assertions::assert_eq;
     use tempfile::TempDir;
 
@@ -845,14 +845,14 @@ enabled = true
     async fn build_debug_sandbox_config(
         cli_overrides: Vec<(String, TomlValue)>,
         harness_overrides: ConfigOverrides,
-        codex_home: Option<PathBuf>,
+        agent_core_home: Option<PathBuf>,
         managed_requirements_mode: ManagedRequirementsMode,
         strict_config: bool,
     ) -> std::io::Result<Config> {
         build_debug_sandbox_config_with_loader_overrides(
             cli_overrides,
             harness_overrides,
-            codex_home,
+            agent_core_home,
             managed_requirements_mode,
             LoaderOverrides::default(),
             CloudConfigBundleLoader::default(),
@@ -866,12 +866,12 @@ enabled = true
     }
 
     fn write_permissions_profile_config(
-        codex_home: &TempDir,
+        agent_core_home: &TempDir,
         docs: &std::path::Path,
         private: &std::path::Path,
     ) -> std::io::Result<()> {
         write_permissions_profile_config_to_path(
-            &codex_home.path().join("config.toml"),
+            &agent_core_home.path().join("config.toml"),
             docs,
             private,
         )
@@ -901,12 +901,12 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_honors_active_permission_profiles() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let sandbox_paths = TempDir::new()?;
         let docs = sandbox_paths.path().join("docs");
         let private = docs.join("private");
-        write_permissions_profile_config(&codex_home, &docs, &private)?;
-        let codex_home_path = codex_home.path().to_path_buf();
+        write_permissions_profile_config(&agent_core_home, &docs, &private)?;
+        let codex_home_path = agent_core_home.path().to_path_buf();
 
         let profile_config = build_debug_sandbox_config(
             Vec::new(),
@@ -964,13 +964,13 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_honors_config_profile_loader_overrides() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let sandbox_paths = TempDir::new()?;
         let docs = sandbox_paths.path().join("docs");
         let private = docs.join("private");
-        let profile_path = codex_home.path().join("work.config.toml");
+        let profile_path = agent_core_home.path().join("work.config.toml");
         write_permissions_profile_config_to_path(&profile_path, &docs, &private)?;
-        let codex_home_path = codex_home.path().to_path_buf();
+        let codex_home_path = agent_core_home.path().to_path_buf();
         let loader_overrides = LoaderOverrides {
             user_config_path: Some(AbsolutePathBuf::from_absolute_path(&profile_path)?),
             user_config_profile: Some("work".parse().expect("profile name should parse")),
@@ -1031,8 +1031,8 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_honors_explicit_legacy_sandbox_mode() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
-        let codex_home_path = codex_home.path().to_path_buf();
+        let agent_core_home = TempDir::new()?;
+        let codex_home_path = agent_core_home.path().to_path_buf();
         let cli_overrides = vec![(
             "sandbox_mode".to_string(),
             TomlValue::String("workspace-write".to_string()),
@@ -1103,8 +1103,8 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_defaults_legacy_configs_to_read_only() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
-        let codex_home_path = codex_home.path().to_path_buf();
+        let agent_core_home = TempDir::new()?;
+        let codex_home_path = agent_core_home.path().to_path_buf();
 
         let read_only_config = build_debug_sandbox_config(
             Vec::new(),
@@ -1145,7 +1145,7 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_honors_explicit_builtin_permission_profile() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
 
         let config = load_debug_sandbox_config_with_codex_home(
             Vec::new(),
@@ -1157,7 +1157,7 @@ enabled = true
                 managed_requirements_mode: ManagedRequirementsMode::Ignore,
                 loader_overrides: LoaderOverrides::default(),
             },
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             CloudConfigBundleLoader::default(),
             /*strict_config*/ false,
         )
@@ -1167,7 +1167,7 @@ enabled = true
             .permissions
             .permission_profile()
             .file_system_sandbox_policy();
-        let expected = codex_protocol::models::PermissionProfile::workspace_write()
+        let expected = agent_core_protocol::models::PermissionProfile::workspace_write()
             .file_system_sandbox_policy();
         assert!(
             expected
@@ -1183,7 +1183,7 @@ enabled = true
     #[tokio::test]
     async fn debug_sandbox_honors_explicit_cloud_managed_permission_profile() -> anyhow::Result<()>
     {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
 
         let config = load_debug_sandbox_config_with_codex_home(
             Vec::new(),
@@ -1195,7 +1195,7 @@ enabled = true
                 managed_requirements_mode: ManagedRequirementsMode::Include,
                 loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
             },
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 CLOUD_MANAGED_PERMISSION_PROFILE_REQUIREMENTS,
             ),
@@ -1227,7 +1227,7 @@ enabled = true
     #[tokio::test]
     async fn debug_sandbox_ignores_cloud_managed_permission_profiles_by_default()
     -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
 
         let config = load_debug_sandbox_config_with_codex_home(
             Vec::new(),
@@ -1239,7 +1239,7 @@ enabled = true
                 managed_requirements_mode: ManagedRequirementsMode::Ignore,
                 loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
             },
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 CLOUD_MANAGED_PERMISSION_PROFILE_REQUIREMENTS,
             ),
@@ -1268,11 +1268,11 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_honors_explicit_named_permission_profile() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let sandbox_paths = TempDir::new()?;
         let docs = sandbox_paths.path().join("docs");
         let private = docs.join("private");
-        write_permissions_profile_config(&codex_home, &docs, &private)?;
+        write_permissions_profile_config(&agent_core_home, &docs, &private)?;
 
         let config = load_debug_sandbox_config_with_codex_home(
             Vec::new(),
@@ -1284,7 +1284,7 @@ enabled = true
                 managed_requirements_mode: ManagedRequirementsMode::Ignore,
                 loader_overrides: LoaderOverrides::default(),
             },
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             CloudConfigBundleLoader::default(),
             /*strict_config*/ false,
         )
@@ -1296,7 +1296,7 @@ enabled = true
                 TomlValue::String("limited-read-test".to_string()),
             )],
             ConfigOverrides::default(),
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             ManagedRequirementsMode::Include,
             /*strict_config*/ false,
         )
@@ -1312,7 +1312,7 @@ enabled = true
 
     #[tokio::test]
     async fn debug_sandbox_uses_explicit_cwd() -> anyhow::Result<()> {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let cwd = TempDir::new()?;
 
         let config = load_debug_sandbox_config_with_codex_home(
@@ -1325,7 +1325,7 @@ enabled = true
                 managed_requirements_mode: ManagedRequirementsMode::Ignore,
                 loader_overrides: LoaderOverrides::default(),
             },
-            Some(codex_home.path().to_path_buf()),
+            Some(agent_core_home.path().to_path_buf()),
             CloudConfigBundleLoader::default(),
             /*strict_config*/ false,
         )

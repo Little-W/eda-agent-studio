@@ -1,5 +1,5 @@
 [package]
-name = "codex-environment-id"
+name = "agent-core-environment-id"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,13 +11,13 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-utils-model-facing-id.workspace = true
+agent-core-utils-model-facing-id.workspace = true
 
 [dev-dependencies]
 anyhow.workspace = true
-codex-protocol.workspace = true
-codex-state.workspace = true
-codex-utils-absolute-path.workspace = true
+agent-core-protocol.workspace = true
+agent-core-state.workspace = true
+agent-core-utils-absolute-path.workspace = true
 pretty_assertions.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }

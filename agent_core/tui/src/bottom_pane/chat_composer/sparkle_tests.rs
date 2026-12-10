@@ -1069,7 +1069,7 @@ fn focus_startup_work_and_configuration_do_not_extend_a_started_deadline() {
 
         for settings in [
             Tui {
-                effects: codex_config::types::TuiEffects {
+                effects: agent_core_config::types::TuiEffects {
                     starfield: false,
                     ..Default::default()
                 },

@@ -1,8 +1,8 @@
 //! Reads memory context from the loaded thread's resolved version, without fallback.
 
 use super::*;
-use codex_app_server_protocol::ThreadMemoryReadParams;
-use codex_app_server_protocol::ThreadMemoryReadResponse;
+use agent_core_app_server_protocol::ThreadMemoryReadParams;
+use agent_core_app_server_protocol::ThreadMemoryReadResponse;
 
 impl ThreadRequestProcessor {
     pub(crate) async fn thread_memory_read(
@@ -15,7 +15,7 @@ impl ThreadRequestProcessor {
             if config.features.enabled(Feature::MemoryTool) && config.memories.use_memories {
                 tokio::fs::read_to_string(
                     config
-                        .codex_home
+                        .agent_core_home
                         .join(config.memories.version.directory_name())
                         .join("memory_summary.md"),
                 )

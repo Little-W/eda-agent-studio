@@ -393,7 +393,7 @@ test("summarizes the session and weekly windows by default, not code review", as
 test("HTML usage body is an error", async () => {
   await expect(
     fetchUsage(authInput(fixtureHome), async () => new Response("<html>Login</html>")),
-  ).rejects.toThrow("Codex usage API returned HTML");
+  ).rejects.toThrow("OpenAI OAuth usage API returned HTML");
 });
 
 test("401 leaves auth.json byte for byte unchanged and makes no refresh request", async () => {
@@ -598,7 +598,7 @@ test("a weekly pin means weekly after the provider moves it between slots", asyn
     const entry = {
       id: "codex:account",
       sourceId: "codex",
-      sourceLabel: "Codex",
+      sourceLabel: "OpenAI OAuth",
       account: { key: "account" },
       fetchedAt: "2026-10-02T00:00:00Z",
       report,
@@ -648,7 +648,7 @@ test("session discovery isolates CODEX_HOME and excludes foreign routes", async 
     );
     const scope = {
       kind: "session" as const,
-      provider: "codex",
+      provider: "agent_core",
       env: { HOME: home, CODEX_HOME: home },
     };
     const accounts = await discover(scope, { home: "/unused-default-home", env: {} });
@@ -680,11 +680,11 @@ test("#6155: real Codex and OpenCode stores share an account but keep agent fail
   const lookup = { home: fixtureHome, env, platform: "linux" as const, now: () => 1_000 };
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
     hasAgent: (id) => id === "agent",
-    usageSession: () => ({ provider: "codex", env, sessionKey: "launch" }),
+    usageSession: () => ({ provider: "agent_core", env, sessionKey: "launch" }),
   });
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: (scope) => discover(scope, lookup),
     fetch: (input) =>
       fetchUsage(inputSchema.parse(input), async () => new Response(null, { status: 401 }), lookup),
@@ -692,7 +692,7 @@ test("#6155: real Codex and OpenCode stores share an account but keep agent fail
   const [host] = await registry.listReports();
   expect(host?.loginErrors).toEqual([
     {
-      harness: "Codex",
+      harness: "OpenAI OAuth",
       report: {
         status: "unavailable",
         problem: { kind: "rejected", status: 401, refreshedBy: "codex" },
@@ -789,7 +789,7 @@ test("OpenCode v2 database login reports usage while the v1 file login expired a
     });
     registry.register({
       id: "codex",
-      label: "Codex",
+      label: "OpenAI OAuth",
       discover: (scope) => discover(scope, lookup),
       fetch: (input) => fetchUsage(inputSchema.parse(input), fetchApi, lookup),
     });
@@ -838,7 +838,7 @@ test("suppresses local Codex credentials for env-token overrides and wrapper com
       await discover(
         {
           kind: "session",
-          provider: "codex",
+          provider: "agent_core",
           env: { HOME: home, CODEX_HOME: customDir },
           launch: {
             command: "/opt/codex-nightly/codex",
@@ -855,7 +855,7 @@ test("suppresses local Codex credentials for env-token overrides and wrapper com
       await discover(
         {
           kind: "session",
-          provider: "codex",
+          provider: "agent_core",
           env: { HOME: home, OPENAI_API_KEY: "sk-openai-key" },
           launch: {
             command: "codex",
@@ -907,7 +907,7 @@ test("suppresses local Codex credentials for env-token overrides and wrapper com
         await discover(
           {
             kind: "session",
-            provider: "codex",
+            provider: "agent_core",
             env: { HOME: home, ...override.env },
             ...(override.launch ? { launch: override.launch } : {}),
           },
@@ -968,7 +968,10 @@ test("suppresses local Codex credentials for env-token overrides and wrapper com
       },
     ]) {
       expect(
-        await discover({ kind: "session", provider: "codex", env: { HOME: home }, launch }, lookup),
+        await discover(
+          { kind: "session", provider: "agent_core", env: { HOME: home }, launch },
+          lookup,
+        ),
       ).toEqual([expect.objectContaining({ key: "default-acct" })]);
       expect(await discover({ kind: "global", launch }, lookup)).toEqual([
         expect.objectContaining({ key: "default-acct" }),
@@ -993,7 +996,10 @@ test("suppresses local Codex credentials for env-token overrides and wrapper com
     ]) {
       const launch = { command: "codex", args, env: { HOME: home } };
       expect(
-        await discover({ kind: "session", provider: "codex", env: { HOME: home }, launch }, lookup),
+        await discover(
+          { kind: "session", provider: "agent_core", env: { HOME: home }, launch },
+          lookup,
+        ),
       ).toEqual([]);
       expect(await discover({ kind: "global", launch }, lookup)).toEqual([]);
     }

@@ -5,9 +5,9 @@ use std::time::UNIX_EPOCH;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -107,8 +107,8 @@ async fn exchange(server: &MockServer, refresh_token: &str) -> Result<EmaAccessT
 async fn client_round_trip_preserves_signed_narrowing() -> Result<()> {
     let requested_scopes = ["files.read".to_string(), "files.write".to_string()];
     let client = http_client();
-    use codex_config::McpEmaTokenEndpointAuthMethod::ClientSecretBasic;
-    use codex_config::McpEmaTokenEndpointAuthMethod::ClientSecretPost;
+    use agent_core_config::McpEmaTokenEndpointAuthMethod::ClientSecretBasic;
+    use agent_core_config::McpEmaTokenEndpointAuthMethod::ClientSecretPost;
     for (scopes, echo_scope, subject_token, subject_type, idp_method) in [
         (
             requested_scopes.as_slice(),

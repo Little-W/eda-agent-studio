@@ -7,7 +7,7 @@ order: 53
 
 # Paseo 与 Happy Coder 对比
 
-Happy Coder 在其 macOS、Web、iOS 和 Android 应用之间连接 Claude Code 和 Codex 会话。它在你的笔记本上包装 Agent CLI，并通过端到端加密的中继同步会话。它以 MIT 许可开源。
+Happy Coder 在其 macOS、Web、iOS 和 Android 应用之间连接 Claude Code 和 OpenAI Agent 会话。它在你的笔记本上包装 Agent CLI，并通过端到端加密的中继同步会话。它以 MIT 许可开源。
 
 Paseo 是一个开源的 Agent 式开发环境。你可以在各自独立的 worktree 中并行运行多个 Agent，编辑文件，审查 diff 和拉取请求，并用终端和内置的桌面浏览器测试你的应用。它以 Apache-2.0 许可提供桌面端、移动端、Web 和 CLI。
 
@@ -15,7 +15,7 @@ Paseo 是一个开源的 Agent 式开发环境。你可以在各自独立的 wor
 
 ## 主要区别 {#the-main-difference}
 
-Happy Coder 专注于通过端到端加密的中继，把 Claude Code 和 Codex 会话连接到它的移动端、Web 和 macOS 客户端。
+Happy Coder 专注于通过端到端加密的中继，把 Claude Code 和 OpenAI Agent 会话连接到它的移动端、Web 和 macOS 客户端。
 
 Paseo 同样支持这两个 Provider，还支持 OpenCode、Pi、ACP Agent 和自定义 Provider。它还通过同一个 daemon 管理工作区、worktree、服务、拉取请求审查和应用插件。
 
@@ -41,9 +41,9 @@ Paseo 应用可以完成提交、推送、创建 PR、关注检查和审查，�
 
 ## Provider {#providers}
 
-Paseo 原生支持 Claude Code、Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 原生支持 Claude Code、Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
 
-Happy Coder 运行 Claude Code 和 Codex。
+Happy Coder 运行 Claude Code 和 OpenAI Agent。
 
 ## 应用插件 {#application-plugins}
 
@@ -62,7 +62,7 @@ Happy Coder 可以在选定的机器路径中启动 Agent，包括已有的 Git 
 Paseo 有一个与应用功能对应的 CLI：
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo run --host devbox:6767 "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -90,7 +90,7 @@ Happy Coder 提供 CLI，用于启动被包装的会话，以及创建远程会�
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | 是（端到端加密）                          |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | -                                         |
 | SSH 访问                       | 是                                                                                 | -                                         |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | Claude Code、Codex                        |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | Claude Code、OpenAI Agent                 |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 使用已有的 worktree 路径，不管理 worktree |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | 是（包装 Agent CLI）                      |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | -                                         |

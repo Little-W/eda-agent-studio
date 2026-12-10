@@ -12,8 +12,8 @@ fn bearer_auth_provider_reports_when_auth_header_will_attach() {
     };
 
     assert_eq!(
-        codex_api::auth_header_telemetry(&auth).unwrap(),
-        codex_api::AuthHeaderTelemetry {
+        agent_core_api::auth_header_telemetry(&auth).unwrap(),
+        agent_core_api::AuthHeaderTelemetry {
             attached: true,
             name: Some("authorization"),
         }

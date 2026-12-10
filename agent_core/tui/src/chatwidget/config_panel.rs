@@ -109,7 +109,7 @@ impl ChatWidget {
     pub(crate) fn apply_config_preference(
         &mut self,
         preference: ConfigPreference,
-        tui: &codex_config::types::Tui,
+        tui: &agent_core_config::types::Tui,
     ) {
         preference.adopt(&mut self.local_settings.tui, tui);
         let tui = &self.local_settings.tui;

@@ -1,17 +1,17 @@
 //! App-server signaling for TUI-owned realtime WebRTC sessions.
 
 use super::AppServerSession;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ThreadRealtimeAppendSpeechParams;
-use codex_app_server_protocol::ThreadRealtimeAppendSpeechResponse;
-use codex_app_server_protocol::ThreadRealtimeStartParams;
-use codex_app_server_protocol::ThreadRealtimeStartResponse;
-use codex_app_server_protocol::ThreadRealtimeStartTransport;
-use codex_app_server_protocol::ThreadRealtimeStopParams;
-use codex_app_server_protocol::ThreadRealtimeStopResponse;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeOutputModality;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ThreadRealtimeAppendSpeechParams;
+use agent_core_app_server_protocol::ThreadRealtimeAppendSpeechResponse;
+use agent_core_app_server_protocol::ThreadRealtimeStartParams;
+use agent_core_app_server_protocol::ThreadRealtimeStartResponse;
+use agent_core_app_server_protocol::ThreadRealtimeStartTransport;
+use agent_core_app_server_protocol::ThreadRealtimeStopParams;
+use agent_core_app_server_protocol::ThreadRealtimeStopResponse;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeOutputModality;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 use uuid::Uuid;

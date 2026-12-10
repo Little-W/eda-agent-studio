@@ -4,7 +4,7 @@ use super::persistence::read_cached_codex_apps_tools;
 use super::persistence::write_cached_codex_apps_tools;
 use super::persistence::write_cached_codex_apps_tools_for_test;
 use super::*;
-use codex_protocol::mcp::McpServerInfo;
+use agent_core_protocol::mcp::McpServerInfo;
 use pretty_assertions::assert_eq;
 use serde::Deserialize;
 use serde::Serialize;
@@ -46,12 +46,12 @@ fn create_test_tool_with_connector(
 }
 
 fn create_codex_apps_tools_cache_context(
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     account_id: Option<&str>,
     chatgpt_user_id: Option<&str>,
 ) -> ConnectorRuntimeContext<TestTool> {
     ConnectorRuntimeManager::<TestTool>::default().context(
-        codex_home,
+        agent_core_home,
         ConnectorRuntimeContextKey {
             account_id: account_id.map(ToOwned::to_owned),
             chatgpt_user_id: chatgpt_user_id.map(ToOwned::to_owned),
@@ -73,9 +73,9 @@ fn create_test_server_info(title: &str) -> McpServerInfo {
 
 #[test]
 fn codex_apps_tools_cache_is_overwritten_by_last_write() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -95,14 +95,14 @@ fn codex_apps_tools_cache_is_overwritten_by_last_write() {
 
 #[test]
 fn codex_apps_tools_cache_is_scoped_per_user() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context_user_1 = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
     let cache_context_user_2 = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-two"),
         Some("user-two"),
     );
@@ -130,9 +130,9 @@ fn codex_apps_tools_cache_is_scoped_per_user() {
 
 #[test]
 fn codex_apps_tools_cache_preserves_formerly_disallowed_connectors() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -171,9 +171,9 @@ fn codex_apps_tools_cache_preserves_formerly_disallowed_connectors() {
 
 #[test]
 fn codex_apps_tools_cache_is_ignored_when_schema_version_mismatches() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -193,9 +193,9 @@ fn codex_apps_tools_cache_is_ignored_when_schema_version_mismatches() {
 
 #[test]
 fn codex_apps_tools_cache_is_ignored_when_json_is_invalid() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -210,9 +210,9 @@ fn codex_apps_tools_cache_is_ignored_when_json_is_invalid() {
 
 #[test]
 fn startup_cached_codex_apps_tools_loads_from_disk_cache() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let writer_cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -223,7 +223,7 @@ fn startup_cached_codex_apps_tools_loads_from_disk_cache() {
     let server_info = create_test_server_info("Codex Apps");
     write_cached_codex_apps_tools_for_test(&writer_cache_context, &server_info, &cached_tools);
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -241,9 +241,9 @@ fn startup_cached_codex_apps_tools_loads_from_disk_cache() {
 
 #[test]
 fn startup_cached_codex_apps_tools_loads_without_server_info_cache() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let writer_cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -258,7 +258,7 @@ fn startup_cached_codex_apps_tools_loads_without_server_info_cache() {
     .expect("serialize");
     std::fs::write(cache_path, bytes).expect("write");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -275,9 +275,9 @@ fn startup_cached_codex_apps_tools_loads_without_server_info_cache() {
 
 #[test]
 fn codex_apps_server_info_cache_survives_legacy_tools_cache_write() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -302,7 +302,7 @@ fn codex_apps_server_info_cache_survives_legacy_tools_cache_write() {
     .expect("serialize");
     std::fs::write(cache_path, bytes).expect("write legacy tools cache");
     let startup_cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -316,16 +316,16 @@ fn codex_apps_server_info_cache_survives_legacy_tools_cache_write() {
 
 #[test]
 fn codex_apps_tools_cache_context_does_not_reread_disk_after_creation() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let writer_cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
     let cached_tools = vec![create_test_tool(CODEX_APPS_MCP_SERVER_NAME, "cached")];
     write_cached_codex_apps_tools(&writer_cache_context, &cached_tools).expect("write cache");
     let reader_cache_context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -347,10 +347,10 @@ fn codex_apps_tools_cache_context_does_not_reread_disk_after_creation() {
 
 #[test]
 fn codex_apps_tools_cache_publishes_newest_shared_snapshot() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cache = ConnectorRuntimeManager::<TestTool>::default();
     let cache_context_1 = cache.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-one".to_string()),
             chatgpt_user_id: Some("user-one".to_string()),
@@ -358,7 +358,7 @@ fn codex_apps_tools_cache_publishes_newest_shared_snapshot() {
         },
     );
     let cache_context_2 = cache.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-one".to_string()),
             chatgpt_user_id: Some("user-one".to_string()),
@@ -405,8 +405,8 @@ fn codex_apps_tools_cache_publishes_newest_shared_snapshot() {
 
 #[test]
 fn codex_apps_tools_cache_keeps_live_publish_when_disk_persistence_fails() {
-    let codex_home = tempdir().expect("tempdir");
-    let codex_home_file = codex_home.path().join("not-a-directory");
+    let agent_core_home = tempdir().expect("tempdir");
+    let codex_home_file = agent_core_home.path().join("not-a-directory");
     std::fs::write(&codex_home_file, b"occupied").expect("create codex home file");
     let cache_context = ConnectorRuntimeManager::<TestTool>::default().context(
         codex_home_file,
@@ -433,9 +433,9 @@ fn codex_apps_tools_cache_keeps_live_publish_when_disk_persistence_fails() {
 
 #[test]
 fn connector_runtime_without_cache_ignores_disk_state() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let writer = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -443,7 +443,7 @@ fn connector_runtime_without_cache_ignores_disk_state() {
     let server_info = create_test_server_info("Codex Apps");
     write_cached_codex_apps_tools_for_test(&writer, &server_info, &tools);
     let context = ConnectorRuntimeManager::<TestTool>::new_without_cache().context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-one".to_string()),
             chatgpt_user_id: Some("user-one".to_string()),
@@ -458,9 +458,9 @@ fn connector_runtime_without_cache_ignores_disk_state() {
 #[test]
 fn connector_runtime_without_cache_publishes_without_writing() {
     let temp_dir = tempdir().expect("tempdir");
-    let codex_home = temp_dir.path().join("codex-home");
+    let agent_core_home = temp_dir.path().join("agent-core-home");
     let context = ConnectorRuntimeManager::<TestTool>::new_without_cache().context(
-        codex_home.clone(),
+        agent_core_home.clone(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-one".to_string()),
             chatgpt_user_id: Some("user-one".to_string()),
@@ -480,18 +480,18 @@ fn connector_runtime_without_cache_publishes_without_writing() {
 
     assert_eq!(published_tools, tools);
     assert_eq!(context.current_tools(), Some(tools));
-    assert!(!codex_home.exists());
+    assert!(!agent_core_home.exists());
 }
 
 #[cfg(unix)]
 #[test]
 fn codex_apps_tools_cache_scopes_non_utf8_home_disk_paths() {
-    let codex_home = PathBuf::from(std::ffi::OsString::from_vec(
+    let agent_core_home = PathBuf::from(std::ffi::OsString::from_vec(
         b"/tmp/codex-home-\xff".to_vec(),
     ));
     let cache = ConnectorRuntimeManager::<TestTool>::default();
     let user_one_context = cache.context(
-        codex_home.clone(),
+        agent_core_home.clone(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-one".to_string()),
             chatgpt_user_id: Some("user-one".to_string()),
@@ -499,7 +499,7 @@ fn codex_apps_tools_cache_scopes_non_utf8_home_disk_paths() {
         },
     );
     let user_two_context = cache.context(
-        codex_home,
+        agent_core_home,
         ConnectorRuntimeContextKey {
             account_id: Some("account-two".to_string()),
             chatgpt_user_id: Some("user-two".to_string()),
@@ -559,10 +559,10 @@ async fn startup_returns_its_own_catalog_when_another_scope_fetches_first() -> a
 
 #[test]
 fn live_catalogs_isolate_scopes_and_reject_older_refreshes() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let manager = ConnectorRuntimeManager::<TestTool>::new_without_cache();
     let context = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey::personal(
             Some("account".to_string()),
             /*chatgpt_user_id*/ None,
@@ -620,10 +620,10 @@ fn live_catalogs_isolate_scopes_and_reject_older_refreshes() {
 
 #[test]
 fn contexts_for_different_identities_keep_isolated_snapshots() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let manager = ConnectorRuntimeManager::<TestTool>::default();
     let context_a = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-a".to_string()),
             chatgpt_user_id: Some("user-a".to_string()),
@@ -641,7 +641,7 @@ fn contexts_for_different_identities_keep_isolated_snapshots() {
     );
     let older_ticket_a = context_a.begin_fetch(ConnectorRuntimeFetchSource::Startup);
     let context_b = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-b".to_string()),
             chatgpt_user_id: Some("user-b".to_string()),
@@ -651,7 +651,7 @@ fn contexts_for_different_identities_keep_isolated_snapshots() {
     let context_b = context_b.with_live_scope("same-endpoint".to_string());
     let updates_b = context_b.subscribe().expect("account B subscription");
     let same_context_a = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account-a".to_string()),
             chatgpt_user_id: Some("user-a".to_string()),
@@ -772,9 +772,9 @@ fn live_provider_reuses_equal_tools_only_within_its_scope() {
 
 #[test]
 fn oversized_tools_cache_is_ignored_during_initial_load() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -786,7 +786,7 @@ fn oversized_tools_cache_is_ignored_during_initial_load() {
         .expect("size oversized cache");
 
     let reloaded = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -796,9 +796,9 @@ fn oversized_tools_cache_is_ignored_during_initial_load() {
 
 #[test]
 fn cold_loaded_snapshot_uses_cache_modification_time() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let writer = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -809,7 +809,7 @@ fn cold_loaded_snapshot_uses_cache_modification_time() {
         .expect("cache modification time");
 
     let reloaded = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -820,9 +820,9 @@ fn cold_loaded_snapshot_uses_cache_modification_time() {
 }
 #[test]
 fn accepted_generations_finish_persistence_in_order() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );
@@ -884,10 +884,10 @@ fn accepted_generations_finish_persistence_in_order() {
 
 #[test]
 fn personal_and_workspace_contexts_are_distinct_even_with_matching_ids() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let manager = ConnectorRuntimeManager::<TestTool>::default();
     let personal_context = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account".to_string()),
             chatgpt_user_id: Some("user".to_string()),
@@ -903,7 +903,7 @@ fn personal_and_workspace_contexts_are_distinct_even_with_matching_ids() {
     );
 
     let workspace_context = manager.context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         ConnectorRuntimeContextKey {
             account_id: Some("account".to_string()),
             chatgpt_user_id: Some("user".to_string()),
@@ -929,9 +929,9 @@ fn personal_and_workspace_contexts_are_distinct_even_with_matching_ids() {
 
 #[test]
 fn live_publish_sets_timestamp_and_stale_publish_preserves_it() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let context = create_codex_apps_tools_cache_context(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         Some("account-one"),
         Some("user-one"),
     );

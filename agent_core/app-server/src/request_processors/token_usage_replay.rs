@@ -11,16 +11,16 @@
 
 use std::sync::Arc;
 
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadHistoryBuilder;
-use codex_app_server_protocol::ThreadTokenUsage;
-use codex_app_server_protocol::ThreadTokenUsageUpdatedNotification;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStatus;
-use codex_core::CodexThread;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_rollout::RolloutItem;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadHistoryBuilder;
+use agent_core_app_server_protocol::ThreadTokenUsage;
+use agent_core_app_server_protocol::ThreadTokenUsageUpdatedNotification;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_core::CodexThread;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_rollout::RolloutItem;
 
 use crate::outgoing_message::ConnectionId;
 use crate::outgoing_message::OutgoingMessageSender;
@@ -134,10 +134,10 @@ fn latest_token_usage_turn_id(turns: &[Turn]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_app_server_protocol::build_turns_from_rollout_items;
-    use codex_protocol::protocol::AgentMessageEvent;
-    use codex_protocol::protocol::TokenCountEvent;
-    use codex_protocol::protocol::UserMessageEvent;
+    use agent_core_app_server_protocol::build_turns_from_rollout_items;
+    use agent_core_protocol::protocol::AgentMessageEvent;
+    use agent_core_protocol::protocol::TokenCountEvent;
+    use agent_core_protocol::protocol::UserMessageEvent;
     use pretty_assertions::assert_eq;
 
     #[test]

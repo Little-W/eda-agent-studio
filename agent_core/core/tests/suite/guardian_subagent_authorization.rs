@@ -4,37 +4,37 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_core::GuardianRootMessage;
-use codex_core::GuardianRootSnapshot;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::config::Constrained;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::CompactedItem;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_prompts::render_review_exit_success;
-use codex_protocol::AgentPath;
-use codex_protocol::ResponseItemId;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_tools::ToolName;
-use codex_tools::code_mode_name_for_tool_name;
+use agent_core_core::GuardianRootMessage;
+use agent_core_core::GuardianRootSnapshot;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::config::Constrained;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::CompactedItem;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_prompts::render_review_exit_success;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_tools::ToolName;
+use agent_core_tools::code_mode_name_for_tool_name;
 use core_test_support::ThreadIdle;
 use core_test_support::apps_test_server::HostedMessagingServer;
 use core_test_support::hooks::trust_discovered_hooks;
@@ -362,7 +362,7 @@ async fn code_mode_messaging_fixture(
     let test = test_codex()
         .with_extensions(Arc::new(extensions.build()))
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
-        .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?)
+        .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?)
         .with_config(move |config| {
             for feature in [
                 Feature::Apps,
@@ -376,7 +376,7 @@ async fn code_mode_messaging_fixture(
             config.permissions.approval_policy = Constrained::allow_any(AskForApproval::OnRequest);
             config.approvals_reviewer = ApprovalsReviewer::AutoReview;
             config.model_catalog =
-                Some(codex_models_manager::bundled_models_response().expect("valid catalog"));
+                Some(agent_core_models_manager::bundled_models_response().expect("valid catalog"));
             config
                 .permissions
                 .set_permission_profile(PermissionProfile::workspace_write())
@@ -790,7 +790,7 @@ async fn run_guardian_subagent_review(
     if code_mode {
         builder = builder
             .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
-            .with_code_mode_host_program(codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?);
+            .with_code_mode_host_program(agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?);
     }
     let mut test = builder.build_with_auto_env(&server).await?;
     if matches!(root_context, RootContext::Migrating) {
@@ -809,10 +809,10 @@ async fn run_guardian_subagent_review(
         )
         .await?;
         assert_eq!(
-            codex_core::context::GuardianContextMode::from_history(
+            agent_core_core::context::GuardianContextMode::from_history(
                 test.codex.conversation_history_snapshot().await.as_ref()
             ),
-            codex_core::context::GuardianContextMode::Legacy,
+            agent_core_core::context::GuardianContextMode::Legacy,
         );
     }
     if messaging_case {
@@ -1011,7 +1011,7 @@ async fn run_guardian_subagent_review(
             [
                 format!(
                     "{}\n{SYNTHETIC_AUTHORIZATION}",
-                    codex_core::review_prompts::SUMMARY_PREFIX
+                    agent_core_core::review_prompts::SUMMARY_PREFIX
                 ),
                 render_review_exit_success(SYNTHETIC_REVIEW_AUTHORIZATION),
                 format!(
@@ -1237,7 +1237,7 @@ async fn run_guardian_subagent_review(
                 GuardianRootMessage::IncompleteAssistantContext,
             ];
             messages.push(GuardianRootMessage::User(
-                codex_guardian_context::truncate_text(
+                agent_core_guardian_context::truncate_text(
                     &oversized_instruction,
                     /*max_tokens*/ 900,
                 ),
@@ -1310,7 +1310,7 @@ async fn run_guardian_subagent_review(
                 .expect("retained root context")
                 .ordered_entries()
                 .any(|(_, entry)| matches!(entry,
-                codex_history::RetainedContextEntry::AssistantMessage(message)
+                agent_core_history::RetainedContextEntry::AssistantMessage(message)
                     if message.text == root_assistant_reply))
         );
     }
@@ -1398,7 +1398,7 @@ async fn run_guardian_subagent_review(
         .thread_manager
         .list_agent_subtree_thread_ids(root_thread_id)
         .await?;
-    let failures = codex_feedback::guardian_review_failures(
+    let failures = agent_core_feedback::guardian_review_failures(
         test.codex.state_db().as_deref(),
         &feedback_thread_ids,
     )
@@ -1679,7 +1679,7 @@ async fn run_guardian_subagent_review(
             }))?;
             if matches!(missing_source, MissingCheckpointSource::VerifiedAnswer) {
                 // The phase-bearing commentary original survives only in the backup.
-                checkpoint.guardian_history = Some(codex_history::GuardianHistoryCheckpoint(
+                checkpoint.guardian_history = Some(agent_core_history::GuardianHistoryCheckpoint(
                     original_history.clone(),
                 ));
             }

@@ -1,22 +1,22 @@
 //! MCP server elicitations preserve approval policy and signal abandonment before shutdown.
 
 use anyhow::Result;
-use codex_core::RestrictRootCapabilities;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_protocol::approvals::ElicitationAction;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::RestrictRootCapabilities;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_protocol::approvals::ElicitationAction;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::skip_if_no_network;
@@ -293,7 +293,7 @@ pub(super) async fn mcp_server_elicitation_scenario(
             };
             assert_eq!(
                 abandoned,
-                codex_protocol::approvals::ElicitationAbandonedEvent {
+                agent_core_protocol::approvals::ElicitationAbandonedEvent {
                     server_name: request.server_name,
                     id: request.id,
                 }

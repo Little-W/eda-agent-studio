@@ -24,10 +24,10 @@ pub(crate) enum GuardianRejectionCircuitBreakerPolicy {
     CyberModel,
 }
 
-impl From<&codex_protocol::openai_models::ModelInfo> for GuardianRejectionCircuitBreakerPolicy {
-    fn from(model: &codex_protocol::openai_models::ModelInfo) -> Self {
+impl From<&agent_core_protocol::openai_models::ModelInfo> for GuardianRejectionCircuitBreakerPolicy {
+    fn from(model: &agent_core_protocol::openai_models::ModelInfo) -> Self {
         if model.model_specialty.as_deref()
-            == Some(codex_protocol::openai_models::MODEL_SPECIALTY_CYBER)
+            == Some(agent_core_protocol::openai_models::MODEL_SPECIALTY_CYBER)
         {
             Self::CyberModel
         } else {

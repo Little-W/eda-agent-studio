@@ -31,10 +31,10 @@
 //! `MessageProcessor` with overload or internal errors so approval flows do
 //! not hang indefinitely.
 //!
-//! # Relationship to `codex-app-server-client`
+//! # Relationship to `agent-core-app-server-client`
 //!
 //! This module provides the low-level runtime handle ([`InProcessClientHandle`]).
-//! Higher-level callers (TUI, exec) should go through `codex-app-server-client`,
+//! Higher-level callers (TUI, exec) should go through `agent-core-app-server-client`,
 //! which wraps this module behind a worker task with async request/response
 //! helpers, surface-specific startup policy, and bounded shutdown.
 
@@ -70,34 +70,34 @@ use crate::transport::CHANNEL_CAPACITY;
 use crate::transport::OutboundConnectionState;
 use crate::transport::route_outgoing_envelope;
 pub use bootstrap::EmbeddedNetworkPolicy;
-use codex_analytics::AppServerRpcTransport;
-use codex_app_server_protocol::AgentMessageDelivery;
-use codex_app_server_protocol::ClientNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Result;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::ThreadConfigLoader;
-use codex_core::ThreadManager;
-use codex_core::check_execpolicy_for_warnings;
-use codex_core::config::Config;
-use codex_core::resolve_installation_id;
-use codex_exec_server::EnvironmentManager;
-use codex_feedback::CodexFeedback;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::SessionSource;
-pub use codex_rollout::StateDbHandle;
-pub use codex_state::log_db::LogDbLayer;
-use codex_utils_path_uri::PathUri;
+use agent_core_analytics::AppServerRpcTransport;
+use agent_core_app_server_protocol::AgentMessageDelivery;
+use agent_core_app_server_protocol::ClientNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Result;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::ThreadConfigLoader;
+use agent_core_core::ThreadManager;
+use agent_core_core::check_execpolicy_for_warnings;
+use agent_core_core::config::Config;
+use agent_core_core::resolve_installation_id;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_feedback::CodexFeedback;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::SessionSource;
+pub use agent_core_rollout::StateDbHandle;
+pub use agent_core_state::log_db::LogDbLayer;
+use agent_core_utils_path_uri::PathUri;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 use tokio::time::timeout;
@@ -128,7 +128,7 @@ fn server_notification_requires_delivery(notification: &ServerNotification) -> b
             | ServerNotification::ThreadAttachmentUpdated(_)
             | ServerNotification::ExternalAgentConfigImportCompleted(_)
             | ServerNotification::ItemCompleted(ItemCompletedNotification {
-                item: codex_app_server_protocol::ThreadItem {
+                item: agent_core_app_server_protocol::ThreadItem {
                     payload: ThreadItemPayload::AgentMessage {
                         delivery: Some(AgentMessageDelivery::Async),
                         ..
@@ -182,7 +182,7 @@ pub struct InProcessStartArgs {
     pub channel_capacity: usize,
 }
 
-pub use codex_app_server_remote_client::InProcessServerEvent;
+pub use agent_core_app_server_remote_client::InProcessServerEvent;
 
 /// Internal message sent from [`InProcessClientHandle`] methods to the runtime task.
 ///
@@ -335,7 +335,7 @@ impl InProcessClientSender {
 /// Handle used by an in-process client to call app-server and consume events.
 ///
 /// This is the low-level runtime handle. Higher-level callers should usually go
-/// through `codex-app-server-client`, which adds worker-task buffering,
+/// through `agent-core-app-server-client`, which adds worker-task buffering,
 /// request/response helpers, and surface-specific startup policy.
 pub struct InProcessClientHandle {
     client: InProcessClientSender,
@@ -510,7 +510,7 @@ async fn run_outbound_router(
 
 async fn start_uninitialized(mut args: InProcessStartArgs) -> IoResult<InProcessClientHandle> {
     let config_manager = ConfigManager::new(
-        args.config.codex_home.to_path_buf(),
+        args.config.agent_core_home.to_path_buf(),
         args.cli_overrides,
         args.loader_overrides,
         args.strict_config,
@@ -529,21 +529,21 @@ async fn start_uninitialized(mut args: InProcessStartArgs) -> IoResult<InProcess
     )
     .await?;
     let channel_capacity = args.channel_capacity.max(1);
-    let installation_id = resolve_installation_id(&args.config.codex_home).await?;
+    let installation_id = resolve_installation_id(&args.config.agent_core_home).await?;
     let runtime_auth_slot = args
         .config
         .features
-        .enabled(codex_features::Feature::RuntimeAgentInstances)
-        .then(codex_runtime_agent_instance::RuntimeAuthSlot::default);
+        .enabled(agent_core_features::Feature::RuntimeAgentInstances)
+        .then(agent_core_runtime_agent_instance::RuntimeAuthSlot::default);
     let statsig = args
         .config
         .start_statsig(
             match &args.session_source {
-                SessionSource::Cli => codex_core::statsig::StatsigSurface::Cli,
-                SessionSource::Exec => codex_core::statsig::StatsigSurface::Exec,
-                _ => codex_core::statsig::StatsigSurface::AppServer,
+                SessionSource::Cli => agent_core_core::statsig::StatsigSurface::Cli,
+                SessionSource::Exec => agent_core_core::statsig::StatsigSurface::Exec,
+                _ => agent_core_core::statsig::StatsigSurface::AppServer,
             },
-            codex_core::statsig::HostIdentity::ServingAccount {
+            agent_core_core::statsig::HostIdentity::ServingAccount {
                 auth: Arc::clone(&auth_manager),
                 runtime_auth_slot: runtime_auth_slot.clone(),
                 default_analytics_enabled: true,
@@ -947,7 +947,7 @@ async fn start_uninitialized(mut args: InProcessStartArgs) -> IoResult<InProcess
         }
 
         analytics_events_flush_client.flush().await;
-        codex_core::statsig::StatsigRuntime::finish(statsig).await;
+        agent_core_core::statsig::StatsigRuntime::finish(statsig).await;
 
         if let Some(done_tx) = shutdown_ack {
             let _ = done_tx.send(());
@@ -967,37 +967,37 @@ async fn start_uninitialized(mut args: InProcessStartArgs) -> IoResult<InProcess
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_app_server_protocol::ClientInfo;
-    use codex_app_server_protocol::ConfigRequirementsReadResponse;
-    use codex_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
-    use codex_app_server_protocol::SessionSource as ApiSessionSource;
-    use codex_app_server_protocol::ThreadAttachmentAddParams;
-    use codex_app_server_protocol::ThreadAttachmentOperation;
-    use codex_app_server_protocol::ThreadAttachmentRemoveParams;
-    use codex_app_server_protocol::ThreadAttachmentUpdatedNotification;
-    use codex_app_server_protocol::ThreadQueueChangedNotification;
-    use codex_app_server_protocol::ThreadSetNameParams;
-    use codex_app_server_protocol::ThreadStartParams;
-    use codex_app_server_protocol::ThreadStartResponse;
-    use codex_app_server_protocol::Turn;
-    use codex_app_server_protocol::TurnCompletedNotification;
-    use codex_app_server_protocol::TurnItemsView;
-    use codex_app_server_protocol::TurnStatus;
-    use codex_core::config::ConfigBuilder;
+    use agent_core_app_server_protocol::ClientInfo;
+    use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+    use agent_core_app_server_protocol::ExternalAgentConfigImportCompletedNotification;
+    use agent_core_app_server_protocol::SessionSource as ApiSessionSource;
+    use agent_core_app_server_protocol::ThreadAttachmentAddParams;
+    use agent_core_app_server_protocol::ThreadAttachmentOperation;
+    use agent_core_app_server_protocol::ThreadAttachmentRemoveParams;
+    use agent_core_app_server_protocol::ThreadAttachmentUpdatedNotification;
+    use agent_core_app_server_protocol::ThreadQueueChangedNotification;
+    use agent_core_app_server_protocol::ThreadSetNameParams;
+    use agent_core_app_server_protocol::ThreadStartParams;
+    use agent_core_app_server_protocol::ThreadStartResponse;
+    use agent_core_app_server_protocol::Turn;
+    use agent_core_app_server_protocol::TurnCompletedNotification;
+    use agent_core_app_server_protocol::TurnItemsView;
+    use agent_core_app_server_protocol::TurnStatus;
+    use agent_core_core::config::ConfigBuilder;
     use futures::FutureExt;
     use pretty_assertions::assert_eq;
     use std::path::Path;
     use tempfile::TempDir;
 
-    async fn build_test_config(codex_home: &Path) -> Config {
+    async fn build_test_config(agent_core_home: &Path) -> Config {
         match ConfigBuilder::default()
-            .codex_home(codex_home.to_path_buf())
+            .agent_core_home(agent_core_home.to_path_buf())
             .build()
             .await
         {
             Ok(config) => config,
             Err(_) => Config::load_default_with_cli_overrides_for_codex_home(
-                codex_home.to_path_buf(),
+                agent_core_home.to_path_buf(),
                 Vec::new(),
             )
             .await
@@ -1008,11 +1008,11 @@ mod tests {
     async fn start_test_client_with_options(
         session_source: SessionSource,
         channel_capacity: usize,
-        capabilities: Option<codex_app_server_protocol::InitializeCapabilities>,
+        capabilities: Option<agent_core_app_server_protocol::InitializeCapabilities>,
     ) -> InProcessClientHandle {
-        let codex_home = TempDir::new().expect("temp dir");
-        let config = Arc::new(build_test_config(codex_home.path()).await);
-        let state_db = codex_rollout::state_db::try_init(config.as_ref())
+        let agent_core_home = TempDir::new().expect("temp dir");
+        let config = Arc::new(build_test_config(agent_core_home.path()).await);
+        let state_db = agent_core_rollout::state_db::try_init(config.as_ref())
             .await
             .expect("state db should initialize for in-process test");
         let args = InProcessStartArgs {
@@ -1023,7 +1023,7 @@ mod tests {
             strict_config: false,
             cloud_config_bundle: CloudConfigBundleLoader::default(),
             embedded_network_policy: Default::default(),
-            thread_config_loader: Arc::new(codex_config::NoopThreadConfigLoader),
+            thread_config_loader: Arc::new(agent_core_config::NoopThreadConfigLoader),
             feedback: CodexFeedback::new(),
             log_db: None,
             state_db: Some(state_db),
@@ -1042,7 +1042,7 @@ mod tests {
             channel_capacity,
         };
         let mut client = start(args).await.expect("in-process runtime should start");
-        client._test_codex_home = Some(codex_home);
+        client._test_codex_home = Some(agent_core_home);
         client
     }
 
@@ -1082,13 +1082,13 @@ mod tests {
         let mut client = start_test_client_with_options(
             SessionSource::Cli,
             DEFAULT_IN_PROCESS_CHANNEL_CAPACITY,
-            Some(codex_app_server_protocol::InitializeCapabilities {
+            Some(agent_core_app_server_protocol::InitializeCapabilities {
                 experimental_api: true,
                 ..Default::default()
             }),
         )
         .await;
-        let params = codex_app_server_protocol::ProjectImportParams {
+        let params = agent_core_app_server_protocol::ProjectImportParams {
             name: "Imported".into(),
             roots: Vec::new(),
             metadata: None,
@@ -1290,8 +1290,8 @@ mod tests {
         handle: &str,
         script: &str,
     ) -> InProcessClientHandle {
-        use codex_app_server_protocol::InitializeCapabilities;
-        use codex_app_server_protocol::ProcessSpawnParams;
+        use agent_core_app_server_protocol::InitializeCapabilities;
+        use agent_core_app_server_protocol::ProcessSpawnParams;
 
         let client = start_test_client_with_options(
             SessionSource::Cli,
@@ -1331,7 +1331,7 @@ mod tests {
     async fn process_output_and_exit_survive_a_full_in_process_event_queue() {
         use base64::Engine;
         use base64::engine::general_purpose::STANDARD;
-        use codex_app_server_protocol::ProcessKillParams;
+        use agent_core_app_server_protocol::ProcessKillParams;
 
         let dir = TempDir::new().unwrap();
         let contents: Vec<u8> = (0..128 * 1024u32).flat_map(u32::to_le_bytes).collect();
@@ -1391,9 +1391,9 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn in_process_kill_completes_while_process_output_is_stalled() {
-        use codex_app_server_protocol::ProcessKillParams;
-        use codex_app_server_protocol::ProcessResizePtyParams;
-        use codex_app_server_protocol::ProcessTerminalSize;
+        use agent_core_app_server_protocol::ProcessKillParams;
+        use agent_core_app_server_protocol::ProcessResizePtyParams;
+        use agent_core_app_server_protocol::ProcessTerminalSize;
 
         let dir = TempDir::new().unwrap();
         let client = spawn_streaming_test_process(

@@ -12,14 +12,14 @@ use crate::app_event::AgentsOverviewAction;
 use crate::app_server_session::AppServerSessionEvent;
 use crate::app_server_session::ThreadParamsMode;
 use crate::chatwidget::tests::helpers::normalize_agent_center_snapshot;
-use codex_app_server_client::CloudCommand;
-use codex_app_server_client::CloudOperation;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_app_server_protocol::ThreadUnarchivedNotification;
+use agent_core_app_server_client::CloudCommand;
+use agent_core_app_server_client::CloudOperation;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_app_server_protocol::ThreadUnarchivedNotification;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -222,7 +222,7 @@ async fn overview_discovers_an_unopened_cloud_backend_and_finishes_its_pages() -
     saved.status = ThreadStatus::Idle;
     saved.turns = vec![test_turn(
         "saved-turn",
-        codex_app_server_protocol::TurnStatus::Completed,
+        agent_core_app_server_protocol::TurnStatus::Completed,
         vec![ThreadItemPayload::AgentMessage {
             moderation: None,
             id: "saved-reply".into(),
@@ -1364,7 +1364,7 @@ async fn overview_parked_lifecycle_reseeds_and_ignores_the_canceled_page() -> Re
     for event in [
         AppServerEvent::Lagged { skipped: 1 },
         AppServerEvent::ServerNotification(Box::new(ServerNotification::AccountUpdated(
-            codex_app_server_protocol::AccountUpdatedNotification {
+            agent_core_app_server_protocol::AccountUpdatedNotification {
                 reason: None,
                 auth_mode: None,
                 plan_type: None,
@@ -1563,7 +1563,7 @@ async fn check_discovery(mixed_sources: bool) -> Result<()> {
                 "thread/list" => {
                     assert!(params["originators"].is_null());
                     if params["sortKey"] == "section_position" {
-                        assert_eq!(params["sectionId"], codex_state::PINNED_THREAD_SECTION_ID);
+                        assert_eq!(params["sectionId"], agent_core_state::PINNED_THREAD_SECTION_ID);
                         let interactive = params["sourceKinds"] == json!([]);
                         let cursor = params["cursor"].as_str();
                         let reopened = server_show_reopened_pin.load(Ordering::SeqCst);

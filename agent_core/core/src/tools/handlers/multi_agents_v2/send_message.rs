@@ -4,7 +4,7 @@ use super::message_tool::handle_message_string_tool;
 use super::*;
 use crate::agent::types::MessageDeliveryMode;
 use crate::tools::handlers::multi_agents_spec::create_send_message_tool;
-use codex_tools::ToolSpec;
+use agent_core_tools::ToolSpec;
 
 pub(crate) struct Handler;
 
@@ -17,7 +17,7 @@ impl ToolExecutor<ToolInvocation> for Handler {
         create_send_message_tool()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(async move {
             let mut analytics = ToolCallAnalytics::new(&invocation, CollabAgentTool::SendMessage);
             let result = self.handle_call(invocation, &mut analytics).await;
@@ -36,7 +36,7 @@ impl Handler {
         let arguments = function_arguments(invocation.payload.clone())?;
         let args: SendMessageArgs = parse_arguments(&arguments)?;
         let mode = if invocation.turn.multi_agent_version
-            == codex_protocol::protocol::MultiAgentVersion::V3
+            == agent_core_protocol::protocol::MultiAgentVersion::V3
         {
             MessageDeliveryMode::WakeWorker
         } else {

@@ -1,4 +1,4 @@
-use codex_login::AuthOwner;
+use agent_core_login::AuthOwner;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -41,36 +41,36 @@ use crate::session::SamplingInterrupt;
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
 use crate::session::turn_context::TurnContext;
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::CompactionTrigger;
-use codex_async_utils::OrCancelExt;
-use codex_context_fragments::set_annotated_content;
-use codex_context_fragments::to_annotated_content;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::items::ContextCompactionItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_context_fragments::to_annotated_content;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::items::ContextCompactionItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
 #[cfg(test)]
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_rollout_trace::InferenceTraceContext;
-use codex_utils_output_truncation::approx_token_count;
-use codex_utils_output_truncation::truncate_text;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_rollout_trace::InferenceTraceContext;
+use agent_core_utils_output_truncation::approx_token_count;
+use agent_core_utils_output_truncation::truncate_text;
 use futures::StreamExt;
 use tokio_util::sync::CancellationToken;
 
@@ -215,7 +215,7 @@ async fn run_remote_compact_task_inner(
             attempt
                 .track(
                     sess.as_ref(),
-                    codex_analytics::CompactionStatus::Interrupted,
+                    agent_core_analytics::CompactionStatus::Interrupted,
                     Some(&error),
                     analytics_details,
                 )
@@ -707,7 +707,7 @@ fn is_retained_for_remote_compaction_v2(
         // Guardian's copy is transcript evidence. Retain it whole within both
         // the per-message cap and the shared window budget.
         let quoted_reply = quote_guardian_replies
-            && codex_guardian_context::is_encrypted_subagent_reply(author, recipient, content);
+            && agent_core_guardian_context::is_encrypted_subagent_reply(author, recipient, content);
         return (quoted_reply || (!is_descendant_progress && !is_completion))
             && estimate_item_token_count(item) <= MAX_RETAINED_AGENT_MESSAGE_TOKENS;
     }
@@ -992,10 +992,10 @@ mod tests {
     use crate::agent::host::AgentUsageAccounting;
     use crate::agent::host::AgentUsageReport;
     use crate::agent::host::UsageAccountingDecision;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::models::ContentItemKind;
-    use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-    use codex_protocol::models::MessagePhase;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::models::ContentItemKind;
+    use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+    use agent_core_protocol::models::MessagePhase;
     use pretty_assertions::assert_eq;
     use std::sync::Mutex;
     use tokio::sync::mpsc;
@@ -1109,7 +1109,7 @@ mod tests {
     fn active_context_stays_between_repeated_user_ids_and_before_pending_mail() {
         let identified = |role: &str, text: &str, suffix: &str| {
             let mut item = message(role, text, /*phase*/ None);
-            item.set_id(Some(codex_protocol::ResponseItemId::with_suffix(
+            item.set_id(Some(agent_core_protocol::ResponseItemId::with_suffix(
                 "msg", suffix,
             )));
             item
@@ -1172,8 +1172,8 @@ mod tests {
 
     #[test]
     fn build_v2_compacted_history_filters_to_installed_retention_shape() {
-        let hook = codex_protocol::items::build_hook_prompt_message(&[
-            codex_protocol::items::HookPromptFragment::from_single_hook("hook", "hook-run"),
+        let hook = agent_core_protocol::items::build_hook_prompt_message(&[
+            agent_core_protocol::items::HookPromptFragment::from_single_hook("hook", "hook-run"),
         ])
         .expect("hook prompt");
         let input = vec![
@@ -1296,8 +1296,8 @@ mod tests {
 
     #[test]
     fn explicit_pins_survive_an_exhausted_budget_only_in_their_destination() {
-        use codex_protocol::turn_input::InjectedResponseItem;
-        use codex_protocol::turn_input::ItemRetention;
+        use agent_core_protocol::turn_input::InjectedResponseItem;
+        use agent_core_protocol::turn_input::ItemRetention;
 
         let pin = |text, retention| {
             ResponseItemEnvelope::from(InjectedResponseItem {
@@ -1498,13 +1498,13 @@ mod tests {
             ),
         };
 
-        let source = codex_history::RetainedSource {
-            id: codex_history::RetainedSourceId {
+        let source = agent_core_history::RetainedSource {
+            id: agent_core_history::RetainedSourceId {
                 message_id: "original".to_owned(),
                 turn_id: "parent".to_owned(),
-                role: codex_history::RetainedSourceRole::User,
+                role: agent_core_history::RetainedSourceRole::User,
             },
-            revision: codex_protocol::ResponseItemId::from_server("revision-1".to_owned()),
+            revision: agent_core_protocol::ResponseItemId::from_server("revision-1".to_owned()),
             complete: true,
         };
         let mut metadata = CodexHarnessMetadata {
@@ -1647,7 +1647,7 @@ mod tests {
         };
         let terminal = if incomplete {
             Err(CodexErr::new(CodexErrorDetails::ResponseIncomplete(
-                Box::new(codex_protocol::error::ResponseIncompleteError {
+                Box::new(agent_core_protocol::error::ResponseIncompleteError {
                     partial_output: Vec::new(),
                     reason: "max_output_tokens".into(),
                     response_id: Some("compact".into()),
@@ -1709,7 +1709,7 @@ mod tests {
         };
         let stream = response_stream(vec![SamplingEvent {
             event: Err(CodexErr::new(CodexErrorDetails::ResponseIncomplete(
-                Box::new(codex_protocol::error::ResponseIncompleteError {
+                Box::new(agent_core_protocol::error::ResponseIncompleteError {
                     partial_output: vec![],
                     reason: "max_output_tokens".to_string(),
                     response_id: Some("resp-background".to_string()),
@@ -1717,8 +1717,8 @@ mod tests {
                 }),
             ))),
             hook_output: crate::client_common::SamplingCharge {
-                hooks: codex_hooks::ModelRequestHookOutcome {
-                    charge: codex_hooks::HookCharge::Units(3.0),
+                hooks: agent_core_hooks::ModelRequestHookOutcome {
+                    charge: agent_core_hooks::HookCharge::Units(3.0),
                     invalid_price: Some("negative sibling price".into()),
                 },
                 ..Default::default()
@@ -1809,8 +1809,8 @@ mod tests {
                 end_turn: Some(true),
             }),
             hook_output: crate::client_common::SamplingCharge {
-                hooks: codex_hooks::ModelRequestHookOutcome {
-                    charge: codex_hooks::HookCharge::Units(42.0),
+                hooks: agent_core_hooks::ModelRequestHookOutcome {
+                    charge: agent_core_hooks::HookCharge::Units(42.0),
                     invalid_price: bad_sibling.then(|| "negative sibling price".into()),
                 },
                 ..Default::default()
@@ -1880,7 +1880,7 @@ mod tests {
                     total_tokens: 123_498,
                     codex_rollout_budget_units: None,
                 }),
-                usage_metadata: Some(codex_protocol::ResponseUsageMetadata {
+                usage_metadata: Some(agent_core_protocol::ResponseUsageMetadata {
                     amount: Some("0.125".to_string()),
                     metadata: Some(serde_json::json!({ "extra": { "label": "example" } })),
                 }),
@@ -1909,7 +1909,7 @@ mod tests {
         assert_eq!(completed.response_id, "resp-compact");
         assert_eq!(
             completed.usage_metadata,
-            Some(codex_protocol::ResponseUsageMetadata {
+            Some(agent_core_protocol::ResponseUsageMetadata {
                 amount: Some("0.125".to_string()),
                 metadata: Some(serde_json::json!({ "extra": { "label": "example" } })),
             })

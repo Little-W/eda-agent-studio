@@ -17,8 +17,8 @@ use crate::CLOUD_RECOVERY_NETWORK_BLOCKED;
 use crate::CloudClient;
 use crate::CloudOperation;
 use crate::cloud::CloudStreamLosses;
-use codex_app_server_protocol as protocol;
-use codex_cloud_client as cloud;
+use agent_core_app_server_protocol as protocol;
+use agent_core_cloud_client as cloud;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::bail;
 

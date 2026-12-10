@@ -9,23 +9,23 @@ use std::time::Duration;
 
 use crate::process_telemetry::ProcessTelemetry;
 use crate::process_telemetry::ProcessTelemetryEvent;
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_exec_server_protocol::ProcessStartErrorData;
-use codex_network_proxy::NetworkPolicyAuditEvent;
-use codex_network_proxy::NetworkPolicyAuditObserver;
-use codex_network_proxy::NetworkProtocol;
-use codex_network_proxy::NetworkProxyHandle;
-use codex_protocol::config_types::EnvironmentVariablePattern;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::exec_output::ExecToolCallOutput;
-use codex_protocol::exec_output::StreamOutput;
-use codex_protocol::shell_environment;
-use codex_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::SpawnOptions;
-use codex_sandboxing::is_likely_sandbox_denied;
-use codex_utils_pty::ExecCommandSession;
-use codex_utils_pty::ProcessSignal as PtyProcessSignal;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::ProcessStartErrorData;
+use agent_core_network_proxy::NetworkPolicyAuditEvent;
+use agent_core_network_proxy::NetworkPolicyAuditObserver;
+use agent_core_network_proxy::NetworkProtocol;
+use agent_core_network_proxy::NetworkProxyHandle;
+use agent_core_protocol::config_types::EnvironmentVariablePattern;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::exec_output::ExecToolCallOutput;
+use agent_core_protocol::exec_output::StreamOutput;
+use agent_core_protocol::shell_environment;
+use agent_core_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::SpawnOptions;
+use agent_core_sandboxing::is_likely_sandbox_denied;
+use agent_core_utils_pty::ExecCommandSession;
+use agent_core_utils_pty::ProcessSignal as PtyProcessSignal;
 use opentelemetry::trace::SpanContext;
 use opentelemetry::trace::TraceContextExt;
 use tokio::sync::Mutex;
@@ -166,7 +166,7 @@ struct Inner {
     requests: Arc<std::sync::RwLock<Option<RpcServerRequestSender>>>,
     processes: Mutex<HashMap<ProcessId, ProcessEntry>>,
     rpc_output_retention: Option<Duration>,
-    credential_brokers: codex_network_proxy::RemoteCredentialBrokerCache,
+    credential_brokers: agent_core_network_proxy::RemoteCredentialBrokerCache,
     #[cfg(unix)]
     shell_snapshots: crate::shell_snapshot::ShellSnapshotCache,
     telemetry: ExecServerTelemetry,
@@ -235,7 +235,7 @@ impl LocalProcess {
                 requests: Arc::new(std::sync::RwLock::new(Some(requests))),
                 processes: Mutex::new(HashMap::new()),
                 rpc_output_retention,
-                credential_brokers: codex_network_proxy::RemoteCredentialBrokerCache::default(),
+                credential_brokers: agent_core_network_proxy::RemoteCredentialBrokerCache::default(),
                 #[cfg(unix)]
                 shell_snapshots: crate::shell_snapshot::ShellSnapshotCache::default(),
                 telemetry,
@@ -439,7 +439,7 @@ impl LocalProcess {
             .spawn(SpawnOptions {
                 tty: params.tty,
                 stdin_open: params.tty || params.pipe_stdin,
-                inherited_fds: codex_utils_pty::ChildFds::Attached(&inherited_fds),
+                inherited_fds: agent_core_utils_pty::ChildFds::Attached(&inherited_fds),
             })
             .await;
         #[cfg(unix)]
@@ -1107,7 +1107,7 @@ fn watch_exit(
     // Set the copied OTEL parent before entering; never retain the RPC tracing span.
     let process_span = tracing::info_span!(parent: None, "codex.exec_server.process");
     if let Some(launch_context) = &telemetry.launch_context {
-        codex_otel::set_parent_from_context(
+        agent_core_otel::set_parent_from_context(
             &process_span,
             opentelemetry::Context::new().with_remote_span_context(launch_context.clone()),
         );
@@ -1316,18 +1316,18 @@ mod tests {
     mod output_close;
 
     use super::*;
-    use codex_exec_server_protocol::JSONRPCMessage;
-    use codex_exec_server_protocol::JSONRPCResponse;
-    use codex_exec_server_protocol::RequestId;
-    use codex_network_proxy::NetworkProxy;
-    use codex_network_proxy::NetworkProxyConfig;
-    use codex_network_proxy::NetworkProxyState;
-    use codex_network_proxy::RemoteNetworkProxyConfig;
-    use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
-    use codex_otel::MetricsConfig;
-    use codex_protocol::config_types::ShellEnvironmentPolicyInherit;
-    use codex_utils_path_uri::PathUri;
-    use codex_utils_pty::ProcessDriver;
+    use agent_core_exec_server_protocol::JSONRPCMessage;
+    use agent_core_exec_server_protocol::JSONRPCResponse;
+    use agent_core_exec_server_protocol::RequestId;
+    use agent_core_network_proxy::NetworkProxy;
+    use agent_core_network_proxy::NetworkProxyConfig;
+    use agent_core_network_proxy::NetworkProxyState;
+    use agent_core_network_proxy::RemoteNetworkProxyConfig;
+    use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
+    use agent_core_otel::MetricsConfig;
+    use agent_core_protocol::config_types::ShellEnvironmentPolicyInherit;
+    use agent_core_utils_path_uri::PathUri;
+    use agent_core_utils_pty::ProcessDriver;
     use opentelemetry_sdk::metrics::InMemoryMetricExporter;
     use opentelemetry_sdk::metrics::data::AggregatedMetrics;
     use opentelemetry_sdk::metrics::data::MetricData;
@@ -1353,7 +1353,7 @@ mod tests {
     fn initialize_spawn_helper() {
         use std::os::unix::ffi::OsStringExt;
         let command_line = std::fs::read("/proc/self/cmdline").expect("test command line");
-        codex_utils_pty::init_spawn_helper(
+        agent_core_utils_pty::init_spawn_helper(
             command_line
                 .strip_suffix(&[0])
                 .unwrap_or(&command_line)
@@ -1481,13 +1481,13 @@ mod tests {
 
     fn telemetry_backend() -> (
         LocalProcess,
-        codex_otel::MetricsClient,
+        agent_core_otel::MetricsClient,
         InMemoryMetricExporter,
     ) {
         let exporter = InMemoryMetricExporter::default();
-        let metrics = codex_otel::MetricsClient::new(MetricsConfig::in_memory(
+        let metrics = agent_core_otel::MetricsClient::new(MetricsConfig::in_memory(
             "test",
-            "codex-exec-server",
+            "agent-core-exec-server",
             env!("CARGO_PKG_VERSION"),
             exporter.clone(),
         ))
@@ -1508,7 +1508,7 @@ mod tests {
     }
 
     fn assert_finished_process_result(
-        metrics: codex_otel::MetricsClient,
+        metrics: agent_core_otel::MetricsClient,
         exporter: &InMemoryMetricExporter,
         expected: &str,
     ) {
@@ -1682,7 +1682,7 @@ mod tests {
     #[test]
     fn child_env_applies_policy_then_overlay() {
         let thread_id =
-            codex_protocol::ThreadId::from_string("019d25f0-6728-7ce2-908f-c3c187323e5b")
+            agent_core_protocol::ThreadId::from_string("019d25f0-6728-7ce2-908f-c3c187323e5b")
                 .expect("thread id");
         let mut params = test_exec_params(HashMap::from([
             ("OVERLAY".to_string(), "overlay".to_string()),
@@ -1727,7 +1727,7 @@ mod tests {
     #[test]
     fn child_env_partial_metadata_removes_stale_counterpart() {
         let thread_id =
-            codex_protocol::ThreadId::from_string("019d25f0-6728-7ce2-908f-c3c187323e5b")
+            agent_core_protocol::ThreadId::from_string("019d25f0-6728-7ce2-908f-c3c187323e5b")
                 .expect("thread id");
         for (thread_id, call_id) in [
             (Some(thread_id), None),
@@ -2057,8 +2057,8 @@ mod tests {
             .expect("build remote network proxy config");
         let state = NetworkProxyState::from_remote_launch_config(
             RemoteNetworkProxyLaunchConfig::new(proxy_config),
-            codex_utils_path_uri::Platform::native(),
-            &codex_network_proxy::RemoteCredentialBrokerCache::default(),
+            agent_core_utils_path_uri::Platform::native(),
+            &agent_core_network_proxy::RemoteCredentialBrokerCache::default(),
             &HashMap::new(),
         )
         .expect("build network proxy state");
@@ -2290,7 +2290,7 @@ mod tests {
         let (_stderr_tx, stderr_rx) = tokio::sync::broadcast::channel(1);
         let (_exit_tx, exit_rx) = oneshot::channel();
 
-        codex_utils_pty::spawn_from_driver(ProcessDriver {
+        agent_core_utils_pty::spawn_from_driver(ProcessDriver {
             writer_tx,
             stdout_rx,
             stderr_rx: Some(stderr_rx),

@@ -1,5 +1,5 @@
 [package]
-name = "codex-protocol-test-support"
+name = "agent-core-protocol-test-support"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,4 +13,4 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
+agent-core-protocol = { workspace = true }

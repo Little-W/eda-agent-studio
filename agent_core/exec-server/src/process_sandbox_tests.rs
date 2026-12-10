@@ -3,31 +3,31 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
 #[cfg(unix)]
-use codex_file_system::WindowsSandboxSelection;
+use agent_core_file_system::WindowsSandboxSelection;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_network_proxy::NetworkPolicyAuditObserver;
-use codex_network_proxy::NetworkPolicyDecider;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_network_proxy::NetworkProxyHandle;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_network_proxy::NetworkPolicyAuditObserver;
+use agent_core_network_proxy::NetworkPolicyDecider;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::NetworkProxyHandle;
 #[cfg(target_os = "macos")]
-use codex_network_proxy::NetworkUnixSocketPermission;
+use agent_core_network_proxy::NetworkUnixSocketPermission;
 #[cfg(target_os = "macos")]
-use codex_network_proxy::NetworkUnixSocketPermissions;
-use codex_network_proxy::PROXY_ATTRIBUTION_TOKEN_ENV_KEY;
-use codex_network_proxy::RemoteNetworkProxyConfig;
-use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
+use agent_core_network_proxy::NetworkUnixSocketPermissions;
+use agent_core_network_proxy::PROXY_ATTRIBUTION_TOKEN_ENV_KEY;
+use agent_core_network_proxy::RemoteNetworkProxyConfig;
+use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
 #[cfg(windows)]
-use codex_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
 #[cfg(any(unix, windows))]
-use codex_protocol::models::PermissionProfile;
-use codex_sandboxing::WrappedSandboxCommand;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_sandboxing::WrappedSandboxCommand;
 #[cfg(target_os = "linux")]
-use codex_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_sandboxing::linux::CODEX_LINUX_SANDBOX_ARG0;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 #[cfg(unix)]
 use tempfile::tempdir;
@@ -59,7 +59,7 @@ async fn prepare_exec_request(
         runtime_paths,
         network_policy_decider,
         network_policy_audit_observer,
-        &codex_network_proxy::RemoteCredentialBrokerCache::default(),
+        &agent_core_network_proxy::RemoteCredentialBrokerCache::default(),
         &ProcessTelemetry::default(),
     )
     .await
@@ -130,7 +130,7 @@ async fn sandbox_request_wraps_native_argv_on_executor() {
             permission_profile,
             PermissionProfile::workspace_write_with(
                 &[],
-                codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+                agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
                 // This Linux launch has no TMPDIR to grant to the command.
                 /*exclude_tmpdir_env_var*/
                 true,
@@ -308,7 +308,7 @@ async fn proxy_config_selects_transparent_tcp_without_executor_switch() {
         ("enabled = true", false),
         ("enabled = true\ntransparent_tcp = true", true),
     ] {
-        let network: codex_config::permissions_toml::NetworkToml = toml::from_str(toml).unwrap();
+        let network: agent_core_config::permissions_toml::NetworkToml = toml::from_str(toml).unwrap();
         params.network_proxy = Some(RemoteNetworkProxyLaunchConfig::new(
             RemoteNetworkProxyConfig::from_effective_config(&network.to_network_proxy_config())
                 .unwrap(),
@@ -801,7 +801,7 @@ async fn managed_network_honors_windows_sandbox_level(windows_sandbox_level: Win
         FileSystemSandboxContext::from_permission_profile(permissions.clone(), cwd_uri.clone());
     sandbox.windows_sandbox_selection = windows_sandbox_level.into();
     sandbox.windows_sandbox_proxy_settings_mode =
-        Some(codex_sandboxing::WindowsSandboxProxySettingsMode::Preserve);
+        Some(agent_core_sandboxing::WindowsSandboxProxySettingsMode::Preserve);
     let proxy_config = RemoteNetworkProxyConfig::from_effective_config(&NetworkProxyConfig {
         enabled: true,
         enable_socks5: false,

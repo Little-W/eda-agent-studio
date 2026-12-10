@@ -1,12 +1,12 @@
 [package]
-name = "codex-external-agent-migration"
+name = "agent-core-external-agent-migration"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
 doctest = false
-name = "codex_external_agent_migration"
+name = "agent_core_external_agent_migration"
 path = "src/lib.rs"
 
 [lints]
@@ -14,19 +14,19 @@ workspace = true
 
 [dependencies]
 chrono = { workspace = true }
-codex-analytics = { workspace = true }
-codex-config = { workspace = true }
-codex-core = { workspace = true }
-codex-core-plugins = { workspace = true }
-codex-hooks = { workspace = true }
-codex-login = { workspace = true }
-codex-memories-write = { workspace = true }
-codex-otel = { workspace = true }
-codex-plugin = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rollout = { workspace = true }
-codex-thread-store = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
+agent-core-analytics = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-core-plugins = { workspace = true }
+agent-core-hooks = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-memories-write = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-plugin = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-thread-store = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
 linkify = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -37,7 +37,7 @@ tokio = { workspace = true, features = ["rt", "sync"] }
 tracing = { workspace = true }
 
 [dev-dependencies]
-codex-app-server-protocol = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

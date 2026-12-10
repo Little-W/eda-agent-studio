@@ -1,31 +1,31 @@
-use codex_code_mode_protocol::EnabledToolMetadata;
-use codex_code_mode_protocol::normalize_code_mode_identifier;
+use agent_core_code_mode_protocol::EnabledToolMetadata;
+use agent_core_code_mode_protocol::normalize_code_mode_identifier;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::PoisonError;
 use std::time::Duration;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeNestedToolCall;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeSession;
-use codex_code_mode_protocol::CodeModeSessionCellExecutionLimits;
-use codex_code_mode_protocol::CodeModeSessionDelegate;
-use codex_code_mode_protocol::CodeModeSessionOptions;
-use codex_code_mode_protocol::CodeModeSessionResultFuture;
-use codex_code_mode_protocol::CodeModeToolKind;
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::DEFAULT_EXEC_YIELD_TIME_MS;
-use codex_code_mode_protocol::ExecuteRequest;
-use codex_code_mode_protocol::ExecuteToPendingOutcome;
-use codex_code_mode_protocol::FunctionCallOutputContentItem;
-use codex_code_mode_protocol::RuntimeResponse;
-use codex_code_mode_protocol::StartedCell;
-use codex_code_mode_protocol::TerminateRequest;
-use codex_code_mode_protocol::WaitOutcome;
-use codex_code_mode_protocol::WaitRequest;
-use codex_code_mode_protocol::WaitToPendingOutcome;
-use codex_code_mode_protocol::WaitToPendingRequest;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeNestedToolCall;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeSession;
+use agent_core_code_mode_protocol::CodeModeSessionCellExecutionLimits;
+use agent_core_code_mode_protocol::CodeModeSessionDelegate;
+use agent_core_code_mode_protocol::CodeModeSessionOptions;
+use agent_core_code_mode_protocol::CodeModeSessionResultFuture;
+use agent_core_code_mode_protocol::CodeModeToolKind;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::DEFAULT_EXEC_YIELD_TIME_MS;
+use agent_core_code_mode_protocol::ExecuteRequest;
+use agent_core_code_mode_protocol::ExecuteToPendingOutcome;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem;
+use agent_core_code_mode_protocol::RuntimeResponse;
+use agent_core_code_mode_protocol::StartedCell;
+use agent_core_code_mode_protocol::TerminateRequest;
+use agent_core_code_mode_protocol::WaitOutcome;
+use agent_core_code_mode_protocol::WaitRequest;
+use agent_core_code_mode_protocol::WaitToPendingOutcome;
+use agent_core_code_mode_protocol::WaitToPendingRequest;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
@@ -428,7 +428,7 @@ impl runtime::SessionRuntimeDelegate for ProtocolDelegate {
                 CodeModeNestedToolCall {
                     cell_id: protocol_cell_id(&invocation.cell_id),
                     runtime_tool_call_id: invocation.runtime_tool_call_id,
-                    tool_name: codex_protocol::ToolName {
+                    tool_name: agent_core_protocol::ToolName {
                         name: invocation.tool_name.name,
                         namespace: invocation.tool_name.namespace,
                     },

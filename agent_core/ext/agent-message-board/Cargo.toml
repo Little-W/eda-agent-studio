@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-agent-message-board-extension"
+name = "agent-core-agent-message-board-extension"
 version.workspace = true
 
 [lib]
-name = "codex_agent_message_board_extension"
+name = "agent_core_agent_message_board_extension"
 path = "src/lib.rs"
 test = false
 doctest = false
@@ -14,16 +14,16 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-agent-message-board-client = { workspace = true }
-codex-config = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-features = { workspace = true }
-codex-http-client = { workspace = true }
-codex-message-board = { workspace = true }
-codex-message-board-mcp = { workspace = true }
-codex-protocol = { workspace = true }
-codex-state = { workspace = true }
-codex-tools = { workspace = true }
+agent-core-agent-message-board-client = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-message-board = { workspace = true }
+agent-core-message-board-mcp = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-tools = { workspace = true }
 futures = { workspace = true }
 tokio = { workspace = true, features = ["sync"] }
 

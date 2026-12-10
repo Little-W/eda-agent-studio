@@ -15,12 +15,12 @@ use crate::remote::RemotePluginDetail;
 use crate::remote_bundle;
 use crate::remote_bundle::PluginArchiveVerification;
 use crate::remote_bundle::RemotePluginBundleInstallError;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginAvailability;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_login::CodexAuth;
-use codex_plugin::PluginId;
-use codex_plugin::PluginTelemetryMetadata;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_login::CodexAuth;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginTelemetryMetadata;
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -169,7 +169,7 @@ impl PluginsManager {
                 })
             })?;
         let cache_mutation = remote::mark_remote_plugin_cache_mutation_in_flight(
-            &self.codex_home,
+            &self.agent_core_home,
             &detail.marketplace_name,
             &detail.summary.name,
         );
@@ -178,7 +178,7 @@ impl PluginsManager {
             remote_bundle::download_and_install_remote_plugin_bundle(
                 &service,
                 auth,
-                self.codex_home.clone(),
+                self.agent_core_home.clone(),
                 bundle,
             )
             .await
@@ -283,12 +283,12 @@ impl PluginsManager {
                 })
             })?;
         let _cache_mutation = remote::mark_remote_plugin_cache_mutation_in_flight(
-            &self.codex_home,
+            &self.agent_core_home,
             &plugin_id.marketplace_name,
             &plugin_id.plugin_name,
         );
         let cache_removal_error =
-            match remote::uninstall_remote_plugin(&service, auth, self.codex_home.clone(), target)
+            match remote::uninstall_remote_plugin(&service, auth, self.agent_core_home.clone(), target)
                 .await
             {
                 Ok(()) => None,

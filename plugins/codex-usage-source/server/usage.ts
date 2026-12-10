@@ -123,13 +123,17 @@ function globalRoutes(
 ): CodexUsageInput[] {
   const env = lookup.env ?? process.env;
   const home = lookup.home ?? homedir();
-  const codexEnv = scope.launch ? { ...lookup.env, ...scope.launch.env } : env;
-  const codexHome = scope.launch ? codexEnv.HOME || codexEnv.USERPROFILE || home : home;
+  const agentCoreEnv = scope.launch ? { ...lookup.env, ...scope.launch.env } : env;
+  const agentCoreHome = scope.launch ? agentCoreEnv.HOME || agentCoreEnv.USERPROFILE || home : home;
   const candidates: CodexUsageInput[] = [];
-  if (!shouldSuppressLocalCodexAuth(codexEnv, scope.launch)) {
+  if (!shouldSuppressLocalAgentCoreAuth(agentCoreEnv, scope.launch)) {
     const paths = [
-      ...(codexEnv.CODEX_HOME ? [join(codexEnv.CODEX_HOME, "auth.json")] : []),
-      join(codexHome, ".codex", "auth.json"),
+      ...(agentCoreEnv.EDA_AGENT_CORE_HOME
+        ? [join(agentCoreEnv.EDA_AGENT_CORE_HOME, "auth.json")]
+        : []),
+      ...(agentCoreEnv.CODEX_HOME ? [join(agentCoreEnv.CODEX_HOME, "auth.json")] : []),
+      join(agentCoreHome, ".eda-agent-studio", "agent_core", "auth.json"),
+      join(agentCoreHome, ".codex", "auth.json"),
     ];
     for (const path of new Set(paths)) {
       candidates.push({ route: { store: "codex", path } });
@@ -165,11 +169,19 @@ function sessionRoutes(
 ): CodexUsageInput[] {
   const env = scope.env;
   const home = lookup.home ?? homedir();
-  if (scope.provider === "codex") {
-    if (shouldSuppressLocalCodexAuth(env, scope.launch)) return [];
+  if (scope.provider === "agent_core") {
+    if (shouldSuppressLocalAgentCoreAuth(env, scope.launch)) return [];
     return [
       {
-        route: { store: "codex", path: join(env.CODEX_HOME || join(home, ".codex"), "auth.json") },
+        route: {
+          store: "codex",
+          path: join(
+            env.EDA_AGENT_CORE_HOME ||
+              env.CODEX_HOME ||
+              join(home, ".eda-agent-studio", "agent_core"),
+            "auth.json",
+          ),
+        },
       },
     ];
   }
@@ -184,7 +196,7 @@ function hasNonEmpty(value: string | undefined): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-export const CODEX_ISOLATING_FLAGS = [
+export const AGENT_CORE_ISOLATING_FLAGS = [
   "-c",
   "--config",
   "-p",
@@ -197,30 +209,28 @@ export const CODEX_ISOLATING_FLAGS = [
 ] as const;
 
 /**
- * Suppresses reading default local `~/.codex/auth.json` credentials when the provider or session
- * authenticates through `CODEX_API_KEY`, `CODEX_ACCESS_TOKEN`, a custom `OPENAI_BASE_URL`, or a
- * wrapper/isolated launch. Plain `OPENAI_API_KEY` is intentionally ignored because Codex login does
- * not select an account from `OPENAI_API_KEY` (custom OpenAI-compatible providers only opt into it
- * alongside `OPENAI_BASE_URL`), so exporting `OPENAI_API_KEY` in a shell must not hide a ChatGPT
- * login in `auth.json`. Custom `CODEX_HOME` profiles and harmless flags on the stock CLI binary are
- * unaffected.
+ * Suppresses reading a local OpenAI OAuth credential when the runtime uses a custom API key,
+ * endpoint, or wrapper launch. Plain `OPENAI_API_KEY` is ignored because it does not select an
+ * account from the OAuth credential file. Custom home directories and harmless Agent Core flags
+ * remain supported.
  */
-function shouldSuppressLocalCodexAuth(
+function shouldSuppressLocalAgentCoreAuth(
   env: NodeJS.ProcessEnv,
   launch: UsageScope["launch"] | undefined,
 ): boolean {
   if (
     isWrapperLaunch({
       launch,
-      expectedBinary: "codex",
-      isolatingFlags: CODEX_ISOLATING_FLAGS,
+      expectedBinary: "agent_core",
+      isolatingFlags: AGENT_CORE_ISOLATING_FLAGS,
     })
   )
     return true;
   return (
-    hasNonEmpty(env.CODEX_API_KEY) ||
-    hasNonEmpty(env.CODEX_ACCESS_TOKEN) ||
-    hasNonEmpty(env.OPENAI_BASE_URL)
+    hasNonEmpty(env.OPENAI_BASE_URL) ||
+    Object.entries(env).some(
+      ([key, value]) => key.startsWith("EDA_AGENT_CORE_API_KEY_") && hasNonEmpty(value),
+    )
   );
 }
 
@@ -330,7 +340,7 @@ export async function fetchUsage(
   lookup: StoreLookup = {},
 ): Promise<UsageReport> {
   const auth = await readAuth(input, lookup);
-  if (!auth) throw new Error("Codex login store no longer exists");
+  if (!auth) throw new Error("OpenAI OAuth login store no longer exists");
   const refreshedBy = providerId(input.route.store);
   if (auth.expires !== undefined && auth.expires <= (lookup.now ?? Date.now)())
     return unavailable({
@@ -350,9 +360,9 @@ export async function fetchUsage(
   });
   if (response.status === 401 || response.status === 403)
     return unavailable({ kind: "rejected", status: response.status, refreshedBy });
-  if (!response.ok) throw new Error(`Codex usage API returned ${response.status}`);
+  if (!response.ok) throw new Error(`OpenAI OAuth usage API returned ${response.status}`);
   const text = await response.text();
-  if (text.trim().startsWith("<")) throw new Error("Codex usage API returned HTML");
+  if (text.trim().startsWith("<")) throw new Error("OpenAI OAuth usage API returned HTML");
   const usage = responseSchema.parse(JSON.parse(text));
   const windows = [
     ...usageWindows({ rateLimit: usage.rate_limit, summary: true }),
@@ -462,7 +472,7 @@ function accountIdentity(auth: Auth, input: CodexUsageInput): { key: string; lab
 
 function harnessLabel(input: CodexUsageInput): string {
   const labels = {
-    codex: "Codex",
+    codex: "OpenAI OAuth",
     opencode: "OpenCode",
     "opencode-db": "OpenCode",
     pi: "Pi",
@@ -472,5 +482,6 @@ function harnessLabel(input: CodexUsageInput): string {
 
 /** The canonical provider and CLI behind each credential store. */
 function providerId(store: CodexUsageInput["route"]["store"]): string {
-  return store === "opencode-db" ? "opencode" : store;
+  if (store === "opencode-db") return "opencode";
+  return store === "codex" ? "agent_core" : store;
 }

@@ -3,22 +3,22 @@
 
 use crate::ReviewDenials;
 use crate::ReviewHost;
-use codex_analytics::AnalyticsEventsClient;
-use codex_extension_api::ApprovalDecision;
-use codex_extension_api::ApprovalDecisionInput;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::ExtensionRegistry;
-use codex_extension_api::GuardianV2Enabled;
-use codex_extension_api::SynchronousApprovalReviewer;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_extension_api::ApprovalDecision;
+use agent_core_extension_api::ApprovalDecisionInput;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionRegistry;
+use agent_core_extension_api::GuardianV2Enabled;
+use agent_core_extension_api::SynchronousApprovalReviewer;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ReviewDecision;
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
@@ -202,13 +202,13 @@ impl<H: ReviewHost> ReviewRequest<'_, H> {
         }
         if self.thread_store.get::<GuardianV2Enabled>().is_some() {
             self.analytics
-                .track_guardian_v2_event(codex_analytics::GuardianV2Event {
+                .track_guardian_v2_event(agent_core_analytics::GuardianV2Event {
                     thread_id: self.thread_id.to_string(),
                     turn_id: turn_id.to_owned(),
                     item_id: item_id.map(str::to_owned),
                     model: Some(self.model.slug.clone()),
-                    occurred_at_ms: codex_analytics::now_unix_millis(),
-                    kind: codex_analytics::GuardianV2EventKind::FastDecision {
+                    occurred_at_ms: agent_core_analytics::now_unix_millis(),
+                    kind: agent_core_analytics::GuardianV2EventKind::FastDecision {
                         decision: "approved",
                     },
                 });

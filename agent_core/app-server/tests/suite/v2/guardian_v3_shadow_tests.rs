@@ -4,9 +4,9 @@
 use super::super::mcp_tool::wait_for_mcp_tool_call_completed;
 use super::*;
 use app_test_support::create_final_assistant_message_sse_response as assistant_response;
-use codex_app_server_protocol::GuardianApprovalReviewStatus;
-use codex_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
-use codex_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::GuardianApprovalReviewStatus;
+use agent_core_app_server_protocol::ItemGuardianApprovalReviewCompletedNotification;
+use agent_core_app_server_protocol::ThreadHistoryMode;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
 use pretty_assertions::assert_eq;
@@ -117,12 +117,12 @@ async fn only_fresh_reviews_start_a_nonblocking_shadow(
         .disable_feature(Feature::EnableRequestCompression)
         .write(home.path())?;
     let config = load_default_config_for_test(&home).await;
-    let mut model = codex_core::test_support::construct_model_info_offline(MODEL, &config);
+    let mut model = agent_core_core::test_support::construct_model_info_offline(MODEL, &config);
     model.node_repl_auto_review_required = true;
     write_models_cache_with_models(home.path(), vec![model]).await?;
     let mut app = TestAppServer::builder()
         .with_codex_home(home.path())
-        .with_json_logging("warn,codex_guardian_v3::host=debug,codex_core::guardian=debug")
+        .with_json_logging("warn,agent_core_guardian_v3::host=debug,agent_core_core::guardian=debug")
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let thread = app
@@ -307,7 +307,7 @@ async fn only_fresh_reviews_start_a_nonblocking_shadow(
     assert_eq!(stream.requests().await.len(), 6);
     app.shutdown_gracefully().await?;
     assert!(
-        codex_core::find_thread_path_by_id_str(home.path(), shadow_id, /*state_db_ctx*/ None)
+        agent_core_core::find_thread_path_by_id_str(home.path(), shadow_id, /*state_db_ctx*/ None)
             .await?
             .is_none()
     );

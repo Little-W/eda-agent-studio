@@ -5,11 +5,11 @@ use super::*;
 use crate::app_server_session::ThreadParamsMode;
 use crate::markdown_render::FileLink;
 use crate::terminal_hyperlinks::ReaderLink;
-use codex_app_server_protocol::PatchApplyStatus;
-use codex_app_server_protocol::PatchChangeKind;
-use codex_app_server_protocol::UserInput;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::PatchApplyStatus;
+use agent_core_app_server_protocol::PatchChangeKind;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use tokio_util::task::AbortOnDropHandle;
 
 const LINK_SCAN_WIDTH: u16 = 100;
@@ -26,7 +26,7 @@ pub(super) struct Files {
     pub(super) next: Option<String>,
     needs_history_cursor: bool,
     seen_cursors: HashSet<String>,
-    older_turn: Vec<codex_app_server_protocol::ThreadItemEntry>,
+    older_turn: Vec<agent_core_app_server_protocol::ThreadItemEntry>,
     review_mode: bool,
 }
 
@@ -58,7 +58,7 @@ impl Files {
 
     pub(super) fn apply_page(
         &mut self,
-        page: codex_app_server_protocol::ThreadItemsListResponse,
+        page: agent_core_app_server_protocol::ThreadItemsListResponse,
     ) -> bool {
         let cursor = self.next.take();
         self.seen_cursors.extend(cursor);
@@ -348,7 +348,7 @@ impl App {
                 } else if server.app_server_platform_family() == Some("windows")
                     || (cfg!(windows) && !server.uses_remote_workspace())
                     || cwd.as_ref().and_then(PathUri::infer_path_convention)
-                        != Some(codex_utils_path_uri::PathConvention::Posix)
+                        != Some(agent_core_utils_path_uri::PathConvention::Posix)
                 {
                     Some("Preview unavailable on Windows")
                 } else {

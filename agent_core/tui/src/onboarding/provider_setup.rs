@@ -3,7 +3,7 @@
 use super::auth::AuthModeWidget;
 use super::auth::SignInState;
 use crate::bottom_pane::TextArea;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::RequestId;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;

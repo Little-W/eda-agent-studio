@@ -35,7 +35,7 @@ impl App {
             && !connection.is_managed_daemon
         {
             connection.is_managed_daemon =
-                codex_app_server_daemon::run(codex_app_server_daemon::LifecycleCommand::Version)
+                agent_core_app_server_daemon::run(agent_core_app_server_daemon::LifecycleCommand::Version)
                     .await
                     .is_ok_and(|output| output.backend.is_some());
         }
@@ -75,7 +75,7 @@ impl App {
             header.push(Line::from(guidance.dim()));
         }
         let has_package = self.daemon_cli_executable.as_ref().is_some_and(|path| {
-            codex_install_context::InstallContext::from_exe(
+            agent_core_install_context::InstallContext::from_exe(
                 cfg!(target_os = "macos"),
                 Some(path.as_path()),
                 /*method_override*/ None,
@@ -182,7 +182,7 @@ impl App {
         let mut explanation = match source {
             DaemonUpdateSource::PublicStable => "Install the latest public stable release. Restore production updates; keep your automatic-update setting.".to_string(),
             DaemonUpdateSource::ThisCli => {
-                let version = codex_install_context::InstallContext::current()
+                let version = agent_core_install_context::InstallContext::current()
                     .package_manifest()
                     .map_or_else(|| CODEX_CLI_VERSION.to_string(), |manifest| manifest.version.to_string());
                 format!("Use this CLI package v{version} from {}. Copy the complete package and pin it against automatic updates.", executable.display())

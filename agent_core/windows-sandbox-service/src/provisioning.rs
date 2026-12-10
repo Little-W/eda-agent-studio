@@ -12,9 +12,9 @@ use std::sync::atomic::AtomicBool;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_windows_sandbox::SandboxProvisioningResponse;
-use codex_windows_sandbox::SetupRuntime;
-use codex_windows_sandbox::run_elevated_provisioning_setup_with_retained_handles;
+use agent_core_windows_sandbox::SandboxProvisioningResponse;
+use agent_core_windows_sandbox::SetupRuntime;
+use agent_core_windows_sandbox::run_elevated_provisioning_setup_with_retained_handles;
 use windows_sys::Win32::Storage::FileSystem as filesystem;
 
 use crate::installation_record::InstallationRecord;
@@ -27,7 +27,7 @@ fn register_owner(
     on_authenticated_user: &dyn Fn(
         InstallationRecord,
         OwnedHandle,
-        codex_windows_sandbox::SetupRuntime,
+        agent_core_windows_sandbox::SetupRuntime,
     ) -> Result<InstallationRecord>,
 ) -> Result<InstallationRecord> {
     let token = identity
@@ -36,7 +36,7 @@ fn register_owner(
         .context("retain authenticated uninstall owner")?;
     on_authenticated_user(
         InstallationRecord {
-            codex_home: identity.codex_home.clone(),
+            agent_core_home: identity.agent_core_home.clone(),
             user_sid: identity.user_sid.clone(),
             session_id: identity.session_id,
             desktop_installation: identity.desktop_installation.clone(),
@@ -49,12 +49,12 @@ fn register_owner(
 
 fn setup_is_complete(
     identity: &ClientIdentity,
-    settings: &codex_windows_sandbox::WindowsSandboxProvisioningSettings,
+    settings: &agent_core_windows_sandbox::WindowsSandboxProvisioningSettings,
 ) -> Result<bool> {
     crate::package_lifecycle::with_owner_impersonation(identity.token.as_raw_handle(), || {
         Ok(
-            codex_windows_sandbox::sandbox_setup_is_complete_with_settings(
-                &identity.codex_home,
+            agent_core_windows_sandbox::sandbox_setup_is_complete_with_settings(
+                &identity.agent_core_home,
                 settings,
             ),
         )
@@ -69,13 +69,13 @@ pub(crate) fn run(
     on_authenticated_user: &dyn Fn(
         InstallationRecord,
         OwnedHandle,
-        codex_windows_sandbox::SetupRuntime,
+        agent_core_windows_sandbox::SetupRuntime,
     ) -> Result<InstallationRecord>,
 ) -> Result<SandboxProvisioningResponse> {
     let request = match request {
         ServiceRequest::RegisterInstallation { .. } => {
             let installation = InstallationRecord {
-                codex_home: identity.codex_home,
+                agent_core_home: identity.agent_core_home,
                 user_sid: identity.user_sid,
                 session_id: identity.session_id,
                 desktop_installation: identity.desktop_installation,
@@ -102,7 +102,7 @@ pub(crate) fn run(
     }
     let helper = std::env::current_exe()
         .context("locate the provisioning service executable")?
-        .with_file_name("codex-windows-sandbox-setup.exe");
+        .with_file_name("agent-core-windows-sandbox-setup.exe");
     let helper_metadata = helper
         .symlink_metadata()
         .with_context(|| format!("inspect packaged setup helper {}", helper.display()))?;
@@ -114,7 +114,7 @@ pub(crate) fn run(
             helper.display()
         );
     }
-    legacy_bin::prepare(&identity.codex_home, identity.token.as_handle())?;
+    legacy_bin::prepare(&identity.agent_core_home, identity.token.as_handle())?;
     let retained_handles = identity
         .directory_handles
         .iter()
@@ -122,7 +122,7 @@ pub(crate) fn run(
         .map(AsHandle::as_handle)
         .collect::<Vec<_>>();
     match run_elevated_provisioning_setup_with_retained_handles(
-        &identity.codex_home,
+        &identity.agent_core_home,
         &identity.account,
         settings,
         identity.runtime,

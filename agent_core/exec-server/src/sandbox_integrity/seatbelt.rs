@@ -3,9 +3,9 @@
 use super::dependencies::Dependency;
 use super::dependencies::IntegrityCommand;
 use super::dependencies::codex_executable;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_sandboxing::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::io;
 use std::path::PathBuf;
 
@@ -22,7 +22,7 @@ pub(super) fn critical_dependencies(
         (
             "seatbelt",
             Ok(PathBuf::from(
-                codex_sandboxing::seatbelt::MACOS_PATH_TO_SEATBELT_EXECUTABLE,
+                agent_core_sandboxing::seatbelt::MACOS_PATH_TO_SEATBELT_EXECUTABLE,
             )),
         ),
     ])

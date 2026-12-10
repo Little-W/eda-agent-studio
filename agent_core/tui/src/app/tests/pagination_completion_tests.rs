@@ -6,27 +6,27 @@ use crate::pager_overlay::TranscriptHistoryState;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::rollout_path;
 use chrono::TimeZone;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::TurnCompleteEvent;
-use codex_protocol::user_input::UserInput as CoreUserInput;
-use codex_state::SqliteConfig;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::TurnCompleteEvent;
+use agent_core_protocol::user_input::UserInput as CoreUserInput;
+use agent_core_state::SqliteConfig;
 use pretty_assertions::assert_eq;
 
 pub(super) async fn completed_history_app(
     names: &[&str],
 ) -> Result<(Box<App>, tempfile::TempDir, ThreadId)> {
     let mut app = make_test_app().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = SqliteConfig::new_for_testing(agent_core_home.path().abs());
     // The inline scrollback row cap fixes the page boundary used by this regression.
     app.local_settings.transcript_mode = crate::transcript_mode::TranscriptMode::Terminal;
-    app.local_settings.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
+    app.local_settings.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
     app.local_settings.tui.terminal_resize_reflow_max_rows = Some(2);
     let completed_at = chrono::Local
         .with_ymd_and_hms(
@@ -38,7 +38,7 @@ pub(super) async fn completed_history_app(
     let timestamp = completed_at.to_rfc3339();
     let filename_timestamp = "2000-09-06T14-32-00";
     let thread_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         filename_timestamp,
         &timestamp,
         "completed pagination",
@@ -46,7 +46,7 @@ pub(super) async fn completed_history_app(
         /*git_info*/ None,
     )
     .map_err(|error| color_eyre::eyre::eyre!(error))?;
-    let path = rollout_path(codex_home.path(), filename_timestamp, &thread_id);
+    let path = rollout_path(agent_core_home.path(), filename_timestamp, &thread_id);
     let thread_id = ThreadId::from_string(&thread_id)?;
     let mut records = std::fs::read_to_string(&path)?
         .lines()
@@ -121,7 +121,7 @@ pub(super) async fn completed_history_app(
         .collect::<Vec<_>>()
         .join("\n");
     std::fs::write(path, format!("{records}\n"))?;
-    Ok((app, codex_home, thread_id))
+    Ok((app, agent_core_home, thread_id))
 }
 
 #[tokio::test]
@@ -202,11 +202,11 @@ async fn older_page_updates_the_parked_parent_without_moving_focus() -> Result<(
 #[tokio::test]
 async fn older_pagination_completion_footers_follow_answers_without_overlap_duplicates()
 -> Result<()> {
-    let (mut app, codex_home, thread_id) =
+    let (mut app, agent_core_home, thread_id) =
         completed_history_app(&["Oldest", "Middle", "Newest"]).await?;
     // Reuse an item ID across turns without changing the expected transcript.
     let path = rollout_path(
-        codex_home.path(),
+        agent_core_home.path(),
         "2000-09-06T14-32-00",
         &thread_id.to_string(),
     );
@@ -647,7 +647,7 @@ async fn closing_the_first_preview_populates_the_files_chooser() -> Result<()> {
     enable_side_retention(&mut app)?;
     tui.set_owned_screen(/*owned*/ true)?;
 
-    let original_path = codex_app_server_client::AppServerPath::from_app_server("notes.md");
+    let original_path = agent_core_app_server_client::AppServerPath::from_app_server("notes.md");
     let path = server
         .file_system()
         .resolve_thread_file(thread_id, &original_path)

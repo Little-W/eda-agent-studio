@@ -7,12 +7,12 @@ use anyhow::Result;
 use anyhow::ensure;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::ConfigLoadOptions;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::load_config_toml_with_layer_stack;
-use codex_core::config::load_global_mcp_servers;
-use codex_core_plugins::installed_marketplaces::marketplace_install_root;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::load_config_toml_with_layer_stack;
+use agent_core_core::config::load_global_mcp_servers;
+use agent_core_core_plugins::installed_marketplaces::marketplace_install_root;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -40,7 +40,7 @@ const MOCK_REFRESH_TOKEN: &str = "mock-managed-refresh-token";
 
 struct CloudManagedConfigFixture {
     server: MockServer,
-    codex_home: TempDir,
+    agent_core_home: TempDir,
     user_config: String,
     mcp_url: String,
 }
@@ -49,15 +49,15 @@ impl CloudManagedConfigFixture {
     async fn for_backend() -> Result<Option<Self>> {
         let server = MockServer::start().await;
         let chatgpt_base_url = format!("{}/backend-api", server.uri());
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let user_config = format!(
             "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"{chatgpt_base_url}\"\n"
         );
-        std::fs::write(codex_home.path().join("config.toml"), &user_config)?;
+        std::fs::write(agent_core_home.path().join("config.toml"), &user_config)?;
 
         let bootstrap_config = load_config_toml_with_layer_stack(
-            codex_home.path(),
-            Some(&AbsolutePathBuf::from_absolute_path(codex_home.path())?),
+            agent_core_home.path(),
+            Some(&AbsolutePathBuf::from_absolute_path(agent_core_home.path())?),
             Vec::new(),
             ConfigLoadOptions::default(),
         )
@@ -74,7 +74,7 @@ impl CloudManagedConfigFixture {
         }
 
         write_chatgpt_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             ChatGptAuthFixture::new("chatgpt-token")
                 .account_id("workspace-123")
                 .chatgpt_account_id("workspace-123")
@@ -86,7 +86,7 @@ impl CloudManagedConfigFixture {
         let mcp_url = format!("{}/mcp", server.uri());
         Ok(Some(Self {
             server,
-            codex_home,
+            agent_core_home,
             user_config,
             mcp_url,
         }))
@@ -130,11 +130,11 @@ impl CloudManagedConfigFixture {
     }
 
     fn command(&self, args: &[&str]) -> Result<Command> {
-        let mut command = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+        let mut command = Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
         command
             .kill_on_drop(true)
-            .current_dir(self.codex_home.path())
-            .env("CODEX_HOME", self.codex_home.path())
+            .current_dir(self.agent_core_home.path())
+            .env("CODEX_HOME", self.agent_core_home.path())
             .env("NO_PROXY", "127.0.0.1,localhost")
             .env("no_proxy", "127.0.0.1,localhost")
             .env_remove("CODEX_ACCESS_TOKEN")
@@ -162,7 +162,7 @@ impl CloudManagedConfigFixture {
 
     fn assert_user_config_unchanged(&self) -> Result<()> {
         assert_eq!(
-            std::fs::read_to_string(self.codex_home.path().join("config.toml"))?,
+            std::fs::read_to_string(self.agent_core_home.path().join("config.toml"))?,
             self.user_config
         );
         Ok(())
@@ -189,7 +189,7 @@ async fn list_and_get_resolve_cloud_managed_mcp_without_writing_user_config() ->
     assert_eq!(entry["transport"]["url"], fixture.mcp_url);
     assert!(
         fixture
-            .codex_home
+            .agent_core_home
             .path()
             .join("cloud-config-bundle-cache.json")
             .exists()
@@ -367,7 +367,7 @@ async fn login_and_logout_persist_only_cloud_managed_mcp_oauth_credentials() -> 
     .await
     .context("timed out waiting for the managed MCP login success message")??;
 
-    let credentials_path = fixture.codex_home.path().join(".credentials.json");
+    let credentials_path = fixture.agent_core_home.path().join(".credentials.json");
     let credentials: Value = serde_json::from_slice(&std::fs::read(&credentials_path)?)?;
     let entries = credentials
         .as_object()
@@ -410,7 +410,7 @@ async fn add_and_remove_preserve_cloud_managed_resources() -> Result<()> {
         return Ok(());
     };
 
-    let installed_root = marketplace_install_root(fixture.codex_home.path()).join("managed");
+    let installed_root = marketplace_install_root(fixture.agent_core_home.path()).join("managed");
     std::fs::create_dir_all(&installed_root)?;
     let marker = installed_root.join("marker.txt");
     std::fs::write(&marker, "installed")?;
@@ -434,7 +434,7 @@ async fn add_and_remove_preserve_cloud_managed_resources() -> Result<()> {
     fixture
         .output(&["mcp", "add", "local-docs", "--", "echo", "hello"])
         .await?;
-    let local_servers = load_global_mcp_servers(fixture.codex_home.path()).await?;
+    let local_servers = load_global_mcp_servers(fixture.agent_core_home.path()).await?;
     assert!(local_servers.contains_key("local-docs"));
     assert!(!local_servers.contains_key(MANAGED_SERVER_NAME));
 
@@ -444,13 +444,13 @@ async fn add_and_remove_preserve_cloud_managed_resources() -> Result<()> {
     assert!(
         String::from_utf8(output.stdout)?.contains("No MCP server named 'managed-slack' found.")
     );
-    let local_servers = load_global_mcp_servers(fixture.codex_home.path()).await?;
+    let local_servers = load_global_mcp_servers(fixture.agent_core_home.path()).await?;
     assert!(local_servers.contains_key("local-docs"));
     assert!(!local_servers.contains_key(MANAGED_SERVER_NAME));
 
     fixture.output(&["mcp", "remove", "local-docs"]).await?;
     assert!(
-        load_global_mcp_servers(fixture.codex_home.path())
+        load_global_mcp_servers(fixture.agent_core_home.path())
             .await?
             .is_empty()
     );
@@ -588,7 +588,7 @@ async fn startup_config_sign_out_reloads_policy_without_starting_runtime() -> Re
                 .push_str(&format!("model_provider = \"{provider}\"\n"));
         }
         std::fs::write(
-            fixture.codex_home.path().join("config.toml"),
+            fixture.agent_core_home.path().join("config.toml"),
             &fixture.user_config,
         )?;
         mock_startup_bundle(
@@ -629,7 +629,7 @@ async fn startup_config_sign_out_reloads_policy_without_starting_runtime() -> Re
         assert_eq!(value["configRequirements"], baseline["configRequirements"]);
         assert_eq!(std::fs::read_dir(sqlite_home.path())?.count(), 0);
         let user_config: toml::Value = toml::from_str(&std::fs::read_to_string(
-            fixture.codex_home.path().join("config.toml"),
+            fixture.agent_core_home.path().join("config.toml"),
         )?)?;
         assert!(user_config.get("model_provider").is_none());
         let status = fixture.command(&["login", "status"])?.output().await?;
@@ -703,7 +703,7 @@ async fn check_registration(
         .mount(server)
         .await;
     std::fs::write(
-        fixture.codex_home.path().join("config.toml"),
+        fixture.agent_core_home.path().join("config.toml"),
         format!("{}{config}\n", fixture.user_config),
     )?;
     let mut command = fixture.command(&[

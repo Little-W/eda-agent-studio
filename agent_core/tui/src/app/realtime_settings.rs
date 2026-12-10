@@ -2,11 +2,11 @@
 
 use super::*;
 use crate::legacy_core::config::edit::ConfigEdit;
-use codex_app_server_protocol::AccountVoiceOption;
-use codex_app_server_protocol::AccountVoiceSettingsWriteParams;
-use codex_app_server_protocol::AccountVoiceSettingsWriteResponse;
-use codex_config::config_toml::MicrophoneChannels;
-use codex_realtime_webrtc::AudioDeviceKind;
+use agent_core_app_server_protocol::AccountVoiceOption;
+use agent_core_app_server_protocol::AccountVoiceSettingsWriteParams;
+use agent_core_app_server_protocol::AccountVoiceSettingsWriteResponse;
+use agent_core_config::config_toml::MicrophoneChannels;
+use agent_core_realtime_webrtc::AudioDeviceKind;
 
 const VOICE_SETTINGS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
@@ -92,10 +92,10 @@ impl App {
             return;
         }
         match crate::legacy_core::config::load_config_toml_with_layer_stack(
-            self.local_settings.codex_home.as_path(),
+            self.local_settings.agent_core_home.as_path(),
             /*cwd*/ None,
             self.cli_kv_overrides.clone(),
-            codex_config::ConfigLoadOptions {
+            agent_core_config::ConfigLoadOptions {
                 loader_overrides: self.loader_overrides.clone(),
                 cloud_config_bundle: self.cloud_config_bundle.clone(),
                 ..Default::default()
@@ -140,13 +140,13 @@ impl App {
         let origin = self.active_thread_id;
         tokio::spawn(async move {
             let result = async {
-                let package = codex_install_context::InstallContext::current()
+                let package = agent_core_install_context::InstallContext::current()
                     .package_layout
                     .as_ref()
                     .ok_or_else(|| anyhow::anyhow!("voice package unavailable"))?;
-                let mut host = codex_realtime_webrtc::VoiceHost::connect(
+                let mut host = agent_core_realtime_webrtc::VoiceHost::connect(
                     package,
-                    codex_build_info::BuildInfo::get().build_commit(),
+                    agent_core_build_info::BuildInfo::get().build_commit(),
                 )
                 .await?;
                 let result = host.list_devices(kind).await;

@@ -18,8 +18,8 @@ use crate::protocol::v2::ReasoningSummaryTextDeltaNotification;
 use crate::protocol::v2::ReasoningTextDeltaNotification;
 use crate::protocol::v2::TerminalInteractionNotification;
 use crate::protocol::v2::ThreadItemPayload;
-use codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem as CoreDynamicToolCallOutputContentItem;
-use codex_protocol::protocol::EventMsg;
+use agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem as CoreDynamicToolCallOutputContentItem;
+use agent_core_protocol::protocol::EventMsg;
 use std::collections::HashMap;
 
 /// Build the v2 app-server notification that directly corresponds to a single core event.
@@ -98,8 +98,8 @@ pub fn item_event_to_server_notification(
         EventMsg::CollabAgentSpawnEnd(end_event) => {
             let has_receiver = end_event.new_thread_id.is_some();
             let status = match &end_event.status {
-                codex_protocol::protocol::AgentStatus::Errored(_)
-                | codex_protocol::protocol::AgentStatus::NotFound => {
+                agent_core_protocol::protocol::AgentStatus::Errored(_)
+                | agent_core_protocol::protocol::AgentStatus::NotFound => {
                     CollabAgentToolCallStatus::Failed
                 }
                 _ if has_receiver => CollabAgentToolCallStatus::Completed,
@@ -157,8 +157,8 @@ pub fn item_event_to_server_notification(
         }
         EventMsg::CollabAgentInteractionEnd(end_event) => {
             let status = match &end_event.status {
-                codex_protocol::protocol::AgentStatus::Errored(_)
-                | codex_protocol::protocol::AgentStatus::NotFound => {
+                agent_core_protocol::protocol::AgentStatus::Errored(_)
+                | agent_core_protocol::protocol::AgentStatus::NotFound => {
                     CollabAgentToolCallStatus::Failed
                 }
                 _ => CollabAgentToolCallStatus::Completed,
@@ -229,8 +229,8 @@ pub fn item_event_to_server_notification(
             let status = if end_event.statuses.values().any(|status| {
                 matches!(
                     status,
-                    codex_protocol::protocol::AgentStatus::Errored(_)
-                        | codex_protocol::protocol::AgentStatus::NotFound
+                    agent_core_protocol::protocol::AgentStatus::Errored(_)
+                        | agent_core_protocol::protocol::AgentStatus::NotFound
                 )
             }) {
                 CollabAgentToolCallStatus::Failed
@@ -283,8 +283,8 @@ pub fn item_event_to_server_notification(
         }
         EventMsg::CollabCloseEnd(end_event) => {
             let status = match &end_event.status {
-                codex_protocol::protocol::AgentStatus::Errored(_)
-                | codex_protocol::protocol::AgentStatus::NotFound => {
+                agent_core_protocol::protocol::AgentStatus::Errored(_)
+                | agent_core_protocol::protocol::AgentStatus::NotFound => {
                     CollabAgentToolCallStatus::Failed
                 }
                 _ => CollabAgentToolCallStatus::Completed,
@@ -336,8 +336,8 @@ pub fn item_event_to_server_notification(
         }
         EventMsg::CollabResumeEnd(end_event) => {
             let status = match &end_event.status {
-                codex_protocol::protocol::AgentStatus::Errored(_)
-                | codex_protocol::protocol::AgentStatus::NotFound => {
+                agent_core_protocol::protocol::AgentStatus::Errored(_)
+                | agent_core_protocol::protocol::AgentStatus::NotFound => {
                     CollabAgentToolCallStatus::Failed
                 }
                 _ => CollabAgentToolCallStatus::Completed,
@@ -369,7 +369,7 @@ pub fn item_event_to_server_notification(
             ))
         }
         EventMsg::AgentMessageContentDelta(event) => {
-            let codex_protocol::protocol::AgentMessageContentDeltaEvent { item_id, delta, .. } =
+            let agent_core_protocol::protocol::AgentMessageContentDeltaEvent { item_id, delta, .. } =
                 event;
             ServerNotification::AgentMessageDelta(AgentMessageDeltaNotification {
                 thread_id,
@@ -482,20 +482,20 @@ pub fn item_event_to_server_notification(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_protocol::ThreadId;
-    use codex_protocol::protocol::CollabResumeBeginEvent;
-    use codex_protocol::protocol::CollabResumeEndEvent;
-    use codex_protocol::protocol::ExecCommandOutputDeltaEvent;
-    use codex_protocol::protocol::ExecOutputStream;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::protocol::CollabResumeBeginEvent;
+    use agent_core_protocol::protocol::CollabResumeEndEvent;
+    use agent_core_protocol::protocol::ExecCommandOutputDeltaEvent;
+    use agent_core_protocol::protocol::ExecOutputStream;
     use pretty_assertions::assert_eq;
 
     #[test]
     fn assistant_completion_count_is_optional_envelope_metadata() {
-        let item = codex_protocol::items::TurnItem::AgentMessage(
-            codex_protocol::items::AgentMessageItem {
+        let item = agent_core_protocol::items::TurnItem::AgentMessage(
+            agent_core_protocol::items::AgentMessageItem {
                 moderation: None,
                 id: "answer".into(),
-                content: vec![codex_protocol::items::AgentMessageContent::Text {
+                content: vec![agent_core_protocol::items::AgentMessageContent::Text {
                     text: "Answer".into(),
                 }],
                 phase: None,
@@ -506,7 +506,7 @@ mod tests {
         );
         let payload = ThreadItemPayload::from(item.clone());
         for count in [None, Some(0), Some(23)] {
-            let event = codex_protocol::protocol::ItemCompletedEvent {
+            let event = agent_core_protocol::protocol::ItemCompletedEvent {
                 thread_id: ThreadId::new(),
                 turn_id: "turn".into(),
                 item: item.clone(),
@@ -618,7 +618,7 @@ mod tests {
             receiver_thread_id: ThreadId::new(),
             receiver_agent_nickname: None,
             receiver_agent_role: None,
-            status: codex_protocol::protocol::AgentStatus::NotFound,
+            status: agent_core_protocol::protocol::AgentStatus::NotFound,
         };
 
         let receiver_id = event.receiver_thread_id.to_string();
@@ -643,7 +643,7 @@ mod tests {
                     reasoning_effort: None,
                     agents_states: [(
                         receiver_id,
-                        CollabAgentState::from(codex_protocol::protocol::AgentStatus::NotFound),
+                        CollabAgentState::from(agent_core_protocol::protocol::AgentStatus::NotFound),
                     )]
                     .into_iter()
                     .collect(),

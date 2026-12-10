@@ -1,6 +1,6 @@
 use super::*;
 use crate::plugin_config_reload;
-use codex_core::McpRefreshReason;
+use agent_core_core::McpRefreshReason;
 
 #[derive(Clone)]
 pub(crate) struct MarketplaceRequestProcessor {
@@ -49,7 +49,7 @@ impl MarketplaceRequestProcessor {
     ) -> Result<MarketplaceRemoveResponse, JSONRPCErrorError> {
         let config = self.load_global_config().await?;
         remove_marketplace(
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             config.config_layer_stack,
             CoreMarketplaceRemoveRequest {
                 marketplace_name: params.marketplace_name,
@@ -116,7 +116,7 @@ impl MarketplaceRequestProcessor {
     ) -> Result<MarketplaceAddResponse, JSONRPCErrorError> {
         let config = self.load_global_config().await?;
         add_marketplace_to_codex_home(
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             config.config_layer_stack.requirements().clone(),
             MarketplaceAddRequest {
                 source: params.source,

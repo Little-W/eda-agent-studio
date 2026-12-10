@@ -22,11 +22,11 @@ use axum::response::IntoResponse;
 use axum::response::Response;
 use axum::routing::any;
 use axum::routing::get;
-use codex_http_client::HttpClientFactory;
-use codex_websocket_auth::WebsocketAuthPolicy;
-use codex_websocket_auth::WebsocketAuthSettings;
-use codex_websocket_auth::authorize_upgrade;
-use codex_websocket_auth::policy_from_settings;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_websocket_auth::WebsocketAuthPolicy;
+use agent_core_websocket_auth::WebsocketAuthSettings;
+use agent_core_websocket_auth::authorize_upgrade;
+use agent_core_websocket_auth::policy_from_settings;
 use futures::SinkExt;
 use futures::StreamExt;
 use std::io::Write as _;
@@ -159,7 +159,7 @@ pub(super) async fn run_stdio(
     mode: StdioMode,
     processor: ConnectionProcessor,
 ) -> Result<(), hyper::Error> {
-    info!("codex-exec-server listening on stdio");
+    info!("agent-core-exec-server listening on stdio");
     let result = match mode {
         StdioMode::Plain => {
             let connection =
@@ -191,7 +191,7 @@ async fn run_websocket_listener(
         http_client_factory,
         request_dispatch_mode,
     );
-    info!("codex-exec-server listening on ws://{local_addr}");
+    info!("agent-core-exec-server listening on ws://{local_addr}");
     println!("ws://{local_addr}");
     std::io::stdout().flush()?;
 

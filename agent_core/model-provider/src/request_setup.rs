@@ -7,23 +7,23 @@ use crate::WorkspaceRoutingContext;
 use crate::auth::bearer_auth_for_provider;
 use crate::auth::resolve_provider_auth;
 use crate::auth::resolve_provider_auth_for_scope;
-use codex_api::AgentIdentityTelemetry;
-use codex_api::Provider;
-use codex_api::ReqwestTransport;
-use codex_api::SharedAuthProvider;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_login::AuthOwner;
-use codex_login::CodexAuth;
-use codex_login::default_client::ClientRedirectPolicy;
-use codex_login::default_client::create_client_for_route;
-use codex_model_provider_info::GatewayOAuthConfig;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::Result;
-use codex_runtime_agent_instance::RuntimeAuth;
-use codex_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_api::AgentIdentityTelemetry;
+use agent_core_api::Provider;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::SharedAuthProvider;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthOwner;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::ClientRedirectPolicy;
+use agent_core_login::default_client::create_client_for_route;
+use agent_core_model_provider_info::GatewayOAuthConfig;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::Result;
+use agent_core_runtime_agent_instance::RuntimeAuth;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
 use std::sync::Arc;
 
 /// Select auth for inference and discovery, letting rotating credentials finish saving
@@ -34,7 +34,7 @@ pub(crate) async fn resolve_request_auth(
     runtime: Option<(Arc<RuntimeAuthManager>, RuntimeAuthMode)>,
     scope: Option<ProviderAuthScope>,
     destination: Option<String>,
-) -> codex_protocol::error::Result<ResolvedProviderAuth> {
+) -> agent_core_protocol::error::Result<ResolvedProviderAuth> {
     tokio::spawn(async move {
         crate::auth::observe_auth_selection(
             runtime.as_ref().map(|(_, mode)| *mode),

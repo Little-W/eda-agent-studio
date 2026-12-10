@@ -2,12 +2,12 @@ use std::collections::HashMap;
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::RolloutConfig;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::parse_cursor;
-use codex_state::ThreadFilterOptions;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::RolloutConfig;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::parse_cursor;
+use agent_core_state::ThreadFilterOptions;
 
 use super::LocalThreadStore;
 use super::helpers::indexed_thread_names;
@@ -28,13 +28,13 @@ use crate::ThreadStoreResult;
 /// A local thread listing that preserves full rows from the direct SQLite path.
 pub(super) enum LocalThreadsPage {
     /// Rows from a direct SQLite listing, with titles and section metadata intact.
-    State(codex_state::ThreadsPage),
+    State(agent_core_state::ThreadsPage),
     /// Summaries from the rollout recorder, built from rollout files or SQLite rows.
     /// The thread store resolves titles and section ordering metadata separately.
-    Rollouts(codex_rollout::ThreadsPage),
+    Rollouts(agent_core_rollout::ThreadsPage),
 }
 
-impl From<LocalThreadsPage> for codex_rollout::ThreadsPage {
+impl From<LocalThreadsPage> for agent_core_rollout::ThreadsPage {
     fn from(page: LocalThreadsPage) -> Self {
         match page {
             LocalThreadsPage::State(page) => page.into(),
@@ -60,20 +60,20 @@ pub(super) async fn list_threads(
         })
         .transpose()?;
     let sort_key = match params.sort_key {
-        ThreadSortKey::CreatedAt => codex_rollout::ThreadSortKey::CreatedAt,
-        ThreadSortKey::UpdatedAt => codex_rollout::ThreadSortKey::UpdatedAt,
-        ThreadSortKey::RecencyAt => codex_rollout::ThreadSortKey::RecencyAt,
+        ThreadSortKey::CreatedAt => agent_core_rollout::ThreadSortKey::CreatedAt,
+        ThreadSortKey::UpdatedAt => agent_core_rollout::ThreadSortKey::UpdatedAt,
+        ThreadSortKey::RecencyAt => agent_core_rollout::ThreadSortKey::RecencyAt,
         ThreadSortKey::SectionPosition => unreachable!("section order uses the state database"),
     };
     let sort_direction = match params.sort_direction {
-        SortDirection::Asc => codex_rollout::SortDirection::Asc,
-        SortDirection::Desc => codex_rollout::SortDirection::Desc,
+        SortDirection::Asc => agent_core_rollout::SortDirection::Asc,
+        SortDirection::Desc => agent_core_rollout::SortDirection::Desc,
     };
     let state_db = store.state_db().await;
     let rollout_config = RolloutConfig {
-        codex_home: store.config.codex_home.clone(),
+        agent_core_home: store.config.agent_core_home.clone(),
         sqlite: store.config.sqlite.clone(),
-        cwd: store.config.codex_home.clone(),
+        cwd: store.config.agent_core_home.clone(),
         model_provider_id: store.config.default_model_provider_id.clone(),
         generate_memories: false,
     };
@@ -153,7 +153,7 @@ pub(super) async fn list_threads(
 
 /// Projects the collected SQLite rows in order, including repeats across a refill.
 fn thread_page_from_state(
-    page: codex_state::ThreadsPage,
+    page: agent_core_state::ThreadsPage,
     indexed_names: &HashMap<ThreadId, String>,
     archived: bool,
     default_model_provider_id: &str,
@@ -167,7 +167,7 @@ fn thread_page_from_state(
             let position = row.section_position;
             let entered_at = row.section_entered_at;
             let parent = page.parent_thread_ids.get(&row.id).copied();
-            let item = codex_rollout::thread_item_from_state_metadata(row, parent);
+            let item = agent_core_rollout::thread_item_from_state_metadata(row, parent);
             let mut thread =
                 stored_thread_from_rollout_item(item, archived, default_model_provider_id)?;
             if let Some(name) = name {
@@ -180,14 +180,14 @@ fn thread_page_from_state(
             Some(thread)
         })
         .collect();
-    let cursor = page.next_anchor.map(codex_rollout::Cursor::from);
+    let cursor = page.next_anchor.map(agent_core_rollout::Cursor::from);
     ThreadPage {
         items,
         next_cursor: encode_cursor(cursor.as_ref()),
     }
 }
 
-fn encode_cursor(cursor: Option<&codex_rollout::Cursor>) -> Option<String> {
+fn encode_cursor(cursor: Option<&agent_core_rollout::Cursor>) -> Option<String> {
     cursor
         .and_then(|cursor| serde_json::to_value(cursor).ok())
         .and_then(|value| value.as_str().map(str::to_owned))
@@ -214,7 +214,7 @@ async fn list_section_threads(
     let anchor = params
         .cursor
         .as_deref()
-        .map(|cursor| -> ThreadStoreResult<codex_state::Anchor> {
+        .map(|cursor| -> ThreadStoreResult<agent_core_state::Anchor> {
             let (position, thread_id) =
                 cursor
                     .split_once('|')
@@ -228,12 +228,12 @@ async fn list_section_threads(
                 .ok_or_else(|| ThreadStoreError::InvalidRequest {
                     message: format!("invalid cursor: {cursor}"),
                 })?;
-            let thread_id = codex_protocol::ThreadId::from_string(thread_id).map_err(|_| {
+            let thread_id = agent_core_protocol::ThreadId::from_string(thread_id).map_err(|_| {
                 ThreadStoreError::InvalidRequest {
                     message: format!("invalid cursor: {cursor}"),
                 }
             })?;
-            Ok(codex_state::Anchor {
+            Ok(agent_core_state::Anchor {
                 ts: timestamp,
                 id: Some(thread_id),
             })
@@ -251,7 +251,7 @@ async fn list_section_threads(
     let normalized_cwd_filters = params.cwd_filters.as_ref().map(|filters| {
         filters
             .iter()
-            .map(|cwd| codex_rollout::state_db::normalize_cwd_for_state_db(cwd))
+            .map(|cwd| agent_core_rollout::state_db::normalize_cwd_for_state_db(cwd))
             .collect::<Vec<_>>()
     });
     let filters = ThreadFilterOptions {
@@ -266,10 +266,10 @@ async fn list_section_threads(
             .as_ref()
             .map(|project_id| project_id.as_deref()),
         anchor: anchor.as_ref(),
-        sort_key: codex_state::SortKey::SectionPosition,
+        sort_key: agent_core_state::SortKey::SectionPosition,
         sort_direction: match params.sort_direction {
-            SortDirection::Asc => codex_state::SortDirection::Asc,
-            SortDirection::Desc => codex_state::SortDirection::Desc,
+            SortDirection::Asc => agent_core_state::SortDirection::Asc,
+            SortDirection::Desc => agent_core_state::SortDirection::Desc,
         },
         search_term: params.search_term.as_deref(),
     };
@@ -285,7 +285,7 @@ async fn list_section_threads(
         message: format!("failed to list section-ordered threads: {err}"),
     })?;
 
-    let codex_state::ThreadsPage {
+    let agent_core_state::ThreadsPage {
         items: metadata_items,
         parent_thread_ids,
         next_anchor,
@@ -308,13 +308,13 @@ async fn list_section_threads(
 }
 
 pub(super) async fn list_rollout_threads(
-    state_db: Option<codex_rollout::StateDbHandle>,
+    state_db: Option<agent_core_rollout::StateDbHandle>,
     config: &RolloutConfig,
     default_model_provider_id: &str,
     params: &ListThreadsParams,
-    cursor: Option<&codex_rollout::Cursor>,
-    sort_key: codex_rollout::ThreadSortKey,
-    sort_direction: codex_rollout::SortDirection,
+    cursor: Option<&agent_core_rollout::Cursor>,
+    sort_key: agent_core_rollout::ThreadSortKey,
+    sort_direction: agent_core_rollout::SortDirection,
 ) -> ThreadStoreResult<LocalThreadsPage> {
     if params.use_state_db_only
         || params.included_thread_ids.is_some()
@@ -324,7 +324,7 @@ pub(super) async fn list_rollout_threads(
         || params.section.is_some()
         || params.project_id.is_some()
     {
-        let page = codex_rollout::state_db::list_threads_db(
+        let page = agent_core_rollout::state_db::list_threads_db(
             state_db.as_deref(),
             &config.sqlite,
             params.page_size,
@@ -389,17 +389,17 @@ pub(super) async fn list_rollout_threads(
         })
 }
 
-fn state_relation_filter(filter: ThreadRelationFilter) -> codex_state::ThreadRelationFilter {
+fn state_relation_filter(filter: ThreadRelationFilter) -> agent_core_state::ThreadRelationFilter {
     match filter {
-        ThreadRelationFilter::IncludeAttached => codex_state::ThreadRelationFilter::IncludeAttached,
+        ThreadRelationFilter::IncludeAttached => agent_core_state::ThreadRelationFilter::IncludeAttached,
         ThreadRelationFilter::DirectChildrenOf(id) => {
-            codex_state::ThreadRelationFilter::DirectChildrenOf(id)
+            agent_core_state::ThreadRelationFilter::DirectChildrenOf(id)
         }
         ThreadRelationFilter::DescendantsOf(id) => {
-            codex_state::ThreadRelationFilter::DescendantsOf(id)
+            agent_core_state::ThreadRelationFilter::DescendantsOf(id)
         }
         ThreadRelationFilter::AttachedThreadsOf(id) => {
-            codex_state::ThreadRelationFilter::AttachedThreadsOf(id)
+            agent_core_state::ThreadRelationFilter::AttachedThreadsOf(id)
         }
     }
 }
@@ -411,11 +411,11 @@ mod state_page_tests;
 #[cfg(test)]
 mod tests {
     use chrono::Utc;
-    use codex_protocol::ThreadId;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::ThreadHistoryMode;
-    use codex_state::PINNED_THREAD_SECTION_ID;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
+    use agent_core_state::PINNED_THREAD_SECTION_ID;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use pretty_assertions::assert_eq;
     use std::fs;
     use tempfile::TempDir;
@@ -478,8 +478,8 @@ mod tests {
         let rollout_path = home.path().join("rollout-title-search.jsonl");
         fs::write(&rollout_path, "").expect("placeholder rollout file");
 
-        let runtime = codex_state::StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+        let runtime = agent_core_state::StateRuntime::init(
+            agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
             config.default_model_provider_id.clone(),
         )
         .await
@@ -490,7 +490,7 @@ mod tests {
             .await
             .expect("backfill should be complete");
         let created_at = Utc::now();
-        let builder = codex_state::ThreadMetadataBuilder::new(
+        let builder = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             rollout_path,
             created_at,
@@ -550,7 +550,7 @@ mod tests {
         let rollout_path = home.path().join("rollout-paginated-name-search.jsonl");
         fs::write(&rollout_path, "").expect("placeholder rollout file");
 
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -561,7 +561,7 @@ mod tests {
             .mark_backfill_complete(/*last_watermark*/ None)
             .await
             .expect("backfill should be complete");
-        let builder = codex_state::ThreadMetadataBuilder::new(
+        let builder = agent_core_state::ThreadMetadataBuilder::new(
             thread_id,
             rollout_path,
             Utc::now(),
@@ -580,7 +580,7 @@ mod tests {
             .upsert_thread(&metadata)
             .await
             .expect("state db upsert should succeed");
-        codex_rollout::append_thread_name(home.path(), thread_id, "stale index name")
+        agent_core_rollout::append_thread_name(home.path(), thread_id, "stale index name")
             .await
             .expect("append legacy thread name");
 
@@ -692,7 +692,7 @@ mod tests {
     async fn list_threads_returns_local_rollout_summary() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -739,7 +739,7 @@ mod tests {
         assert_eq!(page.items[0].source, SessionSource::Cli);
 
         // Ordinary listing keeps its indexed-name fallback when the state DB is unavailable.
-        codex_rollout::append_thread_name(home.path(), thread_id, "indexed name")
+        agent_core_rollout::append_thread_name(home.path(), thread_id, "indexed name")
             .await
             .expect("write indexed name");
         runtime.close().await;
@@ -755,7 +755,7 @@ mod tests {
     async fn section_listing_uses_sqlite_metadata_without_reading_rollouts() {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let state = codex_state::StateRuntime::init(
+        let state = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -771,7 +771,7 @@ mod tests {
             let timestamp = format!("2025-01-03T16-{index:02}-00");
             let rollout_path =
                 write_session_file(home.path(), &timestamp, uuid).expect("write rollout");
-            codex_rollout::state_db::reconcile_rollout(
+            agent_core_rollout::state_db::reconcile_rollout(
                 Some(state.as_ref()),
                 rollout_path.as_path(),
                 "test-provider",

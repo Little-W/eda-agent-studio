@@ -15,21 +15,21 @@ use crate::thread_state::PendingNetworkApproval;
 use crate::thread_state::resolve_server_request_on_thread_listener;
 use anyhow::Context;
 use anyhow::Result;
-use codex_analytics::AnalyticsEventsClient;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::ThreadUnsubscribeStatus;
-use codex_arg0::Arg0DispatchPaths;
-use codex_core::context::ContextualUserFragment;
-use codex_core::context::InternalContextSource;
-use codex_core::context::InternalModelContextFragment;
-use codex_goal_extension::GoalService;
-use codex_login::AuthManager;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::PersistContext;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeStatus;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_core::context::ContextualUserFragment;
+use agent_core_core::context::InternalContextSource;
+use agent_core_core::context::InternalModelContextFragment;
+use agent_core_goal_extension::GoalService;
+use agent_core_login::AuthManager;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::PersistContext;
 use core_test_support::responses;
 use core_test_support::test_codex::TestCodex;
 use core_test_support::test_codex::test_codex;
@@ -47,7 +47,7 @@ pub(super) async fn test_processor(
         AuthManager::shared_from_config(config.as_ref(), /*enable_codex_api_key_env*/ false)
             .await?;
     let config_manager =
-        ConfigManager::without_managed_config_for_tests(config.codex_home.to_path_buf());
+        ConfigManager::without_managed_config_for_tests(config.agent_core_home.to_path_buf());
     let (outgoing_tx, outgoing_rx) = mpsc::channel(/*buffer*/ 16);
     let outgoing = Arc::new(OutgoingMessageSender::new(
         outgoing_tx,
@@ -57,7 +57,7 @@ pub(super) async fn test_processor(
     let thread_watch_manager = ThreadWatchManager::new_with_outgoing(outgoing.clone());
     let skills_watcher = SkillsWatcher::new(
         test.thread_manager.skills_service(),
-        &config.codex_home,
+        &config.agent_core_home,
         outgoing.clone(),
     );
     let thread_goal_processor = ThreadGoalRequestProcessor::new(
@@ -94,11 +94,11 @@ pub(super) async fn test_processor(
 
 #[tokio::test]
 async fn cancelled_command_approval_reaches_the_current_subscriber() -> Result<()> {
-    use codex_app_server_protocol::ServerRequest;
-    use codex_config::Constrained;
-    use codex_core::TurnInputRequest;
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::protocol::AskForApproval;
+    use agent_core_app_server_protocol::ServerRequest;
+    use agent_core_config::Constrained;
+    use agent_core_core::TurnInputRequest;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::protocol::AskForApproval;
 
     let server = responses::start_mock_server().await;
     responses::mount_sse_once(
@@ -284,7 +284,7 @@ async fn only_canonical_id_resumes_share_list_state() -> Result<()> {
             thread_id: thread_id.to_string(),
             path: Some(
                 test.config
-                    .codex_home
+                    .agent_core_home
                     .join("missing-rollout.jsonl")
                     .to_path_buf(),
             ),
@@ -501,7 +501,7 @@ async fn resume_preserves_recovery_turn_before_status_publication() -> Result<()
     )
     .await;
     let test = test_codex()
-        .with_history_mode(codex_protocol::protocol::ThreadHistoryMode::Paginated)
+        .with_history_mode(agent_core_protocol::protocol::ThreadHistoryMode::Paginated)
         .build_with_auto_env(&server)
         .await?;
     let thread = &test.codex;
@@ -540,7 +540,7 @@ async fn resume_preserves_recovery_turn_before_status_publication() -> Result<()
 
     // TurnStarted is durable before it is published. Hold the paginated history writer
     // so reconnect observes the registered recovery task while both statuses are idle.
-    let history = codex_state::open_thread_history_db(test.config.sqlite_config()).await?;
+    let history = agent_core_state::open_thread_history_db(test.config.sqlite_config()).await?;
     let writer = history.begin_with("BEGIN IMMEDIATE").await?;
     let input = ContextualUserFragment::into(InternalModelContextFragment::new(
         InternalContextSource::from_static("daemon_recovery"),
@@ -581,7 +581,7 @@ async fn resume_preserves_recovery_turn_before_status_publication() -> Result<()
             exclude_turns: true,
             ..Default::default()
         },
-        Some("codex-tui".into()),
+        Some("agent-core-tui".into()),
         /*app_server_client_version*/ None,
         Default::default(),
     );
@@ -636,19 +636,19 @@ async fn resume_preserves_recovery_turn_before_status_publication() -> Result<()
 async fn revert_settles_interrupts_before_replacing_a_runtime() -> Result<()> {
     use super::super::turn_processor::TurnRequestProcessor;
     use crate::outgoing_message::OutgoingError;
-    use codex_app_server_protocol::ThreadRevertParams;
-    use codex_app_server_protocol::TurnInterruptParams;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::LoaderOverrides;
-    use codex_core::TurnInputRequest;
-    use codex_core::TurnInputSubmission;
-    use codex_extension_api::ExtensionFuture;
-    use codex_extension_api::ExtensionRegistryBuilder;
-    use codex_extension_api::TurnLifecycleContributor;
-    use codex_extension_api::TurnStopInput;
-    use codex_protocol::config_types::ApprovalsReviewer;
-    use codex_protocol::protocol::MultiAgentVersion;
-    use codex_protocol::protocol::ThreadHistoryMode;
+    use agent_core_app_server_protocol::ThreadRevertParams;
+    use agent_core_app_server_protocol::TurnInterruptParams;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_core::TurnInputRequest;
+    use agent_core_core::TurnInputSubmission;
+    use agent_core_extension_api::ExtensionFuture;
+    use agent_core_extension_api::ExtensionRegistryBuilder;
+    use agent_core_extension_api::TurnLifecycleContributor;
+    use agent_core_extension_api::TurnStopInput;
+    use agent_core_protocol::config_types::ApprovalsReviewer;
+    use agent_core_protocol::protocol::MultiAgentVersion;
+    use agent_core_protocol::protocol::ThreadHistoryMode;
     use tokio::sync::Notify;
 
     #[derive(Default)]
@@ -696,7 +696,7 @@ async fn revert_settles_interrupts_before_replacing_a_runtime() -> Result<()> {
             config.requested_approvals_reviewer = Some(ApprovalsReviewer::User);
             config
                 .features
-                .disable(codex_features::Feature::MultiAgentV2)
+                .disable(agent_core_features::Feature::MultiAgentV2)
                 .unwrap();
         })
         .build_with_auto_env(&server)

@@ -7,19 +7,19 @@ use crate::plugins::test_support::write_plugins_feature_config;
 use crate::session::step_context::StepContext;
 use crate::session::tests::make_session_and_context;
 use crate::turn_diff_tracker::TurnDiffTracker;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::config_toml::ConfigToml;
-use codex_config::types::ToolSuggestConfig;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_config::types::ToolSuggestDiscoverable;
-use codex_config::types::ToolSuggestDiscoverableType;
-use codex_core_plugins::PluginInstallRequest;
-use codex_core_plugins::startup_sync::curated_plugins_repo_path;
-use codex_login::test_support::auth_manager_from_optional_auth;
-use codex_rmcp_client::ElicitationResponse;
-use codex_tools::DiscoverableConnectorInfo;
-use codex_tools::DiscoverablePluginInfo;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::types::ToolSuggestConfig;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_config::types::ToolSuggestDiscoverable;
+use agent_core_config::types::ToolSuggestDiscoverableType;
+use agent_core_core_plugins::PluginInstallRequest;
+use agent_core_core_plugins::startup_sync::curated_plugins_repo_path;
+use agent_core_login::test_support::auth_manager_from_optional_auth;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_tools::DiscoverableConnectorInfo;
+use agent_core_tools::DiscoverablePluginInfo;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::PathExt;
 use pretty_assertions::assert_eq;
 use rmcp::model::ElicitationAction;
@@ -56,7 +56,7 @@ async fn request_plugin_install_rejects_restricted_threads(presentation: ToolSug
             cancellation_token: tokio_util::sync::CancellationToken::new(),
             tracker: Arc::new(Mutex::new(TurnDiffTracker::default())),
             call_id: "call-1".into(),
-            tool_name: codex_tools::ToolName::plain(REQUEST_PLUGIN_INSTALL_TOOL_NAME),
+            tool_name: agent_core_tools::ToolName::plain(REQUEST_PLUGIN_INSTALL_TOOL_NAME),
             source: crate::tools::context::ToolCallSource::Direct,
             native_call: None,
             environments: Default::default(),
@@ -89,13 +89,13 @@ fn request_plugin_install_does_not_support_parallel_tool_calls() {
 
 #[tokio::test]
 async fn verified_plugin_install_completed_requires_installed_plugin() {
-    let codex_home = tempdir().expect("tempdir should succeed");
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = tempdir().expect("tempdir should succeed");
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     write_openai_api_curated_marketplace(&curated_root, &["sample"]);
-    write_curated_plugin_sha(codex_home.path());
-    write_plugins_feature_config(codex_home.path());
+    write_curated_plugin_sha(agent_core_home.path());
+    write_plugins_feature_config(agent_core_home.path());
 
-    let config = load_plugins_config(codex_home.path()).await;
+    let config = load_plugins_config(agent_core_home.path()).await;
     let plugins_manager =
         plugins_manager_for_config(&config, auth_manager_from_optional_auth(/*auth*/ None));
 
@@ -119,7 +119,7 @@ async fn verified_plugin_install_completed_requires_installed_plugin() {
         .await
         .expect("plugin should install");
 
-    let refreshed_config = load_plugins_config(codex_home.path()).await;
+    let refreshed_config = load_plugins_config(agent_core_home.path()).await;
     assert!(verified_plugin_install_completed(
         "sample@openai-api-curated",
         &refreshed_config,
@@ -183,15 +183,15 @@ fn request_plugin_install_response_persists_only_decline_always_mode() {
 
 #[tokio::test]
 async fn persist_disabled_install_request_writes_connector_config() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     let tool = connector_tool("connector_calendar", "Google Calendar");
 
-    persist_disabled_install_request(&codex_home.path().abs(), &tool)
+    persist_disabled_install_request(&agent_core_home.path().abs(), &tool)
         .await
         .expect("persist connector disable");
 
     let contents =
-        std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).expect("read config");
+        std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).expect("read config");
     let parsed: ConfigToml = toml::from_str(&contents).expect("parse config");
     assert_eq!(
         parsed.tool_suggest,
@@ -204,7 +204,7 @@ async fn persist_disabled_install_request_writes_connector_config() {
 
 #[tokio::test]
 async fn persist_disabled_install_request_writes_plugin_config() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     let tool = DiscoverableTool::Plugin(Box::new(DiscoverablePluginInfo {
         id: "slack@openai-curated".to_string(),
         remote_plugin_id: None,
@@ -215,12 +215,12 @@ async fn persist_disabled_install_request_writes_plugin_config() {
         app_connector_ids: Vec::new(),
     }));
 
-    persist_disabled_install_request(&codex_home.path().abs(), &tool)
+    persist_disabled_install_request(&agent_core_home.path().abs(), &tool)
         .await
         .expect("persist plugin disable");
 
     let contents =
-        std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).expect("read config");
+        std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).expect("read config");
     let parsed: ConfigToml = toml::from_str(&contents).expect("parse config");
     assert_eq!(
         parsed.tool_suggest,
@@ -233,10 +233,10 @@ async fn persist_disabled_install_request_writes_plugin_config() {
 
 #[tokio::test]
 async fn persist_disabled_install_request_dedupes_existing_disabled_tools() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     let tool = connector_tool("connector_calendar", "Google Calendar");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [tool_suggest]
 discoverables = [
@@ -262,12 +262,12 @@ id = "slack@openai-curated"
     )
     .expect("write config");
 
-    persist_disabled_install_request(&codex_home.path().abs(), &tool)
+    persist_disabled_install_request(&agent_core_home.path().abs(), &tool)
         .await
         .expect("persist connector disable");
 
     let contents =
-        std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE)).expect("read config");
+        std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE)).expect("read config");
     let parsed: ConfigToml = toml::from_str(&contents).expect("parse config");
     assert_eq!(
         parsed.tool_suggest,
@@ -287,10 +287,10 @@ id = "slack@openai-curated"
 #[test]
 fn install_requires_every_requested_connector_to_be_accessible() {
     let mut calendar =
-        codex_connectors::merge::plugin_connector_to_app_info("calendar".to_string());
+        agent_core_connectors::merge::plugin_connector_to_app_info("calendar".to_string());
     calendar.is_enabled = false;
     calendar.is_accessible = true;
-    let gmail = codex_connectors::merge::plugin_connector_to_app_info("gmail".to_string());
+    let gmail = agent_core_connectors::merge::plugin_connector_to_app_info("gmail".to_string());
     let connectors = [calendar, gmail];
 
     assert!(all_requested_connectors_picked_up(

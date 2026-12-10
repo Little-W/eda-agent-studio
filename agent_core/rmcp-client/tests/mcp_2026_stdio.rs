@@ -6,15 +6,15 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context;
-use codex_exec_server::Environment;
-use codex_rmcp_client::Elicitation;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::ExecutorStdioServerLauncher;
-use codex_rmcp_client::LocalStdioServerLauncher;
-use codex_rmcp_client::McpProtocolMode;
-use codex_rmcp_client::RmcpClient;
-use codex_rmcp_client::StdioServerLauncher;
+use agent_core_exec_server::Environment;
+use agent_core_rmcp_client::Elicitation;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::ExecutorStdioServerLauncher;
+use agent_core_rmcp_client::LocalStdioServerLauncher;
+use agent_core_rmcp_client::McpProtocolMode;
+use agent_core_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::StdioServerLauncher;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 use rmcp::model::ClientCapabilities;
@@ -32,7 +32,7 @@ async fn exercise_stdio_server(
     opt_in: bool,
     use_executor: bool,
 ) -> anyhow::Result<()> {
-    let server = codex_utils_cargo_bin::cargo_bin("test_mcp_2026_stdio_server")?;
+    let server = agent_core_utils_cargo_bin::cargo_bin("test_mcp_2026_stdio_server")?;
     let launcher: Arc<dyn StdioServerLauncher> = if use_executor {
         Arc::new(ExecutorStdioServerLauncher::new(
             Environment::default_for_tests().get_exec_backend(),
@@ -59,7 +59,7 @@ async fn exercise_stdio_server(
     } else {
         let wrapper = root.path().join("server");
         let script = "#!/bin/sh\nprintf '%s' \"$0\" > argv0\nexec \"$MCP_SERVER\" \"$@\"\n";
-        codex_utils_cargo_bin::write_executable(&wrapper, script)?;
+        agent_core_utils_cargo_bin::write_executable(&wrapper, script)?;
         env.insert(OsString::from("MCP_SERVER"), server.into_os_string());
         std::path::PathBuf::from("./server")
     };

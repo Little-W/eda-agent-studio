@@ -2,10 +2,10 @@
 //! The host verifies ownership; this section preserves the trusted delivery role
 //! without promoting tool descriptions or results to trusted instructions.
 
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 use serde_json::json;
 
 use crate::ContextSection;

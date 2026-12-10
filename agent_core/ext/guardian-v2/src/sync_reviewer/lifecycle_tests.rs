@@ -1,12 +1,12 @@
 //! Exercises Guardian registration and denial cleanup through real turns.
 
 use super::*;
-use codex_core::TurnInputRequest;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::TurnAbortReason;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
 use core_test_support::responses::sse;
@@ -36,7 +36,7 @@ impl TurnLifecycleContributor for StaleDenials {
 async fn terminal_turn_clears_extension_owned_denials() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let config = core_test_support::load_default_config_for_test(&home).await;
-    let model = codex_core::test_support::construct_model_info_offline("gpt-5", &config);
+    let model = agent_core_core::test_support::construct_model_info_offline("gpt-5", &config);
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
     // Seed stale state before the production Guardian contributor runs its start hook.
     extensions.turn_lifecycle_contributor(Arc::new(StaleDenials(model.clone())));

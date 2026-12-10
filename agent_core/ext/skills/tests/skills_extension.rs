@@ -1,4 +1,4 @@
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -7,84 +7,84 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
 use assert_matches::assert_matches;
-use codex_attachment_store::InlineAttachmentStore;
-use codex_config::ConfigLayerEntry;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirementsToml;
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::ExecutorSkill;
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::SkillDiscoveryRoot;
-use codex_extension_api::AccessedSelectedCapabilityRoot;
-use codex_extension_api::ConversationHistory;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionEventSink;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::FunctionCallError;
-use codex_extension_api::NoopTurnItemEmitter;
-use codex_extension_api::PreviousWorldStateSection;
-use codex_extension_api::RenderedWorldStateFragment;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolPayload;
-use codex_extension_api::TurnInputContext;
-use codex_extension_api::WorldStateContributionInput;
-use codex_extension_api::WorldStateSectionContribution;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
-use codex_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
-use codex_otel::THREAD_SKILLS_TRUNCATED_METRIC;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_CLOSE_TAG;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SkillScope;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::user_input::UserInput;
-use codex_skills::SkillMetadata;
-use codex_skills_extension::ExecutorSkillProvider;
-use codex_skills_extension::HostSkillProvider;
-use codex_skills_extension::HostSkillsLoadInput;
-use codex_skills_extension::HostSkillsService;
-use codex_skills_extension::HostSkillsSnapshot;
-use codex_skills_extension::InjectedHostSkillPrompts;
-use codex_skills_extension::SkillLoadOutcome;
-use codex_skills_extension::SkillProviders;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::catalog::SkillAuthority;
-use codex_skills_extension::catalog::SkillCatalog;
-use codex_skills_extension::catalog::SkillCatalogEntry;
-use codex_skills_extension::catalog::SkillPackageId;
-use codex_skills_extension::catalog::SkillProviderError;
-use codex_skills_extension::catalog::SkillReadResult;
-use codex_skills_extension::catalog::SkillResourceId;
-use codex_skills_extension::catalog::SkillSearchResult;
-use codex_skills_extension::catalog::SkillSourceKind;
-use codex_skills_extension::install;
-use codex_skills_extension::install_with_providers;
-use codex_skills_extension::provider::SkillListQuery;
-use codex_skills_extension::provider::SkillProvider;
-use codex_skills_extension::provider::SkillProviderFuture;
-use codex_skills_extension::provider::SkillReadRequest;
-use codex_skills_extension::provider::SkillSearchRequest;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_attachment_store::InlineAttachmentStore;
+use agent_core_config::ConfigLayerEntry;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::ExecutorSkill;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::SkillDiscoveryRoot;
+use agent_core_extension_api::AccessedSelectedCapabilityRoot;
+use agent_core_extension_api::ConversationHistory;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionEventSink;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::FunctionCallError;
+use agent_core_extension_api::NoopTurnItemEmitter;
+use agent_core_extension_api::PreviousWorldStateSection;
+use agent_core_extension_api::RenderedWorldStateFragment;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolPayload;
+use agent_core_extension_api::TurnInputContext;
+use agent_core_extension_api::WorldStateContributionInput;
+use agent_core_extension_api::WorldStateSectionContribution;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_otel::THREAD_SKILLS_DESCRIPTION_TRUNCATED_CHARS_METRIC;
+use agent_core_otel::THREAD_SKILLS_ENABLED_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_KEPT_TOTAL_METRIC;
+use agent_core_otel::THREAD_SKILLS_TRUNCATED_METRIC;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_CLOSE_TAG;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills::SkillMetadata;
+use agent_core_skills_extension::ExecutorSkillProvider;
+use agent_core_skills_extension::HostSkillProvider;
+use agent_core_skills_extension::HostSkillsLoadInput;
+use agent_core_skills_extension::HostSkillsService;
+use agent_core_skills_extension::HostSkillsSnapshot;
+use agent_core_skills_extension::InjectedHostSkillPrompts;
+use agent_core_skills_extension::SkillLoadOutcome;
+use agent_core_skills_extension::SkillProviders;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::catalog::SkillAuthority;
+use agent_core_skills_extension::catalog::SkillCatalog;
+use agent_core_skills_extension::catalog::SkillCatalogEntry;
+use agent_core_skills_extension::catalog::SkillPackageId;
+use agent_core_skills_extension::catalog::SkillProviderError;
+use agent_core_skills_extension::catalog::SkillReadResult;
+use agent_core_skills_extension::catalog::SkillResourceId;
+use agent_core_skills_extension::catalog::SkillSearchResult;
+use agent_core_skills_extension::catalog::SkillSourceKind;
+use agent_core_skills_extension::install;
+use agent_core_skills_extension::install_with_providers;
+use agent_core_skills_extension::provider::SkillListQuery;
+use agent_core_skills_extension::provider::SkillProvider;
+use agent_core_skills_extension::provider::SkillProviderFuture;
+use agent_core_skills_extension::provider::SkillReadRequest;
+use agent_core_skills_extension::provider::SkillSearchRequest;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -120,8 +120,8 @@ fn world_state_section<'a>(
 }
 
 async fn prepare_step(
-    registry: &codex_extension_api::ExtensionRegistry<TestConfig>,
-    input: codex_extension_api::StepPreparationInput<'_>,
+    registry: &agent_core_extension_api::ExtensionRegistry<TestConfig>,
+    input: agent_core_extension_api::StepPreparationInput<'_>,
 ) {
     for contributor in registry.tool_contributors() {
         contributor.prepare_for_step(input).await;
@@ -129,16 +129,16 @@ async fn prepare_step(
 }
 
 async fn prepared_world_state(
-    registry: &codex_extension_api::ExtensionRegistry<TestConfig>,
+    registry: &agent_core_extension_api::ExtensionRegistry<TestConfig>,
     ready_selected_capability_roots: &[SelectedCapabilityRoot],
     input: WorldStateContributionInput<'_>,
 ) -> Vec<WorldStateSectionContribution> {
     let discovery = input
         .step_store
-        .get::<codex_exec_server::ExecutorCapabilityDiscoverySnapshot>();
+        .get::<agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot>();
     let snapshots = input
         .step_store
-        .get::<Vec<codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>>();
+        .get::<Vec<agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>>();
     let selected_plugins = input
         .step_store
         .get::<SelectedPluginSnapshot>()
@@ -146,7 +146,7 @@ async fn prepared_world_state(
     let access = FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS);
     let captured_roots = input
         .step_store
-        .get::<Vec<codex_exec_server::ResolvedSelectedCapabilityRoot>>();
+        .get::<Vec<agent_core_exec_server::ResolvedSelectedCapabilityRoot>>();
     let captured_access = captured_roots
         .as_ref()
         .map(|roots| {
@@ -174,7 +174,7 @@ async fn prepared_world_state(
     };
     prepare_step(
         registry,
-        codex_extension_api::StepPreparationInput {
+        agent_core_extension_api::StepPreparationInput {
             turn_id: input.turn_id,
             ready_selected_capability_roots: &accessed_roots,
             executor_capability_discovery: discovery.as_deref(),
@@ -193,16 +193,16 @@ async fn prepared_world_state(
 }
 
 async fn prepared_turn_input(
-    registry: &codex_extension_api::ExtensionRegistry<TestConfig>,
+    registry: &agent_core_extension_api::ExtensionRegistry<TestConfig>,
     input: TurnInputContext<'_>,
-    extension_metrics: Option<Arc<dyn codex_extension_api::ExtensionMetrics>>,
+    extension_metrics: Option<Arc<dyn agent_core_extension_api::ExtensionMetrics>>,
     session_store: &ExtensionData,
     thread_store: &ExtensionData,
     turn_store: &ExtensionData,
-) -> Vec<Box<dyn codex_extension_api::ContextualUserFragment + Send>> {
+) -> Vec<Box<dyn agent_core_extension_api::ContextualUserFragment + Send>> {
     let roots = input
         .step_store
-        .get::<Vec<codex_exec_server::ResolvedSelectedCapabilityRoot>>()
+        .get::<Vec<agent_core_exec_server::ResolvedSelectedCapabilityRoot>>()
         .map(|roots| {
             roots
                 .iter()
@@ -212,17 +212,17 @@ async fn prepared_turn_input(
         .unwrap_or_default();
     let discovery = input
         .step_store
-        .get::<codex_exec_server::ExecutorCapabilityDiscoverySnapshot>();
+        .get::<agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot>();
     let snapshots = input
         .step_store
-        .get::<Vec<codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>>();
+        .get::<Vec<agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>>();
     let selected_plugins = input
         .step_store
         .get::<SelectedPluginSnapshot>()
         .unwrap_or_default();
     prepare_step(
         registry,
-        codex_extension_api::StepPreparationInput {
+        agent_core_extension_api::StepPreparationInput {
             selected_plugins: &selected_plugins,
             turn_id: &input.turn_id,
             ready_selected_capability_roots: &roots
@@ -258,7 +258,7 @@ async fn prepared_turn_input(
 }
 
 async fn skill_world_state_fragments(
-    registry: &codex_extension_api::ExtensionRegistry<TestConfig>,
+    registry: &agent_core_extension_api::ExtensionRegistry<TestConfig>,
     session_store: &ExtensionData,
     thread_store: &ExtensionData,
     turn_id: &str,
@@ -278,7 +278,7 @@ async fn skill_world_state_fragments(
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id,
             environments: &[],
             extension_metrics: None,
@@ -301,7 +301,7 @@ async fn skill_world_state_fragments(
 }
 
 async fn refresh_registered_catalogs_for_step(
-    registry: &codex_extension_api::ExtensionRegistry<TestConfig>,
+    registry: &agent_core_extension_api::ExtensionRegistry<TestConfig>,
     session_store: &ExtensionData,
     thread_store: &ExtensionData,
     turn_id: &str,
@@ -309,7 +309,7 @@ async fn refresh_registered_catalogs_for_step(
     let turn_store = ExtensionData::new(turn_id);
     for contributor in registry.turn_lifecycle_contributors() {
         contributor
-            .refresh_catalog_for_step(codex_extension_api::CatalogRefreshInput {
+            .refresh_catalog_for_step(agent_core_extension_api::CatalogRefreshInput {
                 turn_id,
                 session_store,
                 thread_store,
@@ -321,8 +321,8 @@ async fn refresh_registered_catalogs_for_step(
 
 #[tokio::test]
 async fn installed_extension_uses_host_service_snapshot() -> TestResult {
-    let codex_home = test_codex_home();
-    let skill_path = codex_home.join("skills").join("demo").join("SKILL.md");
+    let agent_core_home = test_codex_home();
+    let skill_path = agent_core_home.join("skills").join("demo").join("SKILL.md");
     std::fs::create_dir_all(
         skill_path
             .parent()
@@ -406,7 +406,7 @@ async fn installed_extension_uses_host_service_snapshot() -> TestResult {
         .ok_or("host skill prompt marker should be set")?;
     assert!(injected_host_skill_prompts.contains_path(&skill_path_string));
 
-    std::fs::remove_dir_all(codex_home)?;
+    std::fs::remove_dir_all(agent_core_home)?;
     Ok(())
 }
 
@@ -457,7 +457,7 @@ async fn host_world_state_records_catalog_metrics_on_publish_and_change() -> Tes
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: Some(turn_metrics.clone()),
@@ -488,7 +488,7 @@ async fn host_world_state_records_catalog_metrics_on_publish_and_change() -> Tes
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: Some(turn_metrics.clone()),
@@ -529,7 +529,7 @@ async fn host_world_state_records_catalog_metrics_on_publish_and_change() -> Tes
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: Some(turn_metrics.clone()),
@@ -604,7 +604,7 @@ async fn persisted_host_snapshot_deduplicates_warning_after_reinitialization() -
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &model_info,
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -646,7 +646,7 @@ async fn persisted_host_snapshot_deduplicates_warning_after_reinitialization() -
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &model_info,
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-2",
             environments: &[],
             extension_metrics: None,
@@ -752,7 +752,7 @@ async fn executor_cloud_and_host_share_catalog_world_state_flow() -> TestResult 
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: Some(metrics.clone()),
@@ -866,7 +866,7 @@ async fn nonempty_executor_empty_host_records_catalog_metrics() -> TestResult {
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: Some(metrics.clone()),
@@ -950,7 +950,7 @@ async fn host_world_state_uses_provider_catalog_with_core_compatible_rendering()
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -1049,7 +1049,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             previous_world_state: None,
             step_store: &step_store,
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: std::slice::from_ref(&turn_environment),
             extension_metrics: None,
@@ -1077,7 +1077,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
                 text: "$lint-fix please".to_string(),
                 text_elements: Vec::new(),
             }],
-            environments: vec![codex_extension_api::TurnInputEnvironment {
+            environments: vec![agent_core_extension_api::TurnInputEnvironment {
                 environment_id: turn_environment.environment_id.clone(),
                 cwd: turn_environment.cwd.clone(),
                 fs: &FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS),
@@ -1113,7 +1113,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             previous_world_state: Some(&available_world_state),
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-2",
             environments: &[],
             extension_metrics: None,
@@ -1150,7 +1150,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             previous_world_state: Some(&unavailable_world_state),
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-3",
             environments: &[turn_environment],
             extension_metrics: None,
@@ -1184,7 +1184,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             previous_world_state: None,
             step_store: &step_store,
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -1234,7 +1234,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
                 previous_world_state: None,
                 step_store: &step_store,
                 model_info: &catalog_model_info(),
-                thread_id: codex_protocol::ThreadId::new(),
+                thread_id: agent_core_protocol::ThreadId::new(),
                 turn_id,
                 environments: &[],
                 extension_metrics: None,
@@ -1263,7 +1263,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-4",
             environments: &[],
             extension_metrics: None,
@@ -1303,7 +1303,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
             path: PathUri::parse("file:///skills/second-root")?,
         },
     };
-    let cache_environment = Arc::new(codex_exec_server::Environment::create_for_tests(
+    let cache_environment = Arc::new(agent_core_exec_server::Environment::create_for_tests(
         /*exec_server_url*/ None,
     )?);
     let cache_manager = EnvironmentManager::default_for_tests();
@@ -1352,7 +1352,7 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
                 previous_world_state: None,
                 step_store: &cache_step,
                 model_info: &catalog_model_info(),
-                thread_id: codex_protocol::ThreadId::new(),
+                thread_id: agent_core_protocol::ThreadId::new(),
                 turn_id,
                 environments: &[],
                 extension_metrics: None,
@@ -1372,21 +1372,21 @@ async fn selected_executor_catalog_caches_root_selections_per_turn_and_reuses_di
     let open = FileSystemEnvironmentAccessor::unrestricted(cache_environment.filesystem_ref());
     let changed = FileSystemEnvironmentAccessor::new(
         cache_environment.filesystem_ref(),
-        codex_exec_server::FileSystemSandboxContext::from_permission_profile(
-            codex_protocol::models::PermissionProfile::read_only(),
+        agent_core_exec_server::FileSystemSandboxContext::from_permission_profile(
+            agent_core_protocol::models::PermissionProfile::read_only(),
             PathUri::parse("file:///skills")?,
         ),
     );
     let turn_store = ExtensionData::new("cache-turn-2");
     for (access, expected_new_calls) in [
-        (&open as &dyn codex_exec_server::EnvironmentAccess, 6),
+        (&open as &dyn agent_core_exec_server::EnvironmentAccess, 6),
         (&changed, 7),
         (&changed, 7),
         (&open, 8),
     ] {
         prepare_step(
             &registry,
-            codex_extension_api::StepPreparationInput {
+            agent_core_extension_api::StepPreparationInput {
                 turn_id: "cache-turn-2",
                 ready_selected_capability_roots: &[AccessedSelectedCapabilityRoot {
                     root: &first_root,
@@ -1455,7 +1455,7 @@ async fn overlapping_executor_catalogs_render_their_own_roots() -> TestResult {
         Ok(SelectedCapabilityRoot {
             id: name.to_string(),
             location: CapabilityRootLocation::Environment {
-                environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
+                environment_id: agent_core_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
                 path: PathUri::from_host_native_path(path)?,
             },
         })
@@ -1463,7 +1463,7 @@ async fn overlapping_executor_catalogs_render_their_own_roots() -> TestResult {
     let root_a = root("skill-a")?;
     let root_b = root("skill-b")?;
     let mut builder = ExtensionRegistryBuilder::new();
-    let provider = codex_skills_extension::ExecutorSkillProvider::new_with_restriction_product(
+    let provider = agent_core_skills_extension::ExecutorSkillProvider::new_with_restriction_product(
         /*restriction_product*/ None,
     );
     install_with_providers(
@@ -1486,7 +1486,7 @@ async fn overlapping_executor_catalogs_render_their_own_roots() -> TestResult {
             thread_store: &thread_store,
         })
         .await;
-    let thread_id = codex_protocol::ThreadId::new();
+    let thread_id = agent_core_protocol::ThreadId::new();
     let render = |root: SelectedCapabilityRoot| {
         let registry = Arc::clone(&registry);
         let session_store = Arc::clone(&session_store);
@@ -1788,7 +1788,7 @@ async fn catalog_rebalances_only_to_avoid_omissions_and_retains_the_allocation()
                     WorldStateContributionInput {
                         previous_world_state: Some(&previous),
                         model_info: &model,
-                        thread_id: codex_protocol::ThreadId::new(),
+                        thread_id: agent_core_protocol::ThreadId::new(),
                         turn_id: &turn_id,
                         environments: &[],
 
@@ -2088,7 +2088,7 @@ async fn skills_list_only_returns_model_visible_bounded_metadata() -> TestResult
             previous_world_state: None,
             step_store: &step_store,
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -2349,7 +2349,7 @@ async fn cloud_discovery_is_gated_and_reports_failures() -> TestResult {
             let step_store = ExtensionData::new("step");
             if let Some(snapshots) = discovery_v2 {
                 step_store.insert(Vec::<
-                    codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot,
+                    agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot,
                 >::from(snapshots));
             }
             let sections = prepared_world_state(
@@ -2359,7 +2359,7 @@ async fn cloud_discovery_is_gated_and_reports_failures() -> TestResult {
                     previous_world_state: None,
                     step_store: &step_store,
                     model_info: &catalog_model_info(),
-                    thread_id: codex_protocol::ThreadId::new(),
+                    thread_id: agent_core_protocol::ThreadId::new(),
                     turn_id: "turn-1",
                     environments: &[],
                     extension_metrics: None,
@@ -2413,7 +2413,7 @@ async fn cloud_discovery_is_gated_and_reports_failures() -> TestResult {
         refresh_registered_catalogs_for_step(&registry, &session_store, &thread_store, "turn-3")
             .await;
         assert_eq!(list_calls.load(Ordering::Relaxed), 2);
-        let input = codex_extension_api::CloudCatalogRefreshInput {
+        let input = agent_core_extension_api::CloudCatalogRefreshInput {
             session_store: &session_store,
             thread_store: &thread_store,
         };
@@ -2421,7 +2421,7 @@ async fn cloud_discovery_is_gated_and_reports_failures() -> TestResult {
         for contributor in contributors {
             assert_eq!(
                 contributor.refresh_cloud_catalog(input).await,
-                codex_extension_api::CloudCatalogRefreshOutcome::UNCHANGED
+                agent_core_extension_api::CloudCatalogRefreshOutcome::UNCHANGED
             );
         }
         refresh_registered_catalogs_for_step(&registry, &session_store, &thread_store, "turn-4")
@@ -2543,7 +2543,7 @@ async fn v2_root_aliases_and_read_cache_use_the_captured_environment() -> TestRe
                 previous_world_state: None,
                 step_store: &step_store,
                 model_info: &catalog_model_info(),
-                thread_id: codex_protocol::ThreadId::new(),
+                thread_id: agent_core_protocol::ThreadId::new(),
                 turn_id: "turn-1",
                 environments: &[],
                 extension_metrics: None,
@@ -2589,7 +2589,7 @@ async fn v2_root_aliases_and_read_cache_use_the_captured_environment() -> TestRe
                 environments: access
                     .iter()
                     .map(|access| {
-                        codex_extension_api::ToolEnvironment::new(
+                        agent_core_extension_api::ToolEnvironment::new(
                             "captured".to_string(),
                             PathUri::from_host_native_path(directory.path()).expect("fixture cwd"),
                             access,
@@ -2703,7 +2703,7 @@ async fn root_qualified_locator_selects_only_the_matching_executor_skill() -> Te
             previous_world_state: None,
             step_store: &step_store,
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[TurnEnvironmentSelection {
                 selected_capability_roots: Default::default(),
@@ -2728,7 +2728,7 @@ async fn root_qualified_locator_selects_only_the_matching_executor_skill() -> Te
                 name: "lint-fix".to_string(),
                 path: root_b_locator.to_string(),
             }],
-            environments: vec![codex_extension_api::TurnInputEnvironment {
+            environments: vec![agent_core_extension_api::TurnInputEnvironment {
                 environment_id: "env-1".to_string(),
                 cwd: PathUri::parse("file:///workspace")?,
                 fs: &FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS),
@@ -2843,7 +2843,7 @@ async fn model_context_window_scales_executor_and_cloud_catalogs() -> TestResult
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &model_info,
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -2861,7 +2861,7 @@ async fn model_context_window_scales_executor_and_cloud_catalogs() -> TestResult
             previous_world_state: None,
             step_store: &ExtensionData::new("step"),
             model_info: &model_info,
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -2976,7 +2976,7 @@ async fn executor_catalog_emits_at_most_four_warnings() -> TestResult {
             previous_world_state: None,
             step_store: &step_store,
             model_info: &catalog_model_info(),
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id: "turn-1",
             environments: &[],
             extension_metrics: None,
@@ -3049,17 +3049,17 @@ async fn host_catalog_compacts_shared_paths_under_budget_pressure() -> TestResul
         Default::default(),
         ConfigRequirementsToml::default(),
     )?;
-    let codex_home = AbsolutePathBuf::try_from(test_root.clone())?;
+    let agent_core_home = AbsolutePathBuf::try_from(test_root.clone())?;
     let service = HostSkillsService::new_with_restriction_product(
-        codex_home.clone(),
+        agent_core_home.clone(),
         /*bundled_skills_enabled*/ false,
         /*restriction_product*/ None,
     );
     service.set_extra_roots(vec![root]);
     let snapshot = service
         .snapshot_for_config(
-            &HostSkillsLoadInput::new(codex_home, Vec::new(), config_layer_stack),
-            Some(&codex_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
+            &HostSkillsLoadInput::new(agent_core_home, Vec::new(), config_layer_stack),
+            Some(&agent_core_exec_server::FileSystemEnvironmentAccessor::unrestricted(&LOCAL_FS)),
         )
         .await;
     assert_eq!(snapshot.outcome().errors, Vec::new());
@@ -3562,7 +3562,7 @@ async fn shared_catalog_keeps_captured_executor_and_separates_bindings_in_one_tu
             WorldStateContributionInput {
                 previous_world_state: None,
                 model_info: &catalog_model_info(),
-                thread_id: codex_protocol::ThreadId::new(),
+                thread_id: agent_core_protocol::ThreadId::new(),
                 turn_id: "same-turn",
                 environments: &[],
                 extension_metrics: None,

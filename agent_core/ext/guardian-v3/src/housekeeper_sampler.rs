@@ -6,26 +6,26 @@ use std::sync::Weak;
 
 use anyhow::Context;
 use anyhow::ensure;
-use codex_api::Reasoning;
-use codex_api::ReasoningContext;
-use codex_api::ResponseEvent;
-use codex_api::ResponsesApiRequest;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::message_from_parts;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_guardian_context::effective_input_token_limit;
-use codex_guardian_context::estimate_input_tokens;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::TruncationPolicy;
-use codex_utils_string::serialized_json_bytes;
+use agent_core_api::Reasoning;
+use agent_core_api::ReasoningContext;
+use agent_core_api::ResponseEvent;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_guardian_context::effective_input_token_limit;
+use agent_core_guardian_context::estimate_input_tokens;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::TruncationPolicy;
+use agent_core_utils_string::serialized_json_bytes;
 use serde_json::Value;
 
 use crate::housekeeper::RoutingOutput;
@@ -256,6 +256,8 @@ impl HousekeeperSampler {
         ResponsesApiRequest {
             request_country: Default::default(),
             model: self.model.slug.clone(),
+            temperature: None,
+            top_p: None,
             input,
             tools: None,
             tool_choice: "none".to_owned(),
@@ -275,7 +277,7 @@ impl HousekeeperSampler {
             service_tier: self.service_tier.clone(),
             prompt_cache_key: Some(self.conversation.to_string()),
             prompt_cache_options: None,
-            text: codex_api::create_text_param_for_request(
+            text: agent_core_api::create_text_param_for_request(
                 /*verbosity*/ None,
                 &self.schema,
                 /*output_schema_strict*/ true,
@@ -320,7 +322,7 @@ impl HousekeeperSampler {
                                 phase: None | Some(MessagePhase::FinalAnswer),
                                 content,
                                 ..
-                            } if role == "assistant" => codex_core::content_items_to_text(content),
+                            } if role == "assistant" => agent_core_core::content_items_to_text(content),
                             _ => None,
                         })
                         .context("missing housekeeper routing reply")?;

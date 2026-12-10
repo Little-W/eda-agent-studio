@@ -3,22 +3,22 @@ use crate::app_event::ConnectorsSnapshot;
 use crate::bottom_pane::ExperimentalFeatureItem;
 use crate::chatwidget::connectors::ConnectorsCacheState;
 use crate::hooks_rpc::HooksListTarget;
-use codex_app_server_protocol::HookErrorInfo;
-use codex_app_server_protocol::HooksListEntry;
-use codex_app_server_protocol::MarketplaceLoadErrorInfo;
-use codex_app_server_protocol::MarketplaceRemoveResponse;
-use codex_app_server_protocol::PluginAvailability;
-use codex_app_server_protocol::PluginShareContext;
-use codex_app_server_protocol::PluginShareDiscoverability;
-use codex_app_server_protocol::PluginSource;
-use codex_connectors::AppInfo;
+use agent_core_app_server_protocol::HookErrorInfo;
+use agent_core_app_server_protocol::HooksListEntry;
+use agent_core_app_server_protocol::MarketplaceLoadErrorInfo;
+use agent_core_app_server_protocol::MarketplaceRemoveResponse;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_app_server_protocol::PluginShareContext;
+use agent_core_app_server_protocol::PluginShareDiscoverability;
+use agent_core_app_server_protocol::PluginSource;
+use agent_core_connectors::AppInfo;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn experimental_mode_plan_is_ignored_on_startup() {
-    let codex_home = tempdir().expect("tempdir");
+    let agent_core_home = tempdir().expect("tempdir");
     let cfg = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .cli_overrides(vec![
             (
                 "features.collaboration_modes".to_string(),
@@ -46,7 +46,7 @@ async fn experimental_mode_plan_is_ignored_on_startup() {
         has_chatgpt_account: false,
         has_codex_backend_auth: false,
         model_catalog: test_model_catalog(&cfg),
-        feedback: codex_feedback::CodexFeedback::new(),
+        feedback: agent_core_feedback::CodexFeedback::new(),
         is_first_run: true,
         status_account_display: None,
         initial_plan_type: None,
@@ -651,8 +651,8 @@ async fn plugin_detail_popup_snapshot_labels_personal_marketplace_as_local() {
         Some("Turn Figma files into implementation context."),
         &["design-review", "extract-copy"],
         &[
-            (codex_app_server_protocol::HookEventName::PreToolUse, 1),
-            (codex_app_server_protocol::HookEventName::Stop, 2),
+            (agent_core_app_server_protocol::HookEventName::PreToolUse, 1),
+            (agent_core_app_server_protocol::HookEventName::Stop, 2),
         ],
         &["Figma", "Slack"],
         &["figma-mcp", "docs-mcp"],
@@ -1012,8 +1012,8 @@ async fn plugin_detail_popup_snapshot_shows_npm_source() {
         Some("Turn Figma files into implementation context."),
         &["design-review", "extract-copy"],
         &[
-            (codex_app_server_protocol::HookEventName::PreToolUse, 1),
-            (codex_app_server_protocol::HookEventName::Stop, 2),
+            (agent_core_app_server_protocol::HookEventName::PreToolUse, 1),
+            (agent_core_app_server_protocol::HookEventName::Stop, 2),
         ],
         &["Figma", "Slack"],
         &["figma-mcp", "docs-mcp"],
@@ -1051,8 +1051,8 @@ async fn plugin_detail_popup_distinguishes_admin_installed_from_enabled() {
         Some("Turn Figma files into implementation context."),
         &["design-review", "extract-copy"],
         &[
-            (codex_app_server_protocol::HookEventName::PreToolUse, 1),
-            (codex_app_server_protocol::HookEventName::Stop, 2),
+            (agent_core_app_server_protocol::HookEventName::PreToolUse, 1),
+            (agent_core_app_server_protocol::HookEventName::Stop, 2),
         ],
         &["Figma", "Slack"],
         &["figma-mcp", "docs-mcp"],
@@ -3439,9 +3439,9 @@ async fn experimental_features_popup_snapshot() {
     let popup = render_bottom_popup(&chat, /*width*/ 80);
     assert_chatwidget_snapshot!("experimental_features_popup", popup);
 
-    let mut config = codex_config::types::TuiKeymap::default();
-    config.list.accept = Some(codex_config::types::KeybindingsSpec::One(
-        codex_config::types::KeybindingSpec("ctrl-x enter".to_string()),
+    let mut config = agent_core_config::types::TuiKeymap::default();
+    config.list.accept = Some(agent_core_config::types::KeybindingsSpec::One(
+        agent_core_config::types::KeybindingSpec("ctrl-x enter".to_string()),
     ));
     let keymap = crate::keymap::RuntimeKeymap::from_config(&config)
         .expect("valid experimental-feature chord");
@@ -3536,9 +3536,9 @@ async fn experimental_popup_available_snapshot() {
         ("prevent_idle_sleep", "Prevent sleep while running", "Keep your computer awake while Codex is running a thread."),
     ]
     .into_iter()
-    .map(|(name, display_name, description)| codex_app_server_protocol::ExperimentalFeature {
+    .map(|(name, display_name, description)| agent_core_app_server_protocol::ExperimentalFeature {
         name: name.to_string(),
-        stage: codex_app_server_protocol::ExperimentalFeatureStage::Beta,
+        stage: agent_core_app_server_protocol::ExperimentalFeatureStage::Beta,
         display_name: Some(display_name.to_string()),
         description: Some(description.to_string()),
         announcement: None,
@@ -4663,7 +4663,7 @@ async fn feedback_upload_consent_popup_snapshot() {
         Some("auto-review-rollout-thread-1.jsonl".to_string()),
         /*include_windows_sandbox_log*/ true,
         /*can_save*/ true,
-        &codex_feedback::FeedbackDiagnostics::new(vec![codex_feedback::FeedbackDiagnostic {
+        &agent_core_feedback::FeedbackDiagnostics::new(vec![agent_core_feedback::FeedbackDiagnostic {
             headline: "Proxy environment variables are set and may affect connectivity."
                 .to_string(),
             details: vec!["HTTPS_PROXY = hello".to_string()],
@@ -4685,7 +4685,7 @@ async fn feedback_good_result_consent_popup_includes_connectivity_diagnostics_fi
         Some("auto-review-rollout-thread-1.jsonl".to_string()),
         /*include_windows_sandbox_log*/ false,
         /*can_save*/ true,
-        &codex_feedback::FeedbackDiagnostics::new(vec![codex_feedback::FeedbackDiagnostic {
+        &agent_core_feedback::FeedbackDiagnostics::new(vec![agent_core_feedback::FeedbackDiagnostic {
             headline: "Proxy environment variables are set and may affect connectivity."
                 .to_string(),
             details: vec!["HTTPS_PROXY = hello".to_string()],

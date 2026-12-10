@@ -4,9 +4,9 @@ use super::*;
 use crate::app::owned_transcript::tests::buffer_text;
 use crate::chatwidget::tests::helpers::normalize_snapshot_paths;
 use crate::custom_terminal::test_support::last_rendered_buffer;
-use codex_app_server_client::AppServerEvent;
-use codex_config::MarketplaceConfigUpdate;
-use codex_config::record_user_marketplace;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_config::MarketplaceConfigUpdate;
+use agent_core_config::record_user_marketplace;
 
 #[tokio::test]
 async fn automatic_marketplace_upgrade_failure_shows_warning() -> Result<()> {
@@ -41,7 +41,7 @@ async fn automatic_marketplace_upgrade_failure_shows_warning() -> Result<()> {
     let marketplace_names = ["team", "work"];
     for marketplace_name in marketplace_names {
         record_user_marketplace(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             marketplace_name,
             &MarketplaceConfigUpdate {
                 source_type: "git",
@@ -52,7 +52,7 @@ async fn automatic_marketplace_upgrade_failure_shows_warning() -> Result<()> {
         )?;
     }
     app.config = ConfigBuilder::default()
-        .codex_home(app.config.codex_home.to_path_buf())
+        .agent_core_home(app.config.agent_core_home.to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .harness_overrides(ConfigOverrides {
             cwd: Some(source.path().to_path_buf()),

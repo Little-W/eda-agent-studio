@@ -42,7 +42,7 @@ function compareReleases(latest: ReleaseVersion, installed: ReleaseVersion): num
 }
 
 /**
- * Compares `major.minor.patch` releases, the scheme Claude Code, Codex and Pi publish. A
+ * Compares `major.minor.patch` releases, the scheme Claude Code, Agent Core and Pi publish. A
  * prerelease comes before the release with the same numbers.
  */
 export function compareWithLatestRelease(input: {
@@ -70,7 +70,7 @@ export async function resolveExecutablePath(executablePath: string): Promise<str
   }
 }
 
-/** The cask name when the executable lives in a Homebrew Caskroom, such as `codex`. */
+/** The cask name when the executable lives in a Homebrew Caskroom. */
 export function homebrewCaskOf(executablePath: string): string | null {
   return executablePath.match(/\/Caskroom\/([^/]+)\//)?.[1] ?? null;
 }

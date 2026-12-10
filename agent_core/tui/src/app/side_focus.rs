@@ -104,12 +104,12 @@ impl App {
             started: Instant::now(),
             retry: matches!(pane.discovery, Discovery::Failed(_)),
         });
-        let codex_home = self.config.codex_home.clone();
+        let agent_core_home = self.config.agent_core_home.clone();
         let mut view = server.request_view();
         let tx = self.app_event_tx.clone();
         tokio::spawn(async move {
             let result = view
-                .list_saved_side_chats(parent, codex_home.as_path())
+                .list_saved_side_chats(parent, agent_core_home.as_path())
                 .await
                 .map(crate::app_event::SavedSideChatData::Choices)
                 .map_err(|err| err.to_string());

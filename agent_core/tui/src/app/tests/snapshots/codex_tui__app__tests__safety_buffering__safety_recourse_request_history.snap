@@ -13,7 +13,7 @@ Scenario: The fork excludes the blocked turn and submits the selected rewrite.
     [02] <PERMISSIONS_INSTRUCTIONS>
     [03] <tools>
         Deferred tool namespaces:
-        - codex_tui: Manage Codex tasks available through the connected app server.
+        - agent_core_tui: Manage Codex tasks available through the connected app server.
         </tools>
 02:message/user:
     <ENVIRONMENT_CONTEXT>
@@ -29,7 +29,7 @@ Scenario: The fork excludes the blocked turn and submits the selected rewrite.
     [02] <PERMISSIONS_INSTRUCTIONS>
     [03] <tools>
         Deferred tool namespaces:
-        - codex_tui: Manage Codex tasks available through the connected app server.
+        - agent_core_tui: Manage Codex tasks available through the connected app server.
         </tools>
 02:message/user:
     <ENVIRONMENT_CONTEXT>

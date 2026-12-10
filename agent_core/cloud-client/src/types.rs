@@ -1,7 +1,7 @@
 //! Caller-facing native gRPC types. Diagnostics never include credentials or server payloads.
 
 use bytes::Bytes;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::header::AUTHORIZATION;

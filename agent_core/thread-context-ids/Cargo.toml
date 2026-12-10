@@ -1,5 +1,5 @@
 [package]
-name = "codex-thread-context-ids"
+name = "agent-core-thread-context-ids"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,9 +12,9 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-protocol = { workspace = true }
+agent-core-protocol = { workspace = true }
 uuid = { workspace = true, features = ["v5", "v7"] }
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }
-codex-thread-context-ids-test-support = { workspace = true }
+agent-core-thread-context-ids-test-support = { workspace = true }

@@ -15,37 +15,37 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use crate::inline_visualization::InlineVisualizationContext;
-use codex_app_server_protocol::AddCreditsNudgeCreditType;
-use codex_app_server_protocol::AddCreditsNudgeEmailStatus;
-use codex_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
-use codex_app_server_protocol::DynamicToolCallResponse;
-use codex_app_server_protocol::GetAccountRateLimitsResponse;
-use codex_app_server_protocol::MarketplaceAddResponse;
-use codex_app_server_protocol::MarketplaceRemoveResponse;
-use codex_app_server_protocol::MarketplaceUpgradeResponse;
-use codex_app_server_protocol::McpServerOauthLoginResponse;
-use codex_app_server_protocol::McpServerStatus;
-use codex_app_server_protocol::McpServerStatusDetail;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::PluginListResponse;
-use codex_app_server_protocol::PluginMarketplaceEntry;
-use codex_app_server_protocol::PluginReadParams;
-use codex_app_server_protocol::PluginReadResponse;
-use codex_app_server_protocol::PluginUninstallResponse;
-use codex_app_server_protocol::RequestId as AppServerRequestId;
-use codex_app_server_protocol::SkillsListResponse;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadGoalStatus;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_connectors::AppInfo;
-use codex_file_search::FileMatch;
-use codex_message_history::HistoryBatchCursor;
-use codex_protocol::ThreadId;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_approval_presets::ApprovalPreset;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::AddCreditsNudgeCreditType;
+use agent_core_app_server_protocol::AddCreditsNudgeEmailStatus;
+use agent_core_app_server_protocol::ConsumeAccountRateLimitResetCreditResponse;
+use agent_core_app_server_protocol::DynamicToolCallResponse;
+use agent_core_app_server_protocol::GetAccountRateLimitsResponse;
+use agent_core_app_server_protocol::MarketplaceAddResponse;
+use agent_core_app_server_protocol::MarketplaceRemoveResponse;
+use agent_core_app_server_protocol::MarketplaceUpgradeResponse;
+use agent_core_app_server_protocol::McpServerOauthLoginResponse;
+use agent_core_app_server_protocol::McpServerStatus;
+use agent_core_app_server_protocol::McpServerStatusDetail;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::PluginListResponse;
+use agent_core_app_server_protocol::PluginMarketplaceEntry;
+use agent_core_app_server_protocol::PluginReadParams;
+use agent_core_app_server_protocol::PluginReadResponse;
+use agent_core_app_server_protocol::PluginUninstallResponse;
+use agent_core_app_server_protocol::RequestId as AppServerRequestId;
+use agent_core_app_server_protocol::SkillsListResponse;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadGoalStatus;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_connectors::AppInfo;
+use agent_core_file_search::FileMatch;
+use agent_core_message_history::HistoryBatchCursor;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_approval_presets::ApprovalPreset;
+use agent_core_utils_path_uri::PathUri;
 use strum_macros::IntoStaticStr;
 use uuid::Uuid;
 
@@ -62,20 +62,20 @@ use crate::chatwidget::ThreadUsageOutcome;
 use crate::chatwidget::UserMessage;
 use crate::experimental_features::FeatureWriteResult;
 use crate::goal_files::GoalDraft;
-use codex_app_server_protocol::AskForApproval;
-use codex_config::types::ApprovalsReviewer;
-use codex_features::Feature;
-use codex_plugin::PluginCapabilitySummary;
-use codex_protocol::config_types::CollaborationModeMask;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_realtime_webrtc::StartedRealtimeWebrtcSession;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_features::Feature;
+use agent_core_plugin::PluginCapabilitySummary;
+use agent_core_protocol::config_types::CollaborationModeMask;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_realtime_webrtc::StartedRealtimeWebrtcSession;
 
 use crate::history_cell::HistoryCell;
 
 #[derive(Debug)]
 pub(crate) struct RealtimeWebrtcStartupFailure {
     pub message: String,
-    pub cause: codex_realtime_webrtc::ConnectionError,
+    pub cause: agent_core_realtime_webrtc::ConnectionError,
 }
 
 /// Global voice controls always apply to the one call's owner.
@@ -106,8 +106,8 @@ pub(crate) enum ManagedWorktreeMode {
 pub(crate) struct ManagedWorktreeTransition {
     pub(crate) source_thread_id: ThreadId,
     pub(crate) source_cwd: AbsolutePathBuf,
-    pub(crate) manager: codex_worktree::WorktreeManager,
-    pub(crate) checkout: codex_worktree::ManagedWorktree,
+    pub(crate) manager: agent_core_worktree::WorktreeManager,
+    pub(crate) checkout: agent_core_worktree::ManagedWorktree,
     pub(crate) config: Box<crate::legacy_core::config::Config>,
     pub(crate) mode: ManagedWorktreeMode,
     pub(crate) name: Option<String>,
@@ -121,8 +121,8 @@ pub(crate) struct ManagedWorktreeCreated {
     pub(crate) name: Option<String>,
     pub(crate) result: Result<
         (
-            codex_worktree::WorktreeManager,
-            codex_worktree::ManagedWorktree,
+            agent_core_worktree::WorktreeManager,
+            agent_core_worktree::ManagedWorktree,
         ),
         String,
     >,
@@ -353,7 +353,7 @@ impl CapturedSideWork {
     }
 }
 
-pub(crate) struct OriginRequestHandle(pub(crate) codex_app_server_client::AppServerRequestHandle);
+pub(crate) struct OriginRequestHandle(pub(crate) agent_core_app_server_client::AppServerRequestHandle);
 
 impl std::fmt::Debug for OriginRequestHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -374,7 +374,7 @@ pub(crate) enum AppEvent {
         request_id: uuid::Uuid,
         email: Option<String>,
         workspace: Option<String>,
-        plan_type: codex_protocol::account::PlanType,
+        plan_type: agent_core_protocol::account::PlanType,
     },
     SecuritySetupLoaded {
         request_id: uuid::Uuid,
@@ -589,8 +589,8 @@ pub(crate) enum AppEvent {
         parent: ThreadId,
         source: ThreadId,
         request: uuid::Uuid,
-        original_path: codex_app_server_client::AppServerPath,
-        path: std::result::Result<codex_utils_path_uri::PathUri, String>,
+        original_path: agent_core_app_server_client::AppServerPath,
+        path: std::result::Result<agent_core_utils_path_uri::PathUri, String>,
         location: Option<crate::markdown_render::SourceLocation>,
     },
     SidebarDocumentLoaded {
@@ -604,7 +604,7 @@ pub(crate) enum AppEvent {
         backend_id: crate::backend_id::BackendId,
         parent: ThreadId,
         request: uuid::Uuid,
-        page: Option<codex_app_server_protocol::ThreadItemsListResponse>,
+        page: Option<agent_core_app_server_protocol::ThreadItemsListResponse>,
     },
     SavedSideChatsLoaded {
         backend_id: crate::backend_id::BackendId,
@@ -644,7 +644,7 @@ pub(crate) enum AppEvent {
         request_id: AppServerRequestId,
         attempt_id: Uuid,
         result: Result<
-            codex_app_server_protocol::UserVerificationProof,
+            agent_core_app_server_protocol::UserVerificationProof,
             crate::app_command::UserVerificationFailure,
         >,
     },
@@ -770,7 +770,7 @@ pub(crate) enum AppEvent {
     /// Move the empty Cloud draft to the selected environment.
     StartCloudConversation {
         source: crate::backend_id::ThreadKey,
-        saved_environment: Option<codex_app_server_client::SavedEnvironment>,
+        saved_environment: Option<agent_core_app_server_client::SavedEnvironment>,
     },
 
     /// Continue a provider-locked conversation in a fresh chat using its saved history.
@@ -822,7 +822,7 @@ pub(crate) enum AppEvent {
     StartupThreadStarted {
         backend_id: crate::backend_id::BackendId,
         result: color_eyre::Result<AppServerStartedThread>,
-        cloud_environment: Option<codex_app_server_client::SavedEnvironment>,
+        cloud_environment: Option<agent_core_app_server_client::SavedEnvironment>,
     },
 
     /// Register a tool-created or resumed background thread and its overview metadata.
@@ -1072,7 +1072,7 @@ pub(crate) enum AppEvent {
     RestoreBackgroundTerminals(ThreadId),
     BackgroundTerminalsLoaded {
         request_id: Uuid,
-        terminals: Vec<codex_app_server_protocol::ThreadBackgroundTerminal>,
+        terminals: Vec<agent_core_app_server_protocol::ThreadBackgroundTerminal>,
     },
 
     /// Fetch backend-estimated usage for the currently visible enterprise thread.
@@ -1256,7 +1256,7 @@ pub(crate) enum AppEvent {
     /// Result of fetching lifecycle hook inventory.
     HooksLoaded {
         target: crate::hooks_rpc::HooksListTarget,
-        result: Result<codex_app_server_protocol::HooksListEntry, String>,
+        result: Result<agent_core_app_server_protocol::HooksListEntry, String>,
     },
 
     /// Open the prompt for adding a marketplace source.
@@ -1509,7 +1509,7 @@ pub(crate) enum AppEvent {
     ConsolidateAgentMessage {
         /// Bounds the search across notices, including when the stream emitted no cells.
         emitted_cells: usize,
-        phase: Option<codex_protocol::models::MessagePhase>,
+        phase: Option<agent_core_protocol::models::MessagePhase>,
         interrupted_item: Option<(String, String)>,
         source: String,
         copy_source: Option<String>,
@@ -1587,7 +1587,7 @@ pub(crate) enum AppEvent {
     RealtimeWebrtcConnected {
         thread_id: ThreadId,
         attempt_id: u64,
-        result: Result<(), codex_realtime_webrtc::ConnectionError>,
+        result: Result<(), agent_core_realtime_webrtc::ConnectionError>,
     },
 
     /// Stop voice on its original thread after its chat widget is replaced.
@@ -1615,16 +1615,16 @@ pub(crate) enum AppEvent {
 
     OpenQuickDialEditor {
         target: crate::chatwidget::quick_dials::QuickDialEditorTarget,
-        dial: Option<codex_config::types::QuickDial>,
+        dial: Option<agent_core_config::types::QuickDial>,
     },
-    OpenQuickDialSavePicker(codex_config::types::QuickDial),
+    OpenQuickDialSavePicker(agent_core_config::types::QuickDial),
     ConfirmQuickDial {
         slot: u8,
-        dial: Option<codex_config::types::QuickDial>,
+        dial: Option<agent_core_config::types::QuickDial>,
     },
     SaveQuickDial {
         slot: u8,
-        dial: Option<codex_config::types::QuickDial>,
+        dial: Option<agent_core_config::types::QuickDial>,
     },
     RecallQuickDial {
         slot: u8,
@@ -1638,30 +1638,30 @@ pub(crate) enum AppEvent {
     OpenRealtimeSoundDevices,
     OpenRealtimeVoices,
     OpenRealtimeDevicePicker {
-        kind: codex_realtime_webrtc::AudioDeviceKind,
+        kind: agent_core_realtime_webrtc::AudioDeviceKind,
     },
     OpenRealtimeInputChannels {
-        device: codex_realtime_webrtc::AudioDevice,
+        device: agent_core_realtime_webrtc::AudioDevice,
     },
     RealtimeDevicesListed {
         origin: Option<ThreadId>,
-        kind: codex_realtime_webrtc::AudioDeviceKind,
-        result: Result<Vec<codex_realtime_webrtc::AudioDevice>, String>,
+        kind: agent_core_realtime_webrtc::AudioDeviceKind,
+        result: Result<Vec<agent_core_realtime_webrtc::AudioDevice>, String>,
     },
     PersistRealtimeDevice {
-        kind: codex_realtime_webrtc::AudioDeviceKind,
+        kind: agent_core_realtime_webrtc::AudioDeviceKind,
         name: Option<String>,
     },
     PersistRealtimeInputChannel {
-        channel: Option<codex_config::config_toml::MicrophoneChannels>,
+        channel: Option<agent_core_config::config_toml::MicrophoneChannels>,
     },
 
     RealtimeVoicesLoaded {
         origin: Option<ThreadId>,
-        result: anyhow::Result<codex_app_server_protocol::AccountVoiceSettingsReadResponse>,
+        result: anyhow::Result<agent_core_app_server_protocol::AccountVoiceSettingsReadResponse>,
     },
     PersistRealtimeVoiceSelection {
-        voice: codex_app_server_protocol::AccountVoiceOption,
+        voice: agent_core_app_server_protocol::AccountVoiceOption,
     },
     RealtimeVoiceSaved {
         origin: Option<ThreadId>,
@@ -1814,7 +1814,7 @@ pub(crate) enum AppEvent {
     FetchExperimentalFeatures {
         thread_id: ThreadId,
         response_tx: tokio::sync::oneshot::Sender<
-            Result<Vec<codex_app_server_protocol::ExperimentalFeature>, String>,
+            Result<Vec<agent_core_app_server_protocol::ExperimentalFeature>, String>,
         >,
     },
 
@@ -2029,7 +2029,7 @@ pub(crate) enum AppEvent {
     TerminalTitleSetupCancelled,
 
     /// Remember the Command Center grouping across launches.
-    PersistAgentsOverviewGrouping(codex_config::types::AgentsOverviewGrouping),
+    PersistAgentsOverviewGrouping(agent_core_config::types::AgentsOverviewGrouping),
 
     Provider(crate::app::provider::Event),
 
@@ -2050,7 +2050,7 @@ pub(crate) enum AppEvent {
     /// Save the connected server's reasoning-summary default for new chats.
     SaveReasoningSummary {
         backend: BackendId,
-        summary: codex_protocol::config_types::ReasoningSummary,
+        summary: agent_core_protocol::config_types::ReasoningSummary,
     },
 
     /// Refresh the connected server's reasoning-summary default without writing config.

@@ -3,24 +3,24 @@
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
-use codex_windows_sandbox::ProvisioningMessage;
-use codex_windows_sandbox::WindowsSandboxProvisioningSettings;
-use codex_windows_sandbox::WindowsSandboxProxyListeners;
-use codex_windows_sandbox::read_provisioning_frame;
+use agent_core_windows_sandbox::PROVISIONING_PROTOCOL_VERSION;
+use agent_core_windows_sandbox::ProvisioningMessage;
+use agent_core_windows_sandbox::WindowsSandboxProvisioningSettings;
+use agent_core_windows_sandbox::WindowsSandboxProxyListeners;
+use agent_core_windows_sandbox::read_provisioning_frame;
 use std::path::PathBuf;
 
 use super::MAX_REQUEST_BYTES;
 
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) enum ServiceRequest {
-    RegisterInstallation { codex_home: PathBuf },
+    RegisterInstallation { agent_core_home: PathBuf },
     ProvisionSandbox(ProvisioningRequest),
 }
 
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) struct ProvisioningRequest {
-    pub(crate) codex_home: PathBuf,
+    pub(crate) agent_core_home: PathBuf,
     pub(crate) registered_core: bool,
     pub(crate) refresh_only: bool,
     pub(crate) listeners: WindowsSandboxProxyListeners,
@@ -46,16 +46,16 @@ pub(super) fn validate_request(request: &[u8]) -> Result<ServiceRequest> {
         );
     }
     let request = match frame.message {
-        ProvisioningMessage::RegisterInstallationRequest { codex_home } => {
-            validate_home(&codex_home)?;
+        ProvisioningMessage::RegisterInstallationRequest { agent_core_home } => {
+            validate_home(&agent_core_home)?;
             return Ok(ServiceRequest::RegisterInstallation {
-                codex_home: PathBuf::from(codex_home),
+                agent_core_home: PathBuf::from(agent_core_home),
             });
         }
         ProvisioningMessage::ProvisionSandboxRequest { payload } => payload,
         ProvisioningMessage::ProvisionSandboxResponse { .. } => bail!("expected a service request"),
     };
-    validate_home(&request.codex_home)?;
+    validate_home(&request.agent_core_home)?;
     if request.refresh_only && !request.registered_core {
         bail!("registration refresh requires registered Core");
     }
@@ -81,7 +81,7 @@ pub(super) fn validate_request(request: &[u8]) -> Result<ServiceRequest> {
         bail!("provisioning listener is absent from the proxy settings");
     }
     Ok(ServiceRequest::ProvisionSandbox(ProvisioningRequest {
-        codex_home: PathBuf::from(request.codex_home),
+        agent_core_home: PathBuf::from(request.agent_core_home),
         registered_core: request.registered_core,
         refresh_only: request.refresh_only,
         listeners,

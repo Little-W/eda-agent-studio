@@ -7,14 +7,14 @@ use std::task::Wake;
 use std::time::Duration;
 
 use anyhow::Context;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_extension_api::SessionIsolation;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPolicy;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ThreadStoreError;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_extension_api::SessionIsolation;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPolicy;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ThreadStoreError;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -220,14 +220,14 @@ async fn owner_cancellation_closes_agent_and_preserves_history_and_parent() -> a
     ));
     let history = fixture
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id: agent.thread_id,
             include_archived: false,
         })
         .await?;
     assert!(history.items.iter().any(|item| matches!(
         item,
-        codex_history::RolloutItem::EventMsg {
+        agent_core_history::RolloutItem::EventMsg {
             event: EventMsg::TurnComplete(_),
             ..
         }
@@ -265,7 +265,7 @@ async fn startup_allowlist_controls_advertising_and_execution(
             config.update_plan_enabled = true;
             config
                 .features
-                .disable(codex_features::Feature::CodeMode)
+                .disable(agent_core_features::Feature::CodeMode)
                 .expect("disable Code Mode for direct-tool assertions");
         })
         .build_with_auto_env(&server)
@@ -354,17 +354,17 @@ async fn startup_allowlist_controls_advertising_and_execution(
     Ok(())
 }
 
-#[test_case(None, Some(codex_guardian_reviewer::reviewer_tool_policy()), false; "explicit_policy")]
+#[test_case(None, Some(agent_core_guardian_reviewer::reviewer_tool_policy()), false; "explicit_policy")]
 #[test_case(None, None, true; "ordinary_defaults")]
-#[test_case(Some(codex_protocol::protocol::SessionSource::Internal(
-    codex_protocol::protocol::InternalSessionSource::Guardian)), None, false; "internal_guardian_fallback")]
-#[test_case(Some(codex_protocol::protocol::SessionSource::SubAgent(
-    codex_protocol::protocol::SubAgentSource::Other("guardian".to_owned()))), None, false; "legacy_guardian_fallback")]
-#[test_case(Some(codex_protocol::protocol::SessionSource::Internal(
-    codex_protocol::protocol::InternalSessionSource::Guardian)), Some(ToolPolicy::default()), true; "explicit_policy_overrides_identity")]
+#[test_case(Some(agent_core_protocol::protocol::SessionSource::Internal(
+    agent_core_protocol::protocol::InternalSessionSource::Guardian)), None, false; "internal_guardian_fallback")]
+#[test_case(Some(agent_core_protocol::protocol::SessionSource::SubAgent(
+    agent_core_protocol::protocol::SubAgentSource::Other("guardian".to_owned()))), None, false; "legacy_guardian_fallback")]
+#[test_case(Some(agent_core_protocol::protocol::SessionSource::Internal(
+    agent_core_protocol::protocol::InternalSessionSource::Guardian)), Some(ToolPolicy::default()), true; "explicit_policy_overrides_identity")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn startup_tool_policy_controls_additional_permission_parameters(
-    source: Option<codex_protocol::protocol::SessionSource>,
+    source: Option<agent_core_protocol::protocol::SessionSource>,
     policy: Option<ToolPolicy>,
     expose_additional_permissions: bool,
 ) -> anyhow::Result<()> {
@@ -374,11 +374,11 @@ async fn startup_tool_policy_controls_additional_permission_parameters(
         .with_config(|config| {
             config
                 .features
-                .disable(codex_features::Feature::CodeMode)
+                .disable(agent_core_features::Feature::CodeMode)
                 .expect("disable Code Mode for direct-tool assertions");
             config
                 .features
-                .enable(codex_features::Feature::ExecPermissionApprovals)
+                .enable(agent_core_features::Feature::ExecPermissionApprovals)
                 .expect("enable additional-permission schema for startup assertions");
         })
         .build_with_auto_env(&server)
@@ -456,7 +456,7 @@ async fn feedback_rollout_selection_survives_writer_shutdown() -> anyhow::Result
     assert_eq!(fixture.codex.feedback_rollout_path().await?, None);
     fixture
         .thread_store
-        .persist_thread(thread_id, codex_thread_store::PersistContext::Standard)
+        .persist_thread(thread_id, agent_core_thread_store::PersistContext::Standard)
         .await?;
     let path = fixture.codex.rollout_path().expect("local rollout");
     fixture.codex.shutdown_and_wait().await?;

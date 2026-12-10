@@ -6,22 +6,22 @@ use crate::cache::ModelsCacheEntry;
 use crate::cache::ModelsCacheError;
 use crate::cache::ModelsCacheFuture;
 use chrono::Utc;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthRefreshContext;
-use codex_login::TokenData;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::error::CodexErr;
-use codex_protocol::openai_models::DaybreakAvailability;
-use codex_protocol::openai_models::ModelAccessPrograms;
-use codex_protocol::openai_models::ModelOrigin;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_login::TokenData;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::openai_models::DaybreakAvailability;
+use agent_core_protocol::openai_models::ModelAccessPrograms;
+use agent_core_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::VecDeque;
@@ -255,14 +255,14 @@ impl TestModelsEndpoint {
 struct TestExternalApiKeyAuth;
 
 impl ExternalAuth for TestExternalApiKeyAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Ok(CodexAuth::from_api_key("test-external-api-key")) })
     }
 
     fn refresh(
         &self,
         _context: ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Ok(CodexAuth::from_api_key("test-external-api-key")) })
     }
 }
@@ -271,14 +271,14 @@ impl ExternalAuth for TestExternalApiKeyAuth {
 struct TestUnresolvedExternalApiKeyAuth;
 
 impl ExternalAuth for TestUnresolvedExternalApiKeyAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Err(std::io::Error::other("unresolved test auth")) })
     }
 
     fn refresh(
         &self,
         _context: ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Err(std::io::Error::other("unresolved test auth")) })
     }
 }
@@ -321,11 +321,11 @@ impl ModelsEndpointClient for TestModelsEndpoint {
 }
 
 fn openai_manager_for_tests(
-    codex_home: std::path::PathBuf,
+    agent_core_home: std::path::PathBuf,
     endpoint_client: Arc<dyn ModelsEndpointClient>,
 ) -> OpenAiModelsManager {
     openai_manager_for_tests_with_auth(
-        codex_home,
+        agent_core_home,
         endpoint_client,
         Some(AuthManager::from_auth_for_testing(
             CodexAuth::create_dummy_chatgpt_auth_for_testing(),
@@ -334,19 +334,19 @@ fn openai_manager_for_tests(
 }
 
 fn openai_manager_for_tests_with_auth(
-    codex_home: std::path::PathBuf,
+    agent_core_home: std::path::PathBuf,
     endpoint_client: Arc<dyn ModelsEndpointClient>,
     auth_manager: Option<Arc<AuthManager>>,
 ) -> OpenAiModelsManager {
-    OpenAiModelsManager::new(codex_home, endpoint_client, auth_manager)
+    OpenAiModelsManager::new(agent_core_home, endpoint_client, auth_manager)
 }
 
-async fn mutate_file_cache_for_test<F>(codex_home: &Path, f: F)
+async fn mutate_file_cache_for_test<F>(agent_core_home: &Path, f: F)
 where
     F: FnOnce(&mut ModelsCacheEntry),
 {
     let client_version = crate::client_version_to_whole();
-    let cache = FileModelsCache::new(codex_home.join(MODEL_CACHE_FILE), DEFAULT_MODEL_CACHE_TTL);
+    let cache = FileModelsCache::new(agent_core_home.join(MODEL_CACHE_FILE), DEFAULT_MODEL_CACHE_TTL);
     let mut entry = cache
         .load(&client_version)
         .await
@@ -366,9 +366,9 @@ fn static_manager_for_tests(model_catalog: ModelsResponse) -> StaticModelsManage
 
 #[tokio::test]
 async fn file_cache_implements_models_cache_contract() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let cache = FileModelsCache::new(
-        codex_home.path().join(MODEL_CACHE_FILE),
+        agent_core_home.path().join(MODEL_CACHE_FILE),
         DEFAULT_MODEL_CACHE_TTL,
     );
     let client_version = crate::client_version_to_whole();
@@ -399,9 +399,9 @@ async fn file_cache_implements_models_cache_contract() {
 
 #[tokio::test]
 async fn file_cache_refresh_ttl_renews_expired_entry_without_serving_it_stale() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let cache = FileModelsCache::new(
-        codex_home.path().join(MODEL_CACHE_FILE),
+        agent_core_home.path().join(MODEL_CACHE_FILE),
         DEFAULT_MODEL_CACHE_TTL,
     );
     let client_version = crate::client_version_to_whole();
@@ -640,8 +640,8 @@ async fn etag_hint_counts_one_outcome_per_comparison() -> Result<(), Box<dyn std
         );
         return Ok(());
     }
-    let metrics = codex_otel::install_global_metrics(codex_otel::MetricsClient::new(
-        codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+    let metrics = agent_core_otel::install_global_metrics(agent_core_otel::MetricsClient::new(
+        agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
             .with_runtime_reader(),
     )?);
     let endpoint = Arc::new(TestModelsEndpoint {
@@ -749,12 +749,12 @@ async fn injected_cache_ttl_refresh_preserves_cached_payload() {
     assert_eq!(stored_entries[0].models, cached_models);
 }
 
-async fn chatgpt_auth_tokens_for_tests(codex_home: &Path) -> CodexAuth {
-    let auth_dot_json = codex_login::AuthDotJson {
+async fn chatgpt_auth_tokens_for_tests(agent_core_home: &Path) -> CodexAuth {
+    let auth_dot_json = agent_core_login::AuthDotJson {
         auth_mode: Some(AuthMode::ChatgptAuthTokens),
         openai_api_key: None,
         tokens: Some(TokenData {
-            id_token: codex_login::token_data::parse_chatgpt_jwt_claims(
+            id_token: agent_core_login::token_data::parse_chatgpt_jwt_claims(
                 "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.\
 eyJlbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9wbGFuX3R5cGUiOiJwcm8iLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLWlkIiwiY2hhdGdwdF9hY2NvdW50X2lkIjoiYWNjb3VudC1pZCJ9fQ.\
 c2ln",
@@ -772,19 +772,19 @@ c2ln",
         bedrock_api_key: None,
         bedrock_access_keys: None,
     };
-    std::fs::create_dir_all(codex_home).expect("codex home should be created");
+    std::fs::create_dir_all(agent_core_home).expect("codex home should be created");
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         serde_json::to_string(&auth_dot_json).expect("auth should serialize"),
     )
     .expect("auth.json should be written");
 
     CodexAuth::from_auth_storage(
-        codex_home,
+        agent_core_home,
         AuthCredentialsStoreMode::File,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::default(),
-        &codex_login::test_support::transport_default_auth_route_config(),
+        &agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await
     .expect("auth should load")
@@ -877,9 +877,9 @@ async fn static_manager_uses_empty_default_when_fallback_is_allowed_and_catalog_
 
 #[tokio::test]
 async fn dynamic_manager_preserves_requested_model_when_fallback_is_allowed() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(Vec::new());
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
     let requested_model = Some("unsupported".to_string());
 
     let model = manager
@@ -897,13 +897,13 @@ async fn dynamic_manager_preserves_requested_model_when_fallback_is_allowed() {
 
 #[tokio::test]
 async fn get_model_info_tracks_metadata_origin() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let config = ModelsManagerConfig {
         base_instructions: Some("Custom instructions".to_string()),
         ..Default::default()
     };
     let manager = openai_manager_for_tests(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         TestModelsEndpoint::new(Vec::new()),
     );
     let known_slug = manager
@@ -934,9 +934,9 @@ async fn get_model_info_tracks_metadata_origin() {
 
 #[tokio::test]
 async fn get_model_info_applies_long_context_override_to_bundled_gpt_5_6_models() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let manager = openai_manager_for_tests(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         TestModelsEndpoint::new(Vec::new()),
     );
     let config = ModelsManagerConfig {
@@ -1023,10 +1023,10 @@ async fn get_model_info_matches_hyphenated_provider_namespace_suffix() {
 
 #[tokio::test]
 async fn get_model_info_rejects_multi_segment_namespace_suffix_matching() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let config = ModelsManagerConfig::default();
     let manager = openai_manager_for_tests(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         TestModelsEndpoint::new(Vec::new()),
     );
     let known_slug = manager
@@ -1050,9 +1050,9 @@ async fn refresh_available_models_sorts_by_priority() {
         remote_model("priority-low", "Low", /*priority*/ 1),
         remote_model("priority-high", "High", /*priority*/ 0),
     ];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![remote_models.clone()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     let available = manager
         .list_models(
@@ -1087,9 +1087,9 @@ async fn refresh_available_models_uses_remote_only_catalog_for_chatgpt_auth() {
         "ChatGPT Visible",
         /*priority*/ 0,
     )];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![remote_models.clone()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     manager
         .refresh_available_models(
@@ -1110,10 +1110,10 @@ async fn refresh_available_models_uses_cached_remote_only_catalog_for_chatgpt_au
         "ChatGPT Cached",
         /*priority*/ 0,
     )];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let fetch_endpoint = TestModelsEndpoint::new(vec![remote_models.clone()]);
     let fetch_manager =
-        openai_manager_for_tests(codex_home.path().to_path_buf(), fetch_endpoint.clone());
+        openai_manager_for_tests(agent_core_home.path().to_path_buf(), fetch_endpoint.clone());
 
     fetch_manager
         .refresh_available_models(
@@ -1125,7 +1125,7 @@ async fn refresh_available_models_uses_cached_remote_only_catalog_for_chatgpt_au
 
     let cache_endpoint = TestModelsEndpoint::new(Vec::new());
     let cache_manager =
-        openai_manager_for_tests(codex_home.path().to_path_buf(), cache_endpoint.clone());
+        openai_manager_for_tests(agent_core_home.path().to_path_buf(), cache_endpoint.clone());
 
     cache_manager
         .refresh_available_models(
@@ -1150,9 +1150,9 @@ async fn get_model_info_uses_fallback_for_bundled_models_when_chatgpt_remote_is_
         "ChatGPT Model Info",
         /*priority*/ 0,
     )];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![remote_models]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint);
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint);
     let bundled_slug = load_remote_models_from_file()
         .expect("bundled models should parse")
         .first()
@@ -1178,9 +1178,9 @@ async fn get_model_info_uses_fallback_for_bundled_models_when_chatgpt_remote_is_
 
 #[tokio::test]
 async fn refresh_available_models_preserves_bundled_catalog_for_empty_chatgpt_remote() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![Vec::new()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint);
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint);
     let expected = load_remote_models_from_file().expect("bundled models should parse");
 
     manager
@@ -1202,9 +1202,9 @@ async fn refresh_available_models_merges_hidden_only_chatgpt_remote_with_bundled
         /*priority*/ 0,
         "hide",
     );
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![vec![hidden_remote.clone()]]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint);
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint);
     let mut expected = load_remote_models_from_file().expect("bundled models should parse");
     expected.push(hidden_remote);
 
@@ -1226,14 +1226,14 @@ async fn refresh_available_models_keeps_merging_for_custom_api_auth() {
         "API Auth Visible",
         /*priority*/ 0,
     )];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = Arc::new(TestModelsEndpoint {
         has_command_auth: true,
         responses: Mutex::new(vec![Ok(remote_models.clone())].into()),
         ..TestModelsEndpoint::default()
     });
     let manager = openai_manager_for_tests_with_auth(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         Some(AuthManager::from_auth_for_testing(CodexAuth::from_api_key(
             "test-api-key",
@@ -1286,12 +1286,12 @@ async fn authoritative_catalog_access_rejection_invalidates_cache_until_refresh_
     for error in [
         catalog_http_error(/*status*/ 401),
         catalog_http_error(/*status*/ 403),
-        CodexErr::RefreshTokenFailed(codex_protocol::error::RefreshTokenFailedError::new(
-            codex_protocol::error::RefreshTokenFailedReason::Revoked,
+        CodexErr::RefreshTokenFailed(agent_core_protocol::error::RefreshTokenFailedError::new(
+            agent_core_protocol::error::RefreshTokenFailedReason::Revoked,
             "credentials revoked",
         )),
         CodexErrorDetails::GatewayLoginRequired(
-            codex_login::GatewayAuthError::LoginRequired.to_string(),
+            agent_core_login::GatewayAuthError::LoginRequired.to_string(),
         )
         .into(),
     ] {
@@ -1352,7 +1352,7 @@ async fn authoritative_catalog_access_rejection_invalidates_cache_until_refresh_
 }
 
 fn catalog_http_error(status: u16) -> CodexErr {
-    CodexErr::UnexpectedStatus(codex_protocol::error::UnexpectedResponseError {
+    CodexErr::UnexpectedStatus(agent_core_protocol::error::UnexpectedResponseError {
         status: status.try_into().expect("valid status"),
         body: String::new(),
         user_message: None,
@@ -1373,7 +1373,7 @@ async fn authoritative_catalog_refresh_failure_preserves_snapshot_and_freshness(
         catalog_http_error(/*status*/ 503),
         catalog_http_error(/*status*/ 404),
         CodexErr::InvalidRequest("malformed catalog".to_string()),
-        CodexErr::InvalidRequest(codex_login::GatewayAuthError::LoginInProgress.to_string()),
+        CodexErr::InvalidRequest(agent_core_login::GatewayAuthError::LoginInProgress.to_string()),
     ] {
         let cache = Arc::new(TestModelsCache::default());
         let mut model = remote_model("provider-model", "Provider Model", /*priority*/ 0);
@@ -1486,9 +1486,9 @@ async fn failed_discovery_does_not_reuse_a_catalog_from_another_identity() {
 #[tokio::test]
 async fn refresh_available_models_uses_cache_when_fresh() {
     let remote_models = vec![remote_model("cached", "Cached", /*priority*/ 5)];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![remote_models.clone()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     manager
         .refresh_available_models(
@@ -1517,7 +1517,7 @@ async fn refresh_available_models_uses_cache_when_fresh() {
 
 #[tokio::test]
 async fn online_refresh_updates_access_programs_with_unchanged_etag() {
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let granted_model = ModelInfo {
         available_access_programs: Some(ModelAccessPrograms {
             daybreak_availability: Default::default(),
@@ -1542,7 +1542,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
         etag: Some("stable-catalog-etag".to_string()),
         ..TestModelsEndpoint::default()
     });
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     // Caller-specific access can change without changing the catalog ETag.
     for model in [granted_model, revoked_model] {
@@ -1563,7 +1563,7 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
         // A new manager must read the latest access metadata from the disk cache.
         let cache_endpoint = TestModelsEndpoint::new(Vec::new());
         let cache_manager =
-            openai_manager_for_tests(codex_home.path().to_path_buf(), cache_endpoint.clone());
+            openai_manager_for_tests(agent_core_home.path().to_path_buf(), cache_endpoint.clone());
         assert_eq!(
             cache_manager
                 .list_models(
@@ -1591,10 +1591,10 @@ async fn online_refresh_updates_access_programs_with_unchanged_etag() {
 #[tokio::test]
 async fn refresh_available_models_refetches_when_cache_stale() {
     let initial_models = vec![remote_model("stale", "Stale", /*priority*/ 1)];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let updated_models = vec![remote_model("fresh", "Fresh", /*priority*/ 9)];
     let endpoint = TestModelsEndpoint::new(vec![initial_models.clone(), updated_models.clone()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     manager
         .refresh_available_models(
@@ -1605,7 +1605,7 @@ async fn refresh_available_models_refetches_when_cache_stale() {
         .expect("initial refresh succeeds");
 
     // Rewrite cache with an old timestamp so it is treated as stale.
-    mutate_file_cache_for_test(codex_home.path(), |cache| {
+    mutate_file_cache_for_test(agent_core_home.path(), |cache| {
         cache.fetched_at = Utc::now() - chrono::Duration::hours(1);
     })
     .await;
@@ -1628,10 +1628,10 @@ async fn refresh_available_models_refetches_when_cache_stale() {
 #[tokio::test]
 async fn refresh_available_models_refetches_when_version_mismatch() {
     let initial_models = vec![remote_model("old", "Old", /*priority*/ 1)];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let updated_models = vec![remote_model("new", "New", /*priority*/ 2)];
     let endpoint = TestModelsEndpoint::new(vec![initial_models.clone(), updated_models.clone()]);
-    let manager = openai_manager_for_tests(codex_home.path().to_path_buf(), endpoint.clone());
+    let manager = openai_manager_for_tests(agent_core_home.path().to_path_buf(), endpoint.clone());
 
     manager
         .refresh_available_models(
@@ -1641,7 +1641,7 @@ async fn refresh_available_models_refetches_when_version_mismatch() {
         .await
         .expect("initial refresh succeeds");
 
-    mutate_file_cache_for_test(codex_home.path(), |cache| {
+    mutate_file_cache_for_test(agent_core_home.path(), |cache| {
         let client_version = crate::client_version_to_whole();
         cache.client_version = Some(format!("{client_version}-mismatch"));
     })
@@ -1669,7 +1669,7 @@ async fn refresh_available_models_drops_removed_remote_models() {
         "Remote Old",
         /*priority*/ 1,
     )];
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let refreshed_models = vec![remote_model(
         "remote-new",
         "Remote New",
@@ -1678,7 +1678,7 @@ async fn refresh_available_models_drops_removed_remote_models() {
     let endpoint = TestModelsEndpoint::new(vec![initial_models, refreshed_models]);
     let manager = OpenAiModelsManager::new_with_cache(
         Arc::new(FileModelsCache::new(
-            codex_home.path().join(MODEL_CACHE_FILE),
+            agent_core_home.path().join(MODEL_CACHE_FILE),
             Duration::ZERO,
         )),
         endpoint.clone(),
@@ -1724,14 +1724,14 @@ async fn refresh_available_models_drops_removed_remote_models() {
 #[tokio::test]
 async fn refresh_available_models_skips_network_without_auth() {
     let dynamic_slug = "dynamic-model-only-for-test-noauth";
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::without_refresh(vec![vec![remote_model(
         dynamic_slug,
         "No Auth",
         /*priority*/ 1,
     )]]);
     let manager = openai_manager_for_tests_with_auth(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         /*auth_manager*/ None,
     );
@@ -1833,7 +1833,7 @@ impl ModelsEndpointClient for TestAuthAwareModelsEndpoint {
 #[tokio::test]
 async fn refresh_available_models_fetches_when_external_api_key_overrides_chatgpt_auth() {
     let dynamic_slug = "dynamic-model-only-for-test-external-api-key";
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let auth_manager =
         AuthManager::from_auth_for_testing(CodexAuth::create_dummy_chatgpt_auth_for_testing());
     auth_manager
@@ -1849,7 +1849,7 @@ async fn refresh_available_models_fetches_when_external_api_key_overrides_chatgp
         )]],
     );
     let manager = openai_manager_for_tests_with_auth(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         Some(auth_manager),
     );
@@ -1875,7 +1875,7 @@ async fn refresh_available_models_fetches_when_external_api_key_overrides_chatgp
 #[tokio::test]
 async fn refresh_available_models_uses_cached_chatgpt_when_external_api_key_is_unresolved() {
     let dynamic_slug = "dynamic-model-only-for-test-unresolved-external-api-key";
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let auth_manager =
         AuthManager::from_auth_for_testing(CodexAuth::create_dummy_chatgpt_auth_for_testing());
     auth_manager
@@ -1891,7 +1891,7 @@ async fn refresh_available_models_uses_cached_chatgpt_when_external_api_key_is_u
         )]],
     );
     let manager = openai_manager_for_tests_with_auth(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         Some(auth_manager),
     );
@@ -1920,15 +1920,15 @@ async fn refresh_available_models_uses_cached_chatgpt_when_external_api_key_is_u
 #[tokio::test]
 async fn refresh_available_models_fetches_with_chatgpt_auth_tokens() {
     let dynamic_slug = "dynamic-model-only-for-test-chatgpt-auth-tokens";
-    let codex_home = tempdir().expect("temp dir");
+    let agent_core_home = tempdir().expect("temp dir");
     let endpoint = TestModelsEndpoint::new(vec![vec![remote_model(
         dynamic_slug,
         "ChatGPT Auth Tokens",
         /*priority*/ 1,
     )]]);
-    let auth = chatgpt_auth_tokens_for_tests(codex_home.path()).await;
+    let auth = chatgpt_auth_tokens_for_tests(agent_core_home.path()).await;
     let manager = openai_manager_for_tests_with_auth(
-        codex_home.path().to_path_buf(),
+        agent_core_home.path().to_path_buf(),
         endpoint.clone(),
         Some(AuthManager::from_auth_for_testing(auth)),
     );

@@ -11,32 +11,32 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server::INVALID_PARAMS_ERROR_CODE;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadSection;
-use codex_app_server_protocol::ThreadSectionAppearance;
-use codex_app_server_protocol::ThreadSectionCreateParams;
-use codex_app_server_protocol::ThreadSectionCreateResponse;
-use codex_app_server_protocol::ThreadSectionDeleteParams;
-use codex_app_server_protocol::ThreadSectionDeleteResponse;
-use codex_app_server_protocol::ThreadSectionListParams;
-use codex_app_server_protocol::ThreadSectionListResponse;
-use codex_app_server_protocol::ThreadSectionMoveParams;
-use codex_app_server_protocol::ThreadSectionMoveResponse;
-use codex_app_server_protocol::ThreadSectionUpdateParams;
-use codex_app_server_protocol::ThreadSectionUpdateResponse;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnarchiveResponse;
-use codex_features::Feature;
-use codex_state::PINNED_THREAD_SECTION_ID;
-use codex_state::PINNED_THREAD_SECTION_NAME;
+use agent_core_app_server::INVALID_PARAMS_ERROR_CODE;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadSection;
+use agent_core_app_server_protocol::ThreadSectionAppearance;
+use agent_core_app_server_protocol::ThreadSectionCreateParams;
+use agent_core_app_server_protocol::ThreadSectionCreateResponse;
+use agent_core_app_server_protocol::ThreadSectionDeleteParams;
+use agent_core_app_server_protocol::ThreadSectionDeleteResponse;
+use agent_core_app_server_protocol::ThreadSectionListParams;
+use agent_core_app_server_protocol::ThreadSectionListResponse;
+use agent_core_app_server_protocol::ThreadSectionMoveParams;
+use agent_core_app_server_protocol::ThreadSectionMoveResponse;
+use agent_core_app_server_protocol::ThreadSectionUpdateParams;
+use agent_core_app_server_protocol::ThreadSectionUpdateResponse;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnarchiveResponse;
+use agent_core_features::Feature;
+use agent_core_state::PINNED_THREAD_SECTION_ID;
+use agent_core_state::PINNED_THREAD_SECTION_NAME;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -49,11 +49,11 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 #[tokio::test]
 async fn thread_section_moves_notify_other_clients() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
-    let (mut server, address) = spawn_websocket_server(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    let (mut server, address) = spawn_websocket_server(agent_core_home.path()).await?;
     let mut writer = connect_websocket(address).await?;
     let mut observer = connect_websocket(address).await?;
     for client in [&mut writer, &mut observer] {
@@ -114,12 +114,12 @@ async fn section_request_error(
 #[tokio::test]
 async fn custom_sections_remain_discoverable_across_ordered_updates_and_restart() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -203,7 +203,7 @@ async fn custom_sections_remain_discoverable_across_ordered_updates_and_restart(
 
     drop(server);
     let mut restarted = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let persisted: ThreadSectionListResponse = restarted
@@ -246,12 +246,12 @@ async fn custom_sections_remain_discoverable_across_ordered_updates_and_restart(
 #[tokio::test]
 async fn deleting_custom_sections_unassigns_active_and_archived_members() -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let first_thread = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T08-00-00",
         "2025-01-06T08:00:00Z",
         "First thread",
@@ -259,7 +259,7 @@ async fn deleting_custom_sections_unassigns_active_and_archived_members() -> Res
         /*git_info*/ None,
     )?;
     let archived_thread = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-06T09-00-00",
         "2025-01-06T09:00:00Z",
         "Archived thread",
@@ -267,7 +267,7 @@ async fn deleting_custom_sections_unassigns_active_and_archived_members() -> Res
         /*git_info*/ None,
     )?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let request_id = server
@@ -369,7 +369,7 @@ async fn deleting_custom_sections_unassigns_active_and_archived_members() -> Res
 
     drop(server);
     let mut restarted = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let restored_after_restart: ThreadReadResponse = restarted
@@ -396,12 +396,12 @@ async fn deleting_custom_sections_unassigns_active_and_archived_members() -> Res
 async fn custom_section_management_rejects_empty_names_missing_ids_and_pinned_mutations()
 -> Result<()> {
     let responses = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses.uri())
         .enable_feature(Feature::Sqlite)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let missing_id = Uuid::now_v7().to_string();

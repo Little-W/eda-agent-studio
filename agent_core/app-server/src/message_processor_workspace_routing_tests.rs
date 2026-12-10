@@ -3,12 +3,12 @@
 use super::message_processor_tracing_tests::TEST_CONNECTION_ID;
 use super::message_processor_tracing_tests::read_response;
 use super::*;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::InitializeResponse;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::LoaderOverrides;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::InitializeResponse;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use test_case::test_case;
@@ -20,7 +20,7 @@ use tokio::sync::mpsc;
 async fn background_routing_call_sites_skip_config(api_key: Option<&str>) -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     if let Some(api_key) = api_key {
-        codex_login::login_with_api_key(
+        agent_core_login::login_with_api_key(
             home.path(),
             api_key,
             AuthCredentialsStoreMode::File,
@@ -28,8 +28,8 @@ async fn background_routing_call_sites_skip_config(api_key: Option<&str>) -> any
         )?;
     }
     let config = Arc::new(
-        codex_core::config::ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+        agent_core_core::config::ConfigBuilder::default()
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await?,
@@ -142,7 +142,7 @@ async fn background_routing_call_sites_skip_config(api_key: Option<&str>) -> any
         response,
         GetAccountResponse {
             user_id: None,
-            account: api_key.map(|_| codex_app_server_protocol::Account::ApiKey {}),
+            account: api_key.map(|_| agent_core_app_server_protocol::Account::ApiKey {}),
             requires_openai_auth: true,
             workspace_routing: None,
         }

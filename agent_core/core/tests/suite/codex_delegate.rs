@@ -1,20 +1,20 @@
 use std::sync::Arc;
 
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::config::GuardianInferenceProvider;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewRequest;
-use codex_protocol::protocol::ReviewTarget;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::GuardianInferenceProvider;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewRequest;
+use agent_core_protocol::protocol::ReviewTarget;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::PathExt;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::SEARCH_CALENDAR_CREATE_TOOL;
@@ -204,7 +204,7 @@ async fn codex_delegate_rejects_legacy_mcp_approvals_without_prompting() {
                 .permissions
                 .set_permission_profile(PermissionProfile::read_only())
                 .expect("review delegate should inherit a restricted permission profile");
-            let config_path = config.codex_home.join("config.toml").abs();
+            let config_path = config.agent_core_home.join("config.toml").abs();
             let app_config = toml::from_str(
                 r#"
 [apps.calendar]

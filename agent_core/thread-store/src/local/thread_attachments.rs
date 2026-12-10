@@ -11,8 +11,8 @@ use crate::ThreadAttachmentOwnerPage;
 use crate::ThreadAttachmentPage;
 use crate::ThreadStoreError;
 use crate::ThreadStoreResult;
-use codex_protocol::ThreadId;
-use codex_rollout::StateDbHandle;
+use agent_core_protocol::ThreadId;
+use agent_core_rollout::StateDbHandle;
 
 pub(super) async fn copy_thread_attachments(
     store: &LocalThreadStore,

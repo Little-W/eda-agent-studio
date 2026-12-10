@@ -10,9 +10,9 @@ use crate::tools::context::ToolCallSource;
 use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolPayload;
 use crate::tools::sandboxing::ApprovalRequestReasons;
-use codex_analytics::GuardianApprovalRequestSource;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::ReviewDecision;
+use agent_core_analytics::GuardianApprovalRequestSource;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::ReviewDecision;
 
 pub(crate) async fn review(invocation: &ToolInvocation) -> Result<(), FunctionCallError> {
     let ToolPayload::Function { arguments } = &invocation.payload else {
@@ -52,7 +52,7 @@ pub(crate) async fn review(invocation: &ToolInvocation) -> Result<(), FunctionCa
     }
     let context = GuardianReviewContext::from(&invocation.step_context);
     // Native tool review has no user-approval fallback. An unsuccessful required review must stop dispatch.
-    let require_guardian = codex_guardian_reviewer::routes_approval_policy_to_guardian(
+    let require_guardian = agent_core_guardian_reviewer::routes_approval_policy_to_guardian(
         context.approval_policy,
         context.approvals_reviewer,
     );
@@ -83,7 +83,7 @@ pub(crate) async fn review(invocation: &ToolInvocation) -> Result<(), FunctionCa
             Err(FunctionCallError::RespondToModel(rejection))
         }
         Some(ReviewDecision::TimedOut) => Err(FunctionCallError::RespondToModel(
-            codex_prompts::ResolvedModelMessages::from_model(
+            agent_core_prompts::ResolvedModelMessages::from_model(
                 &invocation.step_context.settings.model_info,
             )
             .auto_review()

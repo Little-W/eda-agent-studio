@@ -3,9 +3,9 @@ use std::sync::Mutex as StdMutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_exec_server_protocol::RequestId;
-use codex_http_client::HttpClientFactory;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_exec_server_protocol::RequestId;
+use agent_core_http_client::HttpClientFactory;
 use opentelemetry::trace::SpanContext;
 use serde_json::to_value;
 use std::collections::HashSet;
@@ -316,7 +316,7 @@ impl ExecServerHandler {
         // This response bypasses the dispatcher; record it before body-stream setup.
         tracing::event!(
             name: "codex.exec_server.response_enqueued",
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             tracing::Level::INFO,
             event.name = "codex.exec_server.response_enqueued",
             rpc.method = HTTP_REQUEST_METHOD,

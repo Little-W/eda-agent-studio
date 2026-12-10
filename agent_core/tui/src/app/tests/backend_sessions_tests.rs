@@ -4,11 +4,11 @@ use super::*;
 use crate::app::backend_sessions::BackendSessions;
 use crate::app_server_session::ThreadParamsMode;
 use crate::backend_id::BackendId;
-use codex_app_server_client::AppServerClient;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_client::CloudClient;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadSettingsUpdateResponse;
+use agent_core_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_client::CloudClient;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadSettingsUpdateResponse;
 use futures::FutureExt;
 use pretty_assertions::assert_eq;
 
@@ -62,7 +62,7 @@ async fn backend_sessions_parked_request_does_not_hide_disconnect() -> Result<()
         message: None,
     });
     let failure = ServerNotification::McpServerStatusUpdated(
-        codex_app_server_protocol::McpServerStatusUpdatedNotification {
+        agent_core_app_server_protocol::McpServerStatusUpdatedNotification {
             environment_id: None,
             thread_id: Some(thread_id.to_string()),
             name: "tools".into(),
@@ -151,7 +151,7 @@ async fn backend_sessions_parked_request_does_not_hide_disconnect() -> Result<()
     background_events
         .send(AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ServerRequestResolved(
-                codex_app_server_protocol::ServerRequestResolvedNotification {
+                agent_core_app_server_protocol::ServerRequestResolvedNotification {
                     thread_id: thread_id.to_string(),
                     request_id: AppServerRequestId::Integer(2),
                 },
@@ -371,7 +371,7 @@ async fn backend_sessions_poll_three_sources_and_isolate_closed_or_paused_stream
         )
         .await?;
         assert_eq!(owner, owners[0]);
-        if let codex_app_server_client::AppServerEvent::ServerNotification(notification) =
+        if let agent_core_app_server_client::AppServerEvent::ServerNotification(notification) =
             event.unwrap().event
             && let ServerNotification::ThreadStarted(started) = *notification
         {

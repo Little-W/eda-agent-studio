@@ -1,5 +1,5 @@
 [package]
-name = "codex-rmcp-client"
+name = "agent-core-rmcp-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,25 +9,21 @@ workspace = true
 
 [dependencies]
 anyhow = "1"
-axum = { workspace = true, default-features = false, features = [
-    "http1",
-    "json",
-    "tokio",
-] }
+axum = { workspace = true, default-features = false, features = ["http1", "json", "tokio"] }
 base64 = { workspace = true }
-codex-api = { workspace = true }
-codex-config = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-http-client = { workspace = true }
-codex-http-headers-helper = { workspace = true }
-codex-keyring-store = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-secrets = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-pty = { workspace = true }
-codex-utils-home-dir = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-http-headers-helper = { workspace = true }
+agent-core-keyring-store = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-secrets = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-pty = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
 bytes = { workspace = true }
 futures = { workspace = true, default-features = false, features = ["std"] }
 http = { workspace = true }
@@ -35,16 +31,16 @@ keyring = { workspace = true, features = ["crypto-rust"] }
 memchr = { workspace = true }
 oauth2 = "5"
 rmcp = { workspace = true, default-features = false, features = [
-    "auth-enterprise-managed",
-    "base64",
-    "client",
-    "macros",
-    "schemars",
-    "server",
-    "transport-async-rw",
-    "transport-child-process",
-    "transport-streamable-http-client",
-    "transport-streamable-http-server",
+  "auth-enterprise-managed",
+  "base64",
+  "client",
+  "macros",
+  "schemars",
+  "server",
+  "transport-async-rw",
+  "transport-child-process",
+  "transport-streamable-http-client",
+  "transport-streamable-http-server",
 ] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -54,15 +50,15 @@ tempfile = { workspace = true }
 thiserror = { workspace = true }
 tiny_http = { workspace = true }
 tokio = { workspace = true, features = [
-    "io-util",
-    "macros",
-    "net",
-    "process",
-    "signal",
-    "rt-multi-thread",
-    "sync",
-    "io-std",
-    "time",
+  "io-util",
+  "macros",
+  "net",
+  "process",
+  "signal",
+  "rt-multi-thread",
+  "sync",
+  "io-std",
+  "time",
 ] }
 tokio-util = { workspace = true, features = ["rt"] }
 tracing = { workspace = true, features = ["log"] }
@@ -73,8 +69,8 @@ which = { workspace = true }
 
 [dev-dependencies]
 opentelemetry_sdk = { workspace = true, features = ["testing"] }
-codex-http-client = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 pretty_assertions = { workspace = true }
 serial_test = { workspace = true }
 tracing-subscriber = { workspace = true }
@@ -94,10 +90,10 @@ keyring = { workspace = true, features = ["apple-native"] }
 keyring = { workspace = true, features = ["windows-native"] }
 uuid = { workspace = true, features = ["v4"] }
 windows-sys = { workspace = true, features = [
-    "Win32_Foundation",
-    "Win32_Security",
-    "Win32_Security_Authorization",
-    "Win32_Storage_FileSystem",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
 ] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
@@ -110,9 +106,9 @@ keyring = { workspace = true, features = ["sync-secret-service"] }
 # cannot resolve those nested module paths and otherwise reports the linked files as unlinked.
 [package.metadata.cargo-shear]
 ignored-paths = [
-    "src/oauth/tests/persistor_tests.rs",
-    "src/oauth/tests/credential_store_tests.rs",
-    "src/oauth/tests/telemetry_tests.rs",
+  "src/oauth/tests/persistor_tests.rs",
+  "src/oauth/tests/credential_store_tests.rs",
+  "src/oauth/tests/telemetry_tests.rs",
 ]
 
 [lib]

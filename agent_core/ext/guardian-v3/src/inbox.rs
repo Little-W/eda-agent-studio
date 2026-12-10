@@ -8,18 +8,18 @@ use crate::EvidenceSnapshot;
 use crate::GUARDIAN_BOARD_NAMESPACE;
 use crate::delivery::evidence_batch;
 use anyhow::ensure;
-use codex_guardian_reviewer::ReviewDeadline;
-use codex_guardian_reviewer::run_before_review_deadline;
-use codex_message_board::AgentMessageBoard;
-use codex_message_board::AppendRequest;
-use codex_message_board::Page;
-use codex_message_board::PageRequest;
-use codex_message_board::SubscriptionChange;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_guardian_reviewer::ReviewDeadline;
+use agent_core_guardian_reviewer::run_before_review_deadline;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_message_board::AppendRequest;
+use agent_core_message_board::Page;
+use agent_core_message_board::PageRequest;
+use agent_core_message_board::SubscriptionChange;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TruncationPolicy;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -216,7 +216,7 @@ impl ActorInbox {
     pub(super) fn subscribed_channels(&self, page: &PageRequest) -> CodexResult<Page<String>> {
         let state = self.state();
         let state = state.as_ref().ok_or(CodexErr::ThreadNotFound(self.actor))?;
-        codex_message_board::paginate(page, state.channels.iter().cloned())
+        agent_core_message_board::paginate(page, state.channels.iter().cloned())
     }
 
     /// Returns whether this call started delivery for a new channel.
@@ -226,7 +226,7 @@ impl ActorInbox {
         change: SubscriptionChange,
     ) -> CodexResult<bool> {
         if change == SubscriptionChange::Subscribe {
-            codex_message_board::validate_channel(&channel)?;
+            agent_core_message_board::validate_channel(&channel)?;
         }
         let _guard = self.delivery.posting.read().await;
         let mut state = self.state();

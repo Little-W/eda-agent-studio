@@ -7,17 +7,17 @@ use super::session::SessionSettingsUpdate;
 use super::step_settings::StepSettingsUpdate;
 use crate::WithTurnExtensionData;
 use crate::config::ConstraintResult;
-use codex_history::RolloutItem;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsAppliedEvent;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreResult;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsAppliedEvent;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreResult;
 use std::sync::Arc;
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::SemaphorePermit;
@@ -26,7 +26,7 @@ impl Session {
     /// Persist before publishing so a failed write cannot change the running catalog.
     pub(crate) async fn replace_dynamic_tools(
         &self,
-        tools: Vec<codex_protocol::dynamic_tools::DynamicToolSpec>,
+        tools: Vec<agent_core_protocol::dynamic_tools::DynamicToolSpec>,
     ) -> CodexResult<()> {
         let _settings_guard = acquire_persistence_lock(self).await;
         if let Some(live_thread) = self.live_thread() {

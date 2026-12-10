@@ -1,36 +1,36 @@
 //! Captured originals preserve attribution, complete contents and a fixed history boundary.
 
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::message_from_parts;
-use codex_guardian_v3::EvidenceCursor;
-use codex_guardian_v3::OriginalEvidence;
-use codex_history::AcceptedFileAudio;
-use codex_history::CodexHarnessMetadata;
-use codex_history::HistoryInitialization;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RetainedContextEvent;
-use codex_history::RetainedUserMessage;
-use codex_history::RolloutItem;
-use codex_history::UserInputOrigin;
-use codex_history::VerifiedAnswer;
-use codex_history::VerifiedQuestionAnswer;
-use codex_protocol::ThreadId;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::local_image_content_items;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_state::SqliteConfig;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::LocalThreadStore;
-use codex_thread_store::LocalThreadStoreConfig;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::message_from_parts;
+use agent_core_guardian_v3::EvidenceCursor;
+use agent_core_guardian_v3::OriginalEvidence;
+use agent_core_history::AcceptedFileAudio;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RetainedContextEvent;
+use agent_core_history::RetainedUserMessage;
+use agent_core_history::RolloutItem;
+use agent_core_history::UserInputOrigin;
+use agent_core_history::VerifiedAnswer;
+use agent_core_history::VerifiedQuestionAnswer;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::local_image_content_items;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_state::SqliteConfig;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::LocalThreadStore;
+use agent_core_thread_store::LocalThreadStoreConfig;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::path::Path;
@@ -39,7 +39,7 @@ use std::sync::Arc;
 async fn create_store(path: &Path, owner: ThreadId) -> anyhow::Result<LocalThreadStore> {
     let store = LocalThreadStore::new(
         LocalThreadStoreConfig {
-            codex_home: path.to_path_buf(),
+            agent_core_home: path.to_path_buf(),
             sqlite: SqliteConfig::new_for_testing(path.to_path_buf().try_into()?),
             default_model_provider_id: "test-provider".into(),
         },
@@ -67,7 +67,7 @@ async fn create_store(path: &Path, owner: ThreadId) -> anyhow::Result<LocalThrea
             last_inherited_turn_id: None,
             inherited_history_visibility: Default::default(),
             subagent_history_start_ordinal: None,
-            initial_window_id: codex_protocol::ContextWindowId::new_uuid_v7(),
+            initial_window_id: agent_core_protocol::ContextWindowId::new_uuid_v7(),
             runtime_workspace_roots: None,
             metadata: ThreadPersistenceMetadata {
                 cwd: Some(path.to_path_buf()),

@@ -5,7 +5,7 @@ use pretty_assertions::assert_eq;
 
 #[test]
 fn tui_mode_picker_applies_only_after_restart() -> Result<()> {
-    let root = codex_utils_cargo_bin::repo_root()?;
+    let root = agent_core_utils_cargo_bin::repo_root()?;
     let mut home = tempfile::tempdir()?;
     write_test_config(home.path(), &root)?;
     let path = home.path().join("config.toml");

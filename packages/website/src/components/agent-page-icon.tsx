@@ -7,7 +7,6 @@ import type * as React from "react";
 import {
   AntigravityIcon,
   ClaudeCodeIcon,
-  CodexIcon,
   CursorIcon,
   MuseCodeIcon,
   OmpIcon,
@@ -16,7 +15,6 @@ import {
 } from "~/components/agent-icons";
 const AGENT_PAGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "claude-code": ClaudeCodeIcon,
-  codex: CodexIcon,
   opencode: OpenCodeIcon,
   pi: PiIcon,
   omp: OmpIcon,

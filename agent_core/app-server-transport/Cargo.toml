@@ -1,11 +1,11 @@
 [package]
-name = "codex-app-server-transport"
+name = "agent-core-app-server-transport"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_app_server_transport"
+name = "agent_core_app_server_transport"
 path = "src/lib.rs"
 doctest = false
 
@@ -13,30 +13,25 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-app-server-remote-client = { workspace = true }
-codex-http-client = { workspace = true }
-codex-websocket-client = { workspace = true }
-axum = { workspace = true, default-features = false, features = [
-    "http1",
-    "json",
-    "tokio",
-    "ws",
-] }
+agent-core-app-server-remote-client = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-websocket-client = { workspace = true }
+axum = { workspace = true, default-features = false, features = ["http1", "json", "tokio", "ws"] }
 base64 = { workspace = true }
-codex-api = { workspace = true }
-codex-app-server-protocol = { workspace = true }
-codex-features = { workspace = true }
-codex-login = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-protocol = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
-codex-state = { workspace = true }
-codex-uds = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-home-dir = { workspace = true }
-codex-utils-path = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
-codex-websocket-auth = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-uds = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
+agent-core-utils-path = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
+agent-core-websocket-auth = { workspace = true }
 futures = { workspace = true }
 gethostname = { workspace = true }
 httpdate = { workspace = true }
@@ -47,12 +42,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["arbitrary_precision"] }
 sha2 = { workspace = true }
 time = { workspace = true }
-tokio = { workspace = true, features = [
-    "io-std",
-    "macros",
-    "process",
-    "rt-multi-thread",
-] }
+tokio = { workspace = true, features = ["io-std", "macros", "process", "rt-multi-thread"] }
 tokio-tungstenite = { workspace = true }
 tokio-util = { workspace = true }
 tracing = { workspace = true, features = ["log"] }
@@ -75,8 +65,8 @@ anyhow = { workspace = true }
 core_test_support = { workspace = true }
 wiremock = { workspace = true }
 chrono = { workspace = true }
-codex-config = { workspace = true }
-codex-core = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-core = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }

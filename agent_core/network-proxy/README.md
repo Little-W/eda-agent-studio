@@ -1,6 +1,6 @@
-# codex-network-proxy
+# agent-core-network-proxy
 
-`codex-network-proxy` is Codex's local network policy enforcement proxy. It runs:
+`agent-core-network-proxy` is Codex's local network policy enforcement proxy. It runs:
 
 - an HTTP proxy (default `127.0.0.1:3128`)
 - a SOCKS5 proxy (default `127.0.0.1:8081`, enabled by default)
@@ -15,7 +15,7 @@ It enforces an allow/deny policy and a "limited" mode intended for read-only net
 
 ### 1) Configure
 
-`codex-network-proxy` reads from Codex's merged `config.toml` (via `codex-core` config loading).
+`agent-core-network-proxy` reads from Codex's merged `config.toml` (via `agent-core-core` config loading).
 
 Network settings live under the selected permissions profile. Example config:
 
@@ -114,7 +114,7 @@ unset. HTTPS MITM is enabled automatically for limited mode or configured `mitm_
 Standalone documents may include a top-level `metadata` value and omit `constraints`.
 
 ```bash
-cargo run -p codex-network-proxy -- --config /path/to/network-proxy.json
+cargo run -p agent-core-network-proxy -- --config /path/to/network-proxy.json
 ```
 
 Managed hosts must pass `--strict`, which rejects unknown fields at every typed level and requires
@@ -165,10 +165,10 @@ disables attribution. Direct destinations and other upstream proxies receive no 
 
 ## Library API
 
-`codex-network-proxy` can be embedded as a library with a thin API:
+`agent-core-network-proxy` can be embedded as a library with a thin API:
 
 ```rust
-use codex_network_proxy::{NetworkProxy, NetworkDecision, NetworkPolicyRequest};
+use agent_core_network_proxy::{NetworkProxy, NetworkDecision, NetworkPolicyRequest};
 
 let proxy = NetworkProxy::builder()
     .http_addr("127.0.0.1:8080".parse()?)
@@ -206,8 +206,8 @@ the decider can auto-allow network requests originating from that command.
 
 ## OTEL Audit Events (embedded/managed)
 
-When `codex-network-proxy` is embedded in managed Codex runtime, policy decisions emit structured
-OTEL-compatible events with `target=codex_otel.network_proxy`.
+When `agent-core-network-proxy` is embedded in managed Codex runtime, policy decisions emit structured
+OTEL-compatible events with `target=agent_core_otel.network_proxy`.
 
 Event name:
 
@@ -252,7 +252,7 @@ Audit events intentionally avoid logging full URL/path/query data.
 
 ## Security notes (important)
 
-This section documents the protections implemented by `codex-network-proxy`, and the boundaries of
+This section documents the protections implemented by `agent-core-network-proxy`, and the boundaries of
 what it can reasonably guarantee.
 
 - Allowlist-first policy: if `domains` has no `allow` entries, requests are blocked until an allowlist is configured.

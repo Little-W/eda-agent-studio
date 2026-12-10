@@ -7,52 +7,52 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use crate::suite::agent_control::HostRuntime;
-use codex_core::AgentRuntimeOwnership;
-use codex_core::AgentTurnAdmission;
-use codex_core::InheritedSessionId;
-use codex_core::TurnInput;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_features::Feature;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::user_input::UserInput;
-use codex_rollout::RolloutItem;
-use codex_rollout::RolloutRecorder;
-use codex_state::DirectionalThreadSpawnEdgeStatus;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::ArchiveThreadParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::DeleteThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::ListThreadsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadByRolloutPathParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::StoredThread;
-use codex_thread_store::StoredThreadHistory;
-use codex_thread_store::ThreadPage;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreFuture;
-use codex_thread_store::ThreadStoreResult;
-use codex_thread_store::UpdateThreadMetadataParams;
+use agent_core_core::AgentRuntimeOwnership;
+use agent_core_core::AgentTurnAdmission;
+use agent_core_core::InheritedSessionId;
+use agent_core_core::TurnInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_features::Feature;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_rollout::RolloutItem;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_state::DirectionalThreadSpawnEdgeStatus;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::ArchiveThreadParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::DeleteThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::ListThreadsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadByRolloutPathParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::StoredThreadHistory;
+use agent_core_thread_store::ThreadPage;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreFuture;
+use agent_core_thread_store::ThreadStoreResult;
+use agent_core_thread_store::UpdateThreadMetadataParams;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -120,7 +120,7 @@ macro_rules! delegate_store_methods {
 }
 
 impl ThreadStore for GatedCheckpointStore {
-    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn codex_state::SessionModelIdStore>> {
+    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn agent_core_state::SessionModelIdStore>> {
         self.inner.model_ids()
     }
 
@@ -874,9 +874,9 @@ async fn local_preparation_is_durable_before_first_input_and_survives_restart(
     let thread_id = initial.session_configured.thread_id;
     initial.thread_manager.remove_thread(&thread_id).await;
     // Reopen persisted context by ID, which supports both local history modes.
-    let store = codex_core::ThreadStoreBuilder::from_config(
+    let store = agent_core_core::ThreadStoreBuilder::from_config(
         &initial.config,
-        codex_core::init_state_db(&initial.config).await,
+        agent_core_core::init_state_db(&initial.config).await,
     )
     .build();
     let context = store
@@ -1008,7 +1008,7 @@ async fn cancelled_spawn_discards_provisional_child(caller: SpawnCaller) -> anyh
         .await?
         .expect("child history should reach its durability barrier");
     let child = test.thread_manager.get_thread(checkpoint.thread_id).await?;
-    let state_db = codex_core::init_state_db(&test.config)
+    let state_db = agent_core_core::init_state_db(&test.config)
         .await
         .expect("state db should be enabled");
 

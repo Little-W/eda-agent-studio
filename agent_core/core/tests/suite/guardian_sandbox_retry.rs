@@ -7,12 +7,12 @@ use super::respond_environment_info;
 use super::send_exec_server_json;
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::config::Constrained;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::GranularApprovalConfig;
+use agent_core_core::config::Constrained;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::GranularApprovalConfig;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -145,7 +145,7 @@ async fn check_guardian_retry(allow_retry: bool) -> Result<()> {
         .with_exec_server_url(exec_server_url)
         .with_config(|config| {
             config.project_doc_max_bytes = 0;
-            let rules_dir = config.codex_home.join("rules");
+            let rules_dir = config.agent_core_home.join("rules");
             fs::create_dir_all(&rules_dir).expect("create rules directory");
             fs::write(
                 rules_dir.join("default.rules"),
@@ -212,7 +212,7 @@ async fn check_guardian_retry(allow_retry: bool) -> Result<()> {
         .collect::<Result<Vec<_>>>()?;
     let action = json!({
         "tool": "exec_command", "command": ["/bin/zsh", "-c", "touch marker"],
-        "environment_id": codex_exec_server::REMOTE_ENVIRONMENT_ID,
+        "environment_id": agent_core_exec_server::REMOTE_ENVIRONMENT_ID,
         "cwd": test.config.cwd.to_string_lossy(), "tty": false,
         "sandbox_permissions": "use_default",
     });

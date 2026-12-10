@@ -2,11 +2,11 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_config::loader::load_managed_requirements_state;
-use codex_config::loader::refresh_managed_preferences;
-use codex_exec_server::LOCAL_FS;
-use codex_features::Feature;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::load_managed_requirements_state;
+use agent_core_config::loader::refresh_managed_preferences;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::Feature;
 
 use crate::Daemon;
 

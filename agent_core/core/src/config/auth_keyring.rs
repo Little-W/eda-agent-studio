@@ -2,12 +2,12 @@ use super::Config;
 use super::ConfigTomlLoadResult;
 use super::ManagedFeatures;
 use super::resolve_bootstrap_auth_route_config;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_features::Feature;
-use codex_features::FeatureConfigSource;
-use codex_features::FeatureOverrides;
-use codex_features::Features;
-use codex_login::AuthConfig;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_features::Feature;
+use agent_core_features::FeatureConfigSource;
+use agent_core_features::FeatureOverrides;
+use agent_core_features::Features;
+use agent_core_login::AuthConfig;
 use std::path::Path;
 
 impl Config {
@@ -19,7 +19,7 @@ impl Config {
 
     pub fn auth_config(&self) -> AuthConfig {
         AuthConfig {
-            codex_home: self.codex_home.to_path_buf(),
+            agent_core_home: self.agent_core_home.to_path_buf(),
             auth_credentials_store_mode: self.cli_auth_credentials_store_mode,
             keyring_backend_kind: self.auth_keyring_backend_kind(),
             forced_login_method: self.forced_login_method,
@@ -37,7 +37,7 @@ impl Config {
 /// yet available. Preserves the configured credential store, keyring backend,
 /// ChatGPT base URL, auth routing, and managed login/workspace restrictions.
 pub fn bootstrap_auth_config(
-    codex_home: &Path,
+    agent_core_home: &Path,
     bootstrap_config: &ConfigTomlLoadResult,
 ) -> std::io::Result<AuthConfig> {
     let config = &bootstrap_config.config_toml;
@@ -56,7 +56,7 @@ pub fn bootstrap_auth_config(
         })
         .filter(|workspaces| !workspaces.is_empty());
     let mut auth_config = AuthConfig {
-        codex_home: codex_home.to_path_buf(),
+        agent_core_home: agent_core_home.to_path_buf(),
         auth_credentials_store_mode: config.cli_auth_credentials_store.unwrap_or_default(),
         keyring_backend_kind: resolve_bootstrap_auth_keyring_backend_kind(bootstrap_config)?,
         forced_login_method: config.forced_login_method,

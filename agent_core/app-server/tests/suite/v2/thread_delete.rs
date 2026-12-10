@@ -5,34 +5,34 @@ use app_test_support::create_fake_paginated_rollout;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
 use app_test_support::create_mock_responses_server_sequence;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadDeleteParams;
-use codex_app_server_protocol::ThreadDeleteResponse;
-use codex_app_server_protocol::ThreadDeletedNotification;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_core::find_thread_path_by_id_str;
-use codex_features::Feature;
-use codex_guardian_v3::local_board_options as guardian_board_options;
-use codex_message_board::LocalBoardOptions;
-use codex_message_board::configure_local_board;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::HistoryPosition;
-use codex_state::DirectionalThreadSpawnEdgeStatus;
-use codex_state::SqliteConfig;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadDeleteParams;
+use agent_core_app_server_protocol::ThreadDeleteResponse;
+use agent_core_app_server_protocol::ThreadDeletedNotification;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_core::find_thread_path_by_id_str;
+use agent_core_features::Feature;
+use agent_core_guardian_v3::local_board_options as guardian_board_options;
+use agent_core_message_board::LocalBoardOptions;
+use agent_core_message_board::configure_local_board;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_state::DirectionalThreadSpawnEdgeStatus;
+use agent_core_state::SqliteConfig;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -45,10 +45,10 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 #[tokio::test]
 async fn thread_delete_rejects_paginated_writer_owned_by_another_process() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let thread_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "owned",
@@ -56,7 +56,7 @@ async fn thread_delete_rejects_paginated_writer_owned_by_another_process() -> Re
         /*git_info*/ None,
     )?;
     let mut owner = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let _: ThreadResumeResponse = owner
@@ -71,7 +71,7 @@ async fn thread_delete_rejects_paginated_writer_owned_by_another_process() -> Re
         .await?;
 
     let mut other = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let request_id = other
@@ -105,21 +105,21 @@ async fn thread_delete_rejects_paginated_writer_owned_by_another_process() -> Re
 
 #[tokio::test]
 async fn thread_delete_deletes_spawned_descendants() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // Guardian is disabled by default, so even an invalid storage path must be untouched.
-    let guardian_database = codex_home.path().join("message_board_guardian_1.sqlite");
+    let guardian_database = agent_core_home.path().join("message_board_guardian_1.sqlite");
     #[cfg(unix)]
     std::os::unix::fs::symlink(&guardian_database, &guardian_database)?;
     #[cfg(not(unix))]
     std::fs::create_dir(&guardian_database)?;
 
-    let parent_id = create_delete_test_rollout(codex_home.path(), /*minute*/ 0, "parent")?;
-    let child_id = create_delete_test_rollout(codex_home.path(), /*minute*/ 1, "child")?;
+    let parent_id = create_delete_test_rollout(agent_core_home.path(), /*minute*/ 0, "parent")?;
+    let child_id = create_delete_test_rollout(agent_core_home.path(), /*minute*/ 1, "child")?;
     let grandchild_id =
-        create_delete_test_rollout(codex_home.path(), /*minute*/ 2, "grandchild")?;
+        create_delete_test_rollout(agent_core_home.path(), /*minute*/ 2, "grandchild")?;
 
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -145,7 +145,7 @@ async fn thread_delete_deletes_spawned_descendants() -> Result<()> {
     }
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -174,7 +174,7 @@ async fn thread_delete_deletes_spawned_descendants() -> Result<()> {
     for thread_id in [parent_thread_id, child_thread_id, grandchild_thread_id] {
         assert_eq!(state_db.get_thread(thread_id).await?, None);
         let rollout_path = find_thread_path_by_id_str(
-            codex_home.path(),
+            agent_core_home.path(),
             &thread_id.to_string(),
             /*state_db_ctx*/ None,
         )
@@ -199,23 +199,23 @@ async fn thread_delete_deletes_spawned_descendants() -> Result<()> {
 
 #[tokio::test]
 async fn thread_delete_preflights_external_fork_references_for_spawned_subtrees() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let parent_id = create_delete_test_rollout(codex_home.path(), /*minute*/ 0, "parent")?;
-    let child_id = create_delete_test_rollout(codex_home.path(), /*minute*/ 1, "child")?;
-    let external_id = create_delete_test_rollout(codex_home.path(), /*minute*/ 2, "external")?;
+    let parent_id = create_delete_test_rollout(agent_core_home.path(), /*minute*/ 0, "parent")?;
+    let child_id = create_delete_test_rollout(agent_core_home.path(), /*minute*/ 1, "child")?;
+    let external_id = create_delete_test_rollout(agent_core_home.path(), /*minute*/ 2, "external")?;
     let parent_thread_id = ThreadId::from_string(&parent_id)?;
     let child_thread_id = ThreadId::from_string(&child_id)?;
     let external_thread_id = ThreadId::from_string(&external_id)?;
     let parent_path = find_thread_path_by_id_str(
-        codex_home.path(),
+        agent_core_home.path(),
         &parent_thread_id.to_string(),
         /*state_db_ctx*/ None,
     )
     .await?
     .expect("parent rollout path");
     let external_path = find_thread_path_by_id_str(
-        codex_home.path(),
+        agent_core_home.path(),
         &external_thread_id.to_string(),
         /*state_db_ctx*/ None,
     )
@@ -235,7 +235,7 @@ async fn thread_delete_preflights_external_fork_references_for_spawned_subtrees(
     std::fs::write(external_path.as_path(), format!("{external_meta}\n"))?;
 
     let state_db = StateRuntime::init(
-        SqliteConfig::new_for_testing(codex_home.path().abs()),
+        SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -248,7 +248,7 @@ async fn thread_delete_preflights_external_fork_references_for_spawned_subtrees(
         .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -272,7 +272,7 @@ async fn thread_delete_preflights_external_fork_references_for_spawned_subtrees(
     for thread_id in [parent_thread_id, child_thread_id, external_thread_id] {
         assert!(
             find_thread_path_by_id_str(
-                codex_home.path(),
+                agent_core_home.path(),
                 &thread_id.to_string(),
                 /*state_db_ctx*/ None,
             )
@@ -290,9 +290,9 @@ async fn thread_delete_preflights_external_fork_references_for_spawned_subtrees(
     Ok(())
 }
 
-fn create_delete_test_rollout(codex_home: &Path, minute: u8, preview: &str) -> Result<String> {
+fn create_delete_test_rollout(agent_core_home: &Path, minute: u8, preview: &str) -> Result<String> {
     create_fake_rollout(
-        codex_home,
+        agent_core_home,
         &format!("2025-01-01T00-{minute:02}-00"),
         &format!("2025-01-01T00:{minute:02}:00Z"),
         preview,
@@ -303,16 +303,16 @@ fn create_delete_test_rollout(codex_home: &Path, minute: u8, preview: &str) -> R
 
 #[tokio::test]
 async fn thread_delete_handles_live_threads_before_rollout_exists() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
     let persisted_thread = mcp.start_thread(ThreadStartParams::default()).await?.thread;
     let rollout_path = find_thread_path_by_id_str(
-        codex_home.path(),
+        agent_core_home.path(),
         &persisted_thread.id,
         /*state_db_ctx*/ None,
     )
@@ -399,7 +399,7 @@ async fn thread_delete_removes_persisted_boards_even_with_agent_feature_disabled
         .await?;
     let thread = app
         .start_thread(ThreadStartParams {
-            history_mode: Some(codex_app_server_protocol::ThreadHistoryMode::Paginated),
+            history_mode: Some(agent_core_app_server_protocol::ThreadHistoryMode::Paginated),
             config: Some([("features.guardianv3.enabled".into(), json!(true))].into()),
             ..Default::default()
         })

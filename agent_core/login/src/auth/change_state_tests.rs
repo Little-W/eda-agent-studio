@@ -2,8 +2,8 @@ use super::*;
 use crate::auth::storage::AuthStorageBackend;
 use crate::auth::storage::FileAuthStorage;
 use base64::Engine;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -188,7 +188,7 @@ async fn auth_reload_and_refresh_read_failure_preserves_network_permit() {
     let storage = FileAuthStorage::new(home.path().to_path_buf());
     let initial = chatgpt_auth("user-a", "workspace-a", "token-1");
     let stored = crate::AuthDotJson {
-        auth_mode: Some(codex_protocol::auth::AuthMode::Chatgpt),
+        auth_mode: Some(agent_core_protocol::auth::AuthMode::Chatgpt),
         openai_api_key: None,
         tokens: Some(initial.get_token_data().unwrap()),
         last_refresh: Some(chrono::Utc::now()),
@@ -325,7 +325,7 @@ async fn captured_credentials_are_revoked_if_account_changes_before_client_const
     let client = crate::default_client::create_client_for_route_async(
         factory,
         "https://example.com/".to_string(),
-        codex_http_client::ClientRouteClass::Api,
+        agent_core_http_client::ClientRouteClass::Api,
         crate::default_client::ClientRedirectPolicy::Default,
     )
     .await
@@ -337,8 +337,8 @@ async fn captured_credentials_are_revoked_if_account_changes_before_client_const
             .bearer_auth(auth.get_token().unwrap())
             .send()
             .await,
-        Err(codex_http_client::RouteAwareRequestError::Policy(
-            codex_http_client::NetworkPolicyDenied::Revoked
+        Err(agent_core_http_client::RouteAwareRequestError::Policy(
+            agent_core_http_client::NetworkPolicyDenied::Revoked
         ))
     ));
 }

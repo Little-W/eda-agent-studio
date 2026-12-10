@@ -1,30 +1,30 @@
 #![allow(clippy::unwrap_used)]
 
 use anyhow::Result;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::EnvironmentConfig;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_execpolicy::Decision;
-use codex_execpolicy::Policy;
-use codex_execpolicy::RequirementsExecPolicy;
-use codex_features::Feature;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GranularApprovalConfig;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewDecision;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_execpolicy::Decision;
+use agent_core_execpolicy::Policy;
+use agent_core_execpolicy::RequirementsExecPolicy;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GranularApprovalConfig;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewDecision;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_exec_command_call;
@@ -190,11 +190,11 @@ async fn git_status_requires_approval_under_unless_trusted(
                 awaiting_exit = false;
             }
             EventMsg::ItemCompleted(event) => {
-                if let codex_protocol::items::TurnItem::CommandExecution(item) = event.item {
+                if let agent_core_protocol::items::TurnItem::CommandExecution(item) = event.item {
                     if workdir.is_some() {
                         assert_eq!(
                             item.status,
-                            codex_protocol::items::CommandExecutionStatus::Failed
+                            agent_core_protocol::items::CommandExecutionStatus::Failed
                         );
                     }
                     assert_eq!(item.id, call_id);
@@ -238,7 +238,7 @@ prefix_rule(pattern=["git", "status"], decision="allow")
 
     let server = start_mock_server().await;
     let mut migrated_builder = test_codex().with_config(|config| {
-        let policy_path = config.codex_home.join("rules/default.rules");
+        let policy_path = config.agent_core_home.join("rules/default.rules");
         fs::create_dir_all(policy_path.parent().expect("rules directory"))
             .expect("create rules directory");
         fs::write(policy_path, LEGACY_POLICY).expect("write legacy policy");
@@ -252,7 +252,7 @@ prefix_rule(pattern=["git", "status"], decision="allow")
     );
 
     let mut ignored_builder = test_codex().with_config(|config| {
-        let policy_path = config.codex_home.join("rules/default.rules");
+        let policy_path = config.agent_core_home.join("rules/default.rules");
         fs::create_dir_all(policy_path.parent().expect("rules directory"))
             .expect("create rules directory");
         fs::write(policy_path, LEGACY_POLICY).expect("write legacy policy");
@@ -575,7 +575,7 @@ async fn unified_exec_disabled_windows_sandbox_rejects_managed_read_only_command
 #[cfg_attr(not(windows), ignore = "requires native Windows PowerShell execution")]
 async fn powershell_independent_literal_commands_preserve_url_launch_checks() -> Result<()> {
     core_test_support::skip_if_remote!(Ok(()), "requires local Windows PowerShell execution");
-    let shell_path = codex_shell_command::powershell::try_find_powershell_executable_blocking()
+    let shell_path = agent_core_shell_command::powershell::try_find_powershell_executable_blocking()
         .ok_or_else(|| anyhow::anyhow!("Windows PowerShell is unavailable"))?
         .to_path_buf();
 
@@ -603,8 +603,8 @@ async fn powershell_independent_literal_commands_preserve_url_launch_checks() ->
         ),
     ] {
         let server = start_mock_server().await;
-        let user_shell = codex_shell_command::shell_detect::DetectedShell {
-            shell_type: codex_shell_command::shell_detect::ShellType::PowerShell,
+        let user_shell = agent_core_shell_command::shell_detect::DetectedShell {
+            shell_type: agent_core_shell_command::shell_detect::ShellType::PowerShell,
             shell_path: shell_path.clone(),
         }
         .into();
@@ -662,7 +662,7 @@ async fn powershell_independent_literal_commands_preserve_url_launch_checks() ->
 #[tokio::test]
 async fn execpolicy_blocks_shell_invocation() -> Result<()> {
     let mut builder = test_codex().with_config(|config| {
-        let policy_path = config.codex_home.join("rules").join("policy.rules");
+        let policy_path = config.agent_core_home.join("rules").join("policy.rules");
         fs::create_dir_all(
             policy_path
                 .parent()
@@ -851,7 +851,7 @@ prefix_rules = [
                 .features
                 .enable(Feature::UnifiedExec)
                 .expect("test config should allow feature update");
-            let policy_path = config.codex_home.join("rules").join("broken.rules");
+            let policy_path = config.agent_core_home.join("rules").join("broken.rules");
             fs::create_dir_all(
                 policy_path
                     .parent()
@@ -918,7 +918,7 @@ async fn environment_command_restrictions_override_saved_prefix_approvals() -> R
             .features
             .enable(Feature::UnifiedExec)
             .expect("test config should allow feature update");
-        let policy_path = config.codex_home.join("rules").join("approved.rules");
+        let policy_path = config.agent_core_home.join("rules").join("approved.rules");
         fs::create_dir_all(policy_path.parent().expect("rules directory"))
             .expect("create rules directory");
         fs::write(
@@ -1050,7 +1050,7 @@ async fn environment_command_policy_changes_invalidate_session_approvals() -> Re
             .set_permission_profile(PermissionProfile::Disabled)
             .expect("test config should allow unrestricted permissions");
         config.approvals_reviewer = ApprovalsReviewer::User;
-        let policy_path = config.codex_home.join("rules").join("prompt.rules");
+        let policy_path = config.agent_core_home.join("rules").join("prompt.rules");
         fs::create_dir_all(policy_path.parent().expect("rules directory"))
             .expect("create rules directory");
         fs::write(

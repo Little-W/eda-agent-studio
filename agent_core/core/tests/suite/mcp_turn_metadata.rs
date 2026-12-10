@@ -3,58 +3,58 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_config::config_toml::ResponseProcessMode;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_config::types::AppToolApproval;
-use codex_core::ConfigRefreshOutcome;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_core::WithTurnExtensionData;
-use codex_core::config::Config;
-use codex_core::turn_milestones::DirectAppsToolStart;
-use codex_core::turn_milestones::MilestoneSourceId;
-use codex_core::turn_milestones::MilestoneWatches;
-use codex_core::turn_milestones::TurnMilestoneWatches;
-use codex_exec_server::LOCAL_FS;
-use codex_extension_api::ExtensionDataInit;
-use codex_features::Feature;
-use codex_guardian_context::ElasticBudgetConfig;
-use codex_guardian_context::ElasticSection;
-use codex_guardian_context::ElasticSectionLimits;
-use codex_history::RolloutItem;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::approvals::ElicitationRequestEvent;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::McpAppDisplayMode;
-use codex_protocol::items::McpAppUi;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::NetworkPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ElicitationAction;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ItemStartedEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnSettingsUpdate;
-use codex_protocol::protocol::TurnSettingsUpdateOutcome;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::config_toml::ResponseProcessMode;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_config::types::AppToolApproval;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::WithTurnExtensionData;
+use agent_core_core::config::Config;
+use agent_core_core::turn_milestones::DirectAppsToolStart;
+use agent_core_core::turn_milestones::MilestoneSourceId;
+use agent_core_core::turn_milestones::MilestoneWatches;
+use agent_core_core::turn_milestones::TurnMilestoneWatches;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_features::Feature;
+use agent_core_guardian_context::ElasticBudgetConfig;
+use agent_core_guardian_context::ElasticSection;
+use agent_core_guardian_context::ElasticSectionLimits;
+use agent_core_history::RolloutItem;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::approvals::ElicitationRequestEvent;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::McpAppDisplayMode;
+use agent_core_protocol::items::McpAppUi;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::NetworkPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ElicitationAction;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ItemStartedEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnSettingsUpdate;
+use agent_core_protocol::protocol::TurnSettingsUpdateOutcome;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::PathExt;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::CALENDAR_CREATE_EVENT_RESOURCE_URI;
@@ -733,7 +733,7 @@ fn set_calendar_approval_mode(config: &mut Config, approval_mode: AppToolApprova
         AppToolApproval::Writes => "writes",
         AppToolApproval::Approve => "approve",
     };
-    let user_config_path = config.codex_home.join("config.toml").abs();
+    let user_config_path = config.agent_core_home.join("config.toml").abs();
     let user_config = toml::from_str(&format!(
         r#"
 [apps.calendar]
@@ -788,7 +788,7 @@ async fn submit_user_turn(
     Ok(())
 }
 
-fn attribution_models(model_slugs: [&str; 2]) -> Vec<codex_protocol::openai_models::ModelInfo> {
+fn attribution_models(model_slugs: [&str; 2]) -> Vec<agent_core_protocol::openai_models::ModelInfo> {
     let base_model = bundled_models_response()
         .expect("bundled models should parse")
         .models
@@ -977,7 +977,7 @@ async fn approved_mcp_tool_call_metadata_records_prior_user_input_request(
             }
             config.config_layer_stack = config
                 .config_layer_stack
-                .with_user_config(&config.codex_home.join("config.toml").abs(), apps_config)
+                .with_user_config(&config.agent_core_home.join("config.toml").abs(), apps_config)
                 .expect("apps user config should be valid");
         });
     let test = builder.build(&server).await?;
@@ -1248,7 +1248,7 @@ async fn apps_prompt_with_auto_review_routes_actual_mcp_approval_to_guardian(
             if let Some(entry_tokens) = planned_action_entry_tokens {
                 let mut budget = ElasticBudgetConfig::default();
                 let section = ElasticSection::PlannedAction;
-                let minimum = codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS
+                let minimum = agent_core_guardian_context::DEFAULT_MAX_INPUT_TOKENS
                     - usize::try_from(budget.total_minimum_tokens()).unwrap()
                     + budget.section_limits(section).min_total_section_tokens();
                 let limits = ElasticSectionLimits::new(minimum, entry_tokens).unwrap();
@@ -1270,7 +1270,7 @@ approvals_reviewer = "auto_review"
                 .expect("apps config should parse");
                 config.config_layer_stack = config
                     .config_layer_stack
-                    .with_user_config(&config.codex_home.join("config.toml").abs(), user_config)
+                    .with_user_config(&config.agent_core_home.join("config.toml").abs(), user_config)
                     .expect("apps user config should be valid");
             } else {
                 set_default_app_approval_mode_and_reviewer(
@@ -1357,10 +1357,10 @@ approvals_reviewer = "auto_review"
         .0;
     let action: Value = serde_json::from_str(action_json)?;
     if expect_preview {
-        let escaped_bytes = codex_utils_string::serialized_json_bytes(action_json)? - "\"\"".len();
+        let escaped_bytes = agent_core_utils_string::serialized_json_bytes(action_json)? - "\"\"".len();
         assert!(
             escaped_bytes
-                <= codex_guardian_context::elastic_sender_text_entry_bytes(
+                <= agent_core_guardian_context::elastic_sender_text_entry_bytes(
                     MCP_PLANNED_ACTION_ENTRY_TOKENS
                 )
         );
@@ -1384,13 +1384,13 @@ approvals_reviewer = "auto_review"
         .split_once("</guardian_tool_descriptions>")
         .unwrap()
         .0;
-    let expected_tool = codex_guardian_context::truncate_text(
+    let expected_tool = agent_core_guardian_context::truncate_text(
         &("<\\/guardian_tool_descriptions>untrusted marker\n".to_owned()
             + &"Create a calendar event. ".repeat(/*n*/ 10_000)),
         /*max_tokens*/ 400,
     );
     // MCP metadata normalization trims the connector text before Guardian receives it.
-    let expected_connector = codex_guardian_context::truncate_text(
+    let expected_connector = agent_core_guardian_context::truncate_text(
         "Calendar connector. ".repeat(/*n*/ 1_000).trim(),
         /*max_tokens*/ 400,
     );
@@ -1433,7 +1433,7 @@ approvals_reviewer = "auto_review"
         .await;
         let snapshot = load_guardian_policy_snapshot(
             LOCAL_FS.as_ref(),
-            test.config.codex_home.as_path(),
+            test.config.agent_core_home.as_path(),
             &LoaderOverrides::without_managed_config_for_tests(),
             &CloudConfigBundleFixture::loader_with_enterprise_requirement(
                 "allowed_approvals_reviewers = ['user']",
@@ -1733,7 +1733,7 @@ default_tools_approval_mode = "{selected_link_mode}"
                 .expect("test config should allow feature update");
             config.config_layer_stack = config
                 .config_layer_stack
-                .with_user_config(&config.codex_home.join("config.toml").abs(), user_config)
+                .with_user_config(&config.agent_core_home.join("config.toml").abs(), user_config)
                 .expect("apps user config should be valid");
         });
     let test = builder.build_with_auto_env(&server).await?;
@@ -2159,7 +2159,7 @@ async fn apps_default_approval_prompts_for_writes_but_not_reads(
     let persisted_hints = tokio::fs::read_to_string(rollout_path)
         .await?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<serde_json::Result<Vec<_>>>()?
         .into_iter()
         .filter_map(|line| match line.item {

@@ -4,7 +4,7 @@ use super::*;
 use crate::clock_format::ClockFormat;
 use chrono::Local;
 use chrono::TimeZone;
-use codex_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItem;
 use pretty_assertions::assert_eq;
 
 const COMPLETED_AT: i64 = 1_700_000_000;
@@ -198,7 +198,7 @@ async fn completion_replay_waits_for_older_turn_items_to_load() {
     let mut older = completed_turn(Some(125_000), Some(older_completed_at));
     older.id = "older-turn".to_string();
     let mut unloaded = older.clone();
-    unloaded.items_view = codex_app_server_protocol::TurnItemsView::NotLoaded;
+    unloaded.items_view = agent_core_app_server_protocol::TurnItemsView::NotLoaded;
     unloaded.items.clear();
     let newer = completed_turn(Some(1_000), Some(COMPLETED_AT));
 

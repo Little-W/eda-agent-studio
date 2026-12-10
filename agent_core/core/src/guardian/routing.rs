@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use codex_http_client::ChatGptRoutingAffinity;
+use agent_core_http_client::ChatGptRoutingAffinity;
 
 #[derive(Clone, Debug)]
 pub(crate) struct ParentResponse {

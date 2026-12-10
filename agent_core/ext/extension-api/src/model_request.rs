@@ -1,8 +1,8 @@
 //! Request-scoped interception of model response streams.
 use crate::ExtensionFuture;
-pub use codex_api::ApiError as ModelResponseError;
-pub use codex_api::GuardianAssessment;
-pub use codex_api::ResponseEvent;
+pub use agent_core_api::ApiError as ModelResponseError;
+pub use agent_core_api::GuardianAssessment;
+pub use agent_core_api::ResponseEvent;
 use futures::stream::BoxStream;
 use std::collections::HashMap;
 

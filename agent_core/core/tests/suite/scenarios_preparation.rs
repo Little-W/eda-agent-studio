@@ -2,9 +2,9 @@
 
 use super::*;
 use anyhow::Context as _;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::turn_input::AnnotatedResponseItem;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::turn_input::AnnotatedResponseItem;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 
@@ -141,13 +141,13 @@ async fn prepared_context_reaches_first_request_and_survives_follow_up(
 async fn first_turn_and_raw_injection_publish_one_initial_prefix(
     turn_prepares_first: bool,
 ) -> Result<()> {
-    use codex_extension_api::ContextContributor;
-    use codex_extension_api::ExtensionFuture;
-    use codex_extension_api::PreviousWorldStateSection;
-    use codex_extension_api::RenderedWorldStateFragment;
-    use codex_extension_api::WorldStateContributionInput;
-    use codex_extension_api::WorldStateSectionContribution;
-    use codex_extension_api::input_text;
+    use agent_core_extension_api::ContextContributor;
+    use agent_core_extension_api::ExtensionFuture;
+    use agent_core_extension_api::PreviousWorldStateSection;
+    use agent_core_extension_api::RenderedWorldStateFragment;
+    use agent_core_extension_api::WorldStateContributionInput;
+    use agent_core_extension_api::WorldStateSectionContribution;
+    use agent_core_extension_api::input_text;
     use core_test_support::responses;
     use futures::FutureExt;
     use std::sync::OnceLock;

@@ -6,7 +6,7 @@ use super::FileSystemSandboxPolicy;
 use super::LocalPolicyContext;
 use super::normalize_effective_absolute_path;
 use crate::protocol::WritableRoot;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::io;
 use std::path::Path;
 

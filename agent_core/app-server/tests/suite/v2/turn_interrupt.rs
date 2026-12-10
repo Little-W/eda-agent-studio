@@ -8,31 +8,31 @@ use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_sequence;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
 use app_test_support::write_models_cache_with_models;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ServerRequestResolvedNotification;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_features::Feature;
-use codex_models_manager::model_info::model_info_from_slug;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ServerRequestResolvedNotification;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_features::Feature;
+use agent_core_models_manager::model_info::model_info_from_slug;
 use core_test_support::responses;
 use core_test_support::skip_if_remote;
 use pretty_assertions::assert_eq;
@@ -61,8 +61,8 @@ async fn turn_interrupt_aborts_running_turn() -> Result<()> {
     let shell_command = vec!["sleep".to_string(), "10".to_string()];
 
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let working_directory = tmp.path().join("workdir");
     std::fs::create_dir(&working_directory)?;
 
@@ -79,10 +79,10 @@ async fn turn_interrupt_aborts_running_turn() -> Result<()> {
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("workspace-write")
         .with_root_config(r#"approvals_reviewer = "user""#)
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .build_initialized()
         .await?;
 
@@ -180,8 +180,8 @@ async fn turn_interrupt_aborts_running_turn() -> Result<()> {
 #[tokio::test]
 async fn turn_interrupt_rejects_completed_turn() -> Result<()> {
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
 
     let server = create_mock_responses_server_sequence_unchecked(vec![
         create_final_assistant_message_sse_response("done")?,
@@ -190,10 +190,10 @@ async fn turn_interrupt_rejects_completed_turn() -> Result<()> {
     MockResponsesConfig::new(&server.uri())
         .with_sandbox_mode("workspace-write")
         .with_root_config(r#"approvals_reviewer = "user""#)
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .build_initialized()
         .await?;
 
@@ -268,8 +268,8 @@ async fn turn_interrupt_resolves_pending_command_approval_request() -> Result<()
 
     let tmp = TempDir::new()?;
     let traces = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let working_directory = tmp.path().join("workdir");
     std::fs::create_dir(&working_directory)?;
 
@@ -284,10 +284,10 @@ async fn turn_interrupt_resolves_pending_command_approval_request() -> Result<()
     MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
         .with_root_config(r#"approvals_reviewer = "user""#)
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .with_env_overrides(&[("CODEX_ROLLOUT_TRACE_ROOT", traces.path().to_str())])
         .build_initialized()
         .await?;
@@ -311,7 +311,7 @@ async fn turn_interrupt_resolves_pending_command_approval_request() -> Result<()
                     text_elements: Vec::new(),
                 }],
                 cwd: Some(working_directory),
-                approval_policy: Some(codex_app_server_protocol::AskForApproval::UnlessTrusted),
+                approval_policy: Some(agent_core_app_server_protocol::AskForApproval::UnlessTrusted),
                 ..Default::default()
             },
         })
@@ -360,16 +360,16 @@ async fn turn_interrupt_resolves_pending_command_approval_request() -> Result<()
     let [bundle] = bundles.as_slice() else {
         anyhow::bail!("expected one trace bundle, got {}", bundles.len());
     };
-    let trace = codex_rollout_trace::replay_bundle(bundle.path())?;
+    let trace = agent_core_rollout_trace::replay_bundle(bundle.path())?;
     let call = &trace.tool_calls["call_sleep_approval"];
     assert_eq!(
         call.execution.status,
-        codex_rollout_trace::ExecutionStatus::Aborted
+        agent_core_rollout_trace::ExecutionStatus::Aborted
     );
     assert!(call.execution.ended_at_unix_ms >= Some(call.execution.started_at_unix_ms));
 
     let mut restarted = TestAppServer::builder()
-        .with_codex_home(&codex_home)
+        .with_codex_home(&agent_core_home)
         .build_initialized()
         .await?;
     let page_id = restarted
@@ -405,7 +405,7 @@ async fn turn_interrupt_resolves_pending_command_approval_request() -> Result<()
 
 #[tokio::test]
 async fn turn_interrupt_closes_late_command_approval_from_completed_turn() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = responses::start_mock_server().await;
     MockResponsesConfig::new(&server.uri())
         .with_model("gpt-5.4")
@@ -413,12 +413,12 @@ async fn turn_interrupt_closes_late_command_approval_from_completed_turn() -> Re
         .with_sandbox_mode("read-only")
         .with_root_config(r#"approvals_reviewer = "user""#)
         .enable_feature(Feature::CodeMode)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut model = model_info_from_slug("gpt-5.4");
     model.experimental_supported_tools = vec!["test_sync_tool".to_string()];
-    write_models_cache_with_models(codex_home.path(), vec![model]).await?;
+    write_models_cache_with_models(agent_core_home.path(), vec![model]).await?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let thread = app.start_thread(ThreadStartParams::default()).await?.thread;

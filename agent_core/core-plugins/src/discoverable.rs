@@ -1,9 +1,9 @@
 use anyhow::Context;
-use codex_app_server_protocol::PluginAvailability;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_config::skill_config_rules_from_stack;
-use codex_login::CodexAuth;
-use codex_plugin::PluginId;
+use agent_core_app_server_protocol::PluginAvailability;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_config::skill_config_rules_from_stack;
+use agent_core_login::CodexAuth;
+use agent_core_plugin::PluginId;
 use std::collections::HashSet;
 use tracing::warn;
 

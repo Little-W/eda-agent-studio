@@ -4,8 +4,8 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use codex_guardian_reviewer::ReviewResponseSelection;
-use codex_protocol::models::ResponseItem;
+use agent_core_guardian_reviewer::ReviewResponseSelection;
+use agent_core_protocol::models::ResponseItem;
 use futures::StreamExt;
 
 use crate::client_common::Prompt;

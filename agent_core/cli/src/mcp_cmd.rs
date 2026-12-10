@@ -7,44 +7,44 @@ use anyhow::anyhow;
 use anyhow::bail;
 use clap::ArgGroup;
 use clap::builder::TypedValueParser;
-use codex_config::ConfigLayerSource;
-use codex_config::types::AppToolApproval;
-use codex_config::types::McpServerAuth;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerOAuthConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::McpManager;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::LoaderOverrides;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_core::config::find_codex_home;
-use codex_core::plugins_manager_for_config;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::HttpClient;
-use codex_exec_server::RouteAwareHttpClient;
-use codex_extension_api::McpServerContributionContext;
-use codex_login::AuthManager;
-use codex_mcp::McpOAuthLoginSupport;
-use codex_mcp::McpRuntimeContext;
-use codex_mcp::apply_http_headers_helper;
-use codex_mcp::compute_auth_statuses;
-use codex_mcp::discover_supported_scopes;
-use codex_mcp::ema_auth_scope;
-use codex_mcp::oauth_login_support;
-use codex_mcp::resolve_oauth_callback;
-use codex_mcp::resolve_oauth_scopes;
-use codex_protocol::protocol::McpAuthStatus;
-use codex_rmcp_client::McpOAuthCallbackMode;
-use codex_rmcp_client::McpOAuthClientRegistration;
-use codex_rmcp_client::OAuthDiscoveryTimeout;
-use codex_rmcp_client::StreamableHttpRedirectMode;
-use codex_rmcp_client::delete_enterprise_oauth_tokens;
-use codex_rmcp_client::delete_oauth_tokens;
-use codex_rmcp_client::resolve_mcp_oauth_callback_url;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::format_env_display;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::types::AppToolApproval;
+use agent_core_config::types::McpServerAuth;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerOAuthConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::McpManager;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::LoaderOverrides;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_core::plugins_manager_for_config;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::RouteAwareHttpClient;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_login::AuthManager;
+use agent_core_mcp::McpOAuthLoginSupport;
+use agent_core_mcp::McpRuntimeContext;
+use agent_core_mcp::apply_http_headers_helper;
+use agent_core_mcp::compute_auth_statuses;
+use agent_core_mcp::discover_supported_scopes;
+use agent_core_mcp::ema_auth_scope;
+use agent_core_mcp::oauth_login_support;
+use agent_core_mcp::resolve_oauth_callback;
+use agent_core_mcp::resolve_oauth_scopes;
+use agent_core_protocol::protocol::McpAuthStatus;
+use agent_core_rmcp_client::McpOAuthCallbackMode;
+use agent_core_rmcp_client::McpOAuthClientRegistration;
+use agent_core_rmcp_client::OAuthDiscoveryTimeout;
+use agent_core_rmcp_client::StreamableHttpRedirectMode;
+use agent_core_rmcp_client::delete_enterprise_oauth_tokens;
+use agent_core_rmcp_client::delete_oauth_tokens;
+use agent_core_rmcp_client::resolve_mcp_oauth_callback_url;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::format_env_display;
+use agent_core_utils_redacted_string::RedactedString;
 
 use crate::cloud_config;
 use crate::mcp_login::McpLoginMode;
@@ -98,7 +98,7 @@ pub struct GetArgs {
 }
 
 #[derive(Debug, clap::Parser)]
-#[command(override_usage = "codex mcp add [OPTIONS] <NAME> (--url <URL> | -- <COMMAND>...)")]
+#[command(override_usage = "agent_core mcp add [OPTIONS] <NAME> (--url <URL> | -- <COMMAND>...)")]
 pub struct AddArgs {
     /// Name for the MCP server configuration.
     pub name: String,
@@ -302,7 +302,7 @@ async fn run_add(config: &Config, add_args: AddArgs) -> Result<()> {
 
     validate_server_name(&name)?;
 
-    let codex_home = &config.codex_home;
+    let agent_core_home = &config.agent_core_home;
 
     let (transport, oauth_client_id, oauth_client_secret, client_registration, oauth_resource) =
         match transport_args {
@@ -418,7 +418,7 @@ async fn run_add(config: &Config, add_args: AddArgs) -> Result<()> {
     let new_entry = McpServerConfig {
         auth: Default::default(),
         transport: transport.clone(),
-        environment_id: codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+        environment_id: agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
         enabled: true,
         required: false,
         startup_readiness: Default::default(),
@@ -446,11 +446,11 @@ async fn run_add(config: &Config, add_args: AddArgs) -> Result<()> {
     };
 
     let credential_name = new_entry.oauth_credential_name(&name);
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_mcp_server(&name, &new_entry)?
         .apply()
         .await
-        .with_context(|| format!("failed to write MCP servers to {}", codex_home.display()))?;
+        .with_context(|| format!("failed to write MCP servers to {}", agent_core_home.display()))?;
 
     println!("Added global MCP server '{name}'.");
     if let Some(callback_url) = &callback_url {
@@ -504,12 +504,12 @@ async fn run_remove(config_overrides: &CliConfigOverrides, remove_args: RemoveAr
 
     validate_server_name(&name)?;
 
-    let codex_home = find_codex_home().context("failed to resolve CODEX_HOME")?;
-    let removed = ConfigEditsBuilder::new(&codex_home)
+    let agent_core_home = find_agent_core_home().context("failed to resolve CODEX_HOME")?;
+    let removed = ConfigEditsBuilder::new(&agent_core_home)
         .remove_mcp_server(&name)
         .apply_and_report_change()
         .await
-        .with_context(|| format!("failed to write MCP servers to {}", codex_home.display()))?;
+        .with_context(|| format!("failed to write MCP servers to {}", agent_core_home.display()))?;
 
     if removed {
         println!("Removed global MCP server '{name}'.");
@@ -546,7 +546,7 @@ async fn run_login(config: &Config, login_args: LoginArgs) -> Result<()> {
         bail!("No MCP server named '{name}' found.");
     };
 
-    if matches!(server.auth, codex_config::types::McpServerAuth::EmaAuth) {
+    if matches!(server.auth, agent_core_config::types::McpServerAuth::EmaAuth) {
         bail!(
             "Enterprise MCP authorization is managed by Codex account sign-in. Open Codex to sign in."
         );
@@ -684,7 +684,7 @@ async fn run_list(config: &Config, list_args: ListArgs) -> Result<()> {
     let runtime_config = mcp_manager
         .runtime_config(McpServerContributionContext::global(config))
         .await;
-    let effective_mcp_servers = codex_mcp::effective_mcp_servers(&runtime_config, auth.as_ref());
+    let effective_mcp_servers = agent_core_mcp::effective_mcp_servers(&runtime_config, auth.as_ref());
 
     let mut entries: Vec<_> = mcp_servers.iter().collect();
     entries.sort_by_key(|(name, _)| *name);
@@ -920,12 +920,12 @@ async fn run_list(config: &Config, list_args: ListArgs) -> Result<()> {
     Ok(())
 }
 
-fn helper_env_names(helper: Option<&codex_config::McpHttpHeadersHelper>) -> Vec<&str> {
+fn helper_env_names(helper: Option<&agent_core_config::McpHttpHeadersHelper>) -> Vec<&str> {
     helper
         .and_then(|helper| helper.env_vars.as_deref())
         .unwrap_or_default()
         .iter()
-        .map(codex_config::McpServerEnvVar::name)
+        .map(agent_core_config::McpServerEnvVar::name)
         .collect()
 }
 

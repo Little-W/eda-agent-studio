@@ -1,5 +1,5 @@
 [package]
-name = "codex-tool-call-id"
+name = "agent-core-tool-call-id"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

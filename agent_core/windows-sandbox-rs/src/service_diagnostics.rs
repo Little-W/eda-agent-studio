@@ -55,7 +55,7 @@ impl ServiceStopReason {
 }
 
 pub(crate) fn record_stopped(status: &SERVICE_STATUS_PROCESS, service: services::SC_HANDLE) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let Ok(service_name) = crate::windows_sandbox_service_name() else {

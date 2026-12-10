@@ -8,42 +8,42 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_api::AuthError;
-use codex_config::McpServerConfig;
-use codex_core::GuardianMcpHandoffRecipient;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpProtocolMode;
-use codex_extension_api::McpRequestAuth;
-use codex_extension_api::McpRequestAuthProvider;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_guardian_context::GuardianRootMessage;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpServerExposure;
-use codex_mcp::McpServerKey;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::McpServerSource;
-use codex_mcp::McpSnapshotDetail;
-use codex_mcp::McpToolRequestMetaHook;
-use codex_mcp::McpToolRequestMetaProvider;
-use codex_mcp::ReadResourceRequestParams;
-use codex_mcp::ResolvedMcpCatalog;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::protocol::ElicitationAction;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::user_input::UserInput;
+use agent_core_api::AuthError;
+use agent_core_config::McpServerConfig;
+use agent_core_core::GuardianMcpHandoffRecipient;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpProtocolMode;
+use agent_core_extension_api::McpRequestAuth;
+use agent_core_extension_api::McpRequestAuthProvider;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_guardian_context::GuardianRootMessage;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpServerExposure;
+use agent_core_mcp::McpServerKey;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::McpServerSource;
+use agent_core_mcp::McpSnapshotDetail;
+use agent_core_mcp::McpToolRequestMetaHook;
+use agent_core_mcp::McpToolRequestMetaProvider;
+use agent_core_mcp::ReadResourceRequestParams;
+use agent_core_mcp::ResolvedMcpCatalog;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::protocol::ElicitationAction;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::apps_enabled_builder;
 use core_test_support::apps_test_server::recorded_apps_tool_calls;
@@ -84,13 +84,13 @@ impl McpServerContributor<Config> for ExtensionServers {
 
 struct PrepareTurn(&'static str);
 
-impl codex_extension_api::McpRequestHook for PrepareTurn {
+impl agent_core_extension_api::McpRequestHook for PrepareTurn {
     fn prepare<'a>(
         &'a self,
-        request: codex_extension_api::McpRequestLike<'a>,
-    ) -> ExtensionFuture<'a, anyhow::Result<codex_extension_api::McpRequestEdits>> {
-        use codex_extension_api::McpRequestEdits;
-        use codex_extension_api::MetadataEdit;
+        request: agent_core_extension_api::McpRequestLike<'a>,
+    ) -> ExtensionFuture<'a, anyhow::Result<agent_core_extension_api::McpRequestEdits>> {
+        use agent_core_extension_api::McpRequestEdits;
+        use agent_core_extension_api::MetadataEdit;
         Box::pin(async move {
             anyhow::ensure!(request.method != self.0, "rejected {}", request.method);
             let mut edits = McpRequestEdits::default();
@@ -340,7 +340,7 @@ async fn rejected_handshake_message_stops_startup(
             name: "blocked".into(),
             config: Box::new(serde_json::from_value(json!({"url": url}))?),
             protocol_mode: Some(protocol_mode),
-            request_hook: Some(codex_extension_api::McpRequestHookProvider::new(Arc::new(
+            request_hook: Some(agent_core_extension_api::McpRequestHookProvider::new(Arc::new(
                 PrepareTurn(method),
             ))),
             auth_provider: None,
@@ -400,7 +400,7 @@ async fn extension_protocol_mode_does_not_change_other_http_servers() -> anyhow:
                 name: "extension_apps".to_string(),
                 config: Box::new(serde_json::from_value(json!({ "url": extension_url }))?),
                 protocol_mode: Some(extension_mode),
-                request_hook: Some(codex_extension_api::McpRequestHookProvider::new(Arc::new(
+                request_hook: Some(agent_core_extension_api::McpRequestHookProvider::new(Arc::new(
                     PrepareTurn("default"),
                 ))),
                 auth_provider: None,
@@ -750,7 +750,7 @@ async fn hosted_apps_protocol_override_preserves_native_verification() -> anyhow
         .await?;
     assert_eq!(
         timeout(Duration::from_secs(/*secs*/ 10), call).await???,
-        codex_protocol::mcp::CallToolResult {
+        agent_core_protocol::mcp::CallToolResult {
             content: vec![json!({"type": "text", "text": "verified"})],
             structured_content: None,
             is_error: Some(false),
@@ -867,7 +867,7 @@ async fn hosted_apps_refreshes_discovery_when_the_request_hook_changes() -> anyh
         .up_to_n_times(1)
         .mount(&endpoint)
         .await;
-    let hook = |name| codex_extension_api::McpRequestHookProvider::new(Arc::new(PrepareTurn(name)));
+    let hook = |name| agent_core_extension_api::McpRequestHookProvider::new(Arc::new(PrepareTurn(name)));
     let hosted = Arc::new(Hosted(Mutex::new(McpServerContribution::HostedApps {
         config: Box::new(serde_json::from_value(
             json!({"url": format!("{}/mcp", endpoint.uri())}),
@@ -1016,7 +1016,7 @@ async fn mcp_request_auth_stays_dropped_after_transport_rebuilds() -> anyhow::Re
     let mut config = (*config).clone();
     config.mcp_server_catalog = catalog;
     let manager = fixture.codex.mcp_manager();
-    let resource = codex_mcp::read_mcp_resource(
+    let resource = agent_core_mcp::read_mcp_resource(
         &config,
         /*auth*/ None,
         /*runtime_auth*/ None,
@@ -1165,7 +1165,7 @@ async fn mcp_request_auth_session_follows_owner_key() -> anyhow::Result<()> {
         McpServerContribution::Set {
             name: "owned".into(),
             config: Box::new(config),
-            request_hook: Some(codex_extension_api::McpRequestHookProvider::new(Arc::new(
+            request_hook: Some(agent_core_extension_api::McpRequestHookProvider::new(Arc::new(
                 PrepareTurn("default"),
             ))),
             auth_provider: Some(McpRequestAuthProvider::new(provider.clone())),
@@ -1424,10 +1424,10 @@ async fn mcp_status_list_rediscovers_tools_for_the_current_request_auth_owner() 
         .await;
     assert_eq!(snapshot.server_keys, HashSet::from([public.clone()]));
 
-    let mut remaining = codex_mcp::effective_mcp_servers(&status_config, auth.as_ref());
+    let mut remaining = agent_core_mcp::effective_mcp_servers(&status_config, auth.as_ref());
     remaining.retain(|key, _| page.contains(key) && !snapshot.server_keys.contains(key));
     snapshot.extend(
-        codex_mcp::collect_mcp_server_status_snapshot_with_detail(
+        agent_core_mcp::collect_mcp_server_status_snapshot_with_detail(
             &status_config,
             auth.as_ref(),
             Some(&auth_manager),

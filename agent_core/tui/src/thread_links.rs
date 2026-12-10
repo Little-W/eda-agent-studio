@@ -1,7 +1,7 @@
 //! Markdown links to threads on the current app server. These are handled inside the TUI;
 //! they must never be emitted as terminal OSC 8 links, which would launch the desktop app.
 
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 
 pub(crate) fn thread_id(destination: &str) -> Option<ThreadId> {
     let id = destination.strip_prefix("codex://threads/")?;

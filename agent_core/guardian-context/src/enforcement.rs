@@ -8,11 +8,11 @@
 use std::collections::HashMap;
 use std::collections::HashSet;
 
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::ResponseItem;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::ResponseItem;
 
 use crate::ComposedContext;
 use crate::ElasticSectionLimits;
@@ -51,7 +51,7 @@ pub struct Budgeted<T> {
     pub(crate) protected: bool,
     /// Host-verified question/answer records must be kept or omitted whole.
     pub(crate) verified_answer: bool,
-    pub(crate) source: Option<codex_history::RetainedSource>,
+    pub(crate) source: Option<agent_core_history::RetainedSource>,
     pub(crate) retention: Retention,
 }
 

@@ -9,27 +9,27 @@ use crate::session::session::Session;
 use crate::session::tests::make_session_and_context_with_rx;
 use crate::session::turn_context::TurnContext;
 use crate::state::TaskKind;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::SessionTelemetry;
-use codex_otel::TURN_CRITICAL_PATH_CAPTURE_METRIC;
-use codex_otel::TURN_CRITICAL_PATH_COMPONENT_METRIC;
-use codex_otel::TURN_CRITICAL_PATH_DURATION_METRIC;
-use codex_otel::TURN_MEMORY_METRIC;
-use codex_otel::TURN_NETWORK_PROXY_METRIC;
-use codex_otel::TURN_TOKEN_USAGE_METRIC;
-use codex_otel::TURN_TOOL_CALL_METRIC;
-use codex_otel::TURN_UNIFIED_EXEC_RUNNING_PROCESSES_METRIC;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::user_input::UserInput;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TURN_CRITICAL_PATH_CAPTURE_METRIC;
+use agent_core_otel::TURN_CRITICAL_PATH_COMPONENT_METRIC;
+use agent_core_otel::TURN_CRITICAL_PATH_DURATION_METRIC;
+use agent_core_otel::TURN_MEMORY_METRIC;
+use agent_core_otel::TURN_NETWORK_PROXY_METRIC;
+use agent_core_otel::TURN_TOKEN_USAGE_METRIC;
+use agent_core_otel::TURN_TOOL_CALL_METRIC;
+use agent_core_otel::TURN_UNIFIED_EXEC_RUNNING_PROCESSES_METRIC;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::user_input::UserInput;
 use opentelemetry::KeyValue;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
@@ -46,18 +46,18 @@ struct PendingTask;
 #[tokio::test]
 async fn subagent_lifecycle_counts_each_regular_attempt_with_bounded_labels() {
     use crate::agent::turn_metrics;
-    use codex_history::InitialHistory;
-    use codex_history::ResumedHistory;
-    use codex_history::RolloutItem;
-    use codex_otel::MULTI_AGENT_TURN_LIFECYCLE_METRIC;
-    use codex_protocol::models::ResponseInputItem;
-    use codex_protocol::protocol::SubAgentSource;
-    use codex_protocol::protocol::TurnAbortReason;
+    use agent_core_history::InitialHistory;
+    use agent_core_history::ResumedHistory;
+    use agent_core_history::RolloutItem;
+    use agent_core_otel::MULTI_AGENT_TURN_LIFECYCLE_METRIC;
+    use agent_core_protocol::models::ResponseInputItem;
+    use agent_core_protocol::protocol::SubAgentSource;
+    use agent_core_protocol::protocol::TurnAbortReason;
 
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -244,7 +244,7 @@ async fn task_finish_rejects_uploaded_audio_without_losing_other_pending_input()
                     },
                 ]
                 .into_iter()
-                .map(codex_user_input::ResolvedUserInput::from_client)
+                .map(agent_core_user_input::ResolvedUserInput::from_client)
                 .collect(),
                 client_id: None,
                 metadata: Default::default(),
@@ -298,7 +298,7 @@ async fn task_finish_rejects_uploaded_audio_without_losing_other_pending_input()
 fn test_session_telemetry() -> SessionTelemetry {
     let exporter = InMemoryMetricExporter::default();
     let metrics = MetricsClient::new(
-        MetricsConfig::in_memory("test", "codex-core", env!("CARGO_PKG_VERSION"), exporter)
+        MetricsConfig::in_memory("test", "agent-core-core", env!("CARGO_PKG_VERSION"), exporter)
             .with_runtime_reader(),
     )
     .expect("in-memory metrics client");
@@ -371,7 +371,7 @@ async fn turn_completion_metrics_follow_model_switch(scenario: UsageScenario) {
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -499,10 +499,10 @@ async fn turn_completion_metrics_follow_model_switch(scenario: UsageScenario) {
     let mut terminal_root = None;
     while let Ok(event) = receiver.try_recv() {
         match event.msg {
-            codex_protocol::protocol::EventMsg::TurnComplete(event) => {
+            agent_core_protocol::protocol::EventMsg::TurnComplete(event) => {
                 terminal_root = event.root_turn_id;
             }
-            codex_protocol::protocol::EventMsg::TurnAborted(event) => {
+            agent_core_protocol::protocol::EventMsg::TurnAborted(event) => {
                 terminal_root = event.root_turn_id;
             }
             _ => {}
@@ -766,7 +766,7 @@ impl SessionTask for UncooperativeTimedTask {
     ) -> SessionTaskResult {
         let timing = &context.turn_timing_state;
         timing.enable_critical_path();
-        let batch = codex_direct_tool_timing::ToolBatchTiming::default();
+        let batch = agent_core_direct_tool_timing::ToolBatchTiming::default();
         let now = std::time::Instant::now();
         let _blocking;
         let _work = timing.direct_tool_timings.start_turn_direct_call(
@@ -788,9 +788,9 @@ impl SessionTask for UncooperativeTimedTask {
 #[test_case::test_case(true; "finished before wait")]
 #[tokio::test(flavor = "current_thread")]
 async fn abort_drops_timing_guards_before_profile_completion(finished_before_wait: bool) {
-    use codex_analytics::IncompleteReason::ForcedTeardown;
-    use codex_analytics::TurnCriticalPath;
-    use codex_protocol::protocol::TurnAbortReason;
+    use agent_core_analytics::IncompleteReason::ForcedTeardown;
+    use agent_core_analytics::TurnCriticalPath;
+    use agent_core_protocol::protocol::TurnAbortReason;
 
     let (session, context, _receiver) = make_session_and_context_with_rx().await;
     let entered = Arc::new(tokio::sync::Notify::new());
@@ -845,9 +845,9 @@ async fn abort_drops_timing_guards_before_profile_completion(finished_before_wai
 
 #[tokio::test]
 async fn turn_critical_path_metrics_count_each_capture_once() {
-    use codex_analytics::IncompleteReason::Unclassified;
-    use codex_analytics::TurnCriticalPath;
-    use codex_analytics::TurnCriticalPathDurations;
+    use agent_core_analytics::IncompleteReason::Unclassified;
+    use agent_core_analytics::TurnCriticalPath;
+    use agent_core_analytics::TurnCriticalPathDurations;
 
     let (session, mut context, _rx) = make_session_and_context_with_rx().await;
     let context = Arc::get_mut(&mut context).unwrap();

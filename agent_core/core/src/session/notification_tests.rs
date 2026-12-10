@@ -43,7 +43,7 @@ async fn task_finish_preserves_notification_budget_and_queued_user_input() {
     ));
     let mut current = turn.initial_settings.as_ref().clone();
     Arc::make_mut(&mut current.model_info).truncation_policy =
-        codex_protocol::openai_models::TruncationPolicyConfig::tokens(/*limit*/ 400);
+        agent_core_protocol::openai_models::TruncationPolicyConfig::tokens(/*limit*/ 400);
     turn.next_step_settings.store(Arc::new(current));
 
     // Stall recording the first batch, then inject while finalization is in progress.
@@ -73,9 +73,9 @@ async fn task_finish_preserves_notification_budget_and_queued_user_input() {
     });
 
     let expected = vec![
-        notification(codex_utils_output_truncation::truncate_text(
+        notification(agent_core_utils_output_truncation::truncate_text(
             &text,
-            codex_utils_output_truncation::TruncationPolicy::Tokens(120),
+            agent_core_utils_output_truncation::TruncationPolicy::Tokens(120),
         )),
         session.response_item_from_user_input(&user_input),
         late[0].clone(),

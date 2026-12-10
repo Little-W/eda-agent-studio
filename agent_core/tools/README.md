@@ -1,7 +1,7 @@
-# codex-tools
+# agent-core-tools
 
-`codex-tools` is the shared support crate for building, adapting, and executing
-model-visible tools outside `codex-core`.
+`agent-core-tools` is the shared support crate for building, adapting, and executing
+model-visible tools outside `agent-core-core`.
 
 Today this crate owns the host-facing tool models and helpers that no longer
 need to live in `core/src/tools/spec.rs` or `core/src/client_common.rs`:
@@ -19,7 +19,7 @@ need to live in `core/src/tools/spec.rs` or `core/src/client_common.rs`:
 That extraction is the first step in a longer migration. The goal is not to
 move all of `core/src/tools` into this crate in one shot. Instead, the plan is
 to peel off reusable pieces in reviewable increments while keeping
-compatibility-sensitive orchestration in `codex-core` until the surrounding
+compatibility-sensitive orchestration in `agent-core-core` until the surrounding
 boundaries are ready.
 
 ## Vision
@@ -30,12 +30,12 @@ multiple consumers, for example:
 - host-visible aggregate tool models
 - tool-set planning and discovery helpers
 - MCP and dynamic-tool adaptation into Responses API shapes
-- code-mode compatibility shims that do not depend on `codex-core`
+- code-mode compatibility shims that do not depend on `agent-core-core`
 - other narrowly scoped host utilities that multiple crates need
 
 The corresponding non-goals are just as important:
 
-- do not move `codex-core` orchestration here prematurely
+- do not move `agent-core-core` orchestration here prematurely
 - do not pull `Session` / `TurnContext` / approval flow / runtime execution
   logic into this crate unless those dependencies have first been split into
   stable shared interfaces
@@ -45,10 +45,10 @@ The corresponding non-goals are just as important:
 
 The expected migration shape is:
 
-1. Keep extension-owned executable-tool authoring in `codex-extension-api`.
+1. Keep extension-owned executable-tool authoring in `agent-core-extension-api`.
 2. Move host-side planning/adaptation helpers here when they no longer need to
-   stay coupled to `codex-core`.
-3. Leave compatibility-sensitive adapters in `codex-core` while downstream
+   stay coupled to `agent-core-core`.
+3. Leave compatibility-sensitive adapters in `agent-core-core` while downstream
    call sites are updated.
 4. Only extract higher-level host infrastructure after the crate boundaries are
    clear and independently testable.
@@ -70,5 +70,5 @@ mod tests;
 ```
 
 If this crate starts accumulating code that needs runtime state from
-`codex-core`, that is a sign to revisit the extraction boundary before adding
+`agent-core-core`, that is a sign to revisit the extraction boundary before adding
 more here.

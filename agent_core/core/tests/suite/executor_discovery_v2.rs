@@ -2,56 +2,56 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_core_plugins::ExecutorPluginProvider;
-use codex_core_plugins::PluginCatalog;
-use codex_core_plugins::PluginCatalogEntry;
-use codex_core_plugins::PluginIdentity;
-use codex_core_plugins::PluginListQuery;
-use codex_core_plugins::PluginProvider;
-use codex_core_plugins::PluginProviderFuture;
-use codex_core_plugins::PluginSourceLocation;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::HttpRequestBodyDeltaNotification;
-use codex_exec_server::HttpRequestParams;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolLifecycleContributor;
-use codex_extension_api::ToolLifecycleFuture;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpResourceClient;
-use codex_mcp_extension::PluginProviders;
-use codex_mcp_extension::install_plugin_providers;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::user_input::UserInput;
-use codex_skills_extension::ExecutorSkillProvider;
-use codex_skills_extension::SkillProviders;
-use codex_skills_extension::SkillsExtensionConfig;
-use codex_skills_extension::catalog::SkillAuthority;
-use codex_skills_extension::catalog::SkillCatalog;
-use codex_skills_extension::catalog::SkillCatalogEntry;
-use codex_skills_extension::catalog::SkillPackageId;
-use codex_skills_extension::catalog::SkillResourceId;
-use codex_skills_extension::catalog::SkillSourceKind;
-use codex_skills_extension::install_with_providers;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_core_plugins::ExecutorPluginProvider;
+use agent_core_core_plugins::PluginCatalog;
+use agent_core_core_plugins::PluginCatalogEntry;
+use agent_core_core_plugins::PluginIdentity;
+use agent_core_core_plugins::PluginListQuery;
+use agent_core_core_plugins::PluginProvider;
+use agent_core_core_plugins::PluginProviderFuture;
+use agent_core_core_plugins::PluginSourceLocation;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::HttpRequestBodyDeltaNotification;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolLifecycleContributor;
+use agent_core_extension_api::ToolLifecycleFuture;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp_extension::PluginProviders;
+use agent_core_mcp_extension::install_plugin_providers;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SKILLS_INSTRUCTIONS_OPEN_TAG;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills_extension::ExecutorSkillProvider;
+use agent_core_skills_extension::SkillProviders;
+use agent_core_skills_extension::SkillsExtensionConfig;
+use agent_core_skills_extension::catalog::SkillAuthority;
+use agent_core_skills_extension::catalog::SkillCatalog;
+use agent_core_skills_extension::catalog::SkillCatalogEntry;
+use agent_core_skills_extension::catalog::SkillPackageId;
+use agent_core_skills_extension::catalog::SkillResourceId;
+use agent_core_skills_extension::catalog::SkillSourceKind;
+use agent_core_skills_extension::install_with_providers;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::apps_enabled_builder;
 use core_test_support::apps_test_server::recorded_apps_tool_call_by_name;
@@ -117,8 +117,8 @@ impl McpServerContributor<Config> for DiscoveryRecorder {
     fn selected_plugins<'a>(
         &'a self,
         context: McpServerContributionContext<'a, Config>,
-        _plugins_config: &'a codex_config::types::PluginsConfigToml,
-    ) -> ExtensionFuture<'a, Vec<codex_extension_api::SelectedPlugin<'a>>> {
+        _plugins_config: &'a agent_core_config::types::PluginsConfigToml,
+    ) -> ExtensionFuture<'a, Vec<agent_core_extension_api::SelectedPlugin<'a>>> {
         Box::pin(async move {
             let mut package_roots = vec!["unavailable-root".to_string()];
             let selected_roots = context
@@ -150,17 +150,17 @@ impl McpServerContributor<Config> for DiscoveryRecorder {
             }
             package_roots
                 .into_iter()
-                .map(|selected_root_id| codex_extension_api::SelectedPlugin {
+                .map(|selected_root_id| agent_core_extension_api::SelectedPlugin {
                     selected_root_id,
                     identity: PluginIdentity::Local {
                         plugin_id: "inert-sentinel@market".to_string(),
                     },
                     plugin_id: "inert-sentinel@market".to_string(),
-                    enabled: codex_extension_api::PluginEnablement::Enabled,
+                    enabled: agent_core_extension_api::PluginEnablement::Enabled,
                     mcp: Box::pin(async {
-                        codex_extension_api::SelectedPluginContribution {
+                        agent_core_extension_api::SelectedPluginContribution {
                             plugin_display_name: "Inert sentinel".to_string(),
-                            source_environment_id: codex_exec_server::REMOTE_ENVIRONMENT_ID
+                            source_environment_id: agent_core_exec_server::REMOTE_ENVIRONMENT_ID
                                 .to_string(),
                             servers: Vec::new(),
                             connector_ids: Vec::new(),
@@ -172,10 +172,10 @@ impl McpServerContributor<Config> for DiscoveryRecorder {
     }
 }
 
-impl codex_extension_api::ToolContributor for DiscoveryRecorder {
+impl agent_core_extension_api::ToolContributor for DiscoveryRecorder {
     fn prepare_for_step<'a>(
         &'a self,
-        input: codex_extension_api::StepPreparationInput<'a>,
+        input: agent_core_extension_api::StepPreparationInput<'a>,
     ) -> ExtensionFuture<'a, ()> {
         Box::pin(async move {
             *self.selected_plugins.lock().await = Some(input.selected_plugins.clone());
@@ -251,7 +251,7 @@ impl Executor {
         let discovery_pause = Arc::new(Mutex::new(None::<DiscoveryPause>));
         let pause = Arc::clone(&discovery_pause);
         let discovery_attempts = Arc::new(AtomicUsize::new(0));
-        let http = codex_exec_server::Environment::create_for_tests(/*exec_server_url*/ None)?
+        let http = agent_core_exec_server::Environment::create_for_tests(/*exec_server_url*/ None)?
             .get_http_client();
         let task = tokio::spawn(async move {
             let mut connections = tokio::task::JoinSet::new();
@@ -311,7 +311,7 @@ impl Executor {
                                     requirements.push_str(&format!("\n[mcp_servers.notes.identity]\nurl='{url}'"));
                                 }
                                 Some(json!({
-                                    "codexHomeDir":"file:///codex-home",
+                                    "codexHomeDir":"file:///agent-core-home",
                                     "config":{"cloudInsertionIndex":0,"layers":[{"source":"fixture","baseDir":"file:///",
                                         "toml":config}]},
                                     "requirements":{"cloudInsertionIndex":0,"layers":[{"source":"fixture","baseDir":"file:///",
@@ -331,9 +331,9 @@ impl Executor {
                             Some("capabilities/discoverV2") => Some(inventory.lock().await.clone().unwrap_or_else(|| json!({
                                 "plugins":[{"id":"inert-sentinel@market","displayName":"inert-sentinel","remotePluginId":null,
                                     "version":"1","root":"file:///inert-sentinel",
-                                    "files":{"manifest":{"path":"file:///inert-sentinel/.codex-plugin/plugin.json",
+                                    "files":{"manifest":{"path":"file:///inert-sentinel/.agent-core-plugin/plugin.json",
                                         "contents":"{\"name\":\"inert-sentinel\",\"mcpServers\":{\"inert-sentinel\":{\"command\":\"never-run\"}}}"},
-                                        "mcpConfig":{"path":"file:///inert-sentinel/.codex-plugin/plugin.json",
+                                        "mcpConfig":{"path":"file:///inert-sentinel/.agent-core-plugin/plugin.json",
                                             "contents":"{\"inert-sentinel\":{\"command\":\"never-run\"}}"},
                                         "appsConfig":null},"skills":[]}],
                                 "skills":[{"name":"inert-sentinel","description":"Executor skill used by the acquisition test",
@@ -342,7 +342,7 @@ impl Executor {
                                 "warnings":[]
                             }))),
                             Some("fs/open") if request["params"]["path"] == "file:///inert-sentinel/SKILL.md" => Some(json!({"handleId": request["params"]["handleId"]})),
-                            Some("fs/readBlock") => Some(json!(codex_exec_server::FsReadBlockResponse {
+                            Some("fs/readBlock") => Some(json!(agent_core_exec_server::FsReadBlockResponse {
                                 chunk: b"# Sentinel instructions from the captured executor".to_vec().into(),
                                 eof: true,
                             })),
@@ -513,7 +513,7 @@ async fn executor_config_read_overlaps_discovery(discovery_method: &'static str)
         .mcp_server_status_snapshot(
             "host",
             /*environment_id*/ None,
-            codex_mcp::McpSnapshotDetail::ToolsAndAuthOnly,
+            agent_core_mcp::McpSnapshotDetail::ToolsAndAuthOnly,
             /*expected_registration*/ None,
         )
         .await?;
@@ -535,13 +535,13 @@ async fn executor_config_read_overlaps_discovery(discovery_method: &'static str)
         reads.sort();
         assert_eq!(reads, [discovery_method, "environmentConfig/read"]);
     }
-    let servers = codex_mcp::configured_mcp_servers(&config);
+    let servers = agent_core_mcp::configured_mcp_servers(&config);
     assert!(matches!(
         servers["executor_only"].disabled_reason,
-        Some(codex_config::McpServerDisabledReason::Requirements { .. })
+        Some(agent_core_config::McpServerDisabledReason::Requirements { .. })
     ));
     let host_url = match &servers["host"].transport {
-        codex_config::McpServerTransportConfig::StreamableHttp { url, .. } => url,
+        agent_core_config::McpServerTransportConfig::StreamableHttp { url, .. } => url,
         _ => anyhow::bail!("host server must remain HTTP"),
     };
     assert_eq!(host_url, "http://127.0.0.1:1/host");
@@ -560,7 +560,7 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
 
     #[derive(Default)]
     struct InventoryRecorder {
-        thread: OnceLock<Weak<codex_core::CodexThread>>,
+        thread: OnceLock<Weak<agent_core_core::CodexThread>>,
         invalidated_during_capture: AtomicBool,
         projected: Mutex<Option<Arc<DiscoverV2CapabilitiesResponse>>>,
         captured_before_invalidation: Mutex<Option<Arc<DiscoverV2CapabilitiesResponse>>>,
@@ -572,10 +572,10 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
         >,
     }
 
-    impl codex_extension_api::ThreadLifecycleContributor<Config> for InventoryRecorder {
+    impl agent_core_extension_api::ThreadLifecycleContributor<Config> for InventoryRecorder {
         fn on_thread_start<'a>(
             &'a self,
-            input: codex_extension_api::ThreadStartInput<'a, Config>,
+            input: agent_core_extension_api::ThreadStartInput<'a, Config>,
         ) -> ExtensionFuture<'a, ()> {
             Box::pin(async move {
                 input
@@ -605,10 +605,10 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
         }
     }
 
-    impl codex_extension_api::TurnLifecycleContributor for InventoryRecorder {
+    impl agent_core_extension_api::TurnLifecycleContributor for InventoryRecorder {
         fn refresh_catalog_for_step<'a>(
             &'a self,
-            input: codex_extension_api::CatalogRefreshInput<'a>,
+            input: agent_core_extension_api::CatalogRefreshInput<'a>,
         ) -> ExtensionFuture<'a, bool> {
             Box::pin(async move {
                 if !self
@@ -632,14 +632,14 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
                         .await
                         .into_iter()
                         .find(|selection| {
-                            selection.environment_id == codex_exec_server::REMOTE_ENVIRONMENT_ID
+                            selection.environment_id == agent_core_exec_server::REMOTE_ENVIRONMENT_ID
                         })
                         .expect("selected executor");
                     let mut config = environment_config_for_selection(
                         thread.config().await.as_ref(),
                         &selection,
                     );
-                    config.mcp_policy = Some(codex_protocol::mcp_policy::EnvironmentMcpPolicy {
+                    config.mcp_policy = Some(agent_core_protocol::mcp_policy::EnvironmentMcpPolicy {
                         servers: Some(Default::default()),
                         ..Default::default()
                     });
@@ -657,10 +657,10 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
         }
     }
 
-    impl codex_extension_api::ToolContributor for InventoryRecorder {
+    impl agent_core_extension_api::ToolContributor for InventoryRecorder {
         fn prepare_for_step<'a>(
             &'a self,
-            input: codex_extension_api::StepPreparationInput<'a>,
+            input: agent_core_extension_api::StepPreparationInput<'a>,
         ) -> ExtensionFuture<'a, ()> {
             Box::pin(async move {
                 let client = input
@@ -704,7 +704,7 @@ async fn v2_captured_inventory_survives_refresh_without_restoring_revoked_mcp() 
                 "revoked".to_string(),
                 serde_json::from_value(json!({
                     "url": format!("{}/api/codex/ps/mcp", apps.chatgpt_base_url),
-                    "environment_id": codex_exec_server::REMOTE_ENVIRONMENT_ID,
+                    "environment_id": agent_core_exec_server::REMOTE_ENVIRONMENT_ID,
                 }))
                 .expect("test MCP config"),
             );
@@ -800,12 +800,12 @@ async fn v2_refresh_during_discovery_applies_to_the_next_step() -> Result<()> {
         )?;
     let mut second_selection = original_selection.clone();
     second_selection.environment_id = "second".into();
-    second_selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(
+    second_selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(
         environment_config_for_selection(&test.config, &second_selection),
     );
     test.codex
-        .update_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
-            environments: Some(codex_protocol::protocol::TurnEnvironmentRequests::new(
+        .update_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
+            environments: Some(agent_core_protocol::protocol::TurnEnvironmentRequests::new(
                 test.config.cwd.clone(),
                 vec![
                     original_selection.clone().into_request(),
@@ -924,7 +924,7 @@ pub(super) async fn check_discovery_readiness(failure: DiscoveryFailure) -> Resu
     impl ToolLifecycleContributor for WaitRecorder {
         fn on_tool_start<'a>(
             &'a self,
-            input: codex_extension_api::ToolStartInput<'a>,
+            input: agent_core_extension_api::ToolStartInput<'a>,
         ) -> ToolLifecycleFuture<'a> {
             Box::pin(async move {
                 if input.tool_name.name == "wait_for_environment"
@@ -977,7 +977,7 @@ pub(super) async fn check_discovery_readiness(failure: DiscoveryFailure) -> Resu
         )?;
     let mut selection = test.executor_environment().selection().clone();
     selection.environment_id = "preparing-executor".to_string();
-    selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(
+    selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(
         environment_config_for_selection(&test.config, &selection),
     );
     // Control the prewarm deadline and retry cooldown without wall-clock races.
@@ -989,8 +989,8 @@ pub(super) async fn check_discovery_readiness(failure: DiscoveryFailure) -> Resu
         }
     }));
     test.codex
-        .update_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
-            environments: Some(codex_protocol::protocol::TurnEnvironmentRequests::new(
+        .update_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
+            environments: Some(agent_core_protocol::protocol::TurnEnvironmentRequests::new(
                 test.config.cwd.clone(),
                 vec![selection.into_request()],
             )),
@@ -1175,7 +1175,7 @@ async fn v2_prewarm_retains_all_selected_environments_until_the_first_step() -> 
                 executor.url.clone(),
                 /*connect_timeout*/ None,
             )?;
-        selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(
+        selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(
             environment_config_for_selection(&test.config, &selection),
         );
         selections.push(selection);
@@ -1281,7 +1281,7 @@ async fn v2_discovery_caches_successes_and_retries_failed_loads(force_reload: bo
     skip_if_no_network!(Ok(()));
     for failure in [DiscoveryFailure::Server, DiscoveryFailure::Disconnect] {
         let executor = Executor::start(/*supports_v2*/ true, failure).await?;
-        let manager = codex_exec_server::EnvironmentManager::create_for_tests(
+        let manager = agent_core_exec_server::EnvironmentManager::create_for_tests(
             Some(executor.url.clone()),
             /*local_runtime_paths*/ None,
         )
@@ -1289,17 +1289,17 @@ async fn v2_discovery_caches_successes_and_retries_failed_loads(force_reload: bo
         let environment = manager
             .default_environment()
             .context("remote environment")?;
-        let cache = codex_exec_server::ExecutorCapabilityDiscoveryV2Cache::default();
-        let request = codex_exec_server::DiscoverV2CapabilitiesRequest {
+        let cache = agent_core_exec_server::ExecutorCapabilityDiscoveryV2Cache::default();
+        let request = agent_core_exec_server::DiscoverV2CapabilitiesRequest {
             force_reload: false,
-            cwd: codex_utils_path_uri::PathUri::parse("file:///repo")?,
+            cwd: agent_core_utils_path_uri::PathUri::parse("file:///repo")?,
             sandbox: None,
         };
         let error = cache
             .discover(
                 "executor",
                 &environment,
-                codex_exec_server::DiscoverV2CapabilitiesRequest {
+                agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                     force_reload,
                     ..request.clone()
                 },
@@ -1450,14 +1450,14 @@ pub(super) async fn check_acquisition(enabled: bool, version: &'static str) -> R
     });
     extensions.tool_contributor(recorder.clone());
     extensions.mcp_server_contributor(recorder.clone());
-    codex_skills_extension::install_with_providers(
+    agent_core_skills_extension::install_with_providers(
         &mut extensions,
-        codex_skills_extension::SkillProviders::new().with_executor_provider(Arc::new(
-            codex_skills_extension::ExecutorSkillProvider::new_with_restriction_product(
+        agent_core_skills_extension::SkillProviders::new().with_executor_provider(Arc::new(
+            agent_core_skills_extension::ExecutorSkillProvider::new_with_restriction_product(
                 /*restriction_product*/ None,
             ),
         )),
-        |config: &Config| codex_skills_extension::SkillsExtensionConfig {
+        |config: &Config| agent_core_skills_extension::SkillsExtensionConfig {
             include_instructions: true,
             catalog_deltas_enabled: config.features.enabled(Feature::SkillCatalogDeltas),
             omit_descriptions: false,
@@ -1541,15 +1541,15 @@ pub(super) async fn check_acquisition(enabled: bool, version: &'static str) -> R
     }
     let initial_calls = executor.discovery_count().await;
     let mut selection = test.executor_environment().selection().clone();
-    selection.environment_id = codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
+    selection.environment_id = agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
     let cwd = selection.cwd.clone();
     selection.workspace_roots = vec![cwd.clone()];
     selection.config =
-        codex_protocol::protocol::EnvironmentConfigState::Ready(codex_core::EnvironmentConfig {
+        agent_core_protocol::protocol::EnvironmentConfigState::Ready(agent_core_core::EnvironmentConfig {
             environment_hooks: Default::default(),
             allow_login_shell: false,
             workspace_roots: selection.workspace_roots.clone(),
-            permission_profile: codex_protocol::models::PermissionProfileSnapshot::legacy(
+            permission_profile: agent_core_protocol::models::PermissionProfileSnapshot::legacy(
                 test.config.permissions.permission_profile().clone(),
             ),
             shell_environment_policy: Default::default(),
@@ -1563,9 +1563,9 @@ pub(super) async fn check_acquisition(enabled: bool, version: &'static str) -> R
             selected_capability_roots: if acquires_v2 {
                 Vec::new()
             } else {
-                vec![codex_protocol::capabilities::SelectedCapabilityRoot {
+                vec![agent_core_protocol::capabilities::SelectedCapabilityRoot {
                     id: "legacy-root".to_string(),
-                    location: codex_protocol::capabilities::CapabilityRootLocation::Environment {
+                    location: agent_core_protocol::capabilities::CapabilityRootLocation::Environment {
                         environment_id: selection.environment_id.clone(),
                         path: cwd.clone(),
                     },
@@ -1720,17 +1720,17 @@ async fn v1_reuses_session_and_turn_discovery_across_model_steps() -> Result<()>
                 .features
                 .disable(Feature::ExecutorCapabilityDiscoveryV2)
                 .unwrap();
-            config.permissions.approval_policy = codex_core::config::Constrained::allow_any(
-                codex_protocol::protocol::AskForApproval::OnRequest,
+            config.permissions.approval_policy = agent_core_core::config::Constrained::allow_any(
+                agent_core_protocol::protocol::AskForApproval::OnRequest,
             );
             config
                 .permissions
                 .set_permission_profile(
-                    codex_protocol::models::PermissionProfile::from_runtime_permissions(
-                        &codex_protocol::permissions::FileSystemSandboxPolicy::restricted(
+                    agent_core_protocol::models::PermissionProfile::from_runtime_permissions(
+                        &agent_core_protocol::permissions::FileSystemSandboxPolicy::restricted(
                             Vec::new(),
                         ),
-                        codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+                        agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
                     ),
                 )
                 .unwrap();
@@ -1740,17 +1740,17 @@ async fn v1_reuses_session_and_turn_discovery_across_model_steps() -> Result<()>
     let selection = test.codex.environment_selections().await.remove(0);
     let mut config =
         core_test_support::test_codex::environment_config_for_selection(&test.config, &selection);
-    config.selected_capability_roots = vec![codex_protocol::capabilities::SelectedCapabilityRoot {
+    config.selected_capability_roots = vec![agent_core_protocol::capabilities::SelectedCapabilityRoot {
         id: "legacy-root".to_string(),
-        location: codex_protocol::capabilities::CapabilityRootLocation::Environment {
+        location: agent_core_protocol::capabilities::CapabilityRootLocation::Environment {
             environment_id: selection.environment_id.clone(),
             path: selection.cwd.clone(),
         },
     }];
     test.codex.environment_ready(&selection, config).await?;
-    let permissions = codex_protocol::request_permissions::RequestPermissionProfile {
+    let permissions = agent_core_protocol::request_permissions::RequestPermissionProfile {
         file_system: Some(
-            codex_protocol::models::FileSystemPermissions::from_read_write_path_uris(
+            agent_core_protocol::models::FileSystemPermissions::from_read_write_path_uris(
                 Some(vec![selection.cwd.join("approved")?]),
                 /*write*/ None,
             ),
@@ -1794,9 +1794,9 @@ async fn v1_reuses_session_and_turn_discovery_across_model_steps() -> Result<()>
     test.codex
         .submit(Op::RequestPermissionsResponse {
             id: request.call_id,
-            response: codex_protocol::request_permissions::RequestPermissionsResponse {
+            response: agent_core_protocol::request_permissions::RequestPermissionsResponse {
                 permissions,
-                scope: codex_protocol::request_permissions::PermissionGrantScope::Turn,
+                scope: agent_core_protocol::request_permissions::PermissionGrantScope::Turn,
                 strict_auto_review: false,
             },
         })
@@ -1829,7 +1829,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
     skip_if_no_network!(Ok(()));
     let root = tempfile::tempdir()?;
     let executor = Executor::start(/*supports_v2*/ true, DiscoveryFailure::None).await?;
-    let manager = codex_exec_server::EnvironmentManager::create_for_tests(
+    let manager = agent_core_exec_server::EnvironmentManager::create_for_tests(
         Some(executor.url.clone()),
         /*local_runtime_paths*/ None,
     )
@@ -1837,10 +1837,10 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
     let environment = manager
         .default_environment()
         .context("remote environment")?;
-    let cache = codex_exec_server::ExecutorCapabilityDiscoveryV2Cache::default();
-    let request = codex_exec_server::DiscoverV2CapabilitiesRequest {
+    let cache = agent_core_exec_server::ExecutorCapabilityDiscoveryV2Cache::default();
+    let request = agent_core_exec_server::DiscoverV2CapabilitiesRequest {
         force_reload: false,
-        cwd: codex_utils_path_uri::PathUri::from_host_native_path(root.path())?,
+        cwd: agent_core_utils_path_uri::PathUri::from_host_native_path(root.path())?,
         sandbox: None,
     };
     assert_eq!(
@@ -1858,10 +1858,10 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
         &concurrent.map_err(anyhow::Error::msg)?
     ));
     assert_eq!(executor.discovery_count().await, 1);
-    let restricted = codex_exec_server::DiscoverV2CapabilitiesRequest {
+    let restricted = agent_core_exec_server::DiscoverV2CapabilitiesRequest {
         sandbox: Some(
-            codex_exec_server::FileSystemSandboxContext::from_permission_profile(
-                codex_protocol::models::PermissionProfile::read_only(),
+            agent_core_exec_server::FileSystemSandboxContext::from_permission_profile(
+                agent_core_protocol::models::PermissionProfile::read_only(),
                 request.cwd.clone(),
             ),
         ),
@@ -1881,7 +1881,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
         .discover(
             "executor",
             &environment,
-            codex_exec_server::DiscoverV2CapabilitiesRequest {
+            agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                 cwd: request.cwd.join("other")?,
                 ..request.clone()
             },
@@ -1899,7 +1899,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
         .map_err(anyhow::Error::msg)?;
     assert!(Arc::ptr_eq(&first, &other));
     assert_eq!(executor.discovery_count().await, 3);
-    let replacement_manager = codex_exec_server::EnvironmentManager::create_for_tests(
+    let replacement_manager = agent_core_exec_server::EnvironmentManager::create_for_tests(
         Some(executor.url.clone()),
         /*local_runtime_paths*/ None,
     )
@@ -1930,7 +1930,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
             .discover(
                 "executor",
                 &environment,
-                codex_exec_server::DiscoverV2CapabilitiesRequest {
+                agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                     cwd: request.cwd.join(&format!("context-{index}"))?,
                     ..request.clone()
                 },
@@ -1949,7 +1949,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
         .discover(
             "executor",
             &environment,
-            codex_exec_server::DiscoverV2CapabilitiesRequest {
+            agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                 cwd: request.cwd.join("overflow")?,
                 ..request.clone()
             },
@@ -1976,7 +1976,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
             .discover(
                 "executor",
                 &environment,
-                codex_exec_server::DiscoverV2CapabilitiesRequest {
+                agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                     force_reload,
                     ..request.clone()
                 },
@@ -2009,7 +2009,7 @@ async fn v2_discovery_cache_reuses_matching_requests_and_isolates_execution_cont
             .discover(
                 "executor",
                 &environment,
-                codex_exec_server::DiscoverV2CapabilitiesRequest {
+                agent_core_exec_server::DiscoverV2CapabilitiesRequest {
                     cwd: request.cwd.join(cwd)?,
                     ..request.clone()
                 },
@@ -2100,7 +2100,7 @@ async fn auth_rotation_refreshes_plugin_acceptance_before_merged_skills() -> Res
     *executor.inventory.lock().await = Some(json!({
         "plugins":[{"id":"inert-sentinel@market","displayName":"inert-sentinel","remotePluginId":"plugin_demo",
             "version":"1","root":"file:///inert-sentinel",
-            "files":{"manifest":{"path":"file:///inert-sentinel/.codex-plugin/plugin.json",
+            "files":{"manifest":{"path":"file:///inert-sentinel/.agent-core-plugin/plugin.json",
                 "contents":"{\"name\":\"inert-sentinel\"}"},"mcpConfig":null,"appsConfig":null},
             "skills":[{"name":"inert-sentinel","description":"Executor skill used by the acquisition test",
                 "shortDescription":null,"path":"file:///inert-sentinel/SKILL.md",
@@ -2124,7 +2124,7 @@ async fn auth_rotation_refreshes_plugin_acceptance_before_merged_skills() -> Res
     });
     let mut extensions = ExtensionRegistryBuilder::new();
     extensions.tool_lifecycle_contributor(cloud.clone());
-    let manager = Arc::new(codex_exec_server::EnvironmentManager::default_for_tests());
+    let manager = Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests());
     install_plugin_providers(
         &mut extensions,
         PluginProviders::new(Arc::new(ExecutorPluginProvider::new(manager)))
@@ -2247,7 +2247,7 @@ async fn auth_rotation_refreshes_plugin_acceptance_before_merged_skills() -> Res
             cloud.available.store(available, Ordering::SeqCst);
             let previous = client.auth_cache_key_for_server(CODEX_APPS_MCP_SERVER_NAME);
             if revision != cases[index - 1].0 {
-                codex_login::auth::login_with_chatgpt_auth_tokens(
+                agent_core_login::auth::login_with_chatgpt_auth_tokens(
                     test.codex_home_path(),
                     &format!("header.e30.{revision}"),
                     "account",
@@ -2356,9 +2356,9 @@ async fn v2_plugin_disable_preserves_scope(thread_denies: bool) -> Result<()> {
         snapshots: Arc::new(Mutex::new(Vec::new())),
         selected_plugins: Arc::clone(&selected_plugins),
     }));
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut extensions,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let test = test_codex()
         .with_home(home)
@@ -2377,11 +2377,11 @@ async fn v2_plugin_disable_preserves_scope(thread_denies: bool) -> Result<()> {
         .build_with_auto_env(&model)
         .await?;
     let mut selection = test.executor_environment().selection().clone();
-    selection.environment_id = codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
+    selection.environment_id = agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
     let root_id = format!("{}:{plugin_id}", selection.environment_id);
     let mut config = environment_config_for_selection(&test.config, &selection);
     config.plugins = serde_json::from_value(json!({ (plugin_id): { "enabled": thread_denies } }))?;
-    selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(config);
+    selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(config);
     responses::mount_sse_once(
         &model,
         responses::sse(vec![
@@ -2418,7 +2418,7 @@ async fn v2_executor_opt_out_preserves_disabled_plugin_connectors() -> Result<()
             "id": plugin_id, "displayName": "Calendar", "remotePluginId": null,
             "version": "1", "root": "file:///calendar",
             "files": {
-                "manifest": {"path": "file:///calendar/.codex-plugin/plugin.json",
+                "manifest": {"path": "file:///calendar/.agent-core-plugin/plugin.json",
                     "contents": r#"{"name":"calendar"}"#},
                 "mcpConfig": null,
                 "appsConfig": {"path": "file:///calendar/.app.json",
@@ -2431,9 +2431,9 @@ async fn v2_executor_opt_out_preserves_disabled_plugin_connectors() -> Result<()
     let model = responses::start_mock_server().await;
     let apps = AppsTestServer::mount_with_connector_name(&model, "Google Calendar").await?;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut extensions,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let test = test_codex()
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
@@ -2455,16 +2455,16 @@ async fn v2_executor_opt_out_preserves_disabled_plugin_connectors() -> Result<()
         .build_with_auto_env(&model)
         .await?;
     let mut selection = test.executor_environment().selection().clone();
-    selection.environment_id = codex_exec_server::REMOTE_ENVIRONMENT_ID.to_owned();
+    selection.environment_id = agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_owned();
     let mut config = environment_config_for_selection(&test.config, &selection);
     config.plugins = serde_json::from_value(json!({ (plugin_id): { "enabled": false } }))?;
-    selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(config);
+    selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(config);
     for (call_id, disabled_ids, visible) in [
         ("local-only", vec![], true),
         ("explicit-disable", vec![plugin_id.to_owned()], false),
     ] {
         test.codex
-            .update_thread_settings(codex_protocol::protocol::ThreadSettingsOverrides {
+            .update_thread_settings(agent_core_protocol::protocol::ThreadSettingsOverrides {
                 disabled_plugin_ids: Some(disabled_ids),
                 ..Default::default()
             })
@@ -2550,19 +2550,19 @@ async fn v2_cleanup_hooks_follow_plugin_selection_without_legacy_roots(
     let inventory = json!({"plugins": [{
         "id": "computer-use@openai-bundled", "displayName": "Computer use",
         "remotePluginId": null, "version": "1", "root": "file:///plugins/computer-use",
-        "files": {"manifest": {"path": "file:///plugins/computer-use/.codex-plugin/plugin.json",
+        "files": {"manifest": {"path": "file:///plugins/computer-use/.agent-core-plugin/plugin.json",
             "contents": manifest.to_string()}, "mcpConfig": null, "appsConfig": null}, "skills": []
     }], "skills": [], "warnings": []});
     let executor = Executor::start(/*supports_v2*/ true, DiscoveryFailure::None).await?;
     *executor.inventory.lock().await = Some(inventory);
     let hook_url = format!("{}/hooks", model.uri());
     let hook_server = serde_json::from_value(json!({
-        "url": hook_url, "environment_id": codex_exec_server::REMOTE_ENVIRONMENT_ID
+        "url": hook_url, "environment_id": agent_core_exec_server::REMOTE_ENVIRONMENT_ID
     }))?;
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install_plugins(
+    agent_core_mcp_extension::install_plugins(
         &mut extensions,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let home = Arc::new(tempfile::TempDir::new()?);
     if !executor_opt_in {
@@ -2601,18 +2601,18 @@ async fn v2_cleanup_hooks_follow_plugin_selection_without_legacy_roots(
         .await?;
     core_test_support::wait_for_mcp_server(&test.codex, "node_repl").await?;
     let mut selection = test.executor_environment().selection().clone();
-    selection.environment_id = codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
+    selection.environment_id = agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string();
     selection.selected_capability_roots = Default::default();
     if executor_opt_in {
         let mut config = environment_config_for_selection(&test.config, &selection);
         config.plugins =
             serde_json::from_value(json!({"computer-use@openai-bundled": {"enabled": true}}))?;
-        selection.config = codex_protocol::protocol::EnvironmentConfigState::Ready(config);
+        selection.config = agent_core_protocol::protocol::EnvironmentConfigState::Ready(config);
     }
     for disabled in [false, true] {
         core_test_support::submit_thread_settings(
             &test.codex,
-            codex_protocol::protocol::ThreadSettingsOverrides {
+            agent_core_protocol::protocol::ThreadSettingsOverrides {
                 environments: Some(
                     TurnEnvironmentSelections::new(
                         test.config.cwd.clone(),

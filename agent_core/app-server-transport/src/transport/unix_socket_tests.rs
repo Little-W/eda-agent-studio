@@ -10,11 +10,11 @@ use super::unix_socket::acquire_removable_app_server_startup_lock;
 #[cfg(unix)]
 use super::unix_socket::try_acquire_removable_app_server_startup_lock;
 use crate::websocket_compression::WebSocketCompression;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCNotification;
-use codex_uds::UnixStream;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_home_dir::find_codex_home;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCNotification;
+use agent_core_uds::UnixStream;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_home_dir::find_agent_core_home;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -69,9 +69,9 @@ async fn long_control_socket_paths_connect_to_distinct_daemons() {
     let mut acceptors = Vec::new();
 
     for name in ["first", "second"] {
-        let codex_home = long_parent.join(name);
-        std::fs::create_dir_all(&codex_home).expect("codex home");
-        let socket_path = app_server_control_socket_path(&codex_home).expect("socket path");
+        let agent_core_home = long_parent.join(name);
+        std::fs::create_dir_all(&agent_core_home).expect("codex home");
+        let socket_path = app_server_control_socket_path(&agent_core_home).expect("socket path");
         let (transport_event_tx, _transport_event_rx) =
             mpsc::channel::<TransportEvent>(CHANNEL_CAPACITY);
         let shutdown_token = CancellationToken::new();
@@ -425,7 +425,7 @@ async fn control_socket_file_is_private_after_bind() {
     assert_eq!(
         physical_path.parent(),
         Some(
-            codex_uds::shared_daemon_socket_directory()
+            agent_core_uds::shared_daemon_socket_directory()
                 .unwrap()
                 .as_path()
         )
@@ -515,8 +515,8 @@ fn absolute_path(path: &str) -> AbsolutePathBuf {
 }
 
 fn default_control_socket_path() -> AbsolutePathBuf {
-    let codex_home = find_codex_home().expect("codex home");
-    app_server_control_socket_path(&codex_home).expect("default control socket path")
+    let agent_core_home = find_agent_core_home().expect("codex home");
+    app_server_control_socket_path(&agent_core_home).expect("default control socket path")
 }
 
 fn test_socket_path(temp_dir: &Path) -> AbsolutePathBuf {

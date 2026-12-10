@@ -171,7 +171,7 @@ export class LegacyProviderOptions {
 
   /**
    * An options patch as feature writes. `null` removes an option, which the old API cannot say:
-   * its setters take a value, and the Codex one rejects anything but a choice id. A toggle goes
+   * its setters take a value, and a select control rejects anything but a choice id. A toggle goes
    * off and a choice goes to its default; an option with no control to say what its default is
    * cannot be reset, and nothing is written.
    */

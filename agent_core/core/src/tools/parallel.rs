@@ -28,18 +28,18 @@ use crate::tools::registry::RegisteredTool;
 use crate::tools::registry::ToolArgumentDiffConsumer;
 use crate::tools::router::ToolCall;
 use crate::tools::router::ToolCallSource;
-use codex_analytics::IncompleteReason;
-use codex_analytics::IncompleteReason::CodeModeUnsupported;
-use codex_analytics::IncompleteReason::Unclassified;
-use codex_analytics::IncompleteReason::UnsupportedOperation;
-use codex_direct_tool_timing::ToolAdmission;
-use codex_direct_tool_timing::ToolBatchTiming;
-use codex_direct_tool_timing::ToolGateTiming;
-use codex_extension_api::ToolCallOutcome;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::ResponseInputItem;
-use codex_tool_call_id::ToolCallId;
+use agent_core_analytics::IncompleteReason;
+use agent_core_analytics::IncompleteReason::CodeModeUnsupported;
+use agent_core_analytics::IncompleteReason::Unclassified;
+use agent_core_analytics::IncompleteReason::UnsupportedOperation;
+use agent_core_direct_tool_timing::ToolAdmission;
+use agent_core_direct_tool_timing::ToolBatchTiming;
+use agent_core_direct_tool_timing::ToolGateTiming;
+use agent_core_extension_api::ToolCallOutcome;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_tool_call_id::ToolCallId;
 
 struct ToolCallTimingGuard {
     started_at: Option<Instant>,
@@ -47,8 +47,8 @@ struct ToolCallTimingGuard {
     conversation_id: String,
     turn_id: String,
     call_id: ToolCallId,
-    tool_name: codex_tools::ToolName,
-    extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
+    tool_name: agent_core_tools::ToolName,
+    extensions: Arc<agent_core_extension_api::ExtensionRegistry<crate::config::Config>>,
 }
 
 #[derive(Clone)]
@@ -87,7 +87,7 @@ impl From<FunctionCallError> for ToolDispatchError {
 // Direct spawn and wait calls use this turn's tool time; child work stays on its own turn.
 // CodeMode and follow-up agent operations still lack runtime capture.
 fn direct_path_incomplete_reasons(
-    tool_name: &codex_tools::ToolName,
+    tool_name: &agent_core_tools::ToolName,
     registered_tool: Option<&RegisteredTool>,
     source: &ToolCallSource,
 ) -> &'static [IncompleteReason] {
@@ -124,7 +124,7 @@ impl ToolCallRuntime {
             .turn
             .config
             .features
-            .enabled(codex_features::Feature::CriticalPathTiming)
+            .enabled(agent_core_features::Feature::CriticalPathTiming)
             .then(DirectToolTiming::default);
         Self {
             session,
@@ -137,7 +137,7 @@ impl ToolCallRuntime {
 
     pub(crate) fn create_diff_consumer(
         &self,
-        tool_name: &codex_tools::ToolName,
+        tool_name: &agent_core_tools::ToolName,
     ) -> Option<Box<dyn ToolArgumentDiffConsumer>> {
         self.step_context
             .tool_router
@@ -157,7 +157,7 @@ impl ToolCallRuntime {
             .turn
             .config
             .features
-            .enabled(codex_features::Feature::FileBackedToolAudio);
+            .enabled(agent_core_features::Feature::FileBackedToolAudio);
         let recorder = self.session.services.executed_tool_calls.clone();
         let context_ids = self.session.context_ids.clone();
         let recorded_call = recorder.prepare_direct_call(&call, &source, &self.step_context);
@@ -236,7 +236,7 @@ impl ToolCallRuntime {
         if turn
             .config
             .features
-            .enabled(codex_features::Feature::CriticalPathTiming)
+            .enabled(agent_core_features::Feature::CriticalPathTiming)
         {
             let reasons = direct_path_incomplete_reasons(&call.tool_name, registered_tool, &source);
             if !reasons.is_empty() {
@@ -270,7 +270,7 @@ impl ToolCallRuntime {
         );
         if let Some(guard) = tool_call_timing_guard.as_mut() {
             for observer in session.services.extensions.tool_lifecycle_contributors() {
-                observer.on_tool_dispatch(codex_extension_api::ToolDispatchInput {
+                observer.on_tool_dispatch(agent_core_extension_api::ToolDispatchInput {
                     thread_id: &guard.conversation_id,
                     turn_id: &guard.turn_id,
                     call_id: &guard.call_id,
@@ -293,7 +293,7 @@ impl ToolCallRuntime {
         let dispatch_tool_name = call.tool_name.clone();
         let dispatch_call_id = call.call_id.clone();
         let record_result_ready =
-            move |turn_id: &str, tool_name: &codex_tools::ToolName, call_id: &str| {
+            move |turn_id: &str, tool_name: &agent_core_tools::ToolName, call_id: &str| {
                 call_trace::result_ready(
                     thread_id,
                     turn_id,
@@ -508,15 +508,15 @@ impl ToolCallRuntime {
             ToolPayload::Custom { .. } => ResponseInputItem::CustomToolCallOutput {
                 call_id,
                 name: None,
-                output: codex_protocol::models::FunctionCallOutputPayload {
-                    body: codex_protocol::models::FunctionCallOutputBody::Text(message),
+                output: agent_core_protocol::models::FunctionCallOutputPayload {
+                    body: agent_core_protocol::models::FunctionCallOutputBody::Text(message),
                     success: Some(false),
                 },
             },
             _ => ResponseInputItem::FunctionCallOutput {
                 call_id,
-                output: codex_protocol::models::FunctionCallOutputPayload {
-                    body: codex_protocol::models::FunctionCallOutputBody::Text(message),
+                output: agent_core_protocol::models::FunctionCallOutputPayload {
+                    body: agent_core_protocol::models::FunctionCallOutputBody::Text(message),
                     success: Some(false),
                 },
             },
@@ -551,7 +551,7 @@ impl ToolCallTimingGuard {
         call: &ToolCall,
         source: &ToolCallSource,
         call_state: Arc<ToolCallState>,
-        extensions: Arc<codex_extension_api::ExtensionRegistry<crate::config::Config>>,
+        extensions: Arc<agent_core_extension_api::ExtensionRegistry<crate::config::Config>>,
     ) -> Option<Self> {
         // Code-mode calls are nested within a direct code-mode tool call whose
         // timing already includes them. Suppress nested guards so consumers do
@@ -588,11 +588,11 @@ impl ToolCallTimingGuard {
             .copied()
             .filter(|execution_started_at| *execution_started_at <= completed_at);
         for observer in self.extensions.tool_lifecycle_contributors() {
-            observer.on_tool_timing(codex_extension_api::ToolTimingInput {
+            observer.on_tool_timing(agent_core_extension_api::ToolTimingInput {
                 thread_id: &self.conversation_id,
                 turn_id: &self.turn_id,
                 call_id: &self.call_id,
-                boundary: codex_extension_api::ToolTimingBoundary::Handler,
+                boundary: agent_core_extension_api::ToolTimingBoundary::Handler,
                 duration: execution_started_at
                     .map(|start| completed_at.duration_since(start))
                     .unwrap_or_default(),
@@ -612,7 +612,7 @@ impl ToolCallTimingGuard {
             ($dispatch_duration_ms:expr, $handler_duration_ms:expr, $total_duration_ms:expr) => {
                 info!(
                     event.name = "codex.tool_call",
-                    trace_id = %codex_otel::current_span_trace_id().unwrap_or_default(),
+                    trace_id = %agent_core_otel::current_span_trace_id().unwrap_or_default(),
                     conversation.id = %self.conversation_id,
                     turn_id = %self.turn_id,
                     tool_name = %self.tool_name,
@@ -666,10 +666,10 @@ mod tests {
     use crate::tools::registry::ToolRegistry;
     use crate::tools::router::ToolRouter;
     use crate::turn_diff_tracker::TurnDiffTracker;
-    use codex_protocol::models::FunctionCallOutputBody;
-    use codex_protocol::models::FunctionCallOutputPayload;
-    use codex_protocol::openai_models::ToolMode;
-    use codex_tools::ToolName;
+    use agent_core_protocol::models::FunctionCallOutputBody;
+    use agent_core_protocol::models::FunctionCallOutputPayload;
+    use agent_core_protocol::openai_models::ToolMode;
+    use agent_core_tools::ToolName;
     use pretty_assertions::assert_eq;
     use tokio::sync::Notify;
     use tracing_test::internal::MockWriter;
@@ -731,7 +731,7 @@ mod tests {
         let _untraced = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
         tracing::subscriber::with_default(subscriber, || {
             let call = ToolCall {
-                tool_name: codex_tools::ToolName::plain("test_tool"),
+                tool_name: agent_core_tools::ToolName::plain("test_tool"),
                 call_id: "call-1".into(),
                 payload: ToolPayload::Function {
                     arguments: "{}".to_string(),
@@ -746,7 +746,7 @@ mod tests {
                 &call,
                 &ToolCallSource::Direct,
                 Arc::new(ToolCallState::default()),
-                codex_extension_api::empty_extension_registry(),
+                agent_core_extension_api::empty_extension_registry(),
             );
             assert!(
                 direct_guard.is_some(),
@@ -764,7 +764,7 @@ mod tests {
                     runtime_tool_call_id: "runtime-call-1".to_string(),
                 },
                 Arc::new(ToolCallState::default()),
-                codex_extension_api::empty_extension_registry(),
+                agent_core_extension_api::empty_extension_registry(),
             );
             assert!(
                 code_mode_guard.is_none(),
@@ -786,7 +786,7 @@ mod tests {
     fn output_timing_works_without_logs_and_excludes_dispatch_waiting() {
         tracing::subscriber::with_default(tracing::subscriber::NoSubscriber::default(), || {
             let call = ToolCall {
-                tool_name: codex_tools::ToolName::plain("exec"),
+                tool_name: agent_core_tools::ToolName::plain("exec"),
                 call_id: "call-1".into(),
                 payload: ToolPayload::Custom {
                     input: "text('ready')".to_string(),
@@ -802,7 +802,7 @@ mod tests {
                 &call,
                 &ToolCallSource::Direct,
                 Arc::new(ToolCallState::default()),
-                codex_extension_api::empty_extension_registry(),
+                agent_core_extension_api::empty_extension_registry(),
             )
             .expect("model-visible timing must not depend on INFO logging");
             timing
@@ -842,12 +842,12 @@ mod tests {
         let (session, mut turn_context) = crate::session::tests::make_session_and_context().await;
         Arc::make_mut(&mut turn_context.config)
             .features
-            .enable(codex_features::Feature::RuntimeMetrics)
+            .enable(agent_core_features::Feature::RuntimeMetrics)
             .unwrap();
         Arc::make_mut(&mut turn_context.config)
             .features
             .set_enabled(
-                codex_features::Feature::CriticalPathTiming,
+                agent_core_features::Feature::CriticalPathTiming,
                 critical_path_timing,
             )
             .unwrap();
@@ -860,11 +860,11 @@ mod tests {
             .await;
         let session = Arc::new(session);
         let turn_context = Arc::new(turn_context);
-        let tool_name = codex_tools::ToolName::plain("test_tool");
+        let tool_name = agent_core_tools::ToolName::plain("test_tool");
         let handler: Arc<dyn CoreToolRuntime> = if dynamic {
             Arc::new(
                 crate::tools::handlers::DynamicToolHandler::new(
-                    &codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+                    &agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
                         name: tool_name.name.clone(),
                         description: "test".to_string(),
                         input_schema: serde_json::json!({"type": "object"}),
@@ -981,7 +981,7 @@ mod tests {
     }
 
     struct ImmediateHandler {
-        tool_name: codex_tools::ToolName,
+        tool_name: agent_core_tools::ToolName,
         supports_parallel: bool,
         calls: AtomicUsize,
     }
@@ -991,22 +991,22 @@ mod tests {
             self.supports_parallel
         }
 
-        fn tool_name(&self) -> codex_tools::ToolName {
+        fn tool_name(&self) -> agent_core_tools::ToolName {
             self.tool_name.clone()
         }
 
-        fn spec(&self) -> codex_tools::ToolSpec {
-            codex_tools::ToolSpec::Function(codex_tools::ResponsesApiTool {
+        fn spec(&self) -> agent_core_tools::ToolSpec {
+            agent_core_tools::ToolSpec::Function(agent_core_tools::ResponsesApiTool {
                 name: self.tool_name.name.clone(),
                 description: "Immediate test tool.".to_string(),
                 strict: false,
                 defer_loading: None,
-                parameters: codex_tools::JsonSchema::default(),
+                parameters: agent_core_tools::JsonSchema::default(),
                 output_schema: None,
             })
         }
 
-        fn handle(&self, _invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+        fn handle(&self, _invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
             self.calls.fetch_add(1, Ordering::Relaxed);
             Box::pin(async {
                 Ok(
@@ -1028,11 +1028,11 @@ mod tests {
         release_finish: Notify,
     }
 
-    impl codex_extension_api::ToolLifecycleContributor for PausedToolLifecycle {
+    impl agent_core_extension_api::ToolLifecycleContributor for PausedToolLifecycle {
         fn on_tool_start<'a>(
             &'a self,
-            input: codex_extension_api::ToolStartInput<'a>,
-        ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+            input: agent_core_extension_api::ToolStartInput<'a>,
+        ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
             Box::pin(async move {
                 if input.call_id == "held-at-start" {
                     self.at_start.notify_one();
@@ -1043,8 +1043,8 @@ mod tests {
 
         fn on_tool_finish<'a>(
             &'a self,
-            input: codex_extension_api::ToolFinishInput<'a>,
-        ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+            input: agent_core_extension_api::ToolFinishInput<'a>,
+        ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
             Box::pin(async move {
                 self.finishes
                     .lock()
@@ -1076,14 +1076,14 @@ mod tests {
             });
         let lifecycle = Arc::new(PausedToolLifecycle::default());
         let mut builder =
-            codex_extension_api::ExtensionRegistryBuilder::<crate::config::Config>::new();
+            agent_core_extension_api::ExtensionRegistryBuilder::<crate::config::Config>::new();
         builder.tool_lifecycle_contributor(lifecycle.clone());
         session.services.extensions = Arc::new(builder.build());
 
         let session = Arc::new(session);
         let turn_context = Arc::new(turn_context);
-        let tool_name = codex_tools::ToolName::plain("parallel_tool");
-        let queued_name = codex_tools::ToolName::plain("exclusive_tool");
+        let tool_name = agent_core_tools::ToolName::plain("parallel_tool");
+        let queued_name = agent_core_tools::ToolName::plain("exclusive_tool");
         let parallel_handler = Arc::new(ImmediateHandler {
             tool_name: tool_name.clone(),
             supports_parallel: true,
@@ -1159,7 +1159,7 @@ mod tests {
         })
         .await
         .expect("the tool should be queued behind the held slot");
-        let usage = codex_protocol::protocol::TokenUsage {
+        let usage = agent_core_protocol::protocol::TokenUsage {
             output_tokens: 2,
             ..Default::default()
         };

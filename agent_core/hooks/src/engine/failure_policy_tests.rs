@@ -11,7 +11,7 @@ use crate::SessionStartSource;
 use crate::StartHookTarget;
 use crate::StopHookTarget;
 use crate::UserPromptSubmitRequest;
-use codex_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookCompletedEvent;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -38,7 +38,7 @@ impl HookMcpExecutor for McpResult {
         async move {
             match self.0 {
                 Ok(text) => Ok(HookMcpOutput {
-                    result: codex_protocol::mcp::CallToolResult {
+                    result: agent_core_protocol::mcp::CallToolResult {
                         content: vec![json!({"type": "text", "text": text})],
                         structured_content: None,
                         meta: None,

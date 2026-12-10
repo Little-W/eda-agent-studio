@@ -1,9 +1,9 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_config::ConfigLayerStack;
-use codex_plugin::validate_plugin_segment;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLayerStack;
+use agent_core_plugin::validate_plugin_segment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use tracing::warn;
 
 use crate::marketplace::find_marketplace_manifest_path;
@@ -11,15 +11,15 @@ use crate::marketplace_policy::policy_filtered_plugin_config;
 
 pub const INSTALLED_MARKETPLACES_DIR: &str = ".tmp/marketplaces";
 
-pub fn marketplace_install_root(codex_home: &Path) -> PathBuf {
-    codex_home.join(INSTALLED_MARKETPLACES_DIR)
+pub fn marketplace_install_root(agent_core_home: &Path) -> PathBuf {
+    agent_core_home.join(INSTALLED_MARKETPLACES_DIR)
 }
 
 pub fn installed_marketplace_roots_from_layer_stack(
     config_layer_stack: &ConfigLayerStack,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Vec<AbsolutePathBuf> {
-    let Some(effective_config) = policy_filtered_plugin_config(config_layer_stack, codex_home)
+    let Some(effective_config) = policy_filtered_plugin_config(config_layer_stack, agent_core_home)
     else {
         return Vec::new();
     };
@@ -30,7 +30,7 @@ pub fn installed_marketplace_roots_from_layer_stack(
         warn!("invalid marketplaces config: expected table");
         return Vec::new();
     };
-    let default_install_root = marketplace_install_root(codex_home);
+    let default_install_root = marketplace_install_root(agent_core_home);
     let mut roots = marketplaces
         .iter()
         .filter_map(|(marketplace_name, marketplace)| {

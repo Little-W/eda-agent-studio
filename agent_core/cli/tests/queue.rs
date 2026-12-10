@@ -39,7 +39,7 @@ fn socket_test_home() -> Result<TempDir> {
 
 async fn respond_to_queue_request<S>(
     stream: S,
-    codex_home: &Path,
+    agent_core_home: &Path,
     response: QueueResponse,
 ) -> Result<Value>
 where
@@ -60,7 +60,7 @@ where
         "id": initialize["id"],
         "result": {
             "userAgent": "codex_cli_rs/0.0.0-test",
-            "codexHome": codex_home,
+            "codexHome": agent_core_home,
         },
     });
     websocket
@@ -178,7 +178,7 @@ async fn queue_does_not_fallback_from_unsupported_explicit_remote() -> Result<()
 
 #[test]
 fn queue_rejects_empty_message() -> Result<()> {
-    let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
         .args(["queue", "--thread", THREAD_ID, "--message", ""])
         .output()?;
     assert!(!output.status.success());
@@ -187,7 +187,7 @@ fn queue_rejects_empty_message() -> Result<()> {
 
 #[test]
 fn queue_rejects_unsupported_options() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     for (args, expected) in [
         ("queue --image screenshot.png", "image attachments"),
         ("queue --model other-model", "`--model`"),
@@ -207,8 +207,8 @@ fn queue_rejects_unsupported_options() -> Result<()> {
         ("-C . queue --remote unix://", "`--cd` with `--remote`"),
         ("--remote unix:// queue -C .", "`--cd` with `--remote`"),
     ] {
-        let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-            .env("CODEX_HOME", codex_home.path())
+        let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+            .env("CODEX_HOME", agent_core_home.path())
             .args(args.split_whitespace())
             .args(["--thread", THREAD_ID, "--message", "do the thing"])
             .output()?;
@@ -223,12 +223,12 @@ fn queue_rejects_unsupported_options() -> Result<()> {
 }
 
 async fn run_remote_queue_command(response: QueueResponse) -> Result<(Output, Value)> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let endpoint = format!("ws://{}", listener.local_addr()?);
     let remote_first = matches!(response, QueueResponse::MethodNotFound);
     let resume = matches!(response, QueueResponse::ResumeRejected);
-    let server_home = codex_home.path().to_path_buf();
+    let server_home = agent_core_home.path().to_path_buf();
     let server = tokio::spawn(async move {
         let (stream, _) = listener.accept().await?;
         respond_to_queue_request(stream, server_home.as_path(), response).await
@@ -251,8 +251,8 @@ async fn run_remote_queue_command(response: QueueResponse) -> Result<(Output, Va
             "CODEX_REMOTE_TOKEN",
         ]
     };
-    let output = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-        .env("CODEX_HOME", codex_home.path())
+    let output = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+        .env("CODEX_HOME", agent_core_home.path())
         .env("CODEX_REMOTE_TOKEN", "test-token")
         .args(remote_args)
         .args(resume.then_some("--resume"))
@@ -283,20 +283,20 @@ async fn exec_keeps_saved_approval_settings_for_local_and_remote() -> Result<()>
     use app_test_support::TestAppServer;
     use app_test_support::create_escalated_command_execution_sse_response;
     use app_test_support::create_final_assistant_message_sse_response;
-    use codex_app_server_protocol::ApprovalsReviewer::AutoReview;
-    use codex_app_server_protocol::ApprovalsReviewer::User;
-    use codex_app_server_protocol::AskForApproval::Never;
-    use codex_app_server_protocol::AskForApproval::OnRequest;
-    use codex_app_server_protocol::ThreadResumeParams;
-    use codex_app_server_protocol::ThreadResumeResponse;
-    use codex_app_server_protocol::ThreadStartParams;
-    use codex_app_server_protocol::TurnStartParams;
-    use codex_app_server_protocol::UserInput;
+    use agent_core_app_server_protocol::ApprovalsReviewer::AutoReview;
+    use agent_core_app_server_protocol::ApprovalsReviewer::User;
+    use agent_core_app_server_protocol::AskForApproval::Never;
+    use agent_core_app_server_protocol::AskForApproval::OnRequest;
+    use agent_core_app_server_protocol::ThreadResumeParams;
+    use agent_core_app_server_protocol::ThreadResumeResponse;
+    use agent_core_app_server_protocol::ThreadStartParams;
+    use agent_core_app_server_protocol::TurnStartParams;
+    use agent_core_app_server_protocol::UserInput;
     use core_test_support::responses;
     use tokio::process::Command;
 
     let home = socket_test_home()?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let model = responses::start_mock_server().await;
     let server_config = || {
         MockResponsesConfig::new(&model.uri())
@@ -309,7 +309,7 @@ async fn exec_keeps_saved_approval_settings_for_local_and_remote() -> Result<()>
         .write(home.path())?;
     let config = core_test_support::load_default_config_for_test(&home).await;
     let mut model_info =
-        codex_core::test_support::construct_model_info_offline("mock-model", &config);
+        agent_core_core::test_support::construct_model_info_offline("mock-model", &config);
     model_info.auto_review_model_override = Some("mock-model".into());
     app_test_support::write_models_cache_with_models(home.path(), vec![model_info]).await?;
     let server = || {
@@ -434,7 +434,7 @@ async fn exec_keeps_saved_approval_settings_for_local_and_remote() -> Result<()>
     let (reviewer_fork, _) = run(&["-c", auto_review, "fork", &human], auto_denial).await?;
     let (never_fork, _) = run(&["-c", never, "fork", &auto], never_denial).await?;
 
-    let socket = codex_app_server::app_server_control_socket_path(home.path())?;
+    let socket = agent_core_app_server::app_server_control_socket_path(home.path())?;
     let endpoint = format!("unix://{}", socket.as_path().display());
     let remote = server().with_args(&["--listen", "unix://"]).build().await?;
     wait_for_socket(socket.as_path()).await?;
@@ -496,30 +496,30 @@ async fn exec_keeps_saved_approval_settings_for_local_and_remote() -> Result<()>
 async fn remote_session_commands_with_workload_identity_use_server_auth() -> Result<()> {
     use std::time::Duration;
 
-    use codex_app_server_client::AppServerEvent;
-    use codex_app_server_protocol::ClientRequest;
-    use codex_app_server_protocol::RequestId;
-    use codex_app_server_protocol::ServerNotification;
-    use codex_app_server_protocol::ThreadListParams;
-    use codex_app_server_protocol::ThreadListResponse;
-    use codex_app_server_protocol::ThreadQueueListParams;
-    use codex_app_server_protocol::ThreadQueueListResponse;
-    use codex_app_server_protocol::ThreadReadParams;
-    use codex_app_server_protocol::ThreadReadResponse;
-    use codex_app_server_protocol::ThreadSetNameParams;
-    use codex_app_server_protocol::ThreadSetNameResponse;
-    use codex_app_server_protocol::ThreadStatus;
-    use codex_app_server_protocol::TurnStatus;
-    use codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
-    use codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
+    use agent_core_app_server_client::AppServerEvent;
+    use agent_core_app_server_protocol::ClientRequest;
+    use agent_core_app_server_protocol::RequestId;
+    use agent_core_app_server_protocol::ServerNotification;
+    use agent_core_app_server_protocol::ThreadListParams;
+    use agent_core_app_server_protocol::ThreadListResponse;
+    use agent_core_app_server_protocol::ThreadQueueListParams;
+    use agent_core_app_server_protocol::ThreadQueueListResponse;
+    use agent_core_app_server_protocol::ThreadReadParams;
+    use agent_core_app_server_protocol::ThreadReadResponse;
+    use agent_core_app_server_protocol::ThreadSetNameParams;
+    use agent_core_app_server_protocol::ThreadSetNameResponse;
+    use agent_core_app_server_protocol::ThreadStatus;
+    use agent_core_app_server_protocol::TurnStatus;
+    use agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
+    use agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
     use tokio::process::Command;
     use tokio::time::timeout;
 
-    let codex_home = socket_test_home()?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let agent_core_home = socket_test_home()?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let (fixture, mut app, thread_id) = remote_exec_support::RemoteExecFixture::start(
         &codex,
-        codex_home.path(),
+        agent_core_home.path(),
         "queued message consumed",
         /*expected_requests*/ 4,
         |config| config.with_provider_config("env_key = \"CODEX_QUEUE_SERVER_API_KEY\""),
@@ -538,11 +538,11 @@ async fn remote_session_commands_with_workload_identity_use_server_auth() -> Res
     let output = timeout(
         Duration::from_secs(30),
         Command::new(&codex)
-            .env("CODEX_HOME", codex_home.path())
+            .env("CODEX_HOME", agent_core_home.path())
             .env(OPENAI_FEDERATION_RULE_ID_ENV_VAR, "rule-test")
             .env(
                 OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR,
-                codex_home.path().join("missing-identity-token"),
+                agent_core_home.path().join("missing-identity-token"),
             )
             .env_remove("CODEX_QUEUE_SERVER_API_KEY")
             .kill_on_drop(true)
@@ -813,7 +813,7 @@ async fn remote_session_commands_with_workload_identity_use_server_auth() -> Res
 #[test]
 fn remote_exec_rejects_conflicting_endpoints() -> Result<()> {
     for command in [vec!["exec"], vec!["exec", "resume"]] {
-        let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+        let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
             .env_remove("CODEX_TEST_REMOTE_TOKEN")
             .args([
                 "--remote",
@@ -834,7 +834,7 @@ fn remote_exec_rejects_conflicting_endpoints() -> Result<()> {
 fn tui_session_commands_reject_conflicting_remotes_before_token_lookup() -> Result<()> {
     const MISSING_TOKEN: &str = "CODEX_TEST_MISSING_TUI_REMOTE_TOKEN";
     for command in ["resume", "fork"] {
-        let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+        let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
             .env_remove(MISSING_TOKEN)
             .args([
                 "--remote",
@@ -883,11 +883,11 @@ fn remote_session_commands_validate_config() -> Result<()> {
     ];
     for &command in commands {
         for &(args, config_file, config) in cases {
-            let codex_home = TempDir::new()?;
-            std::fs::write(codex_home.path().join(config_file), config)?;
-            let output = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-                .env("CODEX_HOME", codex_home.path())
-                .current_dir(codex_home.path())
+            let agent_core_home = TempDir::new()?;
+            std::fs::write(agent_core_home.path().join(config_file), config)?;
+            let output = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+                .env("CODEX_HOME", agent_core_home.path())
+                .current_dir(agent_core_home.path())
                 .args(args)
                 .args(["--remote", "ws://127.0.0.1:1"])
                 .args(command)
@@ -906,8 +906,8 @@ fn remote_session_commands_validate_config() -> Result<()> {
 #[cfg(unix)]
 #[tokio::test]
 async fn queue_rejects_local_daemon_that_does_not_support_queueing() -> Result<()> {
-    let codex_home = socket_test_home()?;
-    let socket_path = codex_app_server::app_server_control_socket_path(codex_home.path())?;
+    let agent_core_home = socket_test_home()?;
+    let socket_path = agent_core_app_server::app_server_control_socket_path(agent_core_home.path())?;
     std::fs::create_dir_all(
         socket_path
             .as_path()
@@ -915,7 +915,7 @@ async fn queue_rejects_local_daemon_that_does_not_support_queueing() -> Result<(
             .context("missing socket parent")?,
     )?;
     let listener = tokio::net::UnixListener::bind(socket_path.as_path())?;
-    let server_home = codex_home.path().to_path_buf();
+    let server_home = agent_core_home.path().to_path_buf();
     let server = tokio::spawn(async move {
         let (probe, _) = listener.accept().await?;
         drop(probe);
@@ -928,8 +928,8 @@ async fn queue_rejects_local_daemon_that_does_not_support_queueing() -> Result<(
         .await
     });
 
-    let output = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-        .env("CODEX_HOME", codex_home.path())
+    let output = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+        .env("CODEX_HOME", agent_core_home.path())
         .args(["queue", "--thread", THREAD_ID, "--message", "do the thing"])
         .output()
         .await?;
@@ -940,15 +940,15 @@ async fn queue_rejects_local_daemon_that_does_not_support_queueing() -> Result<(
         String::from_utf8(output.stderr)?
             .contains("local app-server daemon does not support thread/queue/add")
     );
-    assert!(!codex_home.path().join("queue_1.sqlite").exists());
+    assert!(!agent_core_home.path().join("queue_1.sqlite").exists());
     Ok(())
 }
 
 #[cfg(unix)]
 #[tokio::test]
 async fn queue_rejects_overrides_that_bypass_local_daemon() -> Result<()> {
-    let codex_home = socket_test_home()?;
-    let socket_path = codex_app_server::app_server_control_socket_path(codex_home.path())?;
+    let agent_core_home = socket_test_home()?;
+    let socket_path = agent_core_app_server::app_server_control_socket_path(agent_core_home.path())?;
     std::fs::create_dir_all(
         socket_path
             .as_path()
@@ -962,8 +962,8 @@ async fn queue_rejects_overrides_that_bypass_local_daemon() -> Result<()> {
         Ok::<_, std::io::Error>(())
     });
 
-    let output = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-        .env("CODEX_HOME", codex_home.path())
+    let output = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+        .env("CODEX_HOME", agent_core_home.path())
         .args([
             "queue",
             "-C",

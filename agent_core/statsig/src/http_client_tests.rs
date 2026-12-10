@@ -3,11 +3,11 @@
 use std::time::Duration;
 
 use bytes::Bytes;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RouteAwareClientPool;
 use http::Request;
 use http::StatusCode;
 use pretty_assertions::assert_eq;

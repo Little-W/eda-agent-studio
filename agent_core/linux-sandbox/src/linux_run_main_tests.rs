@@ -5,15 +5,15 @@ use crate::linux_run_main::install_bwrap_signal_forwarders;
 #[cfg(test)]
 use crate::linux_run_main::wait_for_child;
 #[cfg(test)]
-use codex_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
 #[cfg(test)]
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(test)]
-use codex_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
 #[cfg(test)]
-use codex_protocol::protocol::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::NetworkSandboxPolicy;
 #[cfg(test)]
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 #[cfg(test)]
 use pretty_assertions::assert_eq;
 
@@ -65,12 +65,12 @@ fn inserts_bwrap_argv0_before_command_separator() {
     apply_inner_command_argv0_for_launcher(
         &mut argv,
         /*supports_argv0*/ true,
-        "/tmp/codex-arg0-session/codex-linux-sandbox".to_string(),
+        "/tmp/codex-arg0-session/agent-core-linux-sandbox".to_string(),
     );
     let separator = argv.iter().position(|arg| arg == "--").unwrap();
     assert_eq!(
         &argv[separator - 2..],
-        ["--argv0", "codex-linux-sandbox", "--", "/bin/true"]
+        ["--argv0", "agent-core-linux-sandbox", "--", "/bin/true"]
     );
 }
 
@@ -93,13 +93,13 @@ fn rewrites_inner_command_path_when_bwrap_lacks_argv0() {
     apply_inner_command_argv0_for_launcher(
         &mut argv,
         /*supports_argv0*/ false,
-        "/tmp/codex-arg0-session/codex-linux-sandbox".to_string(),
+        "/tmp/codex-arg0-session/agent-core-linux-sandbox".to_string(),
     );
 
     assert!(!argv.iter().any(|arg| arg == "--argv0"));
     assert!(
         argv.windows(2)
-            .any(|window| { window == ["--", "/tmp/codex-arg0-session/codex-linux-sandbox"] })
+            .any(|window| { window == ["--", "/tmp/codex-arg0-session/agent-core-linux-sandbox"] })
     );
 }
 
@@ -239,18 +239,18 @@ fn split_only_filesystem_policy_requires_direct_runtime_enforcement() {
     std::fs::create_dir_all(&docs).expect("create docs");
     let docs = AbsolutePathBuf::from_absolute_path(&docs).expect("absolute docs");
     let policy = FileSystemSandboxPolicy::restricted(vec![
-        codex_protocol::permissions::FileSystemSandboxEntry {
-            path: codex_protocol::permissions::FileSystemPath::Special {
-                value: codex_protocol::permissions::FileSystemSpecialPath::project_roots(
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
+            path: agent_core_protocol::permissions::FileSystemPath::Special {
+                value: agent_core_protocol::permissions::FileSystemSpecialPath::project_roots(
                     /*subpath*/ None,
                 ),
             },
-            access: codex_protocol::permissions::FileSystemAccessMode::Write,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Write,
             missing_path_behavior: None,
         },
-        codex_protocol::permissions::FileSystemSandboxEntry {
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
             path: docs.into(),
-            access: codex_protocol::permissions::FileSystemAccessMode::Read,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Read,
             missing_path_behavior: None,
         },
     ]);
@@ -267,16 +267,16 @@ fn root_write_read_only_carveout_requires_direct_runtime_enforcement() {
     std::fs::create_dir_all(&docs).expect("create docs");
     let docs = AbsolutePathBuf::from_absolute_path(&docs).expect("absolute docs");
     let policy = FileSystemSandboxPolicy::restricted(vec![
-        codex_protocol::permissions::FileSystemSandboxEntry {
-            path: codex_protocol::permissions::FileSystemPath::Special {
-                value: codex_protocol::permissions::FileSystemSpecialPath::Root,
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
+            path: agent_core_protocol::permissions::FileSystemPath::Special {
+                value: agent_core_protocol::permissions::FileSystemSpecialPath::Root,
             },
-            access: codex_protocol::permissions::FileSystemAccessMode::Write,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Write,
             missing_path_behavior: None,
         },
-        codex_protocol::permissions::FileSystemSandboxEntry {
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
             path: docs.into(),
-            access: codex_protocol::permissions::FileSystemAccessMode::Read,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Read,
             missing_path_behavior: None,
         },
     ]);
@@ -530,7 +530,7 @@ fn managed_proxy_inner_command_includes_route_spec() {
 #[test]
 fn managed_network_policy_alone_enables_proxy_mode() {
     let parsed = LinuxSandboxCommand::try_parse_from([
-        "codex-linux-sandbox",
+        "agent-core-linux-sandbox",
         "--sandbox-policy-cwd",
         "/tmp",
         "--managed-network",
@@ -548,7 +548,7 @@ fn managed_network_policy_alone_enables_proxy_mode() {
 #[test]
 fn malformed_managed_network_policy_is_rejected() {
     let error = LinuxSandboxCommand::try_parse_from([
-        "codex-linux-sandbox",
+        "agent-core-linux-sandbox",
         "--sandbox-policy-cwd",
         "/tmp",
         "--managed-network",
@@ -637,16 +637,16 @@ fn resolve_permission_profile_preserves_direct_runtime_profile() {
     std::fs::create_dir_all(&docs).expect("create docs");
     let docs = AbsolutePathBuf::from_absolute_path(&docs).expect("absolute docs");
     let file_system_sandbox_policy = FileSystemSandboxPolicy::restricted(vec![
-        codex_protocol::permissions::FileSystemSandboxEntry {
-            path: codex_protocol::permissions::FileSystemPath::Special {
-                value: codex_protocol::permissions::FileSystemSpecialPath::Root,
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
+            path: agent_core_protocol::permissions::FileSystemPath::Special {
+                value: agent_core_protocol::permissions::FileSystemSpecialPath::Root,
             },
-            access: codex_protocol::permissions::FileSystemAccessMode::Read,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Read,
             missing_path_behavior: None,
         },
-        codex_protocol::permissions::FileSystemSandboxEntry {
+        agent_core_protocol::permissions::FileSystemSandboxEntry {
             path: docs.into(),
-            access: codex_protocol::permissions::FileSystemAccessMode::Write,
+            access: agent_core_protocol::permissions::FileSystemAccessMode::Write,
             missing_path_behavior: None,
         },
     ]);

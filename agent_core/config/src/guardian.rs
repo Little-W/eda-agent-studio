@@ -1,13 +1,13 @@
 //! Translates legacy Guardian settings and applies captured managed constraints.
 //! Catalog policies take precedence over legacy scope and feature settings.
 
-use codex_features::FeatureToml;
-use codex_features::GuardianV2ConfigToml;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianReviewMode;
-use codex_protocol::openai_models::GuardianUnscoredAction;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_features::FeatureToml;
+use agent_core_features::GuardianV2ConfigToml;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianReviewMode;
+use agent_core_protocol::openai_models::GuardianUnscoredAction;
+use agent_core_protocol::openai_models::ModelInfo;
 
 use crate::ConfigRequirements;
 

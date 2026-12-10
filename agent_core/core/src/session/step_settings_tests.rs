@@ -4,31 +4,31 @@ use crate::config::test_config;
 use crate::session::session::SessionConfiguration;
 use crate::session::session::SessionSettingsUpdate;
 use crate::session::tests::make_session_configuration_for_tests;
-use codex_config::ConfigLayerStack;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_features::Feature;
-use codex_models_manager::manager::StaticModelsManager;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_prompts::render_model_instructions;
-use codex_protocol::RequestCountry;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::AutoReviewMessages;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxKind;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_features::Feature;
+use agent_core_models_manager::manager::StaticModelsManager;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_prompts::render_model_instructions;
+use agent_core_protocol::RequestCountry;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::AutoReviewMessages;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxKind;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::test_codex::local;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeSet;
@@ -482,7 +482,7 @@ async fn model_resolution_preserves_startup_overrides_and_instruction_provenance
     let models_manager = StaticModelsManager::new(
         /*auth_manager*/ None,
         catalog.clone(),
-        codex_models_manager::ModelOrigin::ExplicitConfig,
+        agent_core_models_manager::ModelOrigin::ExplicitConfig,
     );
 
     let mut config = test_config().await;

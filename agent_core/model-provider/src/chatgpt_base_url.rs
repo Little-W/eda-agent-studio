@@ -1,7 +1,7 @@
 //! Resolves ChatGPT backend defaults from the credentials used for a request.
 //! Explicit endpoints remain authoritative across credential changes.
 
-use codex_login::CodexAuth;
+use agent_core_login::CodexAuth;
 
 pub const DEFAULT_CHATGPT_BASE_URL: &str = "https://chatgpt.com/backend-api/";
 const FEDRAMP_CHATGPT_BASE_URL: &str = "https://gov.chatgpt.com/backend-api/";

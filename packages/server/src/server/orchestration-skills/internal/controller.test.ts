@@ -42,14 +42,14 @@ async function makeHarness(selectionStore?: SkillSelectionStore): Promise<Harnes
   const root = await mkdtemp(path.join(os.tmpdir(), "paseo-skills-controller-"));
   const agentsDir = path.join(root, "home", ".agents", "skills");
   const claudeDir = path.join(root, "home", ".claude", "skills");
-  const codexDir = path.join(root, "home", ".codex", "skills");
+  const agentCoreDir = path.join(root, "home", ".eda-agent-studio", "agent_core", "skills");
   const antigravityDir = path.join(root, "home", ".gemini", "config", "skills");
   const targets: TestSkillTargets = {
     sourceDir: path.join(root, "bundle"),
     installDirs: [agentsDir, claudeDir, antigravityDir],
     agentsDir,
     claudeDir,
-    codexDir,
+    agentCoreDir,
     antigravityDir,
   };
   for (const name of BUNDLED_SKILLS) {
@@ -161,7 +161,7 @@ async function installedSkills(dir: string): Promise<string[]> {
 
 async function installedEverywhere(targets: TestSkillTargets): Promise<string[][]> {
   return Promise.all(
-    [targets.agentsDir, targets.claudeDir, targets.codexDir, targets.antigravityDir].map(
+    [targets.agentsDir, targets.claudeDir, targets.agentCoreDir, targets.antigravityDir].map(
       installedSkills,
     ),
   );
@@ -176,7 +176,7 @@ async function writeUserFile(
   for (const dir of [
     targets.agentsDir,
     targets.claudeDir,
-    targets.codexDir,
+    targets.agentCoreDir,
     targets.antigravityDir,
   ]) {
     const file = path.join(dir, skill, relativePath);
@@ -191,8 +191,8 @@ async function readUserFile(
   relativePath: string,
 ): Promise<Array<string | null>> {
   return Promise.all(
-    [targets.agentsDir, targets.claudeDir, targets.codexDir, targets.antigravityDir].map((dir) =>
-      readFile(path.join(dir, skill, relativePath), "utf8").catch(() => null),
+    [targets.agentsDir, targets.claudeDir, targets.agentCoreDir, targets.antigravityDir].map(
+      (dir) => readFile(path.join(dir, skill, relativePath), "utf8").catch(() => null),
     ),
   );
 }
@@ -200,7 +200,7 @@ async function readUserFile(
 /** Anything the transaction staged and failed to clean up sits beside the skills tree. */
 async function backupArtifacts(targets: TestSkillTargets): Promise<string[][]> {
   return Promise.all(
-    [targets.agentsDir, targets.claudeDir, targets.codexDir, targets.antigravityDir].map(
+    [targets.agentsDir, targets.claudeDir, targets.agentCoreDir, targets.antigravityDir].map(
       async (dir) => {
         const parentEntries = await readdir(path.dirname(dir)).catch(() => []);
         const rootEntries = await readdir(dir).catch(() => []);
@@ -612,7 +612,7 @@ describe("skills controller", () => {
       const livePaths = [
         harness.targets.agentsDir,
         harness.targets.claudeDir,
-        harness.targets.codexDir,
+        harness.targets.agentCoreDir,
         harness.targets.antigravityDir,
       ].map((root) => path.join(root, "paseo-loop"));
       for (const live of livePaths) await chmod(live, 0o700);
@@ -641,11 +641,11 @@ describe("skills controller", () => {
     const transaction = await beginSkillsTransaction(harness.targets, previous, next, [
       { kind: "delete", name: "paseo-loop" },
     ]);
-    const codexStage = (await readdir(harness.targets.codexDir)).find((entry) =>
+    const agentCoreStage = (await readdir(harness.targets.agentCoreDir)).find((entry) =>
       entry.startsWith(".paseo-skills-transaction-"),
     );
-    expect(codexStage).toBeDefined();
-    await rm(path.join(harness.targets.codexDir, codexStage!, "paseo-loop"), {
+    expect(agentCoreStage).toBeDefined();
+    await rm(path.join(harness.targets.agentCoreDir, agentCoreStage!, "paseo-loop"), {
       recursive: true,
       force: true,
     });
@@ -674,18 +674,21 @@ describe("skills controller", () => {
     const transaction = await beginSkillsTransaction(harness.targets, previous, next, [
       { kind: "delete", name: "paseo-loop" },
     ]);
-    const live = path.join(harness.targets.codexDir, "paseo-loop");
+    const live = path.join(harness.targets.agentCoreDir, "paseo-loop");
     await writeFile(live, "external replacement");
 
     await transaction.rollback();
 
     expect(await readFile(live, "utf8")).toBe("external replacement");
-    const recovered = (await readdir(harness.targets.codexDir)).find((entry) =>
+    const recovered = (await readdir(harness.targets.agentCoreDir)).find((entry) =>
       entry.startsWith(".paseo-skills-recovered-"),
     );
     expect(recovered).toBeDefined();
     expect(
-      await readFile(path.join(harness.targets.codexDir, recovered!, "notes", "mine.md"), "utf8"),
+      await readFile(
+        path.join(harness.targets.agentCoreDir, recovered!, "notes", "mine.md"),
+        "utf8",
+      ),
     ).toBe("keep this");
     expect(await readUserFile(harness.targets, "paseo-loop", "notes/mine.md")).toEqual([
       "keep this",
@@ -710,7 +713,7 @@ describe("skills controller", () => {
     const transaction = await beginSkillsTransaction(harness.targets, previous, next, [
       { kind: "delete", name: "paseo-loop" },
     ]);
-    const live = path.join(harness.targets.codexDir, "paseo-loop");
+    const live = path.join(harness.targets.agentCoreDir, "paseo-loop");
     await mkdir(path.join(live, "notes"), { recursive: true });
     await writeFile(path.join(live, "SKILL.md"), "external skill");
     await writeFile(path.join(live, "notes", "mine.md"), "external notes");
@@ -719,15 +722,18 @@ describe("skills controller", () => {
 
     expect(await readFile(path.join(live, "SKILL.md"), "utf8")).toBe("external skill");
     expect(await readFile(path.join(live, "notes", "mine.md"), "utf8")).toBe("external notes");
-    const recovered = (await readdir(harness.targets.codexDir)).find((entry) =>
+    const recovered = (await readdir(harness.targets.agentCoreDir)).find((entry) =>
       entry.startsWith(".paseo-skills-recovered-paseo-loop-"),
     );
     expect(recovered).toBeDefined();
     expect(
-      await readFile(path.join(harness.targets.codexDir, recovered!, "SKILL.md"), "utf8"),
+      await readFile(path.join(harness.targets.agentCoreDir, recovered!, "SKILL.md"), "utf8"),
     ).toBe("paseo-loop-v1");
     expect(
-      await readFile(path.join(harness.targets.codexDir, recovered!, "notes", "mine.md"), "utf8"),
+      await readFile(
+        path.join(harness.targets.agentCoreDir, recovered!, "notes", "mine.md"),
+        "utf8",
+      ),
     ).toBe("staged notes");
     expect(await backupArtifacts(harness.targets)).toEqual([[], [], [], []]);
     await expect(harness.controller.status()).resolves.toMatchObject({ selection: previous });
@@ -749,7 +755,7 @@ describe("skills controller", () => {
     const replacedUpdate = path.join(harness.targets.agentsDir, "paseo");
     await rm(replacedUpdate, { recursive: true, force: true });
     await writeFile(replacedUpdate, "external update replacement");
-    const replacedAdd = path.join(harness.targets.codexDir, "paseo-advisor");
+    const replacedAdd = path.join(harness.targets.agentCoreDir, "paseo-advisor");
     await writeFile(replacedAdd, "external add replacement");
 
     await transaction.rollback();
@@ -963,7 +969,7 @@ describe("skills controller", () => {
       for (const root of [
         readOnly.targets.agentsDir,
         readOnly.targets.claudeDir,
-        readOnly.targets.codexDir,
+        readOnly.targets.agentCoreDir,
         readOnly.targets.antigravityDir,
       ]) {
         const notes = path.join(root, "paseo-loop", "notes");
@@ -984,7 +990,7 @@ describe("skills controller", () => {
       for (const root of [
         readOnly.targets.agentsDir,
         readOnly.targets.claudeDir,
-        readOnly.targets.codexDir,
+        readOnly.targets.agentCoreDir,
         readOnly.targets.antigravityDir,
       ]) {
         const restored = path.join(root, "paseo-loop", "notes", "latest.md");
@@ -1009,7 +1015,7 @@ describe("skills controller", () => {
       for (const root of [
         readOnly.targets.agentsDir,
         readOnly.targets.claudeDir,
-        readOnly.targets.codexDir,
+        readOnly.targets.agentCoreDir,
         readOnly.targets.antigravityDir,
       ]) {
         await chmod(path.join(root, "paseo-loop", "hooks", "run.sh"), 0o751);
@@ -1027,7 +1033,7 @@ describe("skills controller", () => {
       for (const root of [
         readOnly.targets.agentsDir,
         readOnly.targets.claudeDir,
-        readOnly.targets.codexDir,
+        readOnly.targets.agentCoreDir,
         readOnly.targets.antigravityDir,
       ]) {
         const restored = await lstat(path.join(root, "paseo-loop", "hooks", "run.sh"));
@@ -1102,7 +1108,7 @@ describe("skills controller", () => {
     for (const root of [
       harness.targets.agentsDir,
       harness.targets.claudeDir,
-      harness.targets.codexDir,
+      harness.targets.agentCoreDir,
       harness.targets.antigravityDir,
     ]) {
       await rm(path.join(root, "paseo-loop"), { recursive: true, force: true });
@@ -1135,7 +1141,7 @@ describe("skills controller", () => {
     for (const root of [
       harness.targets.agentsDir,
       harness.targets.claudeDir,
-      harness.targets.codexDir,
+      harness.targets.agentCoreDir,
       harness.targets.antigravityDir,
     ]) {
       await rm(path.join(root, "paseo-loop"), { recursive: true, force: true });
@@ -1336,18 +1342,21 @@ describe("skills controller", () => {
     },
   );
 
-  it("recovers a pre-upgrade transaction manifest that recorded codex at root index 2", async () => {
+  it("recovers a pre-upgrade transaction manifest that recorded agent_core at root index 2", async () => {
     const previous: SkillSelection = { mode: "custom", skills: ["paseo"] };
     const next: SkillSelection = { mode: "all" };
     await harness.controller.save(previous);
 
     const transactionDir = path.join(
       path.dirname(harness.targets.agentsDir),
-      ".paseo-skills-transaction-legacy-codex-index",
+      ".paseo-skills-transaction-legacy-agent_core-index",
     );
-    const codexBackup = path.join(transactionDir, "backup", "2", "paseo");
-    await mkdir(path.join(codexBackup, "notes"), { recursive: true });
-    await writeFile(path.join(codexBackup, "notes", "codex.md"), "restored codex note");
+    const agent_coreBackup = path.join(transactionDir, "backup", "2", "paseo");
+    await mkdir(path.join(agent_coreBackup, "notes"), { recursive: true });
+    await writeFile(
+      path.join(agent_coreBackup, "notes", "agent_core.md"),
+      "restored agent_core note",
+    );
     await writeFile(
       path.join(transactionDir, "transaction.json"),
       `${JSON.stringify(
@@ -1359,7 +1368,7 @@ describe("skills controller", () => {
           nextSelection: next,
           entries: [
             {
-              livePath: path.join(harness.targets.codexDir, "paseo"),
+              livePath: path.join(harness.targets.agentCoreDir, "paseo"),
               kind: "update",
               backupPath: path.join("backup", "2", "paseo"),
             },
@@ -1373,8 +1382,11 @@ describe("skills controller", () => {
     await harness.controller.status();
 
     expect(
-      await readFile(path.join(harness.targets.codexDir, "paseo", "notes", "codex.md"), "utf8"),
-    ).toBe("restored codex note");
+      await readFile(
+        path.join(harness.targets.agentCoreDir, "paseo", "notes", "agent_core.md"),
+        "utf8",
+      ),
+    ).toBe("restored agent_core note");
     expect(await backupArtifacts(harness.targets)).toEqual([[], [], [], []]);
   });
 

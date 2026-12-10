@@ -3,18 +3,18 @@
 use crate::app_server_session::AppServerSession;
 use anyhow::Context;
 use anyhow::Result;
-use codex_app_server_client::AppServerPath;
+use agent_core_app_server_client::AppServerPath;
 use uuid::Uuid;
 
 pub(crate) const ATTACHMENT_DIR: &str = "attachments";
 
 pub(crate) async fn create_attachment_dir(
     app_server: &mut AppServerSession,
-    codex_home: Option<&AppServerPath>,
+    agent_core_home: Option<&AppServerPath>,
 ) -> Result<AppServerPath> {
-    let codex_home =
-        codex_home.context("App server did not report $CODEX_HOME; cannot create attachment")?;
-    let path = codex_home
+    let agent_core_home =
+        agent_core_home.context("App server did not report $CODEX_HOME; cannot create attachment")?;
+    let path = agent_core_home
         .join(ATTACHMENT_DIR)
         .join(Uuid::new_v4().to_string());
     app_server
@@ -41,10 +41,10 @@ pub(crate) async fn write_attachment(
 
 pub(crate) async fn write_approved_plan(
     app_server: &mut AppServerSession,
-    codex_home: Option<&AppServerPath>,
+    agent_core_home: Option<&AppServerPath>,
     plan: String,
 ) -> Result<AppServerPath> {
-    let dir = create_attachment_dir(app_server, codex_home).await?;
+    let dir = create_attachment_dir(app_server, agent_core_home).await?;
     let path = dir.join("approved-plan.md");
     if let Err(err) = write_attachment(app_server, path.clone(), plan.into_bytes()).await {
         let _ = app_server.file_system().fs_remove_path(&dir).await;

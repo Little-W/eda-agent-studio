@@ -12,15 +12,15 @@ use crate::context::is_contextual_user_fragment;
 use crate::event_mapping::parse_turn_item;
 use crate::guardian::GUARDIAN_MAX_ROOT_MESSAGE_TOKENS;
 use crate::guardian::guardian_truncate_text;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ReconciledRetainedContext;
-use codex_history::RetainedContext;
-use codex_history::RetainedInputSource;
-use codex_history::RetainedUserMessage;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_utils_string::serialized_json_bytes;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ReconciledRetainedContext;
+use agent_core_history::RetainedContext;
+use agent_core_history::RetainedInputSource;
+use agent_core_history::RetainedUserMessage;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_utils_string::serialized_json_bytes;
 
 /// Checkpoint items may have been shortened while preserving their original metadata.
 pub(super) enum RetainedMessageSource {
@@ -68,7 +68,7 @@ impl ContextManager {
                 }
                 Some(RetainedUserMessage {
                     phase: None,
-                    origin: codex_history::UserInputOrigin::from_message(item),
+                    origin: agent_core_history::UserInputOrigin::from_message(item),
                     turn_id: item.turn_id().unwrap_or_default().to_owned(),
                     message_id: item.id().map(|id| id.as_str().to_owned()),
                     text,
@@ -138,7 +138,7 @@ impl ContextManager {
         // original call's position even when its output is delayed or aborted.
         let mut message = RetainedUserMessage {
             phase: None,
-            origin: codex_history::UserInputOrigin::User,
+            origin: agent_core_history::UserInputOrigin::User,
             turn_id: call.item.turn_id().unwrap_or_default().to_owned(),
             message_id: call.item.id().map(|id| id.as_str().to_owned()),
             text: text.to_owned(),
@@ -159,7 +159,7 @@ impl ContextManager {
         item: &ResponseItem,
         metadata: Option<&CodexHarnessMetadata>,
         source: RetainedMessageSource,
-    ) -> Option<codex_history::RetainedSource> {
+    ) -> Option<agent_core_history::RetainedSource> {
         if let Some((message, source)) = self.retained_direct_delivery(item, metadata) {
             Arc::make_mut(&mut self.retained_context).record_assistant_message(
                 message,
@@ -229,7 +229,7 @@ impl ContextManager {
             };
             let message = RetainedUserMessage {
                 phase: phase.clone(),
-                origin: codex_history::UserInputOrigin::from_message(item),
+                origin: agent_core_history::UserInputOrigin::from_message(item),
                 turn_id: item.turn_id().unwrap_or_default().to_owned(),
                 message_id: item.id().map(|id| id.as_str().to_owned()),
                 text,

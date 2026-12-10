@@ -1,14 +1,14 @@
 //! Standalone web search must resolve the configured route for every redirect destination.
 
 use anyhow::Result;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_http_client::cache_system_proxy_route_for_test;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::config_types::WebSearchMode;
-use codex_web_search_extension::install as install_web_search_extension;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_http_client::cache_system_proxy_route_for_test;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_web_search_extension::install as install_web_search_extension;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::test_codex;
@@ -41,7 +41,7 @@ async fn standalone_web_search_resolves_redirect_routes() -> Result<()> {
         // system proxy route can reach the fake API origin.
         let mut command = Command::new(std::env::current_exe()?);
         command.arg("--exact").arg(TEST_NAME);
-        for key in codex_network_proxy::PROXY_ENV_KEYS {
+        for key in agent_core_network_proxy::PROXY_ENV_KEYS {
             command.env_remove(key);
         }
         let output = timeout(
@@ -108,7 +108,7 @@ async fn standalone_web_search_resolves_redirect_routes() -> Result<()> {
     .await;
 
     let auth = CodexAuth::from_api_key("dummy");
-    let auth_manager = codex_core::test_support::auth_manager_from_auth(auth.clone());
+    let auth_manager = agent_core_core::test_support::auth_manager_from_auth(auth.clone());
     let mut extension_builder = ExtensionRegistryBuilder::<Config>::new();
     install_web_search_extension(&mut extension_builder, auth_manager);
     let mut builder = test_codex()
@@ -155,7 +155,7 @@ async fn standalone_web_search_resolves_redirect_routes() -> Result<()> {
         .first()
         .expect("redirect proxy should receive search");
     assert_eq!(initial_search.body, redirected_search.body);
-    let default_headers = codex_login::default_client::default_headers();
+    let default_headers = agent_core_login::default_client::default_headers();
     let observed_default_headers = [initial_search, redirected_search].map(|request| {
         default_headers
             .keys()

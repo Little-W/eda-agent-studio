@@ -1,8 +1,8 @@
 //! Verify question input delivery, retained drafts, and visible editor behavior.
 use super::*;
 use crate::bottom_pane::RestrictedInputMode;
-use codex_protocol::items::AsyncUserInputQuestion;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 fn questions() -> Vec<AsyncUserInputQuestion> {
@@ -64,8 +64,8 @@ async fn accepted_question_answer_uses_existing_delivery_and_keeps_main_draft() 
 
 #[tokio::test]
 async fn async_question_answers_preserve_ambiguous_skill_selection_and_dismiss_remotely() {
-    use codex_context_fragments::AnsweredQuestion;
-    use codex_context_fragments::ContextualUserFragment;
+    use agent_core_context_fragments::AnsweredQuestion;
+    use agent_core_context_fragments::ContextualUserFragment;
 
     let (mut chat, _rx, mut ops) = make_chatwidget_manual(/*model_override*/ None).await;
     chat.thread_id = Some(ThreadId::new());
@@ -433,7 +433,7 @@ async fn selected_answers_preserve_long_labels_and_reject_oversized_submissions(
     for (length, snapshot) in [
         (300, "named_question"),
         (
-            codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS,
+            agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS,
             "oversized_question",
         ),
     ] {
@@ -453,7 +453,7 @@ async fn selected_answers_preserve_long_labels_and_reject_oversized_submissions(
             assert!(ops.try_recv().is_err());
             // JSON escaping must count toward the limit even when the answer itself fits.
             chat.bottom_pane.handle_paste(
-                "\"".repeat(codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS / 2),
+                "\"".repeat(agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS / 2),
             );
             chat.handle_key_event(KeyEvent::from(KeyCode::Enter));
             assert_eq!(question_count(&chat), saved);
@@ -1107,8 +1107,8 @@ async fn async_question_markdown_matches_loaded_history() {
 
 #[tokio::test]
 async fn distinct_async_question_replies_with_identical_text_both_render() {
-    use codex_context_fragments::AnsweredQuestion;
-    use codex_context_fragments::ContextualUserFragment;
+    use agent_core_context_fragments::AnsweredQuestion;
+    use agent_core_context_fragments::ContextualUserFragment;
 
     let (mut chat, mut rx, _ops) = make_chatwidget_manual(/*model_override*/ None).await;
     drain_insert_history(&mut rx);

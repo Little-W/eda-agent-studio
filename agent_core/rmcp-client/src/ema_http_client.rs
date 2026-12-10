@@ -8,13 +8,13 @@ use std::sync::MutexGuard;
 use std::sync::PoisonError;
 use std::time::Duration;
 
-use codex_exec_server::ExecServerError;
-use codex_exec_server::HttpClient;
-use codex_exec_server::HttpHeader;
-use codex_exec_server::HttpRedirectPolicy;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::HttpResponseBodyStream;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::HttpHeader;
+use agent_core_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::HttpResponseBodyStream;
 use futures::future::BoxFuture;
 use tokio::sync::OwnedRwLockReadGuard;
 use tokio::sync::RwLock;
@@ -42,7 +42,7 @@ pub struct EmaRequestAuthority {
     revoked: CancellationToken,
     is_current: Arc<dyn Fn() -> bool + Send + Sync>,
     responses: Arc<RwLock<()>>,
-    policy: Option<codex_config::CloudConfigBundleBinding>,
+    policy: Option<agent_core_config::CloudConfigBundleBinding>,
 }
 
 impl Default for EmaRequestAuthority {
@@ -67,7 +67,7 @@ impl EmaRequestAuthority {
     }
 
     /// Policy changes stop new dispatches without cancelling already admitted responses.
-    pub fn with_policy(mut self, policy: Option<codex_config::CloudConfigBundleBinding>) -> Self {
+    pub fn with_policy(mut self, policy: Option<agent_core_config::CloudConfigBundleBinding>) -> Self {
         self.policy = policy;
         self
     }
@@ -104,7 +104,7 @@ impl EmaRequestAuthority {
     pub fn check_new_request(&self) -> Result<(), ExecServerError> {
         self.check()?;
         if self.policy.as_ref().is_some_and(|binding| {
-            binding.read().status != codex_config::CloudConfigBundleBindingStatus::Current
+            binding.read().status != agent_core_config::CloudConfigBundleBindingStatus::Current
         }) {
             return Err(ExecServerError::RequestNotSent(
                 "enterprise MCP policy is updating or unavailable; retry after it is applied"

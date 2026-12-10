@@ -22,13 +22,13 @@ use crate::bottom_pane::VoiceStripPhase;
 use crate::bottom_pane::VoiceStripState;
 use crate::history_cell;
 use crate::motion::MotionMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
-use codex_protocol::models::MessagePhase;
-use codex_realtime_webrtc::RealtimeWebrtcSession;
-use codex_realtime_webrtc::RealtimeWebrtcSessionHandle;
-use codex_realtime_webrtc::StartedRealtimeWebrtcSession;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_realtime_webrtc::RealtimeWebrtcSession;
+use agent_core_realtime_webrtc::RealtimeWebrtcSessionHandle;
+use agent_core_realtime_webrtc::StartedRealtimeWebrtcSession;
 use futures::future::AbortHandle;
 use std::collections::HashMap;
 use std::collections::VecDeque;
@@ -333,7 +333,7 @@ impl ChatWidget {
                     crate::session_lock::observe(),
                 )
             });
-        let selection = codex_realtime_webrtc::AudioDeviceSelection {
+        let selection = agent_core_realtime_webrtc::AudioDeviceSelection {
             microphone: audio.microphone,
             speaker: audio.speaker,
             channel: audio
@@ -346,9 +346,9 @@ impl ChatWidget {
                 RealtimeWebrtcSession::start(abort_registration, selection).map_err(|error| {
                     RealtimeWebrtcStartupFailure {
                         cause: error
-                            .downcast_ref::<codex_realtime_webrtc::ConnectionError>()
+                            .downcast_ref::<agent_core_realtime_webrtc::ConnectionError>()
                             .copied()
-                            .unwrap_or(codex_realtime_webrtc::ConnectionError::Failed),
+                            .unwrap_or(agent_core_realtime_webrtc::ConnectionError::Failed),
                         message: error.to_string(),
                     }
                 });
@@ -506,7 +506,7 @@ impl ChatWidget {
     pub(crate) fn on_realtime_webrtc_connected(
         &mut self,
         attempt_id: u64,
-        result: Result<(), codex_realtime_webrtc::ConnectionError>,
+        result: Result<(), agent_core_realtime_webrtc::ConnectionError>,
     ) {
         self.stop_if_session_locked();
         if self.realtime_conversation.phase != RealtimeConversationPhase::Starting
@@ -515,7 +515,7 @@ impl ChatWidget {
             return;
         }
         if let Err(error) = result {
-            if error == codex_realtime_webrtc::ConnectionError::NegotiationTimedOut
+            if error == agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut
                 && self.realtime_conversation.startup_retry == StartupRetry::Available
                 && let Some(thread_id) = self.realtime_conversation.thread_id
             {
@@ -1028,7 +1028,7 @@ impl ChatWidget {
         }
         *may_speak = false;
         if !can_retain_realtime_speech(turn_id, item)
-            || codex_utils_string::approx_token_count(&text) > MAX_SPEAKABLE_FINAL_TOKENS
+            || agent_core_utils_string::approx_token_count(&text) > MAX_SPEAKABLE_FINAL_TOKENS
         {
             self.remove_waiting_realtime_speech(turn_id, item_id);
             self.finish_realtime_turn(turn_id);

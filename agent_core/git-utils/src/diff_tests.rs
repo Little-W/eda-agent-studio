@@ -2,7 +2,7 @@
 
 use super::diff_against_sha;
 use crate::GitSha;
-use codex_utils_process::background_command;
+use agent_core_utils_process::background_command;
 use pretty_assertions::assert_eq;
 use std::path::Path;
 
@@ -169,7 +169,7 @@ impl GatedGit {
         let ready = gates.remove(0);
         let input = ready.try_clone().expect("clone readiness FIFO");
         let (sender, events) = futures::channel::mpsc::unbounded();
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &directory.path().join("git"),
             r#"#!/bin/sh
 while [ "$1" = '-c' ]; do shift 2; done

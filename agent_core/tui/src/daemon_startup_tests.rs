@@ -28,7 +28,7 @@ fn feature_overrides_allow_daemon_without_allowing_arbitrary_config() {
         ("approval_policy='on-request'", false),
         ("sandbox_mode='workspace-write'", false),
     ] {
-        let overrides = codex_utils_cli::CliConfigOverrides {
+        let overrides = agent_core_utils_cli::CliConfigOverrides {
             raw_overrides: vec![raw.to_string()],
         }
         .parse_overrides()
@@ -53,8 +53,8 @@ async fn daemon_launch_telemetry_counts_one_failure_without_exposing_unknown_os_
     use opentelemetry_sdk::metrics::data::MetricData;
     use opentelemetry_sdk::metrics::data::ScopeMetrics;
 
-    let metrics = codex_otel::MetricsClient::new(
-        codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+    let metrics = agent_core_otel::MetricsClient::new(
+        agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
             .with_runtime_reader(),
     )
     .unwrap();
@@ -107,7 +107,7 @@ fn daemon_launch_telemetry_records_once_on_connection_update_or_early_return() {
 #[tokio::test]
 async fn daemon_feature_compatibility_respects_required_and_optional_attachment()
 -> color_eyre::Result<()> {
-    use codex_app_server_protocol::JSONRPCMessage;
+    use agent_core_app_server_protocol::JSONRPCMessage;
     use futures::SinkExt;
     use futures::StreamExt;
     use serde_json::json;
@@ -126,7 +126,7 @@ async fn daemon_feature_compatibility_respects_required_and_optional_attachment(
             "old requirements server",
             "unsupported RPC",
         ] {
-            let cli_overrides = codex_utils_cli::CliConfigOverrides {
+            let cli_overrides = agent_core_utils_cli::CliConfigOverrides {
                 raw_overrides: match scenario {
                     "matching" => vec![
                         "features.instant_interrupt=true",
@@ -152,7 +152,7 @@ async fn daemon_feature_compatibility_respects_required_and_optional_attachment(
             .unwrap();
             let home = TempDir::new()?;
             let config = ConfigBuilder::default()
-                .codex_home(home.path().to_path_buf())
+                .agent_core_home(home.path().to_path_buf())
                 .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
                 .build()
                 .await?;
@@ -285,7 +285,7 @@ async fn daemon_connection_rejects_unprotected_socket_before_handshake() -> colo
     let parent = home.path().join("control");
     std::fs::create_dir(&parent)?;
     let socket_path = AbsolutePathBuf::from_absolute_path_checked(parent.join("server.sock"))?;
-    let mut listener = codex_uds::UnixListener::bind(socket_path.as_path()).await?;
+    let mut listener = agent_core_uds::UnixListener::bind(socket_path.as_path()).await?;
     let target = AppServerTarget::LocalDaemon {
         allow_embedded_fallback: true,
         endpoint: RemoteAppServerEndpoint::UnixSocket { socket_path },
@@ -307,7 +307,7 @@ async fn daemon_startup_falls_back_only_for_implicit_endpoints() -> color_eyre::
     ] {
         let home = TempDir::new()?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await?;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
@@ -344,7 +344,7 @@ async fn daemon_startup_falls_back_only_for_implicit_endpoints() -> color_eyre::
             LoaderOverrides::default(),
             /*strict_config*/ false,
             CloudConfigBundleLoader::default(),
-            codex_feedback::CodexFeedback::new(),
+            agent_core_feedback::CodexFeedback::new(),
             /*log_db*/ None,
             &mut state_db,
             Arc::new(EnvironmentManager::default_for_tests()),
@@ -459,7 +459,7 @@ fn daemon_eligibility_preserves_launch_options_and_explains_exclusions() {
             &[][..],
             LoaderOverrides::default(),
             false,
-            Some(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR),
+            Some(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR),
             "executor selection (CODEX_EXEC_SERVER_URL)",
         ),
     ] {

@@ -36,11 +36,11 @@ use crate::transport::remote_control::server_api::remote_control_retry_delay;
 use crate::transport::remote_control::server_api::retry_after_with_jitter;
 use axum::http::HeaderValue;
 use base64::Engine;
-use codex_app_server_protocol::RemoteControlConnectionStatus;
-use codex_app_server_protocol::RemoteControlStatusChangedNotification;
-use codex_http_client::CodexHeaderMap;
-use codex_state::StateRuntime;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_app_server_protocol::RemoteControlConnectionStatus;
+use agent_core_app_server_protocol::RemoteControlStatusChangedNotification;
+use agent_core_http_client::CodexHeaderMap;
+use agent_core_state::StateRuntime;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
 use futures::SinkExt;
 use futures::StreamExt;
 use futures::stream::SplitSink;
@@ -301,7 +301,7 @@ struct RemoteControlEnrollmentAuthContext<'a, 'b> {
 }
 
 enum ConnectOutcome {
-    Connected(Box<codex_websocket_client::WebSocketConnection>),
+    Connected(Box<agent_core_websocket_client::WebSocketConnection>),
     Disabled,
     Shutdown,
 }
@@ -877,7 +877,7 @@ impl RemoteControlWebsocket {
 
     async fn run_connection(
         &mut self,
-        websocket_connection: codex_websocket_client::WebSocketConnection,
+        websocket_connection: agent_core_websocket_client::WebSocketConnection,
         shutdown_token: CancellationToken,
     ) -> ConnectionEndReason {
         if !self.auth_manager.owner.is_current() {
@@ -959,7 +959,7 @@ impl RemoteControlWebsocket {
         server_event_rx: Arc<Mutex<mpsc::Receiver<super::QueuedServerEnvelope>>>,
         used_rx: watch::Receiver<usize>,
         websocket_writer: SplitSink<
-            codex_websocket_client::WebSocketConnection,
+            agent_core_websocket_client::WebSocketConnection,
             tungstenite::Message,
         >,
         ping_interval: std::time::Duration,
@@ -990,7 +990,7 @@ impl RemoteControlWebsocket {
         server_event_rx: Arc<Mutex<mpsc::Receiver<super::QueuedServerEnvelope>>>,
         mut used_rx: watch::Receiver<usize>,
         mut websocket_writer: SplitSink<
-            codex_websocket_client::WebSocketConnection,
+            agent_core_websocket_client::WebSocketConnection,
             tungstenite::Message,
         >,
         ping_interval: std::time::Duration,
@@ -1162,7 +1162,7 @@ impl RemoteControlWebsocket {
     async fn run_websocket_reader(
         client_tracker: Arc<Mutex<ClientTracker>>,
         state: Arc<Mutex<WebsocketState>>,
-        websocket_reader: SplitStream<codex_websocket_client::WebSocketConnection>,
+        websocket_reader: SplitStream<agent_core_websocket_client::WebSocketConnection>,
         pong_timeout: std::time::Duration,
         shutdown_token: CancellationToken,
     ) {
@@ -1188,7 +1188,7 @@ impl RemoteControlWebsocket {
     async fn run_websocket_reader_inner(
         client_tracker: Arc<Mutex<ClientTracker>>,
         state: Arc<Mutex<WebsocketState>>,
-        mut websocket_reader: SplitStream<codex_websocket_client::WebSocketConnection>,
+        mut websocket_reader: SplitStream<agent_core_websocket_client::WebSocketConnection>,
         pong_timeout: std::time::Duration,
         shutdown_token: CancellationToken,
     ) -> io::Result<()> {
@@ -1458,7 +1458,7 @@ pub(super) async fn connect_remote_control_websocket(
     connect_options: RemoteControlConnectOptions<'_>,
     status_publisher: &RemoteControlStatusPublisher,
 ) -> io::Result<(
-    codex_websocket_client::WebSocketConnection,
+    agent_core_websocket_client::WebSocketConnection,
     tungstenite::http::Response<()>,
 )> {
     ensure_rustls_crypto_provider();
@@ -1493,10 +1493,10 @@ pub(super) async fn connect_remote_control_websocket(
         tokio::time::timeout(REMOTE_CONTROL_WEBSOCKET_CONNECT_TIMEOUT, async {
             let factory = auth.http_client_factory.clone();
             let connector = tokio::task::spawn_blocking(move || {
-                codex_websocket_client::WebSocketConnector::new(&factory).or_else(|_| {
-                    codex_websocket_client::WebSocketConnector::new_with_tls_mode(
+                agent_core_websocket_client::WebSocketConnector::new(&factory).or_else(|_| {
+                    agent_core_websocket_client::WebSocketConnector::new_with_tls_mode(
                         &factory,
-                        codex_websocket_client::WebSocketTlsMode::TungsteniteDefault,
+                        agent_core_websocket_client::WebSocketTlsMode::TungsteniteDefault,
                     )
                 })
             })
@@ -1523,7 +1523,7 @@ pub(super) async fn connect_remote_control_websocket(
     match websocket_connect_result {
         Ok((websocket_stream, response)) => Ok((websocket_stream, response.map(|_| ()))),
         Err(err) => {
-            if let Some(denied) = codex_websocket_client::network_policy_denial(&err) {
+            if let Some(denied) = agent_core_websocket_client::network_policy_denial(&err) {
                 return Err(io::Error::new(ErrorKind::PermissionDenied, denied));
             }
             match &err {
@@ -1928,23 +1928,23 @@ mod tests {
     use crate::transport::remote_control::protocol::StreamId;
     use crate::transport::remote_control::protocol::normalize_remote_control_url;
     use chrono::Utc;
-    use codex_app_server_protocol::ConfigWarningNotification;
-    use codex_app_server_protocol::JSONRPCMessage;
-    use codex_app_server_protocol::JSONRPCNotification;
-    use codex_app_server_protocol::ServerNotification;
-    use codex_app_server_protocol::ServerNotificationEnvelope;
-    use codex_config::types::AuthCredentialsStoreMode;
-    use codex_core::test_support::auth_manager_from_auth;
-    use codex_login::AuthDotJson;
-    use codex_login::AuthKeyringBackendKind;
-    use codex_login::AuthManager;
-    use codex_login::CodexAuth;
-    use codex_login::save_auth;
-    use codex_login::token_data::TokenData;
-    use codex_login::token_data::parse_chatgpt_jwt_claims;
-    use codex_protocol::auth::AuthMode;
-    use codex_state::StateRuntime;
-    use codex_utils_absolute_path::test_support::PathExt;
+    use agent_core_app_server_protocol::ConfigWarningNotification;
+    use agent_core_app_server_protocol::JSONRPCMessage;
+    use agent_core_app_server_protocol::JSONRPCNotification;
+    use agent_core_app_server_protocol::ServerNotification;
+    use agent_core_app_server_protocol::ServerNotificationEnvelope;
+    use agent_core_config::types::AuthCredentialsStoreMode;
+    use agent_core_core::test_support::auth_manager_from_auth;
+    use agent_core_login::AuthDotJson;
+    use agent_core_login::AuthKeyringBackendKind;
+    use agent_core_login::AuthManager;
+    use agent_core_login::CodexAuth;
+    use agent_core_login::save_auth;
+    use agent_core_login::token_data::TokenData;
+    use agent_core_login::token_data::parse_chatgpt_jwt_claims;
+    use agent_core_protocol::auth::AuthMode;
+    use agent_core_state::StateRuntime;
+    use agent_core_utils_absolute_path::test_support::PathExt;
     use futures::StreamExt;
     use pretty_assertions::assert_eq;
     use std::sync::Arc;
@@ -2099,9 +2099,9 @@ mod tests {
         );
     }
 
-    pub(super) async fn remote_control_state_runtime(codex_home: &TempDir) -> Arc<StateRuntime> {
+    pub(super) async fn remote_control_state_runtime(agent_core_home: &TempDir) -> Arc<StateRuntime> {
         StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+            agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
             "test-provider".to_string(),
         )
         .await
@@ -2200,8 +2200,8 @@ mod tests {
             "failed to connect app-server remote control websocket `{}`: HTTP error: 503 Service Unavailable, request IDs: none, body: upstream unavailable",
             remote_control_target.websocket_url
         );
-        let codex_home = TempDir::new().expect("temp dir should create");
-        let state_db = remote_control_state_runtime(&codex_home).await;
+        let agent_core_home = TempDir::new().expect("temp dir should create");
+        let state_db = remote_control_state_runtime(&agent_core_home).await;
         let auth_manager = remote_control_auth_manager();
         let session_auth =
             RemoteControlAuth::capture(auth_manager.clone(), /*runtime_auth*/ None).0;
@@ -2274,8 +2274,8 @@ mod tests {
         let remote_control_url = remote_control_url_for_listener(&listener);
         let remote_control_target =
             normalize_remote_control_url(&remote_control_url).expect("target should parse");
-        let codex_home = TempDir::new().expect("temp dir should create");
-        let state_db = remote_control_state_runtime(&codex_home).await;
+        let agent_core_home = TempDir::new().expect("temp dir should create");
+        let state_db = remote_control_state_runtime(&agent_core_home).await;
         let auth_manager = remote_control_auth_manager();
         let session_auth =
             RemoteControlAuth::capture(auth_manager.clone(), /*runtime_auth*/ None).0;
@@ -2347,23 +2347,23 @@ mod tests {
         let remote_control_target =
             normalize_remote_control_url(&remote_control_url).expect("target should parse");
         let enroll_url = remote_control_target.enroll_url.clone();
-        let codex_home = TempDir::new().expect("temp dir should create");
+        let agent_core_home = TempDir::new().expect("temp dir should create");
         save_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             &remote_control_auth_dot_json("stale-token"),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
         )
         .expect("stale auth should save");
-        let state_db = remote_control_state_runtime(&codex_home).await;
+        let state_db = remote_control_state_runtime(&agent_core_home).await;
         let auth_manager = AuthManager::shared(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await;
         let session_auth =
@@ -2373,7 +2373,7 @@ mod tests {
         let current_enrollment = test_current_enrollment(/*enrollment*/ None);
         let (status_publisher, status_rx) = remote_control_status_channel();
         save_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             &remote_control_auth_dot_json("fresh-token"),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
@@ -2449,23 +2449,23 @@ mod tests {
         let remote_control_target =
             normalize_remote_control_url(&remote_control_url).expect("target should parse");
         let refresh_url = remote_control_target.refresh_url.clone();
-        let codex_home = TempDir::new().expect("temp dir should create");
+        let agent_core_home = TempDir::new().expect("temp dir should create");
         save_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             &remote_control_auth_dot_json("stale-token"),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
         )
         .expect("stale auth should save");
-        let state_db = remote_control_state_runtime(&codex_home).await;
+        let state_db = remote_control_state_runtime(&agent_core_home).await;
         let auth_manager = AuthManager::shared(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await;
         let session_auth =
@@ -2480,7 +2480,7 @@ mod tests {
         let current_enrollment = test_current_enrollment(Some(expected_enrollment.clone()));
         let (status_publisher, status_rx) = remote_control_status_channel();
         save_auth(
-            codex_home.path(),
+            agent_core_home.path(),
             &remote_control_auth_dot_json("fresh-token"),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default(),
@@ -2597,16 +2597,16 @@ mod tests {
     async fn connect_remote_control_websocket_requires_chatgpt_auth() {
         let remote_control_target = normalize_remote_control_url("http://127.0.0.1:9/backend-api/")
             .expect("target should parse");
-        let codex_home = TempDir::new().expect("temp dir should create");
-        let state_db = remote_control_state_runtime(&codex_home).await;
+        let agent_core_home = TempDir::new().expect("temp dir should create");
+        let state_db = remote_control_state_runtime(&agent_core_home).await;
         let auth_manager = AuthManager::shared(
-            codex_home.path().to_path_buf(),
+            agent_core_home.path().to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await;
         let session_auth =
@@ -3650,7 +3650,7 @@ mod tests {
     }
 
     async fn connected_websocket_pair() -> (
-        codex_websocket_client::WebSocketConnection,
+        agent_core_websocket_client::WebSocketConnection,
         WebSocketStream<TcpStream>,
     ) {
         let listener = TcpListener::bind("127.0.0.1:0")
@@ -3658,9 +3658,9 @@ mod tests {
             .expect("listener should bind");
         let url = format!("ws://{}", listener.local_addr().expect("local address"));
         let connect_task = tokio::spawn(async move {
-            codex_websocket_client::WebSocketConnector::new(
-                &codex_http_client::HttpClientFactory::new(
-                    codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_websocket_client::WebSocketConnector::new(
+                &agent_core_http_client::HttpClientFactory::new(
+                    agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
                 ),
             )
             .unwrap()

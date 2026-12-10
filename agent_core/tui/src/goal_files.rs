@@ -12,9 +12,9 @@ use crate::bottom_pane::LocalImageAttachment;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
-use codex_app_server_client::AppServerPath;
-use codex_protocol::protocol::MAX_THREAD_GOAL_OBJECTIVE_CHARS;
-use codex_protocol::user_input::TextElement;
+use agent_core_app_server_client::AppServerPath;
+use agent_core_protocol::protocol::MAX_THREAD_GOAL_OBJECTIVE_CHARS;
+use agent_core_protocol::user_input::TextElement;
 use uuid::Uuid;
 
 const GOAL_FILE_PREFIX: &str = "Read the Codex goal objective file at ";
@@ -34,7 +34,7 @@ pub(crate) type GoalFilePath = AppServerPath;
 
 pub(crate) async fn materialize_goal_draft(
     app_server: &mut AppServerSession,
-    codex_home: Option<&GoalFilePath>,
+    agent_core_home: Option<&GoalFilePath>,
     draft: GoalDraft,
 ) -> Result<(String, Option<GoalFilePath>)> {
     let (mut objective, text_elements) = ChatComposer::expand_pending_pastes(
@@ -65,7 +65,7 @@ pub(crate) async fn materialize_goal_draft(
             active_placeholders.swap_remove(active_idx);
         }
         let extension = image_extension(&image.path);
-        let path = ensure_goal_output_dir(app_server, codex_home, &mut output_dir)
+        let path = ensure_goal_output_dir(app_server, agent_core_home, &mut output_dir)
             .await?
             .join(format!("image-{}.{}", idx + 1, extension));
         let bytes = fs::read(&image.path)
@@ -95,7 +95,7 @@ pub(crate) async fn materialize_goal_draft(
     );
 
     if objective.chars().count() > MAX_THREAD_GOAL_OBJECTIVE_CHARS {
-        let path = ensure_goal_output_dir(app_server, codex_home, &mut output_dir)
+        let path = ensure_goal_output_dir(app_server, agent_core_home, &mut output_dir)
             .await?
             .join(GOAL_FILE_NAME);
         let reference = match objective_file_reference(&path) {
@@ -115,10 +115,10 @@ pub(crate) async fn materialize_goal_draft(
 
 pub(crate) async fn objective_text_for_edit(
     app_server: &mut AppServerSession,
-    codex_home: Option<&GoalFilePath>,
+    agent_core_home: Option<&GoalFilePath>,
     objective: &str,
 ) -> Result<String> {
-    let Some(path) = objective_file_path(objective, codex_home) else {
+    let Some(path) = objective_file_path(objective, agent_core_home) else {
         return Ok(objective.to_string());
     };
     let bytes = app_server
@@ -133,7 +133,7 @@ pub(crate) async fn objective_text_for_edit(
 
 pub(crate) fn objective_file_path(
     objective: &str,
-    codex_home: Option<&GoalFilePath>,
+    agent_core_home: Option<&GoalFilePath>,
 ) -> Option<GoalFilePath> {
     let path = objective
         .strip_prefix(GOAL_FILE_PREFIX)
@@ -141,7 +141,7 @@ pub(crate) fn objective_file_path(
     let path = AppServerPath::from_absolute_str(path)?;
     let parts = path.components();
     let attachment_id = parts.get(parts.len().checked_sub(2)?)?;
-    let expected = codex_home?
+    let expected = agent_core_home?
         .join(ATTACHMENT_DIR)
         .join(attachment_id)
         .join(GOAL_FILE_NAME);
@@ -161,13 +161,13 @@ pub(crate) fn objective_file_reference(path: &GoalFilePath) -> Result<String> {
 
 async fn ensure_goal_output_dir(
     app_server: &mut AppServerSession,
-    codex_home: Option<&GoalFilePath>,
+    agent_core_home: Option<&GoalFilePath>,
     output_dir: &mut Option<GoalFilePath>,
 ) -> Result<GoalFilePath> {
     if let Some(output_dir) = output_dir {
         return Ok(output_dir.clone());
     }
-    let path = create_attachment_dir(app_server, codex_home).await?;
+    let path = create_attachment_dir(app_server, agent_core_home).await?;
     *output_dir = Some(path.clone());
     Ok(path)
 }

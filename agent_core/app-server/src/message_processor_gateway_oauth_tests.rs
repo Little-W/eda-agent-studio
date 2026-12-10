@@ -9,16 +9,16 @@ use crate::outgoing_message::OutgoingEnvelope;
 use crate::outgoing_message::OutgoingMessage;
 use crate::transport::AppServerTransport;
 use anyhow::Result;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthReadResponse;
-use codex_app_server_protocol::GatewayOAuthStatus;
-use codex_app_server_protocol::InitializeResponse;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::ServerNotification;
-use codex_core::config::ConfigBuilder;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::test_support::seed_gateway_auth;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthReadResponse;
+use agent_core_app_server_protocol::GatewayOAuthStatus;
+use agent_core_app_server_protocol::InitializeResponse;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::test_support::seed_gateway_auth;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;
@@ -86,7 +86,7 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
     )?;
     let config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await?,
     );
@@ -102,7 +102,7 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
         }),
     );
     assert_eq!(observer.resolve_access_token().await?, "old-access");
-    let provider = codex_model_provider::create_model_provider(
+    let provider = agent_core_model_provider::create_model_provider(
         config.model_provider.clone(),
         Some(Arc::clone(&auth_manager)),
     );
@@ -173,7 +173,7 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
         .query_pairs_mut()
         .append_pair("code", "accepted")
         .append_pair("state", &query["state"]);
-    codex_login::default_client::create_client_without_request_logging()
+    agent_core_login::default_client::create_client_without_request_logging()
         .get(callback.as_str())
         .send()
         .await?
@@ -220,7 +220,7 @@ async fn gateway_oauth_model_list_checks_requirements_before_refreshing_token() 
         .await;
     let home = TempDir::new()?;
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     config.model_provider_id = "gateway".into();
@@ -288,13 +288,13 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
         error,
         JSONRPCErrorError {
             code: -32600,
-            message: codex_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
+            message: agent_core_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
                 model_provider: "gateway".into(),
                 required_model_provider: "openai".into(),
             }
             .to_string(),
             data: Some(serde_json::to_value(
-                codex_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
+                agent_core_app_server_protocol::ModelProviderError::ModelProviderPolicyConflict {
                     model_provider: "gateway".into(),
                     required_model_provider: "openai".into(),
                 }
@@ -330,7 +330,7 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
     std::fs::write(home.path().join("config.toml"), text)?;
     let config = Arc::new(
         ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .build()
             .await?,
     );
@@ -338,12 +338,12 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
         CodexAuth::from_api_key("primary"),
         home.path().to_path_buf(),
     );
-    let mut changes = codex_login::subscribe_gateway_auth_status(&auth.runtime_config());
+    let mut changes = agent_core_login::subscribe_gateway_auth_status(&auth.runtime_config());
     let (processor, _outgoing) = build_test_processor(config, auth).await;
     for (id, changed) in [("first", true), ("second", true), ("first", false)] {
         let state = processor
             .account_processor
-            .gateway_oauth_read(codex_app_server_protocol::GatewayOAuthReadParams {
+            .gateway_oauth_read(agent_core_app_server_protocol::GatewayOAuthReadParams {
                 model_provider: Some(id.into()),
             })
             .await
@@ -353,7 +353,7 @@ delivery = {{ kind = "header", name = "X-Gateway-Authorization" }}
         if changed {
             assert_eq!(
                 changes.try_recv()?.status,
-                codex_login::GatewayAuthStatus::NotReady
+                agent_core_login::GatewayAuthStatus::NotReady
             );
         } else {
             assert!(matches!(

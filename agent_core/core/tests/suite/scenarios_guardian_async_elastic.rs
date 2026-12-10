@@ -1,9 +1,9 @@
 //! Exercises independently opted-in async allocation through a complete classifier request.
 
 use super::*;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::GuardianV2TranscriptModelConfig;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::GuardianV2TranscriptModelConfig;
 use core_test_support::responses::ev_function_call;
 use wiremock::Mock;
 use wiremock::ResponseTemplate;
@@ -77,13 +77,13 @@ async fn async_elastic_classifier_request_history() -> anyhow::Result<()> {
         .with_config(|config| {
             super::configure_scenario_catalog(config);
             config.update_plan_enabled = true;
-            config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::AutoReview;
-            config.permissions.approval_policy = codex_core::config::Constrained::allow_any(
-                codex_protocol::protocol::AskForApproval::OnRequest,
+            config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::AutoReview;
+            config.permissions.approval_policy = agent_core_core::config::Constrained::allow_any(
+                agent_core_protocol::protocol::AskForApproval::OnRequest,
             );
             config
                 .permissions
-                .set_permission_profile(codex_protocol::models::PermissionProfile::read_only())
+                .set_permission_profile(agent_core_protocol::models::PermissionProfile::read_only())
                 .unwrap();
             assert!(config.guardian_async_elastic_budget.is_some());
             assert!(config.guardian_sync_elastic_budget.is_none());
@@ -134,7 +134,7 @@ async fn async_elastic_classifier_request_history() -> anyhow::Result<()> {
     );
     assert!(
         retained_repetitions * EVIDENCE_TEXT.len()
-            > codex_protocol::protocol::TruncationPolicy::Tokens(FIXED_ENTRY_TOKENS).byte_budget(),
+            > agent_core_protocol::protocol::TruncationPolicy::Tokens(FIXED_ENTRY_TOKENS).byte_budget(),
         "elastic evidence must exceed the old Fixed entry limit"
     );
     classifier.shutdown().await;

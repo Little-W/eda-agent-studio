@@ -5,6 +5,6 @@ codex_rust_crate(
     compile_data = glob([
         "templates/**",
     ]),
-    crate_name = "codex_memories_write",
+    crate_name = "agent_core_memories_write",
     linux_python_tests = ["write-unit-tests"],
 )

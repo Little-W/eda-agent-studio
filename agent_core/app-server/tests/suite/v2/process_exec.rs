@@ -2,12 +2,12 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_protocol::ProcessExitedNotification;
-use codex_app_server_protocol::ProcessKillParams;
-use codex_app_server_protocol::ProcessSpawnParams;
-use codex_app_server_protocol::RequestId;
-use codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::ProcessExitedNotification;
+use agent_core_app_server_protocol::ProcessKillParams;
+use agent_core_app_server_protocol::ProcessSpawnParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
 use std::path::Path;
@@ -22,12 +22,12 @@ use super::connection_handling_websocket::create_config_toml;
 
 #[tokio::test]
 async fn process_spawn_returns_before_exit_and_emits_exit_notification() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let (_server, mut mcp) = initialized_mcp(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let (_server, mut mcp) = initialized_mcp(agent_core_home.path()).await?;
 
     let process_handle = "one-shot-1".to_string();
-    let probe_file = codex_home.path().join("process-created");
-    let release_file = codex_home.path().join("process-release");
+    let probe_file = agent_core_home.path().join("process-created");
+    let release_file = agent_core_home.path().join("process-release");
     // Use a probe/release handshake instead of asserting on wall-clock timing:
     // the child proves it started by writing the probe file, then waits for the
     // test to create the release file before it can emit output and exit.
@@ -83,7 +83,7 @@ async fn process_spawn_returns_before_exit_and_emits_exit_notification() -> Resu
             env: Some(env),
             output_bytes_cap: Some(None),
             timeout_ms: Some(None),
-            ..process_spawn_params(process_handle.clone(), codex_home.path(), command)?
+            ..process_spawn_params(process_handle.clone(), agent_core_home.path(), command)?
         })
         .await?;
 
@@ -115,8 +115,8 @@ async fn process_spawn_returns_before_exit_and_emits_exit_notification() -> Resu
 #[cfg(unix)]
 #[tokio::test]
 async fn process_spawn_preserves_exit_code_when_output_drain_times_out() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let (_server, mut mcp) = initialized_mcp(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let (_server, mut mcp) = initialized_mcp(agent_core_home.path()).await?;
     for (handle, cap, script, exit_code, timed_out, stdout, stderr, stdout_cap_reached) in [
         (
             "unlimited",
@@ -173,7 +173,7 @@ async fn process_spawn_preserves_exit_code_when_output_drain_times_out() -> Resu
         let request_id = mcp
             .send_process_spawn_request(ProcessSpawnParams {
                 output_bytes_cap: Some(cap),
-                ..process_spawn_params(handle.into(), codex_home.path(), command)?
+                ..process_spawn_params(handle.into(), agent_core_home.path(), command)?
             })
             .await?;
         mcp.read_stream_until_response_message(RequestId::Integer(request_id))
@@ -197,11 +197,11 @@ async fn process_spawn_preserves_exit_code_when_output_drain_times_out() -> Resu
 
 #[tokio::test]
 async fn process_spawn_returns_error_when_local_environment_is_disabled() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    create_config_toml(codex_home.path(), &server.uri(), "never")?;
+    create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[(CODEX_EXEC_SERVER_URL_ENV_VAR, Some("none"))])
         .build()
@@ -211,7 +211,7 @@ async fn process_spawn_returns_error_when_local_environment_is_disabled() -> Res
     let process_request_id = mcp
         .send_process_spawn_request(process_spawn_params(
             "disabled-process".to_string(),
-            codex_home.path(),
+            agent_core_home.path(),
             vec!["sh".to_string(), "-lc".to_string(), "true".to_string()],
         )?)
         .await?;
@@ -226,8 +226,8 @@ async fn process_spawn_returns_error_when_local_environment_is_disabled() -> Res
 /// Filling a capture cap must leave the child free to write the remainder and exit successfully.
 #[tokio::test]
 async fn process_spawn_reports_buffered_output_cap_reached() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let (_server, mut mcp) = initialized_mcp(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let (_server, mut mcp) = initialized_mcp(agent_core_home.path()).await?;
 
     let process_handle = "capped-one-shot-1".to_string();
     let command = if cfg!(windows) {
@@ -249,7 +249,7 @@ async fn process_spawn_reports_buffered_output_cap_reached() -> Result<()> {
     let spawn_request_id = mcp
         .send_process_spawn_request(ProcessSpawnParams {
             output_bytes_cap: Some(Some(3)),
-            ..process_spawn_params(process_handle.clone(), codex_home.path(), command)?
+            ..process_spawn_params(process_handle.clone(), agent_core_home.path(), command)?
         })
         .await?;
 
@@ -278,13 +278,13 @@ async fn process_spawn_reports_buffered_output_cap_reached() -> Result<()> {
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn process_spawn_exec_failure_releases_handle_for_retry() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let (_server, mut mcp) = initialized_mcp(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let (_server, mut mcp) = initialized_mcp(agent_core_home.path()).await?;
     let process_handle = "retry-after-exec-error".to_string();
     let request_id = mcp
         .send_process_spawn_request(process_spawn_params(
             process_handle.clone(),
-            codex_home.path(),
+            agent_core_home.path(),
             vec!["/codex-missing-process-spawn-target".to_string()],
         )?)
         .await?;
@@ -296,7 +296,7 @@ async fn process_spawn_exec_failure_releases_handle_for_retry() -> Result<()> {
     let request_id = mcp
         .send_process_spawn_request(process_spawn_params(
             process_handle.clone(),
-            codex_home.path(),
+            agent_core_home.path(),
             vec![
                 "/bin/sh".to_string(),
                 "-c".to_string(),
@@ -325,8 +325,8 @@ async fn process_spawn_exec_failure_releases_handle_for_retry() -> Result<()> {
 
 #[tokio::test]
 async fn process_kill_terminates_running_process() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let (_server, mut mcp) = initialized_mcp(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let (_server, mut mcp) = initialized_mcp(agent_core_home.path()).await?;
 
     let process_handle = "sleep-process-1".to_string();
     let command = if cfg!(windows) {
@@ -343,7 +343,7 @@ async fn process_kill_terminates_running_process() -> Result<()> {
     let spawn_request_id = mcp
         .send_process_spawn_request(process_spawn_params(
             process_handle.clone(),
-            codex_home.path(),
+            agent_core_home.path(),
             command,
         )?)
         .await?;
@@ -374,11 +374,11 @@ async fn process_kill_terminates_running_process() -> Result<()> {
     Ok(())
 }
 
-async fn initialized_mcp(codex_home: &Path) -> Result<(MockServer, TestAppServer)> {
+async fn initialized_mcp(agent_core_home: &Path) -> Result<(MockServer, TestAppServer)> {
     let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-    create_config_toml(codex_home, &server.uri(), "never")?;
+    create_config_toml(agent_core_home, &server.uri(), "never")?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .without_auto_env()
         .build()
         .await?;

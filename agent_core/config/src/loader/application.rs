@@ -6,7 +6,7 @@ use crate::CloudRequirementsTomlBundle;
 use crate::LoaderOverrides;
 use crate::RequirementsLayerEntry;
 use crate::compose_requirements;
-use codex_file_system::ExecutorFileSystem;
+use agent_core_file_system::ExecutorFileSystem;
 use std::io;
 use toml::Value;
 

@@ -1,7 +1,7 @@
 //! Live attribution for input committed to a turn's history.
 
 use super::turn_context::TurnContext;
-use codex_extension_api::NativeRealtimeOrigin;
+use agent_core_extension_api::NativeRealtimeOrigin;
 
 pub(super) fn voice_origin(media_call_id: Option<&str>) -> NativeRealtimeOrigin {
     match media_call_id {

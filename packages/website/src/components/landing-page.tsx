@@ -83,13 +83,13 @@ import { useLocale, useLocalizePath } from "~/i18n";
 import {
   AntigravityIcon,
   ClaudeCodeIcon,
-  CodexIcon,
   CursorIcon,
   MuseCodeIcon,
   OmpIcon,
   OpenCodeIcon,
   PiIcon,
 } from "~/components/agent-icons";
+import { AgentCoreMark } from "~/components/agent-core-mark";
 import { HubLandingFlow } from "~/components/hub-flow";
 import {
   ChapterBand,
@@ -257,7 +257,7 @@ function HubHeroEyebrow() {
 
 const FEATURED_AGENTS = [
   { name: "Claude Code", Icon: ClaudeCodeIcon },
-  { name: "Codex", Icon: CodexIcon },
+  { name: "Agent Core", Icon: AgentCoreMark },
   { name: "OpenCode", Icon: OpenCodeIcon },
   { name: "Pi", Icon: PiIcon },
   { name: "OMP", Icon: OmpIcon },
@@ -307,7 +307,7 @@ const SOCIAL_PROOF_TWEETS = [
     date: "May 11, 2026",
     avatar: "/social-proof/jasontorres.jpg",
     url: "https://x.com/jasontorres/status/2053875385515790731",
-    text: "Can interchange between Codex, Claude Code, Opencode, Pi. Stable mobile and desktop apps connected through a secure relay from your VMs.",
+    text: "Can interchange between Agent Core, Claude Code, Opencode, Pi. Stable mobile and desktop apps connected through a secure relay from your VMs.",
   },
   {
     name: "A9",
@@ -824,7 +824,7 @@ function CliAutomationExample() {
           </ShellPrompt>
           <div className="pl-5">
             <span className="text-sky-300/75">--provider</span>{" "}
-            <span className="text-white/75">codex/gpt-5.6-sol</span>{" "}
+            <span className="text-white/75">agent_core/gpt-5.6-sol</span>{" "}
             <span className="text-white/35">\</span>
           </div>
           <div className="pl-5 text-emerald-300/80">{'"Fix issue #412 and add tests."'}</div>
@@ -869,7 +869,7 @@ function AgentListOutput() {
       <span className="text-white/30">TITLE</span>
       <span className="text-white/55">a7f3c2</span>
       <span className="text-emerald-300/70">running</span>
-      <span className="text-white/55">codex/gpt-5.6-sol</span>
+      <span className="text-white/55">agent_core/gpt-5.6-sol</span>
       <span className="text-white/55">Fix issue #412 and add tests.</span>
     </div>
   );
@@ -893,7 +893,7 @@ function SdkAutomationExample() {
       <span className="text-purple-300">await</span> client.agents.
       <span className="text-sky-300">create</span>({"{"}
       {"\n"} config: {"{"} provider:{" "}
-      <span className="text-emerald-300/80">{'"codex/gpt-5.6-sol"'}</span> {"}"},{"\n"} cwd:{" "}
+      <span className="text-emerald-300/80">{'"agent_core/gpt-5.6-sol"'}</span> {"}"},{"\n"} cwd:{" "}
       <span className="text-emerald-300/80">{'"/Users/me/dev/paseo"'}</span>,{"\n"} prompt:{" "}
       <span className="text-emerald-300/80">{'"Fix issue #412 and add tests."'}</span>,{"\n"}
       {"}"});

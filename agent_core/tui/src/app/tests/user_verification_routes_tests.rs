@@ -205,7 +205,7 @@ async fn discarding_side_cancels_verification_and_ignores_late_proof() -> Result
         "deployments".to_string(),
         request.id().clone(),
         attempt.id,
-        Ok(codex_app_server_protocol::UserVerificationProof {
+        Ok(agent_core_app_server_protocol::UserVerificationProof {
             credential_id: "discarded-credential".to_string(),
             signature: "discarded-signature".to_string(),
         }),
@@ -263,7 +263,7 @@ async fn inactive_thread_user_verification_preserves_foreground_stream() -> Resu
     );
     app.chat_widget.handle_server_notification(
         ServerNotification::ItemCompleted(
-            codex_app_server_protocol::ItemCompletedNotification::new(
+            agent_core_app_server_protocol::ItemCompletedNotification::new(
                 foreground_thread_id.to_string(),
                 "turn-foreground".to_string(),
                 ThreadItemPayload::AgentMessage {

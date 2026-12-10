@@ -1,20 +1,20 @@
 use super::super::startup::decisions_api_key as select_api_key;
 use super::*;
 use crate::async_scorer::sampler::LunaSampler;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::ContextualUserFragment;
-use codex_context_fragments::RenderedFragment;
-use codex_features::Feature::RuntimeAgentInstances;
-use codex_guardian_context::TrustedTool;
-use codex_guardian_context::TrustedToolSource;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::ProviderAuthContext;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_features::Feature::RuntimeAgentInstances;
+use agent_core_guardian_context::TrustedTool;
+use agent_core_guardian_context::TrustedToolSource;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -118,14 +118,14 @@ fn current_key(credential: DecisionsCredential) -> Result<String, DecisionsError
 #[tokio::test]
 async fn decisions_key_lookup_honors_override_or_reloaded_login() {
     let home = tempfile::tempdir().unwrap();
-    let manager = codex_login::AuthManager::from_auth_for_testing_with_home(
-        codex_login::CodexAuth::from_api_key("old-account-key"),
+    let manager = agent_core_login::AuthManager::from_auth_for_testing_with_home(
+        agent_core_login::CodexAuth::from_api_key("old-account-key"),
         home.path().to_path_buf(),
     );
     let mut config = core_test_support::load_default_config_for_test(&home).await;
     config.features.enable(RuntimeAgentInstances).unwrap();
     let runtime =
-        codex_core::build_runtime_auth_manager(&config, manager.clone(), "installation").unwrap();
+        agent_core_core::build_runtime_auth_manager(&config, manager.clone(), "installation").unwrap();
     let mut context = ProviderAuthContext {
         credentials: manager.clone(),
         runtime_auth: Some((runtime, config.runtime_auth_mode)),
@@ -134,11 +134,11 @@ async fn decisions_key_lookup_honors_override_or_reloaded_login() {
     let pinned = select_api_key("openai", /*base_url*/ None, Some(&context), &harness);
     context.runtime_auth = None;
     let live = select_api_key("openai", /*base_url*/ None, Some(&context), &harness);
-    codex_login::login_with_api_key(
+    agent_core_login::login_with_api_key(
         home.path(),
         "synthetic-key",
-        codex_login::AuthCredentialsStoreMode::File,
-        codex_login::AuthKeyringBackendKind::default(),
+        agent_core_login::AuthCredentialsStoreMode::File,
+        agent_core_login::AuthKeyringBackendKind::default(),
     )
     .unwrap();
     manager.reload().await;
@@ -365,9 +365,9 @@ async fn decisions_admits_newest_request_by_cancelling_oldest() {
         .unwrap();
     let oldest = sampler.start_conversation_comparison(&input);
     let stale = sampler.start_conversation_comparison(&input);
-    let store = codex_login::AuthCredentialsStoreMode::File;
-    let keyring = codex_login::AuthKeyringBackendKind::default();
-    let login = |key| codex_login::login_with_api_key(home.path(), key, store, keyring).unwrap();
+    let store = agent_core_login::AuthCredentialsStoreMode::File;
+    let keyring = agent_core_login::AuthKeyringBackendKind::default();
+    let login = |key| agent_core_login::login_with_api_key(home.path(), key, store, keyring).unwrap();
     login("replacement-key");
     manager.reload().await;
     let mut remaining = (2..MAX_CONCURRENT_REQUESTS)
@@ -494,12 +494,12 @@ async fn cancelling_a_decisions_request_releases_thread_capacity() {
 async fn decisions_reuses_saved_runtime_and_isolates_an_identical_explicit_key()
 -> anyhow::Result<()> {
     use base64::Engine;
-    use codex_features::RuntimeAuthMode;
-    use codex_model_provider::ProviderAuthContext;
-    use codex_runtime_agent_instance::AgentHostAuthorization;
-    use codex_runtime_agent_instance::RuntimeAuthManager;
-    use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-    use codex_runtime_agent_instance::RuntimeRole;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_model_provider::ProviderAuthContext;
+    use agent_core_runtime_agent_instance::AgentHostAuthorization;
+    use agent_core_runtime_agent_instance::RuntimeAuthManager;
+    use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+    use agent_core_runtime_agent_instance::RuntimeRole;
     use core_test_support::runtime_auth::PROBE_SERVER;
     use core_test_support::runtime_auth::run_harness_through_proxy;
     use std::sync::atomic::AtomicUsize;
@@ -634,15 +634,15 @@ async fn decisions_reuses_saved_runtime_and_isolates_an_identical_explicit_key()
 #[tokio::test]
 async fn decisions_preserves_platform_wif_credentials() -> anyhow::Result<()> {
     use base64::Engine;
-    use codex_features::RuntimeAuthMode;
-    use codex_login::AuthConfig;
-    use codex_login::AuthCredentialsStoreMode;
-    use codex_login::AuthRouteConfig;
-    use codex_model_provider::ProviderAuthContext;
-    use codex_runtime_agent_instance::AgentHostAuthorization;
-    use codex_runtime_agent_instance::RuntimeAuthManager;
-    use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-    use codex_runtime_agent_instance::RuntimeRole;
+    use agent_core_features::RuntimeAuthMode;
+    use agent_core_login::AuthConfig;
+    use agent_core_login::AuthCredentialsStoreMode;
+    use agent_core_login::AuthRouteConfig;
+    use agent_core_model_provider::ProviderAuthContext;
+    use agent_core_runtime_agent_instance::AgentHostAuthorization;
+    use agent_core_runtime_agent_instance::RuntimeAuthManager;
+    use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+    use agent_core_runtime_agent_instance::RuntimeRole;
     use core_test_support::runtime_auth::PROBE_SERVER;
     use core_test_support::runtime_auth::run_harness_through_proxy_with_env;
 
@@ -652,7 +652,7 @@ async fn decisions_preserves_platform_wif_credentials() -> anyhow::Result<()> {
         let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault);
         let credentials = AuthManager::shared_from_auth_config(
             AuthConfig {
-                codex_home: home.path().to_path_buf(),
+                agent_core_home: home.path().to_path_buf(),
                 auth_credentials_store_mode: AuthCredentialsStoreMode::File,
                 keyring_backend_kind: Default::default(),
                 forced_login_method: None,

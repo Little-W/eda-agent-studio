@@ -8,6 +8,6 @@ codex_rust_crate(
         "src/seatbelt_network_policy.sbpl",
         "src/seatbelt_preferences_policy.sbpl",
     ],
-    crate_name = "codex_sandboxing",
+    crate_name = "agent_core_sandboxing",
     test_tags = ["no-sandbox"],
 )

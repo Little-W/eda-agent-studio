@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-git-discovery"
+name = "agent-core-utils-git-discovery"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,8 +8,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-codex-git-utils = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 futures = { workspace = true, features = ["std"] }
 tokio = { workspace = true, features = ["sync"] }
 tracing = { workspace = true }

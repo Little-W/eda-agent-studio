@@ -1,16 +1,16 @@
 //! Verifies metadata-only V2 skill projection and refresh without legacy discovery.
 
 use super::*;
-use codex_exec_server::DiscoverV2CapabilitiesResponse;
-use codex_exec_server::DiscoveredPluginFiles;
-use codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
-use codex_exec_server::ExecutorPlugin;
-use codex_exec_server::ExecutorSkill;
-use codex_skills::SkillDependencies;
-use codex_skills::SkillPolicy;
-use codex_skills::SkillToolDependency;
-use codex_skills_extension::ExecutorSkillProvider;
-use codex_skills_extension::merge_catalogs;
+use agent_core_exec_server::DiscoverV2CapabilitiesResponse;
+use agent_core_exec_server::DiscoveredPluginFiles;
+use agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot;
+use agent_core_exec_server::ExecutorPlugin;
+use agent_core_exec_server::ExecutorSkill;
+use agent_core_skills::SkillDependencies;
+use agent_core_skills::SkillPolicy;
+use agent_core_skills::SkillToolDependency;
+use agent_core_skills_extension::ExecutorSkillProvider;
+use agent_core_skills_extension::merge_catalogs;
 use pretty_assertions::assert_eq;
 
 fn installation(
@@ -26,9 +26,9 @@ fn installation(
                 version: "1".to_string(),
                 root: PathUri::parse("file:///plugins/local-name/1")?,
                 files: DiscoveredPluginFiles {
-                    manifest: codex_exec_server::CapabilityTextFile {
+                    manifest: agent_core_exec_server::CapabilityTextFile {
                         path: PathUri::parse(
-                            "file:///plugins/local-name/1/.codex-plugin/plugin.json",
+                            "file:///plugins/local-name/1/.agent-core-plugin/plugin.json",
                         )?,
                         contents: r#"{"name":"local-name"}"#.to_string(),
                     },
@@ -225,12 +225,12 @@ async fn v2_steps_refresh_metadata_and_preserve_separate_environments() -> TestR
             step_store.insert(SelectedPluginSnapshot {
                 plugins: snapshots
                     .iter()
-                    .map(|snapshot| codex_extension_api::SelectedPluginIdentity {
+                    .map(|snapshot| agent_core_extension_api::SelectedPluginIdentity {
                         selected_root_id: Some(format!(
                             "{}:local-name@marketplace",
                             snapshot.environment_id
                         )),
-                        plugin_id: codex_core_plugin_common::PluginIdentity::Remote {
+                        plugin_id: agent_core_core_plugin_common::PluginIdentity::Remote {
                             remote_plugin_id: "Plugin_123".into(),
                         },
                     })
@@ -244,7 +244,7 @@ async fn v2_steps_refresh_metadata_and_preserve_separate_environments() -> TestR
                     previous_world_state: None,
                     step_store: &step_store,
                     model_info: &catalog_model_info(),
-                    thread_id: codex_protocol::ThreadId::new(),
+                    thread_id: agent_core_protocol::ThreadId::new(),
                     turn_id: "turn-1",
                     environments: &[],
                     extension_metrics: None,

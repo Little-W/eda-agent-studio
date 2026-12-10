@@ -8,8 +8,8 @@ use crate::ConfigLayerSource;
 use crate::LoaderOverrides;
 use crate::loader::test_support::load_layers;
 use crate::loader::test_support::write_project_config;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use tempfile::tempdir;
 use toml::Value as TomlValue;
@@ -33,10 +33,10 @@ async fn project_layers_prefer_closest_cwd(
     tokio::fs::write(project_dot_codex.join(CONFIG_TOML_FILE), "foo = \"root\"\n").await?;
     tokio::fs::write(nested_dot_codex.join(CONFIG_TOML_FILE), "foo = \"child\"\n").await?;
 
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &project_root,
         TrustLevel::Trusted,
         project_root_markers,
@@ -44,7 +44,7 @@ async fn project_layers_prefer_closest_cwd(
     .await?;
     let cwd = AbsolutePathBuf::from_absolute_path(&nested)?;
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         LoaderOverrides::without_managed_config_for_tests(),
     )
@@ -77,10 +77,10 @@ async fn project_layer_is_added_when_dot_codex_exists_without_config_toml() -> s
     tokio::fs::create_dir_all(project_root.join(".codex")).await?;
     tokio::fs::write(project_root.join(".git"), "gitdir: here").await?;
 
-    let codex_home = tmp.path().join("home");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = tmp.path().join("home");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     write_project_config(
-        &codex_home,
+        &agent_core_home,
         &project_root,
         TrustLevel::Trusted,
         /*project_root_markers*/ None,
@@ -88,7 +88,7 @@ async fn project_layer_is_added_when_dot_codex_exists_without_config_toml() -> s
     .await?;
     let cwd = AbsolutePathBuf::from_absolute_path(&nested)?;
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         LoaderOverrides::without_managed_config_for_tests(),
     )
@@ -113,10 +113,10 @@ async fn project_layer_is_added_when_dot_codex_exists_without_config_toml() -> s
 async fn codex_home_is_not_loaded_as_project_layer_from_home_dir() -> std::io::Result<()> {
     let tmp = tempdir()?;
     let home_dir = tmp.path().join("home");
-    let codex_home = home_dir.join(".codex");
-    tokio::fs::create_dir_all(&codex_home).await?;
+    let agent_core_home = home_dir.join(".codex");
+    tokio::fs::create_dir_all(&agent_core_home).await?;
     tokio::fs::write(
-        codex_home.join(CONFIG_TOML_FILE),
+        agent_core_home.join(CONFIG_TOML_FILE),
         r#"foo = "user"
 "#,
     )
@@ -124,7 +124,7 @@ async fn codex_home_is_not_loaded_as_project_layer_from_home_dir() -> std::io::R
 
     let cwd = AbsolutePathBuf::from_absolute_path(&home_dir)?;
     let layers = load_layers(
-        &codex_home,
+        &agent_core_home,
         cwd,
         LoaderOverrides::without_managed_config_for_tests(),
     )

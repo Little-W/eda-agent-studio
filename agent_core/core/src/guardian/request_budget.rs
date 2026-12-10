@@ -3,21 +3,21 @@
 //! Recovery uses the section policy captured with those records.
 //! Admitted sampling inputs are observed once per step, independent of transport retries.
 
-use codex_api::ResponsesApiRequest;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::set_annotated_content;
-use codex_guardian_context::HistoryTruncation;
-use codex_guardian_context::REQUEST_TOKENS_BOUNDARIES;
-use codex_guardian_context::REQUEST_TOKENS_METRIC;
-use codex_guardian_context::RequestBudget;
-use codex_guardian_context::effective_input_token_limit;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::set_annotated_content;
+use agent_core_guardian_context::HistoryTruncation;
+use agent_core_guardian_context::REQUEST_TOKENS_BOUNDARIES;
+use agent_core_guardian_context::REQUEST_TOKENS_METRIC;
+use agent_core_guardian_context::RequestBudget;
+use agent_core_guardian_context::effective_input_token_limit;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::TruncationPolicy;
 
 use super::input_budget::PreparedReviewContext;
 use super::input_budget::RetainedReviewContext;
@@ -77,7 +77,7 @@ pub(crate) async fn prepare_prompt(
             prompt,
             model,
             /*effort*/ None,
-            codex_protocol::config_types::ReasoningSummary::None,
+            agent_core_protocol::config_types::ReasoningSummary::None,
             /*service_tier*/ None,
             metadata,
             /*include_internal*/ true,
@@ -107,7 +107,7 @@ pub(crate) async fn prepare_prompt(
                     .thread_extension_data
                     .insert(ExhaustedReviewBudget::Detected);
                 match error {
-                    codex_guardian_context::SectionError::EvidenceLimitExceeded { .. } => {
+                    agent_core_guardian_context::SectionError::EvidenceLimitExceeded { .. } => {
                         CodexErr::ContextWindowExceeded
                     }
                     error => CodexErr::InvalidRequest(error.to_string()),
@@ -159,7 +159,7 @@ pub(crate) async fn prepare_prompt(
         prompt,
         model,
         /*effort*/ None,
-        codex_protocol::config_types::ReasoningSummary::None,
+        agent_core_protocol::config_types::ReasoningSummary::None,
         /*service_tier*/ None,
         metadata,
         /*include_internal*/ true,
@@ -204,7 +204,7 @@ pub(crate) async fn prepare_prompt(
                 ("component", "total"),
                 (
                     "token_bucket",
-                    codex_guardian_context::request_token_bucket(total),
+                    agent_core_guardian_context::request_token_bucket(total),
                 ),
             ],
         );

@@ -2,20 +2,20 @@
 
 use super::*;
 use base64::Engine;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ModelRequestInput;
-use codex_extension_api::ModelResponseInterceptor;
-use codex_features::RuntimeAuthMode;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_model_provider_info::GatewayOAuthConfig;
-use codex_model_provider_info::GatewayOAuthDelivery;
-use codex_model_provider_info::GatewayOAuthSettings;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ModelRequestInput;
+use agent_core_extension_api::ModelResponseInterceptor;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_model_provider_info::GatewayOAuthConfig;
+use agent_core_model_provider_info::GatewayOAuthDelivery;
+use agent_core_model_provider_info::GatewayOAuthSettings;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -108,7 +108,7 @@ async fn runtime_harness(
                 },
                 registration_url,
             ));
-            codex_model_provider::test_support::runtime_model_provider(
+            agent_core_model_provider::test_support::runtime_model_provider(
                 provider,
                 credentials,
                 (runtime, mode),
@@ -173,7 +173,7 @@ fn assertion_payload(
 async fn complete(
     session: &mut ModelClientSession,
     harness: &WebsocketTestHarness,
-) -> codex_protocol::error::Result<()> {
+) -> agent_core_protocol::error::Result<()> {
     let prompt = prompt_with_input(vec![message_item("hello")]);
     let mut stream = session
         .stream(
@@ -634,7 +634,7 @@ async fn gateway_refresh_failure_blocks_runtime_inference(mode: RuntimeAuthMode)
         },
     ));
     let (harness, _) = runtime_harness(&server, provider.clone(), mode, Vec::new()).await;
-    let _gateway = codex_model_provider::test_support::seed_gateway_auth(
+    let _gateway = agent_core_model_provider::test_support::seed_gateway_auth(
         &provider,
         &harness.auth_manager,
         json!({
@@ -827,8 +827,8 @@ async fn paused_runtime_is_rejected_after_server_closes_connection(mode: Runtime
         while connections.join_next().await.is_some() {}
     });
 
-    let assert_paused = |error: &codex_protocol::error::CodexErr| {
-        let codex_protocol::error::CodexErrorDetails::UnexpectedStatus(response) = error.details()
+    let assert_paused = |error: &agent_core_protocol::error::CodexErr| {
+        let agent_core_protocol::error::CodexErrorDetails::UnexpectedStatus(response) = error.details()
         else {
             panic!("expected a paused-runtime HTTP response: {error:?}");
         };

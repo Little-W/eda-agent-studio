@@ -340,7 +340,7 @@ use crate::key_hint;
 use crate::key_hint::KeyBinding;
 use crate::key_hint::ShortcutHint;
 use crate::key_hint::has_ctrl_or_alt;
-use codex_message_history::HistoryBatchCursor;
+use agent_core_message_history::HistoryBatchCursor;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
@@ -362,7 +362,7 @@ use ratatui::widgets::StatefulWidgetRef;
 use ratatui::widgets::Widget;
 use ratatui::widgets::WidgetRef;
 
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffort;
 
 use super::chat_composer_history::ChatComposerHistory;
 use super::chat_composer_history::HistoryEntry;
@@ -422,10 +422,10 @@ use crate::render::RectExt;
 use crate::render::renderable::Renderable;
 use crate::slash_command::SlashCommand;
 use crate::style::user_message_style;
-use codex_protocol::ThreadId;
-use codex_protocol::user_input::ByteRange;
-use codex_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
-use codex_protocol::user_input::TextElement;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::user_input::ByteRange;
+use agent_core_protocol::user_input::MAX_USER_INPUT_TEXT_CHARS;
+use agent_core_protocol::user_input::TextElement;
 
 mod agents_navigation;
 mod attachment_state;
@@ -482,13 +482,13 @@ use crate::skills_helpers::skill_display_name;
 use crate::tui::FrameRequester;
 use crate::ui_consts::LIVE_PREFIX_COLS;
 #[cfg(test)]
-use codex_app_server_protocol::SkillInterface;
-use codex_app_server_protocol::SkillMetadata;
-use codex_connectors::AppInfo;
-use codex_file_search::FileMatch;
+use agent_core_app_server_protocol::SkillInterface;
+use agent_core_app_server_protocol::SkillMetadata;
+use agent_core_connectors::AppInfo;
+use agent_core_file_search::FileMatch;
 #[cfg(test)]
-use codex_plugin::AppConnectorId;
-use codex_plugin::PluginCapabilitySummary;
+use agent_core_plugin::AppConnectorId;
+use agent_core_plugin::PluginCapabilitySummary;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -4492,9 +4492,9 @@ impl ChatComposer {
                 if !connector.is_accessible || !connector.is_enabled {
                     continue;
                 }
-                let display_name = codex_connectors::metadata::connector_display_label(connector);
+                let display_name = agent_core_connectors::metadata::connector_display_label(connector);
                 let description = Some(Self::connector_brief_description(connector));
-                let slug = codex_connectors::metadata::connector_mention_slug(connector);
+                let slug = agent_core_connectors::metadata::connector_mention_slug(connector);
                 let search_terms = vec![display_name.clone(), connector.id.clone(), slug.clone()];
                 let connector_id = connector.id.as_str();
                 mentions.push(MentionItem {
@@ -5189,7 +5189,7 @@ mod tests {
     use crate::bottom_pane::InputResult;
     use crate::bottom_pane::chat_composer::LARGE_PASTE_CHAR_THRESHOLD;
     use crate::bottom_pane::textarea::TextArea;
-    use codex_protocol::models::local_image_label_text;
+    use agent_core_protocol::models::local_image_label_text;
     use tokio::sync::mpsc::unbounded_channel;
 
     #[test]
@@ -7283,7 +7283,7 @@ mod tests {
         let home = tempfile::tempdir().expect("temporary home");
         let cache = home
             .path()
-            .join(codex_core_plugins::store::PLUGINS_CACHE_DIR);
+            .join(agent_core_core_plugins::store::PLUGINS_CACHE_DIR);
         #[cfg(unix)]
         {
             let target = home.path().join("plugin-cache");
@@ -7303,7 +7303,7 @@ mod tests {
             .unwrap()
             .join("example/tools/2.0.0/skills/status/SKILL.md");
         let status = SkillMetadata {
-            path: codex_utils_path_uri::PathUri::from_host_native_path(current_path)
+            path: agent_core_utils_path_uri::PathUri::from_host_native_path(current_path)
                 .unwrap()
                 .into(),
             ..test_skill_metadata("status")
@@ -7314,7 +7314,7 @@ mod tests {
             |composer| {
                 composer.picker_usage = PickerUsage::load(
                     home.path(),
-                    codex_config::types::HistoryPersistence::SaveAll,
+                    agent_core_config::types::HistoryPersistence::SaveAll,
                 );
                 composer.set_skill_mentions(Some(vec![
                     test_skill_metadata("statsig"),
@@ -10496,7 +10496,7 @@ mod tests {
             vec![FileMatch {
                 score: 1,
                 path: PathBuf::from("src/main.rs"),
-                match_type: codex_file_search::MatchType::File,
+                match_type: agent_core_file_search::MatchType::File,
                 root: PathBuf::from("/tmp"),
                 indices: None,
             }],
@@ -10549,7 +10549,7 @@ mod tests {
                     .strip_prefix(&root)
                     .unwrap_or(&selected_path)
                     .to_path_buf(),
-                match_type: codex_file_search::MatchType::File,
+                match_type: agent_core_file_search::MatchType::File,
                 root,
                 indices: None,
             }],

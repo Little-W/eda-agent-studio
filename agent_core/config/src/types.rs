@@ -18,22 +18,22 @@ pub use crate::mcp_types::McpServerTransportConfig;
 pub use crate::mcp_types::McpStartupReadiness;
 pub use crate::mcp_types::RawMcpServerConfig;
 pub use crate::shell_environment_policy::ShellEnvironmentPolicyToml;
-pub use codex_protocol::config_types::AltScreenMode;
-pub use codex_protocol::config_types::ApprovalsReviewer;
-pub use codex_protocol::config_types::ModeKind;
-pub use codex_protocol::config_types::Personality;
-pub use codex_protocol::config_types::PluginsDefaultConfig;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-pub use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::ToolExposureSurface;
-pub use codex_protocol::config_types::WebSearchMode;
-use codex_utils_absolute_path::AbsolutePathBuf;
+pub use agent_core_protocol::config_types::AltScreenMode;
+pub use agent_core_protocol::config_types::ApprovalsReviewer;
+pub use agent_core_protocol::config_types::ModeKind;
+pub use agent_core_protocol::config_types::Personality;
+pub use agent_core_protocol::config_types::PluginsDefaultConfig;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+pub use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::ToolExposureSurface;
+pub use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::fmt;
 use std::num::NonZeroU64;
 
-use codex_utils_redacted_string::RedactedString;
+use agent_core_utils_redacted_string::RedactedString;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
@@ -74,8 +74,8 @@ const fn default_enabled() -> bool {
 
 /// Resolved per-thread settings for the standalone image generation tool.
 pub struct ImageGenerationSettings {
-    pub provider: codex_model_provider_info::ModelProviderInfo,
-    pub http_client_factory: codex_http_client::HttpClientFactory,
+    pub provider: agent_core_model_provider_info::ModelProviderInfo,
+    pub http_client_factory: agent_core_http_client::HttpClientFactory,
     pub gif_enabled: bool,
     pub per_environment_context: bool,
     pub deferred: bool,
@@ -332,7 +332,7 @@ pub struct ToolSuggestConfig {
     pub disabled_tools: Vec<ToolSuggestDisabledTool>,
 }
 
-pub use codex_protocol::MemoryVersion;
+pub use agent_core_protocol::MemoryVersion;
 
 /// Memories settings loaded from config.toml.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
@@ -672,7 +672,7 @@ pub struct OtelConfigToml {
     /// Interval between helper executions in milliseconds. Defaults to 29 minutes.
     pub headers_helper_refresh_interval_ms: Option<NonZeroU64>,
     /// Byte limit for tool-result log output; independent of model-visible output.
-    pub tool_result: Option<codex_protocol::config_types::ToolResultLogConfig>,
+    pub tool_result: Option<agent_core_protocol::config_types::ToolResultLogConfig>,
     /// Log successful SSE events whose kind ends in `.delta`. Defaults to true.
     /// Disabling this preserves errors, completion events, and metrics.
     pub log_sse_deltas: Option<bool>,
@@ -710,7 +710,7 @@ pub struct OtelConfigToml {
 pub struct OtelConfig {
     pub headers_helper: Option<String>,
     pub headers_helper_refresh_interval_ms: Option<NonZeroU64>,
-    pub tool_result: codex_protocol::config_types::ToolResultLogConfig,
+    pub tool_result: agent_core_protocol::config_types::ToolResultLogConfig,
     pub log_sse_deltas: bool,
     pub log_user_prompt: bool,
     pub log_agent_responses: bool,

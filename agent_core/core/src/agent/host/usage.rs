@@ -1,8 +1,8 @@
 //! Hands observed inference spending to one host-owned accounting authority.
 
-use codex_protocol::ThreadId;
-use codex_protocol::error::Result;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::protocol::TokenUsage;
 use futures::future::BoxFuture;
 
 /// Spending reported for one model response, including compaction.

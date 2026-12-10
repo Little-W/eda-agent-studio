@@ -2,7 +2,7 @@
 //! Discarded requests still charge completed usage; session shutdown cancels remaining network work.
 //! Snapshot capture and launch registration hold session state; prompt preparation does not.
 
-use codex_login::AuthOwner;
+use agent_core_login::AuthOwner;
 use std::sync::Arc;
 
 use crate::compact_remote_v2::BackgroundCompactionCandidate;
@@ -13,10 +13,10 @@ use crate::session::context_window::ContextWindowTokenStatus;
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
 use crate::session::turn_context::TurnContext;
-use codex_analytics::CompactionPhase;
-use codex_features::Feature;
-use codex_model_provider::RemoteCompactionSupport;
-use codex_otel::auth_storage::AuthStorageOriginator;
+use agent_core_analytics::CompactionPhase;
+use agent_core_features::Feature;
+use agent_core_model_provider::RemoteCompactionSupport;
+use agent_core_otel::auth_storage::AuthStorageOriginator;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;

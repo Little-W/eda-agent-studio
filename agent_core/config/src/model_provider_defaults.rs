@@ -1,8 +1,8 @@
 //! Applies runtime provider defaults using the resolved session working directory.
 
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::num::NonZeroU64;
 
 /// Supplies GCP command auth when no explicit auth override is configured.

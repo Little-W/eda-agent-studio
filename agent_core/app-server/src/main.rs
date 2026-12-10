@@ -1,18 +1,18 @@
 #![recursion_limit = "256"]
 
 use clap::Parser;
-use codex_app_server::AppServerCodeModeHostArgs;
-use codex_app_server::AppServerRuntimeOptions;
-use codex_app_server::AppServerTransport;
-use codex_app_server::PluginMcpLaunchArgs;
-use codex_app_server::PluginStartupTasks;
-use codex_app_server::run_main_with_transport_options;
-use codex_arg0::Arg0DispatchPaths;
-use codex_arg0::arg0_dispatch_or_else;
-use codex_config::LoaderOverrides;
-use codex_protocol::protocol::SessionSource;
-use codex_utils_cli::CliConfigOverrides;
-use codex_websocket_auth::WebsocketAuthArgs;
+use agent_core_app_server::AppServerCodeModeHostArgs;
+use agent_core_app_server::AppServerRuntimeOptions;
+use agent_core_app_server::AppServerTransport;
+use agent_core_app_server::PluginMcpLaunchArgs;
+use agent_core_app_server::PluginStartupTasks;
+use agent_core_app_server::run_main_with_transport_options;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_arg0::arg0_dispatch_or_else;
+use agent_core_config::LoaderOverrides;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_websocket_auth::WebsocketAuthArgs;
 use std::path::PathBuf;
 
 #[cfg(all(
@@ -84,7 +84,7 @@ struct AppServerArgs {
 }
 
 fn main() -> anyhow::Result<()> {
-    let remote_control_disabled = codex_app_server::take_remote_control_disabled_env();
+    let remote_control_disabled = agent_core_app_server::take_remote_control_disabled_env();
     arg0_dispatch_or_else(move |arg0_paths: Arg0DispatchPaths| async move {
         let AppServerArgs {
             cloud_skills_snapshot,
@@ -122,9 +122,9 @@ fn main() -> anyhow::Result<()> {
         }
         runtime_options.remote_control_startup_mode =
             match (remote_control, remote_control_disabled) {
-                (true, _) => codex_app_server::RemoteControlStartupMode::EnabledEphemeral,
-                (false, true) => codex_app_server::RemoteControlStartupMode::DisabledEphemeral,
-                (false, false) => codex_app_server::RemoteControlStartupMode::ResolvePersisted,
+                (true, _) => agent_core_app_server::RemoteControlStartupMode::EnabledEphemeral,
+                (false, true) => agent_core_app_server::RemoteControlStartupMode::DisabledEphemeral,
+                (false, false) => agent_core_app_server::RemoteControlStartupMode::ResolvePersisted,
             };
 
         let exit = run_main_with_transport_options(
@@ -139,7 +139,7 @@ fn main() -> anyhow::Result<()> {
             runtime_options,
         )
         .await?;
-        if exit == codex_app_server::AppServerExit::Forced {
+        if exit == agent_core_app_server::AppServerExit::Forced {
             // Runtime teardown can wait forever for blocked rollout I/O.
             std::process::exit(0);
         }

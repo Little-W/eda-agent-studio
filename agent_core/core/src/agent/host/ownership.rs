@@ -5,9 +5,9 @@ use super::AgentServiceTier;
 use super::AgentSessionReader;
 use super::AgentTurnAdmission;
 use super::AgentUsageAccounting;
-use codex_extension_api::ExtensionData;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_extension_api::ExtensionData;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use std::sync::Arc;
 
 /// Selects the runtime's coordination owner at startup. Installing providers alone

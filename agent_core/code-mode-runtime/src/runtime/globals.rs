@@ -14,7 +14,7 @@ use super::callbacks::text_callback;
 use super::callbacks::tool_callback;
 use super::callbacks::yield_control_callback;
 use crate::ToolPreload;
-use codex_code_mode_protocol::EnabledToolMetadata;
+use agent_core_code_mode_protocol::EnabledToolMetadata;
 
 const MAX_PRELOAD_BINDING_CHARS: usize = 96;
 

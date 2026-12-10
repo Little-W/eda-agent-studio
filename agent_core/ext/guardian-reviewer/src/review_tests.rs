@@ -2,18 +2,18 @@
 
 use super::*;
 use crate::ReviewMetadata;
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::GuardianApprovalRequestSource;
-use codex_analytics::GuardianReviewedAction;
-use codex_extension_api::ExtensionData;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::GuardianAssessmentAction;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::items::ModelInvocationContext;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::SessionSource;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::GuardianApprovalRequestSource;
+use agent_core_analytics::GuardianReviewedAction;
+use agent_core_extension_api::ExtensionData;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::GuardianAssessmentAction;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::items::ModelInvocationContext;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::SessionSource;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::atomic::AtomicBool;
@@ -51,7 +51,7 @@ impl ReviewHost for GatedHost {
     type Prepared = ReviewDeadline;
     type Evidence = ();
 
-    fn permissions(&self) -> Option<codex_guardian_context::PermissionContext> {
+    fn permissions(&self) -> Option<agent_core_guardian_context::PermissionContext> {
         None
     }
     async fn servicing_turn(&self) -> Option<(String, Arc<ModelInfo>)> {

@@ -3,8 +3,8 @@
 //! Parsing managed prefix rules and converting them to an executable policy.
 
 use super::*;
-use codex_execpolicy_rules::Evaluation;
-use codex_execpolicy_rules::RuleMatch;
+use agent_core_execpolicy_rules::Evaluation;
+use agent_core_execpolicy_rules::RuleMatch;
 use pretty_assertions::assert_eq;
 use toml::from_str;
 

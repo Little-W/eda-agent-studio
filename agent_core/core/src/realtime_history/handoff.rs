@@ -5,13 +5,13 @@ use super::Continuation;
 use super::RealtimeHistoryState;
 use crate::context::RealtimeDelegation;
 use crate::context::RealtimeDelegationSource;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::protocol::RealtimeHandoffRequested;
-use codex_protocol::protocol::RealtimeTranscriptEntry;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_protocol::realtime::RealtimeTranscriptRole;
-use codex_protocol::realtime::SessionInputReason;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::protocol::RealtimeHandoffRequested;
+use agent_core_protocol::protocol::RealtimeTranscriptEntry;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::realtime::RealtimeTranscriptRole;
+use agent_core_protocol::realtime::SessionInputReason;
 use uuid::Uuid;
 
 // Older protocols retain a bounded transcript tail; V3 drains whole completed utterances.
@@ -382,9 +382,9 @@ impl RealtimeHistoryState {
             realtime_session_id: session_id.clone(),
             observed_at_ms: Some(self.observation_clock.now_ms()),
             content: RealtimeItemContent::SessionInputSaved {
-                reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+                reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
                 source_event_ids: sources.clone(),
-                input_item_id: codex_protocol::ResponseItemId::for_admitted_user_input(id)
+                input_item_id: agent_core_protocol::ResponseItemId::for_admitted_user_input(id)
                     .to_string(),
                 input: input.clone(),
             },
@@ -406,15 +406,15 @@ impl RealtimeHistoryState {
         Some(prepared)
     }
 
-    pub(crate) fn restore_handoffs(&mut self, items: &[codex_history::RolloutItem]) {
+    pub(crate) fn restore_handoffs(&mut self, items: &[agent_core_history::RolloutItem]) {
         for item in items {
             if let Some(handoff_id) = item.realtime_handoff_id() {
                 self.committed_handoff_ids.insert(handoff_id.to_string());
-            } else if let codex_history::RolloutItem::RealtimeItem(RealtimeItem {
+            } else if let agent_core_history::RolloutItem::RealtimeItem(RealtimeItem {
                 realtime_session_id,
                 content:
                     RealtimeItemContent::SessionInputSaved {
-                        reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+                        reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
                         ..
                     },
                 ..

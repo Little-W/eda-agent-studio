@@ -1,17 +1,17 @@
-pub use codex_apply_patch::CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS_ENV_VAR;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
+pub use agent_core_apply_patch::CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS_ENV_VAR;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
 #[cfg(test)]
-use codex_protocol::config_types::EnvironmentVariablePattern;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::shell_environment;
+use agent_core_protocol::config_types::EnvironmentVariablePattern;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::shell_environment;
 use std::collections::HashMap;
 
-pub use codex_protocol::shell_environment::CODEX_SESSION_ID_ENV_VAR;
-pub use codex_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
-pub use codex_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
-pub(crate) use codex_protocol::shell_environment::set_tool_call_id_env_var;
+pub use agent_core_protocol::shell_environment::CODEX_SESSION_ID_ENV_VAR;
+pub use agent_core_protocol::shell_environment::CODEX_THREAD_ID_ENV_VAR;
+pub use agent_core_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
+pub(crate) use agent_core_protocol::shell_environment::set_tool_call_id_env_var;
 
 pub(crate) const CODEX_VERSION_ENV_VAR: &str = "CODEX_VERSION";
 

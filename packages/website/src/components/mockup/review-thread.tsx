@@ -142,7 +142,7 @@ function RecipientRow({ agent, lit = false }: { agent: ProviderId; lit?: boolean
 }
 
 /** Who gets the feedback. The workspace has two agent tabs, so Send feedback asks which one. */
-const RECIPIENT: ProviderId = "codex";
+const RECIPIENT: ProviderId = "agent_core";
 
 // Where the pointer sets off for Send feedback, and how far the picked agent's row is from there.
 // The button is 32 high. The list floats 6 above it, with 4 of padding around two rows of 30.

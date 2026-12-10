@@ -3,23 +3,23 @@
 use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::GatewayOAuthCancelResponse;
-use codex_app_server_protocol::GatewayOAuthChangedNotification;
-use codex_app_server_protocol::GatewayOAuthLoginResponse;
-use codex_app_server_protocol::GatewayOAuthReadResponse;
-use codex_app_server_protocol::GatewayOAuthStatus;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::GatewayOAuthCancelResponse;
+use agent_core_app_server_protocol::GatewayOAuthChangedNotification;
+use agent_core_app_server_protocol::GatewayOAuthLoginResponse;
+use agent_core_app_server_protocol::GatewayOAuthReadResponse;
+use agent_core_app_server_protocol::GatewayOAuthStatus;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
 use core_test_support::oauth::mount_device_code_grant;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
@@ -184,10 +184,10 @@ credential_export = {{ {command} }}
     );
     std::fs::write(&token_file, "exported")?;
     for _ in 0..2 {
-        let _: codex_app_server_protocol::ModelListResponse = server
+        let _: agent_core_app_server_protocol::ModelListResponse = server
             .request(|request_id| ClientRequest::ModelList {
                 request_id,
-                params: codex_app_server_protocol::ModelListParams::default(),
+                params: agent_core_app_server_protocol::ModelListParams::default(),
             })
             .await?;
         // The next preflight can use the token cached by the first.
@@ -219,14 +219,14 @@ async fn model_list_leaves_oauth_gateway_after_account_change() -> Result<()> {
     let id = server
         .send_login_account_api_key_request("sk-catalog-test")
         .await?;
-    let _: codex_app_server_protocol::LoginAccountResponse = server.read_response(id).await?;
+    let _: agent_core_app_server_protocol::LoginAccountResponse = server.read_response(id).await?;
     server
         .read_stream_until_notification_message("account/updated")
         .await?;
-    let models: codex_app_server_protocol::ModelListResponse = server
+    let models: agent_core_app_server_protocol::ModelListResponse = server
         .request(|request_id| ClientRequest::ModelList {
             request_id,
-            params: codex_app_server_protocol::ModelListParams::default(),
+            params: agent_core_app_server_protocol::ModelListParams::default(),
         })
         .await?;
     assert!(!models.data.is_empty());
@@ -262,7 +262,7 @@ async fn login_to_gateway(server: &mut TestAppServer, oauth: &MockServer) -> Res
         .query_pairs_mut()
         .append_pair("code", "accepted")
         .append_pair("state", query.get("state").context("OAuth state")?);
-    codex_login::default_client::create_client_without_request_logging()
+    agent_core_login::default_client::create_client_without_request_logging()
         .get(callback.as_str())
         .send()
         .await?
@@ -293,9 +293,9 @@ credentials_store = "file"
 "#
         ),
     )?;
-    let model = codex_protocol::openai_models::ModelInfo {
-        visibility: codex_protocol::openai_models::ModelVisibility::List,
-        ..codex_models_manager::model_info::model_info_from_slug("gateway-coder")
+    let model = agent_core_protocol::openai_models::ModelInfo {
+        visibility: agent_core_protocol::openai_models::ModelVisibility::List,
+        ..agent_core_models_manager::model_info::model_info_from_slug("gateway-coder")
     };
     Mock::given(method("GET"))
         .and(path("/catalog"))
@@ -304,7 +304,7 @@ credentials_store = "file"
             "Bearer gateway-access",
         ))
         .respond_with(ResponseTemplate::new(/*s*/ 200).set_body_json(
-            codex_protocol::openai_models::ModelsResponse {
+            agent_core_protocol::openai_models::ModelsResponse {
                 models: vec![model],
             },
         ))
@@ -313,7 +313,7 @@ credentials_store = "file"
         .await;
     let mut server = gateway_server(home.path()).await?;
     login_to_gateway(&mut server, &gateway).await?;
-    let response: codex_app_server_protocol::ModelListResponse = server
+    let response: agent_core_app_server_protocol::ModelListResponse = server
         .request(|request_id| ClientRequest::ModelList {
             request_id,
             params: Default::default(),
@@ -462,7 +462,7 @@ async fn token_exchange_failure_completes_login_and_updates_readiness() -> Resul
         .query_pairs_mut()
         .append_pair("code", "accepted")
         .append_pair("state", query.get("state").context("OAuth state")?);
-    codex_login::default_client::create_client_without_request_logging()
+    agent_core_login::default_client::create_client_without_request_logging()
         .get(callback.as_str())
         .send()
         .await?
@@ -937,7 +937,7 @@ credentials_store = "file"
     let request = server.send_get_account_rate_limits_request().await?;
     let raw: serde_json::Value = timeout(TIMEOUT, server.read_response(request)).await??;
     assert!(raw.get("usage").is_none());
-    let result: codex_app_server_protocol::GetAccountRateLimitsResponse =
+    let result: agent_core_app_server_protocol::GetAccountRateLimitsResponse =
         serde_json::from_value(raw)?;
     let started = server.start_thread(ThreadStartParams::default()).await?;
     let request = server
@@ -946,18 +946,18 @@ credentials_store = "file"
             Some(serde_json::json!({"threadId": started.thread.id})),
         )
         .await?;
-    let scoped: codex_app_server_protocol::GetAccountRateLimitsResponse =
+    let scoped: agent_core_app_server_protocol::GetAccountRateLimitsResponse =
         timeout(TIMEOUT, server.read_response(request)).await??;
     assert_eq!(scoped, result);
-    let snapshot = codex_app_server_protocol::RateLimitSnapshot {
+    let snapshot = agent_core_app_server_protocol::RateLimitSnapshot {
         limit_id: Some("gateway".into()),
         limit_name: Some("Test gateway".into()),
         normal_model_slug: None,
         primary: None,
         secondary: None,
         credits: None,
-        individual_limit: Some(codex_app_server_protocol::SpendControlLimitSnapshot {
-            unit: codex_app_server_protocol::SpendControlUnit::Usd,
+        individual_limit: Some(agent_core_app_server_protocol::SpendControlLimitSnapshot {
+            unit: agent_core_app_server_protocol::SpendControlUnit::Usd,
             limit: "10.00".into(),
             used: "8.95".into(),
             remaining_percent: 10,
@@ -969,7 +969,7 @@ credentials_store = "file"
     };
     assert_eq!(
         result,
-        codex_app_server_protocol::GetAccountRateLimitsResponse {
+        agent_core_app_server_protocol::GetAccountRateLimitsResponse {
             rate_limits: snapshot.clone(),
             rate_limits_by_limit_id: Some(std::collections::HashMap::from([(
                 "gateway".into(),

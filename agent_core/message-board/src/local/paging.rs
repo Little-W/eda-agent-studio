@@ -10,7 +10,7 @@ use crate::PostPreview;
 use crate::SortDirection;
 use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
-use codex_protocol::error::Result;
+use agent_core_protocol::error::Result;
 
 pub(super) struct Window {
     offset: u32,

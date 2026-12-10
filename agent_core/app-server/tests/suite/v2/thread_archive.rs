@@ -4,39 +4,39 @@ use app_test_support::TestAppServer;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::create_fake_rollout;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadArchivedNotification;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadUnarchiveParams;
-use codex_app_server_protocol::ThreadUnarchiveResponse;
-use codex_app_server_protocol::ThreadUnarchivedNotification;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_core::ARCHIVED_SESSIONS_SUBDIR;
-use codex_core::find_archived_thread_path_by_id_str;
-use codex_core::find_thread_path_by_id_str;
-use codex_features::Feature;
-use codex_protocol::ThreadId;
-use codex_state::DirectionalThreadSpawnEdgeStatus;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadArchivedNotification;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadUnarchiveParams;
+use agent_core_app_server_protocol::ThreadUnarchiveResponse;
+use agent_core_app_server_protocol::ThreadUnarchivedNotification;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_core::ARCHIVED_SESSIONS_SUBDIR;
+use agent_core_core::find_archived_thread_path_by_id_str;
+use agent_core_core::find_thread_path_by_id_str;
+use agent_core_features::Feature;
+use agent_core_protocol::ThreadId;
+use agent_core_state::DirectionalThreadSpawnEdgeStatus;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -59,10 +59,10 @@ fn body_contains(request: &wiremock::Request, text: &str) -> bool {
 #[tokio::test]
 async fn thread_archive_rejects_owned_unmaterialized_paginated_descendant() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let parent_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "parent",
@@ -71,7 +71,7 @@ async fn thread_archive_rejects_owned_unmaterialized_paginated_descendant() -> R
     )?;
     let parent_thread_id = ThreadId::from_string(&parent_id)?;
     let mut owner = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread: child, .. } = owner
@@ -82,7 +82,7 @@ async fn thread_archive_rejects_owned_unmaterialized_paginated_descendant() -> R
         .await?;
     let child_thread_id = ThreadId::from_string(&child.id)?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -95,7 +95,7 @@ async fn thread_archive_rejects_owned_unmaterialized_paginated_descendant() -> R
         .await?;
 
     let mut other = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let request_id = other
@@ -131,12 +131,12 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
     const RESUME_CALL_ID: &str = "resume-call-1";
 
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::Collab)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let parent_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "parent",
@@ -144,7 +144,7 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
         /*git_info*/ None,
     )?;
     let child_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-01-00",
         "2025-01-01T00:01:00Z",
         "child",
@@ -154,14 +154,14 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
     let parent_thread_id = ThreadId::from_string(&parent_id)?;
     let child_thread_id = ThreadId::from_string(&child_id)?;
     let child_rollout =
-        app_test_support::rollout_path(codex_home.path(), "2025-01-01T00-01-00", &child_id);
+        app_test_support::rollout_path(agent_core_home.path(), "2025-01-01T00-01-00", &child_id);
     let contents = std::fs::read_to_string(&child_rollout)?;
     let (header, history) = contents.split_once('\n').expect("session header");
     let mut meta: Value = serde_json::from_str(header)?;
     meta["payload"]["session_id"] = json!(parent_id);
     std::fs::write(child_rollout, format!("{meta}\n{history}"))?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -174,7 +174,7 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
         .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -276,7 +276,7 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
 
     unarchive(&mut mcp, &parent_id).await?;
     assert!(
-        find_thread_path_by_id_str(codex_home.path(), &child_id, /*state_db_ctx*/ None)
+        find_thread_path_by_id_str(agent_core_home.path(), &child_id, /*state_db_ctx*/ None)
             .await?
             .is_some(),
         "restoring the parent should also restore the independently archived child"
@@ -290,14 +290,14 @@ async fn thread_archive_shuts_down_resumed_archived_descendant() -> Result<()> {
 #[tokio::test]
 async fn thread_archive_without_turns(history_mode: ThreadHistoryMode) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!(r#"chatgpt_base_url = "{}""#, server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     mcp.initialize_with_client_info(ClientInfo {
@@ -326,7 +326,7 @@ async fn thread_archive_without_turns(history_mode: ThreadHistoryMode) -> Result
         rollout_path.display()
     );
     assert!(
-        find_thread_path_by_id_str(codex_home.path(), &thread.id, /*state_db_ctx*/ None)
+        find_thread_path_by_id_str(agent_core_home.path(), &thread.id, /*state_db_ctx*/ None)
             .await?
             .is_none(),
         "thread id should not be discoverable before rollout materialization"
@@ -397,7 +397,7 @@ async fn thread_archive_without_turns(history_mode: ThreadHistoryMode) -> Result
     );
 
     // Verify file moved.
-    let archived_directory = codex_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
+    let archived_directory = agent_core_home.path().join(ARCHIVED_SESSIONS_SUBDIR);
     // The archived file keeps the original filename (rollout-...-<id>.jsonl).
     let archived_rollout_path =
         archived_directory.join(rollout_path.file_name().expect("rollout file name"));
@@ -425,11 +425,11 @@ async fn thread_archive_without_turns(history_mode: ThreadHistoryMode) -> Result
 #[tokio::test]
 async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bool) -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let parent_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "parent",
@@ -437,7 +437,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
         /*git_info*/ None,
     )?;
     let child_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-01-00",
         "2025-01-01T00:01:00Z",
         "child",
@@ -445,7 +445,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
         /*git_info*/ None,
     )?;
     let grandchild_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-02-00",
         "2025-01-01T00:02:00Z",
         "grandchild",
@@ -457,11 +457,11 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
     let child_thread_id = ThreadId::from_string(&child_id)?;
     let grandchild_thread_id = ThreadId::from_string(&grandchild_id)?;
     let child_rollout_path =
-        find_thread_path_by_id_str(codex_home.path(), &child_id, /*state_db_ctx*/ None)
+        find_thread_path_by_id_str(agent_core_home.path(), &child_id, /*state_db_ctx*/ None)
             .await?
             .expect("child rollout path");
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -484,7 +484,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
         .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -510,7 +510,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
     for thread_id in [parent_thread_id, child_thread_id, grandchild_thread_id] {
         assert!(
             find_thread_path_by_id_str(
-                codex_home.path(),
+                agent_core_home.path(),
                 &thread_id.to_string(),
                 /*state_db_ctx*/ None,
             )
@@ -520,7 +520,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
         );
         assert!(
             find_archived_thread_path_by_id_str(
-                codex_home.path(),
+                agent_core_home.path(),
                 &thread_id.to_string(),
                 /*state_db_ctx*/ None,
             )
@@ -549,7 +549,7 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
     }
     assert_eq!(
         find_archived_thread_path_by_id_str(
-            codex_home.path(),
+            agent_core_home.path(),
             &child_id,
             /*state_db_ctx*/ None
         )
@@ -564,14 +564,14 @@ async fn thread_archive_and_unarchive_spawned_descendants(fail_child_restore: bo
 #[tokio::test]
 async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_root_config(&format!(r#"chatgpt_base_url = "{}""#, server.uri()))
-        .write(codex_home.path())?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let parent_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "parent",
@@ -579,7 +579,7 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
         /*git_info*/ None,
     )?;
     let child_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-01-00",
         "2025-01-01T00:01:00Z",
         "child",
@@ -587,7 +587,7 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
         /*git_info*/ None,
     )?;
     let grandchild_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-02-00",
         "2025-01-01T00:02:00Z",
         "grandchild",
@@ -599,7 +599,7 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
     let child_thread_id = ThreadId::from_string(&child_id)?;
     let grandchild_thread_id = ThreadId::from_string(&grandchild_id)?;
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -622,17 +622,17 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
         .await?;
 
     let child_rollout_path =
-        find_thread_path_by_id_str(codex_home.path(), &child_id, /*state_db_ctx*/ None)
+        find_thread_path_by_id_str(agent_core_home.path(), &child_id, /*state_db_ctx*/ None)
             .await?
             .expect("child rollout path");
-    let archived_child_path = codex_home
+    let archived_child_path = agent_core_home
         .path()
         .join(ARCHIVED_SESSIONS_SUBDIR)
         .join(child_rollout_path.file_name().expect("rollout file name"));
     std::fs::create_dir_all(&archived_child_path)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -677,7 +677,7 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
     for thread_id in [parent_thread_id, grandchild_thread_id] {
         assert!(
             find_thread_path_by_id_str(
-                codex_home.path(),
+                agent_core_home.path(),
                 &thread_id.to_string(),
                 /*state_db_ctx*/ None,
             )
@@ -687,7 +687,7 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
         );
         assert!(
             find_archived_thread_path_by_id_str(
-                codex_home.path(),
+                agent_core_home.path(),
                 &thread_id.to_string(),
                 /*state_db_ctx*/ None,
             )
@@ -779,11 +779,11 @@ async fn thread_archive_succeeds_when_descendant_archive_fails() -> Result<()> {
 #[tokio::test]
 async fn thread_archive_succeeds_when_spawned_descendant_is_missing() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let parent_id = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "parent",
@@ -794,7 +794,7 @@ async fn thread_archive_succeeds_when_spawned_descendant_is_missing() -> Result<
     let missing_child_thread_id = ThreadId::from_string("00000000-0000-0000-0000-000000000901")?;
 
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "mock_provider".into(),
     )
     .await?;
@@ -810,7 +810,7 @@ async fn thread_archive_succeeds_when_spawned_descendant_is_missing() -> Result<
         .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -832,14 +832,14 @@ async fn thread_archive_succeeds_when_spawned_descendant_is_missing() -> Result<
     assert_eq!(archived_notification.thread_id, parent_id);
 
     assert!(
-        find_thread_path_by_id_str(codex_home.path(), &parent_id, /*state_db_ctx*/ None)
+        find_thread_path_by_id_str(agent_core_home.path(), &parent_id, /*state_db_ctx*/ None)
             .await?
             .is_none(),
         "parent should be archived even when a descendant is missing"
     );
     assert!(
         find_archived_thread_path_by_id_str(
-            codex_home.path(),
+            agent_core_home.path(),
             &parent_id,
             /*state_db_ctx*/ None,
         )
@@ -864,11 +864,11 @@ async fn thread_archive_succeeds_when_spawned_descendant_is_missing() -> Result<
 #[tokio::test]
 async fn thread_archive_clears_stale_subscriptions_before_resume() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
 
     let mut primary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -901,7 +901,7 @@ async fn thread_archive_clears_stale_subscriptions_before_resume() -> Result<()>
     primary.clear_message_buffer();
 
     let mut secondary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 

@@ -5,7 +5,7 @@ use pretty_assertions::assert_eq;
 
 #[test]
 fn gov_cloud_startup_persists_only_acknowledgment() -> Result<()> {
-    let cwd = codex_utils_cargo_bin::repo_root()?;
+    let cwd = agent_core_utils_cargo_bin::repo_root()?;
     let args = [
         "--no-daemon",
         "-c",

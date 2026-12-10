@@ -9,8 +9,8 @@ use crate::NodeReplResponse;
 use crate::NodeReplReviewEvidenceMode;
 use crate::RootConversationCandidates;
 use crate::RootMessageCandidate;
-use codex_history::RetainedContextOrder;
-use codex_protocol::user_input::UserInput;
+use agent_core_history::RetainedContextOrder;
+use agent_core_protocol::user_input::UserInput;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 
@@ -20,15 +20,15 @@ fn elastic_root_preparation_preserves_captured_messages() {
     const TEXT_REPEATS: usize = 1_000;
     const LEGACY_SOURCE_TOKENS: usize = 900;
     let text = "root evidence ".repeat(TEXT_REPEATS);
-    let legacy = codex_history::RetainedUserMessage {
+    let legacy = agent_core_history::RetainedUserMessage {
         turn_id: "legacy-turn".to_owned(),
         message_id: None,
         text: text.clone(),
         complete: false,
-        origin: codex_history::UserInputOrigin::User,
+        origin: agent_core_history::UserInputOrigin::User,
         phase: None,
     };
-    let retained = codex_history::RetainedUserMessage {
+    let retained = agent_core_history::RetainedUserMessage {
         text: crate::truncate_text(&text, LEGACY_SOURCE_TOKENS),
         ..legacy.clone()
     };
@@ -229,9 +229,9 @@ fn elastic_repl_rendering_keeps_stored_text_images_and_omissions() {
 #[test]
 fn build_guardian_prompt_truncates_oversized_approval_reason() -> Result<(), SectionError> {
     let approval_reason = format!("policy-start {} policy-end", "x".repeat(10_000));
-    let expected_reason = codex_utils_output_truncation::truncate_text(
+    let expected_reason = agent_core_utils_output_truncation::truncate_text(
         &approval_reason,
-        codex_utils_output_truncation::TruncationPolicy::Tokens(/*tokens*/ 512),
+        agent_core_utils_output_truncation::TruncationPolicy::Tokens(/*tokens*/ 512),
     );
 
     let removed = approval_reason.len() - expected_reason.len();
@@ -272,7 +272,7 @@ fn build_guardian_prompt_truncates_oversized_approval_reason() -> Result<(), Sec
     let reason_item = items
         .iter()
         .find_map(|item| match item {
-            codex_protocol::user_input::UserInput::Text { text, .. }
+            agent_core_protocol::user_input::UserInput::Text { text, .. }
                 if text.contains("tokens truncated") =>
             {
                 Some(text)

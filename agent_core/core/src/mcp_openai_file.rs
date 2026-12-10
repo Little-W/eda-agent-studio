@@ -8,18 +8,18 @@
 //!   and rewrite only the declared arguments into the provided-file payload
 //!   shape expected by the downstream Apps tool.
 //!
-//! The model-facing local-path schema is owned by `codex-mcp` alongside MCP tool inventory, so this
+//! The model-facing local-path schema is owned by `agent-core-mcp` alongside MCP tool inventory, so this
 //! module only handles uploading the files and rewriting the execution-time arguments.
 
 use crate::session::session::Session;
 use crate::session::step_context::StepContext;
-use codex_api::HostedFileUploadContext;
-use codex_api::OPENAI_FILE_UPLOAD_LIMIT_BYTES;
-use codex_api::upload_openai_file;
-use codex_exec_server::GetMetadataOptions;
-use codex_login::CodexAuth;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
+use agent_core_api::HostedFileUploadContext;
+use agent_core_api::OPENAI_FILE_UPLOAD_LIMIT_BYTES;
+use agent_core_api::upload_openai_file;
+use agent_core_exec_server::GetMetadataOptions;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
 use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -244,11 +244,11 @@ async fn build_uploaded_argument_value(
     let runtime = if turn_context
         .config
         .features
-        .enabled(codex_features::Feature::RuntimeAgentInstances)
-        && codex_http_client::classify_openai_api_url(&turn_context.config.chatgpt_base_url)
-            != codex_http_client::OpenAiDestination::Other
+        .enabled(agent_core_features::Feature::RuntimeAgentInstances)
+        && agent_core_http_client::classify_openai_api_url(&turn_context.config.chatgpt_base_url)
+            != agent_core_http_client::OpenAiDestination::Other
     {
-        codex_model_provider::validate_runtime_destination(Some(
+        agent_core_model_provider::validate_runtime_destination(Some(
             &turn_context.config.chatgpt_base_url,
         ))
         .map_err(|error| contextualize_error(error.to_string()))?;
@@ -259,7 +259,7 @@ async fn build_uploaded_argument_value(
     } else {
         None
     };
-    let upload_auth = codex_model_provider::auth_provider_for_request(
+    let upload_auth = agent_core_model_provider::auth_provider_for_request(
         auth,
         runtime.as_ref(),
         &http::HeaderMap::new(),
@@ -311,8 +311,8 @@ mod tests {
     use crate::environment_selection::TurnEnvironmentState;
     use crate::session::tests::make_session_and_context;
     use crate::session::turn_context::TurnContext;
-    use codex_utils_absolute_path::AbsolutePathBuf;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_utils_absolute_path::AbsolutePathBuf;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
     use std::path::Path;
     use std::sync::Arc;

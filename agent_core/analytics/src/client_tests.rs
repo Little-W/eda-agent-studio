@@ -62,43 +62,43 @@ use crate::facts::TrackEventsContext;
 #[cfg(debug_assertions)]
 use crate::product_attribution::ThreadProducts;
 use crate::reducer::MAX_PLUGIN_MEASUREMENTS_PER_BATCH;
-use codex_app_server_protocol::ApprovalsReviewer as AppServerApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval as AppServerAskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::CommandExecutionOutputDeltaNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxPolicy as AppServerSandboxPolicy;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SessionSource as AppServerSessionSource;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadArchivedNotification;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadRealtimeClosedNotification;
-use codex_app_server_protocol::ThreadRealtimeItemAddedNotification;
-use codex_app_server_protocol::ThreadRealtimeStartedNotification;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus as AppServerThreadStatus;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnDiffUpdatedNotification;
-use codex_app_server_protocol::TurnInterruptParams;
-use codex_app_server_protocol::TurnInterruptResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus as AppServerTurnStatus;
-use codex_app_server_protocol::TurnSteerParams;
-use codex_app_server_protocol::TurnSteerResponse;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_app_server_protocol::ApprovalsReviewer as AppServerApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval as AppServerAskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::CommandExecutionOutputDeltaNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxPolicy as AppServerSandboxPolicy;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SessionSource as AppServerSessionSource;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadArchivedNotification;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadRealtimeClosedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeItemAddedNotification;
+use agent_core_app_server_protocol::ThreadRealtimeStartedNotification;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus as AppServerThreadStatus;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnDiffUpdatedNotification;
+use agent_core_app_server_protocol::TurnInterruptParams;
+use agent_core_app_server_protocol::TurnInterruptResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus as AppServerTurnStatus;
+use agent_core_app_server_protocol::TurnSteerParams;
+use agent_core_app_server_protocol::TurnSteerResponse;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 #[cfg(debug_assertions)]
-use codex_login::AuthManager;
-use codex_model_provider::ChatgptBaseUrl;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::ChatgptBaseUrl;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
@@ -378,7 +378,7 @@ fn analytics_destination_uses_http_without_capture_file() {
             .into_iter()
             .zip(expected_urls)
         {
-            let auth = codex_login::CodexAuth::from_api_key(api_key);
+            let auth = agent_core_login::CodexAuth::from_api_key(api_key);
             assert_eq!(
                 destination.url_for_auth(&auth).as_deref(),
                 Some(expected_url)
@@ -413,7 +413,7 @@ async fn capture_file_writes_exact_serialized_request() {
     };
     let event = sample_regular_track_event("thread-1");
     let expected_event = serde_json::to_value(&event).expect("serialize expected event");
-    let auth = codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
+    let auth = agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
 
     let factory = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault);
     // Capture-only delivery must not initialize or depend on runtime authentication.
@@ -445,7 +445,7 @@ async fn capture_file_writes_final_batches_as_separate_lines() {
     let destination = AnalyticsEventsDestination::CaptureFile {
         path: capture_path.clone(),
     };
-    let auth = codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
+    let auth = agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing();
     let events = vec![
         sample_regular_track_event("thread-1"),
         sample_accepted_line_fingerprint_event("thread-2"),
@@ -488,8 +488,8 @@ async fn api_key_auth_sends_only_plugin_events_to_codex_backend() {
     let destination = AnalyticsEventsDestination::CaptureFile {
         path: capture_path.clone(),
     };
-    let auth_manager = codex_login::AuthManager::from_auth_for_testing(
-        codex_login::CodexAuth::from_api_key("sk-test"),
+    let auth_manager = agent_core_login::AuthManager::from_auth_for_testing(
+        agent_core_login::CodexAuth::from_api_key("sk-test"),
     );
     let plugin_measurement = |thread_id: &str, plugin_id: &str| {
         TrackEventRequest::PluginMeasurement(CodexPluginMeasurementEventRequest {
@@ -772,7 +772,7 @@ fn sample_turn_start_response() -> ClientResponsePayload {
         turn: Turn {
             id: "turn-1".to_string(),
             root_turn_id: None,
-            items_view: codex_app_server_protocol::TurnItemsView::Full,
+            items_view: agent_core_app_server_protocol::TurnItemsView::Full,
             items: Vec::new(),
             status: AppServerTurnStatus::InProgress,
             error: None,
@@ -976,8 +976,8 @@ async fn flush_waits_for_preceding_fact_delivery() {
 #[tokio::test]
 async fn flush_is_noop_when_analytics_is_disabled() {
     let client = AnalyticsEventsClient::new(
-        codex_login::AuthManager::from_auth_for_testing(
-            codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+        agent_core_login::AuthManager::from_auth_for_testing(
+            agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         ),
         "https://chatgpt.com/backend-api".to_string(),
         /*analytics_enabled*/ Some(false),
@@ -1175,15 +1175,15 @@ fn track_event_request_batches_only_isolates_accepted_line_fingerprint_events() 
 #[cfg(debug_assertions)]
 #[tokio::test]
 async fn account_switch_between_batches_does_not_send_old_credentials() {
-    use codex_http_client::DestinationPolicy;
-    use codex_http_client::NetworkPolicyController;
-    use codex_login::AuthCredentialsStoreMode as Store;
+    use agent_core_http_client::DestinationPolicy;
+    use agent_core_http_client::NetworkPolicyController;
+    use agent_core_login::AuthCredentialsStoreMode as Store;
     use tokio::io::AsyncReadExt;
     use tokio::io::AsyncWriteExt;
 
     let home = unique_capture_path("batch-account-switch");
     fs::create_dir_all(&home).unwrap();
-    let mut stored: codex_login::AuthDotJson = serde_json::from_value(serde_json::json!({
+    let mut stored: agent_core_login::AuthDotJson = serde_json::from_value(serde_json::json!({
         "auth_mode": "chatgptAuthTokens",
         "tokens": {
             "id_token": "e30.e30.sig",
@@ -1194,18 +1194,18 @@ async fn account_switch_between_batches_does_not_send_old_credentials() {
     }))
     .unwrap();
     stored.last_refresh = Some(SystemTime::now().into());
-    codex_login::save_auth(&home, &stored, Store::File, Default::default()).unwrap();
+    agent_core_login::save_auth(&home, &stored, Store::File, Default::default()).unwrap();
     let controller = NetworkPolicyController::default();
     let policy = controller.policy();
     let manager = Arc::new(
-        codex_login::AuthManager::new(
+        agent_core_login::AuthManager::new(
             home.clone(),
             /*enable_codex_api_key_env*/ false,
             Store::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             Default::default(),
-            codex_login::AuthRouteConfig::from_http_client_factory(
+            agent_core_login::AuthRouteConfig::from_http_client_factory(
                 HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault)
                     .with_network_policy(policy.clone()),
             ),
@@ -1253,7 +1253,7 @@ async fn account_switch_between_batches_does_not_send_old_credentials() {
                 let tokens = stored.tokens.as_mut().unwrap();
                 tokens.account_id = Some("account-b".to_string());
                 tokens.access_token = "test-access-token-b".to_string();
-                codex_login::save_auth(&server_home, &stored, Store::File, Default::default())
+                agent_core_login::save_auth(&server_home, &stored, Store::File, Default::default())
                     .unwrap();
                 server_manager.reload().await;
                 assert!(controller.publish(policy.revision(), DestinationPolicy::Unrestricted));

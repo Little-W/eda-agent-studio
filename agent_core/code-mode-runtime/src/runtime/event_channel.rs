@@ -3,7 +3,7 @@
 use tokio::sync::mpsc;
 
 use super::RuntimeEvent;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
 
 // Amortize small-write handoffs while keeping the backlog of raw payloads
 // ahead of the bounded collector small.

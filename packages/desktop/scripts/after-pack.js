@@ -37,7 +37,7 @@ function pruneClaudeAgentSdk(nodeModules, platform, arch) {
 
   // SDK ≥0.2.113 ships per-platform Claude Code binaries via optionalDependencies
   // (~210 MB each). Paseo requires user-installed `claude` on PATH, matching how
-  // Codex/OpenCode are integrated, so drop every bundled copy.
+  // Agent Core is integrated, so drop every bundled copy.
   const anthropicDir = path.join(nodeModules, "@anthropic-ai");
   if (fs.existsSync(anthropicDir)) {
     for (const entry of fs.readdirSync(anthropicDir)) {

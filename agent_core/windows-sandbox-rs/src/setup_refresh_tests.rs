@@ -30,10 +30,10 @@ fn refresh_helper_has_no_console() -> Result<()> {
     let temporary = tempfile::tempdir()?;
     let executable = std::env::current_exe()?;
     let detached = temporary.path().join("detached.exe");
-    codex_utils_cargo_bin::copy_executable(&executable, &detached)?;
-    codex_utils_cargo_bin::copy_executable(
+    agent_core_utils_cargo_bin::copy_executable(&executable, &detached)?;
+    agent_core_utils_cargo_bin::copy_executable(
         &executable,
-        &temporary.path().join("codex-windows-sandbox-setup.exe"),
+        &temporary.path().join("agent-core-windows-sandbox-setup.exe"),
     )?;
     let output = Command::new(detached)
         .args(["--exact", DETACHED_TEST, "--nocapture"])

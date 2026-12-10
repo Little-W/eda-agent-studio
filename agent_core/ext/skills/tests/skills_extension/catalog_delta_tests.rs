@@ -244,11 +244,11 @@ async fn render_catalogs_for_step(
     let turn_id = granting_turn.unwrap_or("turn");
     let step_store = ExtensionData::new("step");
     if granting_turn.is_some() {
-        step_store.insert(codex_skills_extension::TurnSkillFilesystemGrants {
+        step_store.insert(agent_core_skills_extension::TurnSkillFilesystemGrants {
             environment_ids: ["env-1".to_string()].into(),
         });
     }
-    let provider = |kind: SkillSourceKind| -> Result<_, codex_utils_path_uri::PathUriParseError> {
+    let provider = |kind: SkillSourceKind| -> Result<_, agent_core_utils_path_uri::PathUriParseError> {
         let mut entries = Vec::new();
         for &(name, description) in skills {
             let (environment, name) = name.split_once('/').unwrap_or(("env-1", name));
@@ -319,7 +319,7 @@ async fn render_catalogs_for_step(
                 include_skills_usage_instructions: true,
                 ..catalog_model_info()
             },
-            thread_id: codex_protocol::ThreadId::new(),
+            thread_id: agent_core_protocol::ThreadId::new(),
             turn_id,
             environments: &[],
             extension_metrics: None,

@@ -4,14 +4,14 @@ use app_test_support::ChatGptIdTokenClaims;
 use app_test_support::TestAppServer;
 use app_test_support::encode_id_token;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::AccountTokenUsageSummary;
-use codex_app_server_protocol::GetAccountTokenUsageResponse;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadUsage;
-use codex_app_server_protocol::ThreadUsageBreakdownGroup;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::AccountTokenUsageSummary;
+use agent_core_app_server_protocol::GetAccountTokenUsageResponse;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadUsage;
+use agent_core_app_server_protocol::ThreadUsageBreakdownGroup;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -29,25 +29,25 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 #[tokio::test]
 async fn account_thread_usage_uses_active_workspace_and_canonical_thread_ids() -> Result<()> {
     let thread_id = "019fc8ab-1fb2-7000-8000-000000000123";
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("chatgpt_base_url = \"{}\"\n", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("active-token").account_id("active-workspace"),
         AuthCredentialsStoreMode::File,
     )?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("different-token").account_id("different-workspace"),
         AuthCredentialsStoreMode::File,
     )?;
@@ -124,10 +124,10 @@ async fn account_thread_usage_uses_active_workspace_and_canonical_thread_ids() -
 #[tokio::test]
 async fn account_thread_usage_supports_externally_managed_authentication() -> Result<()> {
     let thread_id = "019fc8ab-1fb2-7000-8000-000000000456";
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("chatgpt_base_url = \"{}\"\n", server.uri()),
     )?;
     let access_token = encode_id_token(
@@ -142,7 +142,7 @@ async fn account_thread_usage_supports_externally_managed_authentication() -> Re
         .mount(&server)
         .await;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -195,14 +195,14 @@ async fn account_thread_usage_supports_externally_managed_authentication() -> Re
 #[tokio::test]
 async fn account_thread_usage_hides_unavailable_billing_routes() -> Result<()> {
     let thread_id = "019fc8ab-1fb2-7000-8000-000000000789";
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("chatgpt_base_url = \"{}\"\n", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("active-token").account_id("active-workspace"),
         AuthCredentialsStoreMode::File,
     )?;
@@ -213,7 +213,7 @@ async fn account_thread_usage_hides_unavailable_billing_routes() -> Result<()> {
         .mount(&server)
         .await;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -229,14 +229,14 @@ async fn account_thread_usage_hides_unavailable_billing_routes() -> Result<()> {
 
 #[tokio::test]
 async fn account_thread_usage_rejects_malformed_thread_ids_before_backend_requests() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = MockServer::start().await;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("chatgpt_base_url = \"{}\"\n", server.uri()),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("active-token").account_id("active-workspace"),
         AuthCredentialsStoreMode::File,
     )?;
@@ -247,7 +247,7 @@ async fn account_thread_usage_rejects_malformed_thread_ids_before_backend_reques
         .mount(&server)
         .await;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;

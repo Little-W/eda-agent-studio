@@ -6,7 +6,7 @@ use crate::WindowsSandboxProxySettingsMode;
 #[cfg(windows)]
 use crate::manager::SandboxBackend;
 #[cfg(windows)]
-use codex_network_proxy::NetworkProxy;
+use agent_core_network_proxy::NetworkProxy;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
 #[cfg(windows)]
@@ -14,14 +14,14 @@ use std::io;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_network_proxy::ManagedProxyRouting;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemPolicyProjection;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::compatibility_writable_roots_for_permission_profile;
-use codex_protocol::protocol::WritableRoot;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ManagedProxyRouting;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemPolicyProjection;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::compatibility_writable_roots_for_permission_profile;
+use agent_core_protocol::protocol::WritableRoot;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 use crate::SandboxType;
 
@@ -55,12 +55,12 @@ impl SandboxBackend for WindowsToken<'_> {
         policy_cwd: &AbsolutePathBuf,
     ) -> Result<(), SandboxTransformError> {
         if self.file_system_helper {
-            let codex_home = codex_utils_home_dir::find_codex_home()
+            let agent_core_home = agent_core_utils_home_dir::find_agent_core_home()
                 .map_err(|err| SandboxTransformError::WindowsSandboxPreparation(err.to_string()))?;
             crate::manager::wrap_windows_file_system_helper(
                 exec,
                 &self.workspace_roots,
-                &codex_home,
+                &agent_core_home,
                 self.sandbox_exe,
             )?;
         } else if let Some(proxy_settings_mode) = self.proxy_settings {
@@ -221,7 +221,7 @@ pub fn resolve_windows_restricted_token_filesystem_overrides(
         .resolve_for_enforcement(sandbox_policy_cwd, FileSystemPolicyProjection::Native)
         .map_err(|err| err.to_string())?;
     let additional_deny_read_paths =
-        codex_windows_sandbox::expand_windows_deny_read_paths(&resolved, sandbox_policy_cwd)?;
+        agent_core_windows_sandbox::expand_windows_deny_read_paths(&resolved, sandbox_policy_cwd)?;
     if !additional_deny_read_paths.is_empty() {
         return Err(
             "windows unelevated restricted-token sandbox cannot enforce deny-read restrictions directly; refusing to run unsandboxed"
@@ -334,7 +334,7 @@ pub fn resolve_windows_elevated_filesystem_overrides(
     file_system_sandbox_policy.remove_skip_missing_path_entries();
 
     #[cfg(target_os = "windows")]
-    codex_windows_sandbox::resolve_workload_temp_paths(
+    agent_core_windows_sandbox::resolve_workload_temp_paths(
         &mut file_system_sandbox_policy,
         workload_env,
     );
@@ -345,7 +345,7 @@ pub fn resolve_windows_elevated_filesystem_overrides(
         .resolve_for_enforcement(sandbox_policy_cwd, FileSystemPolicyProjection::Native)
         .map_err(|err| err.to_string())?;
     let additional_deny_read_paths =
-        codex_windows_sandbox::expand_windows_deny_read_paths(&resolved, sandbox_policy_cwd)?;
+        agent_core_windows_sandbox::expand_windows_deny_read_paths(&resolved, sandbox_policy_cwd)?;
 
     let split_writable_roots = resolved.writable_roots;
     if has_reopened_writable_descendant(&split_writable_roots) {

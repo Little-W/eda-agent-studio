@@ -1,19 +1,19 @@
 #![allow(clippy::unwrap_used)]
 
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::ConfigRefreshOutcome;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_login::auth::BedrockApiKeyAuth;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::WebSearchToolType;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_login::auth::BedrockApiKeyAuth;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_5_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_GPT_5_6_SOL_MODEL_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::WebSearchToolType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses;
 use core_test_support::responses::start_mock_server;
 use core_test_support::skip_if_no_network;
@@ -116,8 +116,8 @@ async fn amazon_bedrock_web_search_uses_text_only_hosted_tools() {
         });
         let mut builder = test_codex()
             .with_auth(auth)
-            .with_pre_build_hook(move |codex_home| {
-                std::fs::write(codex_home.join("config.toml"), config_toml)
+            .with_pre_build_hook(move |agent_core_home| {
+                std::fs::write(agent_core_home.join("config.toml"), config_toml)
                     .expect("write web search configuration");
             });
         builder = match model_catalog {

@@ -1,6 +1,6 @@
 //! Adapter between core tool dispatch objects and rollout-trace events.
 //!
-//! `codex-rollout-trace` owns the event schema and writer behavior. This module
+//! `agent-core-rollout-trace` owns the event schema and writer behavior. This module
 //! keeps the core-specific mapping from registry invocations/results out of the
 //! registry control flow.
 
@@ -10,13 +10,13 @@ use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolOutput;
 use crate::tools::context::ToolPayload;
 use crate::tools::registry::AnyToolResult;
-use codex_rollout_trace::ExecutionStatus;
-use codex_rollout_trace::ToolDispatchInvocation;
-use codex_rollout_trace::ToolDispatchPayload;
-use codex_rollout_trace::ToolDispatchRequester;
-use codex_rollout_trace::ToolDispatchResult;
-use codex_rollout_trace::ToolDispatchTraceContext;
-use codex_tool_call_id::ToolCallId;
+use agent_core_rollout_trace::ExecutionStatus;
+use agent_core_rollout_trace::ToolDispatchInvocation;
+use agent_core_rollout_trace::ToolDispatchPayload;
+use agent_core_rollout_trace::ToolDispatchRequester;
+use agent_core_rollout_trace::ToolDispatchResult;
+use agent_core_rollout_trace::ToolDispatchTraceContext;
+use agent_core_tool_call_id::ToolCallId;
 
 /// Keeps registry results and abandoned dispatches paired with trace end events.
 pub(crate) struct ToolDispatchTrace {

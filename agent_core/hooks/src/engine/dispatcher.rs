@@ -5,13 +5,13 @@ use futures::stream::FuturesUnordered;
 use serde_json::Map;
 use serde_json::Value;
 
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookRunSummary;
-use codex_protocol::protocol::HookScope;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_protocol::protocol::HookScope;
 
 use super::ClaudeHooksEngine;
 use super::ConfiguredHandler;
@@ -282,7 +282,7 @@ pub(crate) fn completed_summary(
     handler: &ConfiguredHandler,
     run_result: &HandlerRunResult,
     status: HookRunStatus,
-    entries: Vec<codex_protocol::protocol::HookOutputEntry>,
+    entries: Vec<agent_core_protocol::protocol::HookOutputEntry>,
 ) -> HookRunSummary {
     let source_path = match &handler.source_path {
         HandlerSourcePath::Local(path) => path.clone().into(),
@@ -375,30 +375,30 @@ pub(crate) fn hook_scope_label(scope: HookScope) -> &'static str {
     }
 }
 
-pub(crate) fn hook_source_label(source: codex_protocol::protocol::HookSource) -> &'static str {
+pub(crate) fn hook_source_label(source: agent_core_protocol::protocol::HookSource) -> &'static str {
     match source {
-        codex_protocol::protocol::HookSource::System => "system",
-        codex_protocol::protocol::HookSource::User => "user",
-        codex_protocol::protocol::HookSource::Project => "project",
-        codex_protocol::protocol::HookSource::Mdm => "mdm",
-        codex_protocol::protocol::HookSource::SessionFlags => "session_flags",
-        codex_protocol::protocol::HookSource::Plugin => "plugin",
-        codex_protocol::protocol::HookSource::CloudRequirements => "cloud_requirements",
-        codex_protocol::protocol::HookSource::CloudManagedConfig => "cloud_managed_config",
-        codex_protocol::protocol::HookSource::LegacyManagedConfigFile => {
+        agent_core_protocol::protocol::HookSource::System => "system",
+        agent_core_protocol::protocol::HookSource::User => "user",
+        agent_core_protocol::protocol::HookSource::Project => "project",
+        agent_core_protocol::protocol::HookSource::Mdm => "mdm",
+        agent_core_protocol::protocol::HookSource::SessionFlags => "session_flags",
+        agent_core_protocol::protocol::HookSource::Plugin => "plugin",
+        agent_core_protocol::protocol::HookSource::CloudRequirements => "cloud_requirements",
+        agent_core_protocol::protocol::HookSource::CloudManagedConfig => "cloud_managed_config",
+        agent_core_protocol::protocol::HookSource::LegacyManagedConfigFile => {
             "legacy_managed_config_file"
         }
-        codex_protocol::protocol::HookSource::LegacyManagedConfigMdm => "legacy_managed_config_mdm",
-        codex_protocol::protocol::HookSource::Unknown => "unknown",
+        agent_core_protocol::protocol::HookSource::LegacyManagedConfigMdm => "legacy_managed_config_mdm",
+        agent_core_protocol::protocol::HookSource::Unknown => "unknown",
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::protocol::HookEventName;
-    use codex_protocol::protocol::HookSource;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_protocol::protocol::HookEventName;
+    use agent_core_protocol::protocol::HookSource;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
 
     use super::ConfiguredHandler;

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::collections::HashSet;
 
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 
 use crate::SkillMetadata;
 

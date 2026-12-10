@@ -8,7 +8,7 @@ import pino from "pino";
 import { expect, test } from "vitest";
 import type { PluginHookRequests, PluginHookEvents } from "@getpaseo/plugin/server";
 import { ClaudeAgentClient } from "../agent/providers/claude/agent.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 
@@ -115,7 +115,7 @@ test.skipIf(process.platform !== "linux")(
       logger,
       agentClients: {
         claude: new ClaudeAgentClient({ logger }),
-        codex: new CodexAppServerAgentClient(logger),
+        codex: new AgentCoreAgentClient(logger),
       },
       mcpEnabled: false,
     });

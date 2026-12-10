@@ -24,7 +24,7 @@ async fn modal_consumes_input_and_finishes_after_input_closes() -> color_eyre::R
         for index in 1..=3 {
             let id = ThreadId::from_string(
                 &app_test_support::create_fake_rollout(
-                    &app.config.codex_home,
+                    &app.config.agent_core_home,
                     &format!("2025-01-0{index}T12-00-00"),
                     &format!("2025-01-0{index}T12:00:00Z"),
                     &format!("Task {index}"),

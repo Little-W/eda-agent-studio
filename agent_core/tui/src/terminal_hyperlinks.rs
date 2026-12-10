@@ -75,7 +75,7 @@ impl std::fmt::Debug for TerminalHyperlink {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum DestinationKind {
-    Agent(codex_protocol::ThreadId),
+    Agent(agent_core_protocol::ThreadId),
     Web,
     /// A generated visualization, validated workspace artifact, or locally viewed image.
     TrustedFile,
@@ -85,7 +85,7 @@ enum DestinationKind {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum ReaderLink {
-    Agent(codex_protocol::ThreadId),
+    Agent(agent_core_protocol::ThreadId),
     External(String),
     Document(FileLink),
 }
@@ -207,7 +207,7 @@ impl TerminalHyperlink {
         }
     }
 
-    pub(crate) fn agent(columns: Range<usize>, id: codex_protocol::ThreadId) -> Self {
+    pub(crate) fn agent(columns: Range<usize>, id: agent_core_protocol::ThreadId) -> Self {
         Self {
             columns,
             destination: id.to_string(),
@@ -216,7 +216,7 @@ impl TerminalHyperlink {
         }
     }
 
-    pub(crate) fn agent_id(&self) -> Option<codex_protocol::ThreadId> {
+    pub(crate) fn agent_id(&self) -> Option<agent_core_protocol::ThreadId> {
         match self.destination_kind {
             DestinationKind::Agent(id) => Some(id),
             _ => None,

@@ -107,6 +107,18 @@
       }
     },
     {
+      "files": [
+        "plugins/codex-goal/client/goal.tsx",
+        "plugins/codex-goal/client/shortcuts.tsx",
+        "plugins/codex-goal/index.client.tsx"
+      ],
+      "rules": {
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off"
+      }
+    },
+    {
       "files": ["plugins/eda-toolbox/client/toolbox.tsx"],
       "rules": { "complexity": ["error", 90] }
     },

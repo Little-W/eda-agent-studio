@@ -22,7 +22,7 @@ export const workspace: WorkspaceDescriptor = {
 export const agent: Agent = {
   serverId: "host-1",
   id: "agent-1",
-  provider: "codex",
+  provider: "agent_core",
   status: "running",
   turn: { phase: "idle", cancellationRequestId: null },
   createdAt: new Date("2026-08-16T10:01:00.000Z"),

@@ -237,7 +237,7 @@ interface AgentStreamStressRequest {
   coalesced: boolean;
 }
 
-type SteeringReplayShape = "claude" | "codex";
+type SteeringReplayShape = "claude" | "agent_core";
 
 interface MockQuestionOption {
   label: string;
@@ -269,10 +269,10 @@ function shouldEmitTurnFailure(prompt: AgentPromptInput): boolean {
 }
 
 function parseSteeringReplayShape(prompt: AgentPromptInput): SteeringReplayShape | null {
-  const match = /replay a (claude|codex)-shaped foreground shell tool call/i.exec(
+  const match = /replay a (claude|agent_core)-shaped foreground shell tool call/i.exec(
     promptToText(prompt),
   );
-  return match?.[1] === "claude" || match?.[1] === "codex" ? match[1] : null;
+  return match?.[1] === "claude" || match?.[1] === "agent_core" ? match[1] : null;
 }
 
 const MAX_HELD_TOOL_CALL_MS = 30 * 60 * 1000;
@@ -1302,7 +1302,7 @@ export class MockLoadTestAgentSession implements AgentSession {
       if (this.activeTurn !== turn) return;
       this.clearTurnTimer(turn);
       this.emitTurnStarted(turn);
-      if (shape === "codex") {
+      if (shape === "agent_core") {
         this.emitTimeline(turn.turnId, {
           type: "assistant_message",
           text: "Running the foreground command.",

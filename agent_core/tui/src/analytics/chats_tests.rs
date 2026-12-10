@@ -44,9 +44,9 @@ async fn incomplete_chat_batches_retain_available_estimates_without_inventing_ze
 
 #[tokio::test]
 async fn indexed_chat_listing_restarts_on_database_error_and_keeps_estimate_budget() {
-    use codex_app_server_client::RemoteAppServerClient;
-    use codex_app_server_client::RemoteAppServerConnectArgs;
-    use codex_app_server_client::RemoteAppServerEndpoint;
+    use agent_core_app_server_client::RemoteAppServerClient;
+    use agent_core_app_server_client::RemoteAppServerConnectArgs;
+    use agent_core_app_server_client::RemoteAppServerEndpoint;
     use futures::SinkExt;
     use futures::StreamExt;
     use tokio_tungstenite::tungstenite::Message;

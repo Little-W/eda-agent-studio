@@ -83,7 +83,7 @@ pub(crate) struct StatusIndicatorWidget {
     app_event_tx: AppEventSender,
     frame_requester: FrameRequester,
     animations_enabled: bool,
-    effects: codex_config::types::TuiEffects,
+    effects: agent_core_config::types::TuiEffects,
 }
 
 // Format elapsed seconds into a compact human-friendly form used by the status line.
@@ -108,7 +108,7 @@ impl StatusIndicatorWidget {
         app_event_tx: AppEventSender,
         frame_requester: FrameRequester,
         animations_enabled: bool,
-        effects: codex_config::types::TuiEffects,
+        effects: agent_core_config::types::TuiEffects,
     ) -> Self {
         Self {
             header: String::from("Working").into(),
@@ -132,7 +132,7 @@ impl StatusIndicatorWidget {
         self.app_event_tx.interrupt();
     }
 
-    pub(crate) fn set_motion_preferences(&mut self, tui: &codex_config::types::Tui) {
+    pub(crate) fn set_motion_preferences(&mut self, tui: &agent_core_config::types::Tui) {
         self.animations_enabled = tui.animations;
         self.effects = tui.effects;
     }
@@ -430,7 +430,7 @@ mod tests {
                 AppEventSender::new(tx),
                 requester,
                 animations,
-                codex_config::types::TuiEffects {
+                agent_core_config::types::TuiEffects {
                     progress,
                     shimmer: true,
                     ..Default::default()
@@ -678,14 +678,14 @@ mod tests {
             Default::default(),
         );
         w.update_details(
-            Some("cargo test -p codex-core and then cargo test -p codex-tui".to_string()),
+            Some("cargo test -p agent-core-core and then cargo test -p agent-core-tui".to_string()),
             StatusDetailsCapitalization::Preserve,
             /*max_lines*/ 1,
         );
 
         assert_eq!(
             w.details(),
-            Some("cargo test -p codex-core and then cargo test -p codex-tui")
+            Some("cargo test -p agent-core-core and then cargo test -p agent-core-tui")
         );
 
         let lines = w.wrapped_details_lines(/*width*/ 24);

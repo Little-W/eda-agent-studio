@@ -2,11 +2,11 @@
 //! Preserve its text boundaries so subsequent reviews can recognize admitted originals.
 
 use super::ContextualUserFragment;
-use codex_protocol::error::CodexErr;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::TruncationPolicy;
 
 pub(crate) struct GuardianRetainedInstructions(String);
 

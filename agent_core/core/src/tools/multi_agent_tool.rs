@@ -4,14 +4,14 @@
 use crate::session::session::Session;
 use crate::tools::context::ToolInvocation;
 use crate::tools::registry::CoreToolRuntime;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolExposure;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSpec;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolExposure;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSpec;
 use futures::future::BoxFuture;
 use std::sync::Arc;
 
@@ -26,7 +26,7 @@ pub(super) fn multi_agent_v2_handler(
     parameters_override: Option<&str>,
 ) -> Arc<dyn CoreToolRuntime> {
     let parameters_override = parameters_override.map(|parameters| -> Result<JsonSchema, &str> {
-        let mut parameters = codex_tools::parse_catalog_tool_parameters(parameters)?;
+        let mut parameters = agent_core_tools::parse_catalog_tool_parameters(parameters)?;
         if let ToolSpec::Function(tool) = handler.spec()
             && let Some(mut properties) = tool.parameters.properties
         {
@@ -125,7 +125,7 @@ impl ToolExecutor<ToolInvocation> for MultiAgentV2ToolOverrides {
         self.handler.search_info()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         self.handler.handle(invocation)
     }
 }

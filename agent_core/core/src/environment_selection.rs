@@ -8,30 +8,30 @@ use std::sync::PoisonError;
 
 use async_channel::Receiver;
 use async_channel::Sender;
-use codex_environment_id::EnvironmentIdPair;
-use codex_environment_id::RegisteredEnvironmentId;
-use codex_exec_server::Environment;
-use codex_exec_server::EnvironmentConnectionState;
-use codex_exec_server::EnvironmentInfo;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::SelectedCapabilityRootsStatus;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::EnvironmentCapabilityRoots;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfig;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_skills_extension::EnvironmentSkillRequirements;
-use codex_state::SessionModelIdMapping;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_environment_id::EnvironmentIdPair;
+use agent_core_environment_id::RegisteredEnvironmentId;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::EnvironmentConnectionState;
+use agent_core_exec_server::EnvironmentInfo;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::SelectedCapabilityRootsStatus;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::EnvironmentCapabilityRoots;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfig;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_skills_extension::EnvironmentSkillRequirements;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use futures::FutureExt;
 use futures::StreamExt;
 use futures::future::BoxFuture;
@@ -1403,7 +1403,7 @@ impl TurnEnvironmentSnapshot {
         approval_policy: AskForApproval,
         thread_profile: &PermissionProfile,
     ) -> bool {
-        codex_protocol::protocol::has_full_access(
+        agent_core_protocol::protocol::has_full_access(
             approval_policy,
             thread_profile,
             self.refresh_readiness()
@@ -1544,7 +1544,7 @@ impl TurnEnvironmentSnapshot {
                 TurnEnvironmentState::Ready(_) => None,
                 TurnEnvironmentState::Starting(environment)
                     if environment.selection.environment_id
-                        == codex_exec_server::LOCAL_ENVIRONMENT_ID =>
+                        == agent_core_exec_server::LOCAL_ENVIRONMENT_ID =>
                 {
                     Some(&environment.selection)
                 }
@@ -1553,7 +1553,7 @@ impl TurnEnvironmentSnapshot {
     }
 
     #[cfg(test)]
-    pub(crate) fn default_environment(&self) -> Option<Arc<codex_exec_server::Environment>> {
+    pub(crate) fn default_environment(&self) -> Option<Arc<agent_core_exec_server::Environment>> {
         self.resolve_env(/*target*/ None)
             .ok()
             .map(|environment| Arc::clone(environment.environment()))

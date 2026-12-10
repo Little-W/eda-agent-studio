@@ -1,6 +1,6 @@
 //! Parses optional skill YAML metadata with shared host and executor validation.
 
-use codex_protocol::protocol::Product;
+use agent_core_protocol::protocol::Product;
 use serde::Deserialize;
 
 use crate::SkillDependencies;

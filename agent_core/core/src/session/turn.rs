@@ -77,76 +77,76 @@ use crate::tools::router::record_registration_metrics;
 use crate::tools::spec_plan::build_tool_router;
 use crate::turn_diff_tracker::TurnDiffTracker;
 use crate::util::error_or_panic;
-use codex_analytics::AppInvocation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::InvocationType;
-use codex_analytics::TurnResolvedConfigFact;
-use codex_analytics::build_track_events_context;
-use codex_async_utils::OrCancelExt;
-use codex_connectors::AppToolPolicyEvaluator;
-use codex_core_plugins::RecommendedPluginCandidatesInput;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::TurnInputContext;
-use codex_extension_api::TurnInputEnvironment;
-use codex_features::Feature;
-use codex_file_system::EnvironmentAccess;
-use codex_file_system::FindUpErrorPolicy;
-use codex_file_system::find_nearest_ancestor_with_markers;
-use codex_history::ResponseItemEnvelope;
-use codex_hooks::SamplingKind;
-use codex_login::CodexAuth;
-use codex_model_provider::RemoteCompactionSupport;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::items::PlanItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::build_hook_prompt_message;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::AgentMessageContentDeltaEvent;
-use codex_protocol::protocol::AgentReasoningSectionBreakEvent;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::PlanDeltaEvent;
-use codex_protocol::protocol::ReasoningContentDeltaEvent;
-use codex_protocol::protocol::ReasoningRawContentDeltaEvent;
-use codex_protocol::protocol::SafetyBufferingEvent;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::WarningEvent;
-use codex_protocol::user_input::UserInput;
-use codex_skills::ToolMentionKind;
-use codex_skills::app_id_from_path;
-use codex_skills::build_skill_name_counts;
-use codex_skills::collect_explicit_skill_mentions;
-use codex_skills::tool_kind_for_path;
-use codex_skills_extension::HostSkillPrompts;
-use codex_skills_extension::HostSkillsSnapshot;
-use codex_skills_extension::InjectedHostSkillPrompts;
-use codex_skills_extension::validate_required_skills;
-use codex_thread_store::PersistContext;
-use codex_tools::DiscoverableTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_tools::filter_request_plugin_install_discoverable_tools_for_client;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_path_uri::PathUri;
-use codex_utils_stream_parser::AssistantTextChunk;
-use codex_utils_stream_parser::AssistantTextStreamParser;
-use codex_utils_stream_parser::ProposedPlanSegment;
-use codex_utils_stream_parser::extract_proposed_plan_text;
-use codex_utils_stream_parser::strip_citations;
+use agent_core_analytics::AppInvocation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::InvocationType;
+use agent_core_analytics::TurnResolvedConfigFact;
+use agent_core_analytics::build_track_events_context;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_connectors::AppToolPolicyEvaluator;
+use agent_core_core_plugins::RecommendedPluginCandidatesInput;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::TurnInputContext;
+use agent_core_extension_api::TurnInputEnvironment;
+use agent_core_features::Feature;
+use agent_core_file_system::EnvironmentAccess;
+use agent_core_file_system::FindUpErrorPolicy;
+use agent_core_file_system::find_nearest_ancestor_with_markers;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_hooks::SamplingKind;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::RemoteCompactionSupport;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::items::PlanItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::build_hook_prompt_message;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::AgentMessageContentDeltaEvent;
+use agent_core_protocol::protocol::AgentReasoningSectionBreakEvent;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::PlanDeltaEvent;
+use agent_core_protocol::protocol::ReasoningContentDeltaEvent;
+use agent_core_protocol::protocol::ReasoningRawContentDeltaEvent;
+use agent_core_protocol::protocol::SafetyBufferingEvent;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_skills::ToolMentionKind;
+use agent_core_skills::app_id_from_path;
+use agent_core_skills::build_skill_name_counts;
+use agent_core_skills::collect_explicit_skill_mentions;
+use agent_core_skills::tool_kind_for_path;
+use agent_core_skills_extension::HostSkillPrompts;
+use agent_core_skills_extension::HostSkillsSnapshot;
+use agent_core_skills_extension::InjectedHostSkillPrompts;
+use agent_core_skills_extension::validate_required_skills;
+use agent_core_thread_store::PersistContext;
+use agent_core_tools::DiscoverableTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::filter_request_plugin_install_discoverable_tools_for_client;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_stream_parser::AssistantTextChunk;
+use agent_core_utils_stream_parser::AssistantTextStreamParser;
+use agent_core_utils_stream_parser::ProposedPlanSegment;
+use agent_core_utils_stream_parser::extract_proposed_plan_text;
+use agent_core_utils_stream_parser::strip_citations;
 use futures::prelude::*;
 use futures::stream::FuturesOrdered;
 use tokio_util::sync::CancellationToken;
@@ -160,7 +160,7 @@ use tracing::trace_span;
 use tracing::warn;
 use uuid::Uuid;
 
-const POST_SAMPLING_TOKEN_ESTIMATE_TARGET: &str = "codex_core::post_sampling_token_estimate";
+const POST_SAMPLING_TOKEN_ESTIMATE_TARGET: &str = "agent_core_core::post_sampling_token_estimate";
 
 /// Explicit MCP startup requirements retained across restarts within one user turn.
 #[derive(Default)]
@@ -396,7 +396,7 @@ pub(crate) async fn run_turn(
             &sess,
             &first_step_context,
             &mut input,
-            codex_guardian_context::HistoryTruncation::Preserve,
+            agent_core_guardian_context::HistoryTruncation::Preserve,
         )
         .await
     {
@@ -429,7 +429,7 @@ pub(crate) async fn run_turn(
             &sess,
             &first_step_context,
             &mut input,
-            codex_guardian_context::HistoryTruncation::Allow,
+            agent_core_guardian_context::HistoryTruncation::Allow,
         )
         .await?;
     }
@@ -1095,7 +1095,7 @@ impl TurnCompletionHooks {
         sess: &Arc<Session>,
         step_context: &Arc<StepContext>,
         stop_hook_active: bool,
-    ) -> codex_hooks::StopOutcome {
+    ) -> agent_core_hooks::StopOutcome {
         debug_assert!(!self.stop_ran);
         let outcome = run_turn_stop_hooks(
             sess,
@@ -1451,7 +1451,7 @@ async fn required_mcp_servers_for_input(
             .flat_map(|config| config.connector_snapshot.connector_ids())
             .map(|connector_id| connector_id.0.clone());
         build_connector_slug_counts(
-            &codex_connectors::merge::merge_plugin_connectors_with_accessible(
+            &agent_core_connectors::merge::merge_plugin_connectors_with_accessible(
                 connector_ids,
                 accessible_connectors,
             ),
@@ -1519,7 +1519,7 @@ async fn build_skills_and_plugins(
         &[]
     };
     let available_connectors = if turn_context.apps_enabled() {
-        let connectors = codex_connectors::merge::merge_plugin_connectors_with_accessible(
+        let connectors = agent_core_connectors::merge::merge_plugin_connectors_with_accessible(
             connector_snapshot
                 .connector_ids()
                 .iter()
@@ -1592,7 +1592,7 @@ async fn build_skills_and_plugins(
         mcp_tools,
         &available_connectors,
         &turn_context.config.features,
-        codex_prompts::ResolvedModelMessages::from_model(&step_context.settings.model_info),
+        agent_core_prompts::ResolvedModelMessages::from_model(&step_context.settings.model_info),
     );
     let mut explicitly_enabled_connectors = collect_explicit_app_ids(user_input);
     explicitly_enabled_connectors.extend(skill_connector_ids);
@@ -1726,7 +1726,7 @@ async fn track_turn_resolved_config_analytics(
             active_plugin_ids_at_turn_start: turn_context.active_plugin_ids_for_telemetry(
                 first_step
                     .extension_data
-                    .get::<codex_extension_api::SelectedPluginSnapshot>()
+                    .get::<agent_core_extension_api::SelectedPluginSnapshot>()
                     .as_deref(),
             ),
             num_input_images: input
@@ -1760,7 +1760,7 @@ async fn track_turn_resolved_config_analytics(
             guardian_v2_enabled: sess
                 .services
                 .thread_extension_data
-                .get::<codex_extension_api::GuardianV2Enabled>()
+                .get::<agent_core_extension_api::GuardianV2Enabled>()
                 .is_some(),
             sandbox_network_access: turn_context.network_sandbox_policy().is_enabled(),
             multi_agent_version: turn_context.multi_agent_version,
@@ -2060,7 +2060,7 @@ pub(super) fn collect_explicit_app_ids_from_skill_items(
 
     let connector_slug_counts = build_connector_slug_counts(connectors);
     for connector in connectors {
-        let slug = codex_connectors::metadata::connector_mention_slug(connector);
+        let slug = agent_core_connectors::metadata::connector_mention_slug(connector);
         let connector_count = connector_slug_counts.get(&slug).copied().unwrap_or(0);
         let skill_count = skill_name_counts_lower.get(&slug).copied().unwrap_or(0);
         if connector_count == 1 && skill_count == 0 && mention_names_lower.contains(&slug) {
@@ -2114,7 +2114,7 @@ pub(crate) fn build_prompt(
 /// Keep each attempt's tool attribution tied to the history that produced it.
 struct SamplingInput {
     history: crate::context_manager::ContextManager,
-    native_realtime_origin: codex_extension_api::NativeRealtimeOrigin,
+    native_realtime_origin: agent_core_extension_api::NativeRealtimeOrigin,
 }
 
 impl SamplingInput {
@@ -2140,7 +2140,7 @@ impl SamplingInput {
 async fn run_sampling_request(
     sess: Arc<Session>,
     step_context: Arc<StepContext>,
-    turn_store: Arc<codex_extension_api::ExtensionData>,
+    turn_store: Arc<agent_core_extension_api::ExtensionData>,
     turn_diff_tracker: SharedTurnDiffTracker,
     client_session: &mut ModelClientSession,
     input: SamplingInput,
@@ -2387,12 +2387,12 @@ impl PreparedToolRecommendations {
 pub(super) async fn built_tools(
     sess: &Session,
     turn_context: &TurnContext,
-    model_info: &codex_protocol::openai_models::ModelInfo,
+    model_info: &agent_core_protocol::openai_models::ModelInfo,
     environments: &TurnEnvironmentSnapshot,
-    mcp: &Arc<codex_mcp::McpBinding>,
+    mcp: &Arc<agent_core_mcp::McpBinding>,
     step_store: &ExtensionData,
     prepared_recommendations: Option<PreparedToolRecommendations>,
-    dynamic_tools: &[codex_protocol::dynamic_tools::DynamicToolSpec],
+    dynamic_tools: &[agent_core_protocol::dynamic_tools::DynamicToolSpec],
 ) -> CodexResult<Arc<ToolRouter>> {
     let apps_enabled = turn_context.apps_enabled();
     let tool_suggest_candidates = match prepared_recommendations {
@@ -2672,11 +2672,11 @@ async fn maybe_emit_pending_agent_message_start(
 }
 
 /// Agent messages are text-only today; concatenate all text entries.
-pub(super) fn agent_message_text(item: &codex_protocol::items::AgentMessageItem) -> String {
+pub(super) fn agent_message_text(item: &agent_core_protocol::items::AgentMessageItem) -> String {
     item.content
         .iter()
         .map(|entry| match entry {
-            codex_protocol::items::AgentMessageContent::Text { text } => text.as_str(),
+            agent_core_protocol::items::AgentMessageContent::Text { text } => text.as_str(),
         })
         .collect()
 }
@@ -2692,7 +2692,7 @@ pub(super) fn realtime_text_for_event(msg: &EventMsg) -> Option<RealtimeEventTex
         EventMsg::ElicitationRequest(request)
             if matches!(
                 &request.request,
-                codex_protocol::approvals::ElicitationRequest::UserVerification { .. }
+                agent_core_protocol::approvals::ElicitationRequest::UserVerification { .. }
             ) =>
         {
             Some(RealtimeEventText::Handoff(
@@ -2986,7 +2986,7 @@ async fn maybe_complete_plan_item_from_message(
 async fn emit_agent_message_in_plan_mode(
     sess: &Session,
     turn_context: &TurnContext,
-    agent_message: codex_protocol::items::AgentMessageItem,
+    agent_message: agent_core_protocol::items::AgentMessageItem,
     content_token_count: Option<u64>,
     state: &mut PlanModeStreamState,
 ) {
@@ -3008,7 +3008,7 @@ async fn emit_agent_message_in_plan_mode(
             .pending_agent_message_items
             .remove(&agent_message_id)
             .unwrap_or_else(|| {
-                TurnItem::AgentMessage(codex_protocol::items::AgentMessageItem {
+                TurnItem::AgentMessage(agent_core_protocol::items::AgentMessageItem {
                     moderation: None,
                     id: agent_message_id.clone(),
                     content: Vec::new(),
@@ -3068,12 +3068,12 @@ async fn emit_turn_item_in_plan_mode(
 async fn handle_assistant_item_done_in_plan_mode(
     sess: &Session,
     step_context: &StepContext,
-    turn_store: &codex_extension_api::ExtensionData,
+    turn_store: &agent_core_extension_api::ExtensionData,
     item: &ResponseItem,
     state: &mut PlanModeStreamState,
     previously_active_item: Option<&TurnItem>,
     last_agent_message: &mut AssistantMessages,
-    moderation: Option<&codex_protocol::protocol::TargetedAnswerModeration>,
+    moderation: Option<&agent_core_protocol::protocol::TargetedAnswerModeration>,
 ) -> bool {
     let turn_context = &step_context.turn;
     if let ResponseItem::Message { role, .. } = item
@@ -3170,11 +3170,11 @@ async fn try_run_sampling_request(
     tool_runtime: ToolCallRuntime,
     sess: Arc<Session>,
     step_context: Arc<StepContext>,
-    turn_store: Arc<codex_extension_api::ExtensionData>,
+    turn_store: Arc<agent_core_extension_api::ExtensionData>,
     client_session: &mut ModelClientSession,
     responses_metadata: &CodexResponsesMetadata,
     prompt: Prompt,
-    mut pending_audio: Option<codex_history::AcceptedFileAudio>,
+    mut pending_audio: Option<agent_core_history::AcceptedFileAudio>,
     input_item_count: usize,
     unfinished_plan_id: &mut Option<String>,
     cancellation_token: CancellationToken,
@@ -3229,8 +3229,8 @@ async fn try_run_sampling_request(
         .turn_timing_state
         .begin_sampling(&step_context.session_telemetry);
     let mut response_id_for_assessment = None;
-    let mut answer_moderation: Option<codex_protocol::protocol::TargetedAnswerModeration> = None;
-    let mut pending_assessment: Option<codex_api::GuardianAssessment> = None;
+    let mut answer_moderation: Option<agent_core_protocol::protocol::TargetedAnswerModeration> = None;
+    let mut pending_assessment: Option<agent_core_api::GuardianAssessment> = None;
     let mut response_completed = false;
     let mut includes_reasoning = step_context.settings.model_info.use_responses_lite;
     let accept_actor_assessments = turn_context.config.guardian_model_provider.is_none();
@@ -3290,7 +3290,7 @@ async fn try_run_sampling_request(
         return Err(CodexErr::TurnAborted);
     }
     let streaming = turn_context.config.response_process_mode
-        == codex_config::config_toml::ResponseProcessMode::Streaming;
+        == agent_core_config::config_toml::ResponseProcessMode::Streaming;
     let mut wait_for_bill_only = false;
     let mut in_flight = FuturesOrdered::new();
     let mut response_work = ResponseWork::default();
@@ -3407,7 +3407,7 @@ async fn try_run_sampling_request(
                     && let Some(interrupt) = stream.interrupt.take()
                     && step_context.settings.model_info.use_responses_lite
                 {
-                    let _ = interrupt.send(codex_api::ResponseInterrupt::Drain);
+                    let _ = interrupt.send(agent_core_api::ResponseInterrupt::Drain);
                 }
                 // A steer cannot start another request before the accounting owner returns its decision.
                 preempt = CancellationToken::new();
@@ -3491,7 +3491,7 @@ async fn try_run_sampling_request(
                         });
                     turn_context
                         .extension_data
-                        .insert(codex_api::ResponseId(response_id));
+                        .insert(agent_core_api::ResponseId(response_id));
                 }
             }
             ResponseEvent::OutputItemDone(item) => {
@@ -3512,7 +3512,7 @@ async fn try_run_sampling_request(
                         | ResponseItem::LocalShellCall { call_id, .. } => call_id.as_deref(),
                         ResponseItem::WebSearchCall { id, .. }
                         | ResponseItem::ImageGenerationCall { id, .. } => {
-                            id.as_ref().map(codex_protocol::ResponseItemId::as_str)
+                            id.as_ref().map(agent_core_protocol::ResponseItemId::as_str)
                         }
                         _ => None,
                     };
@@ -3640,7 +3640,7 @@ async fn try_run_sampling_request(
                 {
                     tracing::event!(
                         name: "codex.mailbox_preemption",
-                        target: "codex_otel.trace_safe",
+                        target: "agent_core_otel.trace_safe",
                         tracing::Level::INFO,
                         event.name = "codex.mailbox_preemption",
                         conversation.id = %sess.thread_id,
@@ -3653,7 +3653,7 @@ async fn try_run_sampling_request(
                             && let Some(interrupt) = stream.interrupt.take()
                         {
                             // Completion can already be buffered when the interrupt receiver closes.
-                            let _ = interrupt.send(codex_api::ResponseInterrupt::Drain);
+                            let _ = interrupt.send(agent_core_api::ResponseInterrupt::Drain);
                         }
                     } else {
                         wait_for_bill_only =
@@ -3708,7 +3708,7 @@ async fn try_run_sampling_request(
                             assistant_message_stream_parsers.seed_item_text(&item_id, &raw_text);
                         if let TurnItem::AgentMessage(agent_message) = &mut turn_item {
                             agent_message.content =
-                                vec![codex_protocol::items::AgentMessageContent::Text {
+                                vec![agent_core_protocol::items::AgentMessageContent::Text {
                                     text: if plan_mode {
                                         String::new()
                                     } else {
@@ -3831,7 +3831,7 @@ async fn try_run_sampling_request(
                 );
                 if let Some(accepted) = pending_audio.take() {
                     sess.record_retained_context(
-                        codex_history::RetainedContextEvent::AcceptedFileAudio {
+                        agent_core_history::RetainedContextEvent::AcceptedFileAudio {
                             evidence: Arc::new(accepted),
                         },
                     )
@@ -3843,7 +3843,7 @@ async fn try_run_sampling_request(
                 sess.services
                     .analytics_events_client
                     .track_code_mode_tool_call(
-                        codex_analytics::CodeModeToolCallFact::SamplingResponseCompleted {
+                        agent_core_analytics::CodeModeToolCallFact::SamplingResponseCompleted {
                             thread_id: sess.thread_id.to_string(),
                             turn_id: turn_context.sub_id.clone(),
                             response_id: response_id.clone(),
@@ -4062,7 +4062,7 @@ async fn try_run_sampling_request(
     if tool_cancellation.is_cancelled() && !response_completed && can_interrupt {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
         if let Some(interrupt) = stream.interrupt.take() {
-            let _ = interrupt.send(codex_api::ResponseInterrupt::Cancel { deadline });
+            let _ = interrupt.send(agent_core_api::ResponseInterrupt::Cancel { deadline });
         }
     }
     drop(stream);

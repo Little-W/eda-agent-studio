@@ -1,5 +1,5 @@
 use anyhow::Error;
-use codex_exec_server::ExecServerError;
+use agent_core_exec_server::ExecServerError;
 use rmcp::service::ClientInitializeError;
 use rmcp::service::ServiceError;
 use rmcp::transport::DynamicTransportError;

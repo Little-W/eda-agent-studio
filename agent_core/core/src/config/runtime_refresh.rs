@@ -6,13 +6,13 @@ use crate::config::Config;
 use crate::config::ManagedFeatures;
 use crate::config::constrain_mcp_servers;
 use crate::config::resolve_tool_suggest_config_from_layer_stack;
-use codex_config::McpServerAuth;
-use codex_config::McpServerConfig;
-use codex_features::Feature;
-use codex_features::FeatureConfigSource;
-use codex_features::FeatureOverrides;
-use codex_features::Features;
-use codex_features::FeaturesToml;
+use agent_core_config::McpServerAuth;
+use agent_core_config::McpServerConfig;
+use agent_core_features::Feature;
+use agent_core_features::FeatureConfigSource;
+use agent_core_features::FeatureOverrides;
+use agent_core_features::Features;
+use agent_core_features::FeaturesToml;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -31,9 +31,9 @@ pub(crate) enum RuntimeConfigRefresh {
 #[serde(default)]
 struct McpRefreshToml {
     features: Option<FeaturesToml>,
-    plugins: codex_config::types::PluginsConfigToml,
+    plugins: agent_core_config::types::PluginsConfigToml,
     #[serde(rename = "apps")]
-    _apps: Option<codex_config::types::AppsConfigToml>,
+    _apps: Option<agent_core_config::types::AppsConfigToml>,
 }
 
 impl Config {
@@ -57,10 +57,10 @@ impl Config {
                 incoming
                     .config_layer_stack
                     .layers_low_to_high()
-                    .filter(|layer| layer.name == codex_config::ConfigLayerSource::SessionFlags)
+                    .filter(|layer| layer.name == agent_core_config::ConfigLayerSource::SessionFlags)
                     .filter_map(|layer| layer.config.get(key).cloned())
                     .reduce(|mut value, overlay| {
-                        codex_config::merge_toml_values(&mut value, &overlay);
+                        agent_core_config::merge_toml_values(&mut value, &overlay);
                         value
                     })
             };
@@ -100,7 +100,7 @@ impl Config {
                     features
                         .entries()
                         .keys()
-                        .any(|key| codex_features::feature_for_key(key) == Some(feature))
+                        .any(|key| agent_core_features::feature_for_key(key) == Some(feature))
                 });
                 if !explicitly_configured
                     && let Some(enabled) = self.runtime_feature_defaults.get(&feature)

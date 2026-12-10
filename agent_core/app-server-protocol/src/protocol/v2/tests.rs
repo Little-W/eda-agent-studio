@@ -1,59 +1,59 @@
 use super::*;
 use crate::ServerNotification;
-use codex_protocol::approvals::ElicitationRequest as CoreElicitationRequest;
-use codex_protocol::approvals::GuardianAssessmentAction as CoreGuardianAssessmentAction;
-use codex_protocol::config_types::MultiAgentMode;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::CollabAgentTool as CoreCollabAgentTool;
-use codex_protocol::items::CollabAgentToolCallItem;
-use codex_protocol::items::CollabAgentToolCallStatus as CoreCollabAgentToolCallStatus;
-use codex_protocol::items::CommandExecutionItem;
-use codex_protocol::items::CommandExecutionStatus as CoreCommandExecutionStatus;
-use codex_protocol::items::DynamicToolCallItem;
-use codex_protocol::items::DynamicToolCallStatus as CoreDynamicToolCallStatus;
-use codex_protocol::items::FileChangeItem;
-use codex_protocol::items::ImageViewItem;
-use codex_protocol::items::McpToolCallItem;
-use codex_protocol::items::McpToolCallStatus as CoreMcpToolCallStatus;
-use codex_protocol::items::ReasoningItem;
-use codex_protocol::items::SubAgentActivityItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::items::WebSearchItem as CoreWebSearchItem;
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::mcp::McpServerInfo;
-use codex_protocol::memory_citation::MemoryCitation as CoreMemoryCitation;
-use codex_protocol::memory_citation::MemoryCitationEntry as CoreMemoryCitationEntry;
-use codex_protocol::models::AdditionalPermissionProfile as CoreAdditionalPermissionProfile;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
-use codex_protocol::models::FileSystemPermissions as CoreFileSystemPermissions;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference as CoreImageReference;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::NetworkPermissions as CoreNetworkPermissions;
-use codex_protocol::models::WebSearchAction as CoreWebSearchAction;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::permissions::FileSystemAccessMode as CoreFileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath as CoreFileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry as CoreFileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath as CoreFileSystemSpecialPath;
-use codex_protocol::protocol::AgentStatus as CoreAgentStatus;
-use codex_protocol::protocol::AskForApproval as CoreAskForApproval;
-use codex_protocol::protocol::CodexErrorInfo as CoreCodexErrorInfo;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::ExecCommandSource as CoreExecCommandSource;
-use codex_protocol::protocol::GranularApprovalConfig as CoreGranularApprovalConfig;
-use codex_protocol::protocol::NetworkAccess as CoreNetworkAccess;
-use codex_protocol::protocol::SubAgentActivityKind as CoreSubAgentActivityKind;
-use codex_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
-use codex_protocol::user_input::UserInput as CoreUserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::approvals::ElicitationRequest as CoreElicitationRequest;
+use agent_core_protocol::approvals::GuardianAssessmentAction as CoreGuardianAssessmentAction;
+use agent_core_protocol::config_types::MultiAgentMode;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::CollabAgentTool as CoreCollabAgentTool;
+use agent_core_protocol::items::CollabAgentToolCallItem;
+use agent_core_protocol::items::CollabAgentToolCallStatus as CoreCollabAgentToolCallStatus;
+use agent_core_protocol::items::CommandExecutionItem;
+use agent_core_protocol::items::CommandExecutionStatus as CoreCommandExecutionStatus;
+use agent_core_protocol::items::DynamicToolCallItem;
+use agent_core_protocol::items::DynamicToolCallStatus as CoreDynamicToolCallStatus;
+use agent_core_protocol::items::FileChangeItem;
+use agent_core_protocol::items::ImageViewItem;
+use agent_core_protocol::items::McpToolCallItem;
+use agent_core_protocol::items::McpToolCallStatus as CoreMcpToolCallStatus;
+use agent_core_protocol::items::ReasoningItem;
+use agent_core_protocol::items::SubAgentActivityItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::items::WebSearchItem as CoreWebSearchItem;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::mcp::McpServerInfo;
+use agent_core_protocol::memory_citation::MemoryCitation as CoreMemoryCitation;
+use agent_core_protocol::memory_citation::MemoryCitationEntry as CoreMemoryCitationEntry;
+use agent_core_protocol::models::AdditionalPermissionProfile as CoreAdditionalPermissionProfile;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
+use agent_core_protocol::models::FileSystemPermissions as CoreFileSystemPermissions;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference as CoreImageReference;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::NetworkPermissions as CoreNetworkPermissions;
+use agent_core_protocol::models::WebSearchAction as CoreWebSearchAction;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::permissions::FileSystemAccessMode as CoreFileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath as CoreFileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry as CoreFileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath as CoreFileSystemSpecialPath;
+use agent_core_protocol::protocol::AgentStatus as CoreAgentStatus;
+use agent_core_protocol::protocol::AskForApproval as CoreAskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo as CoreCodexErrorInfo;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::ExecCommandSource as CoreExecCommandSource;
+use agent_core_protocol::protocol::GranularApprovalConfig as CoreGranularApprovalConfig;
+use agent_core_protocol::protocol::NetworkAccess as CoreNetworkAccess;
+use agent_core_protocol::protocol::SubAgentActivityKind as CoreSubAgentActivityKind;
+use agent_core_protocol::request_permissions::RequestPermissionProfile as CoreRequestPermissionProfile;
+use agent_core_protocol::user_input::UserInput as CoreUserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::Value as JsonValue;
 use serde_json::json;
@@ -204,7 +204,7 @@ fn thread_sources_round_trip_as_scalar_labels() {
             source
         );
 
-        let core_source: codex_protocol::protocol::ThreadSource = source.clone().into();
+        let core_source: agent_core_protocol::protocol::ThreadSource = source.clone().into();
         assert_eq!(ThreadSource::from(core_source), source);
     }
 }
@@ -2036,7 +2036,7 @@ fn sandbox_policy_round_trips_external_sandbox_network_access() {
     let core_policy = v2_policy.try_to_core().unwrap();
     assert_eq!(
         core_policy,
-        codex_protocol::protocol::SandboxPolicy::ExternalSandbox {
+        agent_core_protocol::protocol::SandboxPolicy::ExternalSandbox {
             network_access: CoreNetworkAccess::Enabled,
         }
     );
@@ -2054,7 +2054,7 @@ fn sandbox_policy_round_trips_read_only_network_access() {
     let core_policy = v2_policy.try_to_core().unwrap();
     assert_eq!(
         core_policy,
-        codex_protocol::protocol::SandboxPolicy::ReadOnly {
+        agent_core_protocol::protocol::SandboxPolicy::ReadOnly {
             network_access: true,
         }
     );
@@ -2917,7 +2917,7 @@ fn sandbox_policy_round_trips_workspace_write_access() {
     let core_policy = v2_policy.try_to_core().unwrap();
     assert_eq!(
         core_policy,
-        codex_protocol::protocol::SandboxPolicy::WorkspaceWrite {
+        agent_core_protocol::protocol::SandboxPolicy::WorkspaceWrite {
             writable_roots: vec![root.clone(), root],
             network_access: true,
             exclude_tmpdir_env_var: false,
@@ -2925,7 +2925,7 @@ fn sandbox_policy_round_trips_workspace_write_access() {
         }
     );
 
-    let profile = codex_protocol::models::PermissionProfile::from_legacy_sandbox_policy_template(
+    let profile = agent_core_protocol::models::PermissionProfile::from_legacy_sandbox_policy_template(
         &core_policy,
     );
     assert!(
@@ -2934,10 +2934,10 @@ fn sandbox_policy_round_trips_workspace_write_access() {
             .entries
             .iter()
             .any(|entry| {
-                entry.access == codex_protocol::permissions::FileSystemAccessMode::Read
+                entry.access == agent_core_protocol::permissions::FileSystemAccessMode::Read
                     && matches!(
                         entry.path,
-                        codex_protocol::permissions::FileSystemPath::Path { .. }
+                        agent_core_protocol::permissions::FileSystemPath::Path { .. }
                     )
             })
     );
@@ -2970,7 +2970,7 @@ fn sandbox_policy_template_preserves_foreign_writable_roots() {
         .file_system_sandbox_policy();
     assert!(file_system.entries.iter().any(|entry| {
         entry.access.can_write()
-            && matches!(&entry.path, codex_protocol::permissions::FileSystemPath::Path { path } if path == &root)
+            && matches!(&entry.path, agent_core_protocol::permissions::FileSystemPath::Path { path } if path == &root)
     }));
 }
 
@@ -2983,7 +2983,7 @@ fn sandbox_policy_rejects_home_relative_writable_roots_for_enforcement() {
     .expect("workspace-write policy");
     let home = std::env::current_dir().expect("current directory");
     let result =
-        codex_utils_absolute_path::AbsolutePathBufGuard::with_home_directory(&home, || {
+        agent_core_utils_absolute_path::AbsolutePathBufGuard::with_home_directory(&home, || {
             policy.try_to_core()
         });
     assert_eq!(
@@ -3280,7 +3280,7 @@ fn answer_moderation_preserves_the_display_instruction() {
         if let Some(object) = with_extra_fields["display"].as_object_mut() {
             object.insert("additionalV1Field".into(), json!(true));
         }
-        let core = serde_json::from_value::<codex_protocol::items::AgentMessageModeration>(
+        let core = serde_json::from_value::<agent_core_protocol::items::AgentMessageModeration>(
             with_extra_fields,
         )
         .unwrap();
@@ -3303,7 +3303,7 @@ fn prompt_wellbeing_results_round_trip_with_or_without_display() {
             "display": display,
             "promptWellbeingResults": [{"inputItemId":"msg_input_1","labels":[],"scores":{"U-S4":0.1}}]
         });
-        let core: codex_protocol::items::AgentMessageModeration =
+        let core: agent_core_protocol::items::AgentMessageModeration =
             serde_json::from_value(stored.clone()).unwrap();
         let decision: AgentMessageModeration =
             serde_json::from_value(serde_json::to_value(core).unwrap()).unwrap();
@@ -3438,7 +3438,7 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
     );
 
     let agent_item_with_phase = TurnItem::AgentMessage(AgentMessageItem {
-        moderation: Some(codex_protocol::items::AgentMessageModeration {
+        moderation: Some(agent_core_protocol::items::AgentMessageModeration {
             prompt_wellbeing_results: None,
             moderated: true,
             display: None,
@@ -3552,7 +3552,7 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
             "push".to_string(),
         ],
         cwd: PathUri::from_abs_path(&test_path_buf("/tmp").abs()),
-        parsed_cmd: vec![codex_protocol::parse_command::ParsedCommand::Unknown {
+        parsed_cmd: vec![agent_core_protocol::parse_command::ParsedCommand::Unknown {
             cmd: "git -c 'http.extraHeader=Authorization: Bearer example_synthetic_bearer_token_123456' -c http.extraHeader=X-Trace:example push"
                 .to_string(),
         }],
@@ -3595,13 +3595,13 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
         arguments: json!({"id": "123"}),
         status: CoreDynamicToolCallStatus::Completed,
         content_items: Some(vec![
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputText {
                 text: "ok".to_string(),
             },
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputImage {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputImage {
                 image_url: "data:image/png;base64,AAA".to_string(),
             },
-            codex_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputAudio {
+            agent_core_protocol::dynamic_tools::DynamicToolCallOutputContentItem::InputAudio {
                 audio_url: "data:audio/wav;base64,YXVkaW8=".to_string(),
             },
         ]),
@@ -3634,8 +3634,8 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
         }
     );
 
-    let sender_thread_id = codex_protocol::ThreadId::default();
-    let receiver_thread_id = codex_protocol::ThreadId::default();
+    let sender_thread_id = agent_core_protocol::ThreadId::default();
+    let receiver_thread_id = agent_core_protocol::ThreadId::default();
     let collab_item = TurnItem::CollabAgentToolCall(CollabAgentToolCallItem {
         id: "collab-1".to_string(),
         tool: CoreCollabAgentTool::SendInput,
@@ -3680,7 +3680,7 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
         id: "activity-1".to_string(),
         kind: CoreSubAgentActivityKind::Started,
         agent_thread_id: receiver_thread_id,
-        agent_path: codex_protocol::AgentPath::root()
+        agent_path: agent_core_protocol::AgentPath::root()
             .join("worker")
             .expect("worker path"),
     });
@@ -3751,7 +3751,7 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
     );
     assert_eq!(
         ThreadItemPayload::from(TurnItem::Extension(
-            codex_extension_items::ExtensionItem::WebSearch(expected_search_item.clone()),
+            agent_core_extension_items::ExtensionItem::WebSearch(expected_search_item.clone()),
         )),
         ThreadItemPayload::WebSearch(expected_search_item)
     );
@@ -3773,13 +3773,13 @@ fn core_turn_item_into_thread_item_converts_supported_variants() {
         id: "patch-1".to_string(),
         changes: [(
             PathBuf::from("README.md"),
-            codex_protocol::protocol::FileChange::Add {
+            agent_core_protocol::protocol::FileChange::Add {
                 content: "hello\n".to_string(),
             },
         )]
         .into_iter()
         .collect(),
-        status: Some(codex_protocol::protocol::PatchApplyStatus::Completed),
+        status: Some(agent_core_protocol::protocol::PatchApplyStatus::Completed),
         auto_approved: None,
         stdout: Some("Done!".to_string()),
         stderr: Some(String::new()),
@@ -5470,7 +5470,7 @@ fn turn_start_params_preserve_explicit_null_service_tier() {
 
 #[test]
 fn model_access_programs_preserve_availability_across_wire_formats() {
-    use codex_protocol::openai_models::ModelAccessPrograms as CoreModelAccessPrograms;
+    use agent_core_protocol::openai_models::ModelAccessPrograms as CoreModelAccessPrograms;
 
     for (core_availability, app_server_availability, normalized_availability) in [
         (json!("available"), json!("available"), json!("available")),
@@ -5551,7 +5551,7 @@ fn turn_start_cyber_access_program_uses_separate_wire_formats() {
             "cyberAccessProgram": app_server_value,
         }))
         .expect("params should deserialize");
-        let core_program: codex_protocol::turn_input::CyberAccessProgram = params
+        let core_program: agent_core_protocol::turn_input::CyberAccessProgram = params
             .cyber_access_program
             .expect("explicit program")
             .into();
@@ -5578,7 +5578,7 @@ fn turn_start_params_round_trip_multi_agent_mode() {
 
     assert_eq!(
         params.multi_agent_mode,
-        Some(codex_protocol::config_types::MultiAgentMode::Proactive)
+        Some(agent_core_protocol::config_types::MultiAgentMode::Proactive)
     );
     assert_eq!(
         crate::experimental_api::ExperimentalApi::experimental_reason(&params),
@@ -5599,7 +5599,7 @@ fn thread_start_params_round_trip_multi_agent_mode() {
 
     assert_eq!(
         params.multi_agent_mode,
-        Some(codex_protocol::config_types::MultiAgentMode::Proactive)
+        Some(agent_core_protocol::config_types::MultiAgentMode::Proactive)
     );
     assert_eq!(
         crate::experimental_api::ExperimentalApi::experimental_reason(&params),
@@ -5666,9 +5666,9 @@ fn thread_settings_update_params_preserve_field_level_experimental_gates() {
 
     let collaboration_mode = ThreadSettingsUpdateParams {
         thread_id: "thread_123".to_string(),
-        collaboration_mode: Some(codex_protocol::config_types::CollaborationMode {
-            mode: codex_protocol::config_types::ModeKind::Plan,
-            settings: codex_protocol::config_types::Settings {
+        collaboration_mode: Some(agent_core_protocol::config_types::CollaborationMode {
+            mode: agent_core_protocol::config_types::ModeKind::Plan,
+            settings: agent_core_protocol::config_types::Settings {
                 model: "mock-model".to_string(),
                 reasoning_effort: None,
                 developer_instructions: None,

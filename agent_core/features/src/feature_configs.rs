@@ -1,8 +1,8 @@
 use crate::FeatureConfig;
 use crate::FeatureToml;
-use codex_network_policy_types::CredentialProviderConfig;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_utils_redacted_string::RedactedString;
+use agent_core_network_policy_types::CredentialProviderConfig;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_utils_redacted_string::RedactedString;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
@@ -201,10 +201,10 @@ pub struct GuardianV2ConfigToml {
     pub sync_elastic_sections: Option<BTreeMap<String, GuardianElasticSectionConfigToml>>,
     /// Transcript encoding for synchronous Guardian review and asynchronous scoring. Defaults to line.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub transcript_mode: Option<codex_protocol::TranscriptFormat>,
+    pub transcript_mode: Option<agent_core_protocol::TranscriptFormat>,
     /// Deprecated and ignored; asynchronous classification always uses conversations.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub async_classifier_mode: Option<codex_protocol::openai_models::AsyncClassifierMode>,
+    pub async_classifier_mode: Option<agent_core_protocol::openai_models::AsyncClassifierMode>,
     /// Soft reset limit for retained async history. Defaults to 100,000 tokens.
     /// If a fresh review reaches this limit, projected input may grow up to 20,000
     /// tokens beyond that review's reported usage. Even a limit of 1 can allow reuse.

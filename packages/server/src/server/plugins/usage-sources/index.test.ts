@@ -3,7 +3,7 @@ import type { UsageReportEntry } from "@getpaseo/protocol/messages";
 import { UsageSourceRegistry } from "./index.js";
 import {
   CLAUDE_ISOLATING_FLAGS as SERVER_CLAUDE_ISOLATING_FLAGS,
-  CODEX_ISOLATING_FLAGS as SERVER_CODEX_ISOLATING_FLAGS,
+  AGENT_CORE_ISOLATING_FLAGS as SERVER_AGENT_CORE_ISOLATING_FLAGS,
   selectProviderUsageEnv,
 } from "./provider-env.js";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
@@ -14,7 +14,7 @@ import {
   discover as discoverClaude,
   fetchUsage as fetchClaudeUsage,
 } from "../../../../../../plugins/claude-usage-source/server/usage.js";
-import { CODEX_ISOLATING_FLAGS as PLUGIN_CODEX_ISOLATING_FLAGS } from "../../../../../../plugins/codex-usage-source/server/usage.js";
+import { AGENT_CORE_ISOLATING_FLAGS as PLUGIN_AGENT_CORE_ISOLATING_FLAGS } from "../../../../../../plugins/codex-usage-source/server/usage.js";
 import { inputSchema as claudeInputSchema } from "../../../../../../plugins/claude-usage-source/shared/input.js";
 import {
   discover as discoverCursor,
@@ -615,21 +615,21 @@ test("reports arrive independently and a hung fetch settles as an error before c
 
 test("#6155: agent reports use only their session login despite host and sibling discoveries", async () => {
   const sessions = new Map([
-    ["codex-agent", { provider: "codex", env: {}, sessionKey: "codex-launch" }],
+    ["codex-agent", { provider: "agent_core", env: {}, sessionKey: "codex-launch" }],
     ["opencode-agent", { provider: "opencode", env: {}, sessionKey: "opencode-launch" }],
   ]);
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
     hasAgent: (id) => sessions.has(id),
     usageSession: (id) => sessions.get(id) ?? null,
   });
-  const codexError = { status: "error", error: "Codex usage API returned 500" };
+  const oauthError = { status: "error", error: "OpenAI OAuth usage API returned 500" };
   const expired = {
     status: "unavailable",
     problem: { kind: "expired", expiresAt: "2026-07-07T00:00:00.000Z", refreshedBy: "opencode" },
   };
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: async (scope) =>
       (scope.kind === "global" ? ["codex", "opencode"] : [scope.provider]).map((harness) => ({
         key: "same",
@@ -637,17 +637,17 @@ test("#6155: agent reports use only their session login despite host and sibling
         input: { harness },
       })),
     fetch: async (input) =>
-      (input as { harness: string }).harness === "codex" ? codexError : expired,
+      (input as { harness: string }).harness === "agent_core" ? oauthError : expired,
   });
   await registry.listReports();
   await registry.listReports({ agentId: "opencode-agent" });
-  expect((await registry.listReports({ agentId: "codex-agent" }))[0]?.report).toEqual(codexError);
+  expect((await registry.listReports({ agentId: "codex-agent" }))[0]?.report).toEqual(oauthError);
 });
 
 test("all failed host logins retain each source-supplied harness and remedy", async () => {
   const registry = new UsageSourceRegistry();
   const failures = [
-    { status: "error", error: "Codex usage API returned 500" },
+    { status: "error", error: "OpenAI OAuth usage API returned 500" },
     {
       status: "unavailable",
       problem: { kind: "expired", expiresAt: "2026-07-07T00:00:00.000Z", refreshedBy: "opencode" },
@@ -655,7 +655,7 @@ test("all failed host logins retain each source-supplied harness and remedy", as
     { status: "unavailable", problem: { kind: "rejected", status: 401, refreshedBy: "pi" } },
     { status: "unavailable", problem: { kind: "rejected", status: 403, refreshedBy: "omp" } },
   ];
-  const harnesses = ["Codex", "OpenCode", "Pi", "OMP"];
+  const harnesses = ["OpenAI OAuth", "OpenCode", "Pi", "OMP"];
   registry.register(
     source({
       id: "codex",
@@ -671,7 +671,7 @@ test("all failed host logins retain each source-supplied harness and remedy", as
 
 test("a working agent login never uses another harness's failure or host fallback cache", async () => {
   const sessions = new Map([
-    ["working", { provider: "codex", env: {}, sessionKey: "one" }],
+    ["working", { provider: "agent_core", env: {}, sessionKey: "one" }],
     ["broken", { provider: "opencode", env: {}, sessionKey: "two" }],
   ]);
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
@@ -685,14 +685,14 @@ test("a working agent login never uses another harness's failure or host fallbac
   const error = { status: "error", error: "OpenCode login rejected. Run opencode to refresh it." };
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: async (scope) =>
-      (scope.kind === "global" ? ["opencode", "codex"] : [scope.provider]).map((harness) => ({
+      (scope.kind === "global" ? ["opencode", "agent_core"] : [scope.provider]).map((harness) => ({
         key: "same",
         harness,
         input: harness,
       })),
-    fetch: async (input) => (input === "codex" ? available : error),
+    fetch: async (input) => (input === "agent_core" ? available : error),
   });
   const [host] = await registry.listReports();
   expect(host?.report).toEqual(available);
@@ -714,12 +714,12 @@ test("concurrent host and agent requests never share a different login's pending
   });
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
     hasAgent: () => true,
-    usageSession: () => ({ provider: "codex", env: {}, sessionKey: "launch" }),
+    usageSession: () => ({ provider: "agent_core", env: {}, sessionKey: "launch" }),
   });
   registry.register({
     id: "codex",
-    label: "Codex",
-    discover: async (scope) => [{ key: "same", harness: "Codex", input: scope.kind }],
+    label: "OpenAI OAuth",
+    discover: async (scope) => [{ key: "same", harness: "OpenAI OAuth", input: scope.kind }],
     fetch: async (input) =>
       input === "global" ? slow : { status: "error", error: "Session login failed" },
   });
@@ -733,15 +733,15 @@ test("concurrent host and agent requests never share a different login's pending
 test("duplicate logins across scopes appear only once in the host's errors", async () => {
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
     hasAgent: () => true,
-    usageSession: () => ({ provider: "codex", env: {}, sessionKey: "launch" }),
+    usageSession: () => ({ provider: "agent_core", env: {}, sessionKey: "launch" }),
   });
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: async (scope) => [
       {
         key: "same",
-        harness: "Codex",
+        harness: "OpenAI OAuth",
         input:
           scope.kind === "global"
             ? { path: "/auth", kind: "file" }
@@ -752,7 +752,7 @@ test("duplicate logins across scopes appear only once in the host's errors", asy
   });
   await registry.listReports({ agentId: "agent" });
   expect((await registry.listReports())[0]?.loginErrors).toEqual([
-    { harness: "Codex", report: { status: "error", error: "Login failed" } },
+    { harness: "OpenAI OAuth", report: { status: "error", error: "Login failed" } },
   ]);
 });
 
@@ -760,16 +760,16 @@ test("a hung login records its own timeout and still tries the next login", asyn
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, undefined, 25);
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: async () => [
-      { key: "same", harness: "Codex", input: 0 },
+      { key: "same", harness: "OpenAI OAuth", input: 0 },
       { key: "same", harness: "OpenCode", input: 1 },
     ],
     fetch: async (input) =>
       input === 0 ? new Promise(() => {}) : { status: "error", error: "Login rejected" },
   });
   expect((await registry.listReports())[0]?.loginErrors).toEqual([
-    { harness: "Codex", report: { status: "error", error: "Usage fetch timed out" } },
+    { harness: "OpenAI OAuth", report: { status: "error", error: "Usage fetch timed out" } },
     { harness: "OpenCode", report: { status: "error", error: "Login rejected" } },
   ]);
 });
@@ -854,7 +854,7 @@ test("successful history is isolated by login set and pruned when identities ret
 });
 
 test("host fallback history never supplies an agent's failed login, and removed agents lose history", async () => {
-  const sessions = new Map([["agent", { provider: "codex", env: {}, sessionKey: "one" }]]);
+  const sessions = new Map([["agent", { provider: "agent_core", env: {}, sessionKey: "one" }]]);
   let available = true;
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
     hasAgent: (id) => sessions.has(id),
@@ -883,7 +883,7 @@ test("host fallback history never supplies an agent's failed login, and removed 
   ).toEqual(success?.report);
   sessions.delete("agent");
   await registry.listReports();
-  sessions.set("agent", { provider: "codex", env: {}, sessionKey: "two" });
+  sessions.set("agent", { provider: "agent_core", env: {}, sessionKey: "two" });
   expect((await registry.listReports({ agentId: "agent" }))[0]?.lastSuccessful).toBeUndefined();
 });
 
@@ -1281,7 +1281,7 @@ test("#3589: host listings discover configured providers with distinct config di
       env: { CLAUDE_SECURESTORAGE_CONFIG_DIR: "/secure" },
     },
     { provider: "claude", label: "Claude (copy)", env: { CLAUDE_CONFIG_DIR: "/default-copy" } },
-    { provider: "codex", label: "Codex (work)", env: { CODEX_HOME: "/codex-work" } },
+    { provider: "agent_core", label: "Agent Core (work)", env: { CODEX_HOME: "/agent-core-work" } },
   ];
   const calls: unknown[] = [];
   const registry = new UsageSourceRegistry(Date.now, 300_000, undefined, {
@@ -1309,8 +1309,8 @@ test("#3589: host listings discover configured providers with distinct config di
   });
   registry.register({
     id: "codex",
-    label: "Codex",
-    providers: ["codex", "opencode", "pi", "omp"],
+    label: "OpenAI OAuth",
+    providers: ["agent_core", "opencode", "pi", "omp"],
     discover: async (scope) => {
       if (scope.kind === "global") return [];
       return [{ key: "work", input: scope.env.CODEX_HOME }];
@@ -1327,7 +1327,7 @@ test("#3589: host listings discover configured providers with distinct config di
     ["claude:secure", "available"],
     ["codex:work", "available"],
   ]);
-  expect(calls).toEqual(["/default", "/default-copy", "/work", "/secure", "/codex-work"]);
+  expect(calls).toEqual(["/default", "/default-copy", "/work", "/secure", "/agent-core-work"]);
   providers = [];
   expect((await registry.listReports()).map((entry) => entry.id)).toEqual(["claude:default"]);
 });
@@ -1350,7 +1350,11 @@ test("#3589: configured provider discovery dispatches ONLY to sources whose prov
     usageSession: () => null,
     providerEnvironments: () => [
       { provider: "claude", label: "Claude (work)", env: { CLAUDE_CONFIG_DIR: "/claude-work" } },
-      { provider: "codex", label: "Codex (work)", env: { CODEX_HOME: "/codex-work" } },
+      {
+        provider: "agent_core",
+        label: "Agent Core (work)",
+        env: { CODEX_HOME: "/agent-core-work" },
+      },
     ],
   });
   registry.register({
@@ -1365,8 +1369,8 @@ test("#3589: configured provider discovery dispatches ONLY to sources whose prov
   });
   registry.register({
     id: "codex",
-    label: "Codex",
-    providers: ["codex", "opencode"],
+    label: "OpenAI OAuth",
+    providers: ["agent_core", "opencode"],
     discover: async (scope) => {
       record("codex", scope);
       return [];
@@ -1401,7 +1405,7 @@ test("#3589: configured provider discovery dispatches ONLY to sources whose prov
   ]);
   expect(seenBySource.get("codex")).toEqual([
     { kind: "global" },
-    { kind: "session", provider: "codex", env: { CODEX_HOME: "/codex-work" } },
+    { kind: "session", provider: "agent_core", env: { CODEX_HOME: "/agent-core-work" } },
   ]);
   expect(seenBySource.get("third-party-unscoped")).toEqual([{ kind: "global" }]);
   expect(seenBySource.get("third-party-other")).toEqual([{ kind: "global" }]);
@@ -1431,15 +1435,15 @@ test("#3589: configured provider discovery strips secret and arbitrary env vars 
         launch: { command: "/opt/claude-nightly/claude", args: [] },
       },
       {
-        provider: "codex",
-        label: "Codex (work with OPENAI_API_KEY in shell)",
+        provider: "agent_core",
+        label: "Agent Core (work with OPENAI_API_KEY in shell)",
         env: {
           HOME: "/home/alice",
-          CODEX_HOME: "/codex-work",
+          CODEX_HOME: "/agent-core-work",
           OPENAI_API_KEY: "sk-openai-secret",
           MY_SECRET: "arbitrary-secret",
         },
-        launch: { command: "codex", args: [] },
+        launch: { command: "agent_core", args: [] },
       },
       {
         provider: "claude",
@@ -1542,54 +1546,54 @@ test("#3589: configured provider discovery strips secret and arbitrary env vars 
         configuredEnvKeys: ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_USE_FOUNDRY"],
       },
       {
-        provider: "codex",
-        label: "Codex (api-key)",
+        provider: "agent_core",
+        label: "Agent Core (custom API key)",
         env: {
           HOME: "/home/alice",
           CODEX_HOME: "/codex-apikey",
-          CODEX_API_KEY: "sk-codex-key",
+          EDA_AGENT_CORE_API_KEY_custom: "sk-agent-core-key",
         },
-        configuredEnvKeys: ["CODEX_HOME", "CODEX_API_KEY"],
+        configuredEnvKeys: ["CODEX_HOME", "EDA_AGENT_CORE_API_KEY_custom"],
       },
       {
-        provider: "codex",
-        label: "Codex (access-token)",
+        provider: "agent_core",
+        label: "Agent Core (custom access token)",
         env: {
           HOME: "/home/alice",
           CODEX_HOME: "/codex-token",
-          CODEX_ACCESS_TOKEN: "at-codex-token",
+          EDA_AGENT_CORE_API_KEY_token: "at-agent-core-token",
         },
-        configuredEnvKeys: ["CODEX_HOME", "CODEX_ACCESS_TOKEN"],
+        configuredEnvKeys: ["CODEX_HOME", "EDA_AGENT_CORE_API_KEY_token"],
       },
       {
-        provider: "codex",
-        label: "Codex (search)",
+        provider: "agent_core",
+        label: "Agent Core (search)",
         env: {
           HOME: "/home/alice",
           CODEX_HOME: "/codex-search",
         },
         configuredEnvKeys: ["CODEX_HOME"],
-        launch: { command: "codex", args: ["--search"] },
+        launch: { command: "agent_core", args: ["--search"] },
       },
       {
-        provider: "codex",
-        label: "Codex (profile flag)",
+        provider: "agent_core",
+        label: "Agent Core (profile flag)",
         env: {
           HOME: "/home/alice",
           CODEX_HOME: "/codex-profile",
         },
         configuredEnvKeys: ["CODEX_HOME"],
-        launch: { command: "codex", args: ["--profile", "work"] },
+        launch: { command: "agent_core", args: ["--profile", "work"] },
       },
       {
-        provider: "codex",
-        label: "Codex (wrapper)",
+        provider: "agent_core",
+        label: "Agent Core (wrapper)",
         env: {
           HOME: "/home/alice",
           CODEX_HOME: "/codex-wrapper",
         },
         configuredEnvKeys: ["CODEX_HOME"],
-        launch: { command: "/opt/homebrew/bin/teamcodex", args: ["run", "--"] },
+        launch: { command: "/opt/homebrew/bin/team-agent-core", args: ["run", "--"] },
       },
     ],
   });
@@ -1605,8 +1609,8 @@ test("#3589: configured provider discovery strips secret and arbitrary env vars 
   });
   registry.register({
     id: "codex",
-    label: "Codex",
-    providers: ["codex"],
+    label: "OpenAI OAuth",
+    providers: ["agent_core"],
     discover: async (scope) => {
       if (scope.kind === "session") receivedEnvs.push({ source: "codex", env: scope.env });
       return [];
@@ -1633,7 +1637,7 @@ test("#3589: configured provider discovery strips secret and arbitrary env vars 
       source: "codex",
       env: {
         HOME: "/home/alice",
-        CODEX_HOME: "/codex-work",
+        CODEX_HOME: "/agent-core-work",
       },
     },
     {
@@ -1831,7 +1835,7 @@ function observedUsageRegistry(now: () => number) {
   const sessions = new Map([
     ["working", { provider: "claude", env: { HOME: "/work" }, sessionKey: "launch-1" }],
     ["elsewhere", { provider: "claude", env: { HOME: "/other" }, sessionKey: "launch-2" }],
-    ["codex-agent", { provider: "codex", env: { HOME: "/work" }, sessionKey: "launch-3" }],
+    ["codex-agent", { provider: "agent_core", env: { HOME: "/work" }, sessionKey: "launch-3" }],
     ["no-account", { provider: "claude", env: { HOME: "/missing" }, sessionKey: "launch-4" }],
   ]);
   const fetched: string[] = [];
@@ -1863,7 +1867,7 @@ function observedUsageRegistry(now: () => number) {
   });
   registry.register({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     discover: async (scope) => {
       if (scope.kind === "session" && scope.provider !== "codex") return [];
       return [{ key: "codex-acct", input: "codex-acct" }];
@@ -1964,7 +1968,7 @@ test("usage an agent observes moves only its account's cached report, and keeps 
   expect(fetched.filter((input) => input === "work")).toHaveLength(2);
 });
 
-test("Codex observations update windows, balances, and planLabel on the discovered account's cached report", async () => {
+test("OpenAI OAuth observations update windows, balances, and planLabel on the discovered account's cached report", async () => {
   let now = 1_000;
   const { registry } = observedUsageRegistry(() => now);
   const announced: UsageReportEntry[] = [];
@@ -2328,30 +2332,34 @@ test("#11529: selectProviderUsageEnv keeps stock binaries with harmless flags an
     expect(selectProviderUsageEnv({ provider: "claude", env: claudeEnv, launch })).toBeNull();
   }
 
-  const codexEnv = { HOME: "/home/alice", CODEX_HOME: "/codex-work" };
+  const agentCoreEnv = { HOME: "/home/alice", CODEX_HOME: "/agent-core-work" };
   for (const launch of [
-    { command: "codex", args: ["--search"] },
-    { command: "codex.exe", args: ["--no-alt-screen", "-C", "/tmp/work"] },
+    { command: "agent_core", args: ["--search"] },
+    { command: "agent_core.exe", args: ["--no-alt-screen", "-C", "/tmp/work"] },
   ]) {
-    expect(selectProviderUsageEnv({ provider: "codex", env: codexEnv, launch })).toEqual(codexEnv);
+    expect(selectProviderUsageEnv({ provider: "agent_core", env: agentCoreEnv, launch })).toEqual(
+      agentCoreEnv,
+    );
   }
   for (const launch of [
-    { command: "/usr/local/bin/codex-proxy-wrapper", args: [] },
-    { command: "codex", args: ["-c", "model_provider=azure"] },
-    { command: "codex", args: ["--config=profile=work"] },
-    { command: "codex", args: ["-p", "work"] },
-    { command: "codex", args: ["--profile", "work"] },
-    { command: "codex", args: ["--oss"] },
-    { command: "codex", args: ["--local-provider", "ollama"] },
-    { command: "codex", args: ["--remote", "ws://127.0.0.1:9000"] },
-    { command: "codex", args: ["--remote-auth-token-env", "TOK"] },
-    { command: "codex", args: ["--startup-sign-out"] },
+    { command: "/usr/local/bin/agent-core-proxy-wrapper", args: [] },
+    { command: "agent_core", args: ["-c", "model_provider=azure"] },
+    { command: "agent_core", args: ["--config=profile=work"] },
+    { command: "agent_core", args: ["-p", "work"] },
+    { command: "agent_core", args: ["--profile", "work"] },
+    { command: "agent_core", args: ["--oss"] },
+    { command: "agent_core", args: ["--local-provider", "ollama"] },
+    { command: "agent_core", args: ["--remote", "ws://127.0.0.1:9000"] },
+    { command: "agent_core", args: ["--remote-auth-token-env", "TOK"] },
+    { command: "agent_core", args: ["--startup-sign-out"] },
   ]) {
-    expect(selectProviderUsageEnv({ provider: "codex", env: codexEnv, launch })).toBeNull();
+    expect(
+      selectProviderUsageEnv({ provider: "agent_core", env: agentCoreEnv, launch }),
+    ).toBeNull();
   }
 
   expect(SERVER_CLAUDE_ISOLATING_FLAGS).toEqual(PLUGIN_CLAUDE_ISOLATING_FLAGS);
-  expect(SERVER_CODEX_ISOLATING_FLAGS).toEqual(PLUGIN_CODEX_ISOLATING_FLAGS);
+  expect(SERVER_AGENT_CORE_ISOLATING_FLAGS).toEqual(PLUGIN_AGENT_CORE_ISOLATING_FLAGS);
 });
 
 test("target discovery shares the deadline and continues warming after a timeout", async () => {

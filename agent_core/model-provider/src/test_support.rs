@@ -1,9 +1,9 @@
 //! Fixtures for integration tests that seed provider credentials and model caches.
 
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_models_manager::cache::ModelsCacheEntry;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_models_manager::cache::ModelsCacheEntry;
+use agent_core_protocol::openai_models::ModelInfo;
 
 /// Constructs a cache fixture matching the supplied test provider and authentication.
 pub fn models_cache_entry(
@@ -14,7 +14,7 @@ pub fn models_cache_entry(
     ModelsCacheEntry {
         fetched_at: std::time::SystemTime::now().into(),
         etag: None,
-        client_version: Some(codex_models_manager::client_version_to_whole()),
+        client_version: Some(agent_core_models_manager::client_version_to_whole()),
         identity: crate::models_identity::identity(provider_info, auth).ok(),
         models,
     }

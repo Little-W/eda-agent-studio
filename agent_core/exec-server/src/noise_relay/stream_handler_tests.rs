@@ -1,9 +1,9 @@
 use std::time::Instant;
 
 use anyhow::Result;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::RequestId;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::RequestId;
 use pretty_assertions::assert_eq;
 
 use super::NoiseStreamHandler;
@@ -30,7 +30,7 @@ fn local_decode_starts_request_span_before_queueing() -> Result<()> {
         id: RequestId::Integer(1),
         method: "test/queued".to_string(),
         params: Some(serde_json::json!({"secret": "SYNTHETIC_PRIVATE_PAYLOAD"})),
-        trace: Some(codex_protocol::protocol::W3cTraceContext {
+        trace: Some(agent_core_protocol::protocol::W3cTraceContext {
             traceparent: Some("00-00000000000000000000000000000001-0000000000000002-01".to_owned()),
             tracestate: None,
         }),

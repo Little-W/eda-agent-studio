@@ -5,16 +5,16 @@ mod common;
 #[cfg(target_os = "linux")]
 use anyhow::Context;
 #[cfg(target_os = "linux")]
-use codex_exec_server::Environment;
-use codex_exec_server::InitializeParams;
-use codex_exec_server::InitializeResponse;
-use codex_exec_server_protocol::JSONRPCError;
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCResponse;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::InitializeParams;
+use agent_core_exec_server::InitializeResponse;
+use agent_core_exec_server_protocol::JSONRPCError;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCResponse;
 #[cfg(target_os = "linux")]
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 #[cfg(target_os = "linux")]
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use common::exec_server::exec_server;
 use pretty_assertions::assert_eq;
 #[cfg(target_os = "linux")]
@@ -38,7 +38,7 @@ async fn exec_server_reports_malformed_websocket_json_and_keeps_running() -> any
     let JSONRPCMessage::Error(JSONRPCError { id, error }) = response else {
         panic!("expected malformed-message error response");
     };
-    assert_eq!(id, codex_exec_server_protocol::RequestId::Integer(-1));
+    assert_eq!(id, agent_core_exec_server_protocol::RequestId::Integer(-1));
     assert_eq!(error.code, -32600);
     assert!(
         error
@@ -80,8 +80,8 @@ async fn exec_server_reports_malformed_websocket_json_and_keeps_running() -> any
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn exec_server_accepts_binary_websocket_json() -> anyhow::Result<()> {
     let mut server = exec_server().await?;
-    let initialize_id = codex_exec_server_protocol::RequestId::Integer(1);
-    let initialize = JSONRPCMessage::Request(codex_exec_server_protocol::JSONRPCRequest {
+    let initialize_id = agent_core_exec_server_protocol::RequestId::Integer(1);
+    let initialize = JSONRPCMessage::Request(agent_core_exec_server_protocol::JSONRPCRequest {
         id: initialize_id.clone(),
         method: "initialize".to_string(),
         params: Some(serde_json::to_value(InitializeParams {

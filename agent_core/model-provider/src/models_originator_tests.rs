@@ -1,12 +1,12 @@
 //! End-to-end catalog partitioning through provider headers, manager state, and file storage.
 
 use super::*;
-use codex_http_client::OutboundProxyPolicy;
-use codex_models_manager::manager::ModelsManager;
-use codex_models_manager::manager::OpenAiModelsManager;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::openai_models::ModelsResponse;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_models_manager::manager::ModelsManager;
+use agent_core_models_manager::manager::OpenAiModelsManager;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::openai_models::ModelsResponse;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -23,11 +23,11 @@ async fn originator_managers_share_api_key_discovery_policy() {
     let mut provider = ModelProviderInfo::create_openai_provider(Some(server.uri()));
     provider.model_catalog_url = Some(format!("{}/models", server.uri()).into());
     provider.http_headers = Some(std::collections::HashMap::from([(
-        codex_model_provider_info::RESIDENCY_HEADER_NAME.to_string(),
+        agent_core_model_provider_info::RESIDENCY_HEADER_NAME.to_string(),
         "us".into(),
     )]));
     let mut model = model_info_from_slug("gpt-5.5");
-    model.visibility = codex_protocol::openai_models::ModelVisibility::List;
+    model.visibility = agent_core_protocol::openai_models::ModelVisibility::List;
 
     let catalog = ModelsResponse {
         models: vec![model],
@@ -49,7 +49,7 @@ async fn originator_managers_share_api_key_discovery_policy() {
     ));
     let manager = OpenAiModelsManager::new(home.path().to_path_buf(), endpoint, Some(auth));
     let work = manager.for_originator("codex_work_cca").unwrap();
-    let bundled = codex_models_manager::bundled_models_response().unwrap();
+    let bundled = agent_core_models_manager::bundled_models_response().unwrap();
     let client = HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault);
     assert_eq!(
         work.raw_model_catalog(RefreshStrategy::Online, client.clone())
@@ -103,7 +103,7 @@ async fn originator_catalogs_are_isolated_and_reused_from_disk() {
     provider.http_headers = Some(std::collections::HashMap::from([
         ("Originator".to_string(), "provider-default".into()),
         (
-            codex_model_provider_info::RESIDENCY_HEADER_NAME.to_string(),
+            agent_core_model_provider_info::RESIDENCY_HEADER_NAME.to_string(),
             "us".into(),
         ),
     ]));
@@ -123,7 +123,7 @@ async fn originator_catalogs_are_isolated_and_reused_from_disk() {
         .chain(surface_originators)
     {
         let mut model = model_info_from_slug("gpt-5.5");
-        model.visibility = codex_protocol::openai_models::ModelVisibility::List;
+        model.visibility = agent_core_protocol::openai_models::ModelVisibility::List;
 
         model.description = Some(originator.to_string());
         let catalog = ModelsResponse {

@@ -189,8 +189,8 @@ async fn load_rejects_invalid_configuration() {
     };
     let err = AwsAuthContext::load(
         config,
-        codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
     )
     .await
@@ -205,8 +205,8 @@ async fn load_rejects_invalid_configuration() {
     };
     let err = AwsAuthContext::load_profile(
         config,
-        codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
     )
     .await

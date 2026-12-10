@@ -2,39 +2,39 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_config::types::ToolSuggestDiscoverable;
-use codex_config::types::ToolSuggestDiscoverableType;
-use codex_connectors::ConnectorDirectoryCacheContext;
-use codex_connectors::ConnectorDirectoryCacheKey;
-use codex_core::NewThread;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core_plugins::startup_sync::curated_plugins_repo_path;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::approvals::ElicitationAction;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::approvals::ElicitationRequestEvent;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_config::types::ToolSuggestDiscoverable;
+use agent_core_config::types::ToolSuggestDiscoverableType;
+use agent_core_connectors::ConnectorDirectoryCacheContext;
+use agent_core_connectors::ConnectorDirectoryCacheKey;
+use agent_core_core::NewThread;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core_plugins::startup_sync::curated_plugins_repo_path;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::approvals::ElicitationAction;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::approvals::ElicitationRequestEvent;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
@@ -956,8 +956,8 @@ async fn unavailable_recommendations_preserve_legacy_workflow(
         auth.get_chatgpt_user_id(),
         auth.is_workspace_account(),
     );
-    let client = codex_login::default_client::create_client();
-    codex_connectors::list_all_connectors_with_options(
+    let client = agent_core_login::default_client::create_client();
+    agent_core_connectors::list_all_connectors_with_options(
         ConnectorDirectoryCacheContext::new(test.home.path().to_path_buf(), cache_key),
         auth.is_workspace_account(),
         /*force_refetch*/ true,
@@ -1135,11 +1135,11 @@ async fn local_plugin_skill_availability_reaches_tool_suggestion_candidates(
 
     let server = start_mock_server().await;
     let apps_server = AppsTestServer::mount(&server).await?;
-    let codex_home = Arc::new(TempDir::new()?);
-    let curated_root = curated_plugins_repo_path(codex_home.path());
+    let agent_core_home = Arc::new(TempDir::new()?);
+    let curated_root = curated_plugins_repo_path(agent_core_home.path());
     let plugin_root = curated_root.join("plugins/sample");
     std::fs::create_dir_all(curated_root.join(".agents/plugins"))?;
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.join("skills/search"))?;
     std::fs::write(
         curated_root.join(".agents/plugins/marketplace.json"),
@@ -1152,7 +1152,7 @@ async fn local_plugin_skill_availability_reaches_tool_suggestion_candidates(
 }"#,
     )?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"sample","description":"Search sample data"}"#,
     )?;
     std::fs::write(
@@ -1160,7 +1160,7 @@ async fn local_plugin_skill_availability_reaches_tool_suggestion_candidates(
         "---\nname: search\ndescription: Search sample data\n---\n",
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "[features]\nplugins = true\n\n[[skills.config]]\nname = \"sample:search\"\nenabled = {skill_enabled}\n"
         ),
@@ -1184,7 +1184,7 @@ async fn local_plugin_skill_availability_reaches_tool_suggestion_candidates(
     )
     .await;
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config({
             let apps_base_url = apps_server.chatgpt_base_url.clone();
@@ -1452,7 +1452,7 @@ async fn run_remote_plugin_install_metadata_case() -> Result<()> {
                 "thread_id": thread_id,
                 "turn_id": turn_id,
                 "model_slug": "gpt-5.5",
-                "product_client_id": codex_login::default_client::originator().value,
+                "product_client_id": agent_core_login::default_client::originator().value,
             }
         })
     );
@@ -1716,7 +1716,7 @@ async fn exec_omits_install_tools(recommendations: Value) -> Result<()> {
     test.submit_turn("list tools").await?;
     test.codex
         .set_app_server_client_info(
-            Some("codex_exec".to_string()),
+            Some("agent_core_exec".to_string()),
             /*app_server_client_version*/ None,
         )
         .await?;

@@ -1,14 +1,14 @@
 use crate::config::Config;
-use codex_config::types::OtelExporterKind as Kind;
-use codex_config::types::OtelHttpProtocol as Protocol;
-use codex_features::Feature;
-use codex_login::default_client::originator;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHeadersHelper;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_otel::OtelTlsConfig as OtelTlsSettings;
+use agent_core_config::types::OtelExporterKind as Kind;
+use agent_core_config::types::OtelHttpProtocol as Protocol;
+use agent_core_features::Feature;
+use agent_core_login::default_client::originator;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHeadersHelper;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::OtelTlsConfig as OtelTlsSettings;
 use std::error::Error;
 use std::num::NonZeroU64;
 use std::time::Duration;
@@ -93,14 +93,14 @@ pub fn build_provider(
         .otel
         .as_deref();
     let helper_targets =
-        managed_otel.map(codex_config::OtelRequirementsToml::headers_helper_targets);
+        managed_otel.map(agent_core_config::OtelRequirementsToml::headers_helper_targets);
     let headers_helper = config
         .otel
         .headers_helper
         .as_ref()
         .map(|command| OtelHeadersHelper {
             command: command.clone(),
-            codex_home: config.codex_home.to_path_buf(),
+            agent_core_home: config.agent_core_home.to_path_buf(),
             managed: managed_otel.is_some_and(|otel| otel.headers_helper.is_some()),
             apply_to_logs: helper_targets.is_none_or(|targets| targets.logs),
             apply_to_traces: helper_targets.is_none_or(|targets| targets.traces),
@@ -131,13 +131,13 @@ pub fn record_process_start(otel: Option<&OtelProvider>, originator: &str) {
     let Some(metrics) = otel.and_then(OtelProvider::metrics) else {
         return;
     };
-    let _ = codex_otel::record_process_start_once(metrics, originator);
+    let _ = agent_core_otel::record_process_start_once(metrics, originator);
 }
 
 pub fn install_sqlite_telemetry(otel: Option<&OtelProvider>, originator: &str) {
     let Some(metrics) = otel.and_then(OtelProvider::metrics) else {
         return;
     };
-    let telemetry = codex_rollout::sqlite_telemetry_recorder(metrics.clone(), originator);
-    let _ = codex_state::install_process_db_telemetry(telemetry);
+    let telemetry = agent_core_rollout::sqlite_telemetry_recorder(metrics.clone(), originator);
+    let _ = agent_core_state::install_process_db_telemetry(telemetry);
 }

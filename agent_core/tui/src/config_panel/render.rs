@@ -41,11 +41,11 @@ use unicode_width::UnicodeWidthStr;
 pub(crate) const EFFECTS_VIEW_ID: &str = "config-effects";
 
 pub(crate) fn reasoning_summary(
-    configured: Option<codex_protocol::config_types::ReasoningSummary>,
+    configured: Option<agent_core_protocol::config_types::ReasoningSummary>,
     backend: crate::backend_id::BackendId,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
-    use codex_protocol::config_types::ReasoningSummary;
+    use agent_core_protocol::config_types::ReasoningSummary;
 
     let current = configured.unwrap_or(ReasoningSummary::Auto);
     let choices = [
@@ -84,12 +84,12 @@ pub(crate) fn reasoning_summary(
     }
 }
 
-pub(crate) fn effects(tui: &codex_config::types::Tui, keymap: &ListKeymap) -> SelectionViewParams {
+pub(crate) fn effects(tui: &agent_core_config::types::Tui, keymap: &ListKeymap) -> SelectionViewParams {
     effects_with_toggle_states(tui, keymap, &[])
 }
 
 pub(crate) fn effects_with_toggle_states(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
     toggle_states: &[Option<SelectionToggleState>],
 ) -> SelectionViewParams {
@@ -163,7 +163,7 @@ pub(crate) fn effects_with_toggle_states(
 }
 
 pub(crate) fn mouse_scroll_speed(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
     let current = tui.mouse_scroll_speed.unwrap_or(1.0);
@@ -204,10 +204,10 @@ pub(crate) fn mouse_scroll_speed(
 }
 
 pub(crate) fn notification_condition(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
-    use codex_config::types::NotificationCondition;
+    use agent_core_config::types::NotificationCondition;
 
     let current = tui.notification_settings.condition;
     let conditions = [
@@ -243,10 +243,10 @@ pub(crate) fn notification_condition(
 }
 
 pub(crate) fn copy_on_select(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
-    use codex_config::types::CopyOnSelect;
+    use agent_core_config::types::CopyOnSelect;
 
     let current = tui.copy_on_select;
     let modes = [
@@ -282,10 +282,10 @@ pub(crate) fn copy_on_select(
 }
 
 pub(crate) fn right_click_paste(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
-    use codex_config::types::RightClickPaste;
+    use agent_core_config::types::RightClickPaste;
 
     let current = tui.right_click_paste;
     let modes = [
@@ -318,10 +318,10 @@ pub(crate) fn right_click_paste(
 }
 
 pub(crate) fn session_picker_layout(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
 ) -> SelectionViewParams {
-    use codex_config::types::SessionPickerViewMode;
+    use agent_core_config::types::SessionPickerViewMode;
 
     let current = tui.session_picker_view.unwrap_or_default();
     let modes = [
@@ -356,11 +356,11 @@ pub(crate) fn session_picker_layout(
 }
 
 pub(crate) fn resume_directory(
-    tui: &codex_config::types::Tui,
+    tui: &agent_core_config::types::Tui,
     keymap: &ListKeymap,
     current_availability: ResumeCurrentAvailability,
 ) -> SelectionViewParams {
-    use codex_config::types::ResumeCwdMode;
+    use agent_core_config::types::ResumeCwdMode;
 
     let current = tui.resume_cwd;
     let modes = [

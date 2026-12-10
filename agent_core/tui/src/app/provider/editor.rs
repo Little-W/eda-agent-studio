@@ -14,7 +14,7 @@ use crate::onboarding::ProviderInput;
 use crate::onboarding::move_provider_field;
 use crate::render::renderable::Renderable;
 use crate::wrapping::word_wrap_lines;
-use codex_app_server_protocol::ModelProviderConfigWriteParams;
+use agent_core_app_server_protocol::ModelProviderConfigWriteParams;
 use crossterm::cursor::SetCursorStyle;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;

@@ -8,11 +8,11 @@ pub use crate::guardian::prepare_review_prewarm;
 pub use crate::mcp_tool_call::conversation_history::conversation_history_tools;
 
 use crate::session::session::Session;
-use codex_history::RolloutItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianResponseAttribution;
-use codex_protocol::protocol::RawResponseCompletedEvent;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianResponseAttribution;
+use agent_core_protocol::protocol::RawResponseCompletedEvent;
+use agent_core_protocol::protocol::TokenUsage;
 use std::sync::Weak;
 
 /// Reviewers are pooled across turns, so only the requesting thread is bound here.
@@ -58,14 +58,14 @@ pub enum ReviewRetrieval {
 /// How the host requests review of a single recorded tool call.
 pub enum RecordedReviewMode {
     Transcript {
-        root_evidence: Option<codex_app_server_protocol::GuardianRootEvidence>,
+        root_evidence: Option<agent_core_app_server_protocol::GuardianRootEvidence>,
     },
     /// Route pending history under the recorded review deadline.
-    Attached(codex_extension_api::ExtensionFuture<'static, Result<(), ReviewPreparationError>>),
+    Attached(agent_core_extension_api::ExtensionFuture<'static, Result<(), ReviewPreparationError>>),
 }
 
 impl RecordedReviewMode {
-    pub(crate) fn root_evidence(&self) -> Option<&codex_app_server_protocol::GuardianRootEvidence> {
+    pub(crate) fn root_evidence(&self) -> Option<&agent_core_app_server_protocol::GuardianRootEvidence> {
         match self {
             Self::Transcript { root_evidence } => root_evidence.as_ref(),
             Self::Attached(_) => None,
@@ -77,12 +77,12 @@ impl RecordedReviewMode {
 #[derive(Debug, PartialEq, Eq)]
 pub struct GuardianReviewResult {
     pub call_id: String,
-    pub assessment: codex_guardian_reviewer::GuardianAssessment,
+    pub assessment: agent_core_guardian_reviewer::GuardianAssessment,
 }
 
 /// Scope backend reviewer attribution to the provider-selected Guardian model.
 pub fn reviewer_headers(config: &crate::config::Config) -> crate::CodexResponsesHeaders {
-    let provider = codex_model_provider::create_model_provider(
+    let provider = agent_core_model_provider::create_model_provider(
         config.model_provider.clone(),
         /*auth_manager*/ None,
     );
@@ -146,13 +146,13 @@ pub trait AttachedReviewer: Send + Sync {
     /// Resolve the worker's currently loaded root. The root actor uses its own reset signal.
     fn root_thread(
         &self,
-    ) -> codex_extension_api::ExtensionFuture<'_, Option<std::sync::Arc<crate::CodexThread>>>;
+    ) -> agent_core_extension_api::ExtensionFuture<'_, Option<std::sync::Arc<crate::CodexThread>>>;
 
     fn prepare<'a>(
         &'a self,
         setup: &'a PreparedGuardianContext,
         cancel: &'a tokio_util::sync::CancellationToken,
-    ) -> codex_extension_api::ExtensionFuture<
+    ) -> agent_core_extension_api::ExtensionFuture<
         'a,
         Result<Box<dyn PreparedAssessment>, ReviewPreparationError>,
     >;
@@ -163,6 +163,6 @@ pub trait AttachedReviewer: Send + Sync {
 pub trait PreparedAssessment: Send + Sync {
     fn runtime(&self) -> &GuardianReviewSession;
     /// Whether this reservation opened a reviewer or continued a retained one.
-    fn session_kind(&self) -> codex_analytics::GuardianReviewSessionKind;
-    fn finish(self: Box<Self>, disposition: codex_guardian_reviewer::SessionDisposition);
+    fn session_kind(&self) -> agent_core_analytics::GuardianReviewSessionKind;
+    fn finish(self: Box<Self>, disposition: agent_core_guardian_reviewer::SessionDisposition);
 }

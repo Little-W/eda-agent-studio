@@ -7,16 +7,16 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::to_response;
-use codex_app_server_protocol::CapabilityRootLocation;
-use codex_app_server_protocol::ListMcpServerStatusParams;
-use codex_app_server_protocol::ListMcpServerStatusResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SelectedCapabilityRoot;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::UserInput;
-use codex_exec_server::CreateDirectoryOptions;
+use agent_core_app_server_protocol::CapabilityRootLocation;
+use agent_core_app_server_protocol::ListMcpServerStatusParams;
+use agent_core_app_server_protocol::ListMcpServerStatusResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SelectedCapabilityRoot;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_exec_server::CreateDirectoryOptions;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -40,14 +40,14 @@ async fn spawned_agent_inherits_selected_executor_skill(
     disabled: bool,
 ) -> Result<()> {
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_extra_config(
             "[features.multi_agent_v2]\nenabled = true\n\n[skills]\ninclude_instructions = true\n",
         )
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
 
@@ -55,7 +55,7 @@ async fn spawned_agent_inherits_selected_executor_skill(
     let auto_env = app_server.auto_env()?;
     let environment_id = auto_env.selection().environment_id.clone();
     let plugin_dir = auto_env.selection().cwd.join("spawn-plugin")?;
-    let manifest_dir = plugin_dir.join(".codex-plugin")?;
+    let manifest_dir = plugin_dir.join(".agent-core-plugin")?;
     let skill_dir = plugin_dir.join("skills/deploy")?;
     let file_system = auto_env.environment().get_filesystem();
     for directory in [&manifest_dir, &skill_dir] {

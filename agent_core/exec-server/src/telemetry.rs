@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_otel::MetricsClient;
+use agent_core_otel::MetricsClient;
 use tracing::warn;
 
 /// Registry-issued identity captured from the executor's authenticated relay connection.
@@ -89,7 +89,7 @@ impl ConnectionTransport {
 
 pub(crate) fn record_recovery_retention_expired(reason: &str, retention: Duration) {
     tracing::event!(
-        target: "codex_otel.log_only",
+        target: "agent_core_otel.log_only",
         parent: None,
         tracing::Level::INFO,
         event.name = "codex.exec_server.recovery_retention_expired",
@@ -214,7 +214,7 @@ impl ExecServerTelemetry {
             .inner
             .as_ref()
             .map(|inner| inner.metrics.clone())
-            .or_else(codex_otel::global)
+            .or_else(agent_core_otel::global)
         else {
             return;
         };
@@ -241,7 +241,7 @@ impl ExecServerTelemetry {
             .inner
             .as_ref()
             .map(|inner| inner.metrics.clone())
-            .or_else(codex_otel::global)
+            .or_else(agent_core_otel::global)
         else {
             return;
         };
@@ -272,7 +272,7 @@ impl ExecServerTelemetry {
         self.with_inner(|inner| {
             inner.adjust_process_count(/*delta*/ 1);
         });
-        let parent = codex_otel::current_span_w3c_trace_context();
+        let parent = agent_core_otel::current_span_w3c_trace_context();
         // `parent:` accepts a local tracing span/ID, not a W3C context. A local
         // parent would keep the request span alive until process exit and delay
         // its export. Use `parent: None`, then set the W3C parent below to link
@@ -285,7 +285,7 @@ impl ExecServerTelemetry {
             result = tracing::field::Empty,
         );
         if let Some(parent) = parent {
-            codex_otel::set_parent_from_w3c_trace_context(&span, &parent);
+            agent_core_otel::set_parent_from_w3c_trace_context(&span, &parent);
         }
         ProcessMetricGuard {
             telemetry: self.clone(),

@@ -5,32 +5,32 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::HookEventName;
-use codex_app_server_protocol::HookHandlerMetadata;
-use codex_app_server_protocol::HookMetadata;
-use codex_app_server_protocol::HookSource;
-use codex_app_server_protocol::HookTrustStatus;
-use codex_app_server_protocol::HooksListEntry;
-use codex_app_server_protocol::HooksListParams;
-use codex_app_server_protocol::HooksListResponse;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::ThreadArchiveParams;
-use codex_app_server_protocol::ThreadArchiveResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_core::config::set_project_trust_level;
-use codex_core_plugins::store::PluginStore;
-use codex_features::Feature;
-use codex_plugin::PluginId;
-use codex_protocol::config_types::TrustLevel;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::HookEventName;
+use agent_core_app_server_protocol::HookHandlerMetadata;
+use agent_core_app_server_protocol::HookMetadata;
+use agent_core_app_server_protocol::HookSource;
+use agent_core_app_server_protocol::HookTrustStatus;
+use agent_core_app_server_protocol::HooksListEntry;
+use agent_core_app_server_protocol::HooksListParams;
+use agent_core_app_server_protocol::HooksListResponse;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::ThreadArchiveParams;
+use agent_core_app_server_protocol::ThreadArchiveResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_core_plugins::store::PluginStore;
+use agent_core_features::Feature;
+use agent_core_plugin::PluginId;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::skip_if_host_windows;
 use core_test_support::skip_if_remote;
 use pretty_assertions::assert_eq;
@@ -44,7 +44,7 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 struct NormalizedHookIdentity {
     event_name: &'static str,
     #[serde(flatten)]
-    group: codex_config::MatcherGroup,
+    group: agent_core_config::MatcherGroup,
 }
 
 fn command_hook_hash(
@@ -58,9 +58,9 @@ fn command_hook_hash(
 ) -> String {
     let identity = NormalizedHookIdentity {
         event_name,
-        group: codex_config::MatcherGroup {
+        group: agent_core_config::MatcherGroup {
             matcher: matcher.map(ToOwned::to_owned),
-            hooks: vec![codex_config::HookHandlerConfig::Command {
+            hooks: vec![agent_core_config::HookHandlerConfig::Command {
                 command: command.to_string(),
                 command_windows: None,
                 timeout_sec: Some(timeout_sec),
@@ -71,15 +71,15 @@ fn command_hook_hash(
             }],
         },
     };
-    let Ok(value) = codex_config::TomlValue::try_from(identity) else {
+    let Ok(value) = agent_core_config::TomlValue::try_from(identity) else {
         unreachable!("normalized hook identity should serialize to TOML");
     };
-    codex_config::version_for_toml(&value)
+    agent_core_config::version_for_toml(&value)
 }
 
-fn write_user_hook_config(codex_home: &std::path::Path) -> Result<()> {
+fn write_user_hook_config(agent_core_home: &std::path::Path) -> Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         r#"[hooks]
 
 [[hooks.PreToolUse]]
@@ -97,17 +97,17 @@ additionalContextLimit = 4096
     Ok(())
 }
 
-fn write_plugin_hook_config(codex_home: &std::path::Path, hooks_json: &str) -> Result<()> {
-    let plugin_root = codex_home.join("plugins/cache/test/demo/local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+fn write_plugin_hook_config(agent_core_home: &std::path::Path, hooks_json: &str) -> Result<()> {
+    let plugin_root = agent_core_home.join("plugins/cache/test/demo/local");
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.join("hooks"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"demo"}"#,
     )?;
     std::fs::write(plugin_root.join("hooks/hooks.json"), hooks_json)?;
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         r#"[features]
 plugins = true
 hooks = true
@@ -124,10 +124,10 @@ fn write_versioned_plugin_hook(
     version: &str,
     hook_log_path: &std::path::Path,
 ) -> Result<()> {
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.join("hooks"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(r#"{{"name":"demo","version":"{version}"}}"#),
     )?;
     std::fs::write(
@@ -189,12 +189,12 @@ timeout = 5
 
 #[tokio::test]
 async fn hooks_list_shows_discovered_hook() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
-    write_user_hook_config(codex_home.path())?;
+    write_user_hook_config(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -207,7 +207,7 @@ async fn hooks_list_shows_discovered_hook() -> Result<()> {
     let HooksListResponse { data } =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(request_id)).await??;
     let config_path = AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
     )?)?;
     assert_eq!(
         data,
@@ -251,10 +251,10 @@ async fn hooks_list_shows_discovered_hook() -> Result<()> {
 
 #[tokio::test]
 async fn hooks_list_shows_discovered_plugin_hook() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     write_plugin_hook_config(
-        codex_home.path(),
+        agent_core_home.path(),
         r#"{
   "hooks": {
     "PreToolUse": [
@@ -275,7 +275,7 @@ async fn hooks_list_shows_discovered_plugin_hook() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -289,7 +289,7 @@ async fn hooks_list_shows_discovered_plugin_hook() -> Result<()> {
     let HooksListResponse { data } =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(request_id)).await??;
     let plugin_hooks_path = AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(
-        codex_home
+        agent_core_home
             .path()
             .join("plugins/cache/test/demo/local/hooks/hooks.json"),
     )?)?;
@@ -337,10 +337,10 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
         create_final_assistant_message_sse_response("Version 2")?,
     ];
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let marketplace = TempDir::new()?;
     let plugin_source = marketplace.path().join("demo");
-    let hook_log_path = codex_home.path().join("plugin-hook-versions.log");
+    let hook_log_path = agent_core_home.path().join("plugin-hook-versions.log");
 
     std::fs::create_dir_all(marketplace.path().join(".git"))?;
     std::fs::create_dir_all(marketplace.path().join(".agents/plugins"))?;
@@ -358,10 +358,10 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::Plugins)
         .enable_feature(Feature::CodexHooks)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let marketplace_path =
@@ -379,7 +379,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
 
     let hooks_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -412,7 +412,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(trust_id)).await??;
 
     let thread_start_id = mcp
@@ -463,11 +463,11 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
             reload_user_config: false,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(staged_write_id)).await??;
 
     std::fs::write(
-        plugin_source.join(".codex-plugin/plugin.json"),
+        plugin_source.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"demo","version":"2"}"#,
     )?;
     let install_id = mcp
@@ -480,7 +480,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
         .await?;
     let _: PluginInstallResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(install_id)).await??;
-    assert!(!codex_home.path().join("plugins/cache/test/demo/1").exists());
+    assert!(!agent_core_home.path().join("plugins/cache/test/demo/1").exists());
 
     let second_turn_id = mcp
         .send_turn_start_request(TurnStartParams {
@@ -511,7 +511,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
         .await?;
     let HooksListResponse { data } =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(hooks_list_id)).await??;
-    let expected_hook_path = codex_home
+    let expected_hook_path = agent_core_home
         .path()
         .join("plugins/cache/test/demo/2/hooks/log_version.py")
         .canonicalize()?;
@@ -530,7 +530,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
     assert!(!hook.enabled);
 
     std::fs::write(
-        plugin_source.join(".codex-plugin/plugin.json"),
+        plugin_source.join(".agent-core-plugin/plugin.json"),
         r#"{"name":"demo","version":"3"}"#,
     )?;
     let install_id = mcp
@@ -543,7 +543,7 @@ async fn plugin_upgrade_refreshes_hook_runtime_for_loaded_session() -> Result<()
         .await?;
     let _: PluginInstallResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(install_id)).await??;
-    assert!(!codex_home.path().join("plugins/cache/test/demo/2").exists());
+    assert!(!agent_core_home.path().join("plugins/cache/test/demo/2").exists());
 
     let archive_id = mcp
         .send_thread_archive_request(ThreadArchiveParams {
@@ -570,28 +570,28 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
         create_final_assistant_message_sse_response("Rollback")?,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
-    let hook_log_path = codex_home.path().join("plugin-hook-versions.log");
+    let hook_log_path = agent_core_home.path().join("plugin-hook-versions.log");
     let plugin_id = PluginId::parse("demo@test")?;
-    let store = PluginStore::new(codex_home.path().to_path_buf());
+    let store = PluginStore::new(agent_core_home.path().to_path_buf());
     write_versioned_plugin_hook(source.path(), "1.0.0", &hook_log_path)?;
     store.install(AbsolutePathBuf::try_from(source.path())?, plugin_id.clone())?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::Plugins)
         .enable_feature(Feature::CodexHooks)
-        .write(codex_home.path())?;
-    let mut config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+        .write(agent_core_home.path())?;
+    let mut config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     config.push_str("\n[plugins.\"demo@test\"]\nenabled = true\n");
-    std::fs::write(codex_home.path().join("config.toml"), config)?;
+    std::fs::write(agent_core_home.path().join("config.toml"), config)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -618,7 +618,7 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(trust_id)).await??;
     let start_id = mcp
         .send_thread_start_request_with_auto_env(ThreadStartParams {
@@ -662,7 +662,7 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
         assert_eq!(std::fs::read_to_string(&hook_log_path)?, expected_versions);
         let list_id = mcp
             .send_hooks_list_request(HooksListParams {
-                cwds: vec![codex_home.path().to_path_buf()],
+                cwds: vec![agent_core_home.path().to_path_buf()],
                 ..Default::default()
             })
             .await?;
@@ -676,7 +676,7 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
         assert_eq!(hook.trust_status, expected_trust);
         if expected_trust == HookTrustStatus::Trusted {
             let saved: toml::Value = toml::from_str(&std::fs::read_to_string(
-                codex_home.path().join("config.toml"),
+                agent_core_home.path().join("config.toml"),
             )?)?;
             // Older clients compare only the declaration hash; keep that approval valid.
             let declaration_hash = command_hook_hash(
@@ -691,8 +691,8 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
             assert_eq!(
                 saved["hooks"]["state"][&hook.key]
                     .clone()
-                    .try_into::<codex_config::HookStateToml>()?,
-                codex_config::HookStateToml {
+                    .try_into::<agent_core_config::HookStateToml>()?,
+                agent_core_config::HookStateToml {
                     enabled: None,
                     trusted_hash: Some(declaration_hash),
                     trusted_content_hash: Some(
@@ -714,7 +714,7 @@ async fn loaded_session_refreshes_externally_updated_plugin_hooks() -> Result<()
                     reload_user_config: true,
                 })
                 .await?;
-            let _: codex_app_server_protocol::ConfigWriteResponse =
+            let _: agent_core_app_server_protocol::ConfigWriteResponse =
                 timeout(DEFAULT_TIMEOUT, mcp.read_response(trust_id)).await??;
         }
     }
@@ -731,12 +731,12 @@ async fn automatic_marketplace_upgrade_refreshes_hook_runtime_for_loaded_session
         create_final_assistant_message_sse_response("Version 2")?,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let marketplace = TempDir::new()?;
     let git_wrapper = TempDir::new()?;
-    let hook_log_path = codex_home.path().join("plugin-hook-versions.log");
-    let old_plugin_root = codex_home.path().join("plugins/cache/test/demo/1");
-    let new_plugin_root = codex_home.path().join("plugins/cache/test/demo/2");
+    let hook_log_path = agent_core_home.path().join("plugin-hook-versions.log");
+    let old_plugin_root = agent_core_home.path().join("plugins/cache/test/demo/1");
+    let new_plugin_root = agent_core_home.path().join("plugins/cache/test/demo/2");
     let upgrade_gate = git_wrapper.path().join("allow-marketplace-upgrade");
 
     std::fs::create_dir_all(marketplace.path().join(".agents/plugins"))?;
@@ -779,7 +779,7 @@ async fn automatic_marketplace_upgrade_refreshes_hook_runtime_for_loaded_session
         .find(|path| path.is_file())
         .ok_or_else(|| anyhow::anyhow!("git was not found on PATH"))?;
     let wrapper_path = git_wrapper.path().join("git");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &wrapper_path,
         &format!(
             r#"#!/bin/sh
@@ -818,10 +818,10 @@ source = "{}"
 "#,
             marketplace.path().display(),
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_plugin_startup_tasks()
         .with_env_overrides(&[("PATH", Some(path_with_wrapper.as_str()))])
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
@@ -851,7 +851,7 @@ source = "{}"
 
     let hooks_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -892,10 +892,10 @@ source = "{}"
 
 #[tokio::test]
 async fn hooks_list_shows_discovered_plugin_mcp_tool_hook() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     write_plugin_hook_config(
-        codex_home.path(),
+        agent_core_home.path(),
         r#"{
   "hooks": {
     "PreToolUse": [
@@ -919,7 +919,7 @@ async fn hooks_list_shows_discovered_plugin_mcp_tool_hook() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -933,7 +933,7 @@ async fn hooks_list_shows_discovered_plugin_mcp_tool_hook() -> Result<()> {
     let HooksListResponse { data } =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(request_id)).await??;
     let source_path = AbsolutePathBuf::from_absolute_path(std::fs::canonicalize(
-        codex_home
+        agent_core_home
             .path()
             .join("plugins/cache/test/demo/local/hooks/hooks.json"),
     )?)?;
@@ -983,7 +983,7 @@ async fn hooks_list_hides_builtin_cleanup_and_preserves_other_plugin_hooks(
     event_name: HookEventName,
     matcher: Option<&str>,
 ) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     let (event_key, event_wire) = match event_name {
         HookEventName::Stop => ("stop", "Stop"),
@@ -991,13 +991,13 @@ async fn hooks_list_hides_builtin_cleanup_and_preserves_other_plugin_hooks(
         _ => unreachable!("test event"),
     };
     let plugin_id = format!("{plugin_name}@openai-bundled");
-    let plugin_root = codex_home
+    let plugin_root = agent_core_home
         .path()
         .join(format!("plugins/cache/openai-bundled/{plugin_name}/local"));
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::create_dir_all(plugin_root.join("hooks"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         serde_json::to_vec(&serde_json::json!({ "name": plugin_name }))?,
     )?;
     let ordinary_command = "echo ordinary plugin hook";
@@ -1011,7 +1011,7 @@ async fn hooks_list_hides_builtin_cleanup_and_preserves_other_plugin_hooks(
         }))?,
     )?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"[features]
 plugins = true
@@ -1027,7 +1027,7 @@ enabled = false
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
     let request_id = mcp
@@ -1076,10 +1076,10 @@ enabled = false
 
 #[tokio::test]
 async fn hooks_list_warms_plugin_capabilities_for_thread_start() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
     write_plugin_hook_config(
-        codex_home.path(),
+        agent_core_home.path(),
         r#"{
   "hooks": {
     "PreToolUse": [
@@ -1095,7 +1095,7 @@ async fn hooks_list_warms_plugin_capabilities_for_thread_start() -> Result<()> {
   }
 }"#,
     )?;
-    let plugin_mcp_path = codex_home
+    let plugin_mcp_path = agent_core_home
         .path()
         .join("plugins/cache/test/demo/local/.mcp.json");
     std::fs::write(
@@ -1110,7 +1110,7 @@ async fn hooks_list_warms_plugin_capabilities_for_thread_start() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -1148,12 +1148,12 @@ async fn hooks_list_warms_plugin_capabilities_for_thread_start() -> Result<()> {
 
 #[tokio::test]
 async fn hooks_list_shows_plugin_hook_load_warnings() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
-    write_plugin_hook_config(codex_home.path(), "{ not-json")?;
+    write_plugin_hook_config(agent_core_home.path(), "{ not-json")?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1180,10 +1180,10 @@ async fn hooks_list_shows_plugin_hook_load_warnings() -> Result<()> {
 
 #[tokio::test]
 async fn hooks_list_uses_each_cwds_effective_feature_enablement() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"[features]
 hooks = false
 "#,
@@ -1206,10 +1206,10 @@ command = "echo project hook"
 timeout = 5
 "#,
     )?;
-    set_project_trust_level(codex_home.path(), workspace.path(), TrustLevel::Trusted)?;
+    set_project_trust_level(agent_core_home.path(), workspace.path(), TrustLevel::Trusted)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1217,7 +1217,7 @@ timeout = 5
     let request_id = mcp
         .send_hooks_list_request(HooksListParams {
             cwds: vec![
-                codex_home.path().to_path_buf(),
+                agent_core_home.path().to_path_buf(),
                 workspace.path().to_path_buf(),
             ],
             ..Default::default()
@@ -1231,7 +1231,7 @@ timeout = 5
         data,
         vec![
             HooksListEntry {
-                cwd: codex_home.path().to_path_buf(),
+                cwd: agent_core_home.path().to_path_buf(),
                 hooks: Vec::new(),
                 warnings: Vec::new(),
                 errors: Vec::new(),
@@ -1280,7 +1280,7 @@ timeout = 5
 
 #[tokio::test]
 async fn hooks_list_uses_root_repo_hooks_for_linked_worktrees() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let workspace = TempDir::new()?;
     let repo_root = workspace.path().join("repo");
     let worktree_root = workspace.path().join("worktree");
@@ -1299,10 +1299,10 @@ async fn hooks_list_uses_root_repo_hooks_for_linked_worktrees() -> Result<()> {
     std::fs::write(worktree_git_dir.join("commondir"), "../..\n")?;
     write_project_hook_config(&repo_root.join(".codex"), "echo root hook")?;
     write_project_hook_config(&worktree_root.join(".codex"), "echo worktree hook")?;
-    set_project_trust_level(codex_home.path(), &repo_root, TrustLevel::Trusted)?;
+    set_project_trust_level(agent_core_home.path(), &repo_root, TrustLevel::Trusted)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1353,7 +1353,7 @@ async fn hooks_list_uses_root_repo_hooks_for_linked_worktrees() -> Result<()> {
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let list_id = mcp
@@ -1370,12 +1370,12 @@ async fn hooks_list_uses_root_repo_hooks_for_linked_worktrees() -> Result<()> {
 
 #[tokio::test]
 async fn config_batch_write_toggles_user_hook() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let cwd = TempDir::new()?;
-    write_user_hook_config(codex_home.path())?;
+    write_user_hook_config(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1407,7 +1407,7 @@ async fn config_batch_write_toggles_user_hook() -> Result<()> {
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let request_id = mcp
@@ -1438,7 +1438,7 @@ async fn config_batch_write_toggles_user_hook() -> Result<()> {
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let request_id = mcp
@@ -1466,9 +1466,9 @@ async fn config_batch_write_updates_hook_trust_for_loaded_session() -> Result<()
         create_final_assistant_message_sse_response("Modified turn")?,
     ];
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
-    let codex_home = TempDir::new()?;
-    let hook_script_path = codex_home.path().join("user_prompt_submit_hook.py");
-    let hook_log_path = codex_home.path().join("user_prompt_submit_hook_log.jsonl");
+    let agent_core_home = TempDir::new()?;
+    let hook_script_path = agent_core_home.path().join("user_prompt_submit_hook.py");
+    let hook_log_path = agent_core_home.path().join("user_prompt_submit_hook_log.jsonl");
     std::fs::write(
         &hook_script_path,
         format!(
@@ -1495,16 +1495,16 @@ command = "python3 {}"
 "#,
             hook_script_path.display()
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
     let hook_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -1557,12 +1557,12 @@ command = "python3 {}"
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let hook_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -1617,12 +1617,12 @@ command = "python3 {}"
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let hook_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -1672,9 +1672,9 @@ async fn config_batch_write_disables_hook_for_loaded_session() -> Result<()> {
         create_final_assistant_message_sse_response("Second turn")?,
     ];
     let server = create_mock_responses_server_sequence_unchecked(responses).await;
-    let codex_home = TempDir::new()?;
-    let hook_script_path = codex_home.path().join("user_prompt_submit_hook.py");
-    let hook_log_path = codex_home.path().join("user_prompt_submit_hook_log.jsonl");
+    let agent_core_home = TempDir::new()?;
+    let hook_script_path = agent_core_home.path().join("user_prompt_submit_hook.py");
+    let hook_log_path = agent_core_home.path().join("user_prompt_submit_hook_log.jsonl");
     std::fs::write(
         &hook_script_path,
         format!(
@@ -1701,16 +1701,16 @@ command = "python3 {}"
 "#,
             hook_script_path.display()
         ))
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
     let hook_list_id = mcp
         .send_hooks_list_request(HooksListParams {
-            cwds: vec![codex_home.path().to_path_buf()],
+            cwds: vec![agent_core_home.path().to_path_buf()],
             ..Default::default()
         })
         .await?;
@@ -1735,7 +1735,7 @@ command = "python3 {}"
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let thread_start_id = mcp
@@ -1788,7 +1788,7 @@ command = "python3 {}"
             reload_user_config: true,
         })
         .await?;
-    let _: codex_app_server_protocol::ConfigWriteResponse =
+    let _: agent_core_app_server_protocol::ConfigWriteResponse =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(write_id)).await??;
 
     let second_turn_id = mcp

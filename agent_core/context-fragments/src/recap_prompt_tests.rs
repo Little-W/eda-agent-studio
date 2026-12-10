@@ -1,7 +1,7 @@
 use super::RecapPrompt;
 use crate::ContextualUserFragment;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_utils_string::approx_token_count;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_utils_string::approx_token_count;
 use pretty_assertions::assert_eq;
 
 #[test]

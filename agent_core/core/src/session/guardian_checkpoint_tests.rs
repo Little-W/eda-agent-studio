@@ -2,12 +2,12 @@ use crate::context::GuardianContextMode;
 use crate::context::world_state::WorldStateSnapshot;
 use crate::context_manager::ContextManager;
 use crate::session::tests::make_session_and_context;
-use codex_history::InitialHistory;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::TokenUsage;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_history::InitialHistory;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use core_test_support::responses::user_message_item;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -56,9 +56,9 @@ async fn guardian_checkpoint_preserves_live_context_without_storage(
         let mut state = session.state.lock().await;
         state.history = ContextManager::for_session(
             /*root_capabilities_restricted*/ false,
-            &crate::config::ManagedFeatures::from(codex_features::Features::with_defaults()),
+            &crate::config::ManagedFeatures::from(agent_core_features::Features::with_defaults()),
             /*reuse_parent_compaction*/ true,
-            codex_guardian_context::ContextBudgeting::Fixed,
+            agent_core_guardian_context::ContextBudgeting::Fixed,
             thread_context_ids(),
             /*retention*/ None,
         );
@@ -76,7 +76,7 @@ async fn guardian_checkpoint_preserves_live_context_without_storage(
             state.history.replace_annotated(vec![compacted.into()]);
             state.history.restore_review_context(
                 Some(&retained),
-                Some(&codex_history::GuardianHistoryCheckpoint(vec![
+                Some(&agent_core_history::GuardianHistoryCheckpoint(vec![
                     instruction.clone().into(),
                 ])),
                 /*reviewer_compaction_hash*/ None,
@@ -131,9 +131,9 @@ async fn guardian_checkpoint_preserves_live_context_without_storage(
     fork.state.lock().await.session_configuration.history_mode = history_mode;
     fork.state.lock().await.history = ContextManager::for_session(
         /*root_capabilities_restricted*/ false,
-        &crate::config::ManagedFeatures::from(codex_features::Features::with_defaults()),
+        &crate::config::ManagedFeatures::from(agent_core_features::Features::with_defaults()),
         /*reuse_parent_compaction*/ true,
-        codex_guardian_context::ContextBudgeting::Fixed,
+        agent_core_guardian_context::ContextBudgeting::Fixed,
         thread_context_ids(),
         /*retention*/ None,
     );

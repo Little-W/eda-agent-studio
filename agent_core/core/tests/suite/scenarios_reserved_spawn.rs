@@ -5,32 +5,32 @@ use super::super::agents_md::RecordingThreadInstructionsProvider;
 use super::super::rollout_budget::HostAccounting;
 use super::*;
 use anyhow::Context;
-use codex_core::AgentControl;
-use codex_core::CodexThread;
-use codex_core::HostThreadSpawnReservation;
-use codex_core::HostToolInvocationLookup;
-use codex_core::SpawnAgentForkMode;
-use codex_core::StartIfIdleSubmission;
-use codex_core::ThreadCreateRequest;
-use codex_core::ThreadSpawnError;
-use codex_core::TurnStartOptions;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::Instructions;
-use codex_extension_api::ThreadInstructionsProvider;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadReadyInput;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_protocol::ThreadId;
-use codex_protocol::dynamic_tools::DynamicToolCallRequest;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_thread_store::AddThreadAttachmentParams;
-use codex_thread_store::ListThreadAttachmentsParams;
+use agent_core_core::AgentControl;
+use agent_core_core::CodexThread;
+use agent_core_core::HostThreadSpawnReservation;
+use agent_core_core::HostToolInvocationLookup;
+use agent_core_core::SpawnAgentForkMode;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::ThreadCreateRequest;
+use agent_core_core::ThreadSpawnError;
+use agent_core_core::TurnStartOptions;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::Instructions;
+use agent_core_extension_api::ThreadInstructionsProvider;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadReadyInput;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::dynamic_tools::DynamicToolCallRequest;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_thread_store::AddThreadAttachmentParams;
+use agent_core_thread_store::ListThreadAttachmentsParams;
 use core_test_support::responses;
 use core_test_support::submit_thread_settings;
 use core_test_support::test_codex::TestCodexBuilder;
@@ -222,7 +222,7 @@ async fn prepared_child_instructions_preserve_native_inheritance(
         BaseInstructions {
             text: custom_base
                 .map(str::to_owned)
-                .unwrap_or_else(|| codex_prompts::render_model_instructions(parent_model)),
+                .unwrap_or_else(|| agent_core_prompts::render_model_instructions(parent_model)),
             provenance: Some(match custom_base {
                 Some(_) => BaseInstructionsProvenance::Custom,
                 None => BaseInstructionsProvenance::Model {
@@ -259,7 +259,7 @@ async fn prepared_child_instructions_preserve_native_inheritance(
         .context("child model")?;
     let expected_base = custom_base
         .map(str::to_owned)
-        .unwrap_or_else(|| codex_prompts::render_model_instructions(child_model));
+        .unwrap_or_else(|| agent_core_prompts::render_model_instructions(child_model));
     assert!(request.body_contains_text(&expected_base));
     assert!(request.body_contains_text(subagent_developer.unwrap_or(PARENT_DEVELOPER)));
     assert_eq!(
@@ -306,7 +306,7 @@ async fn same_manager_creation_preserves_live_bindings_and_attachments(
         &server,
         test_codex()
             .with_extensions({
-                let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+                let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
                 extensions.thread_lifecycle_contributor(Arc::new(
                     super::super::agent_control::HostRuntime,
                 ));

@@ -11,7 +11,7 @@ async fn voice_mute_keymap_updates_the_composer_hint() {
     let (mut chat, _sender, _events, _ops) = make_chatwidget_manual_with_sender().await;
     activate_voice(&mut chat);
     for (binding, hint) in [("'f8'", "f8 mute"), ("[]", "/voice mute")] {
-        let config = toml::from_str::<codex_config::types::TuiKeymap>(&format!(
+        let config = toml::from_str::<agent_core_config::types::TuiKeymap>(&format!(
             "[chat]\ntoggle_voice_mute = {binding}"
         ))
         .unwrap();
@@ -552,7 +552,7 @@ async fn startup_timeout_clears_recording_title_before_backend_closes() {
     chat.realtime_conversation.phase = RealtimeConversationPhase::Starting;
     chat.on_realtime_webrtc_connected(
         /*attempt_id*/ chat.realtime_conversation.attempt_id,
-        Err(codex_realtime_webrtc::ConnectionError::NegotiationTimedOut),
+        Err(agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut),
     );
 
     assert!(matches!(

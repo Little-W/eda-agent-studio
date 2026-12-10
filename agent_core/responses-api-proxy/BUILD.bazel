@@ -3,9 +3,9 @@ load("//bazel/rules:runtime_package.bzl", "release_binary")
 
 codex_rust_crate(
     name = "responses-api-proxy",
-    crate_name = "codex_responses_api_proxy",
+    crate_name = "agent_core_responses_api_proxy",
 )
 
 release_binary(
-    binary = ":codex-responses-api-proxy",
+    binary = ":agent-core-responses-api-proxy",
 )

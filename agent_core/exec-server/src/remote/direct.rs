@@ -1,12 +1,12 @@
 use std::time::Instant;
 
-use codex_api::AuthError;
-use codex_api::AuthProvider;
-use codex_http_client::NetworkPolicy;
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::Request;
-use codex_websocket_client::WebSocketConnection;
-use codex_websocket_client::WebSocketConnector;
+use agent_core_api::AuthError;
+use agent_core_api::AuthProvider;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::Request;
+use agent_core_websocket_client::WebSocketConnection;
+use agent_core_websocket_client::WebSocketConnector;
 use http::Method;
 use http::StatusCode;
 use serde::Deserialize;
@@ -260,7 +260,7 @@ async fn connect_direct(
     url: &str,
     auth_provider: &dyn AuthProvider,
     auth_mode: RegistryAuthMode,
-    http_client_factory: &codex_http_client::HttpClientFactory,
+    http_client_factory: &agent_core_http_client::HttpClientFactory,
 ) -> Result<WebSocketConnection, ExecServerError> {
     if auth_mode == RegistryAuthMode::ExecutorCredential {
         return Err(ExecServerError::EnvironmentRegistryConfig(

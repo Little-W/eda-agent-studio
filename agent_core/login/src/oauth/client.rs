@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use codex_http_client::HttpClient;
+use agent_core_http_client::HttpClient;
 use serde::de::DeserializeOwned;
 
 use crate::oauth::ErrorBodyLimit;
@@ -144,7 +144,7 @@ impl<'a> OAuthClient<'a> {
             )));
         }
         response.json().await.map_err(|error| match error {
-            error @ codex_http_client::HttpError::Policy(_) => OAuthError::Transport(error),
+            error @ agent_core_http_client::HttpError::Policy(_) => OAuthError::Transport(error),
             _ => OAuthError::InvalidResponse,
         })
     }

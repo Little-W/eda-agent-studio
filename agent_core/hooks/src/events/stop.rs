@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
-use codex_protocol::ThreadId;
-use codex_protocol::items::HookPromptFragment;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookOutputEntry;
-use codex_protocol::protocol::HookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookRunSummary;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::HookPromptFragment;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookOutputEntry;
+use agent_core_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Map;
 use serde_json::Value;
 
@@ -451,7 +451,7 @@ fn serialization_failure_outcome(hook_events: Vec<HookCompletedEvent>) -> StopOu
                 event.run.event_name
             ),
             hook_run_id: event.run.id.clone(),
-            metadata: codex_protocol::models::ContentItemMetadata::harness(),
+            metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
         })
         .collect();
     StopOutcome {
@@ -466,15 +466,15 @@ fn serialization_failure_outcome(hook_events: Vec<HookCompletedEvent>) -> StopOu
 
 #[cfg(test)]
 mod tests {
-    use codex_protocol::protocol::HookEventName;
-    use codex_protocol::protocol::HookOutputEntry;
-    use codex_protocol::protocol::HookOutputEntryKind;
-    use codex_protocol::protocol::HookRunStatus;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_protocol::protocol::HookEventName;
+    use agent_core_protocol::protocol::HookOutputEntry;
+    use agent_core_protocol::protocol::HookOutputEntryKind;
+    use agent_core_protocol::protocol::HookRunStatus;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
     use pretty_assertions::assert_eq;
 
-    use codex_protocol::items::HookPromptFragment;
+    use agent_core_protocol::items::HookPromptFragment;
 
     use super::StopHandlerData;
     use super::aggregate_results;
@@ -504,7 +504,7 @@ mod tests {
                 continuation_fragments: vec![HookPromptFragment {
                     text: "retry with tests".to_string(),
                     hook_run_id: parsed.completed.run.id.clone(),
-                    metadata: codex_protocol::models::ContentItemMetadata::harness(),
+                    metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
                 }],
             }
         );
@@ -582,7 +582,7 @@ mod tests {
                 continuation_fragments: vec![HookPromptFragment {
                     text: "retry with tests".to_string(),
                     hook_run_id: parsed.completed.run.id.clone(),
-                    metadata: codex_protocol::models::ContentItemMetadata::harness(),
+                    metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
                 }],
             }
         );
@@ -710,7 +710,7 @@ mod tests {
             on_failure: Default::default(),
             additional_context_limit: Default::default(),
             source_path: test_path_buf("/tmp/hooks.json").abs().into(),
-            source: codex_protocol::protocol::HookSource::User,
+            source: agent_core_protocol::protocol::HookSource::User,
             display_order: 0,
             kind: crate::engine::ConfiguredHandlerKind::Command {
                 command: "echo hook".to_string(),
@@ -724,7 +724,7 @@ mod tests {
         HandlerRunResult {
             encrypted_context: Vec::new(),
             structured_content: None,
-            context_metadata: codex_protocol::models::ContentItemMetadata::harness(),
+            context_metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
             started_at: 1,
             completed_at: 2,
             duration_ms: 1,

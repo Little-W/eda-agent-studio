@@ -32,10 +32,10 @@ use crate::chatwidget::ThreadInputStateRestoreMode;
 use crate::local_settings::LocalSettings;
 use crate::session_start::is_archived_session_error;
 use crate::startup_draft::StartupDraftPump;
-use codex_app_server_protocol::SessionSource;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_protocol::protocol::SubAgentSource;
+use agent_core_app_server_protocol::SessionSource;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::SubAgentSource;
 use std::collections::VecDeque;
 
 pub(crate) const AGENTS_OVERVIEW_VIEW_ID: &str = "agents-overview";
@@ -72,7 +72,7 @@ pub(super) struct OverviewThreads {
     pub(super) unused_startup_thread: Option<(BackendId, ThreadId)>,
     /// A host switch carries this choice with the draft, but only its original backend can use it.
     pub(super) draft_cloud_environments:
-        HashMap<ThreadId, (BackendId, codex_app_server_client::SavedEnvironment)>,
+        HashMap<ThreadId, (BackendId, agent_core_app_server_client::SavedEnvironment)>,
     pub(super) dispatched_requests: HashMap<ThreadId, Vec<BufferedServerRequest>>,
 }
 
@@ -998,7 +998,7 @@ impl App {
             };
             let unloaded = matches!(
                 target_thread.status,
-                codex_app_server_protocol::ThreadStatus::NotLoaded
+                agent_core_app_server_protocol::ThreadStatus::NotLoaded
             );
             let (prepared, started) = started.unzip();
             let preserve_explicit_permissions = unloaded || started.is_some();
@@ -1076,7 +1076,7 @@ impl App {
             let baseline_permissions =
                 RuntimePermissionProfileOverride::from_config(&resume_config);
             let resume_model_settings = match target_thread.status {
-                codex_app_server_protocol::ThreadStatus::NotLoaded => {
+                agent_core_app_server_protocol::ThreadStatus::NotLoaded => {
                     if let Err(error) = self.apply_runtime_policy_overrides(
                         &mut resume_config,
                         RuntimePolicyOverrideScope::ExplicitOnly,
@@ -1104,9 +1104,9 @@ impl App {
                     }
                     self.resume_model_settings(&resume_config)
                 }
-                codex_app_server_protocol::ThreadStatus::Idle
-                | codex_app_server_protocol::ThreadStatus::Active { .. }
-                | codex_app_server_protocol::ThreadStatus::SystemError => {
+                agent_core_app_server_protocol::ThreadStatus::Idle
+                | agent_core_app_server_protocol::ThreadStatus::Active { .. }
+                | agent_core_app_server_protocol::ThreadStatus::SystemError => {
                     crate::app_server_session::ResumeModelSettings::PreserveExistingThread
                 }
             };
@@ -1411,7 +1411,7 @@ impl App {
         &mut self,
         thread_id: ThreadId,
         mut input: ThreadInputState,
-        pending_settings: Option<codex_app_server_protocol::ThreadSettingsUpdatedNotification>,
+        pending_settings: Option<agent_core_app_server_protocol::ThreadSettingsUpdatedNotification>,
     ) {
         let preserve_in_flight_turn = !self.chat_widget.is_read_only_view()
             && self.active_turn_id_for_thread(thread_id).await.is_some();

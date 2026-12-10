@@ -4,9 +4,9 @@ use crate::tools::context::ToolPayload;
 use crate::tools::context::boxed_tool_output;
 use crate::tools::registry::CoreToolRuntime;
 use crate::tools::registry::ToolExecutor;
-use codex_prompts::ResolvedModelMessages;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -24,7 +24,7 @@ type CodeModeNestedTool = (Arc<ToolSpec>, Option<Arc<dyn CoreToolRuntime>>);
 
 pub struct CodeModeExecuteHandler {
     spec: ToolSpec,
-    catalog_format: codex_code_mode::ToolCatalogFormat,
+    catalog_format: agent_core_code_mode::ToolCatalogFormat,
     nested_tool_specs: Vec<CodeModeNestedTool>,
 }
 
@@ -32,7 +32,7 @@ impl CodeModeExecuteHandler {
     pub(crate) fn new(
         spec: ToolSpec,
         nested_tool_specs: Vec<CodeModeNestedTool>,
-        catalog_format: codex_code_mode::ToolCatalogFormat,
+        catalog_format: agent_core_code_mode::ToolCatalogFormat,
     ) -> Self {
         Self {
             spec,
@@ -51,7 +51,7 @@ impl CodeModeExecuteHandler {
         telemetry: &mut CodeModeToolCallGuard,
     ) -> Result<CodeModeToolOutput, FunctionCallError> {
         let args =
-            codex_code_mode::parse_exec_source(&code).map_err(FunctionCallError::RespondToModel)?;
+            agent_core_code_mode::parse_exec_source(&code).map_err(FunctionCallError::RespondToModel)?;
         let exec = ExecContext {
             session,
             turn: Arc::clone(&step_context.turn),
@@ -84,7 +84,7 @@ impl CodeModeExecuteHandler {
             .services
             .code_mode_service
             .execute(
-                codex_code_mode::ExecuteRequest {
+                agent_core_code_mode::ExecuteRequest {
                     tool_call_id: call_id.clone(),
                     enabled_tools,
                     source: args.code.clone(),
@@ -101,7 +101,7 @@ impl CodeModeExecuteHandler {
         exec.session
             .services
             .analytics_events_client
-            .track_code_mode_tool_call(codex_analytics::CodeModeToolCallFact::CellStarted {
+            .track_code_mode_tool_call(agent_core_analytics::CodeModeToolCallFact::CellStarted {
                 thread_id: exec.session.thread_id.to_string(),
                 turn_id: exec.turn.sub_id.clone(),
                 call_id: call_id.clone(),
@@ -139,10 +139,10 @@ impl CodeModeExecuteHandler {
         code_cell_trace.record_initial_response(&response);
         // Yielded cells keep running, so terminal lifecycle is only emitted
         // here when the first response also ended the runtime.
-        if matches!(response, codex_code_mode::RuntimeResponse::Yielded { .. }) {
+        if matches!(response, agent_core_code_mode::RuntimeResponse::Yielded { .. }) {
             telemetry.record_cell_timing(
                 &cell_id,
-                codex_extension_api::CodeModeCellTiming::ExecYielded,
+                agent_core_extension_api::CodeModeCellTiming::ExecYielded,
             );
         } else {
             code_cell_trace.record_ended(&response);
@@ -153,7 +153,7 @@ impl CodeModeExecuteHandler {
             exec.session
                 .services
                 .analytics_events_client
-                .track_code_mode_tool_call(codex_analytics::CodeModeToolCallFact::CellClosed {
+                .track_code_mode_tool_call(agent_core_analytics::CodeModeToolCallFact::CellClosed {
                     thread_id: exec.session.thread_id.to_string(),
                     turn_id: exec.turn.sub_id.clone(),
                     cell_id: cell_id.to_string(),
@@ -183,7 +183,7 @@ impl ToolExecutor<ToolInvocation> for CodeModeExecuteHandler {
         self.spec.clone()
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }

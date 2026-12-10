@@ -10,33 +10,33 @@
 
 use chrono::DateTime;
 use chrono::Utc;
-use codex_agent_message_board_client::RemoteAgentMessageBoard;
-use codex_agent_message_board_extension::BoardBackend;
-use codex_agent_message_board_extension::local_board_options;
-use codex_core::CodexThread;
-use codex_core::MULTI_AGENT_V2_NAMESPACE_DESCRIPTION;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadStartInput;
-use codex_features::Feature;
-use codex_message_board::LocalAgentMessageBoard;
-use codex_message_board::LocalBoardConnection;
-use codex_message_board::MessageBoardHost;
-use codex_message_board::NotificationDelivery;
-use codex_message_board::PostPreview;
-use codex_protocol::AgentPath;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_state::SqliteConfig;
-use codex_thread_store::ThreadStoreError;
-use codex_thread_store::ThreadStoreResult;
+use agent_core_agent_message_board_client::RemoteAgentMessageBoard;
+use agent_core_agent_message_board_extension::BoardBackend;
+use agent_core_agent_message_board_extension::local_board_options;
+use agent_core_core::CodexThread;
+use agent_core_core::MULTI_AGENT_V2_NAMESPACE_DESCRIPTION;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_features::Feature;
+use agent_core_message_board::LocalAgentMessageBoard;
+use agent_core_message_board::LocalBoardConnection;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_message_board::NotificationDelivery;
+use agent_core_message_board::PostPreview;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_state::SqliteConfig;
+use agent_core_thread_store::ThreadStoreError;
+use agent_core_thread_store::ThreadStoreResult;
 use futures::future::BoxFuture;
 use std::sync::Arc;
 use std::sync::Weak;
@@ -47,7 +47,7 @@ pub fn install_agent_message_board(
     registry: &mut ExtensionRegistryBuilder<Config>,
     manager: Weak<ThreadManager>,
 ) {
-    codex_agent_message_board_client::install_notifications(registry, |input| {
+    agent_core_agent_message_board_client::install_notifications(registry, |input| {
         let board = input.thread_store.get::<RemoteAgentMessageBoard>()?;
         let host = input.thread_store.get::<LocalBoardHost>()?;
         Some((
@@ -58,7 +58,7 @@ pub fn install_agent_message_board(
             }),
         ))
     });
-    codex_agent_message_board_extension::install(
+    agent_core_agent_message_board_extension::install(
         registry,
         MULTI_AGENT_V2_NAMESPACE_DESCRIPTION,
         |config: &Config| config.multi_agent_v2.tool_namespace.clone(),

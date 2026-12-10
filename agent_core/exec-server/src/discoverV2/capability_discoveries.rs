@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
 
-use codex_file_system::ExecutorFileSystem;
-use codex_skills::parse_skill_frontmatter_metadata;
-use codex_skills::parse_skill_metadata;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_skills::parse_skill_frontmatter_metadata;
+use agent_core_skills::parse_skill_metadata;
 use futures::StreamExt;
 use serde::Deserialize;
 use serde::Serialize;

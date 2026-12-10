@@ -1,6 +1,6 @@
 //! Checks source-scoped requirements against skills discovered before inference.
 
-use codex_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionData;
 
 use crate::step_state::SkillsStepState;
 

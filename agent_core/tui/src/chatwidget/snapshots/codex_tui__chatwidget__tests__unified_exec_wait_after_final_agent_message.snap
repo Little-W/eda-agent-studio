@@ -2,9 +2,9 @@
 source: tui/src/chatwidget/tests/exec_flow.rs
 expression: combined
 ---
-$ cargo test -p codex-core
+$ cargo test -p agent-core-core
 
-• Waited for background terminal · cargo test -p codex-core
+• Waited for background terminal · cargo test -p agent-core-core
 
 • Final response.
 

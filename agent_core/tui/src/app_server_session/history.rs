@@ -1,6 +1,6 @@
 //! Bounded app-server transcript loading for resume, fork, and transcript views.
 
-use codex_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItem;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
@@ -10,22 +10,22 @@ use crate::legacy_core::config::Config;
 use crate::terminal_capabilities::resize_reflow_max_rows;
 use crate::thread_transcript::RawReasoningVisibility;
 use crate::thread_transcript::thread_items_to_transcript_cells;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::Thread;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadItemsListCursor;
-use codex_app_server_protocol::ThreadItemsListParams;
-use codex_app_server_protocol::ThreadItemsListResponse;
-use codex_app_server_protocol::ThreadRevertParams;
-use codex_app_server_protocol::ThreadRevertResponse;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnItemsView;
-use codex_app_server_protocol::TurnStatus;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::Thread;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadItemsListCursor;
+use agent_core_app_server_protocol::ThreadItemsListParams;
+use agent_core_app_server_protocol::ThreadItemsListResponse;
+use agent_core_app_server_protocol::ThreadRevertParams;
+use agent_core_app_server_protocol::ThreadRevertResponse;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_protocol::ThreadId;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::WrapErr;
 
@@ -188,7 +188,7 @@ impl AppServerSession {
         &mut self,
         thread_id: ThreadId,
         before_turn_id: String,
-    ) -> std::result::Result<ThreadRevertResponse, codex_app_server_client::TypedRequestError> {
+    ) -> std::result::Result<ThreadRevertResponse, agent_core_app_server_client::TypedRequestError> {
         let request_id = self.next_request_id();
         self.request_handle
             .request_typed(ClientRequest::ThreadRevert {
@@ -680,8 +680,8 @@ async fn join_initial_pages(
     items: impl Future<Output = Result<ThreadItemsListResponse>>,
     turns: impl Future<Output = Result<ThreadTurnsListResponse>>,
 ) -> Result<(ThreadItemsListResponse, ThreadTurnsListResponse)> {
-    use codex_app_server_client::PreparedResumeEnded;
-    use codex_app_server_client::TypedRequestError;
+    use agent_core_app_server_client::PreparedResumeEnded;
+    use agent_core_app_server_client::TypedRequestError;
 
     let turns = async {
         let page = turns.await;

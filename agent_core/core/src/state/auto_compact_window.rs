@@ -1,5 +1,5 @@
-use codex_protocol::ContextWindowId;
-use codex_protocol::protocol::TokenUsage;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::protocol::TokenUsage;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AutoCompactWindowIds {

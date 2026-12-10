@@ -3,15 +3,15 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use semver::Version;
 use serde::Deserialize;
 
 const BIN_DIRNAME: &str = "bin";
 const CODE_MODE_HOST_EXECUTABLE_NAME: &str = if cfg!(windows) {
-    "codex-code-mode-host.exe"
+    "agent-core-code-mode-host.exe"
 } else {
-    "codex-code-mode-host"
+    "agent-core-code-mode-host"
 };
 const PACKAGE_METADATA_FILENAME: &str = "codex-package.json";
 const PATH_DIRNAME: &str = "codex-path";
@@ -87,12 +87,12 @@ impl InstallContext {
         current_exe: Option<&Path>,
         method_override: Option<InstallMethod>,
     ) -> Self {
-        let codex_home = codex_utils_home_dir::find_codex_home().ok();
+        let agent_core_home = agent_core_utils_home_dir::find_agent_core_home().ok();
         Self::from_exe_with_codex_home(
             is_macos,
             current_exe,
             method_override,
-            codex_home.as_deref(),
+            agent_core_home.as_deref(),
         )
     }
 
@@ -100,13 +100,13 @@ impl InstallContext {
         is_macos: bool,
         current_exe: Option<&Path>,
         method_override: Option<InstallMethod>,
-        codex_home: Option<&Path>,
+        agent_core_home: Option<&Path>,
     ) -> Self {
         let package_layout = current_exe.and_then(CodexPackageLayout::from_exe);
         let method = if let Some(method) = method_override {
             method
         } else if let Some(exe_path) = current_exe {
-            install_method_from_exe(exe_path, codex_home, package_layout.as_ref(), is_macos)
+            install_method_from_exe(exe_path, agent_core_home, package_layout.as_ref(), is_macos)
         } else {
             InstallMethod::Other
         };
@@ -290,11 +290,11 @@ impl CodexPackageLayout {
 
 fn install_method_from_exe(
     exe_path: &Path,
-    codex_home: Option<&Path>,
+    agent_core_home: Option<&Path>,
     package_layout: Option<&CodexPackageLayout>,
     is_macos: bool,
 ) -> InstallMethod {
-    if let Some(standalone_method) = standalone_install_method(exe_path, codex_home, package_layout)
+    if let Some(standalone_method) = standalone_install_method(exe_path, agent_core_home, package_layout)
     {
         return standalone_method;
     }
@@ -308,10 +308,10 @@ fn install_method_from_exe(
 
 fn standalone_install_method(
     exe_path: &Path,
-    codex_home: Option<&Path>,
+    agent_core_home: Option<&Path>,
     package_layout: Option<&CodexPackageLayout>,
 ) -> Option<InstallMethod> {
-    let canonical_codex_home = canonical_absolute_path(codex_home?)?;
+    let canonical_codex_home = canonical_absolute_path(agent_core_home?)?;
     let release_dir = if let Some(package_layout) = package_layout {
         package_layout.package_dir.clone()
     } else {

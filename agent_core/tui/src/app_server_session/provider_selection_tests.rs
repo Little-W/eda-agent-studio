@@ -10,11 +10,11 @@ async fn starts_and_forks_use_server_provider_unless_explicitly_selected() -> Re
     let home = tempfile::tempdir()?;
     write_provider_config(home.path())?;
     let server_config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let client_config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             model_provider: Some("client-provider".into()),
             ..Default::default()
@@ -119,11 +119,11 @@ async fn selected_profile_provider_is_explicit() -> Result<()> {
     let profile_path = AbsolutePathBuf::try_from(home.path().join("selected.config.toml"))?;
     std::fs::write(&profile_path, "model_provider = \"openai\"\n")?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
-        .loader_overrides(codex_config::LoaderOverrides {
+        .agent_core_home(home.path().to_path_buf())
+        .loader_overrides(agent_core_config::LoaderOverrides {
             user_config_path: Some(profile_path),
             user_config_profile: Some("selected".parse()?),
-            ..codex_config::LoaderOverrides::without_managed_config_for_tests()
+            ..agent_core_config::LoaderOverrides::without_managed_config_for_tests()
         })
         .build()
         .await?;
@@ -152,9 +152,9 @@ async fn required_provider_overrides_oss_history_selection() -> Result<()> {
         "model_provider = 'openai'",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(
-            codex_config::LoaderOverrides::with_managed_config_path_for_tests(
+            agent_core_config::LoaderOverrides::with_managed_config_path_for_tests(
                 home.path().join("managed_config.toml"),
             ),
         )
@@ -205,7 +205,7 @@ async fn resume_discovers_and_reopens_the_saved_gateway() -> Result<()> {
     let home = tempfile::tempdir()?;
     write_provider_config(home.path())?;
     let original = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let parent = crate::tests::write_session_rollout(
@@ -224,7 +224,7 @@ async fn resume_discovers_and_reopens_the_saved_gateway() -> Result<()> {
     );
     std::fs::write(path, updated)?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let local_settings = crate::test_support::client_settings(&config);

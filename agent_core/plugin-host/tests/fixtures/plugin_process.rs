@@ -1,6 +1,6 @@
 //! Test fixture for plugin process startup, framing, and lifecycle failures.
 
-use codex_plugin_host::framing;
+use agent_core_plugin_host::framing;
 use futures::SinkExt;
 use futures::StreamExt;
 use futures::executor::block_on;
@@ -55,7 +55,7 @@ fn main() -> std::io::Result<()> {
         AllowStdIo::new(std::io::stdin().lock()).compat(),
         framing::codec(),
     );
-    block_on(output.send(codex_plugin_host::READY.into()))?;
+    block_on(output.send(agent_core_plugin_host::READY.into()))?;
     #[cfg(unix)]
     {
         // SAFETY: getpgrp reads this process's group identifier.
@@ -69,7 +69,7 @@ fn main() -> std::io::Result<()> {
         if message.starts_with(b"/") {
             use std::os::unix::ffi::OsStrExt;
             descendants.push(
-                codex_utils_process::background_command(&program)
+                agent_core_utils_process::background_command(&program)
                     .arg(std::ffi::OsStr::from_bytes(&message))
                     .spawn()?,
             );
@@ -79,7 +79,7 @@ fn main() -> std::io::Result<()> {
             return crash();
         } else if message.as_ref() == b"spawn-descendant" {
             descendants.push(
-                codex_utils_process::background_command(&program)
+                agent_core_utils_process::background_command(&program)
                     .arg("--descendant")
                     .stdin(std::process::Stdio::null())
                     .stdout(std::process::Stdio::inherit())

@@ -2,7 +2,7 @@ use super::*;
 use crate::app::session_lifecycle::ThreadAttachPresentation;
 use crate::app::startup::statusline_enabled;
 use crate::app::tests::make_test_app_with_channels;
-use codex_app_server_client::AppServerClient;
+use agent_core_app_server_client::AppServerClient;
 use pretty_assertions::assert_eq;
 
 async fn start_feature_server(
@@ -18,7 +18,7 @@ async fn start_feature_server(
         ..LoaderOverrides::without_managed_config_for_tests()
     };
     let config = ConfigBuilder::default()
-        .codex_home(home.to_path_buf())
+        .agent_core_home(home.to_path_buf())
         .loader_overrides(loader.clone())
         .build()
         .await?;
@@ -29,7 +29,7 @@ async fn start_feature_server(
         loader,
         /*strict_config*/ false,
         Default::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         /*state_db*/ None,
         Arc::new(EnvironmentManager::default_for_tests()),

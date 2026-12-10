@@ -1,30 +1,30 @@
 use std::sync::Arc;
 
-use codex_api::AllowedCaller;
-use codex_api::ApproximateLocation;
-use codex_api::ExternalWebAccess;
-use codex_api::ExternalWebAccessMode;
-use codex_api::LocationType;
-use codex_api::SearchContextSize;
-use codex_api::SearchFilters;
-use codex_api::SearchSettings;
-use codex_core::config::Config;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadOriginator;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolExecutor;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_model_provider::WorkspaceRoutingContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::WebSearchContextSize;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_api::AllowedCaller;
+use agent_core_api::ApproximateLocation;
+use agent_core_api::ExternalWebAccess;
+use agent_core_api::ExternalWebAccessMode;
+use agent_core_api::LocationType;
+use agent_core_api::SearchContextSize;
+use agent_core_api::SearchFilters;
+use agent_core_api::SearchSettings;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadOriginator;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::WorkspaceRoutingContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::WebSearchContextSize;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::openai_models::ModelInfo;
 
 use crate::schema::LITERATURE_SEARCH_QUERY;
 use crate::tool::WebSearchTool;
@@ -136,9 +136,9 @@ impl ToolContributor for WebSearchExtension {
             return Vec::new();
         }
         let auth = thread_store
-            .get::<codex_model_provider::ProviderAuthContext>()
+            .get::<agent_core_model_provider::ProviderAuthContext>()
             .unwrap_or_else(|| {
-                Arc::new(codex_model_provider::ProviderAuthContext {
+                Arc::new(agent_core_model_provider::ProviderAuthContext {
                     credentials: Arc::clone(&self.auth_manager),
                     runtime_auth: None,
                 })
@@ -179,14 +179,14 @@ mod routing_tests;
 
 #[cfg(test)]
 mod tests {
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::ExtensionRegistryBuilder;
-    use codex_extension_api::ToolName;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
-    use codex_login::CodexAuth;
-    use codex_model_provider::WorkspaceRoutingContext;
-    use codex_model_provider_info::ModelProviderInfo;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::ExtensionRegistryBuilder;
+    use agent_core_extension_api::ToolName;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
+    use agent_core_login::CodexAuth;
+    use agent_core_model_provider::WorkspaceRoutingContext;
+    use agent_core_model_provider_info::ModelProviderInfo;
     use pretty_assertions::assert_eq;
 
     use super::AuthManager;
@@ -196,9 +196,9 @@ mod tests {
     use super::install;
     use crate::tool::RUN_TOOL_NAME;
     use crate::tool::WEB_NAMESPACE;
-    use codex_api::ExternalWebAccess;
-    use codex_api::ExternalWebAccessMode;
-    use codex_protocol::config_types::WebSearchMode;
+    use agent_core_api::ExternalWebAccess;
+    use agent_core_api::ExternalWebAccessMode;
+    use agent_core_protocol::config_types::WebSearchMode;
 
     #[test]
     fn external_web_access_preserves_legacy_values_until_indexed() {

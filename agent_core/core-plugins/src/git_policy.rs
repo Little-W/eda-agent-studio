@@ -1,6 +1,6 @@
 use crate::marketplace_staging::MarketplaceStagingDir;
 use crate::marketplace_staging::cleanup_marketplace_staging;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::path::Path;
 use std::process::Command;
 
@@ -38,8 +38,8 @@ impl PluginGitMode {
     /// Creates a Git command with the repository-environment policy for this operation.
     /// Automatic remote lookups and initial clones must also select a trusted repository.
     pub(crate) fn command(self, git_binary: &Path) -> Command {
-        let mut command = codex_utils_process::background_command(git_binary);
-        command.args(["-c", codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG]);
+        let mut command = agent_core_utils_process::background_command(git_binary);
+        command.args(["-c", agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG]);
         if matches!(self, Self::Automatic) {
             command.env("GIT_OPTIONAL_LOCKS", "0");
             for name in REPOSITORY_LOCAL_GIT_ENVIRONMENT_VARIABLES {
@@ -56,9 +56,9 @@ impl PluginGitMode {
 /// returned guard alive until the Git process exits because it owns the selected repository.
 pub(crate) fn configure_trusted_git_repository(
     command: &mut Command,
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<MarketplaceStagingDir, String> {
-    let canonical_home = AbsolutePathBuf::from_absolute_path(codex_home)
+    let canonical_home = AbsolutePathBuf::from_absolute_path(agent_core_home)
         .and_then(|path| path.canonicalize())
         .map_err(|err| format!("failed to resolve trusted Codex home: {err}"))?;
     let staging_root = canonical_home.join(".tmp");

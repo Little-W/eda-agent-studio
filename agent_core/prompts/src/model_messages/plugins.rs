@@ -3,7 +3,7 @@
 
 use super::ResolvedMessage;
 use super::ResolvedModelMessages;
-use codex_protocol::openai_models::PluginMessages;
+use agent_core_protocol::openai_models::PluginMessages;
 
 const MAX_WORDING_BYTES: usize = 500;
 const MAX_USAGE_BYTES: usize = 2_000;

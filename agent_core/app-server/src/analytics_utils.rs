@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::config::Config;
-use codex_login::AuthManager;
-use codex_runtime_agent_instance::RuntimeAuthSlot;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::config::Config;
+use agent_core_login::AuthManager;
+use agent_core_runtime_agent_instance::RuntimeAuthSlot;
 
 pub(crate) fn analytics_events_client_from_config(
     auth_manager: Arc<AuthManager>,
@@ -11,7 +11,7 @@ pub(crate) fn analytics_events_client_from_config(
     runtime_auth_slot: Option<RuntimeAuthSlot>,
 ) -> AnalyticsEventsClient {
     let api_key_headers =
-        if codex_model_provider::provider_uses_first_party_auth_path(&config.model_provider) {
+        if agent_core_model_provider::provider_uses_first_party_auth_path(&config.model_provider) {
             match config.model_provider.build_header_map() {
                 Ok(headers) => headers,
                 Err(error) => {

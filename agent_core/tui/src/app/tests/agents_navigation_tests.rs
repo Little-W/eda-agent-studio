@@ -107,7 +107,7 @@ async fn externally_archived_thread_keeps_advertised_agents_navigation() -> Resu
     app.ensure_thread_channel(id);
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ThreadArchived(ThreadArchivedNotification {
                 thread_id: id.to_string(),
             }),
@@ -169,7 +169,7 @@ async fn provider_error_opens_command_center_with_left() -> Result<()> {
         let (mut app, _, _) = make_test_app_with_channels().await;
         app.chat_widget.insert_str("Retained draft");
         app.chat_widget.show_provider_error(
-            codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+            agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
                 model_provider: "missing".into(),
             },
             /*rejected_message_id*/ None,
@@ -221,7 +221,7 @@ async fn pending_windows_sandbox_setup_blocks_thread_replacement() -> Result<()>
     let other = ThreadId::new();
     app.active_thread_id = Some(current);
     app.primary_thread_id = Some(current);
-    let preset = codex_utils_approval_presets::builtin_approval_presets()
+    let preset = agent_core_utils_approval_presets::builtin_approval_presets()
         .into_iter()
         .find(|preset| preset.id == "auto")
         .expect("auto preset");
@@ -320,7 +320,7 @@ fn thread_links_navigate_and_missing_threads_preserve_the_draft() -> Result<()> 
         ));
         let root = ThreadId::from_string(
             &app_test_support::create_fake_rollout(
-                app.config.codex_home.as_path(),
+                app.config.agent_core_home.as_path(),
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Linked conversation",
@@ -332,7 +332,7 @@ fn thread_links_navigate_and_missing_threads_preserve_the_draft() -> Result<()> 
         let mut target = root;
         let mut intermediate = None;
         let mut rollouts = vec![app_test_support::rollout_path(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             "2025-01-05T12-00-00",
             &root.to_string(),
         )];
@@ -344,14 +344,14 @@ fn thread_links_navigate_and_missing_threads_preserve_the_draft() -> Result<()> 
         for depth in 1..=depth {
             target = ThreadId::from_string(
                 &app_test_support::create_fake_parented_rollout_with_source(
-                    app.config.codex_home.as_path(),
+                    app.config.agent_core_home.as_path(),
                     &format!("2025-01-05T12-00-0{depth}"),
                     "2025-01-05T12:00:01Z",
                     "Linked child",
                     Some(app.config.model_provider_id.as_str()),
                     /*git_info*/ None,
-                    codex_protocol::protocol::SessionSource::SubAgent(
-                        codex_protocol::protocol::SubAgentSource::ThreadSpawn {
+                    agent_core_protocol::protocol::SessionSource::SubAgent(
+                        agent_core_protocol::protocol::SubAgentSource::ThreadSpawn {
                             parent_thread_id: target,
                             depth,
                             agent_path: None,
@@ -368,7 +368,7 @@ fn thread_links_navigate_and_missing_threads_preserve_the_draft() -> Result<()> 
                 intermediate = Some(target);
             }
             rollouts.push(app_test_support::rollout_path(
-                app.config.codex_home.as_path(),
+                app.config.agent_core_home.as_path(),
                 &format!("2025-01-05T12-00-0{depth}"),
                 &target.to_string(),
             ));
@@ -588,7 +588,7 @@ async fn collab_history_resolves_replayed_and_live_names_in_background() -> Resu
     let root = ThreadId::new();
     let receiver_thread_id = ThreadId::from_string(
         &app_test_support::create_fake_parented_rollout_with_source(
-            app.config.codex_home.as_path(),
+            app.config.agent_core_home.as_path(),
             "2026-01-01T00-00-01",
             "2026-01-01T00:00:01Z",
             "Child",
@@ -623,8 +623,8 @@ async fn collab_history_resolves_replayed_and_live_names_in_background() -> Resu
     };
     let spawn = call(
         "spawn-1",
-        codex_app_server_protocol::CollabAgentTool::SpawnAgent,
-        codex_app_server_protocol::CollabAgentToolCallStatus::Completed,
+        agent_core_app_server_protocol::CollabAgentTool::SpawnAgent,
+        agent_core_app_server_protocol::CollabAgentToolCallStatus::Completed,
     );
     app.chat_widget.replay_thread_turns(
         vec![test_turn("saved-turn", TurnStatus::Completed, vec![spawn])],
@@ -650,8 +650,8 @@ async fn collab_history_resolves_replayed_and_live_names_in_background() -> Resu
             "turn-1".to_string(),
             call(
                 "wait-1",
-                codex_app_server_protocol::CollabAgentTool::Wait,
-                codex_app_server_protocol::CollabAgentToolCallStatus::InProgress,
+                agent_core_app_server_protocol::CollabAgentTool::Wait,
+                agent_core_app_server_protocol::CollabAgentToolCallStatus::InProgress,
             ),
             /*started_at_ms*/ 0,
         )),

@@ -3,21 +3,21 @@ use crate::session::tests::make_session_and_context_with_auth_and_config_and_rx;
 use crate::tools::context::ToolCallSource;
 use crate::tools::context::ToolPayload;
 use crate::tools::router::ToolCall;
-use codex_code_mode::CellId;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::models::DEFAULT_IMAGE_DETAIL;
-use codex_protocol::models::ExecutedToolCall;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::InternalChatMessageMetadataPassthrough;
-use codex_tools::ToolName;
+use agent_core_code_mode::CellId;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::DEFAULT_IMAGE_DETAIL;
+use agent_core_protocol::models::ExecutedToolCall;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::InternalChatMessageMetadataPassthrough;
+use agent_core_tools::ToolName;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use pretty_assertions::assert_eq;
@@ -283,9 +283,9 @@ fn compact_items(items: &[ResponseItemEnvelope], summary: &str) -> Vec<ResponseI
 
 #[tokio::test]
 async fn extension_window_prefix_precedes_retained_turns_and_is_not_repeated() {
-    use codex_extension_api::PreviousWorldStateSection;
-    use codex_extension_api::RenderedWorldStateFragment;
-    use codex_extension_api::WorldStateSectionContribution;
+    use agent_core_extension_api::PreviousWorldStateSection;
+    use agent_core_extension_api::RenderedWorldStateFragment;
+    use agent_core_extension_api::WorldStateSectionContribution;
 
     let (session, turn) = crate::session::tests::make_session_and_context().await;
     let step = StepContext::for_test(Arc::new(turn));
@@ -296,7 +296,7 @@ async fn extension_window_prefix_precedes_retained_turns_and_is_not_repeated() {
                 RenderedWorldStateFragment::new(
                     "developer",
                     ("<example>", "</example>"),
-                    codex_protocol::models::input_text("active policy"),
+                    agent_core_protocol::models::input_text("active policy"),
                 )
             });
             (Some(json!("active policy")), fragment)
@@ -317,7 +317,7 @@ async fn extension_window_prefix_precedes_retained_turns_and_is_not_repeated() {
     assert_eq!(role, "developer");
     assert_eq!(
         content,
-        &[codex_protocol::models::input_text(
+        &[agent_core_protocol::models::input_text(
             "<example>active policy</example>"
         )]
     );
@@ -665,8 +665,8 @@ fn build_token_limited_compacted_history_truncates_overlong_user_messages(
 
 #[test]
 fn local_compaction_keeps_an_ordinary_user_beside_a_pinned_user() {
-    use codex_protocol::turn_input::InjectedResponseItem;
-    use codex_protocol::turn_input::ItemRetention;
+    use agent_core_protocol::turn_input::InjectedResponseItem;
+    use agent_core_protocol::turn_input::ItemRetention;
 
     let ordinary = ResponseItemEnvelope::new(user_message("abcd"));
     let pin = ResponseItemEnvelope::from(InjectedResponseItem {

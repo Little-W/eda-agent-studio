@@ -5,23 +5,23 @@ use std::sync::Arc;
 use std::time::Instant;
 use std::time::SystemTime;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_core::GuardianInferenceContext;
-use codex_core::context::GuardianContextMode;
-use codex_core::context::GuardianReviewEvidence;
-use codex_core::context::NodeReplReviewEvidence;
-use codex_extension_api::ExtensionWarning;
-use codex_extension_api::GuardianV2Enabled;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolPayload;
-use codex_extension_api::ToolStartInput;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::mcp::is_node_repl_backed_connector;
-use codex_protocol::openai_models::GuardianReviewMode;
-use codex_protocol::openai_models::GuardianScope;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_core::GuardianInferenceContext;
+use agent_core_core::context::GuardianContextMode;
+use agent_core_core::context::GuardianReviewEvidence;
+use agent_core_core::context::NodeReplReviewEvidence;
+use agent_core_extension_api::ExtensionWarning;
+use agent_core_extension_api::GuardianV2Enabled;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolPayload;
+use agent_core_extension_api::ToolStartInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::mcp::is_node_repl_backed_connector;
+use agent_core_protocol::openai_models::GuardianReviewMode;
+use agent_core_protocol::openai_models::GuardianScope;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 
 use super::action::ActionRenderError;
 use super::action::GuardianAction;
@@ -36,7 +36,7 @@ use super::metrics::record_classification;
 use super::parent_compaction::ParentCompactionError;
 use super::parent_compaction::select_parent_compaction;
 use super::sampler::LunaSampler;
-use codex_protocol::openai_models::GuardianUnscoredAction as UnscoredAction;
+use agent_core_protocol::openai_models::GuardianUnscoredAction as UnscoredAction;
 
 impl GuardianV2Extension {
     #[tracing::instrument(
@@ -89,7 +89,7 @@ impl GuardianV2Extension {
         if is_js_execution {
             score_progress.observe_js_execution();
         }
-        let Some(config) = input.turn_store.get::<codex_core::config::Config>() else {
+        let Some(config) = input.turn_store.get::<agent_core_core::config::Config>() else {
             score_progress.clear_score();
             return;
         };
@@ -264,7 +264,7 @@ impl GuardianV2Extension {
             .map(|program| *program);
         let parent_response_id = input
             .turn_store
-            .get::<codex_api::ResponseId>()
+            .get::<agent_core_api::ResponseId>()
             .map(|id| id.0.clone());
         let thread_context = match early_thread_context {
             Some(context) => context,
@@ -356,7 +356,7 @@ impl GuardianV2Extension {
             .thread_store
             .get_or_init(GuardianReviewEvidence::default);
         let max_input_tokens = match guardian_classifier_model.as_ref() {
-            Some(model) => codex_guardian_context::effective_input_token_limit(
+            Some(model) => agent_core_guardian_context::effective_input_token_limit(
                 model, /*configured_window*/ None,
             ),
             None => sampler.max_input_tokens(),

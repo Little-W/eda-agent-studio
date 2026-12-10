@@ -28,9 +28,9 @@ use crate::UpsertChannelRequest;
 use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
 use caseless::default_case_fold_str;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::error::Result;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::Result;
 use futures::future::BoxFuture;
 use std::cmp::Reverse;
 

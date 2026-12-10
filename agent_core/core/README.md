@@ -1,11 +1,10 @@
-# codex-core
+# agent-core-core
 
-This crate implements the business logic for Codex. It is designed to be used by the various Codex UIs written in Rust.
+This crate implements the Agent Core runtime used by EDA Agent Studio.
 
-## Wine-exec integration tests
+## Unit tests
 
-On x86-64 Linux, run the shared suite against the Windows exec server with
-`bazel test //codex-rs/core:core-all-wine-exec-test`.
+Run the Agent Core unit tests with `cargo test -p agent-core-core` from the Rust workspace.
 
 Local execution targets the host OS, Docker targets Linux, and Wine exec targets
 Windows. Choose the skip macro by what the test depends on:
@@ -18,7 +17,7 @@ Windows. Choose the skip macro by what the test depends on:
 
 ## Dependencies
 
-Note that `codex-core` makes some assumptions about certain helper utilities being available in the environment. Currently, this support matrix is:
+Note that `agent-core-core` makes some assumptions about certain helper utilities being available in the environment. Currently, this support matrix is:
 
 ### macOS
 
@@ -36,7 +35,7 @@ Seatbelt also keeps the legacy default preferences read access
 
 ### Linux
 
-Expects the binary containing `codex-core` to run the equivalent of `codex sandbox` when `arg0` is `codex-linux-sandbox`. See the `codex-arg0` crate for details.
+Expects the binary containing `agent-core-core` to run the equivalent of `agent_core sandbox` when `arg0` is `agent-core-linux-sandbox`. See the `agent-core-arg0` crate for details.
 
 The Linux sandbox accepts both legacy `sandbox_mode` configs and permission
 profiles. Bubblewrap enforces filesystem restrictions and provides the network
@@ -49,13 +48,13 @@ The Linux sandbox helper prefers the first `bwrap` found on `PATH` outside the
 current working directory whenever it is available. If `bwrap` is present but
 too old to support `--argv0`, the helper keeps using system bubblewrap and
 switches to a no-`--argv0` compatibility path for the inner re-exec. If
-`bwrap` is missing, it falls back to the bundled `codex-resources/bwrap`
-binary shipped with Codex and Codex surfaces a startup warning through its
-normal notification path instead of printing directly from the sandbox helper.
-Codex also surfaces a startup warning when bubblewrap cannot create user
+`bwrap` is missing, it falls back to the bundled bubblewrap binary and Agent
+Core surfaces a startup warning through its normal notification path instead of
+printing directly from the sandbox helper. Agent Core also surfaces a startup
+warning when bubblewrap cannot create user
 namespaces. WSL2 uses the normal Linux bubblewrap path. WSL1 is not supported
 for bubblewrap sandboxing because it cannot create the required user
-namespaces, so Codex rejects sandboxed shell commands that would enter the
+namespaces, so Agent Core rejects sandboxed shell commands that would enter the
 bubblewrap path before invoking `bwrap`.
 
 ### Windows
@@ -89,9 +88,9 @@ instead of running with weaker enforcement.
 
 ### All Platforms
 
-Expects the binary containing `codex-core` to simulate the virtual
+Expects the binary containing `agent-core-core` to simulate the virtual
 `apply_patch` CLI when `arg1` is `--codex-run-as-apply-patch`. See the
-`codex-arg0` crate for details.
+`agent-core-arg0` crate for details.
 
 ## Runtime authentication (experimental)
 

@@ -1,12 +1,12 @@
-use codex_api::OpenAiVerbosity;
-use codex_api::ResponsesApiRequest;
-use codex_api::TextControls;
-use codex_api::create_text_param_for_request;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::models::ImageReference;
+use agent_core_api::OpenAiVerbosity;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::TextControls;
+use agent_core_api::create_text_param_for_request;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::models::ImageReference;
 use pretty_assertions::assert_eq;
 use serde_json::value::RawValue;
 use std::sync::Arc;
@@ -127,6 +127,8 @@ fn serializes_text_verbosity_when_set() {
         prompt_cache_key: None,
         prompt_cache_options: None,
         service_tier: None,
+        temperature: None,
+        top_p: None,
         text: Some(TextControls {
             verbosity: Some(OpenAiVerbosity::Low),
             format: None,
@@ -176,6 +178,8 @@ fn serializes_text_schema_with_strict_format() {
         prompt_cache_key: None,
         prompt_cache_options: None,
         service_tier: None,
+        temperature: None,
+        top_p: None,
         text: Some(text_controls),
         client_metadata: None,
         access_programs: None,
@@ -239,6 +243,8 @@ fn omits_text_when_not_set() {
         prompt_cache_key: None,
         prompt_cache_options: None,
         service_tier: None,
+        temperature: None,
+        top_p: None,
         text: None,
         client_metadata: None,
         access_programs: None,
@@ -265,6 +271,8 @@ fn serializes_flex_service_tier_when_set() {
         prompt_cache_key: None,
         prompt_cache_options: None,
         service_tier: Some(ServiceTier::Flex.to_string()),
+        temperature: None,
+        top_p: None,
         text: None,
         client_metadata: None,
         access_programs: None,
@@ -274,5 +282,40 @@ fn serializes_flex_service_tier_when_set() {
     assert_eq!(
         v.get("service_tier").and_then(|tier| tier.as_str()),
         Some("flex")
+    );
+}
+
+#[test]
+fn serializes_sampling_parameters_when_set() {
+    let req = ResponsesApiRequest {
+        request_country: Default::default(),
+        model: "gpt-5.4".to_string(),
+        input: vec![],
+        tools: Some(empty_tools().into()),
+        tool_choice: "auto".to_string(),
+        parallel_tool_calls: true,
+        reasoning: None,
+        store: false,
+        stream: true,
+        stream_options: None,
+        include: vec![],
+        prompt_cache_key: None,
+        prompt_cache_options: None,
+        service_tier: None,
+        temperature: Some(0.65),
+        top_p: Some(0.9),
+        text: None,
+        client_metadata: None,
+        access_programs: None,
+    };
+
+    let value = serde_json::to_value(&req).expect("json");
+    assert_eq!(
+        value.get("temperature").and_then(|v| v.as_f64()),
+        Some(0.65)
+    );
+    assert_eq!(
+        value.get("top_p").and_then(|v| v.as_f64()),
+        Some(0.9)
     );
 }

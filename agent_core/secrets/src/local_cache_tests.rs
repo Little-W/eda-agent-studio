@@ -2,7 +2,7 @@
 //! must publish only committed snapshots.
 
 use super::*;
-use codex_keyring_store::tests::MockKeyringStore;
+use agent_core_keyring_store::tests::MockKeyringStore;
 use keyring::Error as KeyringError;
 use pretty_assertions::assert_eq;
 

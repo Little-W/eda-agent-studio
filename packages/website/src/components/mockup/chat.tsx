@@ -340,7 +340,7 @@ function BusyRing() {
 
 export function Composer({
   track,
-  agent = "codex",
+  agent = "agent_core",
   busy = false,
   draft = "",
   focused = false,

@@ -7,8 +7,8 @@ use std::sync::atomic::Ordering;
 
 #[derive(Clone)]
 pub(crate) struct ManagedTuiWorktree {
-    manager: codex_worktree::WorktreeManager,
-    checkout: codex_worktree::ManagedWorktree,
+    manager: agent_core_worktree::WorktreeManager,
+    checkout: agent_core_worktree::ManagedWorktree,
     recovery: Arc<StartupRecovery>,
 }
 
@@ -95,11 +95,11 @@ async fn latest_thread_cwd(path: Option<PathBuf>, fallback: PathBuf) -> PathBuf 
     let (stop, keep_running) = tokio::sync::oneshot::channel::<()>();
     let result = tokio::task::spawn_blocking(move || {
         let reader =
-            codex_rollout::open_rollout_seekable_reader(&path, || stop.is_closed()).ok()?;
-        let mut scanner = codex_rollout::ReverseJsonlScanner::new(reader).ok()?;
+            agent_core_rollout::open_rollout_seekable_reader(&path, || stop.is_closed()).ok()?;
+        let mut scanner = agent_core_rollout::ReverseJsonlScanner::new(reader).ok()?;
         while let Some(outcome) = scanner.scan_next_rollout_line().ok()? {
-            if let codex_rollout::ScanOutcome::Parsed(codex_rollout::RolloutLine {
-                item: codex_rollout::RolloutItem::TurnContext(item),
+            if let agent_core_rollout::ScanOutcome::Parsed(agent_core_rollout::RolloutLine {
+                item: agent_core_rollout::RolloutItem::TurnContext(item),
                 ..
             }) = outcome
             {
@@ -127,11 +127,11 @@ pub(super) async fn prepare(
     target: &AppServerTarget,
     arg0_paths: &Arg0DispatchPaths,
     mut source_bundle: CloudConfigBundleLoader,
-    embedded_network_policy: &codex_app_server_client::EmbeddedNetworkPolicy,
+    embedded_network_policy: &agent_core_app_server_client::EmbeddedNetworkPolicy,
 ) -> color_eyre::Result<(Config, CloudConfigBundleLoader, ManagedTuiWorktree)> {
     if let Some(id_or_name) = cli.fork_session_id.as_deref() {
         let prepared = if should_load_configured_environments(&loader_overrides, target) {
-            EnvironmentManager::prepare_from_codex_home(&source.codex_home).await
+            EnvironmentManager::prepare_from_codex_home(&source.agent_core_home).await
         } else {
             EnvironmentManager::prepare_from_env().await
         }
@@ -157,7 +157,7 @@ pub(super) async fn prepare(
             loader_overrides.clone(),
             strict_config,
             source_bundle.clone(),
-            codex_feedback::CodexFeedback::new(),
+            agent_core_feedback::CodexFeedback::new(),
             /*log_db*/ None,
             state,
             Arc::new(environment),
@@ -191,7 +191,7 @@ pub(super) async fn prepare(
             let cwd = latest_thread_cwd(thread.path, PathBuf::from(thread.cwd.into_string())).await;
             let cwd = AbsolutePathBuf::from_absolute_path(cwd)?;
             let bootstrap = load_bootstrap_config_or_exit(
-                &source.codex_home,
+                &source.agent_core_home,
                 Some(&cwd),
                 cli_overrides.clone(),
                 loader_overrides.clone(),
@@ -202,7 +202,7 @@ pub(super) async fn prepare(
             source_bundle = cloud_config_bundle_for_app_server_target(
                 target,
                 &bootstrap,
-                &source.codex_home,
+                &source.agent_core_home,
                 embedded_network_policy,
                 source_bundle.config_server_resolution(),
             )
@@ -230,7 +230,7 @@ pub(super) async fn prepare(
         }
     }
     let host = load_bootstrap_config_or_exit(
-        &source.codex_home,
+        &source.agent_core_home,
         /*cwd*/ None,
         Vec::new(),
         LoaderOverrides::default(),
@@ -238,15 +238,15 @@ pub(super) async fn prepare(
         CloudConfigBundleLoader::default(),
     )
     .await;
-    let manager = codex_worktree::WorktreeManager::new(
-        codex_worktree::WorktreeSettings::for_cli(
-            &source.codex_home,
+    let manager = agent_core_worktree::WorktreeManager::new(
+        agent_core_worktree::WorktreeSettings::for_cli(
+            &source.agent_core_home,
             host.config_toml.desktop.as_ref(),
         )
         .map_err(std::io::Error::other)?,
     );
     let checkout = manager
-        .create(&codex_worktree::CreateWorktree {
+        .create(&agent_core_worktree::CreateWorktree {
             source_cwd: source.cwd.to_path_buf(),
             base: None,
         })
@@ -262,10 +262,10 @@ pub(super) async fn prepare(
     };
     let destination = AbsolutePathBuf::from_absolute_path(managed.checkout.cwd.clone())?;
     let bootstrap = load_config_toml_with_layer_stack(
-        &source.codex_home,
+        &source.agent_core_home,
         Some(&destination),
         cli_overrides.clone(),
-        codex_config::ConfigLoadOptions {
+        agent_core_config::ConfigLoadOptions {
             loader_overrides: loader_overrides.clone(),
             strict_config,
             cloud_config_bundle: CloudConfigBundleLoader::default(),
@@ -275,7 +275,7 @@ pub(super) async fn prepare(
     let bundle = cloud_config_bundle_for_app_server_target(
         target,
         &bootstrap,
-        &source.codex_home,
+        &source.agent_core_home,
         embedded_network_policy,
         source_bundle.config_server_resolution(),
     )

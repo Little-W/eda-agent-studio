@@ -15,17 +15,17 @@ use crate::thread_spawn::ThreadSpawnError;
 use crate::tools::context::ToolCallSource;
 use crate::tools::context::ToolInvocation;
 use crate::tools::context::ToolPayload;
-use codex_config::ScopedSkillsConfig;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::RemoteEnvironmentOptions;
-use codex_execpolicy::Decision;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::ThreadId;
-use codex_protocol::approvals::ExecPolicyAmendment;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_tools::ToolName;
+use agent_core_config::ScopedSkillsConfig;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::RemoteEnvironmentOptions;
+use agent_core_execpolicy::Decision;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::approvals::ExecPolicyAmendment;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_tools::ToolName;
 use pretty_assertions::assert_eq;
 use std::net::TcpListener;
 use std::sync::Arc;
@@ -62,7 +62,7 @@ async fn prepare_child_retains_loaded_exec_policy_requirements_after_mcp_refresh
 -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     let builder =
-        || ConfigBuilder::without_managed_config_for_tests().codex_home(home.path().to_path_buf());
+        || ConfigBuilder::without_managed_config_for_tests().agent_core_home(home.path().to_path_buf());
     let mut config = builder()
         .cloud_config_bundle(CloudConfigBundleFixture::loader_with_enterprise_requirement(
             "[[rules.prefix_rules]]\npattern = [{ token = 'managed-command' }]\ndecision = 'forbidden'",
@@ -74,7 +74,7 @@ async fn prepare_child_retains_loaded_exec_policy_requirements_after_mcp_refresh
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
         home.path().to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let parent = manager
         .start_thread(StartThreadOptions::new(config))
@@ -127,14 +127,14 @@ async fn same_manager_creation_retains_step_executor_and_shares_exec_policy() ->
 {
     let home = tempfile::tempdir()?;
     let mut config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let manager = ThreadManager::with_models_provider_and_home_for_tests(
         CodexAuth::from_api_key("dummy"),
         config.model_provider.clone(),
         home.path().to_path_buf(),
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     config.features.enable(Feature::MultiAgentV2)?;
     config.features.enable(Feature::DeferredExecutor)?;

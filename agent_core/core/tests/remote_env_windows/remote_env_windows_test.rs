@@ -2,20 +2,20 @@
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::REMOTE_ENVIRONMENT_ID;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandStatus;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::protocol::TurnEnvironmentSelections;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::REMOTE_ENVIRONMENT_ID;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandStatus;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::protocol::TurnEnvironmentSelections;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;
@@ -103,7 +103,7 @@ async fn windows_exec_server_runs_with_native_shell_and_cwd() -> Result<()> {
             let environments = TurnEnvironmentSelections::new(
                 test.config.cwd.clone(),
                 vec![{
-                    let cwd = PathUri::parse("file:///C:/codex-home")?;
+                    let cwd = PathUri::parse("file:///C:/agent-core-home")?;
                     TurnEnvironmentSelection {
                         selected_capability_roots: Default::default(),
                         environment_id: REMOTE_ENVIRONMENT_ID.to_string(),
@@ -183,7 +183,7 @@ async fn windows_exec_server_runs_with_native_shell_and_cwd() -> Result<()> {
                 patch_end
                     .changes
                     .contains_key(&std::path::PathBuf::from(format!(
-                        r"C:\codex-home\apply-patch-smoke\nested\{PATCH_FILE}"
+                        r"C:\agent-core-home\apply-patch-smoke\nested\{PATCH_FILE}"
                     ))),
                 "apply_patch should retain the Windows cwd: {:?}",
                 patch_end.changes

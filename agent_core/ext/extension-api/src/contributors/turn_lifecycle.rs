@@ -1,10 +1,10 @@
 //! Turn lifecycle inputs and scheduling phases for host-owned contributors.
 
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::TokenUsage;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::TokenUsage;
+use agent_core_protocol::protocol::TurnAbortReason;
 
 use crate::ExtensionData;
 

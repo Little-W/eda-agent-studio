@@ -5,9 +5,9 @@ use crate::SandboxExecRequest;
 use crate::SandboxTransformError;
 use crate::manager::SandboxBackend;
 use crate::manager::launch::LinuxBinding;
-use codex_network_proxy::ManagedNetworkSandboxContext;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_network_proxy::ManagedNetworkSandboxContext;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::ffi::OsStr;
 use std::path::Path;
 
@@ -83,7 +83,7 @@ impl SandboxBackend for Linux<'_> {
             .and_then(|binding| binding.command_cwd.take());
         #[cfg(unix)]
         let cwd = if let Some(bound) = &bound_cwd {
-            exec.cwd = codex_utils_path_uri::PathUri::from_abs_path(&bound.path);
+            exec.cwd = agent_core_utils_path_uri::PathUri::from_abs_path(&bound.path);
             &bound.path
         } else {
             cwd
@@ -142,10 +142,10 @@ impl SandboxBackend for Linux<'_> {
 
 /// Basename used when the Codex executable self-invokes as the Linux sandbox
 /// helper.
-pub const CODEX_LINUX_SANDBOX_ARG0: &str = "codex-linux-sandbox";
+pub const CODEX_LINUX_SANDBOX_ARG0: &str = "agent-core-linux-sandbox";
 
 /// Converts the permission profile into the CLI invocation for
-/// `codex-linux-sandbox`.
+/// `agent-core-linux-sandbox`.
 ///
 /// A managed context selects proxy isolation; a default context keeps its
 /// restrictive policy when an older caller supplies no additional details.

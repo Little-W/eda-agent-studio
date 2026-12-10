@@ -10,9 +10,9 @@ use super::ShutdownState;
 use super::loader_overrides_with_test_user_config_file;
 use super::turn_admission::TurnAdmission;
 #[cfg(debug_assertions)]
-use codex_config::LoaderOverrides;
+use agent_core_config::LoaderOverrides;
 #[cfg(debug_assertions)]
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 #[test]

@@ -2,11 +2,11 @@
 //! The execution environment runs throughout; this tests MCP refresh, not executor shutdown.
 
 use anyhow::Result;
-use codex_core::ConfigRefreshOutcome;
-use codex_features::Feature;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::McpStartupStatus;
+use agent_core_core::ConfigRefreshOutcome;
+use agent_core_features::Feature;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::McpStartupStatus;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;

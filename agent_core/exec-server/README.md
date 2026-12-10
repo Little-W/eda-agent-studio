@@ -1,22 +1,22 @@
-# codex-exec-server
+# agent-core-exec-server
 
-`codex-exec-server` is the library backing `codex exec-server` and the standalone
-`codex-exec-server` executable, a small
+`agent-core-exec-server` is the library backing `codex exec-server` and the standalone
+`agent-core-exec-server` executable, a small
 JSON-RPC server for spawning and controlling subprocesses through
-`codex-utils-pty`.
+`agent-core-utils-pty`.
 
 It provides:
 
-- CLI entrypoints: `codex exec-server` and `codex-exec-server`
+- CLI entrypoints: `codex exec-server` and `agent-core-exec-server`
 - a Rust client: `ExecServerClient`
 - a small protocol module with shared request/response types
 
 This crate owns the transport, protocol, and filesystem/process handlers. The
-`codex-exec-server-cli` crate shares startup between the two executables. Both
-use `codex-arg0` for hidden filesystem, process, and platform sandbox dispatch.
+`agent-core-exec-server-cli` crate shares startup between the two executables. Both
+use `agent-core-arg0` for hidden filesystem, process, and platform sandbox dispatch.
 The standalone executable accepts the same executor arguments and `-c` config
 overrides, including `--listen stdio`. Build it with
-`cargo build -p codex-exec-server-cli --bin codex-exec-server`.
+`cargo build -p agent-core-exec-server-cli --bin agent-core-exec-server`.
 Canonical packages place it in `bin/` beside the entrypoint, with platform
 sandbox resources in `codex-resources/`.
 
@@ -42,7 +42,7 @@ metadata or restore stale snapshot values.
 
 ## Transport
 
-The server speaks the exec-specific `codex-exec-server-protocol` message
+The server speaks the exec-specific `agent-core-exec-server-protocol` message
 envelope on the wire.
 
 The CLI entrypoint supports:
@@ -247,7 +247,7 @@ Response:
 `executorVersion` is the executor's package release version, or `0.0.0` when unknown.
 
 The executor caches optional `providerId` at startup using
-`codex_build_info::build_id(commit, target)`, which CI can also call for an
+`agent_core_build_info::build_id(commit, target)`, which CI can also call for an
 explicit build target. This opaque compatibility key excludes package version
 and requires no manifest. It identifies a standard build configuration, not exact
 executable bytes. Unstamped and legacy executors may omit it.
@@ -292,7 +292,7 @@ Field definitions:
 - `env`: environment variables passed to the child process.
 - `tty`: when `true`, spawn a PTY-backed interactive process.
 - `pipeStdin`: when `true`, keep non-PTY stdin writable via `process/write`.
-- `arg0`: optional argv0 override forwarded to `codex-utils-pty`.
+- `arg0`: optional argv0 override forwarded to `agent-core-utils-pty`.
 
 Response:
 

@@ -1,10 +1,10 @@
 //! Observe real dispatch, completion, cancellation, and nested code-mode execution.
 use super::*;
-use codex_extension_api::ToolDispatchInput;
-use codex_extension_api::ToolFinishInput;
-use codex_extension_api::ToolTimingBoundary;
-use codex_extension_api::ToolTimingInput;
-use codex_protocol::protocol::Op;
+use agent_core_extension_api::ToolDispatchInput;
+use agent_core_extension_api::ToolFinishInput;
+use agent_core_extension_api::ToolTimingBoundary;
+use agent_core_extension_api::ToolTimingInput;
+use agent_core_protocol::protocol::Op;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 

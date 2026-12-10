@@ -8,36 +8,36 @@ use std::sync::PoisonError;
 use std::sync::Weak;
 
 use anyhow::Context;
-use codex_core::CodexThread;
-use codex_core::ThreadManager;
-use codex_core::config::Config;
-use codex_core::guardian_review::PreserveReviewWrites;
-use codex_core::guardian_review::ReviewPreparationError;
-use codex_core::guardian_review::ReviewRetrieval;
-use codex_core::guardian_review::ShadowIntake;
-use codex_core::guardian_review::ShadowReviewer;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadReadyInput;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ThreadStopInput;
-use codex_extension_api::TurnAbortInput;
-use codex_extension_api::TurnLifecycleContributor;
-use codex_extension_api::TurnStartInput;
-use codex_extension_api::TurnStopInput;
-use codex_features::GuardianV3ConfigToml;
-use codex_guardian_reviewer::ReviewerTasks;
-use codex_guardian_reviewer::routes_approval_policy_to_guardian;
-use codex_history::HistoryInitialization;
-use codex_message_board::AgentMessageBoard;
-use codex_message_board::LocalAgentMessageBoard;
-use codex_message_board::MessageBoardHost;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_state::SqliteConfig;
+use agent_core_core::CodexThread;
+use agent_core_core::ThreadManager;
+use agent_core_core::config::Config;
+use agent_core_core::guardian_review::PreserveReviewWrites;
+use agent_core_core::guardian_review::ReviewPreparationError;
+use agent_core_core::guardian_review::ReviewRetrieval;
+use agent_core_core::guardian_review::ShadowIntake;
+use agent_core_core::guardian_review::ShadowReviewer;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadReadyInput;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ThreadStopInput;
+use agent_core_extension_api::TurnAbortInput;
+use agent_core_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::TurnStartInput;
+use agent_core_extension_api::TurnStopInput;
+use agent_core_features::GuardianV3ConfigToml;
+use agent_core_guardian_reviewer::ReviewerTasks;
+use agent_core_guardian_reviewer::routes_approval_policy_to_guardian;
+use agent_core_history::HistoryInitialization;
+use agent_core_message_board::AgentMessageBoard;
+use agent_core_message_board::LocalAgentMessageBoard;
+use agent_core_message_board::MessageBoardHost;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_state::SqliteConfig;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
@@ -98,8 +98,8 @@ impl Host {
         matches!(*self.roots, Roots::Live { .. })
             || (config
                 .features
-                .enabled(codex_features::Feature::GuardianV3Shadow)
-                && config.features.enabled(codex_features::Feature::GuardianV2)
+                .enabled(agent_core_features::Feature::GuardianV3Shadow)
+                && config.features.enabled(agent_core_features::Feature::GuardianV2)
                 // A shadow must never open the durable board used by live GV3.
                 && message_board_in_memory(config).unwrap_or(true)
                 && routes_approval_policy_to_guardian(
@@ -112,7 +112,7 @@ impl Host {
 #[derive(Clone, Copy)]
 enum IntakeStart {
     Initial(
-        codex_protocol::protocol::ThreadHistoryMode,
+        agent_core_protocol::protocol::ThreadHistoryMode,
         HistoryInitialization,
     ),
     Restart,
@@ -509,7 +509,7 @@ impl ThreadLifecycleContributor<Config> for Host {
                 // Only the root supplies history. Children can inherit context and share its board.
                 if actor == root
                     && (input.history_mode
-                        != codex_protocol::protocol::ThreadHistoryMode::Paginated
+                        != agent_core_protocol::protocol::ThreadHistoryMode::Paginated
                         || !matches!(input.history_initialization, HistoryInitialization::New))
                 {
                     return;
@@ -526,7 +526,7 @@ impl ThreadLifecycleContributor<Config> for Host {
                 &settings.retrieval,
                 tree.stop.child_token(),
             );
-            let attached: Arc<dyn codex_core::guardian_review::AttachedReviewer> = reviewer.clone();
+            let attached: Arc<dyn agent_core_core::guardian_review::AttachedReviewer> = reviewer.clone();
             input.thread_store.insert_arc(Arc::clone(&reviewer));
             input.thread_store.insert(attached);
             if actor != root {

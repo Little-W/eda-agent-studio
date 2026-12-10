@@ -46,7 +46,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Replacement for a tab character in rendered diff content.
@@ -102,7 +102,7 @@ use crate::terminal_palette::default_bg;
 use crate::terminal_palette::indexed_color;
 use crate::terminal_palette::rgb_color;
 use crate::width::display_width;
-use codex_git_utils::get_git_repo_root;
+use agent_core_git_utils::get_git_repo_root;
 
 /// Classifies a diff line for gutter sign rendering and style selection.
 ///

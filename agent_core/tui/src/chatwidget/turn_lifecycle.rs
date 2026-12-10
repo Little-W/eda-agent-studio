@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::time::Instant;
 
-use codex_utils_sleep_inhibitor::SleepInhibitor;
+use agent_core_utils_sleep_inhibitor::SleepInhibitor;
 
 /// State of the interrupt-and-send hint in the last terminal frame.
 #[derive(Debug, PartialEq, Eq)]
@@ -17,7 +17,7 @@ pub(super) enum SteerHint {
 #[derive(Debug)]
 pub(super) struct TurnLifecycleState {
     pub(super) sleep_inhibitor: SleepInhibitor,
-    /// Tracks whether codex-core currently considers an agent turn to be in progress.
+    /// Tracks whether agent-core-core currently considers an agent turn to be in progress.
     pub(super) agent_turn_running: bool,
     pub(super) running_from_history: bool,
     pub(super) elapsed_at_idle: Option<(String, std::time::Duration)>,

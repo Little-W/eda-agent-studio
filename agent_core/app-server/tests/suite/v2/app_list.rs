@@ -19,26 +19,26 @@ use axum::http::StatusCode;
 use axum::http::Uri;
 use axum::http::header::AUTHORIZATION;
 use axum::routing::get;
-use codex_app_server_protocol::AppBranding;
-use codex_app_server_protocol::AppInfo;
-use codex_app_server_protocol::AppListUpdatedNotification;
-use codex_app_server_protocol::AppMetadata;
-use codex_app_server_protocol::AppReview;
-use codex_app_server_protocol::AppScreenshot;
-use codex_app_server_protocol::AppsListParams;
-use codex_app_server_protocol::AppsListResponse;
-use codex_app_server_protocol::GetAccountParams;
-use codex_app_server_protocol::GetAccountResponse;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthDotJson;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::save_auth;
-use codex_protocol::auth::AuthMode;
+use agent_core_app_server_protocol::AppBranding;
+use agent_core_app_server_protocol::AppInfo;
+use agent_core_app_server_protocol::AppListUpdatedNotification;
+use agent_core_app_server_protocol::AppMetadata;
+use agent_core_app_server_protocol::AppReview;
+use agent_core_app_server_protocol::AppScreenshot;
+use agent_core_app_server_protocol::AppsListParams;
+use agent_core_app_server_protocol::AppsListResponse;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_app_server_protocol::GetAccountResponse;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthDotJson;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::save_auth;
+use agent_core_protocol::auth::AuthMode;
 use pretty_assertions::assert_eq;
 use rmcp::handler::server::ServerHandler;
 use rmcp::model::JsonObject;
@@ -64,9 +64,9 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[tokio::test]
 async fn list_apps_returns_empty_when_connectors_disabled() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -111,10 +111,10 @@ async fn list_apps_returns_empty_with_api_key_auth() -> Result<()> {
     let (server_url, server_handle) =
         start_apps_server_with_delays(connectors, tools, Duration::ZERO, Duration::ZERO).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     save_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         &AuthDotJson {
             auth_mode: Some(AuthMode::ApiKey),
             openai_api_key: Some("test-api-key".to_string()),
@@ -130,7 +130,7 @@ async fn list_apps_returns_empty_with_api_key_auth() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -189,11 +189,11 @@ async fn list_apps_uses_external_chatgpt_auth() -> Result<()> {
     )
     .await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -235,11 +235,11 @@ async fn list_apps_includes_plugin_apps_for_chatgpt_auth() -> Result<()> {
         start_apps_server_with_delays(Vec::new(), Vec::new(), Duration::ZERO, Duration::ZERO)
             .await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_and_plugins_config(codex_home.path(), &server_url)?;
-    write_plugin_app_fixture(codex_home.path(), "sample", "connector_sample")?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_and_plugins_config(agent_core_home.path(), &server_url)?;
+    write_plugin_app_fixture(agent_core_home.path(), "sample", "connector_sample")?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-plugin-apps")
@@ -248,7 +248,7 @@ async fn list_apps_includes_plugin_apps_for_chatgpt_auth() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -295,10 +295,10 @@ async fn list_apps_uses_thread_feature_flag_when_thread_id_is_provided() -> Resu
     let (server_url, server_handle) =
         start_apps_server_with_delays(connectors, tools, Duration::ZERO, Duration::ZERO).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -307,7 +307,7 @@ async fn list_apps_uses_thread_feature_flag_when_thread_id_is_provided() -> Resu
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
 
@@ -317,9 +317,9 @@ async fn list_apps_uses_thread_feature_flag_when_thread_id_is_provided() -> Resu
     let ThreadStartResponse { thread, .. } =
         timeout(DEFAULT_TIMEOUT, mcp.read_response(start_request)).await??;
 
-    let catalog_path = serde_json::to_string(&codex_home.path().join("models.json"))?;
+    let catalog_path = serde_json::to_string(&agent_core_home.path().join("models.json"))?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{server_url}"
@@ -398,10 +398,10 @@ async fn list_apps_keeps_apps_with_app_only_tools_accessible() -> Result<()> {
     let (server_url, server_handle) =
         start_apps_server_with_delays(connectors, tools, Duration::ZERO, Duration::ZERO).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-app-only")
@@ -410,7 +410,7 @@ async fn list_apps_keeps_apps_with_app_only_tools_accessible() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -459,10 +459,10 @@ async fn list_apps_reports_is_enabled_from_config() -> Result<()> {
     let (server_url, server_handle) =
         start_apps_server_with_delays(connectors, tools, Duration::ZERO, Duration::ZERO).await?;
 
-    let codex_home = TempDir::new()?;
-    let catalog_path = write_bundled_catalog(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let catalog_path = write_bundled_catalog(agent_core_home.path())?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{server_url}"
@@ -477,7 +477,7 @@ enabled = false
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -486,7 +486,7 @@ enabled = false
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -595,10 +595,10 @@ async fn list_apps_emits_updates_and_returns_after_both_lists_load() -> Result<(
     .await?;
     server_control.directory_paused.send_replace(true);
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -607,7 +607,7 @@ async fn list_apps_emits_updates_and_returns_after_both_lists_load() -> Result<(
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -743,10 +743,10 @@ async fn list_apps_waits_for_accessible_data_before_emitting_directory_updates()
     )
     .await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-directory-first")
@@ -755,7 +755,7 @@ async fn list_apps_waits_for_accessible_data_before_emitting_directory_updates()
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -854,10 +854,10 @@ async fn list_apps_does_not_emit_empty_interim_updates() -> Result<()> {
     )
     .await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-empty-interim")
@@ -866,7 +866,7 @@ async fn list_apps_does_not_emit_empty_interim_updates() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -968,10 +968,10 @@ async fn list_apps_paginates_results() -> Result<()> {
     )
     .await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -980,7 +980,7 @@ async fn list_apps_paginates_results() -> Result<()> {
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1098,10 +1098,10 @@ async fn list_apps_force_refetch_preserves_previous_cache_on_failure() -> Result
     let (server_url, server_handle) =
         start_apps_server_with_delays(connectors, tools, Duration::ZERO, Duration::ZERO).await?;
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1110,7 +1110,7 @@ async fn list_apps_force_refetch_preserves_previous_cache_on_failure() -> Result
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1140,7 +1140,7 @@ async fn list_apps_force_refetch_preserves_previous_cache_on_failure() -> Result
         timeout(DEFAULT_TIMEOUT, mcp.read_response(account_request)).await??;
     assert!(initial_account.account.is_some());
 
-    let auth_path = codex_home.path().join("auth.json");
+    let auth_path = agent_core_home.path().join("auth.json");
     std::fs::write(&auth_path, "")?;
     let refetch_request = mcp
         .send_apps_list_request(AppsListParams {
@@ -1166,7 +1166,7 @@ async fn list_apps_force_refetch_preserves_previous_cache_on_failure() -> Result
     assert_eq!(account, initial_account);
 
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token-invalid")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1257,10 +1257,10 @@ async fn list_apps_force_refetch_patches_updates_from_cached_snapshots() -> Resu
     // Keep directory responses pending until the tools-only update has arrived.
     server_control.directory_paused.send_replace(true);
 
-    let codex_home = TempDir::new()?;
-    write_connectors_config(codex_home.path(), &server_url)?;
+    let agent_core_home = TempDir::new()?;
+    write_connectors_config(agent_core_home.path(), &server_url)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -1269,7 +1269,7 @@ async fn list_apps_force_refetch_patches_updates_from_cached_snapshots() -> Resu
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_TIMEOUT)
         .await?;
@@ -1722,18 +1722,18 @@ pub(super) fn connector_tool(connector_id: &str, connector_name: &str) -> Result
 }
 
 // Keep model discovery off the network. Return the quoted path for use in config.toml.
-fn write_bundled_catalog(codex_home: &Path) -> std::io::Result<String> {
-    let catalog_path = codex_home.join("models.json");
+fn write_bundled_catalog(agent_core_home: &Path) -> std::io::Result<String> {
+    let catalog_path = agent_core_home.join("models.json");
     std::fs::write(
         &catalog_path,
-        serde_json::to_vec(&codex_models_manager::bundled_models_response()?)?,
+        serde_json::to_vec(&agent_core_models_manager::bundled_models_response()?)?,
     )?;
     Ok(serde_json::to_string(&catalog_path)?)
 }
 
-fn write_connectors_config(codex_home: &Path, base_url: &str) -> std::io::Result<()> {
-    let config_toml = codex_home.join("config.toml");
-    let catalog_path = write_bundled_catalog(codex_home)?;
+fn write_connectors_config(agent_core_home: &Path, base_url: &str) -> std::io::Result<()> {
+    let config_toml = agent_core_home.join("config.toml");
+    let catalog_path = write_bundled_catalog(agent_core_home)?;
     std::fs::write(
         config_toml,
         format!(
@@ -1749,9 +1749,9 @@ connectors = true
     )
 }
 
-fn write_connectors_and_plugins_config(codex_home: &Path, base_url: &str) -> std::io::Result<()> {
-    let config_toml = codex_home.join("config.toml");
-    let catalog_path = write_bundled_catalog(codex_home)?;
+fn write_connectors_and_plugins_config(agent_core_home: &Path, base_url: &str) -> std::io::Result<()> {
+    let config_toml = agent_core_home.join("config.toml");
+    let catalog_path = write_bundled_catalog(agent_core_home)?;
     std::fs::write(
         config_toml,
         format!(
@@ -1771,15 +1771,15 @@ enabled = true
     )
 }
 
-fn write_plugin_app_fixture(codex_home: &Path, plugin_name: &str, app_id: &str) -> Result<()> {
-    let plugin_root = codex_home
+fn write_plugin_app_fixture(agent_core_home: &Path, plugin_name: &str, app_id: &str) -> Result<()> {
+    let plugin_root = agent_core_home
         .join("plugins/cache")
         .join("test")
         .join(plugin_name)
         .join("local");
-    std::fs::create_dir_all(plugin_root.join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin_root.join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         format!(r#"{{"name":"{plugin_name}"}}"#),
     )?;
     std::fs::write(

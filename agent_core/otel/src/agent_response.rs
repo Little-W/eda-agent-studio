@@ -3,15 +3,15 @@
 
 use crate::SessionTelemetry;
 use crate::events::shared::log_event;
-use codex_protocol::AgentPath;
-use codex_protocol::ResponseItemId;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_utils_stream_parser::strip_citations;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_utils_stream_parser::strip_citations;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 use std::collections::HashSet;
 use std::sync::Mutex;
 

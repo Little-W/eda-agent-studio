@@ -12,7 +12,7 @@ use ratatui::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SidebarTab {
-    Chat(codex_protocol::ThreadId),
+    Chat(agent_core_protocol::ThreadId),
     Document(uuid::Uuid),
     Subagents,
 }

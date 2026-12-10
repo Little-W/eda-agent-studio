@@ -4,14 +4,14 @@ use std::sync::Arc;
 
 use crate::ProviderUnauthorizedRecovery;
 use crate::gateway_export::GatewayExport;
-use codex_login::AuthManager;
-use codex_login::GatewayAuthError;
-use codex_login::OAuthSessionManager;
-use codex_model_provider_info::GatewayOAuthConfig;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
+use agent_core_login::AuthManager;
+use agent_core_login::GatewayAuthError;
+use agent_core_login::OAuthSessionManager;
+use agent_core_model_provider_info::GatewayOAuthConfig;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
 
 /// Resolves gateway request credentials and exposes the optional interactive OAuth session.
 #[derive(Debug)]

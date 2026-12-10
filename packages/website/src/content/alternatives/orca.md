@@ -39,13 +39,13 @@ Orca's mobile companion is in beta, on the App Store for iOS and as an APK downl
 
 Paseo's main interface is a chat with the agent on desktop, web, and mobile. Paseo runs supported providers through structured harnesses, so messages, tool calls, permission requests, modes, slash commands, and file attachments come from the agent's own protocol.
 
-Orca's main interface is the agent's terminal. Its Chat UI is an experimental view over the same terminal session and is turned on under **Settings → Experimental**. It decodes transcripts for Claude, Codex, Grok, and OMP, and the terminal remains the source of truth.
+Orca's main interface is the agent's terminal. Its Chat UI is an experimental view over the same terminal session and is turned on under **Settings → Experimental**. It decodes transcripts for Claude, OpenAI's agent, Grok, and OMP, and the terminal remains the source of truth.
 
 ## Providers
 
 Orca runs any CLI agent in a terminal and lists more than 30 supported agents.
 
-Paseo runs Claude Code, Codex, OpenCode, Pi, Antigravity, and Muse Code through native structured harnesses, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
+Paseo runs Claude Code, Agent Core, OpenCode, Pi, Antigravity, and Muse Code through native structured harnesses, plus 30+ agents through its ACP catalog and any custom CLI agent. See [all supported providers](/agents).
 
 ## Application plugins
 
@@ -72,7 +72,7 @@ Paseo has diff review with comments that go to the agent and opens pull requests
 Paseo exposes workspace and agent operations through its CLI, TypeScript SDK, and MCP server:
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo --host ssh://user@devbox run --cwd /srv/app "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -100,7 +100,7 @@ Orca does not require an account for local use. Orca Relay and shared artifacts 
 | Built-in relay               | Yes (opt-in, end-to-end encrypted, no account)                                                     | Yes (beta, Orca account required)                       |
 | Direct network access        | Yes (LAN, Tailscale, VPN)                                                                          | Yes (LAN, Tailscale)                                    |
 | SSH access                   | Yes                                                                                                | Yes (SSH worktrees)                                     |
-| Providers                    | Claude Code, Codex, OpenCode, Pi, Antigravity, Muse Code, 30+ more                                 | Any CLI agent in a terminal, 30+ listed                 |
+| Providers                    | Claude Code, Agent Core, OpenCode, Pi, Antigravity, Muse Code, 30+ more                            | Any CLI agent in a terminal, 30+ listed                 |
 | Parallel agents              | Yes (isolated worktrees, across machines)                                                          | Yes (Git worktrees)                                     |
 | Terminal agents              | Yes (run any agent in a terminal, get notified when it finishes)                                   | Yes (main interface, experimental Chat UI)              |
 | Agent orchestration          | Yes (agents create worktrees and launch other agents, across providers)                            | Yes (agents call the Orca CLI through installed skills) |

@@ -1,8 +1,8 @@
 use super::session::Session;
 use super::turn_context::TurnContext;
 use crate::config::Config;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::openai_models::ModelInfo;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::openai_models::ModelInfo;
 
 #[derive(Debug)]
 pub(crate) struct ContextWindowTokenStatus {

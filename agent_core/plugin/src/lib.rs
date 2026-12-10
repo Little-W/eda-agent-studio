@@ -2,19 +2,19 @@
 
 use std::collections::HashSet;
 
-pub use codex_utils_plugins::mention_syntax;
+pub use agent_core_utils_plugins::mention_syntax;
 
 mod bundled_hooks;
 mod load_outcome;
 pub mod manifest;
-use codex_core_plugin_common::plugin_id;
+use agent_core_core_plugin_common::plugin_id;
 mod provider;
 
 pub use bundled_hooks::bundled_hook_app_connector_id;
 pub use bundled_hooks::is_allowlisted_bundled_cleanup_hook;
-use codex_config::HookEventsToml;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::HookEventsToml;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 pub use load_outcome::LoadedPlugin;
 pub use load_outcome::PluginLoadOutcome;
 pub use load_outcome::prompt_safe_plugin_description;

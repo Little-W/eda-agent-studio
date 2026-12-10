@@ -7,55 +7,55 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_analytics::CompactionTrigger;
-use codex_analytics::HookRunFact;
-use codex_analytics::build_track_events_context;
-use codex_hooks::InterruptRequest;
-use codex_hooks::PermissionRequestDecision;
-use codex_hooks::PermissionRequestOutcome;
-use codex_hooks::PermissionRequestRequest;
-use codex_hooks::PostToolUseOutcome;
-use codex_hooks::PostToolUseRequest;
-use codex_hooks::PreToolUseOutcome;
-use codex_hooks::PreToolUseRequest;
-use codex_hooks::SessionStartOutcome;
-use codex_hooks::StartHookTarget;
-use codex_hooks::StopHookTarget;
-use codex_hooks::StopOutcome;
-use codex_hooks::SubagentHookContext;
-use codex_hooks::UserPromptSubmitOutcome;
-use codex_hooks::UserPromptSubmitRequest;
-use codex_hooks::hook_execution_mode_label;
-use codex_hooks::hook_handler_type_label;
-use codex_otel::HOOK_RUN_DURATION_METRIC;
-use codex_otel::HOOK_RUN_METRIC;
-use codex_protocol::SessionId;
-use codex_protocol::items::FunctionCallOutputItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookCompletedEvent;
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookExecutionMode;
-use codex_protocol::protocol::HookHandlerType;
-use codex_protocol::protocol::HookOutputEntryKind;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookRunSummary;
-use codex_protocol::protocol::HookSource;
-use codex_protocol::protocol::HookStartedEvent;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::WarningEvent;
-use codex_rollout::state_db;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadParams;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_analytics::HookRunFact;
+use agent_core_analytics::build_track_events_context;
+use agent_core_hooks::InterruptRequest;
+use agent_core_hooks::PermissionRequestDecision;
+use agent_core_hooks::PermissionRequestOutcome;
+use agent_core_hooks::PermissionRequestRequest;
+use agent_core_hooks::PostToolUseOutcome;
+use agent_core_hooks::PostToolUseRequest;
+use agent_core_hooks::PreToolUseOutcome;
+use agent_core_hooks::PreToolUseRequest;
+use agent_core_hooks::SessionStartOutcome;
+use agent_core_hooks::StartHookTarget;
+use agent_core_hooks::StopHookTarget;
+use agent_core_hooks::StopOutcome;
+use agent_core_hooks::SubagentHookContext;
+use agent_core_hooks::UserPromptSubmitOutcome;
+use agent_core_hooks::UserPromptSubmitRequest;
+use agent_core_hooks::hook_execution_mode_label;
+use agent_core_hooks::hook_handler_type_label;
+use agent_core_otel::HOOK_RUN_DURATION_METRIC;
+use agent_core_otel::HOOK_RUN_METRIC;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::items::FunctionCallOutputItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookCompletedEvent;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookExecutionMode;
+use agent_core_protocol::protocol::HookHandlerType;
+use agent_core_protocol::protocol::HookOutputEntryKind;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookRunSummary;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_protocol::protocol::HookStartedEvent;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::WarningEvent;
+use agent_core_rollout::state_db;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Map;
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -84,7 +84,7 @@ use crate::turn_metadata::ExecutionMetadata;
 
 pub(crate) struct HookRuntimeOutcome {
     pub should_stop: bool,
-    pub additional_contexts: Vec<codex_hooks::HookContext>,
+    pub additional_contexts: Vec<agent_core_hooks::HookContext>,
 }
 
 pub(crate) enum PreToolUseHookResult {
@@ -153,8 +153,8 @@ pub(crate) async fn run_pending_session_start_hooks(
             (_, Some(context))
                 if matches!(
                     session_start_source,
-                    codex_hooks::SessionStartSource::Startup
-                        | codex_hooks::SessionStartSource::Fork
+                    agent_core_hooks::SessionStartSource::Startup
+                        | agent_core_hooks::SessionStartSource::Fork
                 ) =>
             {
                 StartHookTarget::SubagentStart {
@@ -171,7 +171,7 @@ pub(crate) async fn run_pending_session_start_hooks(
                 source: session_start_source,
             },
         };
-        let request = codex_hooks::SessionStartRequest {
+        let request = agent_core_hooks::SessionStartRequest {
             session_id: sess.session_id().into(),
             #[allow(deprecated)]
             cwd: turn_context.cwd.clone(),
@@ -225,7 +225,7 @@ pub(crate) async fn run_pre_tool_use_hooks(
     tool_use_id: &str,
     parent_tool_use_id: Option<&str>,
     payload: &PreToolUsePayload,
-    tool_cwd: Option<codex_utils_path_uri::PathUri>,
+    tool_cwd: Option<agent_core_utils_path_uri::PathUri>,
     target_environments: &[&str],
     context_policy: PreToolUseContextPolicy,
 ) -> PreToolUseHookResult {
@@ -500,7 +500,7 @@ pub(crate) async fn run_turn_stop_hooks(
         (_, None) => (StopHookTarget::Stop, sess.hook_transcript_path().await),
     };
     let request_metadata = build_request_metadata(Some(step_context), turn_context);
-    let request = codex_hooks::StopRequest {
+    let request = agent_core_hooks::StopRequest {
         session_id: sess.session_id().into(),
         turn_id: turn_context.sub_id.clone(),
         #[allow(deprecated)]
@@ -557,7 +557,7 @@ pub(crate) async fn run_session_end_hooks(sess: &Arc<Session>) {
         return;
     }
 
-    let request = codex_hooks::SessionEndRequest {
+    let request = agent_core_hooks::SessionEndRequest {
         session_id: sess.session_id().into(),
         turn_id: turn_context.sub_id.clone(),
         #[allow(deprecated)]
@@ -626,7 +626,7 @@ pub(crate) async fn run_pre_compact_hooks(
     turn_context: &Arc<TurnContext>,
     trigger: CompactionTrigger,
 ) -> PreCompactHookOutcome {
-    let request = codex_hooks::PreCompactRequest {
+    let request = agent_core_hooks::PreCompactRequest {
         session_id: sess.session_id().into(),
         turn_id: turn_context.sub_id.clone(),
         subagent: thread_spawn_subagent_hook_context(sess, turn_context),
@@ -668,7 +668,7 @@ pub(crate) async fn run_post_compact_hooks(
     turn_context: &Arc<TurnContext>,
     trigger: CompactionTrigger,
 ) -> PostCompactHookOutcome {
-    let request = codex_hooks::PostCompactRequest {
+    let request = agent_core_hooks::PostCompactRequest {
         session_id: sess.session_id().into(),
         turn_id: turn_context.sub_id.clone(),
         subagent: thread_spawn_subagent_hook_context(sess, turn_context),
@@ -729,14 +729,14 @@ pub(crate) async fn run_legacy_after_agent_hook(
     let mut abort_message = None;
     let hooks = sess.hooks();
     for hook_outcome in hooks
-        .dispatch(codex_hooks::HookPayload {
+        .dispatch(agent_core_hooks::HookPayload {
             session_id: sess.session_id().into(),
             #[allow(deprecated)]
             cwd: turn_context.cwd.clone(),
             client: turn_context.app_server_client_name.clone(),
             triggered_at: chrono::Utc::now(),
-            hook_event: codex_hooks::HookEvent::AfterAgent {
-                event: codex_hooks::HookEventAfterAgent {
+            hook_event: agent_core_hooks::HookEvent::AfterAgent {
+                event: agent_core_hooks::HookEventAfterAgent {
                     thread_id: sess.thread_id,
                     turn_id: turn_context.sub_id.clone(),
                     input_messages,
@@ -748,9 +748,9 @@ pub(crate) async fn run_legacy_after_agent_hook(
     {
         let hook_name = hook_outcome.hook_name;
         let (error, should_abort) = match hook_outcome.result {
-            codex_hooks::HookResult::Success => continue,
-            codex_hooks::HookResult::FailedContinue(error) => (error, false),
-            codex_hooks::HookResult::FailedAbort(error) => (error, true),
+            agent_core_hooks::HookResult::Success => continue,
+            agent_core_hooks::HookResult::FailedContinue(error) => (error, false),
+            agent_core_hooks::HookResult::FailedAbort(error) => (error, true),
         };
         let action = if should_abort {
             "aborting operation"
@@ -772,7 +772,7 @@ pub(crate) async fn run_legacy_after_agent_hook(
     let Some(message) = abort_message else {
         return false;
     };
-    let event = EventMsg::Error(codex_protocol::protocol::ErrorEvent {
+    let event = EventMsg::Error(agent_core_protocol::protocol::ErrorEvent {
         misalignment: None,
         message,
         codex_error_info: Some(CodexErrorInfo::Other),
@@ -832,7 +832,7 @@ pub(crate) async fn record_pending_input(
     turn_context: &Arc<TurnContext>,
     model_info: &ModelInfo,
     pending_input: TurnInput,
-    additional_contexts: Vec<codex_hooks::HookContext>,
+    additional_contexts: Vec<agent_core_hooks::HookContext>,
     persist_context: PersistContext,
 ) -> std::io::Result<()> {
     match pending_input {
@@ -906,9 +906,9 @@ pub(crate) async fn drain_async_hook_results(
             .entries
             .iter()
             .filter(|entry| entry.kind == HookOutputEntryKind::Context)
-            .map(|entry| codex_hooks::HookContext {
-                payload: codex_hooks::HookContextPayload::Text(entry.text.clone()),
-                metadata: codex_protocol::models::ContentItemMetadata::command_hook(),
+            .map(|entry| agent_core_hooks::HookContext {
+                payload: agent_core_hooks::HookContextPayload::Text(entry.text.clone()),
+                metadata: agent_core_protocol::models::ContentItemMetadata::command_hook(),
             })
             .collect::<Vec<_>>();
 
@@ -968,7 +968,7 @@ impl HookRuntimeOutcome {
 pub(crate) async fn record_additional_contexts(
     sess: &Arc<Session>,
     turn_context: &Arc<TurnContext>,
-    additional_contexts: Vec<codex_hooks::HookContext>,
+    additional_contexts: Vec<agent_core_hooks::HookContext>,
 ) {
     let developer_messages = additional_context_messages(additional_contexts);
     if developer_messages.is_empty() {
@@ -984,15 +984,15 @@ pub(crate) async fn record_additional_contexts(
 }
 
 fn additional_context_messages(
-    additional_contexts: Vec<codex_hooks::HookContext>,
+    additional_contexts: Vec<agent_core_hooks::HookContext>,
 ) -> Vec<ResponseItem> {
     additional_contexts
         .into_iter()
         .map(|context| match context.payload {
-            codex_hooks::HookContextPayload::Text(text) => {
+            agent_core_hooks::HookContextPayload::Text(text) => {
                 ContextualUserFragment::into(HookAdditionalContext::new(text, context.metadata))
             }
-            codex_hooks::HookContextPayload::EncryptedToolOutput {
+            agent_core_hooks::HookContextPayload::EncryptedToolOutput {
                 name,
                 namespace,
                 encrypted_content,
@@ -1001,15 +1001,15 @@ fn additional_context_messages(
                 call_id: None,
                 name: Some(name),
                 namespace,
-                output: codex_protocol::models::FunctionCallOutputPayload::from_content_items(
+                output: agent_core_protocol::models::FunctionCallOutputPayload::from_content_items(
                     vec![
-                        codex_protocol::models::FunctionCallOutputContentItem::EncryptedContent {
+                        agent_core_protocol::models::FunctionCallOutputContentItem::EncryptedContent {
                             encrypted_content,
                         },
                     ],
                 ),
                 internal_chat_message_metadata_passthrough: Some(
-                    codex_protocol::models::InternalChatMessageMetadataPassthrough {
+                    agent_core_protocol::models::InternalChatMessageMetadataPassthrough {
                         content_item_metadata: Some(vec![context.metadata]),
                         ..Default::default()
                     },
@@ -1115,7 +1115,7 @@ fn hook_run_analytics_payload(
     thread_id: String,
     turn_context: &TurnContext,
     completed: &HookCompletedEvent,
-) -> (codex_analytics::TrackEventsContext, HookRunFact) {
+) -> (agent_core_analytics::TrackEventsContext, HookRunFact) {
     (
         build_track_events_context(
             turn_context.model_info().slug.clone(),
@@ -1235,7 +1235,7 @@ fn compaction_trigger_label(value: CompactionTrigger) -> &'static str {
     }
 }
 
-fn hooks_for_model_request(session: &Arc<Session>, step: &StepContext) -> Arc<codex_hooks::Hooks> {
+fn hooks_for_model_request(session: &Arc<Session>, step: &StepContext) -> Arc<agent_core_hooks::Hooks> {
     match step.turn.session_source {
         SessionSource::Internal(InternalSessionSource::MemoryConsolidation)
         | SessionSource::SubAgent(SubAgentSource::MemoryConsolidation) => Arc::new(
@@ -1254,9 +1254,9 @@ fn hooks_for_model_request(session: &Arc<Session>, step: &StepContext) -> Arc<co
 async fn run_model_request_hooks(
     session: &Arc<Session>,
     step: &StepContext,
-    hooks: &codex_hooks::Hooks,
-    request: codex_hooks::ModelRequestHookInput,
-) -> codex_hooks::ModelRequestHookOutcome {
+    hooks: &agent_core_hooks::Hooks,
+    request: agent_core_hooks::ModelRequestHookInput,
+) -> agent_core_hooks::ModelRequestHookOutcome {
     emit_hook_started_events(session, &step.turn, hooks.preview_model_request(&request)).await;
     let (events, outcome) = hooks.run_model_request(request, |_| {}).await;
     emit_hook_completed_events(session, &step.turn, events).await;
@@ -1267,17 +1267,17 @@ async fn run_model_request_hooks(
 mod tests {
     use std::sync::Arc;
 
-    use codex_otel::HOOK_RUN_DURATION_METRIC;
-    use codex_otel::HOOK_RUN_METRIC;
-    use codex_otel::MetricsClient;
-    use codex_otel::MetricsConfig;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::protocol::HookEventName;
-    use codex_protocol::protocol::HookExecutionMode;
-    use codex_protocol::protocol::HookHandlerType;
-    use codex_protocol::protocol::HookRunStatus;
-    use codex_protocol::protocol::HookScope;
-    use codex_protocol::protocol::HookSource;
+    use agent_core_otel::HOOK_RUN_DURATION_METRIC;
+    use agent_core_otel::HOOK_RUN_METRIC;
+    use agent_core_otel::MetricsClient;
+    use agent_core_otel::MetricsConfig;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::protocol::HookEventName;
+    use agent_core_protocol::protocol::HookExecutionMode;
+    use agent_core_protocol::protocol::HookHandlerType;
+    use agent_core_protocol::protocol::HookRunStatus;
+    use agent_core_protocol::protocol::HookScope;
+    use agent_core_protocol::protocol::HookSource;
     use opentelemetry_sdk::metrics::InMemoryMetricExporter;
     use opentelemetry_sdk::metrics::data::AggregatedMetrics;
     use opentelemetry_sdk::metrics::data::HistogramDataPoint;
@@ -1292,16 +1292,16 @@ mod tests {
     use super::hook_run_metric_tags;
     use crate::session::tests::make_session_and_context;
     use crate::session::tests::make_session_and_context_with_rx;
-    use codex_protocol::protocol::HookCompletedEvent;
-    use codex_protocol::protocol::HookRunSummary;
-    use codex_utils_absolute_path::test_support::PathBufExt;
-    use codex_utils_absolute_path::test_support::test_path_buf;
+    use agent_core_protocol::protocol::HookCompletedEvent;
+    use agent_core_protocol::protocol::HookRunSummary;
+    use agent_core_utils_absolute_path::test_support::PathBufExt;
+    use agent_core_utils_absolute_path::test_support::test_path_buf;
 
     #[test]
     fn additional_context_messages_stay_separate_and_ordered() {
         let messages = additional_context_messages(vec![
-            codex_hooks::HookContext::harness("first tide note".to_string()),
-            codex_hooks::HookContext::harness("second tide note".to_string()),
+            agent_core_hooks::HookContext::harness("first tide note".to_string()),
+            agent_core_hooks::HookContext::harness("second tide note".to_string()),
         ]);
 
         assert_eq!(messages.len(), 2);
@@ -1309,7 +1309,7 @@ mod tests {
             messages
                 .iter()
                 .map(|message| match message {
-                    codex_protocol::models::ResponseItem::Message { role, content, .. } => {
+                    agent_core_protocol::models::ResponseItem::Message { role, content, .. } => {
                         let text = content
                             .iter()
                             .map(|item| match item {
@@ -1338,7 +1338,7 @@ mod tests {
         let metrics = MetricsClient::new(
             MetricsConfig::in_memory(
                 "test",
-                "codex-core",
+                "agent-core-core",
                 env!("CARGO_PKG_VERSION"),
                 InMemoryMetricExporter::default(),
             )
@@ -1376,7 +1376,7 @@ mod tests {
         let started = events.try_recv().expect("synchronous hook should start");
         assert!(matches!(
             started.msg,
-            codex_protocol::protocol::EventMsg::HookStarted(event)
+            agent_core_protocol::protocol::EventMsg::HookStarted(event)
                 if event.run.id == synchronous_run.id
         ));
         assert!(events.try_recv().is_err());
@@ -1407,7 +1407,7 @@ mod tests {
         let completed = events.try_recv().expect("synchronous hook should complete");
         assert!(matches!(
             completed.msg,
-            codex_protocol::protocol::EventMsg::HookCompleted(event)
+            agent_core_protocol::protocol::EventMsg::HookCompleted(event)
                 if event.run.id == synchronous_run.id
         ));
         assert!(events.try_recv().is_err());

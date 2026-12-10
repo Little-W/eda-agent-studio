@@ -2,7 +2,7 @@
 
 use super::MemoriesUsageKind;
 use super::memories_usage_from_command;
-use codex_protocol::MemoryVersion;
+use agent_core_protocol::MemoryVersion;
 use pretty_assertions::assert_eq;
 
 #[test]

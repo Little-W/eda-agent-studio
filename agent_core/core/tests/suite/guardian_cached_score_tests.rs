@@ -8,50 +8,50 @@ use super::guardian_host::HostGuardianContext;
 use super::guardian_host::HostRead;
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::FeatureRequirementsToml;
-use codex_config::RequirementSource;
-use codex_config::Sourced;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::config::GuardianInferenceProvider;
-use codex_core::config::ManagedFeatures;
-use codex_core::context::NodeReplReviewEvidence;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::CompactedItem;
-use codex_history::InitialHistory;
-use codex_history::ResponseItemEnvelope;
-use codex_history::ResumedHistory;
-use codex_history::RetainedContextEvent;
-use codex_history::RolloutItem;
-use codex_history::VerifiedAnswer;
-use codex_history::VerifiedQuestionAnswer;
-use codex_login::CodexAuth;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::ResponseItemId;
-use codex_protocol::approvals::GuardianAssessmentStatus;
-use codex_protocol::approvals::GuardianReviewReason;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ImageReference;
-use codex_protocol::models::NetworkPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianReviewMode;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::InputModality;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::request_permissions::PermissionGrantScope;
-use codex_protocol::request_permissions::RequestPermissionProfile;
-use codex_protocol::request_permissions::RequestPermissionsResponse;
-use codex_protocol::user_input::UserInput;
+use agent_core_config::FeatureRequirementsToml;
+use agent_core_config::RequirementSource;
+use agent_core_config::Sourced;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::config::GuardianInferenceProvider;
+use agent_core_core::config::ManagedFeatures;
+use agent_core_core::context::NodeReplReviewEvidence;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::CompactedItem;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::ResumedHistory;
+use agent_core_history::RetainedContextEvent;
+use agent_core_history::RolloutItem;
+use agent_core_history::VerifiedAnswer;
+use agent_core_history::VerifiedQuestionAnswer;
+use agent_core_login::CodexAuth;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::approvals::GuardianAssessmentStatus;
+use agent_core_protocol::approvals::GuardianReviewReason;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::models::NetworkPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianReviewMode;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::InputModality;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::request_permissions::PermissionGrantScope;
+use agent_core_protocol::request_permissions::RequestPermissionProfile;
+use agent_core_protocol::request_permissions::RequestPermissionsResponse;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::hooks::trust_discovered_hooks;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
@@ -198,7 +198,7 @@ async fn explicit_guardian_recovers_without_delaying_tool_dispatch(
         .expect(u64::from(should_recover))
         .mount(&catalog)
         .await;
-    let mut classifier = codex_models_manager::model_info::model_info_from_slug(LUNA_MODEL);
+    let mut classifier = agent_core_models_manager::model_info::model_info_from_slug(LUNA_MODEL);
     classifier.supported_in_api = true;
     classifier.use_responses_lite = false;
     classifier.guardian = Some(GuardianModelPolicy {
@@ -314,7 +314,7 @@ async fn explicit_guardian_recovers_without_delaying_tool_dispatch(
     let inference = test
         .codex
         .thread_extension_data()
-        .get::<codex_core::GuardianInferenceContext>()
+        .get::<agent_core_core::GuardianInferenceContext>()
         .expect("Guardian inference");
     inference
         .models_manager
@@ -412,7 +412,7 @@ async fn explicit_guardian_provider_is_separate(
         "Bearer dummy"
     };
     let guardian_threshold = if chatgpt { 0 } else { 5_000 };
-    let mut reviewer_model = codex_models_manager::bundled_models_response()?
+    let mut reviewer_model = agent_core_models_manager::bundled_models_response()?
         .models
         .into_iter()
         .find(|model| model.slug == LUNA_MODEL)
@@ -1026,7 +1026,7 @@ async fn delayed_score_only_covers_the_tool_call_it_classified(hosted: bool) -> 
         MetricsConfig::in_memory("test", "test", "1", Default::default()).with_runtime_reader(),
     )?;
     let mut options = test.start_thread_options().await;
-    options.history_mode = Some(codex_protocol::protocol::ThreadHistoryMode::Legacy);
+    options.history_mode = Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy);
     options.thread_extension_init.insert(metrics.clone());
     let host = if hosted {
         options.config.multi_agent_v2.disable_native_tools = true;
@@ -1398,7 +1398,7 @@ async fn probe_flags_keep_async_scoring(
         })
         .with_config(move |config| {
             if scenario == ProbeCase::Interrupted {
-                config.response_process_mode = codex_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
+                config.response_process_mode = agent_core_config::config_toml::ResponseProcessMode::AfterCompleteResponse;
             }
             if matches!(scenario, ProbeCase::Rewrite | ProbeCase::Interrupted) {
                 trust_discovered_hooks(config);
@@ -1423,7 +1423,7 @@ async fn probe_flags_keep_async_scoring(
     if scenario == ProbeCase::IncompleteAuthorization {
         // Restore enough verified answers to evict an original before the serving request.
         let mut options = test.start_thread_options().await;
-        options.history_mode = Some(codex_protocol::protocol::ThreadHistoryMode::Legacy);
+        options.history_mode = Some(agent_core_protocol::protocol::ThreadHistoryMode::Legacy);
         options.initial_history = InitialHistory::Resumed(ResumedHistory {
             history_revision: None,
             conversation_id: test.codex.startup_metadata().thread_id,

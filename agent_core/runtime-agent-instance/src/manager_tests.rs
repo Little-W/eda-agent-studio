@@ -3,19 +3,19 @@
 use super::*;
 use crate::RuntimeRole;
 use base64::Engine;
-use codex_api::AuthError;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthRouteConfig;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
+use agent_core_api::AuthError;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthRouteConfig;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::Method;
@@ -132,11 +132,11 @@ async fn legacy_login_requires_sign_in_for_runtime_auth() {
     });
     let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string());
     let token = format!("e30.{payload}.c2ln");
-    let stored: codex_login::AuthDotJson = serde_json::from_value(json!({
+    let stored: agent_core_login::AuthDotJson = serde_json::from_value(json!({
         "auth_mode": "agentIdentity",
         "agent_identity": {
             "agent_runtime_id": "legacy-runtime",
-            "agent_private_key": codex_agent_identity::generate_agent_key_material()
+            "agent_private_key": agent_core_agent_identity::generate_agent_key_material()
                 .unwrap().private_key_pkcs8_base64,
             "account_id": "workspace-a", "chatgpt_user_id": "user-a", "plan_type": "pro",
             "chatgpt_account_is_fedramp": false, "task_id": "legacy-task",
@@ -148,7 +148,7 @@ async fn legacy_login_requires_sign_in_for_runtime_auth() {
         "last_refresh": "2099-01-01T00:00:00Z",
     }))
     .unwrap();
-    codex_login::save_auth(
+    agent_core_login::save_auth(
         home.path(),
         &stored,
         AuthCredentialsStoreMode::File,
@@ -162,7 +162,7 @@ async fn legacy_login_requires_sign_in_for_runtime_auth() {
         /*forced_chatgpt_workspace_id*/ None,
         /*chatgpt_base_url*/ None,
         AuthKeyringBackendKind::Direct,
-        codex_login::test_support::transport_default_auth_route_config(),
+        agent_core_login::test_support::transport_default_auth_route_config(),
     )
     .await;
     let legacy = credentials.auth_cached().unwrap();
@@ -191,7 +191,7 @@ async fn legacy_login_requires_sign_in_for_runtime_auth() {
         RuntimeAuthError::Unsupported,
     ));
 
-    codex_login::login_with_api_key(
+    agent_core_login::login_with_api_key(
         home.path(),
         "replacement-key",
         AuthCredentialsStoreMode::File,
@@ -548,13 +548,13 @@ async fn request_auth_replaces_stale_headers_and_signs_each_attempt() {
             let selected = manager.auth().await.unwrap();
             let provider = selected.clone().into_auth_provider(mode);
             assert!(
-                codex_api::auth_header_telemetry(provider.as_ref())
+                agent_core_api::auth_header_telemetry(provider.as_ref())
                     .unwrap()
                     .attached
             );
             let mut previous_assertion = None;
             for _ in 0..2 {
-                let mut request = codex_http_client::Request::new(
+                let mut request = agent_core_http_client::Request::new(
                     Method::POST,
                     format!("{}/responses", server.uri()),
                 );
@@ -761,11 +761,11 @@ async fn file_upload_runtime_auth_signs_control_requests_but_not_blob_uploads() 
         let (manager, _, _) = setup(&server, initial.clone(), initial).await;
         let provider = manager.auth().await.unwrap().into_auth_provider(mode);
         let pool =
-            codex_http_client::RouteAwareClientPool::new_without_redirects_or_request_logging(
+            agent_core_http_client::RouteAwareClientPool::new_without_redirects_or_request_logging(
                 HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
-                codex_http_client::ClientRouteClass::Api,
+                agent_core_http_client::ClientRouteClass::Api,
             );
-        let uploaded = codex_api::upload_openai_file(
+        let uploaded = agent_core_api::upload_openai_file(
             &server.uri(),
             provider.as_ref(),
             &pool,
@@ -997,7 +997,7 @@ async fn explicit_key_stays_independent_when_matching_saved_login_changes() {
     ));
     let explicit = manager.bind_api_key("shared-key", &credentials.runtime_config());
     let initial = explicit.auth().await.unwrap();
-    codex_login::login_with_api_key(
+    agent_core_login::login_with_api_key(
         home.path(),
         "replacement",
         AuthCredentialsStoreMode::File,

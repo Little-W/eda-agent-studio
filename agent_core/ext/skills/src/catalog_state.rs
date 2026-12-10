@@ -5,13 +5,13 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use codex_exec_server::EnvironmentAccessKey;
-use codex_exec_server::ExecutorCapabilityDiscoverySnapshot;
-use codex_extension_api::CatalogRefreshBackoff;
-use codex_mcp::McpResourceClient;
-use codex_mcp::McpResourceClientAuthKey;
-use codex_mcp::McpResourceServerCacheKey;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_exec_server::EnvironmentAccessKey;
+use agent_core_exec_server::ExecutorCapabilityDiscoverySnapshot;
+use agent_core_extension_api::CatalogRefreshBackoff;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp::McpResourceClientAuthKey;
+use agent_core_mcp::McpResourceServerCacheKey;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
 
 use crate::catalog::SkillAuthority;
 use crate::catalog::SkillCatalog;
@@ -45,7 +45,7 @@ impl SkillCatalogState {
         mcp_resources: Option<&McpResourceClient>,
     ) -> Arc<CloudSkillGeneration> {
         let auth_cache_key = mcp_resources
-            .map(|client| client.auth_cache_key_for_server(codex_mcp::CODEX_APPS_MCP_SERVER_NAME));
+            .map(|client| client.auth_cache_key_for_server(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME));
         if let Some(generation) = self
             .cloud_generation
             .as_ref()
@@ -80,13 +80,13 @@ impl CloudSkillGeneration {
     pub(crate) fn current_resource_cache_key(&self) -> Option<McpResourceServerCacheKey> {
         self.mcp_resources
             .as_ref()
-            .and_then(|client| client.server_cache_key(codex_mcp::CODEX_APPS_MCP_SERVER_NAME))
+            .and_then(|client| client.server_cache_key(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME))
     }
 
     pub(crate) fn is_auth_current(&self) -> bool {
         self.auth_cache_key
             == self.mcp_resources.as_ref().map(|client| {
-                client.auth_cache_key_for_server(codex_mcp::CODEX_APPS_MCP_SERVER_NAME)
+                client.auth_cache_key_for_server(agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME)
             })
     }
 }
@@ -103,14 +103,14 @@ impl std::fmt::Debug for CloudSkillGeneration {
 /// Reuses the projection of unchanged successful V2 inventories, before plugin policy.
 #[derive(Clone, Debug)]
 pub(crate) struct CachedExecutorV2Catalog {
-    pub(crate) snapshots: Vec<codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>,
+    pub(crate) snapshots: Vec<agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot>,
     pub(crate) catalog: SkillCatalog,
 }
 
 impl CachedExecutorV2Catalog {
     pub(crate) fn same_discovery(
         &self,
-        snapshots: &[codex_exec_server::ExecutorCapabilityDiscoveryV2Snapshot],
+        snapshots: &[agent_core_exec_server::ExecutorCapabilityDiscoveryV2Snapshot],
     ) -> bool {
         self.snapshots.len() == snapshots.len()
             && self

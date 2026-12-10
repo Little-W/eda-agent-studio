@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import pino from "pino";
 import { expect, test } from "vitest";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 
@@ -30,7 +30,7 @@ async function expectContextAfterWorkspaceRestore(legacyNativeArchive: boolean):
     { cwd },
   );
   const logger = pino({ level: "warn" });
-  const provider = new CodexAppServerAgentClient(logger);
+  const provider = new AgentCoreAgentClient(logger);
   let daemon: TestPaseoDaemon | undefined;
   let client: DaemonClient | undefined;
   try {

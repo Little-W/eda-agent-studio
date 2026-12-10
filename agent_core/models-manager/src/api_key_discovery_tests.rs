@@ -1,7 +1,7 @@
 //! API-key discovery opt-outs must gate network requests and cached catalog authority.
 
 use super::*;
-use codex_protocol::openai_models::ModelOrigin;
+use agent_core_protocol::openai_models::ModelOrigin;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

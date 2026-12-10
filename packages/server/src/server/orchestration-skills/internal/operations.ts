@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { AgentSkillSelection } from "@getpaseo/protocol/messages";
 import {
-  isLegacyCodexCopy,
+  isRetiredAgentCoreCopy,
   listFilesRecursive,
   readManagedFilesManifest,
   removeSkill,
@@ -40,8 +40,8 @@ export interface SkillTargets {
    * backup indices remain stable across daemon upgrades.
    */
   installDirs: readonly string[];
-  /** Legacy dedicated Codex root, retired on sync unless it aliases an install root. */
-  codexDir: string;
+  /** Legacy dedicated Agent Core root, retired on sync unless it aliases an install root. */
+  agentCoreDir: string;
 }
 
 // Names the bundle used to ship. They are never selectable, but every scan still
@@ -167,23 +167,23 @@ export async function getSkillsStatus(
 ): Promise<SkillsStatus> {
   const available = await listBundledSkills(targets.sourceDir);
   const names = managedSkillNames(available);
-  const [bundle, codexDisk, ...disks] = await Promise.all([
+  const [bundle, agent_coreDisk, ...disks] = await Promise.all([
     hashSkills(targets.sourceDir, available),
-    hashSkills(targets.codexDir, names),
+    hashSkills(targets.agentCoreDir, names),
     ...targets.installDirs.map((root) => hashSkills(root, names)),
   ]);
   const desired = resolveDesiredSkills(selection, available);
   const ops = diff(bundle, disks, names, desired);
-  for (const name of codexDisk.keys()) {
+  for (const name of agent_coreDisk.keys()) {
     if (ops.some((op) => op.name === name)) continue;
-    if (!(await isLegacyCodexCopy(name, targets))) continue;
+    if (!(await isRetiredAgentCoreCopy(name, targets))) continue;
     if (!desired.has(name)) ops.push({ kind: "delete", name });
-    else if (await readManagedFilesManifest(path.join(targets.codexDir, name))) {
+    else if (await readManagedFilesManifest(path.join(targets.agentCoreDir, name))) {
       ops.push({ kind: "update", name });
     }
   }
   ops.sort((a, b) => compareStrings(a.name, b.name));
-  const allDisks = [...disks, codexDisk];
+  const allDisks = [...disks, agent_coreDisk];
   const installed = installedSkillNames(allDisks, names);
 
   if (!hasInstalledPaseoSkill(allDisks))
@@ -206,7 +206,7 @@ async function applySkills(
     await syncSkills({
       sourceDir: targets.sourceDir,
       installDirs: targets.installDirs,
-      codexDir: targets.codexDir,
+      agentCoreDir: targets.agentCoreDir,
       skillNames: writes,
     });
   }
@@ -215,7 +215,7 @@ async function applySkills(
     if (op.kind !== "delete") continue;
     await removeSkill(op.name, {
       installDirs: targets.installDirs,
-      codexDir: targets.codexDir,
+      agentCoreDir: targets.agentCoreDir,
     });
   }
 
@@ -265,7 +265,7 @@ export async function uninstallSkills(
     try {
       await removeSkill(name, {
         installDirs: targets.installDirs,
-        codexDir: targets.codexDir,
+        agentCoreDir: targets.agentCoreDir,
       });
     } catch (error) {
       if (!hasError) {

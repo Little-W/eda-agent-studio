@@ -1,8 +1,8 @@
 //! Owns dynamic tool jobs and their replies on the originating backend.
 use super::App;
 use crate::backend_id::BackendId;
-use codex_app_server_client::AppServerReplyHandle;
-use codex_app_server_protocol::DynamicToolCallResponse;
+use agent_core_app_server_client::AppServerReplyHandle;
+use agent_core_app_server_protocol::DynamicToolCallResponse;
 use tokio::task::JoinHandle;
 
 pub(super) struct DynamicToolTask {

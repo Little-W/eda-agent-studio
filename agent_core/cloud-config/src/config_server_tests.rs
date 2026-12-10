@@ -6,12 +6,12 @@ use crate::bundle_loader::ensure_config_server_login_with_manager;
 use crate::bundle_loader::managed_config_bundle_loader_for_service;
 use crate::service::CLOUD_CONFIG_BUNDLE_TIMEOUT;
 use crate::service::CloudConfigBundleService;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigServer;
-use codex_config::ConfigServerOAuth;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_keyring_store::tests::MockKeyringStore;
-use codex_login::test_support::transport_default_auth_route_config;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigServer;
+use agent_core_config::ConfigServerOAuth;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_keyring_store::tests::MockKeyringStore;
+use agent_core_login::test_support::transport_default_auth_route_config;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::atomic::AtomicUsize;
@@ -26,14 +26,14 @@ use wiremock::matchers::method;
 use wiremock::matchers::path;
 
 // HTTP fixtures exercise the same service while production enforces HTTPS at construction.
-fn remote_loader(url: String, codex_home: PathBuf) -> CloudConfigBundleLoader {
+fn remote_loader(url: String, agent_core_home: PathBuf) -> CloudConfigBundleLoader {
     let factory = transport_default_auth_route_config()
         .http_client_factory()
         .clone();
-    let source = ConfigServerSource::new(url, /*oauth*/ None, codex_home.clone(), factory).unwrap();
+    let source = ConfigServerSource::new(url, /*oauth*/ None, agent_core_home.clone(), factory).unwrap();
     managed_config_bundle_loader_for_service(CloudConfigBundleService::from_source(
         source,
-        codex_home,
+        agent_core_home,
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     ))
     .0
@@ -58,10 +58,10 @@ async fn gateway_policy_snapshot_preserves_provider_auth_only_for_the_enrolled_r
     let path = home.path().join("requirements.toml");
     let gateway = "[gateway]\nbase_url = 'https://gateway.example/team/'";
     let config = || {
-        codex_core::config::ConfigBuilder::default()
-            .codex_home(home.path().into())
+        agent_core_core::config::ConfigBuilder::default()
+            .agent_core_home(home.path().into())
             .loader_overrides(
-                codex_config::LoaderOverrides::with_managed_config_path_for_tests(
+                agent_core_config::LoaderOverrides::with_managed_config_path_for_tests(
                     home.path().join("managed_config.toml"),
                 ),
             )
@@ -129,14 +129,14 @@ async fn a_supplied_chatgpt_token_does_not_replace_config_server_sign_in() {
     let server = MockServer::start().await;
     let home = tempdir().unwrap();
     let endpoint = format!("https://{}", server.address());
-    let mut config = codex_core::config::ConfigBuilder::default()
-        .codex_home(home.path().into())
+    let mut config = agent_core_core::config::ConfigBuilder::default()
+        .agent_core_home(home.path().into())
         .build()
         .await
         .unwrap()
         .auth_config();
     config.chatgpt_base_url = Some(server.uri());
-    let requirements = codex_config::ConfigRequirementsToml {
+    let requirements = agent_core_config::ConfigRequirementsToml {
         config_server: Some(ConfigServer {
             base_url: format!("{endpoint}/settings"),
             oauth: Some(Box::new(ConfigServerOAuth::Explicit(oauth_config(
@@ -145,7 +145,7 @@ async fn a_supplied_chatgpt_token_does_not_replace_config_server_sign_in() {
         }),
         ..Default::default()
     };
-    let chatgpt = codex_login::CodexAuth::from_external_chatgpt_tokens(
+    let chatgpt = agent_core_login::CodexAuth::from_external_chatgpt_tokens(
         "e30.e30.c2ln",
         "endor",
         /*chatgpt_plan_type*/ None,
@@ -196,7 +196,7 @@ async fn device_endpoint_failure_points_to_config_server_oauth() {
 #[tokio::test]
 async fn policy_reload_reuses_discovery_only_for_the_same_config_server() {
     let home = tempdir().unwrap();
-    let mut auth = codex_core::config::Config::load_default_with_cli_overrides_for_codex_home(
+    let mut auth = agent_core_core::config::Config::load_default_with_cli_overrides_for_codex_home(
         home.path().into(),
         vec![],
     )
@@ -204,24 +204,24 @@ async fn policy_reload_reuses_discovery_only_for_the_same_config_server() {
     .unwrap()
     .auth_config();
     // Any attempt to rediscover metadata during reload will fail.
-    let default = HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::ReqwestDefault);
+    let default = HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::ReqwestDefault);
     let blocked = default
         .clone()
-        .with_network_policy(codex_http_client::NetworkPolicyController::default().policy());
+        .with_network_policy(agent_core_http_client::NetworkPolicyController::default().policy());
     auth.auth_route_config = AuthRouteConfig::from_http_client_factory(blocked);
     let base_url = "https://config.example";
     let server = |url: &str| ConfigServer {
         base_url: url.into(),
         oauth: None,
     };
-    let requirements = codex_config::ConfigRequirementsToml {
+    let requirements = agent_core_config::ConfigRequirementsToml {
         config_server: Some(server(base_url)),
         ..Default::default()
     };
     let oauth = Box::new(ConfigServerOAuth::Explicit(oauth_config(
         "https://login.example",
     )));
-    let system = HttpClientFactory::new(codex_http_client::OutboundProxyPolicy::RespectSystemProxy);
+    let system = HttpClientFactory::new(agent_core_http_client::OutboundProxyPolicy::RespectSystemProxy);
     let fallback = default.clone().with_system_proxy_fallback();
     for (previous_url, discovered_oauth, factory, reuse) in [
         (base_url, Some(oauth.clone()), &default, true),
@@ -332,10 +332,10 @@ async fn policy_fetch_uses_replacement_config_server_credentials() {
     let home = tempdir().unwrap();
     let requirements_path = home.path().join("requirements.toml");
     std::fs::write(&requirements_path, "allowed_login_methods = ['api']").unwrap();
-    let network = codex_http_client::NetworkPolicyController::default();
+    let network = agent_core_http_client::NetworkPolicyController::default();
     assert!(network.publish(
         network.policy().revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     ));
     let factory = transport_default_auth_route_config()
         .http_client_factory()
@@ -412,12 +412,12 @@ async fn policy_fetch_uses_replacement_config_server_credentials() {
             device(),
             async || Ok(()),
             async |loader| {
-                let loaded = codex_core::config::ConfigBuilder::default()
-                    .codex_home(home.path().to_path_buf())
-                    .loader_overrides(codex_config::LoaderOverrides {
+                let loaded = agent_core_core::config::ConfigBuilder::default()
+                    .agent_core_home(home.path().to_path_buf())
+                    .loader_overrides(agent_core_config::LoaderOverrides {
                         system_requirements_path: Some(requirements_path.clone()),
                         ignore_project_config: true,
-                        ..codex_config::LoaderOverrides::without_managed_config_for_tests()
+                        ..agent_core_config::LoaderOverrides::without_managed_config_for_tests()
                     })
                     .cloud_config_bundle(loader)
                     .build()
@@ -462,7 +462,7 @@ async fn policy_fetch_uses_replacement_config_server_credentials() {
             async || {
                 assert!(network.publish(
                     network.policy().revision(),
-                    codex_http_client::DestinationPolicy::Restricted {
+                    agent_core_http_client::DestinationPolicy::Restricted {
                         allowed_hosts: Default::default(),
                     },
                 ));
@@ -494,7 +494,7 @@ fn complete_browser_authorization(url: &wiremock::http::Url) {
         query["redirect_uri"], query["state"]
     );
     tokio::spawn(async move {
-        codex_login::auth::default_client::create_client_without_request_logging()
+        agent_core_login::auth::default_client::create_client_without_request_logging()
             .get(callback)
             .send()
             .await

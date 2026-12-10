@@ -5,23 +5,23 @@ use std::time::Duration;
 
 use anyhow::Result;
 use axum::Router;
-use codex_config::Constrained;
-use codex_core::StartThreadOptions;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::McpServerContribution;
-use codex_extension_api::McpServerContributionContext;
-use codex_extension_api::McpServerContributor;
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_protocol::approvals::ElicitationRequest;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ElicitationAction;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
+use agent_core_config::Constrained;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::McpServerContribution;
+use agent_core_extension_api::McpServerContributionContext;
+use agent_core_extension_api::McpServerContributor;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_protocol::approvals::ElicitationRequest;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ElicitationAction;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
 use core_test_support::apps_test_server::apps_enabled_builder;
 use core_test_support::responses::start_mock_server;
 use core_test_support::wait_for_event;
@@ -52,7 +52,7 @@ struct VerificationServer {
     response: Arc<Mutex<Option<Value>>>,
 }
 
-struct HostedVerificationServer(codex_config::McpServerConfig);
+struct HostedVerificationServer(agent_core_config::McpServerConfig);
 
 impl McpServerContributor<Config> for HostedVerificationServer {
     fn id(&self) -> &'static str {
@@ -206,7 +206,7 @@ async fn user_verification_mcp_round_trip_requires_proof_in_full_access() -> Res
         .await?;
     assert_eq!(
         timeout(Duration::from_secs(/*secs*/ 10), call).await???,
-        codex_protocol::mcp::CallToolResult {
+        agent_core_protocol::mcp::CallToolResult {
             content: vec![json!({"type": "text", "text": "verified"})],
             structured_content: None,
             is_error: Some(false),

@@ -1,4 +1,4 @@
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use std::ffi::OsStr;
 use std::ffi::OsString;
 use std::io::ErrorKind;
@@ -13,41 +13,41 @@ use app_test_support::TestAppServer;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::to_response;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server::AppServerRuntimeOptions;
-use codex_app_server::AppServerTransport;
-use codex_app_server::PluginStartupTasks;
-use codex_app_server::RemoteControlStartupMode;
-use codex_app_server::run_main_with_transport_options;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCError;
-use codex_app_server_protocol::JSONRPCResponse;
-use codex_app_server_protocol::RemoteControlClient;
-use codex_app_server_protocol::RemoteControlClientsListOrder;
-use codex_app_server_protocol::RemoteControlClientsListParams;
-use codex_app_server_protocol::RemoteControlClientsListResponse;
-use codex_app_server_protocol::RemoteControlClientsRevokeParams;
-use codex_app_server_protocol::RemoteControlClientsRevokeResponse;
-use codex_app_server_protocol::RemoteControlConnectionStatus;
-use codex_app_server_protocol::RemoteControlDisableResponse;
-use codex_app_server_protocol::RemoteControlEnableResponse;
-use codex_app_server_protocol::RemoteControlPairingStartParams;
-use codex_app_server_protocol::RemoteControlPairingStartResponse;
-use codex_app_server_protocol::RemoteControlPairingStatusParams;
-use codex_app_server_protocol::RemoteControlPairingStatusResponse;
-use codex_app_server_protocol::RemoteControlStatusChangedNotification;
-use codex_app_server_protocol::RemoteControlStatusReadResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_arg0::Arg0DispatchPaths;
-use codex_config::LoaderOverrides;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_protocol::protocol::SessionSource;
-use codex_state::RemoteControlEnrollmentRecord;
-use codex_state::StateRuntime;
-use codex_utils_cli::CliConfigOverrides;
-use codex_websocket_auth::WebsocketAuthSettings;
+use agent_core_app_server::AppServerRuntimeOptions;
+use agent_core_app_server::AppServerTransport;
+use agent_core_app_server::PluginStartupTasks;
+use agent_core_app_server::RemoteControlStartupMode;
+use agent_core_app_server::run_main_with_transport_options;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCError;
+use agent_core_app_server_protocol::JSONRPCResponse;
+use agent_core_app_server_protocol::RemoteControlClient;
+use agent_core_app_server_protocol::RemoteControlClientsListOrder;
+use agent_core_app_server_protocol::RemoteControlClientsListParams;
+use agent_core_app_server_protocol::RemoteControlClientsListResponse;
+use agent_core_app_server_protocol::RemoteControlClientsRevokeParams;
+use agent_core_app_server_protocol::RemoteControlClientsRevokeResponse;
+use agent_core_app_server_protocol::RemoteControlConnectionStatus;
+use agent_core_app_server_protocol::RemoteControlDisableResponse;
+use agent_core_app_server_protocol::RemoteControlEnableResponse;
+use agent_core_app_server_protocol::RemoteControlPairingStartParams;
+use agent_core_app_server_protocol::RemoteControlPairingStartResponse;
+use agent_core_app_server_protocol::RemoteControlPairingStatusParams;
+use agent_core_app_server_protocol::RemoteControlPairingStatusResponse;
+use agent_core_app_server_protocol::RemoteControlStatusChangedNotification;
+use agent_core_app_server_protocol::RemoteControlStatusReadResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_state::RemoteControlEnrollmentRecord;
+use agent_core_state::StateRuntime;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_websocket_auth::WebsocketAuthSettings;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -134,13 +134,13 @@ async fn assert_remote_control_disabled_by_requirements(
 
 #[tokio::test]
 async fn managed_requirements_reject_all_remote_control_rpcs() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "allow_remote_control = false\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -190,13 +190,13 @@ async fn managed_requirements_reject_all_remote_control_rpcs() -> Result<()> {
 #[tokio::test]
 async fn managed_requirements_allow_remote_control_true_does_not_enable_or_block_it() -> Result<()>
 {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "allow_remote_control = true\n",
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -214,19 +214,19 @@ async fn managed_requirements_allow_remote_control_true_does_not_enable_or_block
 #[tokio::test]
 #[serial]
 async fn explicit_remote_control_startup_fails_when_disabled_by_requirements() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "allow_remote_control = false\n",
     )?;
-    let managed_config_path = codex_home.path().join("managed_config.toml");
-    let socket_path = codex_home
+    let managed_config_path = agent_core_home.path().join("managed_config.toml");
+    let socket_path = agent_core_home
         .path()
         .join("app-server-control")
         .join("app-server.sock");
     let transport =
         AppServerTransport::from_listen_url(&format!("unix://{}", socket_path.display()))?;
-    let _codex_home_guard = EnvVarGuard::set("CODEX_HOME", codex_home.path().as_os_str());
+    let _codex_home_guard = EnvVarGuard::set("CODEX_HOME", agent_core_home.path().as_os_str());
 
     let result = timeout(
         STARTUP_TIMEOUT,
@@ -264,14 +264,14 @@ async fn explicit_remote_control_startup_fails_when_disabled_by_requirements() -
 
 #[tokio::test]
 async fn listen_off_honors_persisted_remote_control_enable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let listener = configured_remote_control_listener(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let listener = configured_remote_control_listener(agent_core_home.path()).await?;
     let websocket_url = format!(
         "ws://{}/backend-api/wham/remote/control/server",
         listener.local_addr()?
     );
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -288,7 +288,7 @@ async fn listen_off_honors_persisted_remote_control_enable() -> Result<()> {
         .await?;
 
     let _app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_args(&["--listen", "off"])
         .build()
@@ -307,10 +307,10 @@ async fn listen_off_honors_persisted_remote_control_enable() -> Result<()> {
 
 #[tokio::test]
 async fn listen_off_ignores_persisted_enable_when_disabled_by_requirements() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let listener = configured_remote_control_listener(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let listener = configured_remote_control_listener(agent_core_home.path()).await?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         "allow_remote_control = false\n",
     )?;
     let websocket_url = format!(
@@ -318,7 +318,7 @@ async fn listen_off_ignores_persisted_enable_when_disabled_by_requirements() -> 
         listener.local_addr()?
     );
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -335,7 +335,7 @@ async fn listen_off_ignores_persisted_enable_when_disabled_by_requirements() -> 
         .await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_args(&["--listen", "off"])
         .build()
@@ -363,15 +363,15 @@ async fn listen_off_ignores_persisted_enable_when_disabled_by_requirements() -> 
 #[tokio::test]
 async fn listen_off_exits_without_persisted_remote_control_enable() -> Result<()> {
     for persisted_preference in [None, Some(false)] {
-        let codex_home = TempDir::new()?;
-        let listener = configured_remote_control_listener(codex_home.path()).await?;
+        let agent_core_home = TempDir::new()?;
+        let listener = configured_remote_control_listener(agent_core_home.path()).await?;
         if let Some(remote_control_enabled) = persisted_preference {
             let websocket_url = format!(
                 "ws://{}/backend-api/wham/remote/control/server",
                 listener.local_addr()?
             );
             let state_db = StateRuntime::init(
-                codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+                agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
                 "test-provider".to_string(),
             )
             .await?;
@@ -389,7 +389,7 @@ async fn listen_off_exits_without_persisted_remote_control_enable() -> Result<()
         }
 
         let mut app_server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .without_auto_env()
             .with_args(&["--listen", "off"])
             .build()
@@ -402,10 +402,10 @@ async fn listen_off_exits_without_persisted_remote_control_enable() -> Result<()
 
 #[tokio::test]
 async fn remote_control_disable_returns_disabled_status() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let _listener = configured_remote_control_listener(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let _listener = configured_remote_control_listener(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -426,9 +426,9 @@ async fn remote_control_disable_returns_disabled_status() -> Result<()> {
 
 #[tokio::test]
 async fn remote_control_status_read_returns_disabled_status() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -449,10 +449,10 @@ async fn remote_control_status_read_returns_disabled_status() -> Result<()> {
 
 #[tokio::test]
 async fn remote_control_enable_returns_connecting_status() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = BlockingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = BlockingRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -481,10 +481,10 @@ async fn remote_control_enable_returns_connecting_status() -> Result<()> {
 
 #[tokio::test]
 async fn stdio_eof_exits_with_remote_control_connection() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = ConnectedRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = ConnectedRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -502,9 +502,9 @@ async fn stdio_eof_exits_with_remote_control_connection() -> Result<()> {
 
 #[tokio::test]
 async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = BlockingRemoteControlBackend::start(codex_home.path()).await?;
-    let config_path = codex_home.path().join("config.toml");
+    let agent_core_home = TempDir::new()?;
+    let mut backend = BlockingRemoteControlBackend::start(agent_core_home.path()).await?;
+    let config_path = agent_core_home.path().join("config.toml");
     let mut config: toml::Value = toml::from_str(&std::fs::read_to_string(&config_path)?)?;
     // Keep unrelated plugin requests out of the remote control fixture.
     let features = config["features"]
@@ -520,7 +520,7 @@ async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -
         ),
     )?;
     let thread_id = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2025-01-01T00-00-00",
         "2025-01-01T00:00:00Z",
         "owned thread",
@@ -528,7 +528,7 @@ async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -
         /*git_info*/ None,
     )?;
     let mut owner = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -546,7 +546,7 @@ async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -
     let secondary_sqlite_home = TempDir::new()?;
     let secondary_sqlite_home_path = secondary_sqlite_home.path().to_string_lossy();
     let mut secondary = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .with_env_overrides(&[(
             "CODEX_SQLITE_HOME",
@@ -584,7 +584,7 @@ async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -
     assert!(status.success());
 
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
@@ -615,16 +615,16 @@ async fn stdio_eof_releases_thread_writer_with_pending_remote_control_enable() -
 
 #[tokio::test]
 async fn disable_waits_for_in_flight_durable_enable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = BlockingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = BlockingRemoteControlBackend::start(agent_core_home.path()).await?;
     let websocket_url = backend.websocket_url().to_string();
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -652,17 +652,17 @@ async fn disable_waits_for_in_flight_durable_enable() -> Result<()> {
 
 #[tokio::test]
 async fn rpc_updates_durable_preference_but_ephemeral_does_not() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = BlockingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = BlockingRemoteControlBackend::start(agent_core_home.path()).await?;
     let websocket_url = backend.websocket_url().to_string();
     let state_db = StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
         "test-provider".to_string(),
     )
     .await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -715,7 +715,7 @@ async fn rpc_updates_durable_preference_but_ephemeral_does_not() -> Result<()> {
     );
 
     assert!(
-        !codex_home
+        !agent_core_home
             .path()
             .join("app-server-daemon/settings.json")
             .exists()
@@ -797,10 +797,10 @@ async fn managed_rpc_persists_unless_daemon_lock_is_busy() -> Result<()> {
 
 #[tokio::test]
 async fn remote_control_status_read_returns_connecting_status_after_enable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = BlockingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = BlockingRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -831,10 +831,10 @@ async fn remote_control_status_read_returns_connecting_status_after_enable() -> 
 
 #[tokio::test]
 async fn remote_control_pairing_start_returns_pairing_artifacts() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = PairingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = PairingRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -928,10 +928,10 @@ async fn remote_control_pairing_start_returns_pairing_artifacts() -> Result<()> 
 
 #[tokio::test]
 async fn pairing_start_works_after_ephemeral_enable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = PairingRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = PairingRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -969,10 +969,10 @@ async fn pairing_start_works_after_ephemeral_enable() -> Result<()> {
 
 #[tokio::test]
 async fn remote_control_client_management_works_while_disabled() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut backend = ClientManagementRemoteControlBackend::start(codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    let mut backend = ClientManagementRemoteControlBackend::start(agent_core_home.path()).await?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -1044,8 +1044,8 @@ struct ClientManagementRemoteControlBackend {
 }
 
 impl ConnectedRemoteControlBackend {
-    async fn start(codex_home: &std::path::Path) -> Result<Self> {
-        let listener = configured_remote_control_listener(codex_home).await?;
+    async fn start(agent_core_home: &std::path::Path) -> Result<Self> {
+        let listener = configured_remote_control_listener(agent_core_home).await?;
         // Model refreshes can arrive after enrollment, when this listener expects a WebSocket.
         let models_server = wiremock::MockServer::start().await;
         wiremock::Mock::given(wiremock::matchers::method("GET"))
@@ -1059,7 +1059,7 @@ impl ConnectedRemoteControlBackend {
         let remote_control_url = format!("http://{}/backend-api/", listener.local_addr()?);
         MockResponsesConfig::new(&models_server.uri())
             .with_root_config(&format!("chatgpt_base_url = \"{remote_control_url}\""))
-            .write(codex_home)?;
+            .write(agent_core_home)?;
         let (initialized_tx, initialized_rx) = oneshot::channel();
         let server_task = tokio::spawn(async move {
             let mut initialized_tx = Some(initialized_tx);
@@ -1174,8 +1174,8 @@ impl ConnectedRemoteControlBackend {
 }
 
 impl ClientManagementRemoteControlBackend {
-    async fn start(codex_home: &std::path::Path) -> Result<Self> {
-        let listener = configured_remote_control_listener(codex_home).await?;
+    async fn start(agent_core_home: &std::path::Path) -> Result<Self> {
+        let listener = configured_remote_control_listener(agent_core_home).await?;
         let (requests_tx, requests_rx) = oneshot::channel();
         let server_task = tokio::spawn(async move {
             let result = async {
@@ -1227,8 +1227,8 @@ impl ClientManagementRemoteControlBackend {
 }
 
 impl BlockingRemoteControlBackend {
-    async fn start(codex_home: &std::path::Path) -> Result<Self> {
-        let listener = configured_remote_control_listener(codex_home).await?;
+    async fn start(agent_core_home: &std::path::Path) -> Result<Self> {
+        let listener = configured_remote_control_listener(agent_core_home).await?;
         let websocket_url = format!(
             "ws://{}/backend-api/wham/remote/control/server",
             listener.local_addr()?
@@ -1309,8 +1309,8 @@ struct PairingRemoteControlBackend {
 }
 
 impl PairingRemoteControlBackend {
-    async fn start(codex_home: &std::path::Path) -> Result<Self> {
-        let listener = configured_remote_control_listener(codex_home).await?;
+    async fn start(agent_core_home: &std::path::Path) -> Result<Self> {
+        let listener = configured_remote_control_listener(agent_core_home).await?;
         let (enroll_request_tx, enroll_request_rx) = oneshot::channel();
         let server_task = tokio::spawn(async move {
             let mut enroll_request_tx = Some(enroll_request_tx);
@@ -1433,13 +1433,13 @@ struct HttpRequest {
     reader: BufReader<TcpStream>,
 }
 
-async fn configured_remote_control_listener(codex_home: &std::path::Path) -> Result<TcpListener> {
+async fn configured_remote_control_listener(agent_core_home: &std::path::Path) -> Result<TcpListener> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let remote_control_url = format!("http://{}/backend-api/", listener.local_addr()?);
-    let catalog_path = codex_home.join("models.json");
+    let catalog_path = agent_core_home.join("models.json");
     std::fs::write(
         &catalog_path,
-        serde_json::to_vec(&codex_models_manager::bundled_models_response()?)?,
+        serde_json::to_vec(&agent_core_models_manager::bundled_models_response()?)?,
     )?;
     MockResponsesConfig::new(&remote_control_url)
         .with_root_config(&format!("chatgpt_base_url = \"{remote_control_url}\""))
@@ -1447,10 +1447,10 @@ async fn configured_remote_control_listener(codex_home: &std::path::Path) -> Res
             "model_catalog_json = {}",
             serde_json::to_string(&catalog_path)?
         ))
-        .disable_feature(codex_features::Feature::Plugins)
-        .write(codex_home)?;
+        .disable_feature(agent_core_features::Feature::Plugins)
+        .write(agent_core_home)?;
     write_chatgpt_auth(
-        codex_home,
+        agent_core_home,
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account_id")
             .chatgpt_account_id("account_id"),

@@ -64,7 +64,7 @@ fn record_count_and_bytes_are_bounded_across_threads() {
 #[tokio::test]
 async fn busy_storage_retains_feedback_without_delaying_review_completion() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
-    let sqlite = codex_state::SqliteConfig::new_for_testing(home.path().try_into()?);
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(home.path().try_into()?);
     let state = StateRuntime::init(sqlite.clone(), "test".to_string()).await?;
     let thread_id = ThreadId::new();
     let pool = sqlite.open_read_write_pool(&sqlite.state_db_path()).await?;

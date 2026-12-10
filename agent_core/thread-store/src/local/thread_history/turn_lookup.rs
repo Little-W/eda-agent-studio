@@ -1,8 +1,8 @@
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::protocol::user_message_preview;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::protocol::user_message_preview;
 use futures::TryStreamExt;
 use sqlx::Row;
 

@@ -14,11 +14,11 @@ use std::sync::atomic::AtomicBool;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_windows_sandbox::DirectoryOpenDisposition;
-use codex_windows_sandbox::PreparedWindowsSandboxCleanup;
-use codex_windows_sandbox::create_directory_guard;
-use codex_windows_sandbox::prepare_packaged_windows_sandbox_cleanup;
-use codex_windows_sandbox::string_from_sid_bytes;
+use agent_core_windows_sandbox::DirectoryOpenDisposition;
+use agent_core_windows_sandbox::PreparedWindowsSandboxCleanup;
+use agent_core_windows_sandbox::create_directory_guard;
+use agent_core_windows_sandbox::prepare_packaged_windows_sandbox_cleanup;
+use agent_core_windows_sandbox::string_from_sid_bytes;
 use windows::ApplicationModel::Package;
 use windows::ApplicationModel::PackageCatalog;
 use windows::ApplicationModel::PackageUninstallingEventArgs;
@@ -47,7 +47,7 @@ mod registered;
 pub(crate) use registered::runtime_owner_removed;
 
 struct UserInstallation {
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
     // Ancestors and home remain pinned until owner-scoped cleanup finishes.
     directory_handles: Vec<OwnedHandle>,
     directory_guard: Option<OwnedHandle>,
@@ -105,7 +105,7 @@ impl PackageLifecycle {
         if let Some(previous) = previous {
             // A missing watcher does not retire its owner; other clients can use elevated setup.
             ensure!(
-                previous.user_sid == record.user_sid && previous.codex_home == record.codex_home,
+                previous.user_sid == record.user_sid && previous.agent_core_home == record.agent_core_home,
                 crate::ipc::ServiceUnavailable(
                     "installation is already registered to a different owner or home"
                 )
@@ -116,7 +116,7 @@ impl PackageLifecycle {
         }
         record = crate::installation_record::save(record)?;
         if let Some(installation) = active.as_mut()
-            && installation.codex_home.is_some()
+            && installation.agent_core_home.is_some()
         {
             // A restored watcher must immediately use newly registered desktop ownership.
             installation.record = record.clone();
@@ -127,8 +127,8 @@ impl PackageLifecycle {
         with_owner_impersonation(user_token.as_raw_handle(), || {
             let mut directory_handles = Vec::new();
             let mut directory_guard = None;
-            let codex_home = match crate::ipc::pin_existing_ancestors(
-                &record.codex_home,
+            let agent_core_home = match crate::ipc::pin_existing_ancestors(
+                &record.agent_core_home,
                 &mut directory_handles,
             )
             .and_then(|()| {
@@ -138,14 +138,14 @@ impl PackageLifecycle {
                 let guard = create_directory_guard(home.as_handle())?;
                 // Reject a conversion that happened before the handle-relative guard was created.
                 drop(crate::ipc::pin_directory(
-                    &record.codex_home,
+                    &record.agent_core_home,
                     filesystem::FILE_READ_ATTRIBUTES,
                     DirectoryOpenDisposition::OpenExisting,
                 )?);
                 directory_guard = Some(guard);
                 Ok(())
             }) {
-                Ok(()) => Some(record.codex_home.clone()),
+                Ok(()) => Some(record.agent_core_home.clone()),
                 Err(error) => {
                     directory_handles.clear();
                     crate::service::log_error(
@@ -158,7 +158,7 @@ impl PackageLifecycle {
                 }
             };
             if let Some(installation) = active.as_mut() {
-                installation.codex_home = codex_home;
+                installation.agent_core_home = agent_core_home;
                 installation.directory_handles = directory_handles;
                 installation.directory_guard = directory_guard;
                 installation.record = record;
@@ -186,7 +186,7 @@ impl PackageLifecycle {
                     "subscribe to authenticated package uninstall notifications",
                 ))?;
             active.replace(UserInstallation {
-                codex_home,
+                agent_core_home,
                 directory_handles,
                 directory_guard,
                 record,
@@ -248,7 +248,7 @@ impl PackageLifecycle {
             return Ok(OwnerRestore::Complete);
         }
         let setup_lock =
-            codex_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
+            agent_core_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
         let Some(mut record) = crate::installation_record::load()? else {
             return Ok(OwnerRestore::Complete);
         };
@@ -275,7 +275,7 @@ impl PackageLifecycle {
         }
         // SAFETY: WTSQueryUserToken transferred this handle on success.
         let token = unsafe { OwnedHandle::from_raw_handle(raw_token) };
-        let user = unsafe { codex_windows_sandbox::get_user_sid_bytes(token.as_raw_handle()) }?;
+        let user = unsafe { agent_core_windows_sandbox::get_user_sid_bytes(token.as_raw_handle()) }?;
         let user_sid = string_from_sid_bytes(&user).map_err(anyhow::Error::msg)?;
         if user_sid != record.user_sid {
             return Ok(OwnerRestore::OwnerUnavailable);
@@ -284,12 +284,12 @@ impl PackageLifecycle {
         let mut pins = Vec::new();
         if let Some(home) = with_owner_impersonation(token.as_raw_handle(), || {
             crate::installation_record::resolve_restored_home(
-                &record.codex_home,
+                &record.agent_core_home,
                 record.runtime.as_ref(),
                 &mut pins,
             )
         })? {
-            record.codex_home = home;
+            record.agent_core_home = home;
             if let Some(desktop) = &mut record.desktop_installation {
                 // A historical junction cannot authorize deleting its target on uninstall.
                 desktop.created_codex_home = false;
@@ -310,7 +310,7 @@ impl PackageLifecycle {
 
     pub(crate) fn clean_up(&self) -> Result<()> {
         let _setup_lock =
-            codex_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
+            agent_core_windows_sandbox::acquire_sandbox_setup_lock(/*timeout_ms*/ 5_000)?;
         if let Some(record) = crate::installation_record::load_runtime()? {
             return registered::clean_up(self, record);
         }

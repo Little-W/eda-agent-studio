@@ -9,9 +9,9 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use chrono::DateTime;
-use codex_app_server_protocol::ThreadHistoryChangeSet;
-use codex_app_server_protocol::project_rollout_line;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ThreadHistoryChangeSet;
+use agent_core_app_server_protocol::project_rollout_line;
+use agent_core_protocol::ThreadId;
 use tracing::warn;
 
 use super::LocalThreadStore;
@@ -116,13 +116,13 @@ async fn materialize_to_sqlite_with_state_db(
     }
     if projection_state.is_none()
         && !rollout.reads.tracks(&rollout.path)
-        && codex_rollout::existing_rollout_path(&rollout.path)
+        && agent_core_rollout::existing_rollout_path(&rollout.path)
             .await
             .is_none()
     {
         return Ok(());
     }
-    let session_meta = codex_rollout::read_session_meta_line(&rollout.path)
+    let session_meta = agent_core_rollout::read_session_meta_line(&rollout.path)
         .await
         .map_err(|err| {
             rollout.reads.record_failure(&rollout.path);
@@ -256,7 +256,7 @@ fn read_projection_batches(
             }
         };
         let raw_ordinal = value.get("ordinal").and_then(serde_json::Value::as_u64);
-        let line = match codex_rollout::decode_rollout_line(value) {
+        let line = match agent_core_rollout::decode_rollout_line(value) {
             Ok(line) => line,
             Err(err) => {
                 warn!(
@@ -435,7 +435,7 @@ impl ProjectionAnomaly {
 }
 
 fn record_projection_outcome(result: &ThreadStoreResult<()>) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let outcome = if result.is_ok() { "success" } else { "error" };
@@ -447,7 +447,7 @@ fn record_projection_outcome(result: &ThreadStoreResult<()>) {
 }
 
 fn record_projection_anomaly(anomaly: ProjectionAnomaly) {
-    let Some(metrics) = codex_otel::global() else {
+    let Some(metrics) = agent_core_otel::global() else {
         return;
     };
     let _ = metrics.counter(

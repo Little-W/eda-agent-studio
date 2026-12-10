@@ -5,15 +5,15 @@ use app_test_support::DEFAULT_CLIENT_NAME;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::create_mock_responses_server_repeating_assistant;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerDiagnosticsGauge;
-use codex_app_server_protocol::ServerDiagnosticsParams;
-use codex_app_server_protocol::ServerDiagnosticsResponse;
-use codex_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerDiagnosticsGauge;
+use agent_core_app_server_protocol::ServerDiagnosticsParams;
+use agent_core_app_server_protocol::ServerDiagnosticsResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -24,10 +24,10 @@ const READ_TIMEOUT: Duration = Duration::from_secs(20);
 #[tokio::test]
 async fn server_diagnostics_exposes_process_and_registered_thread_gauge() -> Result<()> {
     let server = create_mock_responses_server_repeating_assistant("Done").await;
-    let codex_home = TempDir::new()?;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     app_server
@@ -72,9 +72,9 @@ async fn server_diagnostics_exposes_process_and_registered_thread_gauge() -> Res
 
 #[tokio::test]
 async fn server_diagnostics_requires_experimental_capability() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build()
         .await?;
     let initialization = app_server

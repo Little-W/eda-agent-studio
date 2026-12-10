@@ -30,7 +30,7 @@ enum AuthMode {
 #[tokio::test]
 async fn exec_server_websocket_auth_gates_rpc_connections() -> Result<()> {
     tokio::time::timeout(Duration::from_secs(/*secs*/ 60), async {
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         for mode in [
             AuthMode::TokenHash,
             AuthMode::TokenFile,
@@ -151,7 +151,7 @@ async fn exec_server_websocket_auth_gates_rpc_connections() -> Result<()> {
 #[test]
 fn exec_server_websocket_auth_rejects_inapplicable_transports() -> Result<()> {
     let home = TempDir::new()?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     for (transport, expected) in [
         (vec!["--listen", "stdio"], "not stdio"),
         (vec!["--listen", "stdio://"], "not stdio"),
@@ -197,7 +197,7 @@ fn exec_server_websocket_auth_rejects_inapplicable_transports() -> Result<()> {
 #[test]
 fn exec_server_websocket_auth_rejects_invalid_configuration() -> Result<()> {
     let home = TempDir::new()?;
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     for (args, expected) in [
         (vec!["--ws-token-sha256", "invalid"], "require `--ws-auth"),
         (
@@ -226,8 +226,8 @@ fn exec_server_websocket_auth_rejects_invalid_configuration() -> Result<()> {
 async fn app_server_executor_auth_supports_tokens_and_legacy_configuration() -> Result<()> {
     use app_test_support::TestAppServer;
     use app_test_support::to_response;
-    use codex_app_server_protocol::EnvironmentInfoResponse;
-    use codex_app_server_protocol::RequestId;
+    use agent_core_app_server_protocol::EnvironmentInfoResponse;
+    use agent_core_app_server_protocol::RequestId;
 
     #[derive(Debug, PartialEq)]
     enum Source {
@@ -236,7 +236,7 @@ async fn app_server_executor_auth_supports_tokens_and_legacy_configuration() -> 
     }
 
     tokio::time::timeout(Duration::from_secs(/*secs*/ 90), async {
-        let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+        let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
         for token in [None, Some("executor-capability-for-app-server")] {
             let executor_home = TempDir::new()?;
             let mut command = Command::new(&codex);

@@ -5,7 +5,7 @@ use crate::app::owned_transcript::tests::buffer_text;
 use crate::markdown_render::SourceLocation;
 use crate::sidebar_chooser;
 use crate::sidebar_chooser::NewChatState;
-use codex_app_server_protocol::FileUpdateChange;
+use agent_core_app_server_protocol::FileUpdateChange;
 use pretty_assertions::assert_eq;
 use ratatui::buffer::Buffer;
 use ratatui::buffer::Cell;
@@ -15,7 +15,7 @@ fn sidebar_files_chooser_matches_the_grouped_file_inventory() -> color_eyre::eyr
     let workspace = tempfile::tempdir()?;
     std::fs::create_dir(workspace.path().join("folder.with-dot"))?;
     std::fs::write(workspace.path().join("Makefile"), "")?;
-    let cwd = PathUri::from_abs_path(&codex_utils_absolute_path::AbsolutePathBuf::try_from(
+    let cwd = PathUri::from_abs_path(&agent_core_utils_absolute_path::AbsolutePathBuf::try_from(
         workspace.path(),
     )?);
     let mut entries = Vec::new();
@@ -509,7 +509,7 @@ fn sidebar_files_skip_local_directories_and_keep_extensionless_files()
     let workspace = tempfile::tempdir()?;
     std::fs::create_dir(workspace.path().join("folder.with-dot"))?;
     std::fs::write(workspace.path().join("Makefile"), "")?;
-    let cwd = PathUri::from_abs_path(&codex_utils_absolute_path::AbsolutePathBuf::try_from(
+    let cwd = PathUri::from_abs_path(&agent_core_utils_absolute_path::AbsolutePathBuf::try_from(
         workspace.path(),
     )?);
     let mut entries = Vec::new();
@@ -543,11 +543,11 @@ fn sidebar_files_skip_local_directories_and_keep_extensionless_files()
 
 #[test]
 fn sidebar_files_respect_page_boundaries_for_typed_voice_and_review_items() {
-    use codex_app_server_protocol::FileUpdateChange;
-    use codex_app_server_protocol::ThreadItem;
-    use codex_app_server_protocol::ThreadItemEntry;
-    use codex_app_server_protocol::ThreadItemsListResponse;
-    use codex_protocol::models::MessagePhase;
+    use agent_core_app_server_protocol::FileUpdateChange;
+    use agent_core_app_server_protocol::ThreadItem;
+    use agent_core_app_server_protocol::ThreadItemEntry;
+    use agent_core_app_server_protocol::ThreadItemsListResponse;
+    use agent_core_protocol::models::MessagePhase;
 
     let entry = |payload| ThreadItemEntry {
         turn_id: "turn".into(),

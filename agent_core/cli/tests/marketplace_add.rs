@@ -1,22 +1,22 @@
 use anyhow::Result;
-use codex_config::CONFIG_TOML_FILE;
-use codex_core_plugins::installed_marketplaces::marketplace_install_root;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_core_plugins::installed_marketplaces::marketplace_install_root;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use predicates::str::contains;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::path::Path;
 use tempfile::TempDir;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
 fn write_marketplace_source(source: &Path, marker: &str) -> Result<()> {
     std::fs::create_dir_all(source.join(".agents/plugins"))?;
-    std::fs::create_dir_all(source.join("plugins/sample/.codex-plugin"))?;
+    std::fs::create_dir_all(source.join("plugins/sample/.agent-core-plugin"))?;
     std::fs::write(
         source.join(".agents/plugins/marketplace.json"),
         r#"{
@@ -33,7 +33,7 @@ fn write_marketplace_source(source: &Path, marker: &str) -> Result<()> {
 }"#,
     )?;
     std::fs::write(
-        source.join("plugins/sample/.codex-plugin/plugin.json"),
+        source.join("plugins/sample/.agent-core-plugin/plugin.json"),
         r#"{"name":"sample"}"#,
     )?;
     std::fs::write(source.join("plugins/sample/marker.txt"), marker)?;
@@ -42,7 +42,7 @@ fn write_marketplace_source(source: &Path, marker: &str) -> Result<()> {
 
 #[tokio::test]
 async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     write_marketplace_source(source.path(), "git source")?;
     for args in [
@@ -74,7 +74,7 @@ async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()
     // Exercise real Git clones without using the network or changing the process environment.
     let source_url = "https://example.com/marketplace.git";
     let rewrite_key = format!("url.{}.insteadOf", source.path().display());
-    let install_root = marketplace_install_root(codex_home.path());
+    let install_root = marketplace_install_root(agent_core_home.path());
     let staging_root = install_root.join(".staging");
     let abandoned = staging_root.join(format!("marketplace-{}-abandoned", std::env::consts::OS));
     std::fs::create_dir_all(abandoned.join("checkout"))?;
@@ -88,8 +88,8 @@ async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()
         ),
     ] {
         for _ in 0..2 {
-            codex_command(codex_home.path())?
-                .current_dir(codex_home.path())
+            codex_command(agent_core_home.path())?
+                .current_dir(agent_core_home.path())
                 .env("GIT_CONFIG_COUNT", "1")
                 .env("GIT_CONFIG_KEY_0", &rewrite_key)
                 .env("GIT_CONFIG_VALUE_0", source_url)
@@ -101,23 +101,23 @@ async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()
 
             assert_eq!(std::fs::read_dir(&staging_root)?.count(), 0);
             assert!(!install_root.join("debug").exists());
-            assert!(!codex_home.path().join(CONFIG_TOML_FILE).exists());
+            assert!(!agent_core_home.path().join(CONFIG_TOML_FILE).exists());
         }
     }
 
-    codex_command(codex_home.path())?
-        .current_dir(codex_home.path())
+    codex_command(agent_core_home.path())?
+        .current_dir(agent_core_home.path())
         .env("GIT_CONFIG_COUNT", "1")
         .env("GIT_CONFIG_KEY_0", &rewrite_key)
         .env("GIT_CONFIG_VALUE_0", source_url)
         .args(["plugin", "marketplace", "add", source_url])
         .assert()
         .success();
-    let config = std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE))?;
 
     // A different ref bypasses the already-added shortcut and conflicts after cloning.
-    codex_command(codex_home.path())?
-        .current_dir(codex_home.path())
+    codex_command(agent_core_home.path())?
+        .current_dir(agent_core_home.path())
         .env("GIT_CONFIG_COUNT", "1")
         .env("GIT_CONFIG_KEY_0", &rewrite_key)
         .env("GIT_CONFIG_VALUE_0", source_url)
@@ -132,7 +132,7 @@ async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()
         "git source"
     );
     assert_eq!(
-        std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE))?,
+        std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE))?,
         config
     );
     Ok(())
@@ -140,22 +140,22 @@ async fn marketplace_add_git_source_cleans_staging_after_failures() -> Result<()
 
 #[tokio::test]
 async fn marketplace_add_local_directory_source() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     write_marketplace_source(source.path(), "local ref")?;
     let source_parent = source.path().parent().unwrap();
     let source_arg = format!("./{}", source.path().file_name().unwrap().to_string_lossy());
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .current_dir(source_parent)
         .args(["plugin", "marketplace", "add", source_arg.as_str()])
         .assert()
         .success();
 
-    let installed_root = marketplace_install_root(codex_home.path()).join("debug");
+    let installed_root = marketplace_install_root(agent_core_home.path()).join("debug");
     assert!(!installed_root.exists());
 
-    let config = std::fs::read_to_string(codex_home.path().join(CONFIG_TOML_FILE))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join(CONFIG_TOML_FILE))?;
     let config: toml::Value = toml::from_str(&config)?;
     let expected_source = source.path().canonicalize()?.display().to_string();
     assert_eq!(
@@ -172,13 +172,13 @@ async fn marketplace_add_local_directory_source() -> Result<()> {
 
 #[tokio::test]
 async fn marketplace_add_json_prints_add_outcome() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     write_marketplace_source(source.path(), "local ref")?;
     let source_parent = source.path().parent().unwrap();
     let source_arg = format!("./{}", source.path().file_name().unwrap().to_string_lossy());
 
-    let assert = codex_command(codex_home.path())?
+    let assert = codex_command(agent_core_home.path())?
         .current_dir(source_parent)
         .args([
             "plugin",
@@ -207,12 +207,12 @@ async fn marketplace_add_json_prints_add_outcome() -> Result<()> {
 
 #[tokio::test]
 async fn marketplace_add_rejects_local_manifest_file_source() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     write_marketplace_source(source.path(), "local ref")?;
     let manifest_path = source.path().join(".agents/plugins/marketplace.json");
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args([
             "plugin",
             "marketplace",
@@ -230,11 +230,11 @@ async fn marketplace_add_rejects_local_manifest_file_source() -> Result<()> {
 
 #[tokio::test]
 async fn marketplace_add_rejects_sparse_for_local_directory_source() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let source = TempDir::new()?;
     write_marketplace_source(source.path(), "local ref")?;
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args([
             "plugin",
             "marketplace",

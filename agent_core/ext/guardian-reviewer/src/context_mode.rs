@@ -1,8 +1,8 @@
 //! Reviewer policy carried by each history snapshot.
 //! Independent review retains its own transcript; other modes select checkpoint compatibility.
 
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_history::ResponseItemEnvelope;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_history::ResponseItemEnvelope;
 
 /// Selects checkpoint-based, legacy, or independent reviewer history.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +39,7 @@ impl GuardianContextMode {
         items: &[ResponseItemEnvelope],
         reviewer_compaction_hash: Option<&str>,
     ) -> Self {
-        if codex_history::CompactionCheckpoint::latest(items)
+        if agent_core_history::CompactionCheckpoint::latest(items)
             .is_none_or(|checkpoint| checkpoint.is_compatible_with(reviewer_compaction_hash))
         {
             Self::ThreadOwned

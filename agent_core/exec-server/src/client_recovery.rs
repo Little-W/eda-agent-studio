@@ -5,12 +5,12 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_network_proxy::NetworkDecision;
-use codex_network_proxy::NetworkPolicyDecision;
-use codex_network_proxy::NetworkPolicyRequest;
-use codex_network_proxy::NetworkProtocol;
-use codex_network_proxy::NetworkRequestCancellation;
-use codex_network_proxy::NetworkRequestCancellationReason;
+use agent_core_network_proxy::NetworkDecision;
+use agent_core_network_proxy::NetworkPolicyDecision;
+use agent_core_network_proxy::NetworkPolicyRequest;
+use agent_core_network_proxy::NetworkProtocol;
+use agent_core_network_proxy::NetworkRequestCancellation;
+use agent_core_network_proxy::NetworkRequestCancellationReason;
 use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
@@ -374,7 +374,7 @@ impl Inner {
         let record_deadline = |stage: &str, deadline_owner: &str| {
             tracing::event!(
                 name: "codex.exec_server.session_recovery_timeout",
-                target: "codex_otel.trace_safe",
+                target: "agent_core_otel.trace_safe",
                 tracing::Level::INFO,
                 event.name = "codex.exec_server.session_recovery_timeout",
                 stage,
@@ -969,7 +969,7 @@ pub(crate) fn is_retryable_registry_error(error: &ExecServerError) -> bool {
                 || error.is_body()
                 || matches!(
                     error,
-                    codex_http_client::RouteAwareRequestError::Request(error)
+                    agent_core_http_client::RouteAwareRequestError::Request(error)
                         if error.is_decode()
                 )
     ) || matches!(

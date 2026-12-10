@@ -13,12 +13,12 @@ use crate::McpServerCommandMatcher;
 use crate::McpServerIdentity;
 use crate::McpServerValueMatcher;
 use anyhow::Result;
-use codex_execpolicy_rules::Decision;
-use codex_execpolicy_rules::Evaluation;
-use codex_execpolicy_rules::RuleMatch;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_execpolicy_rules::Decision;
+use agent_core_execpolicy_rules::Evaluation;
+use agent_core_execpolicy_rules::RuleMatch;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
 use pretty_assertions::assert_eq;
 use toml::from_str;
 
@@ -1566,7 +1566,7 @@ fn deserialize_mcp_server_requirements() -> Result<()> {
             description = "ignored legacy field"
 
             [mcp_servers.docs.identity]
-            command = "codex-mcp"
+            command = "agent-core-mcp"
 
             [mcp_servers.remote.identity]
             url = "https://example.com/mcp"
@@ -1581,7 +1581,7 @@ fn deserialize_mcp_server_requirements() -> Result<()> {
                     "docs".to_string(),
                     McpServerRequirement::Identity {
                         identity: McpServerIdentity::Command {
-                            command: "codex-mcp".to_string(),
+                            command: "agent-core-mcp".to_string(),
                         },
                     },
                 ),

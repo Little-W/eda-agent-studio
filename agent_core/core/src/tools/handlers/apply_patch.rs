@@ -44,24 +44,24 @@ use crate::tools::runtimes::apply_patch::ApplyPatchRuntime;
 use crate::tools::sandboxing::ExecApprovalRequirement;
 use crate::tools::sandboxing::ToolCtx;
 use crate::windows_sandbox::windows_sandbox_level_for_legacy_checks;
-use codex_apply_patch::ApplyPatchAction;
-use codex_apply_patch::ApplyPatchArgs;
-use codex_apply_patch::ApplyPatchFileChange;
-use codex_apply_patch::Hunk;
-use codex_apply_patch::StreamingPatchParser;
-use codex_async_utils::OrCancelExt;
-use codex_features::Feature;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::FileSystemPermissions;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::FileChange;
-use codex_protocol::protocol::PatchApplyUpdatedEvent;
-use codex_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
-use codex_sandboxing::policy_transforms::normalize_additional_permissions;
-use codex_sandboxing::policy_transforms::normalize_additional_permissions_with_context;
-use codex_tools::ToolName;
-use codex_tools::ToolSpec;
-use codex_utils_path_uri::PathUri;
+use agent_core_apply_patch::ApplyPatchAction;
+use agent_core_apply_patch::ApplyPatchArgs;
+use agent_core_apply_patch::ApplyPatchFileChange;
+use agent_core_apply_patch::Hunk;
+use agent_core_apply_patch::StreamingPatchParser;
+use agent_core_async_utils::OrCancelExt;
+use agent_core_features::Feature;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::FileSystemPermissions;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::FileChange;
+use agent_core_protocol::protocol::PatchApplyUpdatedEvent;
+use agent_core_sandboxing::policy_transforms::effective_file_system_sandbox_policy;
+use agent_core_sandboxing::policy_transforms::normalize_additional_permissions;
+use agent_core_sandboxing::policy_transforms::normalize_additional_permissions_with_context;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_path_uri::PathUri;
 
 const APPLY_PATCH_ARGUMENT_DIFF_BUFFER_INTERVAL: Duration = Duration::from_millis(500);
 
@@ -181,7 +181,7 @@ fn hunk_source_path(hunk: &Hunk) -> &Path {
     }
 }
 
-fn format_update_chunks_for_progress(chunks: &[codex_apply_patch::UpdateFileChunk]) -> String {
+fn format_update_chunks_for_progress(chunks: &[agent_core_apply_patch::UpdateFileChunk]) -> String {
     let mut unified_diff = String::new();
     for chunk in chunks {
         match &chunk.change_context {
@@ -295,7 +295,7 @@ impl ToolExecutor<ToolInvocation> for ApplyPatchHandler {
         create_apply_patch_freeform_tool(self.multi_environment)
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }
@@ -346,7 +346,7 @@ impl CoreToolRuntime for ApplyPatchHandler {
                 "expected apply_patch input".to_string(),
             ));
         };
-        let args = codex_apply_patch::parse_patch(input).map_err(|err| {
+        let args = agent_core_apply_patch::parse_patch(input).map_err(|err| {
             FunctionCallError::RespondToModel(format!("apply_patch verification failed: {err}"))
         })?;
         let environment = invocation
@@ -383,7 +383,7 @@ impl CoreToolRuntime for ApplyPatchHandler {
         updated_input: serde_json::Value,
     ) -> Result<ToolPayload, FunctionCallError> {
         let patch = updated_hook_command(&updated_input)?;
-        let args = codex_apply_patch::parse_patch(patch).map_err(|err| {
+        let args = agent_core_apply_patch::parse_patch(patch).map_err(|err| {
             FunctionCallError::RespondToModel(format!("apply_patch verification failed: {err}"))
         })?;
         if let Some(id) = args.environment_id.as_deref()
@@ -491,24 +491,24 @@ pub(crate) async fn prepare_intercepted_patch(
     tool_ctx: &mut ToolCtx,
     context_policy: PreToolUseContextPolicy,
 ) -> Result<Option<PreparedInterceptedPatch>, FunctionCallError> {
-    let mut args = match codex_apply_patch::maybe_parse_apply_patch(command, cwd) {
-        codex_apply_patch::MaybeApplyPatch::Body(args) => args,
-        codex_apply_patch::MaybeApplyPatch::ImplicitInvocation => {
+    let mut args = match agent_core_apply_patch::maybe_parse_apply_patch(command, cwd) {
+        agent_core_apply_patch::MaybeApplyPatch::Body(args) => args,
+        agent_core_apply_patch::MaybeApplyPatch::ImplicitInvocation => {
             return Err(FunctionCallError::RespondToModel(format!(
                 "apply_patch verification failed: {}",
-                codex_apply_patch::ApplyPatchError::ImplicitInvocation
+                agent_core_apply_patch::ApplyPatchError::ImplicitInvocation
             )));
         }
-        codex_apply_patch::MaybeApplyPatch::PatchParseError(error) => {
+        agent_core_apply_patch::MaybeApplyPatch::PatchParseError(error) => {
             return Err(FunctionCallError::RespondToModel(format!(
                 "apply_patch verification failed: {error}"
             )));
         }
-        codex_apply_patch::MaybeApplyPatch::ShellParseError(error) => {
+        agent_core_apply_patch::MaybeApplyPatch::ShellParseError(error) => {
             tracing::trace!("Failed to parse apply_patch input, {error:?}");
             return Ok(None);
         }
-        codex_apply_patch::MaybeApplyPatch::NotApplyPatch => return Ok(None),
+        agent_core_apply_patch::MaybeApplyPatch::NotApplyPatch => return Ok(None),
     };
     if args
         .environment_id
@@ -559,7 +559,7 @@ pub(crate) async fn prepare_intercepted_patch(
             updated_input: Some(input),
         } => {
             let updated_patch = updated_hook_command(&input)?;
-            let updated_args = codex_apply_patch::parse_patch(updated_patch).map_err(|err| {
+            let updated_args = agent_core_apply_patch::parse_patch(updated_patch).map_err(|err| {
                 FunctionCallError::RespondToModel(format!("apply_patch verification failed: {err}"))
             })?;
             if updated_args
@@ -592,7 +592,7 @@ pub(crate) async fn prepare_patch_request(
     turn_environment: &TurnEnvironment,
     step_context: &StepContext,
 ) -> Result<ApplyPatchRequest, FunctionCallError> {
-    let args = match codex_apply_patch::parse_patch(patch_input) {
+    let args = match agent_core_apply_patch::parse_patch(patch_input) {
         Ok(args) => args,
         Err(parse_error) => {
             return Err(FunctionCallError::RespondToModel(format!(
@@ -611,22 +611,22 @@ async fn prepare_parsed_patch(
 ) -> Result<ApplyPatchRequest, FunctionCallError> {
     let fs = turn_environment.environment().get_filesystem();
     let sandbox = turn_environment.sandbox_context(/*additional_permissions*/ None);
-    match codex_apply_patch::verify_apply_patch_args(args, cwd, fs.as_ref(), Some(&sandbox)).await {
-        codex_apply_patch::MaybeApplyPatchVerified::Body(changes) => {
+    match agent_core_apply_patch::verify_apply_patch_args(args, cwd, fs.as_ref(), Some(&sandbox)).await {
+        agent_core_apply_patch::MaybeApplyPatchVerified::Body(changes) => {
             prepare_verified_patch(changes, turn_environment.clone(), step_context)
         }
-        codex_apply_patch::MaybeApplyPatchVerified::CorrectnessError(parse_error) => {
+        agent_core_apply_patch::MaybeApplyPatchVerified::CorrectnessError(parse_error) => {
             Err(FunctionCallError::RespondToModel(format!(
                 "apply_patch verification failed: {parse_error}"
             )))
         }
-        codex_apply_patch::MaybeApplyPatchVerified::ShellParseError(error) => {
+        agent_core_apply_patch::MaybeApplyPatchVerified::ShellParseError(error) => {
             tracing::trace!("Failed to parse apply_patch input, {error:?}");
             Err(FunctionCallError::RespondToModel(
                 "apply_patch handler received invalid patch input".to_string(),
             ))
         }
-        codex_apply_patch::MaybeApplyPatchVerified::NotApplyPatch => {
+        agent_core_apply_patch::MaybeApplyPatchVerified::NotApplyPatch => {
             Err(FunctionCallError::RespondToModel(
                 "apply_patch handler received non-apply_patch input".to_string(),
             ))

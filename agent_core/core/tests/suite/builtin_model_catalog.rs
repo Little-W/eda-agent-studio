@@ -2,8 +2,8 @@
 #![cfg(test)]
 
 use anyhow::Result;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses;
 use core_test_support::test_codex::test_codex;

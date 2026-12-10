@@ -6,26 +6,26 @@ use crate::RolloutItem;
 use crate::RolloutLine;
 use crate::config::RolloutConfig;
 use chrono::TimeZone;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::SessionId;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AgentMessageEvent;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HistoryPosition;
-use codex_protocol::protocol::RateLimitSnapshot;
-use codex_protocol::protocol::RateLimitWindow;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::TokenCountEvent;
-use codex_protocol::protocol::TurnContextItem;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::security_risk::SecurityRiskScore;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::SessionId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AgentMessageEvent;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HistoryPosition;
+use agent_core_protocol::protocol::RateLimitSnapshot;
+use agent_core_protocol::protocol::RateLimitWindow;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::TokenCountEvent;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::security_risk::SecurityRiskScore;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::fs;
@@ -37,11 +37,11 @@ use std::time::Duration;
 use tempfile::TempDir;
 use uuid::Uuid;
 
-fn test_config(codex_home: &Path) -> RolloutConfig {
+fn test_config(agent_core_home: &Path) -> RolloutConfig {
     RolloutConfig {
-        codex_home: codex_home.to_path_buf(),
-        sqlite: codex_state::SqliteConfig::new_for_testing(codex_home.abs()),
-        cwd: codex_home.to_path_buf(),
+        agent_core_home: agent_core_home.to_path_buf(),
+        sqlite: agent_core_state::SqliteConfig::new_for_testing(agent_core_home.abs()),
+        cwd: agent_core_home.to_path_buf(),
         model_provider_id: "test-provider".to_string(),
         generate_memories: true,
     }
@@ -284,7 +284,7 @@ async fn state_db_init_backfills_before_returning() -> anyhow::Result<()> {
     assert_eq!(metadata.rollout_path, rollout_path);
     assert_eq!(
         runtime.get_backfill_state().await?.status,
-        codex_state::BackfillStatus::Complete
+        agent_core_state::BackfillStatus::Complete
     );
 
     Ok(())
@@ -703,7 +703,7 @@ async fn recorder_materializes_on_flush_with_pending_items() -> std::io::Result<
     let config = test_config(home.path());
     let session_id = SessionId::default();
     let thread_id = ThreadId::new();
-    let initial_window_id = codex_protocol::ContextWindowId::new_uuid_v7();
+    let initial_window_id = agent_core_protocol::ContextWindowId::new_uuid_v7();
     let recorder = RolloutRecorder::new(
         &config,
         RolloutRecorderParams::new(
@@ -1067,11 +1067,11 @@ async fn first_realtime_seal_requires_directory_sync_after_ordinary_writes() -> 
     fs::set_permissions(parent, permissions)?;
     ordinary_flush?;
 
-    let record = RolloutItem::RealtimeItem(codex_protocol::realtime::RealtimeItem {
+    let record = RolloutItem::RealtimeItem(agent_core_protocol::realtime::RealtimeItem {
         id: "opening".to_string(),
         realtime_session_id: "voice".to_string(),
         observed_at_ms: Some(1),
-        content: codex_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted,
+        content: agent_core_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted,
     });
     recorder.record_canonical_items(&[record]).await?;
     // The open file still accepts writes. Only the directory barrier can see this failure.
@@ -1490,8 +1490,8 @@ async fn list_threads_db_enabled_preserves_metadata_for_missing_rollout_paths()
         "sessions/2099/01/01/rollout-2099-01-01T00-00-00-{uuid}.jsonl"
     ));
 
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         config.model_provider_id.clone(),
     )
     .await
@@ -1504,7 +1504,7 @@ async fn list_threads_db_enabled_preserves_metadata_for_missing_rollout_paths()
         .with_ymd_and_hms(2025, 1, 3, 13, 0, 0)
         .single()
         .expect("valid datetime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         stale_path,
         created_at,
@@ -1527,7 +1527,7 @@ async fn list_threads_db_enabled_preserves_metadata_for_missing_rollout_paths()
         .with_ymd_and_hms(2025, 1, 2, 13, 0, 0)
         .single()
         .expect("valid datetime");
-    let valid_builder = codex_state::ThreadMetadataBuilder::new(
+    let valid_builder = agent_core_state::ThreadMetadataBuilder::new(
         valid_thread_id,
         valid_path.clone(),
         valid_created_at,
@@ -1601,8 +1601,8 @@ async fn list_threads_state_db_only_skips_jsonl_repair_scan() -> std::io::Result
     let home = TempDir::new().expect("temp dir");
     let config = test_config(home.path());
 
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         config.model_provider_id.clone(),
     )
     .await
@@ -1723,8 +1723,8 @@ async fn list_threads_default_filter_returns_filesystem_scan_results() -> std::i
     let real_path = write_session_file(home.path(), "2025-01-03T13-00-00", uuid)?;
     let stale_cwd = home.path().join("stale-cwd");
 
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         config.model_provider_id.clone(),
     )
     .await
@@ -1737,7 +1737,7 @@ async fn list_threads_default_filter_returns_filesystem_scan_results() -> std::i
         .with_ymd_and_hms(2025, 1, 3, 13, 0, 0)
         .single()
         .expect("valid datetime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         real_path,
         created_at,
@@ -1814,8 +1814,8 @@ async fn list_threads_metadata_filter_overlays_state_db_list_metadata() -> std::
     let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
     let rollout_path = write_session_file(home.path(), "2025-01-03T16-00-00", uuid)?;
 
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         config.model_provider_id.clone(),
     )
     .await
@@ -1828,7 +1828,7 @@ async fn list_threads_metadata_filter_overlays_state_db_list_metadata() -> std::
         .with_ymd_and_hms(2025, 1, 3, 16, 0, 0)
         .single()
         .expect("valid datetime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         rollout_path,
         created_at,
@@ -1919,9 +1919,9 @@ fn fill_missing_thread_item_metadata_preserves_identity_and_prefers_state_git_fi
         preview: Some("state preview".to_string()),
         project_id: None,
         daybreak_enabled: Some(true),
-        section: Some(codex_state::ThreadSection {
-            id: codex_state::PINNED_THREAD_SECTION_ID.to_string(),
-            name: codex_state::PINNED_THREAD_SECTION_NAME.to_string(),
+        section: Some(agent_core_state::ThreadSection {
+            id: agent_core_state::PINNED_THREAD_SECTION_ID.to_string(),
+            name: agent_core_state::PINNED_THREAD_SECTION_NAME.to_string(),
             appearance: None,
         }),
         cwd: Some(PathBuf::from("/tmp/state-cwd")),
@@ -1953,9 +1953,9 @@ fn fill_missing_thread_item_metadata_preserves_identity_and_prefers_state_git_fi
     assert_eq!(item.daybreak_enabled, Some(true));
     assert_eq!(
         item.section,
-        Some(codex_state::ThreadSection {
-            id: codex_state::PINNED_THREAD_SECTION_ID.to_string(),
-            name: codex_state::PINNED_THREAD_SECTION_NAME.to_string(),
+        Some(agent_core_state::ThreadSection {
+            id: agent_core_state::PINNED_THREAD_SECTION_ID.to_string(),
+            name: agent_core_state::PINNED_THREAD_SECTION_NAME.to_string(),
             appearance: None,
         })
     );
@@ -1990,8 +1990,8 @@ async fn list_threads_search_repairs_stale_state_db_hits_before_returning() -> s
     let thread_id = ThreadId::from_string(&uuid.to_string()).expect("valid thread id");
     let real_path = write_session_file(home.path(), "2025-01-03T15-00-00", uuid)?;
 
-    let runtime = codex_state::StateRuntime::init(
-        codex_state::SqliteConfig::new_for_testing(home.path().abs()),
+    let runtime = agent_core_state::StateRuntime::init(
+        agent_core_state::SqliteConfig::new_for_testing(home.path().abs()),
         config.model_provider_id.clone(),
     )
     .await
@@ -2004,7 +2004,7 @@ async fn list_threads_search_repairs_stale_state_db_hits_before_returning() -> s
         .with_ymd_and_hms(2025, 1, 3, 15, 0, 0)
         .single()
         .expect("valid datetime");
-    let builder = codex_state::ThreadMetadataBuilder::new(
+    let builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         real_path,
         created_at,
@@ -2094,7 +2094,7 @@ async fn resume_candidate_matches_cwd_reads_latest_turn_context() -> std::io::Re
                 .expect("absolute latest cwd"),
             approval_policy: AskForApproval::Never,
             approvals_reviewer: None,
-            permission_profile: codex_protocol::models::PermissionProfile::read_only(),
+            permission_profile: agent_core_protocol::models::PermissionProfile::read_only(),
             active_permission_profile: None,
             model: "test-model".to_string(),
             comp_hash: None,
@@ -2103,7 +2103,7 @@ async fn resume_candidate_matches_cwd_reads_latest_turn_context() -> std::io::Re
             realtime_active: None,
             cyber_access_program: None,
             effort: None,
-            summary: Some(codex_protocol::config_types::ReasoningSummary::Auto),
+            summary: Some(agent_core_protocol::config_types::ReasoningSummary::Auto),
         }),
     };
     writeln!(file, "{}", serde_json::to_string(&turn_context)?)?;

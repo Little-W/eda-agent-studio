@@ -1,4 +1,4 @@
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use serde::Deserialize;
 use serde::Serialize;
 

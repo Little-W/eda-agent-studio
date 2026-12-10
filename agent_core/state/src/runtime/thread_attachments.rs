@@ -16,7 +16,7 @@ use crate::ThreadAttachmentPage;
 use crate::sqlite::SqlitePoolWriteExt;
 use anyhow::Context;
 use chrono::Utc;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;

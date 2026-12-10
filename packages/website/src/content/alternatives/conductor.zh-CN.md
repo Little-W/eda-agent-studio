@@ -7,7 +7,7 @@ order: 50
 
 # Paseo 与 Conductor 对比
 
-Conductor 是一款专有的 macOS 应用，用于在并行的 Git worktree 和托管的云端工作区中运行 Claude Code、Codex、Cursor 和 OpenCode。
+Conductor 是一款专有的 macOS 应用，用于在并行的 Git worktree 和托管的云端工作区中运行 Claude Code、OpenAI Agent、Cursor 和 OpenCode。
 
 Paseo 是一个开源的 Agent 式开发环境。你可以在各自独立的 worktree 中并行运行多个 Agent，编辑文件，审查 diff 和拉取请求，并用终端和内置的桌面浏览器测试你的应用。它以 Apache-2.0 许可提供桌面端、移动端、Web 和 CLI。
 
@@ -27,11 +27,11 @@ Conductor 通过其 macOS 应用运行本地工作区，并在托管的 Vercel �
 
 ## Provider {#providers}
 
-Paseo 原生支持 Claude Code、Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 原生支持 Claude Code、Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过应用内目录支持另外 30 多个 Agent，包括 GitHub Copilot、Cursor、Gemini CLI 和 Amp。Paseo 支持 [Agent Client Protocol](https://agentclientprotocol.com)，因此任何 ACP Agent 都可以使用。自定义 Provider 可以运行任何 CLI Agent。查看[所有支持的 Provider](/agents)。
 
-Conductor 支持 Claude Code、Codex、Cursor 和 OpenCode。
+Conductor 支持 Claude Code、OpenAI Agent、Cursor 和 OpenCode。
 
-两者都使用你自己的 Provider 凭据。Paseo 启动安装在你机器上的 Provider。Conductor 捆绑了托管的 Claude Code 和 Codex 二进制文件，并为 Cursor 和 OpenCode 提供托管集成。
+两者都使用你自己的 Provider 凭据。Paseo 启动安装在你机器上的 Provider。Conductor 捆绑了托管的 Claude Code 和 OpenAI Agent 程序，并为 Cursor 和 OpenCode 提供托管集成。
 
 ## 应用插件 {#application-plugins}
 
@@ -52,7 +52,7 @@ Paseo 应用可以完成提交、推送、创建 PR、关注检查和审查，�
 Paseo 有一个与应用功能对应的 CLI：
 
 ```bash
-paseo run --provider codex "implement OAuth"
+paseo run --provider agent_core "implement OAuth"
 paseo run --host devbox:6767 "run the test suite"
 paseo ls
 paseo send <agent-id> "add tests"
@@ -79,31 +79,31 @@ Paseo 支持本地的语音转文字和文字转语音。Conductor 目前没有�
 
 ## 对比 {#comparison}
 
-|                                | Paseo                                                                              | Conductor                            |
-| ------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------ |
-| 许可证                         | 开源（Apache-2.0）                                                                 | 闭源                                 |
-| 需要账号                       | 否                                                                                 | 是                                   |
-| 桌面应用                       | 是（一键安装，内置 daemon）                                                        | 是（仅 macOS）                       |
-| 移动应用                       | 是（原生，与桌面端功能一致）                                                       | Pro 套餐下即将推出                   |
-| CLI                            | 是（应用能做的都能做）                                                             | Pro 套餐下提供 API                   |
-| 远程机器                       | 是（daemon 可以安装在任何地方）                                                    | 否（Pro 套餐下提供托管云端工作区）   |
-| 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | -                                    |
-| 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | 否                                   |
-| SSH 访问                       | 是                                                                                 | 否                                   |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | Claude Code、Codex、Cursor、OpenCode |
-| 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree）                   |
-| 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | -                                    |
-| Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | -                                    |
-| 编辑器                         | 是                                                                                 | -                                    |
-| 终端                           | 是                                                                                 | 是                                   |
-| Diff 审查                      | 是（评论会发送给 Agent）                                                           | -                                    |
-| 应用内拉取请求                 | GitHub、GitLab、Gitea、Forgejo、Codeberg                                           | GitHub                               |
-| 应用内浏览器                   | 是（元素选择器、Agent 浏览器工具）                                                 | -                                    |
-| 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | -                                    |
-| 定时任务与 heartbeat           | 是                                                                                 | -                                    |
-| 套餐用量                       | 是                                                                                 | -                                    |
-| 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                   |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | -                                    |
-| 遥测                           | 无                                                                                 | -                                    |
+|                                | Paseo                                                                              | Conductor                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------- |
+| 许可证                         | 开源（Apache-2.0）                                                                 | 闭源                                        |
+| 需要账号                       | 否                                                                                 | 是                                          |
+| 桌面应用                       | 是（一键安装，内置 daemon）                                                        | 是（仅 macOS）                              |
+| 移动应用                       | 是（原生，与桌面端功能一致）                                                       | Pro 套餐下即将推出                          |
+| CLI                            | 是（应用能做的都能做）                                                             | Pro 套餐下提供 API                          |
+| 远程机器                       | 是（daemon 可以安装在任何地方）                                                    | 否（Pro 套餐下提供托管云端工作区）          |
+| 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | -                                           |
+| 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | 否                                          |
+| SSH 访问                       | 是                                                                                 | 否                                          |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | Claude Code、OpenAI Agent、Cursor、OpenCode |
+| 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree）                          |
+| 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | -                                           |
+| Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | -                                           |
+| 编辑器                         | 是                                                                                 | -                                           |
+| 终端                           | 是                                                                                 | 是                                          |
+| Diff 审查                      | 是（评论会发送给 Agent）                                                           | -                                           |
+| 应用内拉取请求                 | GitHub、GitLab、Gitea、Forgejo、Codeberg                                           | GitHub                                      |
+| 应用内浏览器                   | 是（元素选择器、Agent 浏览器工具）                                                 | -                                           |
+| 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | -                                           |
+| 定时任务与 heartbeat           | 是                                                                                 | -                                           |
+| 套餐用量                       | 是                                                                                 | -                                           |
+| 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                          |
+| 语音                           | 是（本地语音输入、实时语音）                                                       | -                                           |
+| 遥测                           | 无                                                                                 | -                                           |
 
 另请参阅：[Paseo 与 Superset 对比](/alternatives/superset)、[Paseo 与 OpenChamber 对比](/alternatives/openchamber)、[Paseo 与 Happy Coder 对比](/alternatives/happy-coder)。

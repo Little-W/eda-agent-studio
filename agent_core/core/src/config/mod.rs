@@ -7,153 +7,153 @@ use crate::unified_exec::MIN_EMPTY_YIELD_TIME_MS;
 use crate::windows_sandbox::WindowsSandboxLevelExt;
 use crate::windows_sandbox::resolve_windows_sandbox_mode;
 use crate::windows_sandbox::windows_sandbox_level_for_legacy_checks;
-use codex_agent_roles::load_agent_roles;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigPathContext;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
-use codex_config::ConstrainedWithSource;
-use codex_config::FeatureRequirementsToml;
-use codex_config::ManagedAuthPolicy;
-use codex_config::McpEnterpriseManagedAuthConfig;
-use codex_config::McpServerRequirement;
-use codex_config::PermissionConfig;
-use codex_config::PluginRequirementsToml;
-use codex_config::ProfileV2Name;
-use codex_config::ResidencyRequirement;
-use codex_config::SandboxModeRequirement;
-use codex_config::Sourced;
-use codex_config::ThreadConfigLoader;
-use codex_config::apply_default_gcp_auth;
-use codex_config::config_toml::CircuitBreakAction;
-use codex_config::config_toml::ConfigToml;
-use codex_config::config_toml::DEFAULT_PROJECT_DOC_MAX_BYTES;
-use codex_config::config_toml::ProjectConfig;
-use codex_config::config_toml::RealtimeAudioConfig;
-use codex_config::config_toml::RealtimeConfig;
-use codex_config::config_toml::ResponseProcessMode;
-use codex_config::config_toml::ThreadStoreToml;
-use codex_config::config_toml::validate_model_providers;
-use codex_config::loader::load_config_layers_state;
-use codex_config::loader::project_trust_key;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_config::resolve_permission_config;
-use codex_config::sandbox_mode_requirement_for_permission_profile;
-use codex_config::translate_legacy_permissions;
-use codex_config::types::ApprovalsReviewer;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_config::types::AuthKeyringBackendKind;
-use codex_config::types::History;
-use codex_config::types::ImageGenerationSettings;
-use codex_config::types::McpServerConfig;
-use codex_config::types::McpServerTransportConfig;
-use codex_config::types::MemoriesConfig;
-use codex_config::types::ModelAvailabilityNuxConfig;
-use codex_config::types::Notice;
-use codex_config::types::OAuthCredentialsStoreMode;
-use codex_config::types::QuickDial;
-use codex_config::types::ResumeCwdMode;
-use codex_config::types::SessionPickerViewMode;
-use codex_config::types::StatusLineSelection;
-use codex_config::types::ToolSuggestConfig;
-use codex_config::types::ToolSuggestDisabledTool;
-use codex_config::types::ToolSuggestDiscoverable;
-use codex_config::types::TuiKeymap;
-use codex_config::types::TuiNotificationSettings;
-use codex_config::types::TuiPetAnchor;
-use codex_config::types::UriBasedFileOpener;
-use codex_config::types::WindowsSandboxModeToml;
-use codex_core_plugins::PluginLoadOutcome;
-use codex_core_plugins::PluginsConfigInput;
-use codex_exec_server::ExecutorFileSystem;
-use codex_exec_server::LOCAL_FS;
-use codex_exec_server::ReadFileOptions;
-use codex_features::CodeModeConfigToml;
-use codex_features::CurrentTimeReminderConfigToml;
-use codex_features::CurrentTimeReminderDeliveryMode;
-use codex_features::CurrentTimeSource;
-use codex_features::Feature;
-use codex_features::FeatureConfigSource;
-use codex_features::FeatureOverrides;
-use codex_features::FeatureToml;
-use codex_features::Features;
-use codex_features::FeaturesToml;
-use codex_features::GuardianV3ConfigToml;
-use codex_features::MultiAgentV2ConfigToml;
-use codex_features::NetworkProxyConfigToml;
-use codex_features::RuntimeAuthMode;
-use codex_features::SleepToolMode;
-use codex_features::TokenBudgetConfigToml;
-use codex_git_utils::resolve_root_git_project_for_trust;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthManagerConfig;
-use codex_login::AuthRouteConfig;
-use codex_mcp::DEFAULT_OPTIONAL_MCP_STARTUP_GRACE;
-use codex_mcp::McpClientConfig;
-use codex_mcp::McpConfig;
-use codex_mcp::McpPluginAttribution;
-use codex_mcp::McpProtocolMode;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::ResolvedMcpCatalog;
-use codex_model_provider::ChatgptBaseUrl;
-use codex_model_provider::DEFAULT_CHATGPT_BASE_URL;
-use codex_model_provider::ProviderCapabilities;
-use codex_model_provider_info::GCP_PROVIDER_ID;
-use codex_model_provider_info::GatewayOAuthConfig;
-use codex_model_provider_info::LEGACY_OLLAMA_CHAT_PROVIDER_ID;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_model_provider_info::OLLAMA_CHAT_PROVIDER_REMOVED_ERROR;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_model_provider_info::built_in_model_providers;
-use codex_model_provider_info::merge_configured_model_providers;
-use codex_models_manager::ModelsManagerConfig;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::MemoryVersion;
-use codex_protocol::config_types::AltScreenMode;
-use codex_protocol::config_types::AutoCompactTokenLimitScope;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::config_types::SandboxMode;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::config_types::TrustLevel;
-use codex_protocol::config_types::Verbosity;
-use codex_protocol::config_types::WebSearchConfig;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::ActivePermissionProfile;
-use codex_protocol::models::BaseInstructionsProvenance;
-use codex_protocol::models::PermissionProfile;
-pub use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::models::ProfileWorkspaceRoot;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::permissions::DenyReadValidator;
-use codex_protocol::permissions::DenyReadViolation;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SandboxPolicy;
-use codex_rmcp_client::McpOAuthRefreshMode;
-use codex_rollout_trace::TraceCaptureLimits;
-use codex_sandboxing::SandboxType;
-pub use codex_thread_store::ExtraConfig;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
-use codex_utils_path_uri::Platform;
+use agent_core_agent_roles::load_agent_roles;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigPathContext;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::ConstrainedWithSource;
+use agent_core_config::FeatureRequirementsToml;
+use agent_core_config::ManagedAuthPolicy;
+use agent_core_config::McpEnterpriseManagedAuthConfig;
+use agent_core_config::McpServerRequirement;
+use agent_core_config::PermissionConfig;
+use agent_core_config::PluginRequirementsToml;
+use agent_core_config::ProfileV2Name;
+use agent_core_config::ResidencyRequirement;
+use agent_core_config::SandboxModeRequirement;
+use agent_core_config::Sourced;
+use agent_core_config::ThreadConfigLoader;
+use agent_core_config::apply_default_gcp_auth;
+use agent_core_config::config_toml::CircuitBreakAction;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::config_toml::DEFAULT_PROJECT_DOC_MAX_BYTES;
+use agent_core_config::config_toml::ProjectConfig;
+use agent_core_config::config_toml::RealtimeAudioConfig;
+use agent_core_config::config_toml::RealtimeConfig;
+use agent_core_config::config_toml::ResponseProcessMode;
+use agent_core_config::config_toml::ThreadStoreToml;
+use agent_core_config::config_toml::validate_model_providers;
+use agent_core_config::loader::load_config_layers_state;
+use agent_core_config::loader::project_trust_key;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_config::resolve_permission_config;
+use agent_core_config::sandbox_mode_requirement_for_permission_profile;
+use agent_core_config::translate_legacy_permissions;
+use agent_core_config::types::ApprovalsReviewer;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_config::types::AuthKeyringBackendKind;
+use agent_core_config::types::History;
+use agent_core_config::types::ImageGenerationSettings;
+use agent_core_config::types::McpServerConfig;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_config::types::MemoriesConfig;
+use agent_core_config::types::ModelAvailabilityNuxConfig;
+use agent_core_config::types::Notice;
+use agent_core_config::types::OAuthCredentialsStoreMode;
+use agent_core_config::types::QuickDial;
+use agent_core_config::types::ResumeCwdMode;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_config::types::StatusLineSelection;
+use agent_core_config::types::ToolSuggestConfig;
+use agent_core_config::types::ToolSuggestDisabledTool;
+use agent_core_config::types::ToolSuggestDiscoverable;
+use agent_core_config::types::TuiKeymap;
+use agent_core_config::types::TuiNotificationSettings;
+use agent_core_config::types::TuiPetAnchor;
+use agent_core_config::types::UriBasedFileOpener;
+use agent_core_config::types::WindowsSandboxModeToml;
+use agent_core_core_plugins::PluginLoadOutcome;
+use agent_core_core_plugins::PluginsConfigInput;
+use agent_core_exec_server::ExecutorFileSystem;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_exec_server::ReadFileOptions;
+use agent_core_features::CodeModeConfigToml;
+use agent_core_features::CurrentTimeReminderConfigToml;
+use agent_core_features::CurrentTimeReminderDeliveryMode;
+use agent_core_features::CurrentTimeSource;
+use agent_core_features::Feature;
+use agent_core_features::FeatureConfigSource;
+use agent_core_features::FeatureOverrides;
+use agent_core_features::FeatureToml;
+use agent_core_features::Features;
+use agent_core_features::FeaturesToml;
+use agent_core_features::GuardianV3ConfigToml;
+use agent_core_features::MultiAgentV2ConfigToml;
+use agent_core_features::NetworkProxyConfigToml;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_features::SleepToolMode;
+use agent_core_features::TokenBudgetConfigToml;
+use agent_core_git_utils::resolve_root_git_project_for_trust;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthManagerConfig;
+use agent_core_login::AuthRouteConfig;
+use agent_core_mcp::DEFAULT_OPTIONAL_MCP_STARTUP_GRACE;
+use agent_core_mcp::McpClientConfig;
+use agent_core_mcp::McpConfig;
+use agent_core_mcp::McpPluginAttribution;
+use agent_core_mcp::McpProtocolMode;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::ResolvedMcpCatalog;
+use agent_core_model_provider::ChatgptBaseUrl;
+use agent_core_model_provider::DEFAULT_CHATGPT_BASE_URL;
+use agent_core_model_provider::ProviderCapabilities;
+use agent_core_model_provider_info::GCP_PROVIDER_ID;
+use agent_core_model_provider_info::GatewayOAuthConfig;
+use agent_core_model_provider_info::LEGACY_OLLAMA_CHAT_PROVIDER_ID;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_model_provider_info::OLLAMA_CHAT_PROVIDER_REMOVED_ERROR;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_model_provider_info::merge_configured_model_providers;
+use agent_core_models_manager::ModelsManagerConfig;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::MemoryVersion;
+use agent_core_protocol::config_types::AltScreenMode;
+use agent_core_protocol::config_types::AutoCompactTokenLimitScope;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::config_types::SandboxMode;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::config_types::TrustLevel;
+use agent_core_protocol::config_types::Verbosity;
+use agent_core_protocol::config_types::WebSearchConfig;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::ActivePermissionProfile;
+use agent_core_protocol::models::BaseInstructionsProvenance;
+use agent_core_protocol::models::PermissionProfile;
+pub use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::models::ProfileWorkspaceRoot;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::permissions::DenyReadValidator;
+use agent_core_protocol::permissions::DenyReadViolation;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SandboxPolicy;
+use agent_core_rmcp_client::McpOAuthRefreshMode;
+use agent_core_rollout_trace::TraceCaptureLimits;
+use agent_core_sandboxing::SandboxType;
+pub use agent_core_thread_store::ExtraConfig;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::Platform;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use http::HeaderValue;
@@ -179,7 +179,7 @@ use crate::config::permissions::default_builtin_permission_profile_name;
 use crate::config::permissions::network_proxy_config_for_profile_selection;
 use crate::config::permissions::validate_user_permission_profile_names;
 use crate::responses_metadata::validate_extra_metadata;
-use codex_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::NetworkProxyConfig;
 use toml::Value as TomlValue;
 use toml_edit::DocumentMut;
 
@@ -209,14 +209,14 @@ pub use crate::statsig::HostIdentity as StatsigHostIdentity;
 pub use crate::statsig::StatsigSurface;
 pub use auth_keyring::bootstrap_auth_config;
 pub use auth_keyring::resolve_bootstrap_auth_keyring_backend_kind;
-pub use codex_agent_roles::AgentRoleConfig;
-pub use codex_config::ConfigLoadOptions;
-pub use codex_config::Constrained;
-pub use codex_config::ConstraintError;
-pub use codex_config::ConstraintResult;
-pub use codex_config::LoaderOverrides;
-pub use codex_network_proxy::NetworkProxyAuditMetadata;
-pub use codex_sandboxing::system_bwrap_warning;
+pub use agent_core_agent_roles::AgentRoleConfig;
+pub use agent_core_config::ConfigLoadOptions;
+pub use agent_core_config::Constrained;
+pub use agent_core_config::ConstraintError;
+pub use agent_core_config::ConstraintResult;
+pub use agent_core_config::LoaderOverrides;
+pub use agent_core_network_proxy::NetworkProxyAuditMetadata;
+pub use agent_core_sandboxing::system_bwrap_warning;
 pub use managed_features::ManagedFeatures;
 pub(crate) use metrics::emit_session_start_metrics;
 pub(crate) use metrics::legacy_multi_agent_disabled_sources;
@@ -299,7 +299,7 @@ pub const CONFIG_TOML_FILE: &str = "config.toml";
 const CONFIG_PROFILE_V2_SUFFIX: &str = ".config.toml";
 
 fn resolve_sqlite_home_env(resolved_cwd: &Path) -> Option<AbsolutePathBuf> {
-    let raw = std::env::var(codex_state::SQLITE_HOME_ENV).ok()?;
+    let raw = std::env::var(agent_core_state::SQLITE_HOME_ENV).ok()?;
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
@@ -338,7 +338,7 @@ fn resolve_mcp_oauth_credentials_store_mode(
 
 #[cfg(test)]
 pub(crate) async fn test_config() -> Config {
-    let codex_home = tempfile::tempdir().expect("create temp dir");
+    let agent_core_home = tempfile::tempdir().expect("create temp dir");
     Config::load_from_base_config_with_overrides(
         ConfigToml {
             model: Some("gpt-5.5".to_string()),
@@ -352,7 +352,7 @@ pub(crate) async fn test_config() -> Config {
             ..Default::default()
         },
         ConfigOverrides::default(),
-        AbsolutePathBuf::from_absolute_path(codex_home.path()).expect("temp dir should resolve"),
+        AbsolutePathBuf::from_absolute_path(agent_core_home.path()).expect("temp dir should resolve"),
     )
     .await
     .expect("load default test config")
@@ -611,7 +611,7 @@ fn profile_allows_configured_network_proxy(permission_profile: &PermissionProfil
 
 fn build_network_proxy_spec(
     mut configured_network_proxy_config: NetworkProxyConfig,
-    network_requirements: Option<Sourced<codex_config::NetworkConstraints>>,
+    network_requirements: Option<Sourced<agent_core_config::NetworkConstraints>>,
     permission_profile: &PermissionProfile,
     environment_overrides: &HashMap<String, String>,
     features: &ManagedFeatures,
@@ -655,7 +655,7 @@ pub struct GuardianInferenceProvider {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     /// App-server-owned destination policy; other runtimes remain unmanaged.
-    pub application_network_policy: codex_http_client::NetworkPolicy,
+    pub application_network_policy: agent_core_http_client::NetworkPolicy,
     /// Auth bootstrap routing installed by the app-server configuration owner.
     pub application_auth_route_config: Option<AuthRouteConfig>,
     /// Provenance for how this [`Config`] was derived (merged layers + enforced
@@ -663,7 +663,7 @@ pub struct Config {
     pub config_layer_stack: ConfigLayerStack,
 
     /// Plugin settings resolved with this snapshot, before capability admission.
-    pub plugins: codex_config::types::PluginsConfigToml,
+    pub plugins: agent_core_config::types::PluginsConfigToml,
 
     /// Warnings collected during config load that should be shown on startup.
     pub startup_warnings: Vec<String>,
@@ -770,13 +770,13 @@ pub struct Config {
     /// placeholder when a review session is built.
     pub guardian_policy_template: Option<String>,
     /// Transcript encoding shared by Guardian review and scoring.
-    pub guardian_transcript_mode: codex_protocol::TranscriptFormat,
+    pub guardian_transcript_mode: agent_core_protocol::TranscriptFormat,
     /// GV3 settings captured when the app-server installs the extension.
     pub guardian_v3: Option<Arc<GuardianV3ConfigToml>>,
     /// Frozen section policy for sync Guardian; absence keeps fixed budgeting.
-    pub guardian_sync_elastic_budget: Option<codex_guardian_context::ElasticBudgetConfig>,
+    pub guardian_sync_elastic_budget: Option<agent_core_guardian_context::ElasticBudgetConfig>,
     /// Frozen section policy for async Guardian; absence keeps fixed budgeting.
-    pub guardian_async_elastic_budget: Option<codex_guardian_context::ElasticBudgetConfig>,
+    pub guardian_async_elastic_budget: Option<agent_core_guardian_context::ElasticBudgetConfig>,
 
     /// Optional replacement for the gated history-retrieval instructions.
     /// Blank config values are treated as unset, like other Guardian policy overrides.
@@ -851,10 +851,10 @@ pub struct Config {
     pub animations: bool,
 
     /// Individual TUI effects, subordinate to the animation master switch.
-    pub tui_effects: codex_config::types::TuiEffects,
+    pub tui_effects: agent_core_config::types::TuiEffects,
 
     /// Rich content rendering preferences, independent of animations.
-    pub tui_rendering: codex_config::types::TuiRendering,
+    pub tui_rendering: agent_core_config::types::TuiRendering,
 
     /// Show startup tooltips in the TUI welcome screen.
     pub show_tooltips: bool,
@@ -886,13 +886,13 @@ pub struct Config {
     pub tui_mouse_scroll_speed: Option<f64>,
 
     /// Override the terminal default for copying transcript, footer, and composer selections.
-    pub tui_copy_on_select: codex_config::types::CopyOnSelect,
+    pub tui_copy_on_select: agent_core_config::types::CopyOnSelect,
 
     /// Whether to deselect read-only transcript or footer text after confirmed automatic copy.
     pub tui_copy_on_select_clear_selection: bool,
 
     /// Right-click text paste fallback for the fullscreen TUI.
-    pub tui_right_click_paste: codex_config::types::RightClickPaste,
+    pub tui_right_click_paste: agent_core_config::types::RightClickPaste,
 
     /// Start the TUI in the specified collaboration mode (plan/default).
 
@@ -934,7 +934,7 @@ pub struct Config {
     pub tui_session_picker_view: SessionPickerViewMode,
 
     /// Last selected grouping in Agent Command Center.
-    pub tui_agents_overview_grouping: codex_config::types::AgentsOverviewGrouping,
+    pub tui_agents_overview_grouping: agent_core_config::types::AgentsOverviewGrouping,
 
     /// Working directory to use when resuming or forking a session.
     /// When unset, prompt if the current and session directories differ.
@@ -970,7 +970,7 @@ pub struct Config {
     pub workspace_roots_explicit: bool,
 
     /// Preferred store for CLI auth credentials.
-    /// file (default): Use a file in the Codex home directory.
+    /// file (default): Use a file in the Agent Core home directory.
     /// keyring: Use an OS-specific keyring service.
     /// auto: Use the OS-specific keyring service if available, otherwise use a file.
     pub cli_auth_credentials_store_mode: AuthCredentialsStoreMode,
@@ -1049,10 +1049,10 @@ pub struct Config {
 
     /// Directory containing all Codex state (defaults to `~/.codex` but can be
     /// overridden by the `CODEX_HOME` environment variable).
-    pub codex_home: AbsolutePathBuf,
+    pub agent_core_home: AbsolutePathBuf,
 
     /// Resolved configuration shared by all Codex SQLite databases.
-    pub sqlite: codex_state::SqliteConfig,
+    pub sqlite: agent_core_state::SqliteConfig,
 
     /// Directory for log files (defaults to `$CODEX_HOME/log`).
     /// SQLite logs use this directory only when `log_dir` is explicitly configured
@@ -1091,12 +1091,12 @@ pub struct Config {
     /// file: it must be set in code via [`ConfigOverrides`].
     pub codex_self_exe: Option<PathBuf>,
 
-    /// Path to the `codex-linux-sandbox` executable. This must be set if
-    /// [`codex_sandboxing::SandboxType::LinuxSeccomp`] is used. Note that this
+    /// Path to the `agent-core-linux-sandbox` executable. This must be set if
+    /// [`agent_core_sandboxing::SandboxType::LinuxSeccomp`] is used. Note that this
     /// cannot be set in the config file: it must be set in code via
     /// [`ConfigOverrides`].
     ///
-    /// When this program is invoked, arg0 will be set to `codex-linux-sandbox`.
+    /// When this program is invoked, arg0 will be set to `agent-core-linux-sandbox`.
     pub codex_linux_sandbox_exe: Option<PathBuf>,
 
     /// Ignored compatibility field for clients that still pass the retired wrapper path.
@@ -1273,7 +1273,7 @@ pub struct Config {
     pub tool_suggest: ToolSuggestConfig,
 
     /// OTEL configuration (exporter type, endpoint, headers, etc.).
-    pub otel: codex_config::types::OtelConfig,
+    pub otel: agent_core_config::types::OtelConfig,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -1487,7 +1487,7 @@ pub struct MultiAgentV2Config {
     pub disable_native_tools: bool,
     pub disable_direct_message: bool,
     pub message_board_in_memory: bool,
-    pub message_board_remote: Option<codex_features::RemoteMessageBoardConfigToml>,
+    pub message_board_remote: Option<agent_core_features::RemoteMessageBoardConfigToml>,
     pub non_code_mode_only: bool,
 }
 
@@ -1561,8 +1561,8 @@ impl From<&Config> for ImageGenerationSettings {
 }
 
 impl AuthManagerConfig for Config {
-    fn codex_home(&self) -> PathBuf {
-        self.codex_home.to_path_buf()
+    fn agent_core_home(&self) -> PathBuf {
+        self.agent_core_home.to_path_buf()
     }
 
     fn cli_auth_credentials_store_mode(&self) -> AuthCredentialsStoreMode {
@@ -1596,7 +1596,7 @@ impl AuthManagerConfig for Config {
 
 #[derive(Clone, Default)]
 pub struct ConfigBuilder {
-    codex_home: Option<PathBuf>,
+    agent_core_home: Option<PathBuf>,
     cli_overrides: Option<Vec<(String, TomlValue)>>,
     harness_overrides: Option<ConfigOverrides>,
     loader_overrides: Option<LoaderOverrides>,
@@ -1608,8 +1608,8 @@ pub struct ConfigBuilder {
 }
 
 impl ConfigBuilder {
-    pub fn codex_home(mut self, codex_home: PathBuf) -> Self {
-        self.codex_home = Some(codex_home);
+    pub fn agent_core_home(mut self, agent_core_home: PathBuf) -> Self {
+        self.agent_core_home = Some(agent_core_home);
         self
     }
 
@@ -1677,7 +1677,7 @@ impl ConfigBuilder {
         validate: impl FnOnce(&ConfigToml, &ConfigOverrides, &ConfigLayerStack) -> std::io::Result<()>,
     ) -> std::io::Result<Config> {
         let Self {
-            codex_home,
+            agent_core_home,
             cli_overrides,
             harness_overrides,
             loader_overrides,
@@ -1687,9 +1687,9 @@ impl ConfigBuilder {
             fallback_cwd,
             without_project_context,
         } = self;
-        let codex_home = match codex_home {
-            Some(codex_home) => AbsolutePathBuf::from_absolute_path(codex_home)?,
-            None => find_codex_home()?,
+        let agent_core_home = match agent_core_home {
+            Some(agent_core_home) => AbsolutePathBuf::from_absolute_path(agent_core_home)?,
+            None => find_agent_core_home()?,
         };
         let cli_overrides = cli_overrides.unwrap_or_default();
         let mut harness_overrides = harness_overrides.unwrap_or_default();
@@ -1706,7 +1706,7 @@ impl ConfigBuilder {
         harness_overrides.cwd = Some(cwd.to_path_buf());
         let config_layer_stack = load_config_layers_state(
             LOCAL_FS.as_ref(),
-            &codex_home,
+            &agent_core_home,
             (!without_project_context).then_some(cwd),
             &cli_overrides,
             ConfigLoadOptions {
@@ -1716,7 +1716,7 @@ impl ConfigBuilder {
             },
             thread_config_loader
                 .as_deref()
-                .unwrap_or(&codex_config::NoopThreadConfigLoader),
+                .unwrap_or(&agent_core_config::NoopThreadConfigLoader),
         )
         .await?;
         let config_toml = config_toml_from_layers(&config_layer_stack).await?;
@@ -1725,7 +1725,7 @@ impl ConfigBuilder {
             LOCAL_FS.as_ref(),
             config_toml,
             harness_overrides,
-            codex_home,
+            agent_core_home,
             config_layer_stack,
         )
         .await
@@ -1742,8 +1742,8 @@ async fn config_toml_from_layers(layers: &ConfigLayerStack) -> std::io::Result<C
     match ConfigToml::try_from(layers.effective_config()) {
         Ok(config_toml) => Ok(config_toml),
         Err(err) => {
-            if let Some(config_error) = codex_config::first_layer_config_error(layers).await {
-                return Err(codex_config::io_error_from_config_error(
+            if let Some(config_error) = agent_core_config::first_layer_config_error(layers).await {
+                return Err(agent_core_config::io_error_from_config_error(
                     std::io::ErrorKind::InvalidData,
                     config_error,
                     Some(err),
@@ -1757,9 +1757,9 @@ async fn config_toml_from_layers(layers: &ConfigLayerStack) -> std::io::Result<C
 impl Config {
     pub(crate) fn thread_persistence_metadata(
         &self,
-    ) -> codex_thread_store::ThreadPersistenceMetadata {
-        use codex_protocol::protocol::ThreadMemoryMode;
-        codex_thread_store::ThreadPersistenceMetadata {
+    ) -> agent_core_thread_store::ThreadPersistenceMetadata {
+        use agent_core_protocol::protocol::ThreadMemoryMode;
+        agent_core_thread_store::ThreadPersistenceMetadata {
             cwd: Some(self.cwd.to_path_buf()),
             model_provider: self.model_provider_id.clone(),
             memory_mode: if self.memories.generate_memories {
@@ -1779,31 +1779,31 @@ impl Config {
     }
 
     /// Capture storage and sync preparation use one session-static rollout choice.
-    pub(crate) fn guardian_context_budgeting(&self) -> codex_guardian_context::ContextBudgeting {
+    pub(crate) fn guardian_context_budgeting(&self) -> agent_core_guardian_context::ContextBudgeting {
         if self.guardian_sync_elastic_budget.is_some() {
-            codex_guardian_context::ContextBudgeting::Elastic
+            agent_core_guardian_context::ContextBudgeting::Elastic
         } else {
-            codex_guardian_context::ContextBudgeting::Fixed
+            agent_core_guardian_context::ContextBudgeting::Fixed
         }
     }
 
     /// Resolves recorder limits from the Sync Elastic retained-instruction entry budget.
     pub(crate) fn guardian_retention_policy(
         &self,
-    ) -> Option<codex_protocol::protocol::GuardianRetentionPolicy> {
+    ) -> Option<agent_core_protocol::protocol::GuardianRetentionPolicy> {
         let entry_tokens = self
             .guardian_sync_elastic_budget
             .as_ref()?
-            .section_limits(codex_guardian_context::ElasticSection::RetainedUserInstructions)
+            .section_limits(agent_core_guardian_context::ElasticSection::RetainedUserInstructions)
             .max_section_entry_tokens();
-        let record_bytes = codex_utils_output_truncation::approx_bytes_for_tokens(entry_tokens);
-        Some(codex_protocol::protocol::GuardianRetentionPolicy {
+        let record_bytes = agent_core_utils_output_truncation::approx_bytes_for_tokens(entry_tokens);
+        Some(agent_core_protocol::protocol::GuardianRetentionPolicy {
             assistant_record_bytes: Some(record_bytes),
             user_record_bytes: Some(record_bytes),
         })
     }
 
-    pub fn sqlite_config(&self) -> &codex_state::SqliteConfig {
+    pub fn sqlite_config(&self) -> &agent_core_state::SqliteConfig {
         &self.sqlite
     }
 
@@ -2017,7 +2017,7 @@ impl Config {
         .with_plugin_recommendations_enabled(self.features.plugin_recommendations_enabled())
         .with_runtime_auth_mode(
             (self.features.enabled(Feature::RuntimeAgentInstances)
-                && codex_runtime_agent_instance::is_openai_api_url(&self.chatgpt_base_url))
+                && agent_core_runtime_agent_instance::is_openai_api_url(&self.chatgpt_base_url))
             .then_some(self.runtime_auth_mode),
         )
     }
@@ -2044,7 +2044,7 @@ impl Config {
 
     pub async fn to_mcp_config(
         &self,
-        plugins_manager: &codex_core_plugins::PluginsManager,
+        plugins_manager: &agent_core_core_plugins::PluginsManager,
     ) -> McpConfig {
         self.to_mcp_config_with_plugin_registrations(
             plugins_manager,
@@ -2055,7 +2055,7 @@ impl Config {
 
     pub(crate) async fn to_mcp_config_with_plugin_registrations(
         &self,
-        plugins_manager: &codex_core_plugins::PluginsManager,
+        plugins_manager: &agent_core_core_plugins::PluginsManager,
         additional_plugin_registrations: impl IntoIterator<Item = McpServerRegistration>,
     ) -> McpConfig {
         let plugins_input = self.plugins_config_input();
@@ -2070,9 +2070,9 @@ impl Config {
     ) -> McpConfig {
         let mut catalog = ResolvedMcpCatalog::builder();
         catalog.set_exposure(if self.features.enabled(Feature::MultiEnvironmentMcp) {
-            codex_mcp::McpServerExposure::EnvironmentQualified
+            agent_core_mcp::McpServerExposure::EnvironmentQualified
         } else {
-            codex_mcp::McpServerExposure::Legacy
+            agent_core_mcp::McpServerExposure::Legacy
         });
         if self.features.enabled(Feature::UseXaa)
             && let Some(auth) = &self.mcp_enterprise_managed_auth
@@ -2158,7 +2158,7 @@ impl Config {
                 },
             },
             apps_mcp_product_sku: self.apps_mcp_product_sku.clone(),
-            codex_home: self.codex_home.to_path_buf(),
+            agent_core_home: self.agent_core_home.to_path_buf(),
             mcp_enterprise_managed_auth: self.mcp_enterprise_managed_auth.clone(),
             ema_state: Default::default(),
             mcp_ema_cancellation: self.config_layer_stack.mcp_ema_cancellation().clone(),
@@ -2211,7 +2211,7 @@ impl Config {
             },
             mcp_server_catalog: catalog.build(),
             connector_snapshot:
-                codex_connectors::ConnectorSnapshot::from_plugin_capability_summaries(
+                agent_core_connectors::ConnectorSnapshot::from_plugin_capability_summaries(
                     loaded_plugins.capability_summaries(),
                 ),
         }
@@ -2230,9 +2230,9 @@ impl Config {
         }
     }
 
-    pub fn workspace_routing_context(&self) -> codex_model_provider::WorkspaceRoutingContext {
-        codex_model_provider::WorkspaceRoutingContext::new(self.chatgpt_base_url.clone())
-            .with_session(codex_login::WorkspaceRoutingSession {
+    pub fn workspace_routing_context(&self) -> agent_core_model_provider::WorkspaceRoutingContext {
+        agent_core_model_provider::WorkspaceRoutingContext::new(self.chatgpt_base_url.clone())
+            .with_session(agent_core_login::WorkspaceRoutingSession {
                 cwd: self.cwd.to_path_buf(),
                 config_layer_stack: self.config_layer_stack.clone(),
             })
@@ -2242,7 +2242,7 @@ impl Config {
         session_layers: &ConfigLayerStack,
         cwd: PathBuf,
         refreshed_layers: &ConfigLayerStack,
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
     ) -> std::io::Result<Self> {
         let config_layer_stack =
             Self::layer_stack_preserving_session(session_layers, refreshed_layers)?;
@@ -2254,7 +2254,7 @@ impl Config {
                 cwd: Some(cwd),
                 ..Default::default()
             },
-            codex_home,
+            agent_core_home,
             config_layer_stack,
         )
         .await
@@ -2303,18 +2303,18 @@ impl Config {
     pub async fn load_default_with_cli_overrides(
         cli_overrides: Vec<(String, TomlValue)>,
     ) -> std::io::Result<Self> {
-        let codex_home = find_codex_home()?;
+        let agent_core_home = find_agent_core_home()?;
         Self::load_default_with_cli_overrides_for_codex_home(
-            codex_home.to_path_buf(),
+            agent_core_home.to_path_buf(),
             cli_overrides,
         )
         .await
     }
 
-    /// Load a default configuration for a specific Codex home without reading
+    /// Load a default configuration for a specific Agent Core home without reading
     /// user, project, or system config layers.
     pub async fn load_default_with_cli_overrides_for_codex_home(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         cli_overrides: Vec<(String, TomlValue)>,
     ) -> std::io::Result<Self> {
         let mut merged = toml::Value::try_from(ConfigToml::default()).map_err(|e| {
@@ -2323,15 +2323,15 @@ impl Config {
                 format!("failed to serialize default config: {e}"),
             )
         })?;
-        let cli_layer = codex_config::build_cli_overrides_layer(&cli_overrides);
-        codex_config::merge_toml_values(&mut merged, &cli_layer);
-        let codex_home = AbsolutePathBuf::from_absolute_path_checked(codex_home)?;
-        let config_toml = deserialize_config_toml_with_base(merged, &codex_home)?;
+        let cli_layer = agent_core_config::build_cli_overrides_layer(&cli_overrides);
+        agent_core_config::merge_toml_values(&mut merged, &cli_layer);
+        let agent_core_home = AbsolutePathBuf::from_absolute_path_checked(agent_core_home)?;
+        let config_toml = deserialize_config_toml_with_base(merged, &agent_core_home)?;
         Self::load_config_with_layer_stack(
             LOCAL_FS.as_ref(),
             config_toml,
             ConfigOverrides::default(),
-            codex_home,
+            agent_core_home,
             ConfigLayerStack::default(),
         )
         .await
@@ -2339,12 +2339,12 @@ impl Config {
 }
 
 pub fn resolve_profile_v2_config_path(
-    codex_home: &Path,
+    agent_core_home: &Path,
     profile_name: &ProfileV2Name,
 ) -> AbsolutePathBuf {
     AbsolutePathBuf::resolve_path_against_base(
         format!("{profile_name}{CONFIG_PROFILE_V2_SUFFIX}"),
-        codex_home,
+        agent_core_home,
     )
 }
 
@@ -2361,23 +2361,23 @@ pub struct ConfigTomlLoadResult {
 /// Loads the partially merged config together with the layer stack used to
 /// derive it, before constructing a full [`Config`].
 pub async fn load_config_toml_with_layer_stack(
-    codex_home: &Path,
+    agent_core_home: &Path,
     cwd: Option<&AbsolutePathBuf>,
     cli_overrides: Vec<(String, TomlValue)>,
     options: impl Into<ConfigLoadOptions>,
 ) -> std::io::Result<ConfigTomlLoadResult> {
     let config_layer_stack = load_config_layers_state(
         LOCAL_FS.as_ref(),
-        codex_home,
+        agent_core_home,
         cwd.cloned(),
         &cli_overrides,
         options,
-        &codex_config::NoopThreadConfigLoader,
+        &agent_core_config::NoopThreadConfigLoader,
     )
     .await?;
 
     let merged_toml = config_layer_stack.effective_config();
-    let cfg = deserialize_config_toml_with_base(merged_toml, codex_home).map_err(|e| {
+    let cfg = deserialize_config_toml_with_base(merged_toml, agent_core_home).map_err(|e| {
         tracing::error!("Failed to deserialize overridden config: {e}");
         e
     })?;
@@ -2546,7 +2546,7 @@ where
 }
 
 pub async fn load_global_mcp_servers(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> std::io::Result<BTreeMap<String, McpServerConfig>> {
     // In general, Config::load_with_cli_overrides() should be used to load the
     // full config with requirements.toml applied, but in this case, we need
@@ -2561,11 +2561,11 @@ pub async fn load_global_mcp_servers(
     let cwd: Option<AbsolutePathBuf> = None;
     let config_layer_stack = load_config_layers_state(
         LOCAL_FS.as_ref(),
-        codex_home,
+        agent_core_home,
         cwd,
         &cli_overrides,
         LoaderOverrides::default(),
-        &codex_config::NoopThreadConfigLoader,
+        &agent_core_config::NoopThreadConfigLoader,
     )
     .await?;
     let merged_toml = config_layer_stack.effective_config();
@@ -2580,7 +2580,7 @@ pub async fn load_global_mcp_servers(
         .try_into()
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     for (name, server) in &mut servers {
-        codex_config::resolve_http_headers_helper_env(&config_layer_stack, name, server);
+        agent_core_config::resolve_http_headers_helper_env(&config_layer_stack, name, server);
     }
     Ok(servers)
 }
@@ -2678,20 +2678,20 @@ pub(crate) fn set_project_trust_level_inner(
 /// Patch `CODEX_HOME/config.toml` project state to set trust level.
 /// Use with caution.
 pub fn set_project_trust_level(
-    codex_home: &Path,
+    agent_core_home: &Path,
     project_path: &Path,
     trust_level: TrustLevel,
 ) -> anyhow::Result<()> {
     use crate::config::edit::ConfigEditsBuilder;
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .set_project_trust_level(project_path, trust_level)
         .apply_blocking()
 }
 
 /// Save the default OSS provider preference to config.toml
-pub fn set_default_oss_provider(codex_home: &Path, provider: &str) -> std::io::Result<()> {
-    codex_config::config_toml::validate_oss_provider(provider)?;
+pub fn set_default_oss_provider(agent_core_home: &Path, provider: &str) -> std::io::Result<()> {
+    agent_core_config::config_toml::validate_oss_provider(provider)?;
     use toml_edit::value;
 
     let edits = [ConfigEdit::SetPath {
@@ -2699,7 +2699,7 @@ pub fn set_default_oss_provider(codex_home: &Path, provider: &str) -> std::io::R
         value: value(provider),
     }];
 
-    ConfigEditsBuilder::new(codex_home)
+    ConfigEditsBuilder::new(agent_core_home)
         .with_edits(edits)
         .apply_blocking()
         .map_err(|err| std::io::Error::other(format!("failed to persist config.toml: {err}")))
@@ -2936,7 +2936,7 @@ fn resolve_update_plan_enabled(config_toml: &ConfigToml) -> bool {
         .is_some_and(|config| config.enabled)
 }
 
-fn resolve_feature_enabled(feature: Option<&codex_config::config_toml::FeatureToggleToml>) -> bool {
+fn resolve_feature_enabled(feature: Option<&agent_core_config::config_toml::FeatureToggleToml>) -> bool {
     feature.and_then(|feature| feature.enabled).unwrap_or(true)
 }
 
@@ -3265,7 +3265,7 @@ fn resolve_guardian_v3_config(
             ),
         ] {
             let Some(prompt) = prompt else { continue };
-            let tokens = codex_utils_string::approx_token_count(prompt.trim());
+            let tokens = agent_core_utils_string::approx_token_count(prompt.trim());
             if tokens > limit {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
@@ -3510,7 +3510,7 @@ impl Config {
     async fn load_from_base_config_with_overrides(
         cfg: ConfigToml,
         overrides: ConfigOverrides,
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
     ) -> std::io::Result<Self> {
         // Note this ignores requirements.toml enforcement for tests.
         let config_layer_stack = ConfigLayerStack::default();
@@ -3518,7 +3518,7 @@ impl Config {
             LOCAL_FS.as_ref(),
             cfg,
             overrides,
-            codex_home,
+            agent_core_home,
             config_layer_stack,
         )
         .await
@@ -3528,7 +3528,7 @@ impl Config {
         fs: &dyn ExecutorFileSystem,
         mut cfg: ConfigToml,
         overrides: ConfigOverrides,
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
         config_layer_stack: ConfigLayerStack,
     ) -> BoxFuture<'_, std::io::Result<Self>> {
         // Keep the large future off small test thread stacks and share its poll code across callers.
@@ -3918,14 +3918,14 @@ impl Config {
             && memories.version.is_none()
             && memories.dual_write != Some(false)
             && matches!(
-                tokio::fs::try_exists(codex_home.join(MemoryVersion::V1.directory_name())).await,
+                tokio::fs::try_exists(agent_core_home.join(MemoryVersion::V1.directory_name())).await,
                 Ok(false)
             )
         {
             memories.version = Some(MemoryVersion::V2);
         }
         let memories_config: MemoriesConfig = memories.into();
-        let memories_root = codex_home.join(memories_config.version.directory_name());
+        let memories_root = agent_core_home.join(memories_config.version.directory_name());
 
         let profiles_are_active = effective_permission_selection.profiles_are_active(
             default_permissions_override.as_deref(),
@@ -3941,7 +3941,7 @@ impl Config {
                 &cfg,
                 enable_network_proxy,
             )?
-            && codex_sandboxing::windows_mxc_available();
+            && agent_core_sandboxing::windows_mxc_available();
         let local_windows_sandbox_type =
             resolve_windows_sandbox_type(windows_sandbox_type, prefer_mxc);
         let legacy_windows_sandbox_level = windows_sandbox_level_for_legacy_checks(
@@ -4424,7 +4424,7 @@ impl Config {
         let forced_chatgpt_workspace_id = cfg
             .forced_chatgpt_workspace_id
             .clone()
-            .map(codex_config::config_toml::ForcedChatgptWorkspaceIds::into_vec)
+            .map(agent_core_config::config_toml::ForcedChatgptWorkspaceIds::into_vec)
             .map(|values| {
                 values
                     .into_iter()
@@ -4509,15 +4509,15 @@ impl Config {
                 FeatureToml::Enabled(_) => None,
             })
             .unwrap_or_default();
-        let resolve_elastic_budget = |named_sections: Option<&BTreeMap<String, codex_features::GuardianElasticSectionConfigToml>>, prefix: &str| {
+        let resolve_elastic_budget = |named_sections: Option<&BTreeMap<String, agent_core_features::GuardianElasticSectionConfigToml>>, prefix: &str| {
                 let sections = named_sections.filter(|sections| !sections.is_empty())
                     .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData,
                         format!("{prefix}_elastic_sections is required when {prefix}_elastic_budgeting is enabled")))?;
-                let mut policy = codex_guardian_context::ElasticBudgetConfig::default();
+                let mut policy = agent_core_guardian_context::ElasticBudgetConfig::default();
                 for (name, limits) in sections {
-                    let section = codex_guardian_context::ElasticSection::deserialize(name.as_str().into_deserializer())
+                    let section = agent_core_guardian_context::ElasticSection::deserialize(name.as_str().into_deserializer())
                         .map_err(|error: serde::de::value::Error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
-                    if section == codex_guardian_context::ElasticSection::TranscriptSelectedExecResults {
+                    if section == agent_core_guardian_context::ElasticSection::TranscriptSelectedExecResults {
                         if prefix == "async" {
                             return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "transcript_selected_exec_results is only supported for sync elastic budgeting"));
                         }
@@ -4530,7 +4530,7 @@ impl Config {
                         return Err(std::io::Error::new(std::io::ErrorKind::InvalidData,
                             format!("nested_tool_names is only supported for transcript_selected_exec_results, found in {name}")));
                     }
-                    let mut section_limits = codex_guardian_context::ElasticSectionLimits::new(
+                    let mut section_limits = agent_core_guardian_context::ElasticSectionLimits::new(
                         limits.min_total_section_tokens,
                         limits.max_section_entry_tokens,
                     ).map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
@@ -4588,7 +4588,7 @@ impl Config {
             .log_dir
             .as_ref()
             .map(AbsolutePathBuf::to_path_buf)
-            .unwrap_or_else(|| codex_home.join("log").to_path_buf());
+            .unwrap_or_else(|| agent_core_home.join("log").to_path_buf());
         let sqlite_home_env = resolve_sqlite_home_env(&resolved_cwd);
         requirements::push_sqlite_home_env_override_warning(
             configured_sqlite_home.as_ref(),
@@ -4601,10 +4601,10 @@ impl Config {
             .as_ref()
             .cloned()
             .or(sqlite_home_env)
-            .unwrap_or_else(|| codex_home.clone());
+            .unwrap_or_else(|| agent_core_home.clone());
         let enforce_delete_on_nfs =
             unsafe_enforce_sqlite_journal_mode.is_some_and(|required| required.value);
-        let mut sqlite = codex_state::SqliteConfig::from_sqlite_home_with_nfs_enforcement(
+        let mut sqlite = agent_core_state::SqliteConfig::from_sqlite_home_with_nfs_enforcement(
             sqlite_home,
             enforce_delete_on_nfs,
         );
@@ -4703,7 +4703,7 @@ impl Config {
 
         let mut configured_servers = cfg.mcp_servers.clone();
         for (name, server) in &mut configured_servers {
-            codex_config::resolve_http_headers_helper_env(&config_layer_stack, name, server);
+            agent_core_config::resolve_http_headers_helper_env(&config_layer_stack, name, server);
         }
         let mcp_servers = constrain_mcp_servers(configured_servers, mcp_servers.as_ref())
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("{e}")))?;
@@ -4719,7 +4719,7 @@ impl Config {
         )?;
         let mut helper_readable_roots: Vec<_> = std::env::var_os("PATH")
             .as_deref()
-            .and_then(|path| permissions::active_arg0_helper_dir(&codex_home, path))
+            .and_then(|path| permissions::active_arg0_helper_dir(&agent_core_home, path))
             .into_iter()
             .collect();
         if features.enabled(Feature::MemoryTool) && memories_config.use_memories {
@@ -4737,7 +4737,7 @@ impl Config {
             .filter(|Sourced { value, .. }| !value.deny_read.is_empty())
             .map(|Sourced { value, .. }| -> std::io::Result<_> {
                 let mut policy = FileSystemSandboxPolicy::restricted(Vec::new());
-                value.apply_to_policy(&mut policy, codex_utils_path_uri::PathConvention::native())?;
+                value.apply_to_policy(&mut policy, agent_core_utils_path_uri::PathConvention::native())?;
                 Ok(Arc::new(policy))
             })
             .transpose()?;
@@ -4944,7 +4944,7 @@ impl Config {
                 .transpose()?,
             memories: memories_config,
             agent_interrupt_message_enabled,
-            codex_home,
+            agent_core_home,
             sqlite,
             log_dir,
             config_layer_stack,
@@ -4982,7 +4982,7 @@ impl Config {
                 .auto_review
                 .as_ref()
                 .and_then(|auto_review| auto_review.timeout_ms)
-                .map_or(Some(codex_guardian_reviewer::REVIEW_TIMEOUT), |timeout_ms| {
+                .map_or(Some(agent_core_guardian_reviewer::REVIEW_TIMEOUT), |timeout_ms| {
                     (timeout_ms != 0).then(|| Duration::from_millis(u64::from(timeout_ms)))
                 }),
             guardian_circuit_break_action: cfg
@@ -5344,7 +5344,7 @@ impl Config {
     }
 
     pub fn bundled_skills_enabled(&self) -> bool {
-        codex_config::bundled_skills_enabled_from_stack(&self.config_layer_stack)
+        agent_core_config::bundled_skills_enabled_from_stack(&self.config_layer_stack)
     }
 
     /// Returns whether effective requirements allow selecting a concrete profile.
@@ -5565,8 +5565,8 @@ fn normalize_guardian_policy_config(value: Option<&str>) -> Option<String> {
 ///   value will be canonicalized and this function will Err otherwise.
 /// - If `CODEX_HOME` is not set, this function does not verify that the
 ///   directory exists.
-pub fn find_codex_home() -> std::io::Result<AbsolutePathBuf> {
-    codex_utils_home_dir::find_codex_home()
+pub fn find_agent_core_home() -> std::io::Result<AbsolutePathBuf> {
+    agent_core_utils_home_dir::find_agent_core_home()
 }
 
 /// Returns the path to the folder where Codex logs are stored. Does not verify

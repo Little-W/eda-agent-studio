@@ -11,7 +11,7 @@ use std::sync::atomic::Ordering;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_windows_sandbox::ServiceStopReason;
+use agent_core_windows_sandbox::ServiceStopReason;
 use windows_sys::Win32::Foundation::ERROR_CALL_NOT_IMPLEMENTED;
 use windows_sys::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR;
 use windows_sys::Win32::Foundation::NO_ERROR;
@@ -75,10 +75,10 @@ struct ServiceState {
 }
 
 pub(crate) fn run() -> Result<()> {
-    let service_name = codex_windows_sandbox::windows_sandbox_service_name()?;
+    let service_name = agent_core_windows_sandbox::windows_sandbox_service_name()?;
     let state = ServiceState {
         service_name: service_name.clone(),
-        pipe_name: codex_windows_sandbox::windows_sandbox_service_pipe_name()?,
+        pipe_name: agent_core_windows_sandbox::windows_sandbox_service_pipe_name()?,
         shutdown: Arc::new(AtomicBool::new(false)),
         uninstalling: Arc::new(AtomicBool::new(false)),
         status_handle: OnceLock::new(),
@@ -121,8 +121,8 @@ pub(crate) fn run_foreground() -> Result<()> {
         || {
             eprintln!(
                 "{} listening on {}",
-                codex_windows_sandbox::windows_sandbox_service_name()?,
-                codex_windows_sandbox::windows_sandbox_service_pipe_name()?
+                agent_core_windows_sandbox::windows_sandbox_service_name()?,
+                agent_core_windows_sandbox::windows_sandbox_service_pipe_name()?
             );
             Ok(())
         },
@@ -199,7 +199,7 @@ fn harden_service_dacl(service_name: &[u16]) -> Result<()> {
     use windows_sys::Win32::Security::Authorization as auth;
 
     // SYSTEM and elevated administrators control the service. Other users can query or start it for setup.
-    let policy = codex_windows_sandbox::to_wide("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCSWRPLORC;;;AU)");
+    let policy = agent_core_windows_sandbox::to_wide("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCSWRPLORC;;;AU)");
     let mut descriptor = ptr::null_mut();
     if unsafe {
         auth::ConvertStringSecurityDescriptorToSecurityDescriptorW(

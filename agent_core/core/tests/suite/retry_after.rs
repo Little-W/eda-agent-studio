@@ -1,19 +1,19 @@
 use anyhow::Result;
-use codex_api::ApiError;
-use codex_api::map_api_error;
-use codex_client::RetryOn;
-use codex_client::RetryPolicy;
-use codex_client::run_with_retry;
-use codex_http_client::Request;
-use codex_http_client::RetryAfter;
-use codex_http_client::TransportError;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::user_input::UserInput;
+use agent_core_api::ApiError;
+use agent_core_api::map_api_error;
+use agent_core_client::RetryOn;
+use agent_core_client::RetryPolicy;
+use agent_core_client::run_with_retry;
+use agent_core_http_client::Request;
+use agent_core_http_client::RetryAfter;
+use agent_core_http_client::TransportError;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
 use core_test_support::test_codex::TestCodex;
@@ -135,7 +135,7 @@ where
     S: Subscriber,
 {
     fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
-        if event.metadata().target() == "codex_http_client::transport" {
+        if event.metadata().target() == "agent_core_http_client::transport" {
             let mut visitor = RetryTelemetryVisitor::default();
             event.record(&mut visitor);
             if visitor.is_responses_request {
@@ -144,7 +144,7 @@ where
             return;
         }
 
-        if event.metadata().target() != "codex_otel.trace_safe" {
+        if event.metadata().target() != "agent_core_otel.trace_safe" {
             return;
         }
 

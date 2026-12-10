@@ -13,19 +13,19 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeOutputTruncation;
-use codex_code_mode::CodeModeSession;
-use codex_code_mode::CodeModeSessionOptions;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::CodeModeToolKind;
-use codex_code_mode::CodeModeToolResult;
-use codex_code_mode::RuntimeResponse;
-use codex_features::Feature;
-use codex_protocol::ThreadId;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_tool_call_id::ToolCallId;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeOutputTruncation;
+use agent_core_code_mode::CodeModeSession;
+use agent_core_code_mode::CodeModeSessionOptions;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_code_mode::RuntimeResponse;
+use agent_core_features::Feature;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_tool_call_id::ToolCallId;
 use futures::future::join_all;
 use serde_json::Value as JsonValue;
 use tokio::sync::OnceCell;
@@ -47,11 +47,11 @@ use crate::tools::parallel::ToolCallRuntime;
 use crate::tools::router::ToolCall;
 use crate::tools::router::ToolCallSource;
 use crate::unified_exec::resolve_max_tokens;
-use codex_protocol::openai_models::ToolMode;
-use codex_tools::ToolName;
-use codex_utils_audio::estimate_tool_audio_tokens_without_cache;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_output_truncation::formatted_truncate_function_output_items_with_policy;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_tools::ToolName;
+use agent_core_utils_audio::estimate_tool_audio_tokens_without_cache;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_output_truncation::formatted_truncate_function_output_items_with_policy;
 
 use delegate::CodeModeCellDelegate;
 use delegate::CodeModeDispatchBroker;
@@ -63,9 +63,9 @@ pub(crate) use tool_definitions::code_mode_schema_options;
 pub(crate) use tool_definitions::prepare_code_mode_tool_definitions;
 pub(crate) use wait_handler::CodeModeWaitHandler;
 
-pub(crate) const PUBLIC_TOOL_NAME: &str = codex_code_mode::PUBLIC_TOOL_NAME;
-pub(crate) const WAIT_TOOL_NAME: &str = codex_code_mode::WAIT_TOOL_NAME;
-pub(crate) const DEFAULT_WAIT_YIELD_TIME_MS: u64 = codex_code_mode::DEFAULT_WAIT_YIELD_TIME_MS;
+pub(crate) const PUBLIC_TOOL_NAME: &str = agent_core_code_mode::PUBLIC_TOOL_NAME;
+pub(crate) const WAIT_TOOL_NAME: &str = agent_core_code_mode::WAIT_TOOL_NAME;
+pub(crate) const DEFAULT_WAIT_YIELD_TIME_MS: u64 = agent_core_code_mode::DEFAULT_WAIT_YIELD_TIME_MS;
 
 /// Returns true for the code-mode `exec` tool in the default namespace.
 pub(crate) fn is_exec_tool_name(tool_name: &ToolName) -> bool {
@@ -125,7 +125,7 @@ impl CodeModeService {
             .swap(true, Ordering::Relaxed))
         .then(|| {
             format!(
-                "Code Mode is unavailable because {error}. {behavior}; enable `features.code_mode_host` and install `codex-code-mode-host`."
+                "Code Mode is unavailable because {error}. {behavior}; enable `features.code_mode_host` and install `agent-core-code-mode-host`."
             )
         })
     }
@@ -143,9 +143,9 @@ impl CodeModeService {
 
     pub(crate) async fn execute(
         &self,
-        mut request: codex_code_mode::ExecuteRequest,
+        mut request: agent_core_code_mode::ExecuteRequest,
         step_context: Arc<StepContext>,
-    ) -> Result<codex_code_mode::StartedCell, String> {
+    ) -> Result<agent_core_code_mode::StartedCell, String> {
         request
             .yield_time_ms
             .get_or_insert(self.default_exec_yield_time_ms);
@@ -162,16 +162,16 @@ impl CodeModeService {
 
     pub(crate) async fn wait(
         &self,
-        request: codex_code_mode::WaitRequest,
+        request: agent_core_code_mode::WaitRequest,
         preempt: Option<CancellationToken>,
-    ) -> Result<codex_code_mode::WaitOutcome, String> {
+    ) -> Result<agent_core_code_mode::WaitOutcome, String> {
         self.session().await?.wait(request, preempt).await
     }
 
     pub(crate) async fn terminate(
         &self,
-        request: codex_code_mode::TerminateRequest,
-    ) -> Result<codex_code_mode::WaitOutcome, String> {
+        request: agent_core_code_mode::TerminateRequest,
+    ) -> Result<agent_core_code_mode::WaitOutcome, String> {
         self.session().await?.terminate(request).await
     }
 
@@ -211,7 +211,7 @@ impl CodeModeService {
 
     pub(crate) fn mark_cell_ready_for_dispatch(
         &self,
-        cell_id: &codex_code_mode::CellId,
+        cell_id: &agent_core_code_mode::CellId,
         originating_call: Option<crate::tools::context::ToolCallOrigin>,
     ) {
         self.dispatch_broker
@@ -220,7 +220,7 @@ impl CodeModeService {
 
     pub(crate) fn cell_originating_call(
         &self,
-        cell_id: &codex_code_mode::CellId,
+        cell_id: &agent_core_code_mode::CellId,
     ) -> Option<crate::tools::context::ToolCallOrigin> {
         self.dispatch_broker.cell_originating_call(cell_id)
     }
@@ -282,7 +282,7 @@ impl CodeModeService {
 }
 
 fn handle_runtime_response(
-    model_info: &codex_protocol::openai_models::ModelInfo,
+    model_info: &agent_core_protocol::openai_models::ModelInfo,
     response: RuntimeResponse,
     max_output_tokens: Option<usize>,
     output_truncation: CodeModeOutputTruncation,
@@ -378,7 +378,7 @@ fn submit_nested_tool(
     // A cell can outlive a turn; the broker records arrival before a dispatching turn is known.
     tracing::event!(
         name: "codex.code_mode.nested_tool_dispatched",
-        target: "codex_otel.trace_safe",
+        target: "agent_core_otel.trace_safe",
         tracing::Level::INFO,
         event.name = "codex.code_mode.nested_tool_dispatched",
         tool_name = tool_name.name.as_str(),
@@ -420,7 +420,7 @@ fn submit_nested_tool(
     session
         .services
         .analytics_events_client
-        .track_code_mode_tool_call(codex_analytics::CodeModeToolCallFact::ChildStarted {
+        .track_code_mode_tool_call(agent_core_analytics::CodeModeToolCallFact::ChildStarted {
             thread_id: session.thread_id.to_string(),
             turn_id: step_context.turn.sub_id.clone(),
             call_id: call.call_id.to_string(),
@@ -515,10 +515,10 @@ mod tests {
     use crate::tools::registry::ToolRegistry;
     use crate::tools::router::ToolRouter;
     use crate::turn_diff_tracker::TurnDiffTracker;
-    use codex_code_mode::CodeModeToolKind;
-    use codex_protocol::models::FunctionCallOutputContentItem;
-    use codex_protocol::openai_models::ToolMode;
-    use codex_tools::ToolName;
+    use agent_core_code_mode::CodeModeToolKind;
+    use agent_core_protocol::models::FunctionCallOutputContentItem;
+    use agent_core_protocol::openai_models::ToolMode;
+    use agent_core_tools::ToolName;
     use serde_json::json;
 
     #[tokio::test]

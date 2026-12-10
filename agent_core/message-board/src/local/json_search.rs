@@ -4,7 +4,7 @@ use super::StoredPost;
 use super::paging::Window;
 use super::storage_error;
 use caseless::default_case_fold_str;
-use codex_protocol::error::Result;
+use agent_core_protocol::error::Result;
 use futures::TryStreamExt;
 use serde_json::Value;
 use sqlx::QueryBuilder;

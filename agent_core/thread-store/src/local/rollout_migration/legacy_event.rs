@@ -8,31 +8,31 @@
 //! It intentionally stays separate from live thread-history reduction because migration needs a
 //! frozen adapter for historical rollout payloads.
 
-use codex_extension_items::ExtensionItem;
-use codex_extension_items::image_generation::ImageGenerationItem;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::AgentMessageItem;
-use codex_protocol::items::CommandExecutionItem;
-use codex_protocol::items::ContextCompactionItem;
-use codex_protocol::items::DynamicToolCallItem;
-use codex_protocol::items::DynamicToolCallStatus;
-use codex_protocol::items::EnteredReviewModeItem;
-use codex_protocol::items::ExitedReviewModeItem;
-use codex_protocol::items::FileChangeItem;
-use codex_protocol::items::McpToolCallError;
-use codex_protocol::items::McpToolCallItem;
-use codex_protocol::items::McpToolCallStatus;
-use codex_protocol::items::SubAgentActivityItem;
-use codex_protocol::items::TurnItem;
-use codex_protocol::items::UserMessageItem;
-use codex_protocol::items::WebSearchItem;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ImageReference;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::UserMessageAudioKind;
-use codex_protocol::protocol::UserMessageEvent;
-use codex_protocol::protocol::UserMessageImageKind;
-use codex_protocol::user_input::UserInput;
+use agent_core_extension_items::ExtensionItem;
+use agent_core_extension_items::image_generation::ImageGenerationItem;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::AgentMessageItem;
+use agent_core_protocol::items::CommandExecutionItem;
+use agent_core_protocol::items::ContextCompactionItem;
+use agent_core_protocol::items::DynamicToolCallItem;
+use agent_core_protocol::items::DynamicToolCallStatus;
+use agent_core_protocol::items::EnteredReviewModeItem;
+use agent_core_protocol::items::ExitedReviewModeItem;
+use agent_core_protocol::items::FileChangeItem;
+use agent_core_protocol::items::McpToolCallError;
+use agent_core_protocol::items::McpToolCallItem;
+use agent_core_protocol::items::McpToolCallStatus;
+use agent_core_protocol::items::SubAgentActivityItem;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::items::UserMessageItem;
+use agent_core_protocol::items::WebSearchItem;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ImageReference;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::UserMessageAudioKind;
+use agent_core_protocol::protocol::UserMessageEvent;
+use agent_core_protocol::protocol::UserMessageImageKind;
+use agent_core_protocol::user_input::UserInput;
 
 use crate::ThreadStoreResult;
 
@@ -159,7 +159,7 @@ pub(super) fn completed_item(
         EventMsg::AgentMessage(event) if !event.message.is_empty() => Some((
             TurnItem::AgentMessage(AgentMessageItem {
                 moderation: event.moderation.as_ref().map(|decision| {
-                    codex_protocol::items::AgentMessageModeration {
+                    agent_core_protocol::items::AgentMessageModeration {
                         prompt_wellbeing_results: decision.prompt_wellbeing_results.clone(),
                         moderated: decision.moderated,
                         display: decision.display.clone(),

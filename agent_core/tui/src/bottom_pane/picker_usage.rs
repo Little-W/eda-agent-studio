@@ -15,8 +15,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_config::types::HistoryPersistence;
-use codex_utils_path::write_atomically;
+use agent_core_config::types::HistoryPersistence;
+use agent_core_utils_path::write_atomically;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
@@ -44,11 +44,11 @@ impl PickerUsage {
         self.commands.record(name);
     }
 
-    pub(super) fn load(codex_home: &Path, persistence: HistoryPersistence) -> Self {
+    pub(super) fn load(agent_core_home: &Path, persistence: HistoryPersistence) -> Self {
         Self {
-            mentions: SelectionHistory::load(codex_home.join(MENTION_FILE), persistence),
+            mentions: SelectionHistory::load(agent_core_home.join(MENTION_FILE), persistence),
             commands: SelectionHistory::load(
-                codex_home.join("slash_command_usage.json"),
+                agent_core_home.join("slash_command_usage.json"),
                 persistence,
             ),
         }
@@ -125,7 +125,7 @@ impl SelectionHistory {
         counts
     }
 
-    pub(super) fn codex_home(&self) -> Option<&Path> {
+    pub(super) fn agent_core_home(&self) -> Option<&Path> {
         self.storage.as_ref()?.path.parent()
     }
 

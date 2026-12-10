@@ -4,10 +4,10 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::ConfigLoadOptions;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_core::config::load_config_toml_with_layer_stack;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::ConfigLoadOptions;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_core::config::load_config_toml_with_layer_stack;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use predicates::str::contains;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -19,9 +19,9 @@ use wiremock::matchers::header;
 use wiremock::matchers::method;
 use wiremock::matchers::path;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
@@ -36,8 +36,8 @@ fn config_overrides_reject_new_fields_even_without_strict_config() -> Result<()>
             "skills.config.future_key",
         ),
     ] {
-        let codex_home = TempDir::new()?;
-        let mut cmd = codex_command(codex_home.path())?;
+        let agent_core_home = TempDir::new()?;
+        let mut cmd = codex_command(agent_core_home.path())?;
         cmd.args([
             "-c",
             config_override,
@@ -58,14 +58,14 @@ fn config_overrides_reject_new_fields_even_without_strict_config() -> Result<()>
 #[test]
 fn mcp_list_reports_invalid_keybinding_reason() -> Result<()> {
     for bindings in ["'backslash'", "['backslash']"] {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             format!("[tui.keymap.editor]\ninsert_newline = {bindings}\n"),
         )?;
 
-        let output = codex_command(codex_home.path())?
-            .current_dir(codex_home.path())
+        let output = codex_command(agent_core_home.path())?
+            .current_dir(agent_core_home.path())
             .args(["mcp", "list"])
             .assert()
             .failure()
@@ -124,12 +124,12 @@ fn interactive_validates_config_before_requiring_terminal() -> Result<()> {
     ];
 
     for &(args, config_file, contents, expected_error) in cases {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join(config_file), contents)?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join(config_file), contents)?;
 
-        let mut cmd = codex_command(codex_home.path())?;
+        let mut cmd = codex_command(agent_core_home.path())?;
         cmd.env("TERM", "xterm-256color")
-            .current_dir(codex_home.path())
+            .current_dir(agent_core_home.path())
             .args(args)
             .assert()
             .failure()
@@ -142,10 +142,10 @@ fn interactive_validates_config_before_requiring_terminal() -> Result<()> {
 #[test]
 fn interactive_remote_default_preserves_remote_working_directory_before_requiring_terminal()
 -> Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join("config.toml"), "")?;
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join("config.toml"), "")?;
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         r#"default = "remote"
 include_local = false
 
@@ -154,11 +154,11 @@ id = "remote"
 url = "ws://127.0.0.1:4512"
 "#,
     )?;
-    let remote_only_cwd = codex_home.path().join("remote-only-working-directory");
+    let remote_only_cwd = agent_core_home.path().join("remote-only-working-directory");
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.env("TERM", "xterm-256color")
-        .current_dir(codex_home.path())
+        .current_dir(agent_core_home.path())
         .arg("--cd")
         .arg(remote_only_cwd)
         .assert()
@@ -170,10 +170,10 @@ url = "ws://127.0.0.1:4512"
 
 #[tokio::test]
 async fn features_enable_writes_feature_flag_to_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     for feature in ["unified_exec", "shell_tool"] {
-        let mut cmd = codex_command(codex_home.path())?;
+        let mut cmd = codex_command(agent_core_home.path())?;
         cmd.args(["features", "enable", feature])
             .assert()
             .success()
@@ -181,7 +181,7 @@ async fn features_enable_writes_feature_flag_to_config() -> Result<()> {
                 "Enabled feature `{feature}` in config.toml."
             )));
 
-        let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+        let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
         assert!(config.contains("[features]"));
         assert!(config.contains(&format!("{feature} = true")));
     }
@@ -191,15 +191,15 @@ async fn features_enable_writes_feature_flag_to_config() -> Result<()> {
 
 #[tokio::test]
 async fn features_disable_writes_feature_flag_to_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args(["features", "disable", "shell_tool"])
         .assert()
         .success()
         .stdout(contains("Disabled feature `shell_tool` in config.toml."));
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(config.contains("[features]"));
     assert!(config.contains("shell_tool = false"));
 
@@ -208,9 +208,9 @@ async fn features_disable_writes_feature_flag_to_config() -> Result<()> {
 
 #[tokio::test]
 async fn features_enable_under_development_feature_prints_warning() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args(["features", "enable", "runtime_metrics"])
         .assert()
         .success()
@@ -223,9 +223,9 @@ async fn features_enable_under_development_feature_prints_warning() -> Result<()
 
 #[tokio::test]
 async fn features_list_is_sorted_alphabetically_by_feature_name() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     let output = cmd
         .args(["features", "list"])
         .assert()
@@ -255,15 +255,15 @@ async fn features_list_is_sorted_alphabetically_by_feature_name() -> Result<()> 
 async fn features_list_honors_cloud_managed_feature_requirements() -> Result<()> {
     let server = MockServer::start().await;
     let chatgpt_base_url = format!("{}/backend-api", server.uri());
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let user_config = format!(
         "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"{chatgpt_base_url}\"\n\n[features]\nfast_mode = true\nin_app_voice = true\n"
     );
-    std::fs::write(codex_home.path().join("config.toml"), &user_config)?;
+    std::fs::write(agent_core_home.path().join("config.toml"), &user_config)?;
 
     let bootstrap_config = load_config_toml_with_layer_stack(
-        codex_home.path(),
-        Some(&AbsolutePathBuf::from_absolute_path(codex_home.path())?),
+        agent_core_home.path(),
+        Some(&AbsolutePathBuf::from_absolute_path(agent_core_home.path())?),
         Vec::new(),
         ConfigLoadOptions::default(),
     )
@@ -280,7 +280,7 @@ async fn features_list_honors_cloud_managed_feature_requirements() -> Result<()>
     }
 
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("workspace-123")
             .chatgpt_account_id("workspace-123")
@@ -305,9 +305,9 @@ async fn features_list_honors_cloud_managed_feature_requirements() -> Result<()>
         .mount(&server)
         .await;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     let output = cmd
-        .current_dir(codex_home.path())
+        .current_dir(agent_core_home.path())
         .env("NO_PROXY", "127.0.0.1,localhost")
         .env("no_proxy", "127.0.0.1,localhost")
         .env_remove("CODEX_ACCESS_TOKEN")
@@ -338,7 +338,7 @@ async fn features_list_honors_cloud_managed_feature_requirements() -> Result<()>
         @"in_app_voice stable false"
     );
     assert_eq!(
-        std::fs::read_to_string(codex_home.path().join("config.toml"))?,
+        std::fs::read_to_string(agent_core_home.path().join("config.toml"))?,
         user_config
     );
     server.verify().await;

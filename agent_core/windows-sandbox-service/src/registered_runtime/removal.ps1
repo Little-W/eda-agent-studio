@@ -88,7 +88,7 @@ try {
             $record = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject ([string]$key.GetValue($plan.value))
             if ($record.runtime.retiring -ne $plan.record.runtime.retiring -or
                 $record.user_sid -ne $plan.record.user_sid -or
-                $record.codex_home -ne $plan.record.codex_home -or
+                $record.agent_core_home -ne $plan.record.agent_core_home -or
                 $record.runtime.package_family -ne $plan.record.runtime.package_family) { return }
             foreach ($entry in $profiles) {
                 if ($removedRegistrations.ContainsKey($entry.sid)) { continue }
@@ -148,7 +148,7 @@ try {
             $legacyJson = $legacy.GetValue($plan.value)
             if ($legacyJson) {
                 $owner = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject ([string]$legacyJson)
-                if ($owner.user_sid -eq $plan.record.user_sid -and $owner.codex_home -eq $plan.record.codex_home) { $legacy.DeleteValue($plan.value, $false) }
+                if ($owner.user_sid -eq $plan.record.user_sid -and $owner.agent_core_home -eq $plan.record.agent_core_home) { $legacy.DeleteValue($plan.value, $false) }
             }
             $key.Dispose(); $key = $null
             $legacy.Flush()

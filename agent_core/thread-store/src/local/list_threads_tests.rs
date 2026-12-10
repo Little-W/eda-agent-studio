@@ -7,11 +7,11 @@ use std::collections::HashMap;
 
 use chrono::DateTime;
 use chrono::TimeDelta;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_state::ThreadMetadataBuilder;
-use codex_state::ThreadSection;
-use codex_state::ThreadsPage;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_state::ThreadMetadataBuilder;
+use agent_core_state::ThreadSection;
+use agent_core_state::ThreadsPage;
 use pretty_assertions::assert_eq;
 
 use super::thread_page_from_state;

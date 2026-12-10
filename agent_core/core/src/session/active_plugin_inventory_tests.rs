@@ -1,9 +1,9 @@
 //! Tests source-aware plugin telemetry selection and complete-inventory bounds.
 
 use crate::session::tests::make_session_and_context;
-use codex_extension_api::SelectedPluginIdentity;
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_utils_plugins::PluginIdentity;
+use agent_core_extension_api::SelectedPluginIdentity;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_utils_plugins::PluginIdentity;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -79,7 +79,7 @@ async fn active_plugin_ids_select_and_validate_by_source() {
             .into_iter()
             .map(|plugin_id| SelectedPluginIdentity {
                 selected_root_id: Some("capability-root".to_string()),
-                plugin_id: codex_core_plugins::PluginIdentity::Local {
+                plugin_id: agent_core_core_plugins::PluginIdentity::Local {
                     plugin_id: plugin_id.to_string(),
                 },
             })
@@ -127,7 +127,7 @@ async fn active_plugin_ids_enforce_bounds_after_selection_and_deduplication() {
         let id = format!("{}@local", "p".repeat(length - 6));
         let selected_plugin = SelectedPluginIdentity {
             selected_root_id: Some("capability-root".to_string()),
-            plugin_id: codex_core_plugins::PluginIdentity::Local {
+            plugin_id: agent_core_core_plugins::PluginIdentity::Local {
                 plugin_id: id.clone(),
             },
         };
@@ -158,7 +158,7 @@ async fn active_plugin_ids_enforce_bounds_after_selection_and_deduplication() {
             .iter()
             .map(|id| SelectedPluginIdentity {
                 selected_root_id: Some("capability-root".to_string()),
-                plugin_id: codex_core_plugins::PluginIdentity::Local {
+                plugin_id: agent_core_core_plugins::PluginIdentity::Local {
                     plugin_id: id.clone(),
                 },
             })

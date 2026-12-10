@@ -556,7 +556,7 @@ async fn external_writer_notice_offers_command_center() {
 
 #[tokio::test]
 async fn provider_error_preserves_draft_and_survives_thread_navigation() {
-    use codex_app_server_protocol::ModelProviderError;
+    use agent_core_app_server_protocol::ModelProviderError;
     let mut snapshots = Vec::new();
     for (kind, error) in [
         (

@@ -129,7 +129,7 @@ fn snapshot_capture_selects_declarations_and_environment() -> Result<()> {
             .expect("metadata is not a credential");
             for snapshot in [
                 captured.render_script(
-                    &codex_protocol::config_types::ShellEnvironmentPolicy::default(),
+                    &agent_core_protocol::config_types::ShellEnvironmentPolicy::default(),
                 ),
                 brokered.script,
             ] {
@@ -2284,7 +2284,7 @@ fn rewrite_snapshot_credentials(
 fn captured_script(shell_type: ShellType, source: &str) -> Result<String> {
     let captured =
         CapturedSnapshot::parse(shell_type, source.as_bytes()).context("invalid native capture")?;
-    Ok(captured.render_script(&codex_protocol::config_types::ShellEnvironmentPolicy::default()))
+    Ok(captured.render_script(&agent_core_protocol::config_types::ShellEnvironmentPolicy::default()))
 }
 
 #[test]

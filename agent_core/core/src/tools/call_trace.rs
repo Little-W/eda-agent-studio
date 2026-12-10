@@ -4,9 +4,9 @@
 
 use std::time::Duration;
 
-use codex_protocol::DEFAULT_FUNCTION_NAMESPACE;
-use codex_protocol::ThreadId;
-use codex_tools::ToolName;
+use agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE;
+use agent_core_protocol::ThreadId;
+use agent_core_tools::ToolName;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Source {
@@ -46,7 +46,7 @@ pub(crate) fn received(
     };
     tracing::event!(
         name: "codex.tool_call_received",
-        target: "codex_otel.trace_safe",
+        target: "agent_core_otel.trace_safe",
         tracing::Level::INFO,
         event.name = "codex.tool_call_received",
         conversation.id = %thread_id,
@@ -74,7 +74,7 @@ pub(crate) fn result_ready(
 ) {
     tracing::event!(
         name: "codex.tool_result_ready",
-        target: "codex_otel.trace_safe",
+        target: "agent_core_otel.trace_safe",
         tracing::Level::INFO,
         event.name = "codex.tool_result_ready",
         dispatch_to_result_ready_ms = dispatch_to_result_ready.as_secs_f64() * 1000.0,

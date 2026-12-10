@@ -4,11 +4,11 @@
 //! Publication must survive caller cancellation and finish before cleanup closes the edge.
 
 use super::*;
-use codex_agent_graph_store::AgentGraphStore;
-use codex_agent_graph_store::AgentGraphStoreError;
-use codex_agent_graph_store::AgentGraphStoreFuture;
-use codex_agent_graph_store::LocalAgentGraphStore;
-use codex_agent_graph_store::ThreadSpawnEdgeStatus;
+use agent_core_agent_graph_store::AgentGraphStore;
+use agent_core_agent_graph_store::AgentGraphStoreError;
+use agent_core_agent_graph_store::AgentGraphStoreFuture;
+use agent_core_agent_graph_store::LocalAgentGraphStore;
+use agent_core_agent_graph_store::ThreadSpawnEdgeStatus;
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_sdk::error::OTelSdkResult;
 use opentelemetry_sdk::trace::SdkTracerProvider;

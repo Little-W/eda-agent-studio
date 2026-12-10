@@ -1,7 +1,7 @@
 //! Environment startup failures reach the model, and transient failures can recover next turn.
 use super::*;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
 use core_test_support::exec_server::ExecServerProcess;
 use pretty_assertions::assert_eq;
 use std::sync::atomic::AtomicBool;
@@ -19,7 +19,7 @@ struct EnvironmentResolutionCounter(Arc<AtomicUsize>);
 
 impl<S: Subscriber> Layer<S> for EnvironmentResolutionCounter {
     fn on_new_span(&self, attributes: &Attributes<'_>, _id: &Id, _context: LayerContext<'_, S>) {
-        if attributes.metadata().target() == "codex_core::environment_selection"
+        if attributes.metadata().target() == "agent_core_core::environment_selection"
             && attributes.metadata().name() == "environments.resolve"
         {
             self.0.fetch_add(1, Ordering::SeqCst);

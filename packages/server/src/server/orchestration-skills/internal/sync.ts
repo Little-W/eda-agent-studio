@@ -5,7 +5,7 @@ import path from "node:path";
 export interface SkillSyncOptions {
   sourceDir: string;
   installDirs: readonly string[];
-  codexDir: string;
+  agentCoreDir: string;
   skillNames: readonly string[];
   onSkillError?: (skillName: string, error: unknown) => void;
 }
@@ -171,11 +171,11 @@ async function syncDirectoryFiles(srcDir: string, dstDir: string): Promise<numbe
 
 export interface RemoveSkillTargets {
   installDirs: readonly string[];
-  codexDir: string;
+  agentCoreDir: string;
 }
 
 export async function removeSkill(skillName: string, targets: RemoveSkillTargets): Promise<void> {
-  const paths = [...targets.installDirs, targets.codexDir].map((root) =>
+  const paths = [...targets.installDirs, targets.agentCoreDir].map((root) =>
     path.join(root, skillName),
   );
   let hasError = false;
@@ -201,17 +201,17 @@ async function isSameDirectory(a: string, b: string): Promise<boolean> {
 }
 
 /**
- * Codex also discovers .agents/skills, so its dedicated copy is a leftover. When
- * the Codex skill directory resolves to an active install target, it is that
+ * Agent Core also discovers .agents/skills, so its dedicated copy is a leftover. When
+ * the Agent Core skill directory resolves to an active install target, it is that
  * copy, and retiring it would delete the install.
  */
-export async function isLegacyCodexCopy(
+export async function isRetiredAgentCoreCopy(
   skillName: string,
   targets: RemoveSkillTargets,
 ): Promise<boolean> {
-  const codexSkillDir = path.join(targets.codexDir, skillName);
+  const agentCoreSkillDir = path.join(targets.agentCoreDir, skillName);
   for (const root of targets.installDirs) {
-    if (await isSameDirectory(codexSkillDir, path.join(root, skillName))) return false;
+    if (await isSameDirectory(agentCoreSkillDir, path.join(root, skillName))) return false;
   }
   return true;
 }
@@ -269,9 +269,9 @@ export async function syncSkills(options: SkillSyncOptions): Promise<SkillSyncRe
 
     if (!skillFailed) {
       try {
-        // Retain user edits to the old dedicated Codex copy.
-        if (await isLegacyCodexCopy(skillName, options)) {
-          changedFiles += await retireManagedSkill(path.join(options.codexDir, skillName));
+        // Retain user edits to the old dedicated Agent Core copy.
+        if (await isRetiredAgentCoreCopy(skillName, options)) {
+          changedFiles += await retireManagedSkill(path.join(options.agentCoreDir, skillName));
         }
       } catch (error) {
         skillFailed = true;

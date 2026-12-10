@@ -2,7 +2,7 @@
 //! Request grouping stays independent of these display rules.
 
 use super::ContextSnapshotOptions;
-use codex_utils_cached_str::CodexCachedStr;
+use agent_core_utils_cached_str::CodexCachedStr;
 use regex_lite::Regex;
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -553,10 +553,10 @@ pub(super) fn portable_tool_schema(tool: &Value) -> Value {
 
 pub(super) fn is_bundled_model_instructions(text: &str) -> bool {
     static PROMPTS: OnceLock<Vec<CodexCachedStr>> = OnceLock::new();
-    text == codex_models_manager::model_info::BASE_INSTRUCTIONS
+    text == agent_core_models_manager::model_info::BASE_INSTRUCTIONS
         || PROMPTS
             .get_or_init(|| {
-                codex_models_manager::bundled_models_response()
+                agent_core_models_manager::bundled_models_response()
                     .expect("bundled model catalog")
                     .models
                     .into_iter()

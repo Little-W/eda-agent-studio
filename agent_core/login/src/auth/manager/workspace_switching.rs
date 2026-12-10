@@ -2,8 +2,8 @@
 //! Refresh credentials remain owned by the existing auth store.
 
 use super::*;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::RouteAwareClientPool;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::RouteAwareClientPool;
 use serde_json::json;
 use std::io;
 

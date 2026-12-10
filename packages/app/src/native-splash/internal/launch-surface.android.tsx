@@ -1,10 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useColorScheme, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { StyleSheet } from "react-native-unistyles";
 import * as SplashScreen from "expo-splash-screen";
-import { PaseoLogo } from "@/components/icons/paseo-logo";
+import { EdaAgentIcon } from "@/components/icons/eda-agent-icon";
 
 // Android hands its splash to the app in a way the app cannot time: the system can show one app
 // frame before its copy of the splash draws, and a frame the app draws first can be empty. So the
@@ -51,11 +58,22 @@ export function LaunchScreen() {
   const [gone, setGone] = useState(false);
   const scheme = useColorScheme() === "light" ? "light" : "dark";
   const opacity = useSharedValue(1);
+  const scale = useSharedValue(0.97);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   useEffect(() => {
     SplashScreen.hide();
   }, []);
+
+  useEffect(() => {
+    scale.value = withRepeat(
+      withTiming(1.025, { duration: 2100, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(scale);
+  }, [scale]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -70,11 +88,11 @@ export function LaunchScreen() {
       pointerEvents={leaving ? "none" : "auto"}
       style={[styles.screen, { backgroundColor: SPLASH_BACKGROUND[scheme] }, fadeStyle]}
     >
-      <View style={styles.iconCircle}>
+      <Animated.View style={[styles.iconCircle, iconStyle]}>
         <View style={styles.logo}>
-          <PaseoLogo size={LOGO_SIZE} color="#ffffff" />
+          <EdaAgentIcon size={LOGO_SIZE} color="#ffffff" accentColor="#72e8c5" />
         </View>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }

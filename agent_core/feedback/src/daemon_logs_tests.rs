@@ -1,5 +1,5 @@
 use super::*;
-use codex_protocol::ThreadId;
+use agent_core_protocol::ThreadId;
 use pretty_assertions::assert_eq;
 
 #[test]

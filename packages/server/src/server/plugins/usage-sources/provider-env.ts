@@ -19,6 +19,7 @@ const USAGE_DISCOVERY_LOCATOR_ENV_KEYS = [
   "CLAUDE_CONFIG_DIR",
   "CLAUDE_SECURESTORAGE_CONFIG_DIR",
   "CODEX_HOME",
+  "EDA_AGENT_CORE_HOME",
   "OPENCODE_CONFIG_DIR",
   "OPENCODE_DB",
   "PI_CODING_AGENT_DIR",
@@ -54,7 +55,7 @@ function isEnabledFlag(value: string | undefined): boolean {
 
 export const CLAUDE_ISOLATING_FLAGS = ["--settings", "--setting-sources", "--bare"] as const;
 
-export const CODEX_ISOLATING_FLAGS = [
+export const AGENT_CORE_ISOLATING_FLAGS = [
   "-c",
   "--config",
   "-p",
@@ -104,19 +105,20 @@ function targetsForeignUsageEndpoint(
       foreignUrl
     );
   }
-  if (baseProvider === "codex") {
+  if (baseProvider === "agent_core") {
     if (
       isWrapperLaunch({
         launch,
-        expectedBinary: "codex",
-        isolatingFlags: CODEX_ISOLATING_FLAGS,
+        expectedBinary: "agent_core",
+        isolatingFlags: AGENT_CORE_ISOLATING_FLAGS,
       })
     )
       return true;
     return (
-      hasNonEmpty(effectiveEnv.CODEX_API_KEY) ||
-      hasNonEmpty(effectiveEnv.CODEX_ACCESS_TOKEN) ||
-      hasNonEmpty(effectiveEnv.OPENAI_BASE_URL)
+      hasNonEmpty(effectiveEnv.OPENAI_BASE_URL) ||
+      Object.entries(effectiveEnv).some(
+        ([key, value]) => key.startsWith("EDA_AGENT_CORE_API_KEY_") && hasNonEmpty(value),
+      )
     );
   }
   if (baseProvider === "cursor") {

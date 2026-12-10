@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::history_cell::PlainHistoryCell;
-use codex_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItem;
 use pretty_assertions::assert_eq;
 
 fn cell(text: &str) -> Arc<dyn HistoryCell> {
@@ -361,10 +361,10 @@ fn folding_a_reasoning_only_page_retains_its_find_and_copy_revision() {
     use crate::thread_transcript::RawReasoningVisibility;
     use crate::thread_transcript::fold_trailing_activity_details;
     use crate::thread_transcript::thread_items_to_transcript_cells;
-    use codex_app_server_protocol::ThreadItemPayload;
-    use codex_app_server_protocol::Turn;
-    use codex_app_server_protocol::TurnItemsView;
-    use codex_app_server_protocol::TurnStatus;
+    use agent_core_app_server_protocol::ThreadItemPayload;
+    use agent_core_app_server_protocol::Turn;
+    use agent_core_app_server_protocol::TurnItemsView;
+    use agent_core_app_server_protocol::TurnStatus;
 
     let call = serde_json::from_value(serde_json::json!({
         "type": "mcpToolCall", "id": "call", "server": "cua_repl", "tool": "js",
@@ -388,10 +388,10 @@ fn folding_a_reasoning_only_page_retains_its_find_and_copy_revision() {
         completed_at: None,
         duration_ms: None,
     };
-    let project = |items: &[codex_app_server_protocol::ThreadItem]| {
+    let project = |items: &[agent_core_app_server_protocol::ThreadItem]| {
         thread_items_to_transcript_cells(
             /*thread_id*/ None,
-            &codex_utils_absolute_path::AbsolutePathBuf::current_dir().unwrap(),
+            &agent_core_utils_absolute_path::AbsolutePathBuf::current_dir().unwrap(),
             items.iter().map(|entry| entry.payload.clone()),
             RawReasoningVisibility::Hidden,
             /*config*/ None,

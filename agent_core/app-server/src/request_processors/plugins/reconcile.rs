@@ -5,10 +5,10 @@ use crate::effective_plugin_change::trust_materialized_plugin_hooks;
 use crate::request_serialization::RequestSerializationAccess;
 use crate::request_serialization::RequestSerializationQueueKey;
 use crate::request_serialization::RequestSerializationQueues;
-use codex_app_server_protocol::PluginReconcileChangedPlugin;
-use codex_app_server_protocol::PluginReconcileParams;
-use codex_app_server_protocol::PluginReconcileResponse;
-use codex_core_plugins::remote::RemotePluginShareDiscoverability;
+use agent_core_app_server_protocol::PluginReconcileChangedPlugin;
+use agent_core_app_server_protocol::PluginReconcileParams;
+use agent_core_app_server_protocol::PluginReconcileResponse;
+use agent_core_core_plugins::remote::RemotePluginShareDiscoverability;
 
 impl PluginRequestProcessor {
     #[tracing::instrument(level = "debug", skip_all, fields(reason = ?params.reason))]

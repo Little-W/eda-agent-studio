@@ -25,7 +25,7 @@ export interface DaemonTestContext {
  *
  * test("creates agent", async () => {
  *   const agent = await ctx.client.createAgent({
- *     provider: "codex",
+ *     provider: "agent_core",
  *     cwd: "/tmp",
  *   });
  *   expect(agent.id).toBeTruthy();

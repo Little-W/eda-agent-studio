@@ -3,21 +3,21 @@ use crate::harness::build_metrics_with_defaults;
 use crate::harness::find_metric;
 use crate::harness::histogram_data;
 use crate::harness::latest_metrics;
-use codex_otel::EXEC_COMMAND_COUNT_METRIC;
-use codex_otel::EXEC_COMMAND_DURATION_TOTAL_METRIC;
-use codex_otel::MULTI_AGENT_SPAWN_FAILURE_METRIC;
-use codex_otel::PLUGIN_INSTALL_ELICITATION_SENT_METRIC;
-use codex_otel::PLUGIN_INSTALL_SUGGESTION_METRIC;
-use codex_otel::Result;
-use codex_otel::SessionTelemetry;
-use codex_otel::TOOL_CALL_COUNT_METRIC;
-use codex_otel::TOOL_CALL_DURATION_METRIC;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ThreadId;
-use codex_protocol::ToolName;
-use codex_protocol::error::AgentErrorContext;
-use codex_protocol::error::CodexErr;
-use codex_protocol::protocol::SessionSource;
+use agent_core_otel::EXEC_COMMAND_COUNT_METRIC;
+use agent_core_otel::EXEC_COMMAND_DURATION_TOTAL_METRIC;
+use agent_core_otel::MULTI_AGENT_SPAWN_FAILURE_METRIC;
+use agent_core_otel::PLUGIN_INSTALL_ELICITATION_SENT_METRIC;
+use agent_core_otel::PLUGIN_INSTALL_SUGGESTION_METRIC;
+use agent_core_otel::Result;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TOOL_CALL_COUNT_METRIC;
+use agent_core_otel::TOOL_CALL_DURATION_METRIC;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::error::AgentErrorContext;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::protocol::SessionSource;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
 use pretty_assertions::assert_eq;
@@ -247,7 +247,7 @@ fn tool_metrics_keep_product_skus_separate_on_a_shared_client() -> Result<()> {
 // Ensures SessionTelemetry attaches metadata tags when forwarding metrics.
 #[test]
 fn manager_attaches_metadata_tags_to_metrics() -> Result<()> {
-    let (metrics, exporter) = build_metrics_with_defaults(&[("service", "codex-cli")])?;
+    let (metrics, exporter) = build_metrics_with_defaults(&[("service", "agent-core-cli")])?;
     let manager = SessionTelemetry::new(
         ThreadId::new(),
         "gpt-5.1",
@@ -312,7 +312,7 @@ fn manager_attaches_metadata_tags_to_metrics() -> Result<()> {
         ),
         ("model".to_string(), "gpt-5.1".to_string()),
         ("originator".to_string(), "test_originator".to_string()),
-        ("service".to_string(), "codex-cli".to_string()),
+        ("service".to_string(), "agent-core-cli".to_string()),
         ("session_source".to_string(), "cli".to_string()),
         ("source".to_string(), "tui".to_string()),
     ]);

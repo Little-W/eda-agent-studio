@@ -6,5 +6,5 @@ codex_rust_crate(
         "imagegen_description.md",
         "imagegen_gif_description.md",
     ],
-    crate_name = "codex_image_generation_extension",
+    crate_name = "agent_core_image_generation_extension",
 )

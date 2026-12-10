@@ -2,7 +2,7 @@
 
 use crate::events::CodexAppServerClientMetadata;
 use crate::events::CodexRuntimeMetadata;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::ThreadSource;
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

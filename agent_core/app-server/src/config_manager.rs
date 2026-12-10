@@ -1,31 +1,31 @@
-use codex_app_server_protocol::ModelProviderError;
-use codex_arg0::Arg0DispatchPaths;
-use codex_cloud_config::managed_config_bundle_loader;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigServerResolution;
-use codex_config::LoaderOverrides;
-use codex_config::ThreadConfigLoader;
-use codex_config::apply_default_gcp_auth;
-use codex_config::loader::load_config_layers_state;
-use codex_config::loader::load_managed_requirements_state;
-use codex_core::GuardianPolicyLoader;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_core::config::McpLaunchCwds;
-use codex_exec_server::LOCAL_FS;
-use codex_features::feature_for_key;
-use codex_login::AuthManager;
-use codex_login::default_client::set_default_client_residency_requirement;
-use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
-use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-use codex_model_provider_info::GCP_PROVIDER_ID;
-use codex_model_provider_info::OPENAI_PROVIDER_ID;
-use codex_model_provider_info::built_in_model_providers;
-use codex_model_provider_info::merge_configured_model_providers;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_json_to_toml::json_to_toml;
+use agent_core_app_server_protocol::ModelProviderError;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_cloud_config::managed_config_bundle_loader;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigServerResolution;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::ThreadConfigLoader;
+use agent_core_config::apply_default_gcp_auth;
+use agent_core_config::loader::load_config_layers_state;
+use agent_core_config::loader::load_managed_requirements_state;
+use agent_core_core::GuardianPolicyLoader;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_core::config::McpLaunchCwds;
+use agent_core_exec_server::LOCAL_FS;
+use agent_core_features::feature_for_key;
+use agent_core_login::AuthManager;
+use agent_core_login::default_client::set_default_client_residency_requirement;
+use agent_core_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
+use agent_core_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
+use agent_core_model_provider_info::GCP_PROVIDER_ID;
+use agent_core_model_provider_info::OPENAI_PROVIDER_ID;
+use agent_core_model_provider_info::built_in_model_providers;
+use agent_core_model_provider_info::merge_configured_model_providers;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_json_to_toml::json_to_toml;
 use futures::future::BoxFuture;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -46,7 +46,7 @@ pub(crate) mod application_network;
 /// Shared app-server entry point for loading effective Codex configuration.
 #[derive(Clone)]
 pub(crate) struct ConfigManager {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     cli_overrides: Arc<RwLock<Vec<(String, TomlValue)>>>,
     runtime_feature_enablement: Arc<RwLock<BTreeMap<String, bool>>>,
     loader_overrides: LoaderOverrides,
@@ -55,8 +55,8 @@ pub(crate) struct ConfigManager {
     arg0_paths: Arg0DispatchPaths,
     mcp_launch_cwds: Arc<McpLaunchCwds>,
     thread_config_loader: Arc<dyn ThreadConfigLoader>,
-    network_policy: codex_http_client::NetworkPolicyController,
-    local_network_policy: codex_http_client::NetworkPolicyController,
+    network_policy: agent_core_http_client::NetworkPolicyController,
+    local_network_policy: agent_core_http_client::NetworkPolicyController,
     network_policy_reload: Arc<tokio::sync::Semaphore>,
     network_policy_snapshot: Arc<RwLock<Option<Arc<ApplicationPolicySnapshot>>>>,
     /// Captured before config loading so a reload also revokes pending startups.
@@ -89,14 +89,14 @@ pub(crate) struct ApplicationPolicyLoad {
 
 #[derive(PartialEq, Eq)]
 struct ApplicationPolicySnapshot {
-    revision: codex_http_client::NetworkPolicyRevision,
-    policy: codex_http_client::DestinationPolicy,
-    cloud: Option<codex_config::CloudConfigBundle>,
+    revision: agent_core_http_client::NetworkPolicyRevision,
+    policy: agent_core_http_client::DestinationPolicy,
+    cloud: Option<agent_core_config::CloudConfigBundle>,
 }
 
 impl ConfigManager {
     pub(crate) fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         cli_overrides: Vec<(String, TomlValue)>,
         loader_overrides: LoaderOverrides,
         strict_config: bool,
@@ -104,9 +104,9 @@ impl ConfigManager {
         arg0_paths: Arg0DispatchPaths,
         thread_config_loader: Arc<dyn ThreadConfigLoader>,
     ) -> Self {
-        let network_policy = codex_http_client::NetworkPolicyController::default();
+        let network_policy = agent_core_http_client::NetworkPolicyController::default();
         Self {
-            codex_home,
+            agent_core_home,
             cli_overrides: Arc::new(RwLock::new(cli_overrides)),
             runtime_feature_enablement: Arc::new(RwLock::new(BTreeMap::new())),
             loader_overrides,
@@ -126,7 +126,7 @@ impl ConfigManager {
     /// Isolate each startup read from the previous loader's cached auth error and network policy.
     pub(crate) fn startup_probe(&self) -> Self {
         Self::new(
-            self.codex_home.clone(),
+            self.agent_core_home.clone(),
             self.current_cli_overrides(),
             self.loader_overrides.clone(),
             self.strict_config,
@@ -141,8 +141,8 @@ impl ConfigManager {
         self
     }
 
-    pub(crate) fn codex_home(&self) -> &Path {
-        self.codex_home.as_path()
+    pub(crate) fn agent_core_home(&self) -> &Path {
+        self.agent_core_home.as_path()
     }
 
     /// Explicit account, policy-owner, and enterprise-login changes revoke cached access.
@@ -166,12 +166,12 @@ impl ConfigManager {
         current.startup = CancellationToken::new();
     }
 
-    fn capture_mcp_ema_cancellation(&self) -> codex_config::McpEmaCancellation {
+    fn capture_mcp_ema_cancellation(&self) -> agent_core_config::McpEmaCancellation {
         let current = self
             .mcp_ema_cancellation
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        codex_config::McpEmaCancellation::pending(current.startup.clone(), current.lifetime.clone())
+        agent_core_config::McpEmaCancellation::pending(current.startup.clone(), current.lifetime.clone())
     }
 
     pub(crate) fn with_embedded_network_policy(
@@ -184,7 +184,7 @@ impl ConfigManager {
     }
 
     pub(crate) fn user_config_path(&self) -> std::io::Result<AbsolutePathBuf> {
-        self.loader_overrides.user_config_path(self.codex_home())
+        self.loader_overrides.user_config_path(self.agent_core_home())
     }
 
     pub(crate) fn loader_overrides(&self) -> &LoaderOverrides {
@@ -247,7 +247,7 @@ impl ConfigManager {
         let loader = managed_config_bundle_loader(
             auth_manager,
             config.chatgpt_base_url.clone(),
-            self.codex_home.clone(),
+            self.agent_core_home.clone(),
             config
                 .http_client_factory()
                 .with_network_policy(self.local_network_policy.policy()),
@@ -310,11 +310,11 @@ impl ConfigManager {
         let mcp_ema_cancellation = self.capture_mcp_ema_cancellation();
         let policy_load = self.refresh_application_network_policy().await?;
         let mut config = ConfigBuilder::default()
-            .codex_home(self.codex_home.clone())
+            .agent_core_home(self.agent_core_home.clone())
             .cli_overrides(self.current_cli_overrides())
             .loader_overrides(self.loader_overrides.clone())
             .strict_config(self.strict_config)
-            .fallback_cwd(Some(self.codex_home.clone()))
+            .fallback_cwd(Some(self.agent_core_home.clone()))
             .cloud_config_bundle(policy_load.cloud_config.clone())
             .thread_config_loader(Arc::clone(&self.thread_config_loader))
             .without_project_context()
@@ -336,7 +336,7 @@ impl ConfigManager {
         cwd: &Path,
     ) -> std::io::Result<Config> {
         let mcp_ema_cancellation = self.capture_mcp_ema_cancellation();
-        let codex_home = AbsolutePathBuf::from_absolute_path(&self.codex_home)?;
+        let agent_core_home = AbsolutePathBuf::from_absolute_path(&self.agent_core_home)?;
         let layers = self
             .load_config_layers_for_cwd(AbsolutePathBuf::from_absolute_path(cwd)?)
             .await?;
@@ -344,7 +344,7 @@ impl ConfigManager {
             session_layers,
             cwd.to_path_buf(),
             &layers,
-            codex_home,
+            agent_core_home,
         )
         .await?;
         self.apply_network_policy(&mut config);
@@ -364,7 +364,7 @@ impl ConfigManager {
     ) -> std::io::Result<Config> {
         let mcp_ema_cancellation = self.capture_mcp_ema_cancellation();
         let mut manager = self.clone();
-        manager.thread_config_loader = Arc::new(codex_config::NoopThreadConfigLoader);
+        manager.thread_config_loader = Arc::new(agent_core_config::NoopThreadConfigLoader);
         let refreshed_layers = manager
             .load_config_layers_for_cwd(AbsolutePathBuf::from_absolute_path(cwd)?)
             .await?;
@@ -373,7 +373,7 @@ impl ConfigManager {
             session_layers,
             cwd.to_path_buf(),
             &refreshed_layers,
-            AbsolutePathBuf::from_absolute_path(&self.codex_home)?,
+            AbsolutePathBuf::from_absolute_path(&self.agent_core_home)?,
         )
         .await?;
         self.apply_network_policy(&mut config);
@@ -395,8 +395,8 @@ impl ConfigManager {
         // requirements can invalidate it.
         let requirements = load_managed_requirements_state(
             LOCAL_FS.as_ref(),
-            &self.codex_home,
-            codex_config::ConfigLoadOptions {
+            &self.agent_core_home,
+            agent_core_config::ConfigLoadOptions {
                 loader_overrides: self.loader_overrides.clone(),
                 strict_config: self.strict_config,
                 cloud_config_bundle: policy_load.cloud_config.clone(),
@@ -511,10 +511,10 @@ impl ConfigManager {
         loader_overrides.ignore_managed_requirements |=
             self.refresh_local_network_policy().await.is_err();
         let mut config = ConfigBuilder::default()
-            .codex_home(self.codex_home.clone())
+            .agent_core_home(self.agent_core_home.clone())
             .cli_overrides(self.current_cli_overrides())
             .loader_overrides(loader_overrides)
-            .fallback_cwd(Some(self.codex_home.clone()))
+            .fallback_cwd(Some(self.agent_core_home.clone()))
             .cloud_config_bundle(CloudConfigBundleLoader::default())
             .build()
             .await?;
@@ -644,8 +644,8 @@ impl ConfigManager {
     ) -> std::io::Result<Config> {
         let mut session_flags = TomlValue::Table(Default::default());
         for layer in thread_config.config_layer_stack.layers_low_to_high() {
-            if matches!(layer.name, codex_config::ConfigLayerSource::SessionFlags) {
-                codex_config::merge_toml_values(&mut session_flags, &layer.config);
+            if matches!(layer.name, agent_core_config::ConfigLayerSource::SessionFlags) {
+                agent_core_config::merge_toml_values(&mut session_flags, &layer.config);
             }
         }
         let overrides = session_flags
@@ -702,7 +702,7 @@ impl ConfigManager {
         mut typesafe_overrides: ConfigOverrides,
         fallback_cwd: Option<PathBuf>,
         validate: impl FnOnce(
-            &codex_config::config_toml::ConfigToml,
+            &agent_core_config::config_toml::ConfigToml,
             &ConfigOverrides,
             &ConfigLayerStack,
         ) -> std::io::Result<()>,
@@ -727,8 +727,8 @@ impl ConfigManager {
                     .map(|(key, value)| (key, json_to_toml(value))),
             )
             .collect::<Vec<_>>();
-        let result = codex_core::config::ConfigBuilder::default()
-            .codex_home(self.codex_home.clone())
+        let result = agent_core_core::config::ConfigBuilder::default()
+            .agent_core_home(self.agent_core_home.clone())
             .cli_overrides(merged_cli_overrides)
             .loader_overrides(self.loader_overrides.clone())
             .strict_config(self.strict_config)
@@ -763,10 +763,10 @@ impl ConfigManager {
         let policy_load = self.refresh_application_network_policy().await?;
         let result = load_config_layers_state(
             LOCAL_FS.as_ref(),
-            &self.codex_home,
+            &self.agent_core_home,
             cwd,
             &self.current_cli_overrides(),
-            codex_config::ConfigLoadOptions {
+            agent_core_config::ConfigLoadOptions {
                 loader_overrides: self.loader_overrides().clone(),
                 strict_config: self.strict_config,
                 cloud_config_bundle: policy_load.cloud_config.clone(),
@@ -793,7 +793,7 @@ impl ConfigManager {
     fn apply_network_policy(&self, config: &mut Config) {
         config.application_network_policy = self.network_policy.policy();
         config.application_auth_route_config = Some(
-            codex_login::AuthRouteConfig::from_http_client_factory(
+            agent_core_login::AuthRouteConfig::from_http_client_factory(
                 config
                     .http_client_factory()
                     .with_network_policy(self.network_policy.policy()),
@@ -814,26 +814,26 @@ impl ConfigManager {
 
     #[cfg(test)]
     pub(crate) fn new_for_tests(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         cli_overrides: Vec<(String, TomlValue)>,
         loader_overrides: LoaderOverrides,
         cloud_config_bundle: CloudConfigBundleLoader,
     ) -> Self {
         Self::new(
-            codex_home,
+            agent_core_home,
             cli_overrides,
             loader_overrides,
             /*strict_config*/ false,
             cloud_config_bundle,
             Arg0DispatchPaths::default(),
-            Arc::new(codex_config::NoopThreadConfigLoader),
+            Arc::new(agent_core_config::NoopThreadConfigLoader),
         )
     }
 
     #[cfg(test)]
-    pub(crate) fn without_managed_config_for_tests(codex_home: PathBuf) -> Self {
+    pub(crate) fn without_managed_config_for_tests(agent_core_home: PathBuf) -> Self {
         Self::new_for_tests(
-            codex_home,
+            agent_core_home,
             Vec::new(),
             LoaderOverrides::without_managed_config_for_tests(),
             CloudConfigBundleLoader::default(),
@@ -845,12 +845,12 @@ impl GuardianPolicyLoader for ConfigManager {
     fn load_guardian_policy_snapshot(
         &self,
         revision: u64,
-    ) -> BoxFuture<'_, std::io::Result<codex_config::GuardianPolicySnapshot>> {
+    ) -> BoxFuture<'_, std::io::Result<agent_core_config::GuardianPolicySnapshot>> {
         Box::pin(async move {
             let policy_load = self.refresh_application_network_policy().await?;
-            let snapshot = codex_config::loader::load_guardian_policy_snapshot(
+            let snapshot = agent_core_config::loader::load_guardian_policy_snapshot(
                 LOCAL_FS.as_ref(),
-                &self.codex_home,
+                &self.agent_core_home,
                 &self.loader_overrides,
                 &policy_load.cloud_config,
                 revision,

@@ -1,11 +1,11 @@
 [package]
-name = "codex-sandboxing"
+name = "agent-core-sandboxing"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_sandboxing"
+name = "agent_core_sandboxing"
 path = "src/lib.rs"
 doctest = false
 
@@ -14,14 +14,14 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-codex-mxc-sandbox = { workspace = true }
-codex-network-proxy = { workspace = true }
-codex-protocol = { workspace = true }
-codex-uds = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-pty = { workspace = true }
-codex-windows-sandbox = { workspace = true }
+agent-core-mxc-sandbox = { workspace = true }
+agent-core-network-proxy = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-uds = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-pty = { workspace = true }
+agent-core-windows-sandbox = { workspace = true }
 dunce = { workspace = true }
 libc = { workspace = true }
 serde_json = { workspace = true }
@@ -31,15 +31,15 @@ tracing = { workspace = true, features = ["log"] }
 which = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
-codex-shell-command = { workspace = true }
+agent-core-shell-command = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-codex-otel = { workspace = true }
-codex-utils-home-dir = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
 
 [dev-dependencies]
 anyhow = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "time"] }

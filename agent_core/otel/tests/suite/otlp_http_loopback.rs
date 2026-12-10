@@ -1,16 +1,16 @@
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_otel::BlockingHttpService;
-use codex_otel::BlockingMetricsDestination;
-use codex_otel::EXEC_SERVER_CLIENT_REQUEST_COUNT_METRIC;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_otel::Result;
-use codex_otel::current_span_w3c_trace_context;
-use codex_otel::set_parent_from_w3c_trace_context;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_otel::BlockingHttpService;
+use agent_core_otel::BlockingMetricsDestination;
+use agent_core_otel::EXEC_SERVER_CLIENT_REQUEST_COUNT_METRIC;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_otel::Result;
+use agent_core_otel::current_span_w3c_trace_context;
+use agent_core_otel::set_parent_from_w3c_trace_context;
+use agent_core_protocol::protocol::W3cTraceContext;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -151,7 +151,7 @@ fn read_http_request_body(
 fn blocking_service() -> BlockingHttpService<'static> {
     BlockingHttpService {
         environment: "test",
-        name: "codex-cli",
+        name: "agent-core-cli",
         version: env!("CARGO_PKG_VERSION"),
     }
 }
@@ -417,7 +417,7 @@ fn otlp_http_exporter_sends_logs_to_collector()
         headers_helper: None,
         http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
         environment: "test".to_string(),
-        service_name: "codex-cli".to_string(),
+        service_name: "agent-core-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
         exporter: OtelExporter::OtlpHttp {
             endpoint: format!("http://{addr}/v1/logs"),
@@ -438,7 +438,7 @@ fn otlp_http_exporter_sends_logs_to_collector()
     tracing::subscriber::with_default(subscriber, || {
         tracing::callsite::rebuild_interest_cache();
         tracing::event!(
-            target: "codex_otel.log_only",
+            target: "agent_core_otel.log_only",
             tracing::Level::INFO,
             event.name = "codex.test.log_exported",
             "test OTEL log export"
@@ -477,7 +477,7 @@ fn otel_provider_rejects_header_unsafe_configured_tracestate() {
         headers_helper: None,
         http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
         environment: "test".to_string(),
-        service_name: "codex-cli".to_string(),
+        service_name: "agent-core-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -543,7 +543,7 @@ fn otlp_http_exporter_sends_traces_to_collector()
         headers_helper: None,
         http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
         environment: "test".to_string(),
-        service_name: "codex-cli".to_string(),
+        service_name: "agent-core-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -591,7 +591,7 @@ fn otlp_http_exporter_sends_traces_to_collector()
         let propagated_trace =
             current_span_w3c_trace_context().expect("current span should have trace context");
         tracing::event!(
-            target: "codex_otel.trace_safe",
+            target: "agent_core_otel.trace_safe",
             tracing::Level::INFO,
             event.name = "codex.test.trace_event",
             "test OTEL trace event"
@@ -629,7 +629,7 @@ fn otlp_http_exporter_sends_traces_to_collector()
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );
     assert!(
-        body.contains("codex-cli"),
+        body.contains("agent-core-cli"),
         "expected service name not found; body prefix: {}",
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );
@@ -661,7 +661,7 @@ async fn otlp_http_exporter_sends_traces_to_collector_with_bounded_shutdown_in_t
         headers_helper: None,
         http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
         environment: "test".to_string(),
-        service_name: "codex-cli".to_string(),
+        service_name: "agent-core-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -753,7 +753,7 @@ async fn otlp_http_exporter_sends_traces_to_collector_with_bounded_shutdown_in_t
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );
     assert!(
-        body.contains("codex-cli"),
+        body.contains("agent-core-cli"),
         "expected service name not found; body prefix: {}",
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );
@@ -790,7 +790,7 @@ fn otlp_http_exporter_times_out_when_collector_stalls_during_bounded_shutdown() 
             headers_helper: None,
             http_client_factory: HttpClientFactory::new(OutboundProxyPolicy::ReqwestDefault),
             environment: "test".to_string(),
-            service_name: "codex-cli".to_string(),
+            service_name: "agent-core-cli".to_string(),
             service_version: env!("CARGO_PKG_VERSION").to_string(),
             exporter: OtelExporter::None,
             trace_exporter: OtelExporter::OtlpHttp {
@@ -938,7 +938,7 @@ fn otlp_http_exporter_sends_traces_to_collector_in_current_thread_tokio_runtime(
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );
     assert!(
-        body.contains("codex-cli"),
+        body.contains("agent-core-cli"),
         "expected service name not found; body prefix: {}",
         body.chars().take(MAX_BODY_PREFIX_CHARS).collect::<String>()
     );

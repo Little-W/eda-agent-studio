@@ -1,16 +1,16 @@
 [package]
-name = "codex-network-proxy"
+name = "agent-core-network-proxy"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
 [lib]
-name = "codex_network_proxy"
+name = "agent_core_network_proxy"
 path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "codex-network-proxy"
+name = "agent-core-network-proxy"
 path = "src/main.rs"
 
 [lints]
@@ -23,11 +23,11 @@ aws-sigv4 = { workspace = true }
 base64 = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 chrono = { workspace = true }
-codex-network-policy-types = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-home-dir = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
+agent-core-network-policy-types = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
 globset = { workspace = true }
 jsonwebtoken = { workspace = true }
 opentelemetry = { workspace = true }
@@ -73,13 +73,13 @@ security-framework = "3"
 [target.'cfg(windows)'.dependencies]
 schannel = "0.1"
 windows-sys = { workspace = true, features = [
-    "Win32_Foundation",
-    "Win32_NetworkManagement_IpHelper",
-    "Win32_Networking_WinSock",
-    "Win32_Security",
-    "Win32_Security_Authorization",
-    "Win32_System_Threading",
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_Threading",
 ] }
 
 [target.'cfg(windows)'.dev-dependencies]
-codex-windows-sandbox = { path = "../windows-sandbox-rs" }
+agent-core-windows-sandbox = { path = "../windows-sandbox-rs" }

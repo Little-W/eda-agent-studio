@@ -8,7 +8,7 @@ use std::fmt;
 use std::fmt::Write;
 use std::io;
 
-use codex_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItem;
 use serde::Serialize;
 
 use crate::ConversationTranscriptEntryKind;

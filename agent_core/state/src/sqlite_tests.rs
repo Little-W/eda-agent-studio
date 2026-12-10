@@ -1,7 +1,7 @@
 //! Regression coverage for SQLite initialization, cached filesystem detection, and competing locks.
 
 use super::SqliteConfig;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use sqlx::sqlite::SqliteAutoVacuum;
 use sqlx::sqlite::SqliteConnectOptions;
@@ -308,7 +308,7 @@ async fn open_read_write_pool_uses_database_directory_for_filesystem_probe() -> 
     let _cleanup = scopeguard::guard(directory.clone(), |directory| {
         let _ = std::fs::remove_dir_all(directory);
     });
-    let nfs = codex_file_system::is_nfs(&directory)?;
+    let nfs = agent_core_file_system::is_nfs(&directory)?;
     let missing_home = directory.join("absent");
     for (index, cached_home_nfs) in [None, Some(!nfs)].into_iter().enumerate() {
         let sqlite = SqliteConfig::new_for_testing(missing_home.as_path().abs());

@@ -1,5 +1,5 @@
 [package]
-name = "codex-agent-message-board-client"
+name = "agent-core-agent-message-board-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,10 +14,10 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
-codex-message-board = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-http-client = { workspace = true }
-codex-protocol = { workspace = true }
+agent-core-message-board = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-protocol = { workspace = true }
 eventsource-stream = { workspace = true }
 futures = { workspace = true }
 http = { workspace = true }

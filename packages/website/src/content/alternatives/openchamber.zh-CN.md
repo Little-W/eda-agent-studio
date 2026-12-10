@@ -15,7 +15,7 @@ Paseo 可以从桌面端、移动端、Web 和 CLI 编排多种编码 Agent harn
 
 ## 主要区别 {#the-main-difference}
 
-OpenChamber 围绕 OpenCode 构建 Agent 工作流。Paseo 在运行 OpenCode 的同时，还运行 Claude Code、Codex、Pi、ACP Agent 和自定义 Provider。
+OpenChamber 围绕 OpenCode 构建 Agent 工作流。Paseo 在运行 OpenCode 的同时，还运行 Claude Code、Agent Core、Pi、ACP Agent 和自定义 Provider。
 
 OpenChamber 用 Capacitor 把它的 Web 界面打包到 iOS 和 Android 上。界面运行在 WKWebView 或 Android WebView 中，并带有通知、安全存储、二维码配对和小组件等原生集成。Paseo 的移动客户端使用 React Native 构建，并通过 App Store 和 Google Play 发布。
 
@@ -29,7 +29,7 @@ Paseo 的 daemon 通过每个 Provider 自己的原生 harness 或通过 ACP 启
 
 OpenChamber 使用 OpenCode 作为 Agent 运行时。OpenCode 可以连接许多模型提供商，OpenChamber 还为 Claude 等订阅提供集成。
 
-Paseo 在 Agent harness 层面支持多 Provider。它原生支持 Claude Code、Codex、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
+Paseo 在 Agent harness 层面支持多 Provider。它原生支持 Claude Code、Agent Core、OpenCode、Pi、Antigravity 和 Muse Code，并通过 ACP 目录支持另外 30 多个 Agent，以及任意自定义的 CLI Agent。查看[所有支持的 Provider](/agents)。
 
 ## 应用插件 {#application-plugins}
 
@@ -66,7 +66,7 @@ OpenChamber 的 CLI 用于运行和管理它的服务端、远程访问和更新
 | 内置中继                       | 是（需手动开启，端到端加密，无需账号）                                             | -                                             |
 | 直接网络访问                   | 是（局域网、Tailscale、VPN）                                                       | -                                             |
 | SSH 访问                       | 是                                                                                 | -                                             |
-| Provider                       | Claude Code、Codex、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个             | OpenCode                                      |
+| Provider                       | Claude Code、Agent Core、OpenCode、Pi、Antigravity、Muse Code，另有 30 多个        | OpenCode                                      |
 | 并行 Agent                     | 是（隔离的 worktree，可跨机器）                                                    | 是（Git worktree、多次运行对比）              |
 | 终端 Agent                     | 是（在终端中运行任意 Agent，完成时收到通知）                                       | -                                             |
 | Agent 编排                     | 是（Agent 可以创建 worktree 并启动其他 Agent，可跨 Provider）                      | 是（Agent Control Tool，仅限 OpenCode Agent） |

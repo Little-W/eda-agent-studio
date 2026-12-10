@@ -1,7 +1,7 @@
 //! Initializes the thread allocator and active window from rollout history.
 
-use codex_protocol::ContextWindowId;
-use codex_thread_context_ids::ThreadContextIds;
+use agent_core_protocol::ContextWindowId;
+use agent_core_thread_context_ids::ThreadContextIds;
 
 use crate::InitialHistory;
 use crate::RolloutItem;
@@ -15,7 +15,7 @@ pub struct InitialContextIds {
 impl InitialHistory {
     /// Initializes the allocator and active window from the history the thread will replay.
     /// On resume, use the snapshot validated by the rollout writer. For fixtures use
-    /// `codex_thread_context_ids_test_support::thread_context_ids()`.
+    /// `agent_core_thread_context_ids_test_support::thread_context_ids()`.
     pub fn initialize_context_ids(&self) -> InitialContextIds {
         // A resume already owns its window.
         let resumed_window = match self {

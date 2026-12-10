@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowRight, Clock, Webhook } from "lucide-react";
 import type * as React from "react";
 import { useTranslation } from "react-i18next";
-import { ClaudeCodeIcon, CodexIcon, OpenCodeIcon } from "~/components/agent-icons";
+import { ClaudeCodeIcon, OpenCodeIcon } from "~/components/agent-icons";
+import { AgentCoreMark } from "~/components/agent-core-mark";
 import { DiscordIcon, GitHubIcon, LinearIcon, SlackIcon } from "~/components/brand-icons";
 import { HubLockup, PaseoMark } from "~/components/paseo-brand";
 
@@ -31,7 +32,7 @@ export const HUB_TRIGGER_SOURCES: readonly HubTriggerSource[] = [
 /** Examples of agent harnesses on connected daemons. */
 export const HUB_AGENT_HARNESSES = [
   { name: "Claude Code", Icon: ClaudeCodeIcon },
-  { name: "Codex", Icon: CodexIcon },
+  { name: "Agent Core", Icon: AgentCoreMark },
   { name: "OpenCode", Icon: OpenCodeIcon },
 ] as const;
 

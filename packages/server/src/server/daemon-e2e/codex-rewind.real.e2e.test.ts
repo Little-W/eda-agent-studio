@@ -37,7 +37,7 @@ async function fetchThreadId(client: DaemonClient, agentId: string): Promise<str
   const result = await client.fetchAgent({ agentId });
   const threadId = result?.agent.persistence?.sessionId ?? result?.agent.runtimeInfo?.sessionId;
   if (!threadId) {
-    throw new Error(`Agent ${agentId} does not have a visible Codex thread id`);
+    throw new Error(`Agent ${agentId} does not have a visible AgentCore thread id`);
   }
   return threadId;
 }
@@ -87,7 +87,7 @@ async function launchCodexRewindSession(
   const agent = await harness.client.createAgent({
     cwd,
     title,
-    ...getRealProviderConfig("codex"),
+    ...getRealProviderConfig("agent_core"),
   });
 
   return { agentId: agent.id, cwd, scratchPath };
@@ -149,13 +149,13 @@ describe("daemon E2E (real codex) - rewind", () => {
   let harness: CodexRewindHarness;
 
   beforeAll(async () => {
-    canRun = await canRunRealProvider("codex");
+    canRun = await canRunRealProvider("agent_core");
     if (!canRun) {
       return;
     }
     const logger = pino({ level: "silent" });
     const daemon = await createTestPaseoDaemon({
-      agentClients: createRealProviderClients(["codex"], logger),
+      agentClients: createRealProviderClients(["agent_core"], logger),
       logger,
     });
     const client = new DaemonClient({

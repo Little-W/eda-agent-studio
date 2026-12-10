@@ -17,18 +17,18 @@ use crate::chatwidget::tests::helpers::normalize_snapshot_paths;
 use crate::chatwidget::tests::helpers::render_bottom_popup;
 use crate::temporary_structured_request::TemporaryThreadKind;
 use crate::test_support::PathBufExt;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItem;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadSource;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::ThreadId;
-use codex_protocol::models::MessagePhase;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadSource;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::MessagePhase;
 use core_test_support::responses;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
@@ -96,16 +96,16 @@ fn bounds_the_entire_title_prompt_for_dense_unicode() {
 #[tokio::test]
 async fn cloud_conversations_save_the_first_message_if_generation_is_unavailable()
 -> color_eyre::Result<()> {
-    use codex_app_server_client::CloudOperation;
-    use codex_app_server_protocol::ClientRequest;
+    use agent_core_app_server_client::CloudOperation;
+    use agent_core_app_server_protocol::ClientRequest;
 
     let mut app = make_test_app().await;
     let thread_id = ThreadId::new();
     let (client, mut commands, _server_events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut app_server = crate::app_server_session::AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Cloud,
     );
     let mut tui = crate::tui::test_support::make_test_tui()?;
@@ -149,7 +149,7 @@ async fn cloud_conversations_save_the_first_message_if_generation_is_unavailable
         thread_id,
         /*parent_thread_id*/ None,
         "",
-        codex_app_server_protocol::ThreadStatus::Idle,
+        agent_core_app_server_protocol::ThreadStatus::Idle,
     );
     thread.name = None;
     read.response
@@ -338,10 +338,10 @@ async fn check_thread_title_generation(scenario: TitleScenario) -> color_eyre::R
         template = template.set_delay(std::time::Duration::from_secs(/*secs*/ 60));
     }
     let response = responses::mount_response_once(&server, template).await;
-    let codex_home = tempdir()?;
+    let agent_core_home = tempdir()?;
     let provider_id = "thread-title-test";
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "model = \"gpt-5.2\"\n\
              model_provider = \"{provider_id}\"\n\n\
@@ -359,9 +359,9 @@ async fn check_thread_title_generation(scenario: TitleScenario) -> color_eyre::R
     let (event_tx, mut event_rx) = unbounded_channel();
     app.local_settings.tui.animations = false;
     app.app_event_tx = AppEventSender::new(event_tx);
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
     app.config.sqlite =
-        codex_state::SqliteConfig::new_for_testing(codex_home.path().to_path_buf().abs());
+        agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().to_path_buf().abs());
     app.config.model = Some("gpt-5.2".to_string());
     app.config.model_provider_id = provider_id.to_string();
     app.config.model_provider = ModelProviderInfo {
@@ -678,10 +678,10 @@ async fn cloud_manual_rename_can_retry_after_an_in_flight_automatic_write() -> c
 {
     let thread_id = ThreadId::new();
     let (client, mut requests, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     let mut session = crate::app_server_session::AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::Cloud(client),
+        agent_core_app_server_client::AppServerClient::Cloud(client),
         crate::app_server_session::ThreadParamsMode::Remote,
     );
     let writer = session.automatic_thread_name_writer(thread_id, /*expected_name*/ None);
@@ -692,7 +692,7 @@ async fn cloud_manual_rename_can_retry_after_an_in_flight_automatic_write() -> c
         thread_id,
         /*parent_thread_id*/ None,
         "",
-        codex_app_server_protocol::ThreadStatus::Idle,
+        agent_core_app_server_protocol::ThreadStatus::Idle,
     );
     thread.name = None;
     requests
@@ -716,7 +716,7 @@ async fn cloud_manual_rename_can_retry_after_an_in_flight_automatic_write() -> c
         requests.try_recv().is_err(),
         "manual rename raced the automatic write"
     );
-    let acknowledge = |request: codex_app_server_client::CloudCommand| {
+    let acknowledge = |request: agent_core_app_server_client::CloudCommand| {
         request
             .response
             .send(Ok(Ok(serde_json::json!({}))))

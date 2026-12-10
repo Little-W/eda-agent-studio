@@ -1,8 +1,8 @@
 //! Replay is OpenAI-only; stored ciphertext survives opt-out and provider changes.
 
 use anyhow::Result;
-use codex_core::config::Config;
-use codex_features::Feature;
+use agent_core_core::config::Config;
+use agent_core_features::Feature;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_function_call;

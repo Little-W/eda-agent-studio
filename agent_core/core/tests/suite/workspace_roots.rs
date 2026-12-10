@@ -1,15 +1,15 @@
 use anyhow::Context;
 use anyhow::Result;
-use codex_core::EnvironmentConfig;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::RemoveOptions;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::sandbox::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::EnvironmentConfig;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::RemoveOptions;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::sandbox::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 #[cfg(windows)]
 use core_test_support::PathExt;
 use core_test_support::TestTargetOs;

@@ -1,14 +1,14 @@
 //! Selected threads require an allowed program on every HTTP and WebSocket model request.
 
 use anyhow::Result;
-use codex_core::RequiredCyberAccessPrograms;
-use codex_core::TurnInputRequest;
-use codex_core::TurnStartOptions;
-use codex_login::AuthHeaders;
-use codex_login::CodexAuth;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::turn_input::CyberAccessProgram;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::RequiredCyberAccessPrograms;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnStartOptions;
+use agent_core_login::AuthHeaders;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::test_codex::TestCodex;
 use core_test_support::test_codex::test_codex;

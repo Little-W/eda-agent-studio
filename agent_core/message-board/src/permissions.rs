@@ -1,7 +1,7 @@
 //! Backend-computed permissions and denials shared by board consumers.
 
-use codex_protocol::error::CodexErr;
-use codex_tools::FunctionCallError;
+use agent_core_protocol::error::CodexErr;
+use agent_core_tools::FunctionCallError;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;

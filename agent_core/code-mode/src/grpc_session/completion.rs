@@ -1,6 +1,6 @@
-use codex_code_mode_protocol::CodeModeToolResult;
-use codex_code_mode_protocol::grpc;
-use codex_code_mode_protocol::host::MAX_FRAME_BYTES;
+use agent_core_code_mode_protocol::CodeModeToolResult;
+use agent_core_code_mode_protocol::grpc;
+use agent_core_code_mode_protocol::host::MAX_FRAME_BYTES;
 use prost::Message;
 
 pub(super) fn request(

@@ -9,11 +9,11 @@ use std::sync::Arc;
 use cap_fs_ext::DirExt;
 use cap_fs_ext::MetadataExt;
 use cap_std::fs::Dir;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::Turn;
-use codex_protocol::ThreadId;
-use codex_protocol::models::local_image_label_text;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::Turn;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::local_image_label_text;
 
 use super::App;
 use crate::app_event::TranscriptExportDestination;

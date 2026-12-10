@@ -23,7 +23,7 @@ impl LocalStateDbStartupError {
     }
 
     pub fn is_corruption(&self) -> bool {
-        codex_state::is_sqlite_corruption_error(&self.source)
+        agent_core_state::is_sqlite_corruption_error(&self.source)
     }
 
     pub fn database_path(&self) -> &Path {

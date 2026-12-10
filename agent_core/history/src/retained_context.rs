@@ -11,10 +11,10 @@ pub use source::RetainedSource;
 pub use source::RetainedSourceId;
 pub use source::RetainedSourceRole;
 
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::GuardianRetentionPolicy;
-use codex_thread_context_ids::ThreadContextIds;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::GuardianRetentionPolicy;
+use agent_core_thread_context_ids::ThreadContextIds;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::collections::VecDeque;
@@ -63,7 +63,7 @@ pub struct RetainedUserMessage {
     pub origin: crate::UserInputOrigin,
     /// Original assistant phase; absent in legacy checkpoints and non-message evidence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phase: Option<codex_protocol::models::MessagePhase>,
+    pub phase: Option<agent_core_protocol::models::MessagePhase>,
 }
 
 /// Local facts use their acceptance counter; copied parent instructions use prefix order.
@@ -105,7 +105,7 @@ impl std::fmt::Debug for RetainedUserMessage {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 struct Ordered<T> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    revision: Option<codex_protocol::ResponseItemId>,
+    revision: Option<agent_core_protocol::ResponseItemId>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     inherited: bool,
     #[serde(default)]

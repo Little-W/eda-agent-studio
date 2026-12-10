@@ -15,7 +15,7 @@ use crate::discover_v2::capability_locations::tests::MANIFEST;
 use crate::discover_v2::capability_locations::tests::request;
 use crate::discover_v2::capability_locations::tests::write;
 use crate::discover_v2::capability_manager::CapabilityManager;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 
 const SKILL: &str =
     "---\nname: deploy\ndescription: Deploy the service.\n---\nPRIVATE_INSTRUCTION_BODY_SENTINEL\n";
@@ -33,20 +33,20 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
     for name in ["disabled", "unconfigured"] {
         write(
             temp.path(),
-            &format!("codex/plugins/cache/test/{name}/local/.codex-plugin/plugin.json"),
+            &format!("codex/plugins/cache/test/{name}/local/.agent-core-plugin/plugin.json"),
             MANIFEST,
         )?;
     }
     let inline_root = "codex/plugins/cache/test/unconfigured/local";
     write(
         temp.path(),
-        "codex/plugins/cache/test/disabled/local/.codex-plugin/plugin.json",
+        "codex/plugins/cache/test/disabled/local/.agent-core-plugin/plugin.json",
         r#"{"name":" ","interface":{"displayName":" "},"mcpServers":"./missing-mcp.json","apps":"./missing-apps.json"}"#,
     )?;
     let inline_manifest = r#"{"name":"inline","interface":{"displayName":" Inline Plugin "},"mcpServers":{"inline":{"command":"node"}}}"#;
     write(
         temp.path(),
-        &format!("{inline_root}/.codex-plugin/plugin.json"),
+        &format!("{inline_root}/.agent-core-plugin/plugin.json"),
         inline_manifest,
     )?;
     // Inline declarations take precedence over a conventional MCP file.
@@ -58,7 +58,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
     let root = "codex/plugins/cache/test/demo/local";
     write(
         temp.path(),
-        &format!("{root}/.codex-plugin/plugin.json"),
+        &format!("{root}/.agent-core-plugin/plugin.json"),
         r#"{"name":"demo","skills":"./skills"}"#,
     )?;
     let mcp_path = ".mcp.json";
@@ -70,7 +70,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
     for relative in [
         "skills/deploy/SKILL.md",
         "examples/deploy/SKILL.md",
-        ".codex-plugin/migrated-command-skills/deploy/SKILL.md",
+        ".agent-core-plugin/migrated-command-skills/deploy/SKILL.md",
         "skills/a/b/c/d/e/f/deploy/SKILL.md",
     ] {
         write(temp.path(), &format!("{root}/{relative}"), SKILL)?;
@@ -83,7 +83,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
     for nested in [format!("{root}/nested"), "codex/skills/nested".to_string()] {
         write(
             temp.path(),
-            &format!("{nested}/.codex-plugin/plugin.json"),
+            &format!("{nested}/.agent-core-plugin/plugin.json"),
             r#"{"name":"team"}"#,
         )?;
         write(
@@ -93,7 +93,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
         )?;
     }
     let file_system = LocalFileSystem::unsandboxed();
-    let plugin_root = request.codex_home.join("plugins/cache/test/demo/local")?;
+    let plugin_root = request.agent_core_home.join("plugins/cache/test/demo/local")?;
     let v1 = discover_root(
         &file_system,
         CapabilityRootDiscoverRequest {
@@ -147,7 +147,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
         .ok_or_else(|| anyhow::anyhow!("missing demo plugin"))?;
     assert_eq!(
         plugin.files.manifest.path,
-        plugin_root.join(".codex-plugin/plugin.json")?,
+        plugin_root.join(".agent-core-plugin/plugin.json")?,
     );
     assert_eq!(
         plugin.files.mcp_config.as_ref().map(|file| &file.path),
@@ -178,12 +178,12 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
         response.skills,
         vec![
             expected_skill(
-                request.codex_home.join("skills/deploy  skill/SKILL.md")?,
+                request.agent_core_home.join("skills/deploy  skill/SKILL.md")?,
                 "deploy skill",
             ),
             expected_skill(
                 request
-                    .codex_home
+                    .agent_core_home
                     .join("skills/nested/skills/deploy/SKILL.md")?,
                 "team:deploy"
             ),
@@ -192,7 +192,7 @@ async fn discovery_preserves_inventory_and_v1_metadata() -> anyhow::Result<()> {
         .map(|mut skill| {
             skill.discovery_root = Some(SkillDiscoveryRoot {
                 id: "codex-home-skills".to_string(),
-                path: request.codex_home.join("skills").expect("skills root"),
+                path: request.agent_core_home.join("skills").expect("skills root"),
             });
             skill
         })
@@ -239,9 +239,9 @@ fn expected_skill(path: PathUri, name: &str) -> ExecutorSkill {
 
 #[tokio::test]
 async fn discovery_reports_location_failures_without_paths() -> anyhow::Result<()> {
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
 
     let temp = tempfile::tempdir()?;
     request(temp.path())?;
@@ -279,10 +279,10 @@ async fn discovery_reports_location_failures_without_paths() -> anyhow::Result<(
 
 #[tokio::test]
 async fn discovery_resolves_optional_skill_metadata() -> anyhow::Result<()> {
-    use codex_protocol::protocol::Product;
-    use codex_skills::SkillDependencies;
-    use codex_skills::SkillPolicy;
-    use codex_skills::SkillToolDependency;
+    use agent_core_protocol::protocol::Product;
+    use agent_core_skills::SkillDependencies;
+    use agent_core_skills::SkillPolicy;
+    use agent_core_skills::SkillToolDependency;
 
     let dependencies = Some(SkillDependencies {
         tools: vec![SkillToolDependency {
@@ -329,7 +329,7 @@ policy:
         let plugin_root = "codex/plugins/cache/test/demo/local";
         write(
             temp.path(),
-            &format!("{plugin_root}/.codex-plugin/plugin.json"),
+            &format!("{plugin_root}/.agent-core-plugin/plugin.json"),
             MANIFEST,
         )?;
         for root in [
@@ -351,16 +351,16 @@ policy:
             })
             .await?;
         let mut expected =
-            expected_skill(request.codex_home.join("skills/deploy/SKILL.md")?, "deploy");
+            expected_skill(request.agent_core_home.join("skills/deploy/SKILL.md")?, "deploy");
         expected.dependencies = dependencies;
         expected.policy = policy;
         expected.discovery_root = Some(SkillDiscoveryRoot {
             id: "codex-home-skills".to_string(),
-            path: request.codex_home.join("skills")?,
+            path: request.agent_core_home.join("skills")?,
         });
         assert_eq!(response.skills, vec![expected.clone()]);
         expected.path = request
-            .codex_home
+            .agent_core_home
             .join("plugins/cache/test/demo/local/skills/deploy/SKILL.md")?;
         expected.name = "demo:deploy".into();
         expected.discovery_root = None;

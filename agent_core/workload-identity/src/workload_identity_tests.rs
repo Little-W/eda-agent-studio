@@ -4,11 +4,11 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use codex_http_client::BuildCustomCaTransportError;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::HttpError;
-use codex_http_client::OutboundProxyPolicy;
-use codex_http_client::RouteAwareClientPoolError;
+use agent_core_http_client::BuildCustomCaTransportError;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_http_client::RouteAwareClientPoolError;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use url::Url;
@@ -492,7 +492,7 @@ async fn managed_exchange_denies_before_reading_assertion_or_sending() {
     let server = MockServer::start().await;
     let (_home, assertion_path) = assertion_file("assertion");
     std::fs::remove_file(&assertion_path).unwrap();
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     let exchange = WorkloadIdentityExchange::new(
         WorkloadIdentityConfig::new(
             "rule".into(),
@@ -508,20 +508,20 @@ async fn managed_exchange_denies_before_reading_assertion_or_sending() {
     assert!(matches!(
         exchange.resolve().await,
         Err(WorkloadIdentityError::Policy(
-            codex_http_client::NetworkPolicyDenied::Unavailable
+            agent_core_http_client::NetworkPolicyDenied::Unavailable
         ))
     ));
     assert!(server.received_requests().await.unwrap().is_empty());
     controller.publish(
         controller.policy().revision(),
-        codex_http_client::DestinationPolicy::Restricted {
+        agent_core_http_client::DestinationPolicy::Restricted {
             allowed_hosts: Default::default(),
         },
     );
     assert!(matches!(
         exchange.resolve().await,
         Err(WorkloadIdentityError::Policy(
-            codex_http_client::NetworkPolicyDenied::Destination
+            agent_core_http_client::NetworkPolicyDenied::Destination
         ))
     ));
     assert!(server.received_requests().await.unwrap().is_empty());
@@ -538,10 +538,10 @@ async fn managed_exchange_revokes_an_active_token_response() {
         .mount(&server)
         .await;
     let (_home, assertion_path) = assertion_file("assertion");
-    let controller = codex_http_client::NetworkPolicyController::default();
+    let controller = agent_core_http_client::NetworkPolicyController::default();
     controller.publish(
         controller.policy().revision(),
-        codex_http_client::DestinationPolicy::Unrestricted,
+        agent_core_http_client::DestinationPolicy::Unrestricted,
     );
     let exchange = WorkloadIdentityExchange::new(
         WorkloadIdentityConfig::new(
@@ -561,7 +561,7 @@ async fn managed_exchange_revokes_an_active_token_response() {
         }
         controller.publish(
             controller.policy().revision(),
-            codex_http_client::DestinationPolicy::Restricted {
+            agent_core_http_client::DestinationPolicy::Restricted {
                 allowed_hosts: Default::default(),
             },
         );
@@ -574,7 +574,7 @@ async fn managed_exchange_revokes_an_active_token_response() {
     assert!(matches!(
         result,
         Err(WorkloadIdentityError::Policy(
-            codex_http_client::NetworkPolicyDenied::Revoked
+            agent_core_http_client::NetworkPolicyDenied::Revoked
         ))
     ));
 }

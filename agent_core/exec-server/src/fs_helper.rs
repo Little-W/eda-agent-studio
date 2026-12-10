@@ -1,7 +1,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_utils_path_uri::PathUri;
 use serde::Deserialize;
 use serde::Serialize;
 use tokio::io;
@@ -387,7 +387,7 @@ pub(crate) async fn run_direct_request(
             }))
         }
         FsHelperRequest::GetMetadataBatch(params) => {
-            let results = codex_file_system::resolve_metadata_batch(
+            let results = agent_core_file_system::resolve_metadata_batch(
                 &file_system,
                 &params.paths,
                 GetMetadataOptions {
@@ -505,7 +505,7 @@ pub(crate) fn map_fs_error(err: io::Error) -> JSONRPCErrorError {
 
 #[cfg(test)]
 mod tests {
-    use codex_utils_path_uri::PathUri;
+    use agent_core_utils_path_uri::PathUri;
     use pretty_assertions::assert_eq;
     use serde_json::json;
 

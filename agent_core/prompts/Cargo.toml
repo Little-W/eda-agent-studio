@@ -1,12 +1,12 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-prompts"
+name = "agent-core-prompts"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_prompts"
+name = "agent_core_prompts"
 path = "src/lib.rs"
 
 [lints]
@@ -14,18 +14,18 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-codex-collaboration-mode-templates = { workspace = true }
-codex-context-fragments = { workspace = true }
-codex-execpolicy-rules = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-guardian-context = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-cached-str = { workspace = true }
-codex-utils-template = { workspace = true }
+agent-core-collaboration-mode-templates = { workspace = true }
+agent-core-context-fragments = { workspace = true }
+agent-core-execpolicy-rules = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-guardian-context = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-cached-str = { workspace = true }
+agent-core-utils-template = { workspace = true }
 tracing = { workspace = true }
 whoami = { workspace = true }
 
 [dev-dependencies]
-codex-protocol-test-support = { workspace = true }
+agent-core-protocol-test-support = { workspace = true }
 pretty_assertions = { workspace = true }

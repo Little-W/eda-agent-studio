@@ -1,6 +1,6 @@
 use super::ConfiguredGitMarketplace;
 use super::git::CloneReference;
-use codex_config::types::MarketplaceSourceType;
+use agent_core_config::types::MarketplaceSourceType;
 use serde::Deserialize;
 use serde::Serialize;
 use std::path::Path;

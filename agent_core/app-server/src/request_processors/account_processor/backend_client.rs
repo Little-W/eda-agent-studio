@@ -9,7 +9,7 @@ impl AccountRequestProcessor {
     pub(super) fn backend_client<'a>(
         &'a self,
         auth: &'a CodexAuth,
-        http_client_factory: codex_http_client::HttpClientFactory,
+        http_client_factory: agent_core_http_client::HttpClientFactory,
     ) -> BoxFuture<'a, Result<BackendClient, JSONRPCErrorError>> {
         Box::pin(async move {
             let config = self.load_latest_config().await;
@@ -22,7 +22,7 @@ impl AccountRequestProcessor {
         &'a self,
         config: &'a Config,
         auth: &'a CodexAuth,
-        http_client_factory: codex_http_client::HttpClientFactory,
+        http_client_factory: agent_core_http_client::HttpClientFactory,
     ) -> BoxFuture<'a, Result<BackendClient, JSONRPCErrorError>> {
         Box::pin(async move {
             let runtime = self

@@ -1,10 +1,10 @@
 //! Covers policy substitution, terminal output contracts, truncation, and rejection-text overrides.
 
-use codex_context_fragments::ContextualUserFragment;
-use codex_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS;
-use codex_guardian_context::truncate_text;
-use codex_protocol::TranscriptFormat;
-use codex_protocol_test_support::ContentItemTestExt;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS;
+use agent_core_guardian_context::truncate_text;
+use agent_core_protocol::TranscriptFormat;
+use agent_core_protocol_test_support::ContentItemTestExt;
 use pretty_assertions::assert_eq;
 
 use super::GuardianClassifierInstructions;

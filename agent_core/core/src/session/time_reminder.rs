@@ -1,10 +1,10 @@
 use chrono::DateTime;
 use chrono::Utc;
-use codex_features::CurrentTimeReminderDeliveryMode;
-use codex_features::Feature;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ResponseItem;
+use agent_core_features::CurrentTimeReminderDeliveryMode;
+use agent_core_features::Feature;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ResponseItem;
 
 use super::session::Session;
 use super::turn_context::TurnContext;
@@ -41,7 +41,7 @@ pub(super) fn apply_persistent_defaults(config: &mut Config) {
 pub(crate) struct CurrentTimeReminderState {
     last_delivery_time: Option<DateTime<Utc>>,
     last_window_id: Option<String>,
-    last_clock_failure: Option<(String, codex_protocol::ContextWindowId)>,
+    last_clock_failure: Option<(String, agent_core_protocol::ContextWindowId)>,
     pending_user_or_tool_output_boundary: bool,
 }
 

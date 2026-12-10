@@ -1,7 +1,7 @@
 use super::*;
 use crate::app_event::ConnectorsSnapshot;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::AppListUpdatedNotification;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::AppListUpdatedNotification;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

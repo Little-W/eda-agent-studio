@@ -4,12 +4,12 @@ use crate::DEFAULT_CHATGPT_BASE_URL;
 use crate::ProviderAuthContext;
 use crate::SharedModelProvider;
 use crate::provider::provider_uses_first_party_auth_path;
-use codex_features::RuntimeAuthMode;
-use codex_login::AuthConfig;
-use codex_login::AuthManager;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::resolve_installation_id;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_login::AuthConfig;
+use agent_core_login::AuthManager;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::resolve_installation_id;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use tokio::sync::OnceCell;
@@ -57,8 +57,8 @@ impl LocalProviderAuth {
             let runtime = auth
                 .runtime
                 .get_or_try_init(|| async {
-                    let codex_home = auth.config.codex_home.clone().try_into()?;
-                    let installation_id = resolve_installation_id(&codex_home).await?;
+                    let agent_core_home = auth.config.agent_core_home.clone().try_into()?;
+                    let installation_id = resolve_installation_id(&agent_core_home).await?;
                     Ok::<_, std::io::Error>(Arc::new(RuntimeAuthManager::for_codex(
                         Arc::clone(credentials),
                         auth.config

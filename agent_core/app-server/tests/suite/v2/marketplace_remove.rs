@@ -3,15 +3,15 @@ use std::time::Duration;
 use anyhow::Context;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::MarketplaceRemoveParams;
-use codex_app_server_protocol::MarketplaceRemoveResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::MarketplaceConfigUpdate;
-use codex_config::record_user_marketplace;
-use codex_core::config::set_project_trust_level;
-use codex_core_plugins::installed_marketplaces::marketplace_install_root;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::MarketplaceRemoveParams;
+use agent_core_app_server_protocol::MarketplaceRemoveResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::MarketplaceConfigUpdate;
+use agent_core_config::record_user_marketplace;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_core_plugins::installed_marketplaces::marketplace_install_root;
+use agent_core_protocol::config_types::TrustLevel;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use test_case::test_case;
@@ -28,8 +28,8 @@ fn configured_marketplace_update() -> MarketplaceConfigUpdate<'static> {
     }
 }
 
-fn write_installed_marketplace(codex_home: &std::path::Path, marketplace_name: &str) -> Result<()> {
-    let root = marketplace_install_root(codex_home).join(marketplace_name);
+fn write_installed_marketplace(agent_core_home: &std::path::Path, marketplace_name: &str) -> Result<()> {
+    let root = marketplace_install_root(agent_core_home).join(marketplace_name);
     std::fs::create_dir_all(root.join(".agents/plugins"))?;
     std::fs::write(root.join(".agents/plugins/marketplace.json"), "{}")?;
     Ok(())
@@ -50,15 +50,15 @@ fn canonicalize_path_with_existing_parent(path: &std::path::Path) -> Result<std:
 #[test_case(true; "user entry and snapshot")]
 #[tokio::test]
 async fn marketplace_remove_deletes_config_and_installed_root(user_entry: bool) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     if user_entry {
-        record_user_marketplace(codex_home.path(), "debug", &configured_marketplace_update())?;
+        record_user_marketplace(agent_core_home.path(), "debug", &configured_marketplace_update())?;
     }
-    write_installed_marketplace(codex_home.path(), "debug")?;
-    let installed_root = marketplace_install_root(codex_home.path()).join("debug");
+    write_installed_marketplace(agent_core_home.path(), "debug")?;
+    let installed_root = marketplace_install_root(agent_core_home.path()).join("debug");
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let response: MarketplaceRemoveResponse = mcp
@@ -78,7 +78,7 @@ async fn marketplace_remove_deletes_config_and_installed_root(user_entry: bool) 
         canonicalize_path_with_existing_parent(&installed_root)?,
     );
 
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     if user_entry {
         let config = std::fs::read_to_string(config_path)?;
         assert!(!config.contains("[marketplaces.debug]"));
@@ -86,7 +86,7 @@ async fn marketplace_remove_deletes_config_and_installed_root(user_entry: bool) 
         assert!(!config_path.exists());
     }
     assert!(
-        !marketplace_install_root(codex_home.path())
+        !marketplace_install_root(agent_core_home.path())
             .join("debug")
             .exists()
     );
@@ -95,10 +95,10 @@ async fn marketplace_remove_deletes_config_and_installed_root(user_entry: bool) 
 
 #[tokio::test]
 async fn marketplace_remove_rejects_unknown_marketplace() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -125,21 +125,21 @@ async fn marketplace_remove_rejects_unknown_marketplace() -> Result<()> {
 
 #[tokio::test]
 async fn marketplace_remove_ignores_startup_project_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     // TestAppServer starts in CODEX_HOME, so put project config there to verify
     // that the global marketplace RPC does not use it.
-    std::fs::create_dir_all(codex_home.path().join(".git"))?;
-    std::fs::create_dir_all(codex_home.path().join(".codex"))?;
-    let project_config_path = codex_home.path().join(".codex/config.toml");
+    std::fs::create_dir_all(agent_core_home.path().join(".git"))?;
+    std::fs::create_dir_all(agent_core_home.path().join(".codex"))?;
+    let project_config_path = agent_core_home.path().join(".codex/config.toml");
     let project_config = "[marketplaces.debug]\nsource_type = \"git\"\nsource = \"https://github.com/owner/repo.git\"\n";
     std::fs::write(&project_config_path, project_config)?;
-    set_project_trust_level(codex_home.path(), codex_home.path(), TrustLevel::Trusted)?;
-    write_installed_marketplace(codex_home.path(), "debug")?;
+    set_project_trust_level(agent_core_home.path(), agent_core_home.path(), TrustLevel::Trusted)?;
+    write_installed_marketplace(agent_core_home.path(), "debug")?;
     let snapshot_path =
-        marketplace_install_root(codex_home.path()).join("debug/.agents/plugins/marketplace.json");
+        marketplace_install_root(agent_core_home.path()).join("debug/.agents/plugins/marketplace.json");
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let response: MarketplaceRemoveResponse = mcp

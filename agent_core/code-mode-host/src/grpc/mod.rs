@@ -12,18 +12,18 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
-use codex_code_mode_protocol::CellId;
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::CodeModeSession;
-use codex_code_mode_protocol::CodeModeSessionOptions;
-use codex_code_mode_protocol::TerminateRequest;
-use codex_code_mode_protocol::WaitRequest;
-use codex_code_mode_protocol::grpc as proto;
-use codex_code_mode_protocol::grpc::code_mode_host_server::CodeModeHost;
-use codex_code_mode_protocol::host::LEGACY_MAX_PENDING_DELEGATE_CALLS;
-use codex_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS;
-use codex_code_mode_runtime::ToolPreload;
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_code_mode_protocol::CellId;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::CodeModeSession;
+use agent_core_code_mode_protocol::CodeModeSessionOptions;
+use agent_core_code_mode_protocol::TerminateRequest;
+use agent_core_code_mode_protocol::WaitRequest;
+use agent_core_code_mode_protocol::grpc as proto;
+use agent_core_code_mode_protocol::grpc::code_mode_host_server::CodeModeHost;
+use agent_core_code_mode_protocol::host::LEGACY_MAX_PENDING_DELEGATE_CALLS;
+use agent_core_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS;
+use agent_core_code_mode_runtime::ToolPreload;
+use agent_core_protocol::protocol::W3cTraceContext;
 use futures::Stream;
 use futures::StreamExt;
 use tokio::sync::mpsc;
@@ -439,7 +439,7 @@ impl CodeModeHost for GrpcCodeModeHost {
         let request = request.into_inner();
         let open_session_span = tracing::info_span!("code_mode_host.grpc.open_session");
         if let Some(trace) = trace.as_ref() {
-            codex_otel::set_parent_from_w3c_trace_context(&open_session_span, trace);
+            agent_core_otel::set_parent_from_w3c_trace_context(&open_session_span, trace);
         }
         Box::pin(
             self.open_session_request(request)
@@ -509,10 +509,10 @@ impl CodeModeHost for GrpcCodeModeHost {
             call_id = %request.tool_call_id,
         );
         if let Some(trace) = trace.as_ref() {
-            codex_otel::set_parent_from_w3c_trace_context(&execute_span, trace);
+            agent_core_otel::set_parent_from_w3c_trace_context(&execute_span, trace);
         }
         let callback_traceparent =
-            codex_otel::span_w3c_trace_context(&execute_span).and_then(|trace| trace.traceparent);
+            agent_core_otel::span_w3c_trace_context(&execute_span).and_then(|trace| trace.traceparent);
         Box::pin(
             self.execute_request(request, callback_traceparent)
                 .instrument(execute_span),

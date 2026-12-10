@@ -26,7 +26,7 @@ fn tool_call_id_replaces_platform_equivalent_names() {
                 "mixed-case-call".to_string(),
             ),
             (
-                "codex_tool_call_id".to_string(),
+                "agent_core_tool_call_id".to_string(),
                 "lowercase-call".to_string(),
             ),
             ("OTHER".to_string(), "unchanged".to_string()),
@@ -42,7 +42,7 @@ fn tool_call_id_replaces_platform_equivalent_names() {
                 "mixed-case-call".to_string(),
             ),
             (
-                "codex_tool_call_id".to_string(),
+                "agent_core_tool_call_id".to_string(),
                 "lowercase-call".to_string(),
             ),
         ]);

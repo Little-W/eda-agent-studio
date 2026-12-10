@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
-use codex_analytics::InvocationType;
-use codex_extension_api::ExtensionMetrics;
-use codex_extension_api::FunctionCallError;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolExecutor;
-use codex_extension_api::ToolExecutorFuture;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolSpec;
+use agent_core_analytics::InvocationType;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_extension_api::FunctionCallError;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolExecutor;
+use agent_core_extension_api::ToolExecutorFuture;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolSpec;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
@@ -194,7 +194,7 @@ impl ToolExecutor for ReadTool {
                 // This is an attempted read, not a successful invocation or a backend RPC.
                 tracing::event!(
                     name: "codex.skill_read.source_selected",
-                    target: "codex_otel.trace_safe",
+                    target: "agent_core_otel.trace_safe",
                     tracing::Level::INFO,
                     event.name = "codex.skill_read.source_selected",
                     conversation.id = %self.context.thread_id,
@@ -231,7 +231,7 @@ impl ToolExecutor for ReadTool {
                                     .iter()
                                     .find(|env| env.environment_id == id)
                             })
-                            .map(codex_extension_api::ToolEnvironment::fs)
+                            .map(agent_core_extension_api::ToolEnvironment::fs)
                             .ok_or_else(|| {
                                 outcome = "environment_unavailable";
                                 FunctionCallError::RespondToModel(

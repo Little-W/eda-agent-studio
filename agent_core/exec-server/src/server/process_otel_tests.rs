@@ -7,20 +7,20 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codex_exec_server_protocol::JSONRPCMessage;
-use codex_exec_server_protocol::JSONRPCRequest;
-use codex_exec_server_protocol::RequestId;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_network_proxy::RemoteNetworkProxyConfig;
-use codex_network_proxy::RemoteNetworkProxyLaunchConfig;
-use codex_otel::OtelExporter;
-use codex_otel::OtelHttpProtocol;
-use codex_otel::OtelProvider;
-use codex_otel::OtelSettings;
-use codex_protocol::protocol::W3cTraceContext;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server_protocol::JSONRPCMessage;
+use agent_core_exec_server_protocol::JSONRPCRequest;
+use agent_core_exec_server_protocol::RequestId;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::RemoteNetworkProxyConfig;
+use agent_core_network_proxy::RemoteNetworkProxyLaunchConfig;
+use agent_core_otel::OtelExporter;
+use agent_core_otel::OtelHttpProtocol;
+use agent_core_otel::OtelProvider;
+use agent_core_otel::OtelSettings;
+use agent_core_protocol::protocol::W3cTraceContext;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -408,7 +408,7 @@ fn exported_sandbox_denial_keeps_launch_identity_and_separate_exit_outcome() {
             std::fs::write(&private_file, PRIVATE_PAYLOAD).expect("write test file");
             let cwd = PathUri::from_host_native_path(directory.path()).expect("cwd URI");
             let sandbox = crate::FileSystemSandboxContext::from_permission_profile(
-                codex_protocol::models::PermissionProfile::read_only(),
+                agent_core_protocol::models::PermissionProfile::read_only(),
                 cwd.clone(),
             );
             for (index, span) in LAUNCH_SPANS.into_iter().enumerate() {
@@ -625,11 +625,11 @@ fn exported_logs(
     };
     let otel = OtelProvider::try_new(&OtelSettings {
         headers_helper: None,
-        http_client_factory: codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        http_client_factory: agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
         environment: "test".to_string(),
-        service_name: "codex-exec-server".to_string(),
+        service_name: "agent-core-exec-server".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
         exporter,
         trace_exporter: if export_traces {

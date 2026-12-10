@@ -3,7 +3,7 @@
 use crate::style::accent_color_on;
 use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_hyperlinks::prefix_hyperlink_lines;
-use codex_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::AsyncUserInputQuestion;
 use ratatui::style::Style;
 use ratatui::text::Span;
 use std::ops::Range;

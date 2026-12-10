@@ -31,7 +31,7 @@ export class ToolPolicyUnsupportedError extends Error {
   ) {
     super(
       reason ??
-        `Provider '${provider}' cannot preapprove exact MCP tools for unattended execution; select Claude, Codex, or OpenCode`,
+        `Provider '${provider}' cannot preapprove exact MCP tools for unattended execution; select Claude, AgentCore, or OpenCode`,
     );
     this.name = "ToolPolicyUnsupportedError";
   }

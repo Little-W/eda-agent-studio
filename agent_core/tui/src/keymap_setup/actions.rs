@@ -11,8 +11,8 @@
 
 use std::collections::BTreeSet;
 
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use crossterm::event::KeyEvent;
 
 use crate::keymap::RuntimeKeymap;

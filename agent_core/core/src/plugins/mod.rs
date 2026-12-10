@@ -10,12 +10,12 @@ mod skill_snapshot_tests;
 pub(crate) mod test_support;
 
 use crate::config::Config;
-use codex_core_plugins::PluginsManager;
-use codex_login::AuthManager;
-use codex_skills_extension::HostSkillsService;
+use agent_core_core_plugins::PluginsManager;
+use agent_core_login::AuthManager;
+use agent_core_skills_extension::HostSkillsService;
 use std::sync::Arc;
 
-pub(crate) use codex_plugin::PluginCapabilitySummary;
+pub(crate) use agent_core_plugin::PluginCapabilitySummary;
 
 pub(crate) use discoverable::list_tool_suggest_discoverable_plugins;
 pub(crate) use injection::build_plugin_injections;
@@ -35,11 +35,11 @@ pub fn plugins_manager_for_config(
     auth_manager: Arc<AuthManager>,
 ) -> PluginsManager {
     let skill_root_loader = Arc::new(HostSkillsService::new(
-        config.codex_home.clone(),
+        config.agent_core_home.clone(),
         /*bundled_skills_enabled*/ false,
     ));
     PluginsManager::new(
-        config.codex_home.to_path_buf(),
+        config.agent_core_home.to_path_buf(),
         auth_manager,
         skill_root_loader,
     )
@@ -53,15 +53,15 @@ pub async fn plugins_manager_for_config_with_runtime(
 ) -> anyhow::Result<PluginsManager> {
     if !config
         .features
-        .enabled(codex_features::Feature::RuntimeAgentInstances)
+        .enabled(agent_core_features::Feature::RuntimeAgentInstances)
     {
         return Ok(plugins_manager_for_config(config, auth_manager));
     }
-    codex_model_provider::validate_runtime_destination(Some(&config.chatgpt_base_url))?;
-    if !codex_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url) {
+    agent_core_model_provider::validate_runtime_destination(Some(&config.chatgpt_base_url))?;
+    if !agent_core_runtime_agent_instance::is_openai_api_url(&config.chatgpt_base_url) {
         return Ok(plugins_manager_for_config(config, auth_manager));
     }
-    let installation_id = crate::resolve_installation_id(&config.codex_home).await?;
+    let installation_id = crate::resolve_installation_id(&config.agent_core_home).await?;
     let runtime = crate::runtime_auth::build_runtime_auth_manager(
         config,
         Arc::clone(&auth_manager),
@@ -69,12 +69,12 @@ pub async fn plugins_manager_for_config_with_runtime(
     );
     let slot = Arc::new(runtime.map(std::sync::OnceLock::from).unwrap_or_default());
     Ok(PluginsManager::new_with_options(
-        config.codex_home.to_path_buf(),
-        Some(codex_protocol::protocol::Product::Codex),
+        config.agent_core_home.to_path_buf(),
+        Some(agent_core_protocol::protocol::Product::Codex),
         auth_manager,
         slot,
         Arc::new(HostSkillsService::new(
-            config.codex_home.clone(),
+            config.agent_core_home.clone(),
             /*bundled_skills_enabled*/ false,
         )),
     ))

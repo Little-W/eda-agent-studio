@@ -9,8 +9,8 @@ use crate::app::tests::make_test_app_with_channels;
 use crate::clipboard_copy::worker::PasteSource;
 use crate::history_cell::AgentMarkdownCell;
 use crate::keymap::KeymapContext;
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
 use crossterm::event::MouseEvent;
 use pretty_assertions::assert_eq;
 use ratatui::layout::Size;
@@ -39,7 +39,7 @@ async fn document_preview_scenario() -> Result<()> {
     app.local_settings.tui.animations = false;
     let dir = tempfile::tempdir()?;
     app.config.cwd =
-        codex_utils_absolute_path::AbsolutePathBuf::try_from(dir.path().canonicalize()?)?;
+        agent_core_utils_absolute_path::AbsolutePathBuf::try_from(dir.path().canonicalize()?)?;
     let mut server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
     let parent = server.start_thread(&app.config).await?.session.thread_id;
     attach_thread(&mut app, parent);
@@ -963,9 +963,9 @@ async fn binary_preview_notice_depends_on_contents() -> Result<()> {
 fn preview_error_keeps_the_filename_visible_in_a_narrow_pane() -> Result<()> {
     let path = PathUri::parse("file:///archive/worktrees/docs/2026-09-11-tmux-attach-freeze.md")?;
     let message = |method: &str, reason: &str| {
-        let error = codex_app_server_client::TypedRequestError::Server {
+        let error = agent_core_app_server_client::TypedRequestError::Server {
             method: method.into(),
-            source: codex_app_server_protocol::JSONRPCErrorError {
+            source: agent_core_app_server_protocol::JSONRPCErrorError {
                 code: -32603,
                 data: None,
                 message: reason.into(),

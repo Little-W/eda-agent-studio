@@ -3,17 +3,17 @@
 
 use std::collections::BTreeMap;
 
-use codex_tools::FunctionCallError;
-use codex_tools::JsonSchema;
-use codex_tools::JsonToolOutput;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolCall;
-use codex_tools::ToolEnvironment;
-use codex_tools::ToolExecutor;
-use codex_tools::ToolName;
-use codex_tools::ToolPayload;
-use codex_tools::ToolSpec;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_tools::FunctionCallError;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::JsonToolOutput;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolCall;
+use agent_core_tools::ToolEnvironment;
+use agent_core_tools::ToolExecutor;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolPayload;
+use agent_core_tools::ToolSpec;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use futures::StreamExt;
 use serde::Deserialize;
 use serde_json::json;
@@ -107,7 +107,7 @@ impl ToolExecutor for CopyFileTool {
         ])
     }
 
-    fn handle<'a>(&'a self, call: ToolCall<'a>) -> codex_tools::ToolExecutorFuture<'a> {
+    fn handle<'a>(&'a self, call: ToolCall<'a>) -> agent_core_tools::ToolExecutorFuture<'a> {
         Box::pin(async move {
             let args = CopyFileArgs::parse(call.function_arguments()?)?;
             let [source, target] = call.environments.as_slice() else {
@@ -157,7 +157,7 @@ impl ToolExecutor for CopyFileTool {
                     ))
                 })?;
             let output = json!({"bytes_copied": bytes_copied});
-            Ok(Box::new(JsonToolOutput::new(output)) as Box<dyn codex_tools::ToolOutput>)
+            Ok(Box::new(JsonToolOutput::new(output)) as Box<dyn agent_core_tools::ToolOutput>)
         })
     }
 }

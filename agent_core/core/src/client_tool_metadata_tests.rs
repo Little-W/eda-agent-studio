@@ -1,13 +1,13 @@
 use super::*;
-use codex_api::ResponseCreateWsRequest;
-use codex_api::ResponsesApiRequest;
-use codex_api::ResponsesWsRequest;
-use codex_protocol::models::ExecutedToolCall;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_protocol::models::ResponseInputItem;
-use codex_protocol::models::ToolResultMetadata;
-use codex_protocol::models::ToolResultSource;
-use codex_protocol::models::ToolResultSources;
+use agent_core_api::ResponseCreateWsRequest;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::ResponsesWsRequest;
+use agent_core_protocol::models::ExecutedToolCall;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_protocol::models::ResponseInputItem;
+use agent_core_protocol::models::ToolResultMetadata;
+use agent_core_protocol::models::ToolResultSource;
+use agent_core_protocol::models::ToolResultSources;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::collections::HashMap;
@@ -45,6 +45,8 @@ fn request_with_metadata_and_source(
     ResponsesApiRequest {
         request_country: Default::default(),
         model: "test".to_string(),
+        temperature: None,
+        top_p: None,
         input: vec![output],
         tools: None,
         tool_choice: "auto".to_string(),

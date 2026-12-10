@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::history_cell::StartupWarningsCell;
-use codex_app_server_protocol::McpServerStartupFailureReason;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathConvention;
+use agent_core_app_server_protocol::McpServerStartupFailureReason;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathConvention;
 use pretty_assertions::assert_eq;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -48,7 +48,7 @@ async fn deprecation_delivery_deduplicates_retained_transcript() -> Result<()> {
     let mut tui = crate::tui::test_support::make_test_tui()?;
     tui.set_owned_screen(/*owned*/ false)?;
     let notice = ServerNotification::DeprecationNotice(
-        codex_app_server_protocol::DeprecationNoticeNotification {
+        agent_core_app_server_protocol::DeprecationNoticeNotification {
             summary: "`legacy_option` is deprecated.".into(),
             details: Some("Remove it from your configuration.".into()),
         },
@@ -96,7 +96,7 @@ async fn deprecation_delivery_deduplicates_retained_transcript() -> Result<()> {
     ] {
         app.chat_widget.handle_server_notification(
             ServerNotification::DeprecationNotice(
-                codex_app_server_protocol::DeprecationNoticeNotification {
+                agent_core_app_server_protocol::DeprecationNoticeNotification {
                     summary: summary.into(),
                     details: details.map(str::to_owned),
                 },
@@ -279,7 +279,7 @@ async fn startup_skill_load_order_preserves_runtime_error_recurrence() -> Result
         app.chat_widget.app_server_path_convention = Some(PathConvention::Posix);
         app.chat_widget.handle_thread_session_quiet(session);
         let response = SkillsListResponse {
-            data: vec![codex_app_server_protocol::SkillsListEntry {
+            data: vec![agent_core_app_server_protocol::SkillsListEntry {
                 cwd: PathBuf::from(server_cwd),
                 skills: vec![],
                 errors: vec![SkillErrorInfo {

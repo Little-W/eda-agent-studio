@@ -8,27 +8,27 @@ use crate::realtime_conversation::RealtimeConversationManager;
 use crate::realtime_history::handoff::HandoffSettlement;
 use crate::realtime_history::handoff::PreparedRealtimeInput;
 use crate::state::SessionState;
-use codex_history::CodexHarnessMetadata;
-use codex_history::RealtimeHandoffMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_protocol::ResponseItemId;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ErrorEvent;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::realtime::RealtimeHandoffMode;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_protocol::turn_input::NotSubmittedReason;
-use codex_protocol::turn_input::TurnInputMode;
-use codex_protocol::turn_input::TurnInputRequest;
-use codex_protocol::turn_input::TurnInputSubmission;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_user_input::ResolvedUserInput;
-use codex_utils_output_truncation::TruncationPolicy;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::RealtimeHandoffMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ErrorEvent;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::realtime::RealtimeHandoffMode;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::turn_input::NotSubmittedReason;
+use agent_core_protocol::turn_input::TurnInputMode;
+use agent_core_protocol::turn_input::TurnInputRequest;
+use agent_core_protocol::turn_input::TurnInputSubmission;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_user_input::ResolvedUserInput;
+use agent_core_utils_output_truncation::TruncationPolicy;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -183,7 +183,7 @@ impl Session {
 
     pub(crate) async fn route_realtime_handoff(
         self: &Arc<Self>,
-        handoff: &codex_protocol::protocol::RealtimeHandoffRequested,
+        handoff: &agent_core_protocol::protocol::RealtimeHandoffRequested,
         preserve_transcript: bool,
         source: Option<&AttestedHandoffSource>,
     ) -> Result<(), &'static str> {
@@ -554,7 +554,7 @@ impl Session {
     /// reconstructs context for the next real turn without creating a boundary.
     pub(super) fn realtime_carryover_input(item: &RealtimeItem) -> Option<ResponseItemEnvelope> {
         let RealtimeItemContent::SessionInputSaved {
-            reason: codex_protocol::realtime::SessionInputReason::SessionEnd,
+            reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd,
             input_item_id,
             input,
             ..

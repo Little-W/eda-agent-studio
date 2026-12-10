@@ -19,7 +19,7 @@ mod storage;
 pub mod workspace;
 mod workspace_lock;
 
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -80,8 +80,8 @@ signal to remove stale memories derived only from those resources.
 }
 
 mod stage_one {
-    pub(super) const REASONING_EFFORT: codex_protocol::openai_models::ReasoningEffort =
-        codex_protocol::openai_models::ReasoningEffort::Low;
+    pub(super) const REASONING_EFFORT: agent_core_protocol::openai_models::ReasoningEffort =
+        agent_core_protocol::openai_models::ReasoningEffort::Low;
     pub(super) const CONCURRENCY_LIMIT: usize = 8;
     pub(super) const JOB_LEASE_SECONDS: i64 = 3_600;
     pub(super) const JOB_RETRY_DELAY_SECONDS: i64 = 3_600;
@@ -104,8 +104,8 @@ mod stage_one {
 }
 
 mod stage_two {
-    pub(super) const REASONING_EFFORT: codex_protocol::openai_models::ReasoningEffort =
-        codex_protocol::openai_models::ReasoningEffort::Medium;
+    pub(super) const REASONING_EFFORT: agent_core_protocol::openai_models::ReasoningEffort =
+        agent_core_protocol::openai_models::ReasoningEffort::Medium;
     pub(super) const JOB_LEASE_SECONDS: i64 = 3_600;
     pub(super) const JOB_RETRY_DELAY_SECONDS: i64 = 3_600;
     pub(super) const JOB_HEARTBEAT_SECONDS: u64 = 90;
@@ -117,8 +117,8 @@ mod workspace_diff {
     pub(super) const MAX_BYTES: usize = 4 * 1024 * 1024;
 }
 
-pub fn memory_root(codex_home: &AbsolutePathBuf) -> AbsolutePathBuf {
-    codex_home.join("memories")
+pub fn memory_root(agent_core_home: &AbsolutePathBuf) -> AbsolutePathBuf {
+    agent_core_home.join("memories")
 }
 
 pub fn rollout_summaries_dir(root: &Path) -> PathBuf {

@@ -14,10 +14,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_rmcp_client::ElicitationAction;
-use codex_rmcp_client::ElicitationResponse;
-use codex_rmcp_client::LocalStdioServerLauncher;
-use codex_rmcp_client::RmcpClient;
+use agent_core_rmcp_client::ElicitationAction;
+use agent_core_rmcp_client::ElicitationResponse;
+use agent_core_rmcp_client::LocalStdioServerLauncher;
+use agent_core_rmcp_client::RmcpClient;
 use futures::FutureExt as _;
 use pretty_assertions::assert_eq;
 use rmcp::model::ClientCapabilities;
@@ -97,7 +97,7 @@ for line in sys.stdin:
     } else {
         "exec \"$@\"\n"
     };
-    codex_utils_cargo_bin::write_executable(&wrapper, script_body)?;
+    agent_core_utils_cargo_bin::write_executable(&wrapper, script_body)?;
     for (launch, program, mut args) in [
         ("absolute", python.clone().into_os_string(), Vec::new()),
         ("relative", OsString::from("./python-fixture"), Vec::new()),
@@ -173,7 +173,7 @@ async fn local_stdio_preserves_exec_failure_reporting() -> Result<()> {
     let temporary = tempfile::tempdir()?;
     let script = temporary.path().join("missing-interpreter");
     let interpreter = temporary.path().join("does-not-exist");
-    codex_utils_cargo_bin::write_executable(&script, &format!("#!{}\n", interpreter.display()))?;
+    agent_core_utils_cargo_bin::write_executable(&script, &format!("#!{}\n", interpreter.display()))?;
 
     // Program resolution succeeds, but exec fails. Descriptor cleanup must
     // preserve the internal error pipe so launch reports the failure directly.

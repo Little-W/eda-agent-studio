@@ -4,11 +4,11 @@ use super::*;
 use crate::chatwidget::UserMessage;
 use app_test_support::MockResponsesConfig;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ServerNotification;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_model_provider_info::ModelProviderInfo;
 use core_test_support::responses;
 use core_test_support::responses::WebSocketConnectionConfig;
 use pretty_assertions::assert_eq;
@@ -98,7 +98,7 @@ async fn delegated_core_events_keep_private_output_hidden_and_deliver_final_spee
         .await;
 
     let (mut app, mut app_events, mut ops) = make_test_app_with_channels().await;
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     MockResponsesConfig::new(&model_server.uri())
         .with_root_config(&format!(
             "experimental_realtime_ws_base_url = {:?}",
@@ -107,18 +107,18 @@ async fn delegated_core_events_keep_private_output_hidden_and_deliver_final_spee
         .with_extra_config(
             "[realtime]\nversion = \"v3\"\ntype = \"conversational\"\nvoice = \"cedar\"",
         )
-        .write(codex_home.path())?;
-    codex_login::login_with_api_key(
-        codex_home.path(),
+        .write(agent_core_home.path())?;
+    agent_core_login::login_with_api_key(
+        agent_core_home.path(),
         "sk-test-key",
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
     )?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     app.config.cli_auth_credentials_store_mode = AuthCredentialsStoreMode::File;
     app.config.model = Some("mock-model".to_string());
-    app.config.model_provider_id = codex_model_provider_info::OPENAI_PROVIDER_ID.to_string();
+    app.config.model_provider_id = agent_core_model_provider_info::OPENAI_PROVIDER_ID.to_string();
     app.config.model_provider =
         ModelProviderInfo::create_openai_provider(Some(format!("{}/v1", model_server.uri())));
     app.config.experimental_realtime_ws_base_url = Some(realtime_server.uri().to_string());
@@ -257,7 +257,7 @@ async fn delegated_core_events_keep_private_output_hidden_and_deliver_final_spee
     // Replaying a still-live answer must not duplicate the caption that arrives later.
     app.chat_widget.handle_server_notification(
         ServerNotification::ThreadRealtimeTranscriptDone(
-            codex_app_server_protocol::ThreadRealtimeTranscriptDoneNotification {
+            agent_core_app_server_protocol::ThreadRealtimeTranscriptDoneNotification {
                 thread_id: thread_id.to_string(),
                 role: "assistant".into(),
                 text: "[ANALYSIS] is the marker you asked about.".into(),

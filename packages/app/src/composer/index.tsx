@@ -263,8 +263,8 @@ function resolveMessagePlaceholder(
   t: TFunction,
   override: string | undefined,
 ): string {
-  // A terminal placeholder names what it launches ("Prompt Codex", "Run a
-  // command"), which depends on the selected profile. Only the caller knows
+  // A terminal placeholder names what it launches, which depends on the
+  // selected profile. Only the caller knows
   // that, so it wins when supplied.
   if (override !== undefined) {
     return override;

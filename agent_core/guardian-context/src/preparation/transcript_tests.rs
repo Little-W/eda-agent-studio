@@ -11,7 +11,7 @@ use pretty_assertions::assert_eq;
 fn fixed_preparation_caps_text_and_omits_whole_native_entries() {
     const PAYLOAD_REPETITIONS: usize = 80;
     let text = "opaque-parent-reply".repeat(PAYLOAD_REPETITIONS);
-    let history = serde_json::from_value::<Vec<codex_protocol::models::ResponseItem>>(serde_json::json!([
+    let history = serde_json::from_value::<Vec<agent_core_protocol::models::ResponseItem>>(serde_json::json!([
         {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": text}]},
         {"type": "agent_message", "author": "/root", "recipient": "/root/worker", "content": [{"type": "encrypted_content", "encrypted_content": text}]},
         {"type": "function_call", "call_id": "call", "namespace": "team", "name": "send_message", "arguments": text, "encrypted_function_args": ["message"]}

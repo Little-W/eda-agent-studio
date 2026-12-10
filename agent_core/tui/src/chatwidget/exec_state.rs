@@ -1,7 +1,7 @@
 //! Unified exec bookkeeping state and helpers for `ChatWidget`.
 
-use codex_app_server_protocol::CommandExecutionSource as ExecCommandSource;
-use codex_protocol::parse_command::ParsedCommand;
+use agent_core_app_server_protocol::CommandExecutionSource as ExecCommandSource;
+use agent_core_protocol::parse_command::ParsedCommand;
 
 use crate::exec_cell::PendingLine;
 use crate::exec_cell::plain_output_text;
@@ -89,14 +89,14 @@ pub(super) fn is_standard_tool_call(parsed_cmd: &[ParsedCommand]) -> bool {
 
 pub(super) fn command_execution_command_and_parsed(
     command: &str,
-    command_actions: &[codex_app_server_protocol::CommandAction],
+    command_actions: &[agent_core_app_server_protocol::CommandAction],
 ) -> (Vec<String>, Vec<ParsedCommand>) {
     (
         split_command_string(command),
         command_actions
             .iter()
             .cloned()
-            .map(codex_app_server_protocol::CommandAction::into_core)
+            .map(agent_core_app_server_protocol::CommandAction::into_core)
             .collect(),
     )
 }

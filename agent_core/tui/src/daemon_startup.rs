@@ -8,10 +8,10 @@
 
 use super::*;
 use crate::app_server_session::is_method_not_found;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigRequirementsReadResponse;
-use codex_app_server_protocol::ExperimentalFeatureStage;
-use codex_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigRequirementsReadResponse;
+use agent_core_app_server_protocol::ExperimentalFeatureStage;
+use agent_core_app_server_protocol::RequestId;
 use std::collections::BTreeMap;
 
 pub(super) const FAILURE_HINT: &str = "To work without the background server, rerun the same command with --no-daemon (including resume or fork and its arguments).";
@@ -25,13 +25,13 @@ pub(super) const GATEWAY_SIGN_IN_EXCLUSION: &str = "custom provider or gateway s
 pub(super) fn is_builtin_oss_provider(provider: &str) -> bool {
     matches!(
         provider,
-        codex_model_provider_info::OLLAMA_OSS_PROVIDER_ID
-            | codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID
+        agent_core_model_provider_info::OLLAMA_OSS_PROVIDER_ID
+            | agent_core_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID
     )
 }
 
-/// Returns whether `codex_home` is on a Windows-mounted WSL filesystem.
-pub fn uses_wsl_drvfs(codex_home: &std::path::Path) -> bool {
+/// Returns whether `agent_core_home` is on a Windows-mounted WSL filesystem.
+pub fn uses_wsl_drvfs(agent_core_home: &std::path::Path) -> bool {
     // The managed daemon writes an executable and Unix-style state beneath CODEX_HOME.
     // DrvFS does not reliably support the required permission semantics, so starting it
     // there can fail before the TUI opens.
@@ -39,10 +39,10 @@ pub fn uses_wsl_drvfs(codex_home: &std::path::Path) -> bool {
     {
         use std::os::fd::AsRawFd;
 
-        if !codex_utils_path::is_wsl() && std::env::var_os("WSL_INTEROP").is_none() {
+        if !agent_core_utils_path::is_wsl() && std::env::var_os("WSL_INTEROP").is_none() {
             return false;
         }
-        let Some(directory) = codex_home
+        let Some(directory) = agent_core_home
             .ancestors()
             .find_map(|path| std::fs::File::open(path).ok())
         else {
@@ -56,7 +56,7 @@ pub fn uses_wsl_drvfs(codex_home: &std::path::Path) -> bool {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = codex_home;
+        let _ = agent_core_home;
         false
     }
 }
@@ -84,7 +84,7 @@ pub(super) fn exclusion(
         Some(OSS_ENDPOINT_EXCLUSION)
     } else if workload_identity_selected {
         Some("workload identity")
-    } else if env_set(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR) {
+    } else if env_set(agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR) {
         Some("executor selection (CODEX_EXEC_SERVER_URL)")
     } else if cli.config_profile_v2.is_some() {
         Some("--profile")
@@ -151,14 +151,14 @@ pub(super) async fn compatibility_warning(
     };
     // File settings and defaults belong to the daemon until it restarts.
     // Only explicit invocation flags can request a shared-service restart.
-    let mut requested: BTreeMap<_, _> = codex_config::build_cli_overrides_layer(cli_kv_overrides)
+    let mut requested: BTreeMap<_, _> = agent_core_config::build_cli_overrides_layer(cli_kv_overrides)
         .get("features")
         .and_then(toml::Value::as_table)
         .into_iter()
         .flatten()
         .filter_map(|(name, value)| {
-            let name = match codex_features::feature_for_key(name) {
-                Some(feature) if feature.stage() == codex_features::Stage::Removed => return None,
+            let name = match agent_core_features::feature_for_key(name) {
+                Some(feature) if feature.stage() == agent_core_features::Stage::Removed => return None,
                 Some(feature) => feature.key(),
                 None => name,
             };

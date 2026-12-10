@@ -29,26 +29,26 @@ use crate::tools::registry::PostToolUsePayload;
 use crate::tools::registry::PreToolUsePayload;
 use crate::tools::registry::ToolExecutor;
 use crate::tools::registry::ToolTelemetryTags;
-use codex_extension_api::McpToolContext;
-use codex_mcp::McpServerExposure;
-use codex_mcp::ToolInfo;
-use codex_protocol::mcp::is_node_repl_backed_connector;
-use codex_protocol::models::ImageDetail;
-use codex_protocol::user_input::UserInput;
-use codex_tools::CodeModeSchemaOptions;
-use codex_tools::ResponsesApiNamespace;
-use codex_tools::ResponsesApiNamespaceTool;
-use codex_tools::ToolName;
-use codex_tools::ToolSearchInfo;
-use codex_tools::ToolSearchSourceInfo;
-use codex_tools::ToolSpec;
-use codex_tools::agent_plugin_mcp_tool_to_responses_api_tool;
-use codex_tools::mcp_tool_to_responses_api_tool;
-use codex_tools::normalize_output_image_detail;
-use codex_utils_image::PromptImageMode;
-use codex_utils_image::load_data_url_for_prompt_uncached;
-use codex_utils_output_truncation::TruncationPolicy;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_extension_api::McpToolContext;
+use agent_core_mcp::McpServerExposure;
+use agent_core_mcp::ToolInfo;
+use agent_core_protocol::mcp::is_node_repl_backed_connector;
+use agent_core_protocol::models::ImageDetail;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_tools::CodeModeSchemaOptions;
+use agent_core_tools::ResponsesApiNamespace;
+use agent_core_tools::ResponsesApiNamespaceTool;
+use agent_core_tools::ToolName;
+use agent_core_tools::ToolSearchInfo;
+use agent_core_tools::ToolSearchSourceInfo;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::agent_plugin_mcp_tool_to_responses_api_tool;
+use agent_core_tools::mcp_tool_to_responses_api_tool;
+use agent_core_tools::normalize_output_image_detail;
+use agent_core_utils_image::PromptImageMode;
+use agent_core_utils_image::load_data_url_for_prompt_uncached;
+use agent_core_utils_output_truncation::TruncationPolicy;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 use futures::future::BoxFuture;
 use serde_json::Map;
 use serde_json::Value;
@@ -105,9 +105,9 @@ impl McpHandlerDefinition {
 pub struct McpHandler {
     pub(crate) definition: Arc<McpHandlerDefinition>,
     code_mode_tool_definitions:
-        OnceLock<(CodeModeSchemaOptions, Vec<codex_code_mode::ToolDefinition>)>,
+        OnceLock<(CodeModeSchemaOptions, Vec<agent_core_code_mode::ToolDefinition>)>,
     signature_tool_definitions:
-        OnceLock<(CodeModeSchemaOptions, Vec<codex_code_mode::ToolDefinition>)>,
+        OnceLock<(CodeModeSchemaOptions, Vec<agent_core_code_mode::ToolDefinition>)>,
 }
 
 #[cfg(test)]
@@ -244,7 +244,7 @@ impl ToolExecutor<ToolInvocation> for McpHandler {
         )
     }
 
-    fn handle(&self, invocation: ToolInvocation) -> codex_tools::ToolExecutorFuture<'_> {
+    fn handle(&self, invocation: ToolInvocation) -> agent_core_tools::ToolExecutorFuture<'_> {
         Box::pin(self.handle_call(invocation))
     }
 }
@@ -265,7 +265,7 @@ impl McpHandler {
             .services
             .analytics_events_client
             .is_enabled()
-            && prepared.is_some_and(codex_mcp::PreparedMcpCall::is_host_owned_apps);
+            && prepared.is_some_and(agent_core_mcp::PreparedMcpCall::is_host_owned_apps);
         let mcp_tool = prepared.map(|call| {
             McpToolContext::from_prepared_call(
                 call,
@@ -302,7 +302,7 @@ impl McpHandler {
 
         // Capture presentation policy from the same config snapshot used for execution.
         let truncation_policy = prepared
-            .and_then(codex_mcp::PreparedMcpCall::output_token_limit)
+            .and_then(agent_core_mcp::PreparedMcpCall::output_token_limit)
             .map(TruncationPolicy::Tokens)
             .unwrap_or(step_context.settings.model_info.truncation_policy.into());
         let started = Instant::now();
@@ -383,14 +383,14 @@ impl CoreToolRuntime for McpHandler {
     fn cached_code_mode_definitions(
         &self,
         schema_options: CodeModeSchemaOptions,
-        format: codex_code_mode::ToolCatalogFormat,
-    ) -> Option<&[codex_code_mode::ToolDefinition]> {
+        format: agent_core_code_mode::ToolCatalogFormat,
+    ) -> Option<&[agent_core_code_mode::ToolDefinition]> {
         let cache = match format {
-            codex_code_mode::ToolCatalogFormat::Legacy => &self.code_mode_tool_definitions,
-            codex_code_mode::ToolCatalogFormat::Structured => &self.signature_tool_definitions,
+            agent_core_code_mode::ToolCatalogFormat::Legacy => &self.code_mode_tool_definitions,
+            agent_core_code_mode::ToolCatalogFormat::Structured => &self.signature_tool_definitions,
         };
         let (cached_options, definitions) = cache.get_or_init(|| {
-            let mut definitions = codex_tools::collect_code_mode_tool_definitions(
+            let mut definitions = agent_core_tools::collect_code_mode_tool_definitions(
                 std::iter::once(self.definition.spec.as_ref()),
                 schema_options,
                 format,
@@ -562,7 +562,7 @@ impl CoreToolRuntime for McpHandler {
                         }
                         captured_image_bytes = next_image_bytes;
                         Some(UserInput::Image {
-                            image: codex_protocol::models::ImageReference::Inline { image_url },
+                            image: agent_core_protocol::models::ImageReference::Inline { image_url },
                             detail,
                         })
                     }
@@ -784,7 +784,7 @@ mod tests {
     use crate::tools::registry::PostToolUsePayload;
     use crate::tools::registry::PreToolUsePayload;
     use crate::turn_diff_tracker::TurnDiffTracker;
-    use codex_features::Feature;
+    use agent_core_features::Feature;
     use pretty_assertions::assert_eq;
     use serde_json::json;
     use std::time::Duration;
@@ -813,7 +813,7 @@ mod tests {
                 cancellation_token: tokio_util::sync::CancellationToken::new(),
                 tracker: Arc::new(Mutex::new(TurnDiffTracker::new())),
                 call_id: "call-mcp-pre".into(),
-                tool_name: codex_tools::ToolName::namespaced("memory", "create_entities"),
+                tool_name: agent_core_tools::ToolName::namespaced("memory", "create_entities"),
                 source: ToolCallSource::Direct,
                 payload,
                 native_call: None,
@@ -849,7 +849,7 @@ mod tests {
                 cancellation_token: tokio_util::sync::CancellationToken::new(),
                 tracker: Arc::new(Mutex::new(TurnDiffTracker::new())),
                 call_id: "call-mcp-pre-builtin-like".into(),
-                tool_name: codex_tools::ToolName::namespaced("mcp__foo", "exec_command"),
+                tool_name: agent_core_tools::ToolName::namespaced("mcp__foo", "exec_command"),
                 source: ToolCallSource::Direct,
                 payload,
                 native_call: None,
@@ -881,7 +881,7 @@ mod tests {
                     cancellation_token: tokio_util::sync::CancellationToken::new(),
                     tracker: Arc::new(Mutex::new(TurnDiffTracker::new())),
                     call_id: "call-mcp-rewrite-builtin-like".into(),
-                    tool_name: codex_tools::ToolName::namespaced("mcp__foo", "exec_command"),
+                    tool_name: agent_core_tools::ToolName::namespaced("mcp__foo", "exec_command"),
                     source: ToolCallSource::Direct,
                     payload,
                     native_call: None,
@@ -903,7 +903,7 @@ mod tests {
             arguments: json!({ "path": "/tmp/notes.txt" }).to_string(),
         };
         let output = McpToolOutput {
-            result: codex_protocol::mcp::CallToolResult {
+            result: agent_core_protocol::mcp::CallToolResult {
                 content: vec![json!({
                     "type": "text",
                     "text": "notes"
@@ -921,7 +921,7 @@ mod tests {
             result_capture: Default::default(),
             wall_time: Duration::from_millis(42),
             original_image_detail_supported: true,
-            truncation_policy: codex_utils_output_truncation::TruncationPolicy::Bytes(1024),
+            truncation_policy: agent_core_utils_output_truncation::TruncationPolicy::Bytes(1024),
         };
         let (session, turn) = make_session_and_context().await;
         let mut session = session;
@@ -932,7 +932,7 @@ mod tests {
             .expect("test feature must be configurable");
         let recorder = crate::tools::executed_tool_calls::ExecutedToolCalls::new(
             &turn.config.features,
-            &codex_history::InitialHistory::New,
+            &agent_core_history::InitialHistory::New,
         );
         session.services.executed_tool_calls = recorder.clone();
         let turn = Arc::new(turn);
@@ -945,7 +945,7 @@ mod tests {
             cancellation_token: tokio_util::sync::CancellationToken::new(),
             tracker: Arc::new(Mutex::new(TurnDiffTracker::new())),
             call_id: "call-mcp-post".into(),
-            tool_name: codex_tools::ToolName::namespaced("filesystem", "read_file"),
+            tool_name: agent_core_tools::ToolName::namespaced("filesystem", "read_file"),
             source: ToolCallSource::Direct,
             payload,
             native_call: None,
@@ -974,7 +974,7 @@ mod tests {
         );
 
         // Nested MCP result metadata still reaches the owning Code Mode cell.
-        let cell_id = codex_code_mode::CellId::new("mcp-cell".to_string());
+        let cell_id = agent_core_code_mode::CellId::new("mcp-cell".to_string());
         recorder.start_cell(&cell_id, "exec-mcp-post");
         let mut invocation = invocation;
         invocation.source = ToolCallSource::CodeMode {
@@ -1004,7 +1004,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(items[0].executed_tool_call_metadata()).unwrap()["executed_tool_calls"],
             json!([{
-                "name": codex_tools::code_mode_name_for_tool_name(&invocation.tool_name),
+                "name": agent_core_tools::code_mode_name_for_tool_name(&invocation.tool_name),
                 "arguments": { "path": "/tmp/notes.txt" },
                 "tool_result_metadata": { "provider/custom": { "items": [1, null] } },
             }]),
@@ -1027,7 +1027,7 @@ mod tests {
         let first = handler
             .cached_code_mode_definitions(
                 CodeModeSchemaOptions::default(),
-                codex_code_mode::ToolCatalogFormat::Legacy,
+                agent_core_code_mode::ToolCatalogFormat::Legacy,
             )
             .expect("MCP definitions should be cached");
         assert_eq!(first.len(), 1);
@@ -1037,7 +1037,7 @@ mod tests {
         let with_signature = handler
             .cached_code_mode_definitions(
                 CodeModeSchemaOptions::default(),
-                codex_code_mode::ToolCatalogFormat::Structured,
+                agent_core_code_mode::ToolCatalogFormat::Structured,
             )
             .unwrap();
         assert!(with_signature[0].signature.is_some());
@@ -1045,7 +1045,7 @@ mod tests {
         let second = handler
             .cached_code_mode_definitions(
                 CodeModeSchemaOptions::default(),
-                codex_code_mode::ToolCatalogFormat::Legacy,
+                agent_core_code_mode::ToolCatalogFormat::Legacy,
             )
             .expect("MCP definitions should be cached");
         assert!(std::ptr::eq(first, second));
@@ -1056,7 +1056,7 @@ mod tests {
                         input_schema_max_bytes: Some(32_000),
                         ..Default::default()
                     },
-                    codex_code_mode::ToolCatalogFormat::Legacy
+                    agent_core_code_mode::ToolCatalogFormat::Legacy
                 )
                 .is_none()
         );
@@ -1102,7 +1102,7 @@ mod tests {
 
     fn tool_info(server_name: &str, callable_namespace: &str, tool_name: &str) -> ToolInfo {
         ToolInfo {
-            server_key: codex_mcp::McpServerKey::unscoped(server_name),
+            server_key: agent_core_mcp::McpServerKey::unscoped(server_name),
             supports_parallel_tool_calls: false,
             server_origin: None,
             callable_name: tool_name.to_string(),

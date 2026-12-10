@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::Result;
-use codex_config::types::McpServerTransportConfig;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_core::config::load_global_mcp_servers;
+use agent_core_config::types::McpServerTransportConfig;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_core::config::load_global_mcp_servers;
 use predicates::str::contains;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
@@ -14,24 +14,24 @@ use wiremock::ResponseTemplate;
 use wiremock::matchers::method;
 use wiremock::matchers::path;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
 #[tokio::test]
 async fn add_and_remove_server_updates_global_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args(["mcp", "add", "docs", "--", "echo", "hello"])
         .assert()
         .success()
         .stdout(contains("Added global MCP server 'docs'."));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert_eq!(servers.len(), 1);
     let docs = servers.get("docs").expect("server should exist");
     match &docs.transport {
@@ -52,24 +52,24 @@ async fn add_and_remove_server_updates_global_config() -> Result<()> {
     }
     assert!(docs.enabled);
 
-    let mut remove_cmd = codex_command(codex_home.path())?;
+    let mut remove_cmd = codex_command(agent_core_home.path())?;
     remove_cmd
         .args(["mcp", "remove", "docs"])
         .assert()
         .success()
         .stdout(contains("Removed global MCP server 'docs'."));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.is_empty());
 
-    let mut remove_again_cmd = codex_command(codex_home.path())?;
+    let mut remove_again_cmd = codex_command(agent_core_home.path())?;
     remove_again_cmd
         .args(["mcp", "remove", "docs"])
         .assert()
         .success()
         .stdout(contains("No MCP server named 'docs' found."));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.is_empty());
 
     Ok(())
@@ -77,23 +77,23 @@ async fn add_and_remove_server_updates_global_config() -> Result<()> {
 
 #[tokio::test]
 async fn npm_server_names_round_trip_through_cli() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let name = "npm:@modelcontextprotocol/server-sequential.thinking";
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args(["mcp", "add", name, "--", "echo", "hello"])
         .assert()
         .success();
 
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(config.contains(&format!("[mcp_servers.\"{name}\"]")));
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert_eq!(
         servers.keys().map(String::as_str).collect::<Vec<_>>(),
         vec![name]
     );
 
-    let output = codex_command(codex_home.path())?
+    let output = codex_command(agent_core_home.path())?
         .args(["mcp", "get", name, "--json"])
         .assert()
         .success()
@@ -103,7 +103,7 @@ async fn npm_server_names_round_trip_through_cli() -> Result<()> {
     let server: serde_json::Value = serde_json::from_slice(&output)?;
     assert_eq!(server["name"], name);
 
-    let output = codex_command(codex_home.path())?
+    let output = codex_command(agent_core_home.path())?
         .args(["mcp", "list", "--json"])
         .assert()
         .success()
@@ -114,17 +114,17 @@ async fn npm_server_names_round_trip_through_cli() -> Result<()> {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0]["name"], name);
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args(["mcp", "remove", name])
         .assert()
         .success();
-    assert!(load_global_mcp_servers(codex_home.path()).await?.is_empty());
+    assert!(load_global_mcp_servers(agent_core_home.path()).await?.is_empty());
     Ok(())
 }
 
 #[tokio::test]
 async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let proxy = MockServer::start().await;
     let resource_url = "http://cli-mcp.invalid";
     let challenge = "Bearer resource_metadata=\"http://cli-mcp.invalid/oauth-resource\"";
@@ -158,7 +158,7 @@ async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<
         .mount(&proxy)
         .await;
 
-    let mut add = codex_command(codex_home.path())?;
+    let mut add = codex_command(agent_core_home.path())?;
     add.env("HTTP_PROXY", proxy.uri())
         .env("http_proxy", proxy.uri())
         .env_remove("HTTPS_PROXY")
@@ -182,7 +182,7 @@ async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<
         "mock OAuth registration should terminate the automatic login"
     );
     assert!(
-        load_global_mcp_servers(codex_home.path())
+        load_global_mcp_servers(agent_core_home.path())
             .await?
             .contains_key("oauth")
     );
@@ -191,7 +191,7 @@ async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<
     } else {
         r#"printf '{"X-Gateway":"gateway-token"}'"#
     };
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let mut config = std::fs::read_to_string(&config_path)?;
     config.push_str(&format!(
         "http_headers_helper = {}\n",
@@ -200,9 +200,9 @@ async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<
     std::fs::write(config_path, config)?;
 
     // Local OAuth login does not require the execution-environment registry.
-    std::fs::write(codex_home.path().join("environments.toml"), "invalid = [")?;
+    std::fs::write(agent_core_home.path().join("environments.toml"), "invalid = [")?;
 
-    let mut login = codex_command(codex_home.path())?;
+    let mut login = codex_command(agent_core_home.path())?;
     login
         .env("HTTP_PROXY", proxy.uri())
         .env("http_proxy", proxy.uri())
@@ -246,15 +246,15 @@ async fn add_and_login_discover_oauth_through_configured_http_proxy() -> Result<
 
 #[tokio::test]
 async fn profile_mcp_reports_legacy_profile_migration() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"[profiles.work]
 model = "gpt-5"
 "#,
     )?;
 
-    let mut list_cmd = codex_command(codex_home.path())?;
+    let mut list_cmd = codex_command(agent_core_home.path())?;
     list_cmd
         .args(["--profile", "work", "mcp", "list"])
         .assert()
@@ -268,9 +268,9 @@ model = "gpt-5"
 
 #[tokio::test]
 async fn add_with_env_preserves_key_order_and_values() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "mcp",
@@ -287,7 +287,7 @@ async fn add_with_env_preserves_key_order_and_values() -> Result<()> {
         .assert()
         .success();
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     let envy = servers.get("envy").expect("server should exist");
     let env = match &envy.transport {
         McpServerTransportConfig::Stdio { env: Some(env), .. } => env,
@@ -304,9 +304,9 @@ async fn add_with_env_preserves_key_order_and_values() -> Result<()> {
 
 #[tokio::test]
 async fn add_streamable_http_without_manual_token() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "mcp",
@@ -320,7 +320,7 @@ async fn add_streamable_http_without_manual_token() -> Result<()> {
         .assert()
         .success();
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     let github = servers.get("github").expect("github server should exist");
     match &github.transport {
         McpServerTransportConfig::StreamableHttp {
@@ -340,9 +340,9 @@ async fn add_streamable_http_without_manual_token() -> Result<()> {
     assert!(github.enabled);
     assert_eq!(github.oauth, None);
 
-    assert!(!codex_home.path().join(".credentials.json").exists());
-    assert!(!codex_home.path().join(".env").exists());
-    let config = std::fs::read_to_string(codex_home.path().join("config.toml"))?;
+    assert!(!agent_core_home.path().join(".credentials.json").exists());
+    assert!(!agent_core_home.path().join(".env").exists());
+    let config = std::fs::read_to_string(agent_core_home.path().join("config.toml"))?;
     assert!(!config.contains("client_registration"));
     assert!(!config.contains("[mcp_servers.github.oauth]"));
 
@@ -353,8 +353,8 @@ async fn add_streamable_http_without_manual_token() -> Result<()> {
 async fn add_rejects_blank_client_credentials_before_saving() -> Result<()> {
     let mut errors = Vec::new();
     for (client_id, client_secret) in [("registered-client", "   "), ("   ", "cli-secret-marker")] {
-        let codex_home = TempDir::new()?;
-        let output = codex_command(codex_home.path())?
+        let agent_core_home = TempDir::new()?;
+        let output = codex_command(agent_core_home.path())?
             .args([
                 "mcp",
                 "add",
@@ -373,7 +373,7 @@ async fn add_rejects_blank_client_credentials_before_saving() -> Result<()> {
         let stderr = String::from_utf8(output.stderr)?;
         assert!(!stderr.contains("cli-secret-marker"));
         assert!(!String::from_utf8(output.stdout)?.contains("cli-secret-marker"));
-        assert!(load_global_mcp_servers(codex_home.path()).await?.is_empty());
+        assert!(load_global_mcp_servers(agent_core_home.path()).await?.is_empty());
         errors.push(stderr.trim().to_string());
     }
     insta::assert_snapshot!(errors.join("\n"), @r"
@@ -385,9 +385,9 @@ async fn add_rejects_blank_client_credentials_before_saving() -> Result<()> {
 
 #[tokio::test]
 async fn add_streamable_http_with_custom_env_var() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "mcp",
@@ -401,7 +401,7 @@ async fn add_streamable_http_with_custom_env_var() -> Result<()> {
         .assert()
         .success();
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     let issues = servers.get("issues").expect("issues server should exist");
     match &issues.transport {
         McpServerTransportConfig::StreamableHttp {
@@ -424,10 +424,10 @@ async fn add_streamable_http_with_custom_env_var() -> Result<()> {
 
 #[tokio::test]
 async fn add_streamable_http_with_oauth_options() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let expected_callback = "http://127.0.0.1/callback/w9gKTtkB7gWy";
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "-c",
@@ -446,7 +446,7 @@ async fn add_streamable_http_with_oauth_options() -> Result<()> {
         .success()
         .stdout(contains(format!("OAuth callback URL: {expected_callback}")));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     let oauth_server = servers
         .get("oauth-server")
         .expect("oauth server should exist");
@@ -471,7 +471,7 @@ async fn add_streamable_http_with_oauth_options() -> Result<()> {
 
 #[tokio::test]
 async fn add_persists_issuer_bound_callback_before_starting_oauth() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let oauth_server = MockServer::start().await;
     let issuer = format!("{}/mcp", oauth_server.uri());
     let metadata = serde_json::json!({
@@ -480,7 +480,7 @@ async fn add_persists_issuer_bound_callback_before_starting_oauth() -> Result<()
         "token_endpoint": format!("{}/token", oauth_server.uri()),
         "authorization_response_iss_parameter_supported": true,
     });
-    let concurrent_codex_home = codex_home.path().to_path_buf();
+    let concurrent_codex_home = agent_core_home.path().to_path_buf();
     let concurrent_servers = BTreeMap::from([(
         "concurrent".to_string(),
         toml::from_str("command = \"echo\"\nargs = [\"concurrent\"]")?,
@@ -501,7 +501,7 @@ async fn add_persists_issuer_bound_callback_before_starting_oauth() -> Result<()
         .mount(&oauth_server)
         .await;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd.args([
         "mcp",
         "add",
@@ -517,7 +517,7 @@ async fn add_persists_issuer_bound_callback_before_starting_oauth() -> Result<()
         .failure()
         .stdout(contains("OAuth callback URL: http://127.0.0.1/callback"))
         .stderr(contains("OAuth authorization endpoint must be a valid URL"));
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.contains_key("concurrent"));
     assert_eq!(
         servers["issuer-bound"]
@@ -532,9 +532,9 @@ async fn add_persists_issuer_bound_callback_before_starting_oauth() -> Result<()
 
 #[tokio::test]
 async fn add_streamable_http_rejects_removed_flag() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "mcp",
@@ -548,7 +548,7 @@ async fn add_streamable_http_rejects_removed_flag() -> Result<()> {
         .failure()
         .stderr(contains("--with-bearer-token"));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.is_empty());
 
     Ok(())
@@ -556,9 +556,9 @@ async fn add_streamable_http_rejects_removed_flag() -> Result<()> {
 
 #[tokio::test]
 async fn add_cant_add_command_and_url() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
 
-    let mut add_cmd = codex_command(codex_home.path())?;
+    let mut add_cmd = codex_command(agent_core_home.path())?;
     add_cmd
         .args([
             "mcp",
@@ -575,7 +575,7 @@ async fn add_cant_add_command_and_url() -> Result<()> {
         .failure()
         .stderr(contains("unexpected argument '--command' found"));
 
-    let servers = load_global_mcp_servers(codex_home.path()).await?;
+    let servers = load_global_mcp_servers(agent_core_home.path()).await?;
     assert!(servers.is_empty());
 
     Ok(())

@@ -4,7 +4,7 @@ import pino from "pino";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { generateLocalPairingOffer } from "../pairing-offer.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { buildRelayWebSocketUrl } from "@getpaseo/protocol/daemon-endpoints";
 import {
   parseConnectionOfferFromUrl,
@@ -72,7 +72,7 @@ describe("live hosted relay", () => {
         relayEnabled: true,
         relayEndpoint,
         relayUseTls: true,
-        agentClients: { codex: new CodexAppServerAgentClient(logger) },
+        agentClients: { codex: new AgentCoreAgentClient(logger) },
         logger,
       });
       const offer = await pairingOfferFor(daemon);

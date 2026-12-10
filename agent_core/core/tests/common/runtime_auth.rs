@@ -80,7 +80,7 @@ pub async fn with_harness_proxy(
 ) -> Result<()> {
     // The production destination check stays intact. A test-only CA and CONNECT proxy route
     // the real host names to wiremock, only inside this isolated test subprocess.
-    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
+    agent_core_utils_rustls_provider::ensure_rustls_crypto_provider();
     let rcgen::CertifiedKey { cert, signing_key } = rcgen::generate_simple_self_signed(vec![
         "api.openai.com".into(),
         "api.openai.org".into(),
@@ -180,13 +180,13 @@ pub async fn with_harness_proxy(
     let mut command = Command::new(std::env::current_exe()?);
     // Materialize inherited variables so launchers that take an env map can use get_envs().
     command.env_clear().envs(std::env::vars_os());
-    for &key in codex_network_proxy::PROXY_ENV_KEYS {
+    for &key in agent_core_network_proxy::PROXY_ENV_KEYS {
         command.env_remove(key);
     }
     command
         .env(PROBE_SERVER, server.uri())
         .env("HTTPS_PROXY", proxy_url)
-        .env("NO_PROXY", codex_network_proxy::DEFAULT_NO_PROXY_VALUE)
+        .env("NO_PROXY", agent_core_network_proxy::DEFAULT_NO_PROXY_VALUE)
         .env("CODEX_CA_CERTIFICATE", ca_path);
     let result = run(command).await;
     proxy_tasks.shutdown().await;

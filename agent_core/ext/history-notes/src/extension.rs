@@ -2,24 +2,24 @@
 
 use std::sync::Arc;
 
-use codex_analytics::AnalyticsEventsClient;
-use codex_analytics::ThreadHintStatus;
-use codex_analytics::ThreadHintStatusEvent;
-use codex_core::config::Config;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ContentItemKind;
-use codex_extension_api::ContextContributor;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_extension_api::PromptFragment;
-use codex_extension_api::PromptSlot;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolContributor;
-use codex_login::AuthManager;
-use codex_protocol::AgentPath;
-use codex_utils_output_truncation::TruncationPolicy;
+use agent_core_analytics::AnalyticsEventsClient;
+use agent_core_analytics::ThreadHintStatus;
+use agent_core_analytics::ThreadHintStatusEvent;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ContentItemKind;
+use agent_core_extension_api::ContextContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_extension_api::PromptFragment;
+use agent_core_extension_api::PromptSlot;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolContributor;
+use agent_core_login::AuthManager;
+use agent_core_protocol::AgentPath;
+use agent_core_utils_output_truncation::TruncationPolicy;
 use serde_json::json;
 
 use crate::backend::HttpBackend;
@@ -37,9 +37,9 @@ struct HistoryNotesExtension {
 impl HistoryNotesExtension {
     fn update_config(&self, thread_store: &ExtensionData, config: &Config) {
         let auth = thread_store
-            .get::<codex_model_provider::ProviderAuthContext>()
+            .get::<agent_core_model_provider::ProviderAuthContext>()
             .unwrap_or_else(|| {
-                Arc::new(codex_model_provider::ProviderAuthContext {
+                Arc::new(agent_core_model_provider::ProviderAuthContext {
                     credentials: Arc::clone(&self.auth_manager),
                     runtime_auth: None,
                 })
@@ -109,7 +109,7 @@ impl ContextContributor for HistoryNotesExtension {
                     analytics.track_thread_hint_status(ThreadHintStatusEvent {
                         thread_id: thread_store.level_id().to_string(),
                         status,
-                        occurred_at_ms: codex_analytics::now_unix_millis(),
+                        occurred_at_ms: agent_core_analytics::now_unix_millis(),
                     });
                 }
             };

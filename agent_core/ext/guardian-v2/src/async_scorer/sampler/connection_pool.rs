@@ -11,35 +11,35 @@ use super::INITIAL_WEBSOCKET_CONNECTIONS;
 use super::LunaSamplerConfig;
 use super::LunaSamplerError;
 use super::MAX_CONCURRENT_REQUESTS;
-use codex_api::ApiError;
-use codex_api::Provider;
-use codex_api::ReqwestTransport;
-use codex_api::ResponseStream;
-use codex_api::ResponsesApiRequest;
-use codex_api::ResponsesClient;
-use codex_api::ResponsesOptions;
-use codex_api::ResponsesWebsocketClient;
-use codex_api::ResponsesWebsocketConnection;
-use codex_api::ResponsesWsRequest;
-use codex_api::SharedAuthProvider;
-use codex_api::TransportError;
-use codex_api::build_session_headers;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPolicy;
-use codex_login::AuthChangeState;
-use codex_login::AuthOwner;
-use codex_login::CodexAuth;
-use codex_login::default_client::ClientRedirectPolicy;
-use codex_login::default_client::add_originator_header;
-use codex_login::default_client::create_client_for_route_async;
-use codex_login::default_client::default_headers;
-use codex_model_provider::ACCOUNT_ROUTING_HEADER;
-use codex_model_provider::AgentIdentitySessionFallback;
-use codex_model_provider::ProviderAuthScope;
-use codex_model_provider::ResponsesConnectionKey;
-use codex_protocol::ThreadId;
-use codex_websocket_client::WebSocketConnector;
+use agent_core_api::ApiError;
+use agent_core_api::Provider;
+use agent_core_api::ReqwestTransport;
+use agent_core_api::ResponseStream;
+use agent_core_api::ResponsesApiRequest;
+use agent_core_api::ResponsesClient;
+use agent_core_api::ResponsesOptions;
+use agent_core_api::ResponsesWebsocketClient;
+use agent_core_api::ResponsesWebsocketConnection;
+use agent_core_api::ResponsesWsRequest;
+use agent_core_api::SharedAuthProvider;
+use agent_core_api::TransportError;
+use agent_core_api::build_session_headers;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPolicy;
+use agent_core_login::AuthChangeState;
+use agent_core_login::AuthOwner;
+use agent_core_login::CodexAuth;
+use agent_core_login::default_client::ClientRedirectPolicy;
+use agent_core_login::default_client::add_originator_header;
+use agent_core_login::default_client::create_client_for_route_async;
+use agent_core_login::default_client::default_headers;
+use agent_core_model_provider::ACCOUNT_ROUTING_HEADER;
+use agent_core_model_provider::AgentIdentitySessionFallback;
+use agent_core_model_provider::ProviderAuthScope;
+use agent_core_model_provider::ResponsesConnectionKey;
+use agent_core_protocol::ThreadId;
+use agent_core_websocket_client::WebSocketConnector;
 use http::HeaderMap;
 use http::HeaderValue;
 use std::sync::Arc;
@@ -383,7 +383,7 @@ impl ConnectionPool {
     }
 
     async fn client_setup(&self) -> Result<ClientSetup, LunaSamplerError> {
-        let setup = codex_model_provider::resolve_request(
+        let setup = agent_core_model_provider::resolve_request(
             self.config.provider.as_ref(),
             Some(ProviderAuthScope {
                 agent_identity_policy: self.config.agent_identity_policy,

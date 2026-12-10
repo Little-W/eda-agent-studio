@@ -3,8 +3,8 @@
 use super::*;
 use crate::SortDirection;
 use crate::ThreadSortKey;
-use codex_protocol::items::FunctionCallOutputItem;
-use codex_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::items::FunctionCallOutputItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -12,7 +12,7 @@ async fn delegated_thread_is_listed_before_user_followup() {
     for history_mode in [ThreadHistoryMode::Legacy, ThreadHistoryMode::Paginated] {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let runtime = codex_state::StateRuntime::init(
+        let runtime = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )

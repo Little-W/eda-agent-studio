@@ -1,9 +1,9 @@
 //! Exercises SQLite log collection, legacy storage, and feedback snapshot ordering.
 use super::*;
-use codex_core::config::ConfigBuilder;
-use codex_state::SqliteConfig;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_state::SqliteConfig;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tracing_subscriber::prelude::*;
 
@@ -28,7 +28,7 @@ async fn feedback_includes_flush_and_query_failures_in_the_same_submission() -> 
         let pool = sqlite.open_read_write_pool(&sqlite.logs_db_path()).await?;
         let feedback = CodexFeedback::new();
         let writer =
-            codex_state::log_db::start(runtime.clone(), std::sync::Arc::new(feedback.clone()));
+            agent_core_state::log_db::start(runtime.clone(), std::sync::Arc::new(feedback.clone()));
         let _guard = tracing_subscriber::registry()
             .with(feedback.logger_layer())
             .with(writer.clone())
@@ -102,8 +102,8 @@ async fn feedback_preserves_legacy_logs_when_the_directory_is_unset_or_current_l
             ));
         }
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
-            .loader_overrides(codex_config::LoaderOverrides::without_managed_config_for_tests())
+            .agent_core_home(home.path().to_path_buf())
+            .loader_overrides(agent_core_config::LoaderOverrides::without_managed_config_for_tests())
             .cli_overrides(overrides)
             .build()
             .await?;

@@ -1,5 +1,5 @@
-use codex_core::config::set_project_trust_level;
-use codex_protocol::config_types::TrustLevel;
+use agent_core_core::config::set_project_trust_level;
+use agent_core_protocol::config_types::TrustLevel;
 use core_test_support::responses;
 use core_test_support::test_codex_exec::test_codex_exec;
 use predicates::str::contains;

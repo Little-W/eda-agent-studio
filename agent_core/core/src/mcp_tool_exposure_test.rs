@@ -1,14 +1,14 @@
-use codex_mcp::McpServerKey;
+use agent_core_mcp::McpServerKey;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use codex_mcp::CODEX_APPS_MCP_SERVER_NAME;
-use codex_mcp::McpPluginAttribution;
-use codex_mcp::McpServerRegistration;
-use codex_mcp::ResolvedMcpCatalog;
-use codex_mcp::ToolInfo;
-use codex_tools::ToolExposure;
-use codex_tools::ToolName;
+use agent_core_mcp::CODEX_APPS_MCP_SERVER_NAME;
+use agent_core_mcp::McpPluginAttribution;
+use agent_core_mcp::McpServerRegistration;
+use agent_core_mcp::ResolvedMcpCatalog;
+use agent_core_mcp::ToolInfo;
+use agent_core_tools::ToolExposure;
+use agent_core_tools::ToolName;
 use pretty_assertions::assert_eq;
 use rmcp::model::JsonObject;
 use rmcp::model::MetaObject;
@@ -116,14 +116,14 @@ fn runtimes_by_name_with_catalog(
 
 #[tokio::test]
 async fn agent_plugin_budget_hides_only_overflow_agent_tools() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "[mcp_servers.agent]\ncommand = \"echo\"\n",
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should build");
@@ -180,7 +180,7 @@ async fn agent_plugin_budget_hides_only_overflow_agent_tools() {
     tools.push(legacy_tool.clone());
     for tool in &mut tools {
         tool.server_key = McpServerKey::in_environment(
-            codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
+            agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID,
             tool.server_name(),
         );
     }
@@ -233,14 +233,14 @@ async fn directly_exposes_effective_tool_sets_when_search_is_unavailable() {
 #[tokio::test]
 async fn cached_app_handlers_still_obey_current_apps_enablement_and_tool_policy() {
     let config = test_config().await;
-    let codex_home = tempdir().expect("create restrictive config directory");
+    let agent_core_home = tempdir().expect("create restrictive config directory");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         "[apps.calendar]\ndefault_tools_enabled = false\n",
     )
     .expect("write restrictive app policy");
     let restricted_config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("build restrictive app policy");
@@ -472,9 +472,9 @@ async fn app_tool_registration_uses_trusted_catalog_metadata_and_preserves_sourc
 
 #[tokio::test]
 async fn applies_per_tool_app_policy_across_the_exposure_build() {
-    let codex_home = tempdir().expect("tempdir should succeed");
+    let agent_core_home = tempdir().expect("tempdir should succeed");
     std::fs::write(
-        codex_home.path().join(CONFIG_TOML_FILE),
+        agent_core_home.path().join(CONFIG_TOML_FILE),
         r#"
 [apps.calendar]
 default_tools_enabled = false
@@ -485,7 +485,7 @@ enabled = true
     )
     .expect("write config");
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await
         .expect("config should build");

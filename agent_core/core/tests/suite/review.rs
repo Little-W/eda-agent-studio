@@ -1,44 +1,44 @@
-use codex_core::CodexThread;
-use codex_core::REVIEW_PROMPT;
-use codex_core::RequestCountry;
-use codex_core::TurnInputRequest;
-use codex_core::config::Config;
-use codex_core::config::Constrained;
-use codex_core::find_thread_path_by_id_str;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::Personality;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::ServiceTier;
-use codex_protocol::config_types::Settings;
-use codex_protocol::items::TurnItem;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::openai_models::ModelServiceTier;
-use codex_protocol::openai_models::ModelTokenBudgetConfig;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExitedReviewModeEvent;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ReviewCodeLocation;
-use codex_protocol::protocol::ReviewFinding;
-use codex_protocol::protocol::ReviewLineRange;
-use codex_protocol::protocol::ReviewOutputEvent;
-use codex_protocol::protocol::ReviewRequest;
-use codex_protocol::protocol::ReviewTarget;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::review_format::render_review_output_text;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::CodexThread;
+use agent_core_core::REVIEW_PROMPT;
+use agent_core_core::RequestCountry;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Config;
+use agent_core_core::config::Constrained;
+use agent_core_core::find_thread_path_by_id_str;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::Personality;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::ServiceTier;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::openai_models::ModelServiceTier;
+use agent_core_protocol::openai_models::ModelTokenBudgetConfig;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExitedReviewModeEvent;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ReviewCodeLocation;
+use agent_core_protocol::protocol::ReviewFinding;
+use agent_core_protocol::protocol::ReviewLineRange;
+use agent_core_protocol::protocol::ReviewOutputEvent;
+use agent_core_protocol::protocol::ReviewRequest;
+use agent_core_protocol::protocol::ReviewTarget;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::review_format::render_review_output_text;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::PathBufExt;
 use core_test_support::responses;
 use core_test_support::responses::ResponseMock;
@@ -90,8 +90,8 @@ async fn review_op_emits_lifecycle_and_review_output() {
         /*expected_requests*/ 1,
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     // Submit review request.
     codex
@@ -210,7 +210,7 @@ async fn review_op_emits_lifecycle_and_review_output() {
         .lines()
         .filter(|line| !line.trim().is_empty())
         .find_map(|line| {
-            let rollout_line = codex_rollout::parse_rollout_line(line).expect("rollout line");
+            let rollout_line = agent_core_rollout::parse_rollout_line(line).expect("rollout line");
             match rollout_line.item {
                 RolloutItem::SessionMeta(session_meta) => Some(session_meta.meta.id.to_string()),
                 _ => None,
@@ -252,7 +252,7 @@ async fn review_op_emits_lifecycle_and_review_output() {
             continue;
         }
         let v: serde_json::Value = serde_json::from_str(line).expect("jsonl line");
-        let rl = codex_rollout::decode_rollout_line(v).expect("rollout line");
+        let rl = agent_core_rollout::decode_rollout_line(v).expect("rollout line");
         if let RolloutItem::ResponseItem(envelope) = rl.item
             && let ResponseItem::Message { role, content, .. } = envelope.item
         {
@@ -295,7 +295,7 @@ async fn review_op_emits_lifecycle_and_review_output() {
         "assistant review output contains user_action markup"
     );
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -357,8 +357,8 @@ async fn cancelled_review_does_not_forward_delegate_mcp_startup() {
         .set_delay(Duration::from_secs(30)),
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     // Consume the parent session's own empty startup round before starting the review.
     wait_for_event(&codex, |event| {
@@ -429,7 +429,7 @@ async fn cancelled_review_does_not_forward_delegate_mcp_startup() {
 
     assert_eq!(request_log.requests().len(), 1);
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -447,8 +447,8 @@ async fn review_op_with_plain_text_emits_review_fallback() {
         /*expected_requests*/ 1,
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     codex
         .submit(Op::Review {
@@ -479,7 +479,7 @@ async fn review_op_with_plain_text_emits_review_fallback() {
     assert_eq!(expected, review);
     let _complete = wait_for_event(&codex, |ev| matches!(ev, EventMsg::TurnComplete(_))).await;
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -503,8 +503,8 @@ async fn review_filters_agent_message_related_events() {
         /*expected_requests*/ 1,
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     codex
         .submit(Op::Review {
@@ -541,7 +541,7 @@ async fn review_filters_agent_message_related_events() {
     .await;
     assert!(saw_entered && saw_exited, "missing review lifecycle events");
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -577,8 +577,8 @@ async fn review_does_not_emit_agent_message_on_structured_output() {
         /*expected_requests*/ 1,
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     codex
         .submit(Op::Review {
@@ -617,7 +617,7 @@ async fn review_does_not_emit_agent_message_on_structured_output() {
     assert_eq!(1, agent_messages, "expected exactly one AgentMessage event");
     assert!(saw_entered && saw_exited, "missing review lifecycle events");
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -640,9 +640,9 @@ async fn review_uses_updated_turn_permissions_and_approval_policy() {
 
     let (server, request_log) =
         start_responses_server_with_sse(completed_sse(), /*expected_requests*/ 1).await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
     let test = test_codex()
-        .with_home(codex_home.clone())
+        .with_home(agent_core_home.clone())
         .with_model_info_override("gpt-5.2", |model_info| {
             model_info.service_tiers.clear();
             model_info
@@ -797,7 +797,7 @@ async fn review_uses_updated_turn_permissions_and_approval_policy() {
         .expect("review request should include its thread ID")
         .to_string();
     let review_rollout_path = find_thread_path_by_id_str(
-        codex_home.path(),
+        agent_core_home.path(),
         &review_thread_id,
         /*state_db_ctx*/ None,
     )
@@ -809,7 +809,7 @@ async fn review_uses_updated_turn_permissions_and_approval_policy() {
     let review_session_cwd = review_rollout
         .lines()
         .find_map(|line| {
-            let rollout_line = codex_rollout::parse_rollout_line(line)
+            let rollout_line = agent_core_rollout::parse_rollout_line(line)
                 .expect("review rollout line should be valid");
             match rollout_line.item {
                 RolloutItem::SessionMeta(session_meta) => Some(session_meta.meta.cwd),
@@ -821,7 +821,7 @@ async fn review_uses_updated_turn_permissions_and_approval_policy() {
     let review_context = review_rollout
         .lines()
         .filter_map(|line| {
-            let rollout_line = codex_rollout::parse_rollout_line(line)
+            let rollout_line = agent_core_rollout::parse_rollout_line(line)
                 .expect("review rollout line should be valid");
             match rollout_line.item {
                 RolloutItem::TurnContext(turn_context) => Some(turn_context),
@@ -838,7 +838,7 @@ async fn review_uses_updated_turn_permissions_and_approval_policy() {
     assert_eq!(review_context.model, "gpt-5.4");
     assert_eq!(review_context.effort, Some(ReasoningEffort::Medium));
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -987,9 +987,9 @@ async fn review_uses_custom_review_model_from_config() {
 
     let (server, request_log) =
         start_responses_server_with_sse(completed_sse(), /*expected_requests*/ 1).await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
     let test = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config(|config| {
             config.model = Some("gpt-4.1".to_string());
@@ -1000,9 +1000,9 @@ async fn review_uses_custom_review_model_from_config() {
         .await
         .expect("custom review conversation should be created");
     let codex = Arc::clone(&test.codex);
-    std::fs::remove_file(codex_home.path().join("models_cache.json"))
+    std::fs::remove_file(agent_core_home.path().join("models_cache.json"))
         .expect("initial empty model catalog should be cached");
-    let mut models = codex_models_manager::bundled_models_response()
+    let mut models = agent_core_models_manager::bundled_models_response()
         .expect("bundled model catalog should parse");
     let model = models
         .models
@@ -1056,7 +1056,7 @@ async fn review_uses_custom_review_model_from_config() {
     assert_eq!(turn_metadata["node_repl_disabled"], true);
     assert_eq!(models_mock.requests().len(), 1);
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -1068,9 +1068,9 @@ async fn review_uses_session_model_when_review_model_unset() {
 
     let (server, request_log) =
         start_responses_server_with_sse(completed_sse(), /*expected_requests*/ 1).await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
     let test = test_codex()
-        .with_home(Arc::clone(&codex_home))
+        .with_home(Arc::clone(&agent_core_home))
         .with_config(|config| {
             config.model = Some("gpt-5.4".to_string());
             config.review_model = None;
@@ -1117,7 +1117,7 @@ async fn review_uses_session_model_when_review_model_unset() {
     );
     assert!(!request.has_content_kinds(&["current_time.reminder"]));
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -1134,9 +1134,9 @@ async fn review_input_isolated_from_parent_history() {
         start_responses_server_with_sse(completed_sse(), /*expected_requests*/ 1).await;
 
     // Seed a parent session history via resume file with both user + assistant items.
-    let codex_home = Arc::new(TempDir::new().unwrap());
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
 
-    let session_file = codex_home.path().join("resume.jsonl");
+    let session_file = agent_core_home.path().join("resume.jsonl");
     {
         let mut f = tokio::fs::File::create(&session_file).await.unwrap();
         let convo_id = Uuid::new_v4();
@@ -1159,12 +1159,12 @@ async fn review_input_isolated_from_parent_history() {
             .unwrap();
 
         // Prior user message (enveloped response_item)
-        let user = codex_protocol::models::ResponseItem::Message {
+        let user = agent_core_protocol::models::ResponseItem::Message {
             status: None,
             encrypted_content: None,
             id: None,
             role: "user".to_string(),
-            content: vec![codex_protocol::models::ContentItem::InputText {
+            content: vec![agent_core_protocol::models::ContentItem::InputText {
                 text: "parent: earlier user message".to_string(),
             }],
             phase: None,
@@ -1181,12 +1181,12 @@ async fn review_input_isolated_from_parent_history() {
             .unwrap();
 
         // Prior assistant message (enveloped response_item)
-        let assistant = codex_protocol::models::ResponseItem::Message {
+        let assistant = agent_core_protocol::models::ResponseItem::Message {
             status: None,
             encrypted_content: None,
             id: None,
             role: "assistant".to_string(),
-            content: vec![codex_protocol::models::ContentItem::OutputText {
+            content: vec![agent_core_protocol::models::ContentItem::OutputText {
                 annotations: None,
                 logprobs: None,
                 text: "parent: assistant reply".to_string(),
@@ -1205,7 +1205,7 @@ async fn review_input_isolated_from_parent_history() {
             .unwrap();
     }
     let codex =
-        resume_conversation_for_server(&server, codex_home.clone(), session_file.clone(), |_| {})
+        resume_conversation_for_server(&server, agent_core_home.clone(), session_file.clone(), |_| {})
             .await;
 
     // Submit review request; it must start fresh (no parent history in `input`).
@@ -1282,7 +1282,7 @@ async fn review_input_isolated_from_parent_history() {
             continue;
         }
         let v: serde_json::Value = serde_json::from_str(line).expect("jsonl line");
-        let rl = codex_rollout::decode_rollout_line(v).expect("rollout line");
+        let rl = agent_core_rollout::decode_rollout_line(v).expect("rollout line");
         if let RolloutItem::ResponseItem(envelope) = rl.item
             && let ResponseItem::Message { role, content, .. } = envelope.item
             && role == "user"
@@ -1305,7 +1305,7 @@ async fn review_input_isolated_from_parent_history() {
         "expected user interruption message in rollout"
     );
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -1320,8 +1320,8 @@ async fn review_history_surfaces_in_parent_session() {
         /*expected_requests*/ 2,
     )
     .await;
-    let codex_home = Arc::new(TempDir::new().unwrap());
-    let codex = new_conversation_for_server(&server, codex_home.clone(), |_| {}).await;
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), |_| {}).await;
 
     // 1) Run a review turn that produces an assistant message (isolated in child).
     codex
@@ -1398,7 +1398,7 @@ async fn review_history_surfaces_in_parent_session() {
         "review assistant output missing from parent turn input"
     );
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -1451,9 +1451,9 @@ async fn review_uses_overridden_cwd_for_base_branch_merge_base() {
         .trim()
         .to_string();
 
-    let codex_home = Arc::new(TempDir::new().unwrap());
+    let agent_core_home = Arc::new(TempDir::new().unwrap());
     let initial_cwd_path = initial_cwd.path().to_path_buf();
-    let codex = new_conversation_for_server(&server, codex_home.clone(), move |config| {
+    let codex = new_conversation_for_server(&server, agent_core_home.clone(), move |config| {
         config.cwd = initial_cwd_path.abs();
     })
     .await;
@@ -1500,7 +1500,7 @@ async fn review_uses_overridden_cwd_for_base_branch_merge_base() {
         "expected review prompt to include merge-base sha {head_sha}"
     );
 
-    let _codex_home_guard = codex_home;
+    let _codex_home_guard = agent_core_home;
     server.verify().await;
 }
 
@@ -1530,7 +1530,7 @@ async fn start_responses_server_with_sse(
 /// Create a conversation configured to talk to the provided mock server.
 async fn new_conversation_for_server<F>(
     server: &MockServer,
-    codex_home: Arc<TempDir>,
+    agent_core_home: Arc<TempDir>,
     mutator: F,
 ) -> Arc<CodexThread>
 where
@@ -1538,7 +1538,7 @@ where
 {
     let base_url = format!("{}/v1", server.uri());
     let mut builder = test_codex()
-        .with_home(codex_home)
+        .with_home(agent_core_home)
         .with_config(move |config| {
             config.model_provider.base_url = Some(base_url.clone());
             mutator(config);
@@ -1553,7 +1553,7 @@ where
 /// Create a conversation resuming from a rollout file, configured to talk to the provided mock server.
 async fn resume_conversation_for_server<F>(
     server: &MockServer,
-    codex_home: Arc<TempDir>,
+    agent_core_home: Arc<TempDir>,
     resume_path: std::path::PathBuf,
     mutator: F,
 ) -> Arc<CodexThread>
@@ -1562,13 +1562,13 @@ where
 {
     let base_url = format!("{}/v1", server.uri());
     let mut builder = test_codex()
-        .with_home(codex_home.clone())
+        .with_home(agent_core_home.clone())
         .with_config(move |config| {
             config.model_provider.base_url = Some(base_url.clone());
             mutator(config);
         });
     builder
-        .resume(server, codex_home, resume_path)
+        .resume(server, agent_core_home, resume_path)
         .await
         .expect("resume conversation")
         .codex

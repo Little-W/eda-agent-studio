@@ -4,10 +4,10 @@ use anyhow::Context;
 use clap::ArgAction;
 use clap::ArgGroup;
 use clap::Parser;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::edit::ConfigEditsBuilder;
-use codex_core::config::find_codex_home;
-use codex_utils_cli::ProfileV2Name;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::edit::ConfigEditsBuilder;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_utils_cli::ProfileV2Name;
 use toml::Value as TomlValue;
 
 #[derive(Debug, Parser)]
@@ -26,7 +26,7 @@ pub(crate) struct SandboxSetupCommand {
         long = "user",
         value_name = "USER",
         conflicts_with = "current_user",
-        requires = "codex_home"
+        requires = "agent_core_home"
     )]
     user: Option<String>,
 
@@ -39,8 +39,8 @@ pub(crate) struct SandboxSetupCommand {
     current_user: bool,
 
     /// CODEX_HOME for the Codex user. Required with --user.
-    #[arg(long = "codex-home", value_name = "DIR")]
-    codex_home: Option<PathBuf>,
+    #[arg(long = "agent-core-home", value_name = "DIR")]
+    agent_core_home: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,23 +90,23 @@ async fn run_elevated(
 ) -> anyhow::Result<()> {
     let identity = resolve_sandbox_setup_identity(&cmd)?;
     let config = ConfigBuilder::default()
-        .codex_home(identity.codex_home.clone())
-        .fallback_cwd(Some(identity.codex_home.clone()))
+        .agent_core_home(identity.agent_core_home.clone())
+        .fallback_cwd(Some(identity.agent_core_home.clone()))
         .loader_overrides(super::loader_overrides_for_profile_at_codex_home(
             config_profile.as_ref(),
-            &identity.codex_home,
+            &identity.agent_core_home,
         ))
         .cli_overrides(cli_overrides)
         .build()
         .await
         .context("failed to load target user's Codex config for sandbox provisioning")?;
 
-    codex_core::windows_sandbox::run_elevated_provisioning_setup(
-        identity.codex_home.as_path(),
+    agent_core_core::windows_sandbox::run_elevated_provisioning_setup(
+        identity.agent_core_home.as_path(),
         identity.real_user.as_str(),
         config.permissions.network.as_ref(),
     )?;
-    ConfigEditsBuilder::new(identity.codex_home.as_path())
+    ConfigEditsBuilder::new(identity.agent_core_home.as_path())
         .set_windows_sandbox_mode("elevated")
         .apply()
         .await
@@ -119,14 +119,14 @@ async fn run_elevated(
     println!(
         "Windows elevated sandbox setup completed for {} at {}.",
         identity.real_user,
-        identity.codex_home.display()
+        identity.agent_core_home.display()
     );
     Ok(())
 }
 
 struct SandboxSetupIdentity {
     real_user: String,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
 }
 
 fn resolve_sandbox_setup_identity(
@@ -138,13 +138,13 @@ fn resolve_sandbox_setup_identity(
             .map_err(|err| {
                 anyhow::anyhow!("failed to determine current user from environment: {err}")
             })?;
-        let codex_home = match cmd.codex_home.clone() {
-            Some(codex_home) => codex_home,
-            None => find_codex_home()?.to_path_buf(),
+        let agent_core_home = match cmd.agent_core_home.clone() {
+            Some(agent_core_home) => agent_core_home,
+            None => find_agent_core_home()?.to_path_buf(),
         };
         return Ok(SandboxSetupIdentity {
             real_user,
-            codex_home,
+            agent_core_home,
         });
     }
 
@@ -152,13 +152,13 @@ fn resolve_sandbox_setup_identity(
         .user
         .clone()
         .ok_or_else(|| anyhow::anyhow!("--user or --current-user is required"))?;
-    let codex_home = cmd
-        .codex_home
+    let agent_core_home = cmd
+        .agent_core_home
         .clone()
         .ok_or_else(|| anyhow::anyhow!("--codex-home is required with --user"))?;
     Ok(SandboxSetupIdentity {
         real_user,
-        codex_home,
+        agent_core_home,
     })
 }
 
@@ -182,7 +182,7 @@ mod tests {
         assert_eq!(command.user.as_deref(), Some(r"DOMAIN\alice"));
         assert!(!command.current_user);
         assert_eq!(
-            command.codex_home.as_deref(),
+            command.agent_core_home.as_deref(),
             Some(std::path::Path::new(r"C:\Users\alice\.codex"))
         );
     }

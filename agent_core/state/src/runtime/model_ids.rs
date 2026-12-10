@@ -7,13 +7,13 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use anyhow::Result;
-use codex_protocol::SessionId;
-use codex_utils_model_facing_id::ModelFacingId;
-use codex_utils_model_facing_id::ModelFacingIdGenerator;
-use codex_utils_model_facing_id::ModelFacingIdGeneratorState;
-use codex_utils_model_facing_id::ModelIdKey;
-use codex_utils_model_facing_id::ModelIdKind;
-use codex_utils_model_facing_id::ModelIdMap;
+use agent_core_protocol::SessionId;
+use agent_core_utils_model_facing_id::ModelFacingId;
+use agent_core_utils_model_facing_id::ModelFacingIdGenerator;
+use agent_core_utils_model_facing_id::ModelFacingIdGeneratorState;
+use agent_core_utils_model_facing_id::ModelIdKey;
+use agent_core_utils_model_facing_id::ModelIdKind;
+use agent_core_utils_model_facing_id::ModelIdMap;
 use sqlx::SqliteConnection;
 use sqlx::types::Json;
 

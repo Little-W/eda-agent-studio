@@ -8,11 +8,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::ClassifierUsage;
-use codex_api::ApiError;
-use codex_api::ResponseEvent;
-use codex_api::ResponseInterrupt;
-use codex_api::ResponseStream;
-use codex_extension_api::ExtensionMetrics;
+use agent_core_api::ApiError;
+use agent_core_api::ResponseEvent;
+use agent_core_api::ResponseInterrupt;
+use agent_core_api::ResponseStream;
+use agent_core_extension_api::ExtensionMetrics;
 
 use super::connection_pool::ConnectionLease;
 use super::execution::record_token_usage;
@@ -110,7 +110,7 @@ fn record_terminal_usage(
         let classifier = Arc::clone(recorder);
         let response_id = response_id.clone();
         let usage = usage.clone();
-        let attribution = codex_protocol::protocol::GuardianResponseAttribution {
+        let attribution = agent_core_protocol::protocol::GuardianResponseAttribution {
             parent_turn_id: classifier.parent_turn_id.clone(),
             model: super::MODEL.to_owned(),
             incomplete_error: event.is_err(),

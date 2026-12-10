@@ -3,11 +3,11 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use chrono::Utc;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_rollout::ThreadItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_rollout::ThreadItem;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -75,10 +75,10 @@ async fn authoritative_search_rechecks_stale_compressed_discovery() {
         zstd::stream::encode_all(contents.as_slice(), /*level*/ 3).expect("compress rollout");
     std::fs::write(path.with_extension("jsonl.zst"), compressed).expect("write compressed rollout");
     std::fs::remove_file(&path).expect("remove plain rollout");
-    let rollout_config = codex_rollout::RolloutConfig {
-        codex_home: config.codex_home.clone(),
+    let rollout_config = agent_core_rollout::RolloutConfig {
+        agent_core_home: config.agent_core_home.clone(),
         sqlite: config.sqlite.clone(),
-        cwd: config.codex_home,
+        cwd: config.agent_core_home,
         model_provider_id: config.default_model_provider_id,
         generate_memories: false,
     };
@@ -94,7 +94,7 @@ async fn authoritative_search_rechecks_stale_compressed_discovery() {
         archived: false,
         search_term: "needle".to_string(),
     };
-    let mut matcher = codex_rollout::RolloutSnippetMatcher::new("needle");
+    let mut matcher = agent_core_rollout::RolloutSnippetMatcher::new("needle");
     let page = super::finish_search(
         super::SearchContext {
             store: &store,
@@ -102,8 +102,8 @@ async fn authoritative_search_rechecks_stale_compressed_discovery() {
             state_db: None,
             rollout_config: &rollout_config,
             cursor: None,
-            sort_key: codex_rollout::ThreadSortKey::CreatedAt,
-            sort_direction: codex_rollout::SortDirection::Desc,
+            sort_key: agent_core_rollout::ThreadSortKey::CreatedAt,
+            sort_direction: agent_core_rollout::SortDirection::Desc,
             matcher: &mut matcher,
         },
         std::collections::HashSet::from([path]),
@@ -118,7 +118,7 @@ async fn search_matches_selected_rollout_across_path_spellings_and_compression()
     for compressed in [false, true] {
         let home = TempDir::new().expect("temp dir");
         let config = test_config(home.path());
-        let state_db = codex_state::StateRuntime::init(
+        let state_db = agent_core_state::StateRuntime::init(
             config.sqlite.clone(),
             config.default_model_provider_id.clone(),
         )
@@ -153,7 +153,7 @@ async fn search_matches_selected_rollout_across_path_spellings_and_compression()
         let home_paths = {
             let verbatim = std::fs::canonicalize(&home_paths[0]).expect("canonicalize home");
             let ordinary =
-                codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(&verbatim)
+                agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(&verbatim)
                     .expect("normalize home")
                     .into_path_buf();
             [ordinary, verbatim]
@@ -181,16 +181,16 @@ async fn search_matches_selected_rollout_across_path_spellings_and_compression()
             })
             .collect::<Vec<_>>();
 
-        for codex_home in home_paths {
+        for agent_core_home in home_paths {
             let store = LocalThreadStore::new(
                 super::super::LocalThreadStoreConfig {
-                    codex_home,
+                    agent_core_home,
                     ..config.clone()
                 },
                 Some(state_db.clone()),
             );
             for selected_path in &selected_paths {
-                let mut metadata = codex_state::ThreadMetadataBuilder::new(
+                let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
                     thread_id,
                     selected_path.clone(),
                     Utc::now(),
@@ -243,7 +243,7 @@ async fn search_matches_selected_rollout_across_path_spellings_and_compression()
 async fn source_kind_filter_applies_before_search_pagination() {
     let home = TempDir::new().expect("temp dir");
     let config = test_config(home.path());
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -267,7 +267,7 @@ async fn source_kind_filter_applies_before_search_pagination() {
             ThreadHistoryMode::Legacy,
         )
         .expect("write rollout");
-        let mut metadata = codex_state::ThreadMetadataBuilder::new(
+        let mut metadata = agent_core_state::ThreadMetadataBuilder::new(
             id,
             path,
             Utc::now() - chrono::TimeDelta::days(age),
@@ -327,7 +327,7 @@ async fn searches_are_independent_across_catalog_refills() -> Result<(), Box<dyn
 {
     let home = TempDir::new()?;
     let config = test_config(home.path());
-    let db = codex_state::StateRuntime::init(
+    let db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -351,7 +351,7 @@ async fn searches_are_independent_across_catalog_refills() -> Result<(), Box<dyn
             Some("test-provider"),
             ThreadHistoryMode::Legacy,
         )?;
-        let mut row = codex_state::ThreadMetadataBuilder::new(
+        let mut row = agent_core_state::ThreadMetadataBuilder::new(
             ThreadId::from_u128(id),
             path,
             created_at,
@@ -421,7 +421,7 @@ async fn write_named_rollout(home: &Path, id: Uuid, attached_to: Option<Uuid>) -
         ThreadHistoryMode::Legacy,
     )
     .expect("write rollout");
-    codex_rollout::append_thread_name(home, ThreadId::from_u128(id.as_u128()), "matching title")
+    agent_core_rollout::append_thread_name(home, ThreadId::from_u128(id.as_u128()), "matching title")
         .await
         .expect("save thread name");
     path
@@ -499,7 +499,7 @@ async fn title_and_content_search_return_attached_parent_without_state_db() {
 async fn inclusive_title_search_finds_unindexed_matches_when_filesystem_scanning_is_allowed() {
     let home = TempDir::new().expect("temp dir");
     let config = test_config(home.path());
-    let state_db = codex_state::StateRuntime::init(
+    let state_db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -513,7 +513,7 @@ async fn inclusive_title_search_finds_unindexed_matches_when_filesystem_scanning
     write_named_rollout(home.path(), child, Some(parent)).await;
     let parent_id = ThreadId::from_u128(parent.as_u128());
     let child_id = ThreadId::from_u128(child.as_u128());
-    let mut row = codex_state::ThreadMetadataBuilder::new(
+    let mut row = agent_core_state::ThreadMetadataBuilder::new(
         parent_id,
         parent_path,
         Utc::now(),
@@ -559,7 +559,7 @@ async fn streaming_search_never_reports_undiscovered_rows_from_a_shared_database
     let home = TempDir::new().unwrap();
     let other = TempDir::new().unwrap();
     let config = test_config(home.path());
-    let db = codex_state::StateRuntime::init(
+    let db = agent_core_state::StateRuntime::init(
         config.sqlite.clone(),
         config.default_model_provider_id.clone(),
     )
@@ -576,7 +576,7 @@ async fn streaming_search_never_reports_undiscovered_rows_from_a_shared_database
         ThreadHistoryMode::Legacy,
     )
     .unwrap();
-    let metadata = codex_state::ThreadMetadataBuilder::new(
+    let metadata = agent_core_state::ThreadMetadataBuilder::new(
         ThreadId::from_u128(uuid.as_u128()),
         path,
         Utc::now(),

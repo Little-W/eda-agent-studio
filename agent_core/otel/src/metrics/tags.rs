@@ -1,7 +1,7 @@
 use crate::metrics::Result;
 use crate::metrics::validation::validate_tag_key;
 use crate::metrics::validation::validate_tag_value;
-use codex_utils_string::sanitize_metric_tag_value;
+use agent_core_utils_string::sanitize_metric_tag_value;
 
 pub const APP_VERSION_TAG: &str = "app.version";
 pub const AUTH_MODE_TAG: &str = "auth_mode";
@@ -13,14 +13,14 @@ pub const SESSION_SOURCE_TAG: &str = "session_source";
 const OTHER_ORIGINATOR_TAG_VALUE: &str = "other";
 const KNOWN_ORIGINATOR_TAG_VALUES: &[&str] = &[
     "codex_desktop",
-    "codex-app-server",
+    "agent-core-app-server",
     "codex_mcp_server",
     "codex_cli_rs",
-    "codex-tui",
+    "agent-core-tui",
     "codex_vscode",
     "none",
-    "codex_exec",
-    "codex-cli",
+    "agent_core_exec",
+    "agent-core-cli",
     "codex_sdk_ts",
     "codex-app-server-sdk",
 ];
@@ -115,7 +115,7 @@ mod tests {
         let tags = SessionMetricTagValues {
             auth_mode: None,
             session_source: "exec",
-            originator: "codex_exec",
+            originator: "agent_core_exec",
             service_name: None,
             model: "gpt-5.1",
             app_version: "1.2.3",
@@ -127,7 +127,7 @@ mod tests {
             tags,
             vec![
                 (SESSION_SOURCE_TAG, "exec"),
-                (ORIGINATOR_TAG, "codex_exec"),
+                (ORIGINATOR_TAG, "agent_core_exec"),
                 (MODEL_TAG, "gpt-5.1"),
                 (APP_VERSION_TAG, "1.2.3"),
             ]

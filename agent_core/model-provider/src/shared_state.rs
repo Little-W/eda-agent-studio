@@ -4,16 +4,16 @@ use std::sync::OnceLock;
 use std::sync::Weak;
 
 use crate::gateway_export::GatewayExport;
-use codex_keyring_store::DefaultKeyringStore;
-use codex_login::AuthManager;
-use codex_login::AuthRuntimeConfig;
-use codex_login::GatewayAuthConfig;
-use codex_login::OAuthSessionManager;
-use codex_model_provider_info::CredentialExportConfig;
-use codex_model_provider_info::GatewayOAuthSettings;
-use codex_model_provider_info::ModelProviderAwsAuthInfo;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_keyring_store::DefaultKeyringStore;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthRuntimeConfig;
+use agent_core_login::GatewayAuthConfig;
+use agent_core_login::OAuthSessionManager;
+use agent_core_model_provider_info::CredentialExportConfig;
+use agent_core_model_provider_info::GatewayOAuthSettings;
+use agent_core_model_provider_info::ModelProviderAwsAuthInfo;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
 
 use crate::amazon_bedrock::AwsAuthRecovery;
 use crate::amazon_bedrock::AwsCredentialExport;
@@ -100,7 +100,7 @@ impl ModelProviderSharedState {
         }
         let manager = Arc::new(OAuthSessionManager::new(
             oauth.clone(),
-            runtime.codex_home.clone(),
+            runtime.agent_core_home.clone(),
             runtime.auth_route_config.http_client_factory(),
             Arc::new(DefaultKeyringStore),
         )?);

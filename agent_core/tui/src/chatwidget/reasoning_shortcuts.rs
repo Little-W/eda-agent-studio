@@ -13,9 +13,9 @@
 //! advertised order. Raising into Ultra requires the explicit
 //! advanced-reasoning picker.
 
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
 use crossterm::event::KeyEvent;
 
 use super::ChatWidget;

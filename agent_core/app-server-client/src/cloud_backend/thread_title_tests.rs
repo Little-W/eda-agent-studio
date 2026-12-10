@@ -1,10 +1,10 @@
 #![cfg(test)]
 
 use super::CloudTitleClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_model_provider::BearerAuthProvider;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_model_provider::BearerAuthProvider;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;

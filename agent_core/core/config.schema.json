@@ -33,11 +33,7 @@
     },
     "AgentsOverviewGrouping": {
       "description": "Last selected grouping in Agent Command Center.",
-      "enum": [
-        "project",
-        "status",
-        "model"
-      ],
+      "enum": ["project", "status", "model"],
       "type": "string"
     },
     "AgentsToml": {
@@ -80,10 +76,7 @@
       "type": "object"
     },
     "AllowDenyRequirementToml": {
-      "enum": [
-        "allow",
-        "deny"
-      ],
+      "enum": ["allow", "deny"],
       "type": "string"
     },
     "AltScreenMode": {
@@ -91,23 +84,17 @@
       "oneOf": [
         {
           "description": "Use alternate screen mode.",
-          "enum": [
-            "auto"
-          ],
+          "enum": ["auto"],
           "type": "string"
         },
         {
           "description": "Always use alternate screen mode.",
-          "enum": [
-            "always"
-          ],
+          "enum": ["always"],
           "type": "string"
         },
         {
           "description": "Never use alternate screen (inline mode only).",
-          "enum": [
-            "never"
-          ],
+          "enum": ["never"],
           "type": "string"
         }
       ]
@@ -217,12 +204,7 @@
       "type": "object"
     },
     "AppToolApproval": {
-      "enum": [
-        "auto",
-        "prompt",
-        "writes",
-        "approve"
-      ],
+      "enum": ["auto", "prompt", "writes", "approve"],
       "type": "string"
     },
     "AppToolConfig": {
@@ -261,11 +243,7 @@
     },
     "ApprovalsReviewer": {
       "description": "Configures who approval requests are routed to for review. Examples include sandbox escapes, blocked network access, MCP approval prompts, and ARC escalations. Eligible OpenAI sessions default to `auto_review`. `user` requests manual review. `auto_review` uses a carefully prompted subagent to gather relevant context and apply a risk-based decision framework before approving or denying the request. The legacy value `guardian_subagent` is accepted for compatibility.",
-      "enum": [
-        "user",
-        "auto_review",
-        "guardian_subagent"
-      ],
+      "enum": ["user", "auto_review", "guardian_subagent"],
       "type": "string"
     },
     "AppsConfigToml": {
@@ -326,9 +304,7 @@
       "oneOf": [
         {
           "description": "The model decides when to ask the user for approval.",
-          "enum": [
-            "on-request"
-          ],
+          "enum": ["on-request"],
           "type": "string"
         },
         {
@@ -339,26 +315,19 @@
               "$ref": "#/definitions/GranularApprovalConfig"
             }
           },
-          "required": [
-            "granular"
-          ],
+          "required": ["granular"],
           "type": "object"
         },
         {
           "description": "Never ask the user to approve commands. Failures are immediately returned to the model, and never escalated to the user for approval.",
-          "enum": [
-            "never"
-          ],
+          "enum": ["never"],
           "type": "string"
         }
       ]
     },
     "AsyncClassifierMode": {
       "description": "Legacy classifier modes retained for configuration and model-catalog compatibility.",
-      "enum": [
-        "snapshot",
-        "conversation"
-      ],
+      "enum": ["snapshot", "conversation"],
       "type": "string"
     },
     "AsyncCompactionConfigToml": {
@@ -383,30 +352,22 @@
       "oneOf": [
         {
           "description": "Persist credentials in CODEX_HOME/auth.json.",
-          "enum": [
-            "file"
-          ],
+          "enum": ["file"],
           "type": "string"
         },
         {
           "description": "Persist credentials in the keyring. Fail if unavailable.",
-          "enum": [
-            "keyring"
-          ],
+          "enum": ["keyring"],
           "type": "string"
         },
         {
           "description": "Use keyring when available; otherwise, fall back to a file in CODEX_HOME.",
-          "enum": [
-            "auto"
-          ],
+          "enum": ["auto"],
           "type": "string"
         },
         {
           "description": "Store credentials in memory only for the current process.",
-          "enum": [
-            "ephemeral"
-          ],
+          "enum": ["ephemeral"],
           "type": "string"
         }
       ]
@@ -416,16 +377,12 @@
       "oneOf": [
         {
           "description": "Count the full active context against the limit.",
-          "enum": [
-            "total"
-          ],
+          "enum": ["total"],
           "type": "string"
         },
         {
           "description": "Count sampled output and later growth after the carried window prefix.",
-          "enum": [
-            "body_after_prefix"
-          ],
+          "enum": ["body_after_prefix"],
           "type": "string"
         }
       ]
@@ -487,9 +444,7 @@
           "type": "integer"
         }
       },
-      "required": [
-        "command"
-      ],
+      "required": ["command"],
       "type": "object"
     },
     "AwsSigV4Config": {
@@ -547,10 +502,7 @@
           "$ref": "#/definitions/ProxySecretSource"
         }
       },
-      "required": [
-        "placeholder",
-        "secret"
-      ],
+      "required": ["placeholder", "secret"],
       "type": "object"
     },
     "BodySecretSubstitutionConfig": {
@@ -576,9 +528,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "replacements"
-      ],
+      "required": ["replacements"],
       "type": "object"
     },
     "BrowserUseConfigToml": {
@@ -618,9 +568,7 @@
       "type": "object"
     },
     "BuiltinStatusLine": {
-      "enum": [
-        "default"
-      ],
+      "enum": ["default"],
       "type": "string"
     },
     "BundledSkillsConfig": {
@@ -637,16 +585,12 @@
       "oneOf": [
         {
           "description": "Emit the warning and interrupt without structured error details.",
-          "enum": [
-            "default"
-          ],
+          "enum": ["default"],
           "type": "string"
         },
         {
           "description": "Emit the same warning and interruption, with structured error details.",
-          "enum": [
-            "strict"
-          ],
+          "enum": ["strict"],
           "type": "string"
         }
       ]
@@ -791,11 +735,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "access",
-        "product_name",
-        "publisher_name"
-      ],
+      "required": ["access", "product_name", "publisher_name"],
       "type": "object"
     },
     "ConfigProfile": {
@@ -964,7 +904,7 @@
             "codex_git_commit": {
               "type": "boolean"
             },
-            "codex_hooks": {
+            "agent_core_hooks": {
               "type": "boolean"
             },
             "collab": {
@@ -1694,35 +1634,24 @@
       "oneOf": [
         {
           "description": "Use the terminal-specific default.",
-          "enum": [
-            "auto"
-          ],
+          "enum": ["auto"],
           "type": "string"
         },
         {
           "description": "Copy every nonempty transcript, footer, or composer mouse selection on release.",
-          "enum": [
-            "always"
-          ],
+          "enum": ["always"],
           "type": "string"
         },
         {
           "description": "Require an explicit copy action.",
-          "enum": [
-            "never"
-          ],
+          "enum": ["never"],
           "type": "string"
         }
       ]
     },
     "CredentialAuthMethod": {
       "description": "Authentication formats supported by declarative credential providers.",
-      "enum": [
-        "bearer",
-        "token",
-        "basic",
-        "header"
-      ],
+      "enum": ["bearer", "token", "basic", "header"],
       "type": "string"
     },
     "CredentialExportConfig": {
@@ -1749,9 +1678,7 @@
           "type": "integer"
         }
       },
-      "required": [
-        "command"
-      ],
+      "required": ["command"],
       "type": "object"
     },
     "CredentialPermissionsToml": {
@@ -1834,25 +1761,18 @@
       "oneOf": [
         {
           "description": "Allow a reminder before any inference request once the interval is due.",
-          "enum": [
-            "any_inference"
-          ],
+          "enum": ["any_inference"],
           "type": "string"
         },
         {
           "description": "Allow reminders after user input or tool output; new context windows still force one.",
-          "enum": [
-            "after_user_or_tool_output"
-          ],
+          "enum": ["after_user_or_tool_output"],
           "type": "string"
         }
       ]
     },
     "CurrentTimeSource": {
-      "enum": [
-        "system",
-        "external"
-      ],
+      "enum": ["system", "external"],
       "type": "string"
     },
     "ExperimentalRequestUserInput": {
@@ -2072,17 +1992,12 @@
       "description": "Access mode for a filesystem entry.\n\nWhen two equally specific entries target the same path, we compare these by conflict precedence rather than by capability breadth: `deny` beats `write`, and `write` beats `read`.",
       "oneOf": [
         {
-          "enum": [
-            "read",
-            "write"
-          ],
+          "enum": ["read", "write"],
           "type": "string"
         },
         {
           "description": "`none` is a legacy input alias retained temporarily for compatibility.",
-          "enum": [
-            "deny"
-          ],
+          "enum": ["deny"],
           "type": "string"
         }
       ]
@@ -2126,10 +2041,7 @@
       "description": "Backward-compatible shape for ChatGPT workspace login restrictions in config.toml."
     },
     "ForcedLoginMethod": {
-      "enum": [
-        "chatgpt",
-        "api"
-      ],
+      "enum": ["chatgpt", "api"],
       "type": "string"
     },
     "GatewayOAuthConfig": {
@@ -2161,9 +2073,7 @@
               }
             }
           },
-          "required": [
-            "credential_export"
-          ],
+          "required": ["credential_export"],
           "type": "object"
         }
       ]
@@ -2174,9 +2084,7 @@
           "additionalProperties": false,
           "properties": {
             "kind": {
-              "enum": [
-                "header"
-              ],
+              "enum": ["header"],
               "type": "string"
             },
             "name": {
@@ -2187,29 +2095,21 @@
               "type": "string"
             }
           },
-          "required": [
-            "kind",
-            "name"
-          ],
+          "required": ["kind", "name"],
           "type": "object"
         },
         {
           "additionalProperties": false,
           "properties": {
             "kind": {
-              "enum": [
-                "cookie"
-              ],
+              "enum": ["cookie"],
               "type": "string"
             },
             "name": {
               "type": "string"
             }
           },
-          "required": [
-            "kind",
-            "name"
-          ],
+          "required": ["kind", "name"],
           "type": "object"
         }
       ]
@@ -2267,11 +2167,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "authorization_url",
-        "client_id",
-        "token_url"
-      ],
+      "required": ["authorization_url", "client_id", "token_url"],
       "type": "object"
     },
     "GhostSnapshotToml": {
@@ -2331,11 +2227,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "mcp_elicitations",
-        "rules",
-        "sandbox_approval"
-      ],
+      "required": ["mcp_elicitations", "rules", "sandbox_approval"],
       "type": "object"
     },
     "GuardianElasticSectionConfigToml": {
@@ -2365,10 +2257,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "max_section_entry_tokens",
-        "min_total_section_tokens"
-      ],
+      "required": ["max_section_entry_tokens", "min_total_section_tokens"],
       "type": "object"
     },
     "GuardianV2ConfigToml": {
@@ -2544,11 +2433,7 @@
     },
     "GuardianV2TranscriptSource": {
       "description": "Optional conversation sources available to the Guardian v2 classifier.",
-      "enum": [
-        "tool_calls",
-        "tool_outputs",
-        "reasoning"
-      ],
+      "enum": ["tool_calls", "tool_outputs", "reasoning"],
       "type": "string"
     },
     "GuardianV3ConfigToml": {
@@ -2599,16 +2484,11 @@
               "type": "integer"
             },
             "mode": {
-              "enum": [
-                "tokens"
-              ],
+              "enum": ["tokens"],
               "type": "string"
             }
           },
-          "required": [
-            "limit",
-            "mode"
-          ],
+          "required": ["limit", "mode"],
           "type": "object"
         },
         {
@@ -2621,16 +2501,11 @@
               "type": "integer"
             },
             "mode": {
-              "enum": [
-                "messages"
-              ],
+              "enum": ["messages"],
               "type": "string"
             }
           },
-          "required": [
-            "limit",
-            "mode"
-          ],
+          "required": ["limit", "mode"],
           "type": "object"
         }
       ]
@@ -2696,25 +2571,18 @@
       "oneOf": [
         {
           "description": "Save all history entries to disk.",
-          "enum": [
-            "save-all"
-          ],
+          "enum": ["save-all"],
           "type": "string"
         },
         {
           "description": "Do not write history to disk.",
-          "enum": [
-            "none"
-          ],
+          "enum": ["none"],
           "type": "string"
         }
       ]
     },
     "HookFailurePolicy": {
-      "enum": [
-        "continue",
-        "block"
-      ],
+      "enum": ["continue", "block"],
       "type": "string"
     },
     "HookHandlerConfig": {
@@ -2757,16 +2625,11 @@
               "type": "integer"
             },
             "type": {
-              "enum": [
-                "command"
-              ],
+              "enum": ["command"],
               "type": "string"
             }
           },
-          "required": [
-            "command",
-            "type"
-          ],
+          "required": ["command", "type"],
           "type": "object"
         },
         {
@@ -2808,45 +2671,31 @@
               "type": "string"
             },
             "type": {
-              "enum": [
-                "mcp_tool"
-              ],
+              "enum": ["mcp_tool"],
               "type": "string"
             }
           },
-          "required": [
-            "server",
-            "tool",
-            "type"
-          ],
+          "required": ["server", "tool", "type"],
           "type": "object"
         },
         {
           "properties": {
             "type": {
-              "enum": [
-                "prompt"
-              ],
+              "enum": ["prompt"],
               "type": "string"
             }
           },
-          "required": [
-            "type"
-          ],
+          "required": ["type"],
           "type": "object"
         },
         {
           "properties": {
             "type": {
-              "enum": [
-                "agent"
-              ],
+              "enum": ["agent"],
               "type": "string"
             }
           },
-          "required": [
-            "type"
-          ],
+          "required": ["type"],
           "type": "object"
         }
       ]
@@ -3041,10 +2890,7 @@
       "type": "object"
     },
     "MarketplaceSourceType": {
-      "enum": [
-        "git",
-        "local"
-      ],
+      "enum": ["git", "local"],
       "type": "string"
     },
     "MatcherGroup": {
@@ -3065,10 +2911,7 @@
     },
     "McpEmaTokenEndpointAuthMethod": {
       "description": "Token endpoint authentication selected by a confidential EMA client registration.",
-      "enum": [
-        "client_secret_basic",
-        "client_secret_post"
-      ],
+      "enum": ["client_secret_basic", "client_secret_post"],
       "type": "string"
     },
     "McpEnterpriseManagedAuthConfig": {
@@ -3083,9 +2926,7 @@
           "description": "Shared enterprise authorization, independent of Codex account credentials."
         }
       },
-      "required": [
-        "idp"
-      ],
+      "required": ["idp"],
       "type": "object"
     },
     "McpServerAuth": {
@@ -3093,23 +2934,17 @@
       "oneOf": [
         {
           "description": "Use stored MCP OAuth credentials when available. Starting an OAuth login is a separate operation.",
-          "enum": [
-            "oauth"
-          ],
+          "enum": ["oauth"],
           "type": "string"
         },
         {
           "description": "Use the current ChatGPT session for servers on the trusted first-party ChatGPT origin. If no ChatGPT session provider is available, startup can still fall back to stored OAuth credentials.",
-          "enum": [
-            "chatgpt"
-          ],
+          "enum": ["chatgpt"],
           "type": "string"
         },
         {
           "description": "Exchange an enterprise IdP refresh token or, if none was issued, a current ID token for resource-specific authorization. Alternate credentials and ordinary OAuth fallback are not permitted.",
-          "enum": [
-            "ema_auth"
-          ],
+          "enum": ["ema_auth"],
           "type": "string"
         }
       ]
@@ -3129,9 +2964,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "name"
-          ],
+          "required": ["name"],
           "type": "object"
         }
       ]
@@ -3160,10 +2993,7 @@
           "description": "Registered EMA client authentication method. Defaults to client_secret_basic when a secret is configured; requires a client secret."
         }
       },
-      "required": [
-        "client_id",
-        "issuer"
-      ],
+      "required": ["client_id", "issuer"],
       "type": "object"
     },
     "McpServerOAuthConfig": {
@@ -3229,16 +3059,12 @@
       "oneOf": [
         {
           "description": "Use the live connection to determine startup readiness.",
-          "enum": [
-            "connection"
-          ],
+          "enum": ["connection"],
           "type": "string"
         },
         {
           "description": "Allow a valid cached tool catalog while the live connection starts. Tool execution still requires the current connection.",
-          "enum": [
-            "catalog"
-          ],
+          "enum": ["catalog"],
           "type": "string"
         }
       ]
@@ -3327,10 +3153,7 @@
       "type": "object"
     },
     "MemoryVersion": {
-      "enum": [
-        "v1",
-        "v2"
-      ],
+      "enum": ["v1", "v2"],
       "type": "string"
     },
     "MicrophoneChannels": {
@@ -3398,9 +3221,7 @@
           "type": "integer"
         }
       },
-      "required": [
-        "command"
-      ],
+      "required": ["command"],
       "type": "object"
     },
     "ModelProviderAwsAuthInfo": {
@@ -3493,6 +3314,12 @@
           "description": "Absolute path to a Google ADC credential file. For GCP, overrides GOOGLE_APPLICATION_CREDENTIALS in the auth command's environment only.",
           "type": "string"
         },
+        "custom_context_window": {
+          "description": "Optional custom context window size (in tokens) for custom providers.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": "integer"
+        },
         "env_http_headers": {
           "additionalProperties": {
             "type": "string"
@@ -3530,6 +3357,12 @@
         "location": {
           "description": "Google Cloud location for the built-in GCP provider. Takes precedence over `GOOGLE_CLOUD_LOCATION`; defaults to `global` when neither is set.",
           "type": "string"
+        },
+        "max_output_tokens": {
+          "description": "Optional maximum output tokens limit for custom providers (e.g. `max_tokens` in Chat Completions).",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": "integer"
         },
         "model_catalog_url": {
           "description": "Optional full URL for a Codex-native model catalog. When unset, OpenAI discovery uses the Codex backend unless `base_url` overrides the inference endpoint. The endpoint must serve the Codex catalog format, not the public `/v1/models` API.\n\nFor built-in OpenAI, set this under `[model_providers.openai]`; other non-default provider overrides are rejected. The URL must use HTTPS and an allowed ChatGPT host. Other hosts require a custom provider. Inference still uses `openai_base_url`.\n\nCatalog requests use the provider's credentials, including an API key or ChatGPT access token. Only configure an endpoint you trust with those credentials. Setting this URL does not grant catalog access or guarantee that the endpoint accepts a regional API key. Existing discovery gates and entitlement checks apply.",
@@ -3574,6 +3407,10 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "supports_reasoning_content": {
+          "description": "Optional flag indicating whether the provider emits/accepts `reasoning_content` (e.g. DeepSeek).",
+          "type": "boolean"
+        },
         "supports_standalone_web_search": {
           "default": false,
           "description": "Whether this provider supports the standalone web-search endpoint.",
@@ -3583,6 +3420,15 @@
           "default": false,
           "description": "Whether this provider supports the Responses API WebSocket transport.",
           "type": "boolean"
+        },
+        "temperature": {
+          "description": "Optional sampling controls for OpenAI-compatible providers.",
+          "format": "double",
+          "type": "number"
+        },
+        "top_p": {
+          "format": "double",
+          "type": "number"
         },
         "usage_url": {
           "description": "Full URL of the provider's current-user spend endpoint (typically /v1/usage/me). Only configure a trusted endpoint. Reads use the provider's credentials. When omitted, account/rateLimits/read keeps its existing account backend.",
@@ -3711,10 +3557,7 @@
       "type": "object"
     },
     "NetworkDomainPermissionToml": {
-      "enum": [
-        "allow",
-        "deny"
-      ],
+      "enum": ["allow", "deny"],
       "type": "string"
     },
     "NetworkDomainPermissionsToml": {
@@ -3818,12 +3661,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "action",
-        "host",
-        "methods",
-        "path_prefixes"
-      ],
+      "required": ["action", "host", "methods", "path_prefixes"],
       "type": "object"
     },
     "NetworkMitmInjectedHeaderToml": {
@@ -3878,10 +3716,7 @@
       "type": "object"
     },
     "NetworkModeSchema": {
-      "enum": [
-        "limited",
-        "full"
-      ],
+      "enum": ["limited", "full"],
       "type": "string"
     },
     "NetworkProxyConfigToml": {
@@ -3947,24 +3782,15 @@
       "type": "object"
     },
     "NetworkProxyDomainPermissionToml": {
-      "enum": [
-        "allow",
-        "deny"
-      ],
+      "enum": ["allow", "deny"],
       "type": "string"
     },
     "NetworkProxyModeToml": {
-      "enum": [
-        "limited",
-        "full"
-      ],
+      "enum": ["limited", "full"],
       "type": "string"
     },
     "NetworkProxyUnixSocketPermissionToml": {
-      "enum": [
-        "allow",
-        "deny"
-      ],
+      "enum": ["allow", "deny"],
       "type": "string"
     },
     "NetworkToml": {
@@ -4018,10 +3844,7 @@
       "type": "object"
     },
     "NetworkUnixSocketPermissionToml": {
-      "enum": [
-        "allow",
-        "deny"
-      ],
+      "enum": ["allow", "deny"],
       "type": "string"
     },
     "NetworkUnixSocketPermissionsToml": {
@@ -4103,27 +3926,18 @@
       "oneOf": [
         {
           "description": "Emit TUI notifications only while the terminal is unfocused.",
-          "enum": [
-            "unfocused"
-          ],
+          "enum": ["unfocused"],
           "type": "string"
         },
         {
           "description": "Emit TUI notifications regardless of terminal focus.",
-          "enum": [
-            "always"
-          ],
+          "enum": ["always"],
           "type": "string"
         }
       ]
     },
     "NotificationMethod": {
-      "enum": [
-        "auto",
-        "osc9",
-        "osc777",
-        "bel"
-      ],
+      "enum": ["auto", "osc9", "osc777", "bel"],
       "type": "string"
     },
     "Notifications": {
@@ -4143,16 +3957,12 @@
       "oneOf": [
         {
           "description": "Encrypt credentials using a passphrase kept in the OS keyring.",
-          "enum": [
-            "keyring"
-          ],
+          "enum": ["keyring"],
           "type": "string"
         },
         {
           "description": "Store credentials in plaintext in `$CODEX_HOME/secrets/gateway_oauth.json`.",
-          "enum": [
-            "file"
-          ],
+          "enum": ["file"],
           "type": "string"
         }
       ]
@@ -4162,23 +3972,17 @@
       "oneOf": [
         {
           "description": "Prefer `Keyring` and use `File` when keyring storage is unavailable. Once an MCP client loads credentials from one store, that client keeps the resolved store for its lifetime so refreshes cannot switch to a possibly stale credential source. Credentials stored in the keyring will only be readable by Codex unless the user explicitly grants access via OS-level keyring access.",
-          "enum": [
-            "auto"
-          ],
+          "enum": ["auto"],
           "type": "string"
         },
         {
           "description": "CODEX_HOME/.credentials.json This file will be readable to Codex and other applications running as the same user.",
-          "enum": [
-            "file"
-          ],
+          "enum": ["file"],
           "type": "string"
         },
         {
           "description": "Keyring when available, otherwise fail.",
-          "enum": [
-            "keyring"
-          ],
+          "enum": ["keyring"],
           "type": "string"
         }
       ]
@@ -4291,10 +4095,7 @@
       "description": "Which OTEL exporter to use.",
       "oneOf": [
         {
-          "enum": [
-            "none",
-            "statsig"
-          ],
+          "enum": ["none", "statsig"],
           "type": "string"
         },
         {
@@ -4325,16 +4126,11 @@
                   "default": null
                 }
               },
-              "required": [
-                "endpoint",
-                "protocol"
-              ],
+              "required": ["endpoint", "protocol"],
               "type": "object"
             }
           },
-          "required": [
-            "otlp-http"
-          ],
+          "required": ["otlp-http"],
           "type": "object"
         },
         {
@@ -4362,15 +4158,11 @@
                   "default": null
                 }
               },
-              "required": [
-                "endpoint"
-              ],
+              "required": ["endpoint"],
               "type": "object"
             }
           },
-          "required": [
-            "otlp-grpc"
-          ],
+          "required": ["otlp-grpc"],
           "type": "object"
         }
       ]
@@ -4379,16 +4171,12 @@
       "oneOf": [
         {
           "description": "Binary payload",
-          "enum": [
-            "binary"
-          ],
+          "enum": ["binary"],
           "type": "string"
         },
         {
           "description": "JSON payload",
-          "enum": [
-            "json"
-          ],
+          "enum": ["json"],
           "type": "string"
         }
       ]
@@ -4437,11 +4225,7 @@
     },
     "Personality": {
       "description": "Deprecated: `friendly` and `pragmatic` no longer select a style.",
-      "enum": [
-        "none",
-        "friendly",
-        "pragmatic"
-      ],
+      "enum": ["none", "friendly", "pragmatic"],
       "type": "string"
     },
     "PluginConfig": {
@@ -4562,9 +4346,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "input"
-      ],
+      "required": ["input"],
       "type": "object"
     },
     "ProfileTui": {
@@ -4602,9 +4384,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "env_var"
-          ],
+          "required": ["env_var"],
           "type": "object"
         },
         {
@@ -4614,9 +4394,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "file"
-          ],
+          "required": ["file"],
           "type": "object"
         }
       ]
@@ -4827,11 +4605,7 @@
       "type": "object"
     },
     "RealtimeConversationVersion": {
-      "enum": [
-        "v1",
-        "v2",
-        "v3"
-      ],
+      "enum": ["v1", "v2", "v3"],
       "type": "string"
     },
     "RealtimeToml": {
@@ -4850,17 +4624,11 @@
       "type": "object"
     },
     "RealtimeTransport": {
-      "enum": [
-        "webrtc",
-        "websocket"
-      ],
+      "enum": ["webrtc", "websocket"],
       "type": "string"
     },
     "RealtimeWsMode": {
-      "enum": [
-        "conversational",
-        "transcription"
-      ],
+      "enum": ["conversational", "transcription"],
       "type": "string"
     },
     "ReasoningEffort": {
@@ -4872,18 +4640,12 @@
       "description": "A summary of the reasoning performed by the model. This can be useful for debugging and understanding the model's reasoning process. See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries",
       "oneOf": [
         {
-          "enum": [
-            "auto",
-            "concise",
-            "detailed"
-          ],
+          "enum": ["auto", "concise", "detailed"],
           "type": "string"
         },
         {
           "description": "Option to disable reasoning summaries.",
-          "enum": [
-            "none"
-          ],
+          "enum": ["none"],
           "type": "string"
         }
       ]
@@ -4893,16 +4655,12 @@
       "oneOf": [
         {
           "description": "Use local compaction instead of a provider compaction protocol.",
-          "enum": [
-            "unsupported"
-          ],
+          "enum": ["unsupported"],
           "type": "string"
         },
         {
           "description": "Send `compaction_trigger` items over the Responses endpoint.",
-          "enum": [
-            "v2"
-          ],
+          "enum": ["v2"],
           "type": "string"
         }
       ]
@@ -4923,25 +4681,19 @@
           "type": "string"
         }
       },
-      "required": [
-        "url"
-      ],
+      "required": ["url"],
       "type": "object"
     },
     "ResponseProcessMode": {
       "oneOf": [
         {
           "description": "Process items as they arrive. A tool can start before its response is complete.",
-          "enum": [
-            "streaming"
-          ],
+          "enum": ["streaming"],
           "type": "string"
         },
         {
           "description": "Process buffered items in order after the response completes, synchronous post-hooks finish, and any budget charges are posted.",
-          "enum": [
-            "after_complete_response"
-          ],
+          "enum": ["after_complete_response"],
           "type": "string"
         }
       ]
@@ -4965,16 +4717,12 @@
       "oneOf": [
         {
           "description": "Use the directory where Codex was launched.",
-          "enum": [
-            "current"
-          ],
+          "enum": ["current"],
           "type": "string"
         },
         {
           "description": "Use the latest working directory recorded in the selected session.",
-          "enum": [
-            "session"
-          ],
+          "enum": ["session"],
           "type": "string"
         }
       ]
@@ -4984,23 +4732,17 @@
       "oneOf": [
         {
           "description": "Enable on Windows/WSL/Linux, except recognized terminal-owned paste paths.",
-          "enum": [
-            "auto"
-          ],
+          "enum": ["auto"],
           "type": "string"
         },
         {
           "description": "Enable on supported local platforms; selection and terminal-owned paste still win.",
-          "enum": [
-            "on"
-          ],
+          "enum": ["on"],
           "type": "string"
         },
         {
           "description": "Leave right-click paste to the terminal.",
-          "enum": [
-            "off"
-          ],
+          "enum": ["off"],
           "type": "string"
         }
       ]
@@ -5087,26 +4829,18 @@
       "oneOf": [
         {
           "description": "Send the actor credential and a runtime assertion together during migration.",
-          "enum": [
-            "dual_header"
-          ],
+          "enum": ["dual_header"],
           "type": "string"
         },
         {
           "description": "Send only the runtime assertion as the request credential.",
-          "enum": [
-            "assertion_only"
-          ],
+          "enum": ["assertion_only"],
           "type": "string"
         }
       ]
     },
     "SandboxMode": {
-      "enum": [
-        "read-only",
-        "workspace-write",
-        "danger-full-access"
-      ],
+      "enum": ["read-only", "workspace-write", "danger-full-access"],
       "type": "string"
     },
     "SandboxWorkspaceWrite": {
@@ -5155,41 +4889,29 @@
     },
     "SessionPickerViewMode": {
       "description": "Preferred layout for the resume/fork session picker.",
-      "enum": [
-        "comfortable",
-        "dense"
-      ],
+      "enum": ["comfortable", "dense"],
       "type": "string"
     },
     "ShellEnvironmentPolicyFilter": {
       "description": "Assigns a shell environment variable pattern to the include-only or exclude set. Includes do not re-add variables removed by another exclude pattern.",
-      "enum": [
-        "include",
-        "exclude"
-      ],
+      "enum": ["include", "exclude"],
       "type": "string"
     },
     "ShellEnvironmentPolicyInherit": {
       "oneOf": [
         {
           "description": "\"Core\" environment variables for the platform. On UNIX, this would include HOME, LOGNAME, PATH, SHELL, and USER, among others.",
-          "enum": [
-            "core"
-          ],
+          "enum": ["core"],
           "type": "string"
         },
         {
           "description": "Inherits the full environment from the parent process.",
-          "enum": [
-            "all"
-          ],
+          "enum": ["all"],
           "type": "string"
         },
         {
           "description": "Do not inherit any environment variables from the parent process.",
-          "enum": [
-            "none"
-          ],
+          "enum": ["none"],
           "type": "string"
         }
       ]
@@ -5199,18 +4921,12 @@
       "allOf": [
         {
           "not": {
-            "required": [
-              "exclude",
-              "filters"
-            ]
+            "required": ["exclude", "filters"]
           }
         },
         {
           "not": {
-            "required": [
-              "filters",
-              "include_only"
-            ]
+            "required": ["filters", "include_only"]
           }
         }
       ],
@@ -5274,9 +4990,7 @@
           "description": "Path-based selector."
         }
       },
-      "required": [
-        "enabled"
-      ],
+      "required": ["enabled"],
       "type": "object"
     },
     "SkillsConfig": {
@@ -5321,16 +5035,12 @@
       "oneOf": [
         {
           "description": "Preserve the existing model and legacy clock configuration defaults.",
-          "enum": [
-            "model_driven"
-          ],
+          "enum": ["model_driven"],
           "type": "string"
         },
         {
           "description": "Register sleep regardless of the model or legacy clock configuration.",
-          "enum": [
-            "always_on"
-          ],
+          "enum": ["always_on"],
           "type": "string"
         }
       ]
@@ -5346,10 +5056,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "server",
-        "tool"
-      ],
+      "required": ["server", "tool"],
       "type": "object"
     },
     "StatusLineSelection": {
@@ -5368,15 +5075,11 @@
         {
           "properties": {
             "type": {
-              "enum": [
-                "local"
-              ],
+              "enum": ["local"],
               "type": "string"
             }
           },
-          "required": [
-            "type"
-          ],
+          "required": ["type"],
           "type": "object"
         }
       ]
@@ -5431,23 +5134,17 @@
       "oneOf": [
         {
           "description": "Nested tools available to Code Mode scripts.",
-          "enum": [
-            "code_mode"
-          ],
+          "enum": ["code_mode"],
           "type": "string"
         },
         {
           "description": "Tools discovered later through tool search.",
-          "enum": [
-            "deferred"
-          ],
+          "enum": ["deferred"],
           "type": "string"
         },
         {
           "description": "Tools present in the model's initial tool list.",
-          "enum": [
-            "direct"
-          ],
+          "enum": ["direct"],
           "type": "string"
         }
       ]
@@ -5509,10 +5206,7 @@
           "$ref": "#/definitions/ToolSuggestDiscoverableType"
         }
       },
-      "required": [
-        "id",
-        "type"
-      ],
+      "required": ["id", "type"],
       "type": "object"
     },
     "ToolSuggestDiscoverable": {
@@ -5525,17 +5219,11 @@
           "$ref": "#/definitions/ToolSuggestDiscoverableType"
         }
       },
-      "required": [
-        "id",
-        "type"
-      ],
+      "required": ["id", "type"],
       "type": "object"
     },
     "ToolSuggestDiscoverableType": {
-      "enum": [
-        "connector",
-        "plugin"
-      ],
+      "enum": ["connector", "plugin"],
       "type": "string"
     },
     "ToolsToml": {
@@ -5563,26 +5251,19 @@
       "oneOf": [
         {
           "description": "Numbered entries with a role prefix and unescaped text.",
-          "enum": [
-            "line"
-          ],
+          "enum": ["line"],
           "type": "string"
         },
         {
           "description": "Host-owned metadata with message text escaped as a JSON string.",
-          "enum": [
-            "json"
-          ],
+          "enum": ["json"],
           "type": "string"
         }
       ]
     },
     "TrustLevel": {
       "description": "Represents the trust level for a project directory. This determines the approval policy and sandbox mode applied.",
-      "enum": [
-        "trusted",
-        "untrusted"
-      ],
+      "enum": ["trusted", "untrusted"],
       "type": "string"
     },
     "Tui": {
@@ -7392,16 +7073,12 @@
       "oneOf": [
         {
           "description": "Anchor the pet to the bottom of the current TUI composer viewport.",
-          "enum": [
-            "composer"
-          ],
+          "enum": ["composer"],
           "type": "string"
         },
         {
           "description": "Anchor the pet to the physical bottom of the terminal screen.",
-          "enum": [
-            "screen-bottom"
-          ],
+          "enum": ["screen-bottom"],
           "type": "string"
         }
       ]
@@ -8026,38 +7703,23 @@
     "UriBasedFileOpener": {
       "oneOf": [
         {
-          "enum": [
-            "vscode",
-            "vscode-insiders",
-            "windsurf",
-            "cursor"
-          ],
+          "enum": ["vscode", "vscode-insiders", "windsurf", "cursor"],
           "type": "string"
         },
         {
           "description": "Option to disable the URI-based file opener.",
-          "enum": [
-            "none"
-          ],
+          "enum": ["none"],
           "type": "string"
         }
       ]
     },
     "Verbosity": {
       "description": "Controls output length/detail on GPT-5 models via the Responses API. Serialized with lowercase values to match the OpenAI API.",
-      "enum": [
-        "low",
-        "medium",
-        "high"
-      ],
+      "enum": ["low", "medium", "high"],
       "type": "string"
     },
     "WebSearchContextSize": {
-      "enum": [
-        "low",
-        "medium",
-        "high"
-      ],
+      "enum": ["low", "medium", "high"],
       "type": "string"
     },
     "WebSearchLocation": {
@@ -8079,12 +7741,7 @@
       "type": "object"
     },
     "WebSearchMode": {
-      "enum": [
-        "disabled",
-        "cached",
-        "indexed",
-        "live"
-      ],
+      "enum": ["disabled", "cached", "indexed", "live"],
       "type": "string"
     },
     "WebSearchToolConfig": {
@@ -8106,11 +7763,7 @@
       "type": "object"
     },
     "WindowsSandboxModeToml": {
-      "enum": [
-        "elevated",
-        "unelevated",
-        "mxc"
-      ],
+      "enum": ["elevated", "unelevated", "mxc"],
       "type": "string"
     },
     "WindowsToml": {
@@ -8131,9 +7784,12 @@
       "oneOf": [
         {
           "description": "The Responses API exposed by OpenAI at `/v1/responses`.",
-          "enum": [
-            "responses"
-          ],
+          "enum": ["responses"],
+          "type": "string"
+        },
+        {
+          "description": "OpenAI-compatible Chat Completions API at `/v1/chat/completions`.",
+          "enum": ["chat"],
           "type": "string"
         }
       ]
@@ -8469,7 +8125,7 @@
         "codex_git_commit": {
           "type": "boolean"
         },
-        "codex_hooks": {
+        "agent_core_hooks": {
           "type": "boolean"
         },
         "collab": {

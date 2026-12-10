@@ -11,11 +11,11 @@ use std::time::Duration;
 
 use arc_swap::ArcSwap;
 use arc_swap::ArcSwapOption;
-use codex_exec_server_protocol::JSONRPCNotification;
-use codex_network_proxy::NetworkPolicyDecider;
-use codex_network_proxy::NetworkProxyAuditMetadata;
-use codex_network_proxy::NetworkRequestCancellation;
-use codex_network_proxy::NetworkRequestCancellationReason;
+use agent_core_exec_server_protocol::JSONRPCNotification;
+use agent_core_network_proxy::NetworkPolicyDecider;
+use agent_core_network_proxy::NetworkProxyAuditMetadata;
+use agent_core_network_proxy::NetworkRequestCancellation;
+use agent_core_network_proxy::NetworkRequestCancellationReason;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use serde_json::Value;
@@ -148,7 +148,7 @@ use crate::rpc::RpcCallError;
 use crate::rpc::RpcClient;
 use crate::rpc::SESSION_ALREADY_ATTACHED_ERROR_CODE;
 use crate::rpc_server_requests::MAX_IN_FLIGHT_SERVER_CALLS;
-use codex_http_client::HttpClientFactory;
+use agent_core_http_client::HttpClientFactory;
 
 #[path = "client/accepted.rs"]
 pub(crate) mod accepted;
@@ -184,7 +184,7 @@ const MAX_PENDING_PROCESS_EVENT_BYTES: usize = 1024 * 1024;
 impl Default for ExecServerClientConnectOptions {
     fn default() -> Self {
         Self {
-            client_name: "codex-core".to_string(),
+            client_name: "agent-core-core".to_string(),
             initialize_timeout: INITIALIZE_TIMEOUT,
             resume_session_id: None,
         }
@@ -720,7 +720,7 @@ pub enum ExecServerError {
     )]
     RpcTimedOut { method: String, timeout: Duration },
     #[error(transparent)]
-    ApplicationNetworkPolicy(#[from] codex_http_client::NetworkPolicyDenied),
+    ApplicationNetworkPolicy(#[from] agent_core_http_client::NetworkPolicyDenied),
     #[error("exec-server transport closed")]
     Closed,
     #[error("{0}")]
@@ -754,7 +754,7 @@ pub enum ExecServerError {
     #[error("environment registry authentication error: {0}")]
     EnvironmentRegistryAuth(String),
     #[error("environment registry request failed: {0}")]
-    EnvironmentRegistryRequest(#[from] codex_http_client::RouteAwareRequestError),
+    EnvironmentRegistryRequest(#[from] agent_core_http_client::RouteAwareRequestError),
     #[error("exec-server connection attempt failed: {0}")]
     ConnectionAttempt(#[source] Arc<ExecServerError>),
 }
@@ -1121,8 +1121,8 @@ impl ExecServerClient {
 
     pub(crate) async fn fs_watch_missing(
         &self,
-        missing: Vec<codex_utils_path_uri::PathUri>,
-        present: Option<codex_utils_path_uri::PathUri>,
+        missing: Vec<agent_core_utils_path_uri::PathUri>,
+        present: Option<agent_core_utils_path_uri::PathUri>,
     ) -> Result<Option<tokio::sync::oneshot::Receiver<()>>, ExecServerError> {
         if !self.environment_info().await?.capabilities.fs_watch_missing {
             return Ok(None);
@@ -2102,15 +2102,15 @@ async fn handle_server_notification(
 
 #[cfg(test)]
 mod tests {
-    use codex_exec_server_protocol::JSONRPCError;
-    use codex_exec_server_protocol::JSONRPCErrorError;
-    use codex_exec_server_protocol::JSONRPCMessage;
-    use codex_exec_server_protocol::JSONRPCNotification;
-    use codex_exec_server_protocol::JSONRPCResponse;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
-    use codex_protocol::models::PermissionProfile;
-    use codex_utils_path_uri::PathUri;
+    use agent_core_exec_server_protocol::JSONRPCError;
+    use agent_core_exec_server_protocol::JSONRPCErrorError;
+    use agent_core_exec_server_protocol::JSONRPCMessage;
+    use agent_core_exec_server_protocol::JSONRPCNotification;
+    use agent_core_exec_server_protocol::JSONRPCResponse;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_utils_path_uri::PathUri;
     use futures::SinkExt;
     use futures::StreamExt;
     use http::HeaderMap;
@@ -2285,12 +2285,12 @@ mod tests {
         let subscriber = tracing_subscriber::registry().with(
             tracing_opentelemetry::layer()
                 .with_tracer(tracer)
-                .with_filter(filter_fn(codex_otel::OtelProvider::trace_export_filter)),
+                .with_filter(filter_fn(agent_core_otel::OtelProvider::trace_export_filter)),
         );
         let _subscriber_guard = tracing::subscriber::set_default(subscriber);
         tracing::callsite::rebuild_interest_cache();
         let parent_span = tracing::info_span!("process-start-parent");
-        let expected_trace = codex_otel::span_w3c_trace_context(&parent_span)
+        let expected_trace = agent_core_otel::span_w3c_trace_context(&parent_span)
             .expect("parent span should have trace context");
         let process_id = ProcessId::from("trace-process");
 
@@ -2469,8 +2469,8 @@ mod tests {
                 },
                 initialize_timeout: DEFAULT_REMOTE_EXEC_SERVER_INITIALIZE_TIMEOUT,
             },
-            codex_http_client::HttpClientFactory::new(
-                codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+            agent_core_http_client::HttpClientFactory::new(
+                agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
             ),
             /*started*/ &mut None,
             /*provisioning_deadline*/ &mut None,
@@ -3444,8 +3444,8 @@ mod tests {
                 connect_timeout: Duration::from_secs(1),
                 initialize_timeout: Duration::from_secs(1),
                 resume_session_id: Some("session-1".to_string()),
-                http_client_factory: codex_http_client::HttpClientFactory::new(
-                    codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+                http_client_factory: agent_core_http_client::HttpClientFactory::new(
+                    agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
                 ),
             }),
         )

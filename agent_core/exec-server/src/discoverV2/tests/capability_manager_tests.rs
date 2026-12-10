@@ -4,8 +4,8 @@ use super::*;
 use crate::DiscoverV2CapabilitiesRequest;
 use crate::discover_v2::capability_locations::tests::request;
 use crate::discover_v2::capability_locations::tests::write;
-use codex_protocol::models::PermissionProfile;
-use codex_utils_path_uri::PathUri;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 
 impl CapabilityManager {

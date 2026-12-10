@@ -146,8 +146,8 @@ impl App {
         app_server: &mut AppServerSession,
         cwd: AbsolutePathBuf,
         managed_worktree: Option<(
-            codex_worktree::WorktreeManager,
-            codex_worktree::ManagedWorktree,
+            agent_core_worktree::WorktreeManager,
+            agent_core_worktree::ManagedWorktree,
             crate::app_event::ManagedWorktreeMode,
             Option<String>,
         )>,
@@ -322,7 +322,7 @@ impl App {
                     .permissions
                     .active_permission_profile()
                     .is_some_and(|profile| {
-                        profile.id == codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
+                        profile.id == agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE
                     }))
         {
             match crate::config_update::read_effective_config_if_supported(
@@ -454,7 +454,7 @@ impl App {
                 Ok(thread)
                     if matches!(
                         thread.status,
-                        codex_app_server_protocol::ThreadStatus::Active { .. }
+                        agent_core_app_server_protocol::ThreadStatus::Active { .. }
                     ) =>
                 {
                     return self.working_directory_error("Cannot change: a task is running.");
@@ -525,7 +525,7 @@ impl App {
                 != config
                     .workspace_roots
                     .iter()
-                    .map(codex_utils_path_uri::PathUri::from_abs_path)
+                    .map(agent_core_utils_path_uri::PathUri::from_abs_path)
                     .collect::<Vec<_>>()
             || !permissions_match
         {

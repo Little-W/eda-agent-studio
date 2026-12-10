@@ -51,7 +51,6 @@ import { Route as Char123LocaleChar125CrowRouteImport } from "./routes/{-$locale
 import { Route as Char123LocaleChar125CorustRouteImport } from "./routes/{-$locale}/corust";
 import { Route as Char123LocaleChar125CortexCodeRouteImport } from "./routes/{-$locale}/cortex-code";
 import { Route as Char123LocaleChar125CopilotRouteImport } from "./routes/{-$locale}/copilot";
-import { Route as Char123LocaleChar125CodexRouteImport } from "./routes/{-$locale}/codex";
 import { Route as Char123LocaleChar125CodebuddyRouteImport } from "./routes/{-$locale}/codebuddy";
 import { Route as Char123LocaleChar125ClineRouteImport } from "./routes/{-$locale}/cline";
 import { Route as Char123LocaleChar125ClaudeCodeRouteImport } from "./routes/{-$locale}/claude-code";
@@ -77,7 +76,6 @@ import { Route as Char123LocaleChar125AlternativesOpencodeDesktopRouteImport } f
 import { Route as Char123LocaleChar125AlternativesOpenchamberRouteImport } from "./routes/{-$locale}/alternatives/openchamber";
 import { Route as Char123LocaleChar125AlternativesHappyCoderRouteImport } from "./routes/{-$locale}/alternatives/happy-coder";
 import { Route as Char123LocaleChar125AlternativesConductorRouteImport } from "./routes/{-$locale}/alternatives/conductor";
-import { Route as Char123LocaleChar125AlternativesCodexAppRouteImport } from "./routes/{-$locale}/alternatives/codex-app";
 import { Route as Char123LocaleChar125AlternativesClaudeDesktopRouteImport } from "./routes/{-$locale}/alternatives/claude-desktop";
 import { Route as Char123LocaleChar125PluginsCategorySlugRouteImport } from "./routes/{-$locale}/plugins/category/$slug";
 import { Route as Char123LocaleChar125PluginsOwnerSlugRouteImport } from "./routes/{-$locale}/plugins/$owner_.$slug";
@@ -329,12 +327,6 @@ const Char123LocaleChar125CopilotRoute =
     path: "/copilot",
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any);
-const Char123LocaleChar125CodexRoute =
-  Char123LocaleChar125CodexRouteImport.update({
-    id: "/codex",
-    path: "/codex",
-    getParentRoute: () => Char123LocaleChar125RouteRoute,
-  } as any);
 const Char123LocaleChar125CodebuddyRoute =
   Char123LocaleChar125CodebuddyRouteImport.update({
     id: "/codebuddy",
@@ -484,12 +476,6 @@ const Char123LocaleChar125AlternativesConductorRoute =
     path: "/alternatives/conductor",
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any);
-const Char123LocaleChar125AlternativesCodexAppRoute =
-  Char123LocaleChar125AlternativesCodexAppRouteImport.update({
-    id: "/alternatives/codex-app",
-    path: "/alternatives/codex-app",
-    getParentRoute: () => Char123LocaleChar125RouteRoute,
-  } as any);
 const Char123LocaleChar125AlternativesClaudeDesktopRoute =
   Char123LocaleChar125AlternativesClaudeDesktopRouteImport.update({
     id: "/alternatives/claude-desktop",
@@ -522,7 +508,6 @@ export interface FileRoutesByFullPath {
   "/{-$locale}/claude-code": typeof Char123LocaleChar125ClaudeCodeRoute;
   "/{-$locale}/cline": typeof Char123LocaleChar125ClineRoute;
   "/{-$locale}/codebuddy": typeof Char123LocaleChar125CodebuddyRoute;
-  "/{-$locale}/codex": typeof Char123LocaleChar125CodexRoute;
   "/{-$locale}/copilot": typeof Char123LocaleChar125CopilotRoute;
   "/{-$locale}/cortex-code": typeof Char123LocaleChar125CortexCodeRoute;
   "/{-$locale}/corust": typeof Char123LocaleChar125CorustRoute;
@@ -565,7 +550,6 @@ export interface FileRoutesByFullPath {
   "/{-$locale}/vtcode": typeof Char123LocaleChar125VtcodeRoute;
   "/{-$locale}/": typeof Char123LocaleChar125IndexRoute;
   "/{-$locale}/alternatives/claude-desktop": typeof Char123LocaleChar125AlternativesClaudeDesktopRoute;
-  "/{-$locale}/alternatives/codex-app": typeof Char123LocaleChar125AlternativesCodexAppRoute;
   "/{-$locale}/alternatives/conductor": typeof Char123LocaleChar125AlternativesConductorRoute;
   "/{-$locale}/alternatives/happy-coder": typeof Char123LocaleChar125AlternativesHappyCoderRoute;
   "/{-$locale}/alternatives/openchamber": typeof Char123LocaleChar125AlternativesOpenchamberRoute;
@@ -594,7 +578,6 @@ export interface FileRoutesByTo {
   "/{-$locale}/claude-code": typeof Char123LocaleChar125ClaudeCodeRoute;
   "/{-$locale}/cline": typeof Char123LocaleChar125ClineRoute;
   "/{-$locale}/codebuddy": typeof Char123LocaleChar125CodebuddyRoute;
-  "/{-$locale}/codex": typeof Char123LocaleChar125CodexRoute;
   "/{-$locale}/copilot": typeof Char123LocaleChar125CopilotRoute;
   "/{-$locale}/cortex-code": typeof Char123LocaleChar125CortexCodeRoute;
   "/{-$locale}/corust": typeof Char123LocaleChar125CorustRoute;
@@ -636,7 +619,6 @@ export interface FileRoutesByTo {
   "/{-$locale}/vtcode": typeof Char123LocaleChar125VtcodeRoute;
   "/{-$locale}": typeof Char123LocaleChar125IndexRoute;
   "/{-$locale}/alternatives/claude-desktop": typeof Char123LocaleChar125AlternativesClaudeDesktopRoute;
-  "/{-$locale}/alternatives/codex-app": typeof Char123LocaleChar125AlternativesCodexAppRoute;
   "/{-$locale}/alternatives/conductor": typeof Char123LocaleChar125AlternativesConductorRoute;
   "/{-$locale}/alternatives/happy-coder": typeof Char123LocaleChar125AlternativesHappyCoderRoute;
   "/{-$locale}/alternatives/openchamber": typeof Char123LocaleChar125AlternativesOpenchamberRoute;
@@ -668,7 +650,6 @@ export interface FileRoutesById {
   "/{-$locale}/claude-code": typeof Char123LocaleChar125ClaudeCodeRoute;
   "/{-$locale}/cline": typeof Char123LocaleChar125ClineRoute;
   "/{-$locale}/codebuddy": typeof Char123LocaleChar125CodebuddyRoute;
-  "/{-$locale}/codex": typeof Char123LocaleChar125CodexRoute;
   "/{-$locale}/copilot": typeof Char123LocaleChar125CopilotRoute;
   "/{-$locale}/cortex-code": typeof Char123LocaleChar125CortexCodeRoute;
   "/{-$locale}/corust": typeof Char123LocaleChar125CorustRoute;
@@ -711,7 +692,6 @@ export interface FileRoutesById {
   "/{-$locale}/vtcode": typeof Char123LocaleChar125VtcodeRoute;
   "/{-$locale}/": typeof Char123LocaleChar125IndexRoute;
   "/{-$locale}/alternatives/claude-desktop": typeof Char123LocaleChar125AlternativesClaudeDesktopRoute;
-  "/{-$locale}/alternatives/codex-app": typeof Char123LocaleChar125AlternativesCodexAppRoute;
   "/{-$locale}/alternatives/conductor": typeof Char123LocaleChar125AlternativesConductorRoute;
   "/{-$locale}/alternatives/happy-coder": typeof Char123LocaleChar125AlternativesHappyCoderRoute;
   "/{-$locale}/alternatives/openchamber": typeof Char123LocaleChar125AlternativesOpenchamberRoute;
@@ -744,7 +724,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/claude-code"
     | "/{-$locale}/cline"
     | "/{-$locale}/codebuddy"
-    | "/{-$locale}/codex"
     | "/{-$locale}/copilot"
     | "/{-$locale}/cortex-code"
     | "/{-$locale}/corust"
@@ -787,7 +766,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/vtcode"
     | "/{-$locale}/"
     | "/{-$locale}/alternatives/claude-desktop"
-    | "/{-$locale}/alternatives/codex-app"
     | "/{-$locale}/alternatives/conductor"
     | "/{-$locale}/alternatives/happy-coder"
     | "/{-$locale}/alternatives/openchamber"
@@ -816,7 +794,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/claude-code"
     | "/{-$locale}/cline"
     | "/{-$locale}/codebuddy"
-    | "/{-$locale}/codex"
     | "/{-$locale}/copilot"
     | "/{-$locale}/cortex-code"
     | "/{-$locale}/corust"
@@ -858,7 +835,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/vtcode"
     | "/{-$locale}"
     | "/{-$locale}/alternatives/claude-desktop"
-    | "/{-$locale}/alternatives/codex-app"
     | "/{-$locale}/alternatives/conductor"
     | "/{-$locale}/alternatives/happy-coder"
     | "/{-$locale}/alternatives/openchamber"
@@ -889,7 +865,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/claude-code"
     | "/{-$locale}/cline"
     | "/{-$locale}/codebuddy"
-    | "/{-$locale}/codex"
     | "/{-$locale}/copilot"
     | "/{-$locale}/cortex-code"
     | "/{-$locale}/corust"
@@ -932,7 +907,6 @@ export interface FileRouteTypes {
     | "/{-$locale}/vtcode"
     | "/{-$locale}/"
     | "/{-$locale}/alternatives/claude-desktop"
-    | "/{-$locale}/alternatives/codex-app"
     | "/{-$locale}/alternatives/conductor"
     | "/{-$locale}/alternatives/happy-coder"
     | "/{-$locale}/alternatives/openchamber"
@@ -1251,13 +1225,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof Char123LocaleChar125CopilotRouteImport;
       parentRoute: typeof Char123LocaleChar125RouteRoute;
     };
-    "/{-$locale}/codex": {
-      id: "/{-$locale}/codex";
-      path: "/codex";
-      fullPath: "/{-$locale}/codex";
-      preLoaderRoute: typeof Char123LocaleChar125CodexRouteImport;
-      parentRoute: typeof Char123LocaleChar125RouteRoute;
-    };
     "/{-$locale}/codebuddy": {
       id: "/{-$locale}/codebuddy";
       path: "/codebuddy";
@@ -1433,13 +1400,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof Char123LocaleChar125AlternativesConductorRouteImport;
       parentRoute: typeof Char123LocaleChar125RouteRoute;
     };
-    "/{-$locale}/alternatives/codex-app": {
-      id: "/{-$locale}/alternatives/codex-app";
-      path: "/alternatives/codex-app";
-      fullPath: "/{-$locale}/alternatives/codex-app";
-      preLoaderRoute: typeof Char123LocaleChar125AlternativesCodexAppRouteImport;
-      parentRoute: typeof Char123LocaleChar125RouteRoute;
-    };
     "/{-$locale}/alternatives/claude-desktop": {
       id: "/{-$locale}/alternatives/claude-desktop";
       path: "/alternatives/claude-desktop";
@@ -1508,7 +1468,6 @@ interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125ClaudeCodeRoute: typeof Char123LocaleChar125ClaudeCodeRoute;
   Char123LocaleChar125ClineRoute: typeof Char123LocaleChar125ClineRoute;
   Char123LocaleChar125CodebuddyRoute: typeof Char123LocaleChar125CodebuddyRoute;
-  Char123LocaleChar125CodexRoute: typeof Char123LocaleChar125CodexRoute;
   Char123LocaleChar125CopilotRoute: typeof Char123LocaleChar125CopilotRoute;
   Char123LocaleChar125CortexCodeRoute: typeof Char123LocaleChar125CortexCodeRoute;
   Char123LocaleChar125CorustRoute: typeof Char123LocaleChar125CorustRoute;
@@ -1551,7 +1510,6 @@ interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125VtcodeRoute: typeof Char123LocaleChar125VtcodeRoute;
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute;
   Char123LocaleChar125AlternativesClaudeDesktopRoute: typeof Char123LocaleChar125AlternativesClaudeDesktopRoute;
-  Char123LocaleChar125AlternativesCodexAppRoute: typeof Char123LocaleChar125AlternativesCodexAppRoute;
   Char123LocaleChar125AlternativesConductorRoute: typeof Char123LocaleChar125AlternativesConductorRoute;
   Char123LocaleChar125AlternativesHappyCoderRoute: typeof Char123LocaleChar125AlternativesHappyCoderRoute;
   Char123LocaleChar125AlternativesOpenchamberRoute: typeof Char123LocaleChar125AlternativesOpenchamberRoute;
@@ -1579,7 +1537,6 @@ const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChil
     Char123LocaleChar125ClaudeCodeRoute: Char123LocaleChar125ClaudeCodeRoute,
     Char123LocaleChar125ClineRoute: Char123LocaleChar125ClineRoute,
     Char123LocaleChar125CodebuddyRoute: Char123LocaleChar125CodebuddyRoute,
-    Char123LocaleChar125CodexRoute: Char123LocaleChar125CodexRoute,
     Char123LocaleChar125CopilotRoute: Char123LocaleChar125CopilotRoute,
     Char123LocaleChar125CortexCodeRoute: Char123LocaleChar125CortexCodeRoute,
     Char123LocaleChar125CorustRoute: Char123LocaleChar125CorustRoute,
@@ -1624,8 +1581,6 @@ const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChil
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
     Char123LocaleChar125AlternativesClaudeDesktopRoute:
       Char123LocaleChar125AlternativesClaudeDesktopRoute,
-    Char123LocaleChar125AlternativesCodexAppRoute:
-      Char123LocaleChar125AlternativesCodexAppRoute,
     Char123LocaleChar125AlternativesConductorRoute:
       Char123LocaleChar125AlternativesConductorRoute,
     Char123LocaleChar125AlternativesHappyCoderRoute:

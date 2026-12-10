@@ -11,18 +11,18 @@
 //! variants a compile-time prompt to decide whether the trace should capture
 //! them.
 
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandBeginEvent;
-use codex_protocol::protocol::ExecCommandEndEvent;
-use codex_protocol::protocol::ExecCommandSource;
-use codex_protocol::protocol::ExecCommandStatus;
-use codex_protocol::protocol::McpToolCallBeginEvent;
-use codex_protocol::protocol::PatchApplyBeginEvent;
-use codex_protocol::protocol::PatchApplyEndEvent;
-use codex_protocol::protocol::PatchApplyStatus;
-use codex_protocol::protocol::SubAgentActivityEvent;
-use codex_protocol::protocol::SubAgentActivityKind;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandBeginEvent;
+use agent_core_protocol::protocol::ExecCommandEndEvent;
+use agent_core_protocol::protocol::ExecCommandSource;
+use agent_core_protocol::protocol::ExecCommandStatus;
+use agent_core_protocol::protocol::McpToolCallBeginEvent;
+use agent_core_protocol::protocol::PatchApplyBeginEvent;
+use agent_core_protocol::protocol::PatchApplyEndEvent;
+use agent_core_protocol::protocol::PatchApplyStatus;
+use agent_core_protocol::protocol::SubAgentActivityEvent;
+use agent_core_protocol::protocol::SubAgentActivityKind;
+use agent_core_protocol::protocol::TurnAbortReason;
 use serde::Serialize;
 use std::time::Duration;
 
@@ -109,14 +109,14 @@ pub(crate) enum ToolRuntimePayload<'a> {
     PatchApplyBegin(&'a PatchApplyBeginEvent),
     PatchApplyEnd(&'a PatchApplyEndEvent),
     McpToolCallBegin(&'a McpToolCallBeginEvent),
-    CollabAgentSpawnBegin(&'a codex_protocol::protocol::CollabAgentSpawnBeginEvent),
-    CollabAgentSpawnEnd(&'a codex_protocol::protocol::CollabAgentSpawnEndEvent),
-    CollabAgentInteractionBegin(&'a codex_protocol::protocol::CollabAgentInteractionBeginEvent),
-    CollabAgentInteractionEnd(&'a codex_protocol::protocol::CollabAgentInteractionEndEvent),
-    CollabWaitingBegin(&'a codex_protocol::protocol::CollabWaitingBeginEvent),
-    CollabWaitingEnd(&'a codex_protocol::protocol::CollabWaitingEndEvent),
-    CollabCloseBegin(&'a codex_protocol::protocol::CollabCloseBeginEvent),
-    CollabCloseEnd(&'a codex_protocol::protocol::CollabCloseEndEvent),
+    CollabAgentSpawnBegin(&'a agent_core_protocol::protocol::CollabAgentSpawnBeginEvent),
+    CollabAgentSpawnEnd(&'a agent_core_protocol::protocol::CollabAgentSpawnEndEvent),
+    CollabAgentInteractionBegin(&'a agent_core_protocol::protocol::CollabAgentInteractionBeginEvent),
+    CollabAgentInteractionEnd(&'a agent_core_protocol::protocol::CollabAgentInteractionEndEvent),
+    CollabWaitingBegin(&'a agent_core_protocol::protocol::CollabWaitingBeginEvent),
+    CollabWaitingEnd(&'a agent_core_protocol::protocol::CollabWaitingEndEvent),
+    CollabCloseBegin(&'a agent_core_protocol::protocol::CollabCloseBeginEvent),
+    CollabCloseEnd(&'a agent_core_protocol::protocol::CollabCloseEndEvent),
     SubAgentActivity(&'a SubAgentActivityEvent),
 }
 
@@ -164,7 +164,7 @@ struct ExecCommandBeginTracePayload<'a> {
     started_at_ms: i64,
     command: &'a [String],
     cwd: String,
-    parsed_cmd: &'a [codex_protocol::parse_command::ParsedCommand],
+    parsed_cmd: &'a [agent_core_protocol::parse_command::ParsedCommand],
     source: ExecCommandSource,
     #[serde(skip_serializing_if = "Option::is_none")]
     interaction_input: Option<&'a str>,
@@ -218,7 +218,7 @@ struct ExecCommandEndTracePayload<'a> {
     completed_at_ms: i64,
     command: &'a [String],
     cwd: String,
-    parsed_cmd: &'a [codex_protocol::parse_command::ParsedCommand],
+    parsed_cmd: &'a [agent_core_protocol::parse_command::ParsedCommand],
     source: ExecCommandSource,
     #[serde(skip_serializing_if = "Option::is_none")]
     interaction_input: Option<&'a str>,

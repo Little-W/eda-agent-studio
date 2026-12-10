@@ -1,7 +1,7 @@
 //! Preserve policy denials and registry auth errors through terminal connection state.
 
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::RouteAwareRequestError;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::RouteAwareRequestError;
 
 use super::ExecServerError;
 
@@ -34,7 +34,7 @@ impl ExecServerError {
                 Some(*denial)
             }
             Self::WebSocketConnect { source, .. } => {
-                codex_websocket_client::network_policy_denial(source)
+                agent_core_websocket_client::network_policy_denial(source)
             }
             Self::StartCancelled
             | Self::Spawn(_)

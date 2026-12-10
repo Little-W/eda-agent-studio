@@ -3,7 +3,7 @@
 use super::Client;
 use super::PathStyle;
 use super::RequestError;
-use codex_backend_openapi_models::models::analytics as models;
+use agent_core_backend_openapi_models::models::analytics as models;
 use http::Method;
 
 /// The bounded set of reports used by consumer and workspace Analytics views.

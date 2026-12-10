@@ -13,22 +13,22 @@ use super::started_thread_from_resume_response;
 use super::thread_resume_params_from_config;
 use super::thread_session_state_from_thread_response;
 use crate::legacy_core::config::Config;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::TurnItemsView;
-use codex_config::ConfigLayerSource;
-use codex_protocol::ThreadId;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::TurnItemsView;
+use agent_core_config::ConfigLayerSource;
+use agent_core_protocol::ThreadId;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use color_eyre::eyre::Result;
 
 // Bound recovery to recent messages when item paging is unavailable.
@@ -126,9 +126,9 @@ impl AppServerSession {
         ))
     }
 
-    pub(crate) fn with_local_codex_home(mut self, codex_home: &AbsolutePathBuf) -> Self {
+    pub(crate) fn with_local_codex_home(mut self, agent_core_home: &AbsolutePathBuf) -> Self {
         self.task_tool_capabilities_dir =
-            Some(codex_home.join("tui-thread-reference-capabilities"));
+            Some(agent_core_home.join("tui-thread-reference-capabilities"));
         self
     }
 
@@ -295,7 +295,7 @@ impl AppServerSession {
                 .is_some_and(|state| state.history_mode == ThreadHistoryMode::Legacy);
         // Hold the maintenance lock through a full legacy resume to prevent migration.
         let mut rollout_maintenance_guard = if cached_legacy && self.uses_embedded_app_server() {
-            codex_rollout::try_acquire_rollout_maintenance_lock(config.codex_home.as_path())
+            agent_core_rollout::try_acquire_rollout_maintenance_lock(config.agent_core_home.as_path())
                 .ok()
                 .flatten()
         } else {
@@ -345,7 +345,7 @@ impl AppServerSession {
                 // Account for metadata protections on fixed writable roots.
                 let policy = profile.to_legacy_sandbox_policy(config.cwd.as_path())?;
                 if profile.file_system_sandbox_policy()
-                    != codex_protocol::permissions::FileSystemSandboxPolicy::from(&policy)
+                    != agent_core_protocol::permissions::FileSystemSandboxPolicy::from(&policy)
                 {
                     color_eyre::eyre::bail!(
                         "Cannot verify sandbox restrictions for --approve-for-me."
@@ -473,7 +473,7 @@ impl AppServerSession {
             scope,
         )
         .await?;
-        self.restore_saved_chat_title(config.codex_home.as_path(), thread_id, &mut response.thread)
+        self.restore_saved_chat_title(config.agent_core_home.as_path(), thread_id, &mut response.thread)
             .await;
         let fork_parent_title = self
             .fork_parent_title_from_app_server(response.thread.forked_from_id.as_deref())

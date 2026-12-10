@@ -3,9 +3,9 @@ use crate::test_support::PathBufExt;
 use crate::test_support::test_path_buf;
 use crate::thread_transcript::RawReasoningVisibility;
 use crate::thread_transcript::thread_items_to_transcript_cells;
-use codex_app_server_protocol::CommandAction;
-use codex_app_server_protocol::McpToolCallResult;
-use codex_utils_path_uri::LegacyAppPathString;
+use agent_core_app_server_protocol::CommandAction;
+use agent_core_app_server_protocol::McpToolCallResult;
+use agent_core_utils_path_uri::LegacyAppPathString;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

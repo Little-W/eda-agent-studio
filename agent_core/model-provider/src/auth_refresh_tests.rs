@@ -1,15 +1,15 @@
 //! Verifies that concurrent proactive and unauthorized requests share one OAuth refresh.
 
 use super::auth_provider_from_auth_manager;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthHeaders;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::RefreshTokenError;
-use codex_login::auth::RefreshTokenFailedError;
-use codex_login::auth::RefreshTokenFailedReason;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthHeaders;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::RefreshTokenError;
+use agent_core_login::auth::RefreshTokenFailedError;
+use agent_core_login::auth::RefreshTokenFailedReason;
 use http::HeaderMap;
 use http::HeaderValue;
 use pretty_assertions::assert_eq;
@@ -43,7 +43,7 @@ struct RotatingExternalAuth {
 }
 
 impl ExternalAuth for RotatingExternalAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async {
             let token = if self.refreshes.load(Ordering::SeqCst) == 0 {
                 "Bearer initial"
@@ -58,8 +58,8 @@ impl ExternalAuth for RotatingExternalAuth {
 
     fn refresh(
         &self,
-        _context: codex_login::ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+        _context: agent_core_login::ExternalAuthRefreshContext,
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async {
             if self.refreshes.fetch_add(1, Ordering::SeqCst) != 0 {
                 return Err(std::io::Error::other("redundant refresh rejected"));
@@ -144,7 +144,7 @@ async fn check_concurrent_refresh(trigger: RefreshTrigger) {
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );

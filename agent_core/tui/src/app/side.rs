@@ -75,10 +75,10 @@ impl SideParentStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_context_fragments::SideConversationPolicy;
-    use codex_context_fragments::side_conversation_boundary;
-    use codex_protocol::models::ContentItem;
-    use codex_protocol::models::ResponseItem;
+    use agent_core_context_fragments::SideConversationPolicy;
+    use agent_core_context_fragments::side_conversation_boundary;
+    use agent_core_protocol::models::ContentItem;
+    use agent_core_protocol::models::ResponseItem;
     use pretty_assertions::assert_eq;
 
     #[test]

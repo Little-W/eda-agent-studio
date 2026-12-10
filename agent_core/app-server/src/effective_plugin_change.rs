@@ -1,18 +1,18 @@
-use codex_core::McpRefreshReason;
+use agent_core_core::McpRefreshReason;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use codex_app_server_protocol::ConfigBatchWriteParams;
-use codex_app_server_protocol::ConfigEdit;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SkillsChangedNotification;
-use codex_core::ThreadManager;
-use codex_core_plugins::EffectivePluginsChange;
-use codex_core_plugins::remote::RemotePluginMaterialization;
-use codex_core_plugins::remote::RemotePluginScope;
-use codex_core_plugins::remote::RemotePluginShareDiscoverability;
-use codex_login::AuthManager;
+use agent_core_app_server_protocol::ConfigBatchWriteParams;
+use agent_core_app_server_protocol::ConfigEdit;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SkillsChangedNotification;
+use agent_core_core::ThreadManager;
+use agent_core_core_plugins::EffectivePluginsChange;
+use agent_core_core_plugins::remote::RemotePluginMaterialization;
+use agent_core_core_plugins::remote::RemotePluginScope;
+use agent_core_core_plugins::remote::RemotePluginShareDiscoverability;
+use agent_core_login::AuthManager;
 use serde_json::json;
 use tracing::warn;
 
@@ -140,7 +140,7 @@ pub(crate) async fn trust_materialized_plugin_hooks(
         .plugins_manager()
         .plugins_for_config(&config.plugins_config_input())
         .await;
-    let hooks_config = codex_hooks::HooksConfig {
+    let hooks_config = agent_core_hooks::HooksConfig {
         feature_enabled: true,
         bypass_hook_trust: config.bypass_hook_trust,
         config_layer_stack: Some(config.config_layer_stack),
@@ -148,7 +148,7 @@ pub(crate) async fn trust_materialized_plugin_hooks(
         plugin_hook_load_warnings: plugin_outcome.effective_plugin_hook_warnings(),
         ..Default::default()
     };
-    let hooks = tokio::task::spawn_blocking(move || codex_hooks::list_hooks(hooks_config))
+    let hooks = tokio::task::spawn_blocking(move || agent_core_hooks::list_hooks(hooks_config))
         .await
         .map_err(|err| format!("hook discovery task failed: {err}"))?;
     if !hooks.warnings.is_empty() {

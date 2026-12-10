@@ -20,9 +20,9 @@ import {
   readClaudeRateLimitUsage,
 } from "../agent/providers/claude/rate-limit-usage.js";
 import {
-  CODEX_USAGE_SOURCE_ID,
-  readCodexRateLimitUsage,
-} from "../agent/providers/codex/rate-limit-usage.js";
+  AGENT_CORE_USAGE_SOURCE_ID,
+  readAgentCoreRateLimitUsage,
+} from "../agent/providers/agent-core/rate-limit-usage.js";
 import { createTestAgentClient } from "../test-utils/fake-agent-client.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
@@ -258,10 +258,10 @@ test("built-in sources deduplicate cross-harness accounts and fall back without 
   const root = await mkdtemp(path.join(os.tmpdir(), "usage-cross-harness-"));
   const home = path.join(root, "home");
   const plugins = path.join(root, "plugins");
-  const codexHome = path.join(home, ".codex");
-  const env = { CODEX_HOME: codexHome };
+  const agentCoreHome = path.join(home, ".codex");
+  const env = { CODEX_HOME: agentCoreHome };
   async function codexToken(token: string) {
-    await json(path.join(codexHome, "auth.json"), {
+    await json(path.join(agentCoreHome, "auth.json"), {
       tokens: { access_token: token, account_id: "chatgpt-one" },
     });
   }
@@ -913,8 +913,8 @@ test("#3589: host usage lists each enabled custom provider with strict source sc
   await json(path.join(dir("claude-stale"), ".credentials.json"), {
     claudeAiOauth: { accessToken: "fixture-stale", expiresAt: 1 },
   });
-  await json(path.join(dir("codex-work"), "auth.json"), {
-    tokens: { access_token: "fixture-codex-work", account_id: "chatgpt-work" },
+  await json(path.join(dir("agent-core-work"), "auth.json"), {
+    tokens: { access_token: "fixture-agent-core-work", account_id: "chatgpt-work" },
   });
   await json(path.join(dir("codex-wrapper"), "auth.json"), {
     tokens: { access_token: "fixture-codex-wrapper", account_id: "chatgpt-wrapper" },
@@ -969,7 +969,7 @@ export default function contribute(server) {
     const uuid = { 'Bearer fixture-work': 'work', 'Bearer fixture-personal': 'personal', 'Bearer fixture-off': 'off', 'Bearer fixture-oauth': 'oauth', 'Bearer fixture-wrapper': 'wrapper' }[token] || 'default';
     return new Response(JSON.stringify({ account: { uuid }, organization: { uuid: 'org' } }));
   }
-  const pct = { 'Bearer fixture-work': 24, 'Bearer fixture-personal': 68, 'Bearer fixture-codex-work': 41 }[token] || 10;
+  const pct = { 'Bearer fixture-work': 24, 'Bearer fixture-personal': 68, 'Bearer fixture-agent-core-work': 41 }[token] || 10;
   return new Response(JSON.stringify({ rate_limit: { primary_window: { used_percent: pct } }, five_hour: { utilization: pct } }));
 }`,
   });
@@ -1035,11 +1035,11 @@ export default function contribute(server) {
           MY_SECRET: "secret-only-val",
         },
       },
-      "codex-work": {
+      "agent-core-work": {
         extends: "codex",
         label: "Codex (work)",
         env: {
-          CODEX_HOME: dir("codex-work"),
+          CODEX_HOME: dir("agent-core-work"),
           OPENAI_API_KEY: "secret-openai-work",
           MY_SECRET: "secret-codex-custom",
         },
@@ -1280,7 +1280,7 @@ export default function contribute(server) {
   });
   server.registerUsageSource({
     id: "codex",
-    label: "Codex",
+    label: "OpenAI OAuth",
     input: z.object({}),
     discover: async (scope) => {
       if (scope.kind === "session" && scope.provider !== "codex") return [];
@@ -1405,7 +1405,7 @@ export default function contribute(server) {
 
     // Create discovered Claude & Codex agents plus one Claude agent with no discovered account.
     await client.createAgent({ provider: "claude", cwd: workspaceDir });
-    await client.createAgent({ provider: "codex", cwd: workspaceDir });
+    await client.createAgent({ provider: "agent_core", cwd: workspaceDir });
     await client.createAgent({ provider: "claude", cwd: missingWorkspaceDir });
 
     const claudeWindows = readClaudeRateLimitUsage({
@@ -1423,7 +1423,7 @@ export default function contribute(server) {
       windows: claudeWindows!,
     });
 
-    const codexObserved = readCodexRateLimitUsage({
+    const codexObserved = readAgentCoreRateLimitUsage({
       limitId: "codex",
       planType: "pro",
       primary: { usedPercent: 41, windowDurationMins: 300, resetsAt: 1795725600 },
@@ -1433,8 +1433,8 @@ export default function contribute(server) {
     expect(codexObserved).not.toBeNull();
     emitters.get("codex:/discovered-codex")?.({
       type: "usage_observed",
-      provider: "codex",
-      sourceId: CODEX_USAGE_SOURCE_ID,
+      provider: "agent_core",
+      sourceId: AGENT_CORE_USAGE_SOURCE_ID,
       windows: codexObserved!.windows,
       balances: codexObserved!.balances,
       planLabel: codexObserved!.planLabel,

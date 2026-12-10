@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
 
-use codex_utils_path::write_atomically;
+use agent_core_utils_path::write_atomically;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -21,10 +21,10 @@ pub struct InterruptedTurn {
     pub turn_id: String,
     pub output_schema: Option<serde_json::Value>,
     pub service_tier: Option<String>,
-    pub cyber_access_program: Option<codex_protocol::turn_input::CyberAccessProgram>,
+    pub cyber_access_program: Option<agent_core_protocol::turn_input::CyberAccessProgram>,
     /// Only local execution with thread-owned configuration can continue automatically.
     /// Older snapshots without this identity are reloaded without continuation.
-    pub local_environment: Option<codex_app_server_protocol::ThreadEnvironment>,
+    pub local_environment: Option<agent_core_app_server_protocol::ThreadEnvironment>,
 }
 
 // Old servers accept the array and skip this non-thread entry during best-effort

@@ -10,7 +10,7 @@ use super::session_lifecycle::PreparedFreshSession;
 use super::session_lifecycle::ThreadAttachPresentation;
 use super::*;
 use crate::startup_draft::StartupDraftPump;
-use codex_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadStatus;
 use futures::TryFutureExt;
 
 pub(super) enum NewBackendSession {
@@ -20,7 +20,7 @@ pub(super) enum NewBackendSession {
     CarryDraft,
     ChangeCloudEnvironment {
         source: crate::backend_id::ThreadKey,
-        environment: Option<codex_app_server_client::SavedEnvironment>,
+        environment: Option<agent_core_app_server_client::SavedEnvironment>,
     },
 }
 
@@ -98,7 +98,7 @@ impl App {
         &self,
         settings: &crate::local_settings::LocalSettings,
         app_server: &AppServerSession,
-    ) -> Option<codex_app_server_client::SavedEnvironment> {
+    ) -> Option<agent_core_app_server_client::SavedEnvironment> {
         self.backend_preference_context
             .cloud_environment(settings, &app_server.request_handle())
             .await

@@ -42,7 +42,7 @@ fn spawn_startup_thread_start(
         };
         if let Some(env) = &cloud_environment {
             launch_choices.cloud_environment = Some(
-                codex_app_server_client::EnvironmentSelection::Saved(env.id.clone()),
+                agent_core_app_server_client::EnvironmentSelection::Saved(env.id.clone()),
             );
         }
         let result = crate::app_server_session::start_thread_with_request_handle(
@@ -85,7 +85,7 @@ pub(super) fn startup_config_cwd<'a>(
     }
 }
 
-pub(super) fn statusline_enabled(config: &codex_app_server_protocol::Config) -> bool {
+pub(super) fn statusline_enabled(config: &agent_core_app_server_protocol::Config) -> bool {
     config
         .additional
         .get("features")
@@ -298,7 +298,7 @@ impl App {
         initial_images: Vec<PathBuf>,
         session_selection: SessionSelection,
         initial_permission_config: Option<Box<Config>>,
-        feedback: codex_feedback::CodexFeedback,
+        feedback: agent_core_feedback::CodexFeedback,
         is_first_run: bool,
         should_prompt_windows_sandbox_nux_at_startup: bool,
         app_server_target: AppServerTarget,
@@ -613,7 +613,7 @@ impl App {
         source_overrides.cwd = None;
         app_server.worktree_source_config_builder = Some(Box::new(
             crate::legacy_core::config::ConfigBuilder::default()
-                .codex_home(config.codex_home.to_path_buf())
+                .agent_core_home(config.agent_core_home.to_path_buf())
                 .cli_overrides(cli_kv_overrides.clone())
                 .harness_overrides(source_overrides)
                 .loader_overrides(loader_overrides.clone())
@@ -660,7 +660,7 @@ impl App {
             /*account_id*/ None,
             bootstrap.account_email.clone(),
             auth_mode,
-            codex_login::default_client::originator().value,
+            agent_core_login::default_client::originator().value,
             config.otel.log_user_prompt,
             user_agent(),
             serde_json::from_value(serde_json::json!("cli"))
@@ -1894,21 +1894,21 @@ See the Codex keymap documentation for supported actions and examples."
                                 backends.defer_side_startup(event);
                             }
                             Some(event) if owner != displayed_owner || !app.reconnect.offline => {
-                                if matches!(&event.event, codex_app_server_client::AppServerEvent::Disconnected { .. }) {
+                                if matches!(&event.event, agent_core_app_server_client::AppServerEvent::Disconnected { .. }) {
                                     app.backend_registry.disconnect(owner);
                                     app.cancel_dynamic_tools_for_backend(owner);
                                     app.cancel_agents_overview_refresh(owner);
                                 }
                                 if let Some(slot) = backends.slot(owner) {
                                     match event {
-                                        crate::app_server_session::AppServerSessionEvent { event: codex_app_server_client::AppServerEvent::ServerRequest(request), .. }
+                                        crate::app_server_session::AppServerSessionEvent { event: agent_core_app_server_client::AppServerEvent::ServerRequest(request), .. }
                                             if owner != displayed_owner => {
                                             let session = backends.session_at(slot);
                                             let request = super::app_server_requests::BufferedServerRequest::new(*request, &session.request_handle());
                                             if let Some(settings) = backends.settings.get(&owner) {
                                                 app.handle_server_request_event(session, request, Some(&settings.config)).await;
                                             } else {
-                                                let _ = request.reply.reject(codex_app_server_protocol::JSONRPCErrorError {
+                                                let _ = request.reply.reject(agent_core_app_server_protocol::JSONRPCErrorError {
                                                     code: -32000, message: "Source backend configuration unavailable".into(), data: None,
                                                 }).await;
                                             }

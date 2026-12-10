@@ -21,27 +21,27 @@ use crate::tests::support::sample_runtime_metadata;
 use crate::tests::support::sample_turn_completed_notification;
 use crate::tests::support::sample_turn_resolved_config;
 use crate::tests::support::test_turn_metadata;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::DynamicToolCallStatus;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ImageGenerationItem;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::McpToolCallAppContext;
-use codex_app_server_protocol::McpToolCallStatus;
-use codex_app_server_protocol::PatchApplyStatus;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::SubAgentActivityKind;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadRealtimeStartedNotification;
-use codex_app_server_protocol::TurnStatus as AppServerTurnStatus;
-use codex_app_server_protocol::WebSearchItem;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::UsageLimitReachedError;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::DynamicToolCallStatus;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ImageGenerationItem;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::McpToolCallAppContext;
+use agent_core_app_server_protocol::McpToolCallStatus;
+use agent_core_app_server_protocol::PatchApplyStatus;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::SubAgentActivityKind;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadRealtimeStartedNotification;
+use agent_core_app_server_protocol::TurnStatus as AppServerTurnStatus;
+use agent_core_app_server_protocol::WebSearchItem;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::UsageLimitReachedError;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::ThreadSource;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -131,7 +131,7 @@ fn turn_event_serializes_expected_shape() {
             approval_policy: "on-request".to_string(),
             approvals_reviewer: "auto_review".to_string(),
             guardian_v2_enabled: true,
-            multi_agent_version: codex_protocol::protocol::MultiAgentVersion::V2,
+            multi_agent_version: agent_core_protocol::protocol::MultiAgentVersion::V2,
             sandbox_network_access: true,
             collaboration_mode: Some("plan"),
             personality: Some("pragmatic".to_string()),
@@ -212,7 +212,7 @@ fn turn_event_serializes_expected_shape() {
                 "submission_type": null,
                 "app_server_client": {
                     "product_client_id": "codex_cli_rs",
-                    "client_name": "codex-tui",
+                    "client_name": "agent-core-tui",
                     "client_version": "1.0.0",
                     "rpc_transport": "stdio",
                     "experimental_api_enabled": true
@@ -399,8 +399,8 @@ async fn turn_lifecycle_emits_turn_event() {
     assert_eq!(
         payload["event_params"]["app_server_client"],
         json!({
-            "product_client_id": "codex-tui",
-            "client_name": "codex-tui",
+            "product_client_id": "agent-core-tui",
+            "client_name": "agent-core-tui",
             "client_version": "1.0.0",
             "rpc_transport": "stdio",
             "experimental_api_enabled": null,
@@ -874,7 +874,7 @@ async fn turn_lifecycle_emits_failed_turn_event() {
                 "thread-2",
                 "turn-2",
                 AppServerTurnStatus::Failed,
-                Some(codex_app_server_protocol::CodexErrorInfo::BadRequest),
+                Some(agent_core_app_server_protocol::CodexErrorInfo::BadRequest),
             ))),
             &mut out,
         )
@@ -900,11 +900,11 @@ async fn turn_lifecycle_emits_failed_turn_event() {
 
 #[tokio::test]
 async fn turn_event_records_a_subreason_for_the_matching_terminal_failure() {
-    use codex_app_server_protocol::CodexErrorInfo;
-    use codex_protocol::error::CodexErrorDetails;
-    use codex_protocol::error::CodexErrorSubreason;
-    use codex_protocol::error::RetryLimitReachedError;
-    use codex_protocol::error::UnexpectedResponseError;
+    use agent_core_app_server_protocol::CodexErrorInfo;
+    use agent_core_protocol::error::CodexErrorDetails;
+    use agent_core_protocol::error::CodexErrorSubreason;
+    use agent_core_protocol::error::RetryLimitReachedError;
+    use agent_core_protocol::error::UnexpectedResponseError;
 
     let catalog_miss = || {
         CodexErr::new(CodexErrorDetails::ModelNotFound {
@@ -1078,22 +1078,22 @@ async fn turn_event_reports_decisive_usage_limit_window() {
     let cases = [
         (
             usage_limit(Some(300)),
-            codex_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
+            agent_core_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
             json!(["usageLimitExceeded", "usage_limit_reached", 300]),
         ),
         (
             usage_limit(Some(10_080)),
-            codex_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
+            agent_core_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
             json!(["usageLimitExceeded", "usage_limit_reached", 10080]),
         ),
         (
             usage_limit(None),
-            codex_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
+            agent_core_app_server_protocol::CodexErrorInfo::UsageLimitExceeded,
             json!(["usageLimitExceeded", "usage_limit_reached", null]),
         ),
         (
             CodexErr::InvalidRequest("invalid request".to_string()),
-            codex_app_server_protocol::CodexErrorInfo::BadRequest,
+            agent_core_app_server_protocol::CodexErrorInfo::BadRequest,
             json!(["badRequest", "invalid_request", null]),
         ),
     ];

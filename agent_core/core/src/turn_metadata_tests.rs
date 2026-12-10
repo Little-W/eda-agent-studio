@@ -22,24 +22,24 @@ use crate::responses_metadata::validate_extra_metadata;
 use crate::session::step_context::StepContext;
 use crate::session::tests::make_session_and_context;
 use crate::session::tests::update_turn_settings_for_test;
-use codex_analytics::CompactionImplementation;
-use codex_analytics::CompactionPhase;
-use codex_analytics::CompactionReason;
-use codex_analytics::CompactionTrigger;
-use codex_analytics::TurnAnalyticsMetadata;
-use codex_git_utils::GitSha;
-use codex_git_utils::get_head_commit_hash;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSource;
-use codex_sandboxing::SandboxType;
-use codex_sandboxing::get_platform_sandbox;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_analytics::CompactionImplementation;
+use agent_core_analytics::CompactionPhase;
+use agent_core_analytics::CompactionReason;
+use agent_core_analytics::CompactionTrigger;
+use agent_core_analytics::TurnAnalyticsMetadata;
+use agent_core_git_utils::GitSha;
+use agent_core_git_utils::get_head_commit_hash;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_sandboxing::SandboxType;
+use agent_core_sandboxing::get_platform_sandbox;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::PathBufExt;
 use core_test_support::PathExt;
 use pretty_assertions::assert_eq;
@@ -152,7 +152,7 @@ async fn detached_memory_responses_metadata_starts_an_independent_root_turn() {
     let (_temp_dir, repo_path) = create_clean_git_repo("repo-東京").await;
 
     let thread_manager = crate::ThreadManager::with_models_provider_for_tests(
-        codex_login::CodexAuth::from_api_key("test"),
+        agent_core_login::CodexAuth::from_api_key("test"),
         crate::config::test_config().await.model_provider,
     );
 
@@ -220,7 +220,7 @@ async fn detached_memory_responses_metadata_omits_empty_workspace_metadata() {
     let cwd = temp_dir.path().abs();
 
     let thread_manager = crate::ThreadManager::with_models_provider_for_tests(
-        codex_login::CodexAuth::from_api_key("test"),
+        agent_core_login::CodexAuth::from_api_key("test"),
         crate::config::test_config().await.model_provider,
     );
 
@@ -684,9 +684,9 @@ fn turn_metadata_state_includes_model_and_reasoning_effort_only_in_request_meta(
 async fn execution_metadata_applies_captured_settings_to_responses_metadata() {
     let (_session, mut turn) = make_session_and_context().await;
     let config = Arc::make_mut(&mut turn.config);
-    config.approvals_reviewer = codex_protocol::config_types::ApprovalsReviewer::AutoReview;
+    config.approvals_reviewer = agent_core_protocol::config_types::ApprovalsReviewer::AutoReview;
     config.permissions.approval_policy =
-        crate::config::Constrained::allow_any(codex_protocol::protocol::AskForApproval::OnRequest);
+        crate::config::Constrained::allow_any(agent_core_protocol::protocol::AskForApproval::OnRequest);
     update_turn_settings_for_test(&mut turn, |settings| {
         let model_info = Arc::make_mut(&mut settings.model_info);
         model_info.slug = "captured-step-model".to_string();
@@ -720,7 +720,7 @@ async fn guardian_affinity_requires_the_captured_parent_and_stays_out_of_metadat
         http::HeaderValue::from_static("__oailb=private-parent-pin; Path=/; Secure; Max-Age=3600"),
     );
     let affinity =
-        codex_http_client::ChatGptRoutingAffinity::from_response(&uri, &headers).unwrap();
+        agent_core_http_client::ChatGptRoutingAffinity::from_response(&uri, &headers).unwrap();
     for (subagent, request_parent, expected) in [
         (Some("guardian"), "parent", true),
         (Some("guardian"), "other-parent", false),
@@ -732,7 +732,7 @@ async fn guardian_affinity_requires_the_captured_parent_and_stays_out_of_metadat
             .subagent_header = subagent.map(str::to_owned);
         turn.turn_metadata_state
             .update_responsesapi_client_metadata(
-                codex_protocol::turn_input::ResponsesApiClientMetadataUpdate {
+                agent_core_protocol::turn_input::ResponsesApiClientMetadataUpdate {
                     replacement: Some(HashMap::from([(
                         "parent_response_id".to_owned(),
                         request_parent.to_owned(),

@@ -1,8 +1,8 @@
 //! Account layouts, authenticated report loading, independent ranges, and model filters.
 use super::*;
-use codex_config::types::KeybindingSpec;
-use codex_config::types::KeybindingsSpec;
-use codex_config::types::TuiKeymap;
+use agent_core_config::types::KeybindingSpec;
+use agent_core_config::types::KeybindingsSpec;
+use agent_core_config::types::TuiKeymap;
 use pretty_assertions::assert_eq;
 
 use crate::analytics::sections::Section;
@@ -270,7 +270,7 @@ async fn grouping_cycle_uses_current_server_capabilities() {
     let server = test_support::server().await;
     let (_home, _app_server, mut view) = client::tests::connected_view(&server, "plus").await;
     view.section = Section::Usage;
-    view.account = Load::Ready(codex_protocol::account::PlanType::Plus);
+    view.account = Load::Ready(agent_core_protocol::account::PlanType::Plus);
     view.sections[Section::Usage].group = 3;
     view.start_reports();
     test_support::settle(&mut view).await;

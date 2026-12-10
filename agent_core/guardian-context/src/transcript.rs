@@ -7,19 +7,19 @@
 //! call ID retain their generic label when the call is unavailable. Outputs
 //! without a call ID require an explicit name.
 
-use codex_history::RetainedContextEntry;
+use agent_core_history::RetainedContextEntry;
 use std::collections::HashMap;
 
-use codex_protocol::mcp::is_node_repl_backed_tool;
-use codex_protocol::models::AgentMessageInputContent;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemProvenance;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::models::ReasoningItemContent;
-use codex_protocol::models::ReasoningItemReasoningSummary;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::models::plaintext_agent_message_content;
-use codex_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::mcp::is_node_repl_backed_tool;
+use agent_core_protocol::models::AgentMessageInputContent;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemProvenance;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::models::ReasoningItemContent;
+use agent_core_protocol::models::ReasoningItemReasoningSummary;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::models::plaintext_agent_message_content;
+use agent_core_protocol::protocol::InterAgentCommunication;
 
 use crate::ContextSection;
 use crate::ConversationTranscriptEntry;
@@ -45,7 +45,7 @@ pub const MANUAL_APPROVAL_DEVELOPER_PREFIX: &str =
 
 /// Copied approval messages are model context, not a child's trusted approval evidence.
 /// Filter before dropping envelope provenance, including when replaying review checkpoints.
-pub fn is_inherited_manual_approval(envelope: &codex_history::ResponseItemEnvelope) -> bool {
+pub fn is_inherited_manual_approval(envelope: &agent_core_history::ResponseItemEnvelope) -> bool {
     envelope
         .metadata
         .as_ref()
@@ -379,7 +379,7 @@ fn collect_transcript_for_review(
                     None
                     | Some((
                         "exec",
-                        None | Some("" | codex_protocol::DEFAULT_FUNCTION_NAMESPACE),
+                        None | Some("" | agent_core_protocol::DEFAULT_FUNCTION_NAMESPACE),
                     )) if matches!(item, ResponseItem::CustomToolCallOutput { .. })
                         && is_selected_exec_output.is_some_and(|select| select(item)) =>
                     {
@@ -492,17 +492,17 @@ fn collect_transcript_for_review(
             enclosing_invocation_entry = Some(entries.len());
         }
         let original_bytes = text.len();
-        let scheduled = codex_history::UserInputOrigin::from_message(item)
-            == codex_history::UserInputOrigin::Heartbeat;
-        let heartbeat = codex_history::Heartbeat::from_message(item).map(Into::into);
+        let scheduled = agent_core_history::UserInputOrigin::from_message(item)
+            == agent_core_history::UserInputOrigin::Heartbeat;
+        let heartbeat = agent_core_history::Heartbeat::from_message(item).map(Into::into);
         entries.push(ConversationTranscriptEntry {
             retained_source: retained_context.and_then(|context| {
                 let source = source.filter(|source| {
                     source.complete
                         && kind == ConversationTranscriptEntryKind::User
-                        && source.id.role == codex_history::RetainedSourceRole::User
+                        && source.id.role == agent_core_history::RetainedSourceRole::User
                         && Some(source.id.message_id.as_str())
-                            == item.id().map(codex_protocol::ResponseItemId::as_str)
+                            == item.id().map(agent_core_protocol::ResponseItemId::as_str)
                         && source.id.turn_id == item.turn_id().unwrap_or_default()
                 })?;
                 crate::retained_instructions::source_order_labels(context).find_map(

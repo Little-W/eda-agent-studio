@@ -1,5 +1,5 @@
 [package]
-name = "codex-feedback"
+name = "agent-core-feedback"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,11 +10,11 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 bytes = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rollout = { workspace = true }
-codex-state = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-state = { workspace = true }
 flate2 = { workspace = true }
 http = { workspace = true }
 httpdate = { workspace = true }

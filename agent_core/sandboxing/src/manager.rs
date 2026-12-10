@@ -10,16 +10,16 @@ use crate::WindowsSandboxProxySettingsMode;
 use crate::bwrap::WSL1_BWRAP_WARNING;
 use crate::policy_transforms::effective_permission_profile;
 use crate::policy_transforms::should_require_platform_sandbox_for_convention;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::PreparedNetworkRoute;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::AdditionalPermissionProfile;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::sandbox::SandboxOverride;
-pub use codex_protocol::sandbox::SandboxType;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::PreparedNetworkRoute;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::AdditionalPermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::sandbox::SandboxOverride;
+pub use agent_core_protocol::sandbox::SandboxType;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::ffi::OsString;
@@ -264,7 +264,7 @@ impl std::fmt::Display for SandboxTransformError {
                 write!(f, "sandbox intent cannot be enforced on this executor")
             }
             Self::MissingLinuxSandboxExecutable => {
-                write!(f, "missing codex-linux-sandbox executable path")
+                write!(f, "missing agent-core-linux-sandbox executable path")
             }
             Self::WindowsMxcPreparation(err) => {
                 write!(f, "failed to prepare MXC sandbox: {err}")
@@ -631,7 +631,7 @@ impl SandboxManager {
             #[cfg(not(target_os = "macos"))]
             SandboxType::MacosSeatbelt => return Err(SandboxTransformError::SeatbeltUnavailable),
             SandboxType::WindowsMxc => {
-                if !codex_mxc_sandbox::is_available() {
+                if !agent_core_mxc_sandbox::is_available() {
                     return Err(SandboxTransformError::WindowsMxcPreparation(
                         "native MXC is unavailable on this executor".into(),
                     ));
@@ -695,7 +695,7 @@ pub(super) fn windows_proxy_restricting_sid(
 pub(super) fn wrap_windows_file_system_helper(
     request: &mut SandboxExecRequest,
     workspace_roots: &[AbsolutePathBuf],
-    codex_home: &Path,
+    agent_core_home: &Path,
     sandbox_exe: Option<&Path>,
 ) -> Result<(), SandboxTransformError> {
     let sandbox_exe = sandbox_exe.ok_or_else(|| {
@@ -726,7 +726,7 @@ pub(super) fn wrap_windows_file_system_helper(
     // transform() may have made the inner command a Codex helper. Only that
     // helper needs materializing; an arbitrary workload such as cmd.exe does not.
     if Path::new(program.as_str()) == sandbox_exe {
-        let helper = codex_windows_sandbox::resolve_exe_for_launch(sandbox_exe, codex_home);
+        let helper = agent_core_windows_sandbox::resolve_exe_for_launch(sandbox_exe, agent_core_home);
         *program = helper.to_string_lossy().into_owned();
     }
 
@@ -761,7 +761,7 @@ pub(super) fn wrap_windows_file_system_helper(
         overrides.additional_deny_write_paths.as_slice()
     });
     let mut wrapper_args =
-        codex_windows_sandbox::create_windows_sandbox_command_args_for_permission_profile(
+        agent_core_windows_sandbox::create_windows_sandbox_command_args_for_permission_profile(
             inner_command,
             &native_cwd,
             workspace_roots,
@@ -776,7 +776,7 @@ pub(super) fn wrap_windows_file_system_helper(
             write_roots_override,
             deny_read_paths_override,
             deny_write_paths_override,
-            codex_home,
+            agent_core_home,
         )
         .map_err(|err| SandboxTransformError::WindowsSandboxPreparation(err.to_string()))?;
 
@@ -798,7 +798,7 @@ fn add_windows_sandbox_wrapper_setup_env(env: &mut HashMap<String, String>) {
     add_windows_sandbox_wrapper_setup_env_from_vars(
         env,
         std::env::vars_os(),
-        codex_windows_sandbox::registered_core_requested(),
+        agent_core_windows_sandbox::registered_core_requested(),
     );
 }
 

@@ -4,13 +4,13 @@ use super::ThreadMetadata;
 use super::thread_metadata::canonicalize_datetime;
 use chrono::DateTime;
 use chrono::Utc;
-use codex_protocol::SanitizedGitUrl;
-use codex_protocol::ThreadId;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSource;
+use agent_core_protocol::SanitizedGitUrl;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSource;
 use std::path::PathBuf;
 
 /// Builds metadata without parsing filenames. ID, rollout path, creation time, and source are required.

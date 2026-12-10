@@ -47,22 +47,22 @@ impl RealtimeFailureCause {
     }
 }
 
-impl From<codex_realtime_webrtc::ConnectionError> for RealtimeFailureCause {
-    fn from(error: codex_realtime_webrtc::ConnectionError) -> Self {
+impl From<agent_core_realtime_webrtc::ConnectionError> for RealtimeFailureCause {
+    fn from(error: agent_core_realtime_webrtc::ConnectionError) -> Self {
         match error {
-            codex_realtime_webrtc::ConnectionError::NegotiationTimedOut => {
+            agent_core_realtime_webrtc::ConnectionError::NegotiationTimedOut => {
                 Self::NegotiationTimedOut
             }
-            codex_realtime_webrtc::ConnectionError::Failed => Self::ConnectionUnknown,
-            codex_realtime_webrtc::ConnectionError::HelperStartup => Self::HelperStartup,
-            codex_realtime_webrtc::ConnectionError::RuntimeInitialization => {
+            agent_core_realtime_webrtc::ConnectionError::Failed => Self::ConnectionUnknown,
+            agent_core_realtime_webrtc::ConnectionError::HelperStartup => Self::HelperStartup,
+            agent_core_realtime_webrtc::ConnectionError::RuntimeInitialization => {
                 Self::RuntimeInitialization
             }
-            codex_realtime_webrtc::ConnectionError::Transport => Self::Transport,
-            codex_realtime_webrtc::ConnectionError::AudioDevices => Self::AudioDevices,
-            codex_realtime_webrtc::ConnectionError::AudioControls => Self::AudioControls,
-            codex_realtime_webrtc::ConnectionError::AudioSession => Self::AudioSession,
-            codex_realtime_webrtc::ConnectionError::Shutdown => Self::Shutdown,
+            agent_core_realtime_webrtc::ConnectionError::Transport => Self::Transport,
+            agent_core_realtime_webrtc::ConnectionError::AudioDevices => Self::AudioDevices,
+            agent_core_realtime_webrtc::ConnectionError::AudioControls => Self::AudioControls,
+            agent_core_realtime_webrtc::ConnectionError::AudioSession => Self::AudioSession,
+            agent_core_realtime_webrtc::ConnectionError::Shutdown => Self::Shutdown,
         }
     }
 }

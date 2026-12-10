@@ -1,19 +1,19 @@
-use codex_extension_api::ConversationHistorySnapshot;
-use codex_guardian_context::AudioTranscript;
-use codex_guardian_context::CollectedContext;
-use codex_guardian_context::ContextProfile;
-use codex_guardian_context::GuardianRootMessage;
-use codex_guardian_context::SectionError;
-use codex_guardian_context::SectionHistory;
-use codex_guardian_context::SectionInput;
-use codex_guardian_context::SelectedExecOutputPredicate;
+use agent_core_extension_api::ConversationHistorySnapshot;
+use agent_core_guardian_context::AudioTranscript;
+use agent_core_guardian_context::CollectedContext;
+use agent_core_guardian_context::ContextProfile;
+use agent_core_guardian_context::GuardianRootMessage;
+use agent_core_guardian_context::SectionError;
+use agent_core_guardian_context::SectionHistory;
+use agent_core_guardian_context::SectionInput;
+use agent_core_guardian_context::SelectedExecOutputPredicate;
 #[cfg(test)]
-pub(crate) use codex_guardian_context::TranscriptCursor as GuardianTranscriptCursor;
-pub(crate) use codex_guardian_context::TranscriptMode as GuardianPromptMode;
-use codex_guardian_context::default_registry;
+pub(crate) use agent_core_guardian_context::TranscriptCursor as GuardianTranscriptCursor;
+pub(crate) use agent_core_guardian_context::TranscriptMode as GuardianPromptMode;
+use agent_core_guardian_context::default_registry;
 #[cfg(test)]
-use codex_guardian_reviewer::GuardianPromptItems;
-use codex_protocol::models::ResponseItem;
+use agent_core_guardian_reviewer::GuardianPromptItems;
+use agent_core_protocol::models::ResponseItem;
 
 use crate::context::NodeReplReviewEvidence;
 use crate::context::NodeReplReviewEvidenceMode;
@@ -27,7 +27,7 @@ use super::GUARDIAN_MAX_TOOL_ENTRY_TOKENS;
 use super::GuardianApprovalRequest;
 use super::GuardianReviewContext;
 
-pub(super) use codex_guardian_reviewer::GUARDIAN_TRANSCRIPT_START;
+pub(super) use agent_core_guardian_reviewer::GUARDIAN_TRANSCRIPT_START;
 
 impl GuardianReviewContext {
     pub(super) fn native_agent_history_enabled(&self) -> bool {
@@ -71,7 +71,7 @@ pub(crate) async fn build_guardian_prompt_items(
         /*reviewed_node_repl_evidence_sequence*/ 0,
     )
     .await?;
-    codex_guardian_reviewer::compose_guardian_prompt(
+    agent_core_guardian_reviewer::compose_guardian_prompt(
         collected.sections,
         &collected.profile,
         mode,
@@ -125,9 +125,9 @@ pub(super) async fn collect_guardian_prompt_items_with_parent_turn(
         .map(|context| budgeting.retained_message_view(context));
     let trusted_user_inputs = retained_context
         .as_deref()
-        .map(codex_guardian_context::collect_verified_answer_candidates)
+        .map(agent_core_guardian_context::collect_verified_answer_candidates)
         .unwrap_or_default();
-    let planned_action = codex_guardian_reviewer::build_guardian_planned_action(
+    let planned_action = agent_core_guardian_reviewer::build_guardian_planned_action(
         &request,
         reasons.retry.or(reasons.approval),
         parent_context.and_then(|context| context.enclosing_invocation_id.as_deref()),
@@ -227,12 +227,12 @@ pub(super) fn collect_guardian_context(
 
 struct GuardianReviewHistory<'a> {
     history: &'a dyn ConversationHistorySnapshot,
-    retained_context: Option<&'a codex_history::RetainedContext>,
+    retained_context: Option<&'a agent_core_history::RetainedContext>,
     use_parent_checkpoint: bool,
 }
 
 impl SectionHistory for GuardianReviewHistory<'_> {
-    fn retained_context(&self) -> Option<&codex_history::RetainedContext> {
+    fn retained_context(&self) -> Option<&agent_core_history::RetainedContext> {
         self.retained_context
     }
 
@@ -242,7 +242,7 @@ impl SectionHistory for GuardianReviewHistory<'_> {
 
     fn items_with_sources(
         &self,
-    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&codex_history::RetainedSource>)> + Send + '_>
+    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&agent_core_history::RetainedSource>)> + Send + '_>
     {
         if self.use_parent_checkpoint && !self.history.uses_parent_context_for_review() {
             // The checkpoint replaces the legacy backup. Preserve the current
@@ -255,7 +255,7 @@ impl SectionHistory for GuardianReviewHistory<'_> {
 
     fn render_original_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         crate::context::render_original_assistant_context(message)
             .map(GuardianRootMessage::Assistant)
@@ -263,7 +263,7 @@ impl SectionHistory for GuardianReviewHistory<'_> {
 
     fn render_retained_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         crate::context::render_retained_assistant_context(message)
             .map(GuardianRootMessage::Assistant)
@@ -282,7 +282,7 @@ impl SectionHistory for FilteredGuardianHistory<'_> {
 
     fn items_with_sources(
         &self,
-    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&codex_history::RetainedSource>)> + Send + '_>
+    ) -> Box<dyn Iterator<Item = (&ResponseItem, Option<&agent_core_history::RetainedSource>)> + Send + '_>
     {
         Box::new(
             self.0
@@ -291,7 +291,7 @@ impl SectionHistory for FilteredGuardianHistory<'_> {
         )
     }
 
-    fn retained_context(&self) -> Option<&codex_history::RetainedContext> {
+    fn retained_context(&self) -> Option<&agent_core_history::RetainedContext> {
         self.0.retained_context()
     }
 
@@ -301,14 +301,14 @@ impl SectionHistory for FilteredGuardianHistory<'_> {
 
     fn render_original_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         self.0.render_original_assistant(message)
     }
 
     fn render_retained_assistant(
         &self,
-        message: &codex_history::RetainedUserMessage,
+        message: &agent_core_history::RetainedUserMessage,
     ) -> Option<GuardianRootMessage> {
         self.0.render_retained_assistant(message)
     }

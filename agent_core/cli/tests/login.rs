@@ -7,14 +7,14 @@ use anyhow::Context;
 use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::write_chatgpt_auth;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::CLIENT_ID;
-use codex_login::CODEX_ACCESS_TOKEN_ENV_VAR;
-use codex_login::REVOKE_TOKEN_URL_OVERRIDE_ENV_VAR;
-use codex_login::login_with_bedrock_access_keys;
-use codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::CLIENT_ID;
+use agent_core_login::CODEX_ACCESS_TOKEN_ENV_VAR;
+use agent_core_login::REVOKE_TOKEN_URL_OVERRIDE_ENV_VAR;
+use agent_core_login::login_with_bedrock_access_keys;
+use agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
 use predicates::str::contains;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
@@ -27,22 +27,22 @@ use wiremock::matchers::header;
 use wiremock::matchers::method;
 use wiremock::matchers::path;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
-fn write_file_auth_config(codex_home: &Path) -> Result<()> {
+fn write_file_auth_config(agent_core_home: &Path) -> Result<()> {
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         "cli_auth_credentials_store = \"file\"\n",
     )?;
     Ok(())
 }
 
-fn read_auth_json(codex_home: &Path) -> Result<Value> {
-    let auth_json = std::fs::read_to_string(codex_home.join("auth.json"))?;
+fn read_auth_json(agent_core_home: &Path) -> Result<Value> {
+    let auth_json = std::fs::read_to_string(agent_core_home.join("auth.json"))?;
     Ok(serde_json::from_str(&auth_json)?)
 }
 
@@ -50,8 +50,8 @@ const SITES_GIT_REQUEST: &str = "capability[]=authtype\nprotocol=https\nhost=cha
 
 #[test]
 fn git_credential_advertises_authtype_before_login() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    codex_command(codex_home.path())?
+    let agent_core_home = TempDir::new()?;
+    codex_command(agent_core_home.path())?
         .args(["git-credential", "capability"])
         .assert()
         .success()
@@ -94,10 +94,10 @@ async fn git_credential_declines_personal_access_tokens_without_a_lookup() -> Re
 
 #[test]
 fn login_with_api_key_reads_stdin_and_writes_auth_json() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_file_auth_config(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    write_file_auth_config(agent_core_home.path())?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     let login = cmd
         .args([
             "-c",
@@ -113,12 +113,12 @@ fn login_with_api_key_reads_stdin_and_writes_auth_json() -> Result<()> {
     API key saved. Authentication is checked when you send a request.
     ");
 
-    let auth = read_auth_json(codex_home.path())?;
+    let auth = read_auth_json(agent_core_home.path())?;
     assert_eq!(auth["OPENAI_API_KEY"], "sk-test");
     assert!(auth.get("tokens").is_none());
     assert!(auth.get("agent_identity").is_none());
 
-    let status = codex_command(codex_home.path())?
+    let status = codex_command(agent_core_home.path())?
         .env_remove(CODEX_ACCESS_TOKEN_ENV_VAR)
         .env_remove(OPENAI_FEDERATION_RULE_ID_ENV_VAR)
         .env_remove(OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR)
@@ -131,13 +131,13 @@ fn login_with_api_key_reads_stdin_and_writes_auth_json() -> Result<()> {
     ");
 
     for args in [vec!["login"], vec!["login", "--device-auth"]] {
-        codex_command(codex_home.path())?
+        codex_command(agent_core_home.path())?
             .args(["-c", "forced_login_method=\"api\""])
             .args(args)
             .assert()
             .failure()
             .stderr(contains("ChatGPT login is disabled"));
-        assert_eq!(read_auth_json(codex_home.path())?, auth);
+        assert_eq!(read_auth_json(agent_core_home.path())?, auth);
     }
 
     Ok(())
@@ -145,48 +145,48 @@ fn login_with_api_key_reads_stdin_and_writes_auth_json() -> Result<()> {
 
 #[test]
 fn api_key_auth_commands_work_when_log_dir_is_unavailable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let log_dir = codex_home.path().join("unavailable-logs");
+    let agent_core_home = TempDir::new()?;
+    let log_dir = agent_core_home.path().join("unavailable-logs");
     std::fs::write(&log_dir, "not a directory")?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("cli_auth_credentials_store = \"file\"\nlog_dir = {log_dir:?}\n"),
     )?;
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args(["login", "--with-api-key"])
         .write_stdin("sk-test\n")
         .assert()
         .success()
         .stderr(contains("Warning: failed to create login log directory"));
     assert_eq!(
-        read_auth_json(codex_home.path())?["OPENAI_API_KEY"],
+        read_auth_json(agent_core_home.path())?["OPENAI_API_KEY"],
         "sk-test"
     );
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args(["login", "status"])
         .assert()
         .success()
         .stderr(contains("API key"));
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .arg("logout")
         .assert()
         .success()
         .stderr(contains("Successfully logged out"));
-    assert!(!codex_home.path().join("auth.json").exists());
+    assert!(!agent_core_home.path().join("auth.json").exists());
 
     Ok(())
 }
 
 #[test]
 fn login_status_reports_auth_storage_errors() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_file_auth_config(codex_home.path())?;
-    std::fs::write(codex_home.path().join("auth.json"), "{invalid json")?;
+    let agent_core_home = TempDir::new()?;
+    write_file_auth_config(agent_core_home.path())?;
+    std::fs::write(agent_core_home.path().join("auth.json"), "{invalid json")?;
 
-    codex_command(codex_home.path())?
+    codex_command(agent_core_home.path())?
         .args(["login", "status"])
         .assert()
         .failure()
@@ -197,12 +197,12 @@ fn login_status_reports_auth_storage_errors() -> Result<()> {
 
 #[test]
 fn login_status_validates_configured_workload_identity() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_file_auth_config(codex_home.path())?;
-    let missing_assertion = codex_home.path().join("missing-identity-token");
+    let agent_core_home = TempDir::new()?;
+    write_file_auth_config(agent_core_home.path())?;
+    let missing_assertion = agent_core_home.path().join("missing-identity-token");
 
     for login_method in ["chatgpt", "api"] {
-        let mut command = codex_command(codex_home.path())?;
+        let mut command = codex_command(agent_core_home.path())?;
         command
             .env_remove(CODEX_ACCESS_TOKEN_ENV_VAR)
             .env(OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR, &missing_assertion)
@@ -232,8 +232,8 @@ fn logout_clears_only_the_selected_bedrock_provider() -> Result<()> {
         ("amazon-bedrock-runtime", false, "us.openai.gpt-5.6-sol"),
         ("openai", false, "gpt-5.6-sol"),
     ] {
-        let codex_home = TempDir::new()?;
-        let config_path = codex_home.path().join("config.toml");
+        let agent_core_home = TempDir::new()?;
+        let config_path = agent_core_home.path().join("config.toml");
         std::fs::write(
             &config_path,
             format!(
@@ -257,7 +257,7 @@ fn logout_clears_only_the_selected_bedrock_provider() -> Result<()> {
         )?;
         if managed_bedrock_auth {
             login_with_bedrock_access_keys(
-                codex_home.path(),
+                agent_core_home.path(),
                 "managed-access-key-id",
                 "managed-secret-access-key",
                 Some("managed-session-token"),
@@ -284,7 +284,7 @@ fn logout_clears_only_the_selected_bedrock_provider() -> Result<()> {
             "Not logged in"
         };
 
-        codex_command(codex_home.path())?
+        codex_command(agent_core_home.path())?
             .env_remove(CODEX_ACCESS_TOKEN_ENV_VAR)
             .env("AWS_ACCESS_KEY_ID", "environment-access-key-id")
             .env("AWS_SECRET_ACCESS_KEY", "environment-secret-access-key")
@@ -293,7 +293,7 @@ fn logout_clears_only_the_selected_bedrock_provider() -> Result<()> {
             .success()
             .stderr(contains(expected_message));
 
-        assert!(!codex_home.path().join("auth.json").exists());
+        assert!(!agent_core_home.path().join("auth.json").exists());
         let actual_config: toml::Value = toml::from_str(&std::fs::read_to_string(&config_path)?)?;
         assert_eq!(actual_config, expected_config);
     }
@@ -376,10 +376,10 @@ async fn logout_survives_enterprise_cleanup_failure_with_xaa_disabled() -> Resul
 
 #[test]
 fn login_with_access_token_rejects_invalid_jwt() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    write_file_auth_config(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    write_file_auth_config(agent_core_home.path())?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args(["login", "--with-access-token"])
         .write_stdin("not-a-jwt\n")
         .assert()
@@ -404,23 +404,23 @@ async fn debug_prompt_input_follows_authenticated_attribution_setting() -> Resul
         .expect(2)
         .mount(&server)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "cli_auth_credentials_store = \"file\"\nchatgpt_base_url = \"{}/backend-api\"\n",
             server.uri()
         ),
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("workspace-123")
             .plan_type("enterprise"),
         AuthCredentialsStoreMode::File,
     )?;
     for enabled in [true, false] {
-        let output = codex_command(codex_home.path())?
+        let output = codex_command(agent_core_home.path())?
             .env("NO_PROXY", "127.0.0.1,localhost")
             .env("no_proxy", "127.0.0.1,localhost")
             .env_remove("CODEX_ACCESS_TOKEN")
@@ -479,10 +479,10 @@ async fn device_login_revokes_existing_auth_before_requesting_new_tokens() -> Re
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
-    write_file_auth_config(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    write_file_auth_config(agent_core_home.path())?;
     std::fs::write(
-        codex_home.path().join("auth.json"),
+        agent_core_home.path().join("auth.json"),
         serde_json::to_vec(&json!({
             "auth_mode": "chatgpt",
             "OPENAI_API_KEY": null,
@@ -496,7 +496,7 @@ async fn device_login_revokes_existing_auth_before_requesting_new_tokens() -> Re
     )?;
 
     let issuer = server.uri();
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.env(
         REVOKE_TOKEN_URL_OVERRIDE_ENV_VAR,
         format!("{issuer}/oauth/revoke"),
@@ -535,7 +535,7 @@ async fn device_login_revokes_existing_auth_before_requesting_new_tokens() -> Re
         })
     );
 
-    let auth = read_auth_json(codex_home.path())?;
+    let auth = read_auth_json(agent_core_home.path())?;
     assert_eq!(auth["tokens"]["refresh_token"], "new-refresh");
     Ok(())
 }

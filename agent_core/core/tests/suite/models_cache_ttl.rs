@@ -1,5 +1,5 @@
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
 use core_test_support::test_codex::local_requests;
 use std::path::Path;
 use std::sync::Arc;
@@ -8,32 +8,32 @@ use anyhow::Result;
 use chrono::DateTime;
 use chrono::TimeZone;
 use chrono::Utc;
-use codex_core::config::Constrained;
-use codex_login::CodexAuth;
-use codex_models_manager::client_version_to_whole;
-use codex_models_manager::manager::ModelCatalogSettings;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::config_types::CollaborationMode;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::config_types::ReasoningSummary;
-use codex_protocol::config_types::Settings;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ConfigShellToolType;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::openai_models::ReasoningEffortPreset;
-use codex_protocol::openai_models::TruncationPolicyConfig;
-use codex_protocol::openai_models::default_input_modalities;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::config::Constrained;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::client_version_to_whole;
+use agent_core_models_manager::manager::ModelCatalogSettings;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::config_types::CollaborationMode;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::config_types::ReasoningSummary;
+use agent_core_protocol::config_types::Settings;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ConfigShellToolType;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffortPreset;
+use agent_core_protocol::openai_models::TruncationPolicyConfig;
+use agent_core_protocol::openai_models::default_input_modalities;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
@@ -76,7 +76,7 @@ async fn guardian_reused_reviewer_avoids_stale_catalog_lookup(with_cache: bool) 
         .expect(1)
         .mount_as_scoped(&server)
         .await;
-    let bundled = codex_models_manager::bundled_models_response()?;
+    let bundled = agent_core_models_manager::bundled_models_response()?;
     let catalog = ModelsResponse {
         models: bundled
             .models
@@ -110,12 +110,12 @@ async fn guardian_reused_reviewer_avoids_stale_catalog_lookup(with_cache: bool) 
     .await?;
     if with_cache {
         rewrite_cache_timestamp(
-            &test.config.codex_home.join(CACHE_FILE),
+            &test.config.agent_core_home.join(CACHE_FILE),
             Utc::now() - chrono::Duration::hours(1),
         )
         .await?;
     } else {
-        assert!(!test.config.codex_home.join(CACHE_FILE).exists());
+        assert!(!test.config.agent_core_home.join(CACHE_FILE).exists());
     }
     let repeat_models = responses::mount_models_once_with_etag(&server, catalog, ETAG).await;
     let deny = r#"{"risk_level":"high","user_authorization":"low","outcome":"deny"}"#;
@@ -243,11 +243,11 @@ async fn renews_cache_ttl_on_matching_models_etag() -> Result<()> {
     let _ = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
-    let cache_path = config.codex_home.join(CACHE_FILE);
+    let cache_path = config.agent_core_home.join(CACHE_FILE);
     let stale_time = Utc.timestamp_opt(0, 0).single().expect("valid epoch");
     rewrite_cache_timestamp(&cache_path, stale_time).await?;
 
@@ -273,7 +273,7 @@ async fn renews_cache_ttl_on_matching_models_etag() -> Result<()> {
             }])
             .with_thread_settings(ThreadSettingsOverrides {
                 environments: Some(local_requests(test.config.cwd.clone())),
-                approval_policy: Some(codex_protocol::protocol::AskForApproval::Never),
+                approval_policy: Some(agent_core_protocol::protocol::AskForApproval::Never),
                 sandbox_policy: Some(sandbox_policy),
                 permission_profile,
                 collaboration_mode: Some(CollaborationMode {
@@ -307,7 +307,7 @@ async fn renews_cache_ttl_on_matching_models_etag() -> Result<()> {
         .thread_manager
         .list_models(
             RefreshStrategy::Offline,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     assert!(
@@ -344,11 +344,11 @@ async fn matching_models_etag_does_not_rewrite_recent_cache() -> Result<()> {
     let _ = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
-    let cache_path = test.config.codex_home.join(CACHE_FILE);
+    let cache_path = test.config.agent_core_home.join(CACHE_FILE);
     rewrite_cache_timestamp(&cache_path, Utc::now() - chrono::Duration::seconds(60)).await?;
     let original_contents = tokio::fs::read(&cache_path).await?;
     let original_modified = tokio::fs::metadata(&cache_path).await?.modified()?;
@@ -404,11 +404,11 @@ async fn matching_models_etag_renews_cache_after_half_its_lifetime() -> Result<(
     let _ = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
-    let cache_path = test.config.codex_home.join(CACHE_FILE);
+    let cache_path = test.config.agent_core_home.join(CACHE_FILE);
     let fetched_at = Utc::now() - chrono::Duration::seconds(180);
     rewrite_cache_timestamp(&cache_path, fetched_at).await?;
 
@@ -453,8 +453,8 @@ async fn uses_cache_when_version_matches() -> Result<()> {
     .await;
 
     let mut builder = test_codex().with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing());
-    let identity = codex_model_provider::test_support::models_cache_entry(
-        &codex_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
+    let identity = agent_core_model_provider::test_support::models_cache_entry(
+        &agent_core_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
             "{}/v1",
             server.uri()
         ))),
@@ -493,7 +493,7 @@ async fn uses_cache_when_version_matches() -> Result<()> {
     let models = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
@@ -528,8 +528,8 @@ async fn refreshes_when_cache_version_missing() -> Result<()> {
     .await;
 
     let mut builder = test_codex().with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing());
-    let identity = codex_model_provider::test_support::models_cache_entry(
-        &codex_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
+    let identity = agent_core_model_provider::test_support::models_cache_entry(
+        &agent_core_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
             "{}/v1",
             server.uri()
         ))),
@@ -558,7 +558,7 @@ async fn refreshes_when_cache_version_missing() -> Result<()> {
     let models = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 
@@ -588,8 +588,8 @@ async fn refreshes_when_cache_version_differs() -> Result<()> {
     }
 
     let mut builder = test_codex().with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing());
-    let identity = codex_model_provider::test_support::models_cache_entry(
-        &codex_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
+    let identity = agent_core_model_provider::test_support::models_cache_entry(
+        &agent_core_model_provider_info::ModelProviderInfo::create_openai_provider(Some(format!(
             "{}/v1",
             server.uri()
         ))),
@@ -619,7 +619,7 @@ async fn refreshes_when_cache_version_differs() -> Result<()> {
     let models = models_manager
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 

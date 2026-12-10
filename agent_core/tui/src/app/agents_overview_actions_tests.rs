@@ -2,13 +2,13 @@ use super::*;
 use crate::app::agents_overview_discovery::list_pinned_threads;
 use crate::app::tests::test_thread_session;
 use crate::app_event::AgentsOverviewAction;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_model_provider_info::ModelProviderInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_model_provider_info::ModelProviderInfo;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -104,9 +104,9 @@ async fn pin_action_updates_shared_section_state() -> Result<()> {
 
 #[tokio::test]
 async fn cloud_archive_preserves_attached_child_and_other_tasks() -> Result<()> {
-    use codex_app_server_client::AppServerClient;
-    use codex_app_server_client::CloudClient;
-    use codex_app_server_client::CloudOperation;
+    use agent_core_app_server_client::AppServerClient;
+    use agent_core_app_server_client::CloudClient;
+    use agent_core_app_server_client::CloudOperation;
     use serde_json::json;
 
     let mut app = make_test_app().await;
@@ -395,7 +395,7 @@ async fn archiving_selects_the_next_displayed_task() -> Result<()> {
                     let title = format!("{} {index}", if index == 2 { "Other" } else { "Task" });
                     let id = ThreadId::from_string(
                         &app_test_support::create_fake_rollout(
-                            &app.config.codex_home,
+                            &app.config.agent_core_home,
                             &format!("2025-01-0{index}T12-00-00"),
                             &format!("2025-01-0{index}T12:00:00Z"),
                             &title,
@@ -526,7 +526,7 @@ async fn archiving_keeps_another_backends_page_in_flight() -> Result<()> {
     let mut app_server = crate::start_embedded_app_server_for_picker(&app.config).await?;
     app.backend_registry.connect(&app_server);
     let rollout_id = app_test_support::create_fake_rollout(
-        &app.config.codex_home,
+        &app.config.agent_core_home,
         "2025-01-01T12-00-00",
         "2025-01-01T12:00:00Z",
         "Local task",
@@ -545,7 +545,7 @@ async fn archiving_keeps_another_backends_page_in_flight() -> Result<()> {
     app.agents_overview.refresh_show_more = true;
     for id in [thread_id, foreign_thread] {
         app.track_agents_overview_notification(&ServerNotification::ThreadStarted(
-            codex_app_server_protocol::ThreadStartedNotification {
+            agent_core_app_server_protocol::ThreadStartedNotification {
                 thread: overview_thread(
                     id,
                     /*parent_thread_id*/ None,
@@ -927,7 +927,7 @@ async fn hidden_task_stays_hidden_through_activity_and_seed_until_explicit_resum
         },
     ));
     app.track_agents_overview_notification(&ServerNotification::ThreadStatusChanged(
-        codex_app_server_protocol::ThreadStatusChangedNotification {
+        agent_core_app_server_protocol::ThreadStatusChangedNotification {
             thread_id: id.to_string(),
             status: ThreadStatus::Active {
                 active_flags: Vec::new(),
@@ -1054,12 +1054,12 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
             .with_model("gpt-5.2")
             .with_model_provider("lifecycle-test")
             .with_provider_name("Lifecycle test")
-            .write(app.config.codex_home.as_path())?;
+            .write(app.config.agent_core_home.as_path())?;
         let mut app_server =
             Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
         let id = ThreadId::from_string(
             &app_test_support::create_fake_rollout(
-                &app.config.codex_home,
+                &app.config.agent_core_home,
                 "2025-01-05T12-00-00",
                 "2025-01-05T12:00:00Z",
                 "Current task",
@@ -1071,13 +1071,13 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
         let primary = if attach_child {
             let child = ThreadId::from_string(
                 &app_test_support::create_fake_parented_rollout_with_source(
-                    &app.config.codex_home,
+                    &app.config.agent_core_home,
                     "2025-01-05T12-01-00",
                     "2025-01-05T12:01:00Z",
                     "Current child",
                     Some(&app.config.model_provider_id),
                     /*git_info*/ None,
-                    codex_protocol::protocol::SessionSource::SubAgent(
+                    agent_core_protocol::protocol::SessionSource::SubAgent(
                         SubAgentSource::ThreadSpawn {
                             parent_thread_id: id,
                             depth: 1,
@@ -1086,13 +1086,13 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
                             agent_role: None,
                         },
                     ),
-                    codex_protocol::SessionId::from(id),
+                    agent_core_protocol::SessionId::from(id),
                     id,
                 )
                 .expect("materialize child session"),
             )?;
-            let state_db = codex_state::StateRuntime::init(
-                codex_state::SqliteConfig::new_for_testing(app.config.codex_home.clone()),
+            let state_db = agent_core_state::StateRuntime::init(
+                agent_core_state::SqliteConfig::new_for_testing(app.config.agent_core_home.clone()),
                 app.config.model_provider_id.clone(),
             )
             .await
@@ -1101,7 +1101,7 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
                 .upsert_thread_spawn_edge(
                     id,
                     child,
-                    codex_state::DirectionalThreadSpawnEdgeStatus::Open,
+                    agent_core_state::DirectionalThreadSpawnEdgeStatus::Open,
                 )
                 .await
                 .expect("persist spawn edge");
@@ -1154,7 +1154,7 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
                 .expect("saved root history");
             let blocked_archive = app
                 .config
-                .codex_home
+                .agent_core_home
                 .join("archived_sessions")
                 .join(rollout.file_name().unwrap());
             std::fs::create_dir_all(&blocked_archive)?;
@@ -1194,7 +1194,7 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
         }
         let background = ThreadId::from_string(
             &app_test_support::create_fake_rollout(
-                &app.config.codex_home,
+                &app.config.agent_core_home,
                 "2025-01-05T13-00-00",
                 "2025-01-05T13:00:00Z",
                 "Background task",
@@ -1277,7 +1277,7 @@ async fn lifecycle_removes_background_and_current_tasks_without_losing_the_dashb
                 request_id: RequestId::String(Uuid::new_v4().to_string()),
                 params: TurnStartParams {
                     thread_id: primary.to_string(),
-                    input: vec![codex_app_server_protocol::UserInput::Text {
+                    input: vec![agent_core_app_server_protocol::UserInput::Text {
                         text: "Keep working".into(),
                         text_elements: Vec::new(),
                     }],

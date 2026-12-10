@@ -7,19 +7,19 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::sync::PoisonError;
 
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::CloudUserMessageReceipt;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
-use codex_app_server_protocol::TurnError as AppServerTurnError;
-use codex_app_server_protocol::TurnStartParams;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::openai_models::ModelPreset;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::CloudUserMessageReceipt;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::CodexErrorInfo as AppServerCodexErrorInfo;
+use agent_core_app_server_protocol::TurnError as AppServerTurnError;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::openai_models::ModelPreset;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use color_eyre::eyre::Report;
 
 use crate::app_command::AppCommand;
@@ -284,8 +284,8 @@ impl AppServerSession {
             .map_or(model.as_str(), |selection| selection.model.as_str());
         let program = preflight(selected_model).map_err(UserMessageSubmissionFailure::Preflight)?;
         // Navigation can run before the event loop consumes the start notification.
-        let mut admitted_id = |turn: codex_app_server_protocol::Turn| {
-            if turn.status == codex_app_server_protocol::TurnStatus::InProgress
+        let mut admitted_id = |turn: agent_core_app_server_protocol::Turn| {
+            if turn.status == agent_core_app_server_protocol::TurnStatus::InProgress
                 && !turn.id.is_empty()
             {
                 *active_turn = Some(turn.id.clone());

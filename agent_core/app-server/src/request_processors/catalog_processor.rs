@@ -1,11 +1,11 @@
 use super::*;
 use crate::model_catalog::ModelCatalog;
-use codex_config::ConfigPathContext;
-use codex_core::config::permission_profile_catalog;
-use codex_hooks::HookListEntryHandler;
-use codex_utils_absolute_path::AbsolutePathBufGuard;
-use codex_utils_path_uri::PathConvention;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::ConfigPathContext;
+use agent_core_core::config::permission_profile_catalog;
+use agent_core_hooks::HookListEntryHandler;
+use agent_core_utils_absolute_path::AbsolutePathBufGuard;
+use agent_core_utils_path_uri::PathConvention;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 
 #[derive(Clone)]
@@ -21,19 +21,19 @@ pub(crate) struct CatalogRequestProcessor {
 const SKILLS_LIST_CWD_CONCURRENCY: usize = 5;
 
 fn skills_to_info(
-    skills: &[codex_skills::SkillMetadata],
+    skills: &[agent_core_skills::SkillMetadata],
     disabled_paths: &HashSet<PathUri>,
-) -> Vec<codex_app_server_protocol::SkillMetadata> {
+) -> Vec<agent_core_app_server_protocol::SkillMetadata> {
     skills
         .iter()
         .map(|skill| {
             let enabled = !disabled_paths.contains(&skill.path_to_skills_md);
-            codex_app_server_protocol::SkillMetadata {
+            agent_core_app_server_protocol::SkillMetadata {
                 name: skill.name.clone(),
                 description: skill.description.clone(),
                 short_description: skill.short_description.clone(),
                 interface: skill.interface.clone().map(|interface| {
-                    codex_app_server_protocol::SkillInterface {
+                    agent_core_app_server_protocol::SkillInterface {
                         display_name: interface.display_name,
                         short_description: interface.short_description,
                         icon_small: interface.icon_small,
@@ -45,11 +45,11 @@ fn skills_to_info(
                     }
                 }),
                 dependencies: skill.dependencies.clone().map(|dependencies| {
-                    codex_app_server_protocol::SkillDependencies {
+                    agent_core_app_server_protocol::SkillDependencies {
                         tools: dependencies
                             .tools
                             .into_iter()
-                            .map(|tool| codex_app_server_protocol::SkillToolDependency {
+                            .map(|tool| agent_core_app_server_protocol::SkillToolDependency {
                                 r#type: tool.r#type,
                                 value: tool.value,
                                 description: tool.description,
@@ -69,7 +69,7 @@ fn skills_to_info(
         .collect()
 }
 
-fn hooks_to_info(hooks: &[codex_hooks::HookListEntry]) -> Vec<HookMetadata> {
+fn hooks_to_info(hooks: &[agent_core_hooks::HookListEntry]) -> Vec<HookMetadata> {
     hooks
         .iter()
         .filter(|hook| !hook.builtin)
@@ -109,11 +109,11 @@ fn hooks_to_info(hooks: &[codex_hooks::HookListEntry]) -> Vec<HookMetadata> {
 }
 
 fn errors_to_info(
-    errors: &[codex_skills::SkillError],
-) -> Vec<codex_app_server_protocol::SkillErrorInfo> {
+    errors: &[agent_core_skills::SkillError],
+) -> Vec<agent_core_app_server_protocol::SkillErrorInfo> {
     errors
         .iter()
-        .map(|err| codex_app_server_protocol::SkillErrorInfo {
+        .map(|err| agent_core_app_server_protocol::SkillErrorInfo {
             path: err.path.to_path_buf(),
             message: err.message.clone(),
         })
@@ -194,7 +194,7 @@ impl CatalogRequestProcessor {
                     // Temporary catalogs must not replace the active provider's disk cache.
                     let manager = self.thread_manager.temporary_models_manager_for_config(
                         &config,
-                        &codex_models_manager::manager::ModelCatalogSettings::default(),
+                        &agent_core_models_manager::manager::ModelCatalogSettings::default(),
                     );
                     (config, manager)
                 }
@@ -202,7 +202,7 @@ impl CatalogRequestProcessor {
         };
         // Gate the same provider used by the catalog, including when its model cache is warm.
         // Resolving credentials may refresh them, but explicit host policy prevents browser login.
-        if let Some(gateway) = codex_model_provider::create_model_provider(
+        if let Some(gateway) = agent_core_model_provider::create_model_provider(
             config.model_provider.clone(),
             Some(self.thread_manager.auth_manager()),
         )
@@ -303,7 +303,7 @@ impl CatalogRequestProcessor {
         &self,
         params: ModelListParams,
         config: Arc<Config>,
-        models_manager: codex_models_manager::manager::SharedModelsManager,
+        models_manager: agent_core_models_manager::manager::SharedModelsManager,
     ) -> Result<ModelListResponse, JSONRPCErrorError> {
         let ModelListParams {
             limit,
@@ -316,7 +316,7 @@ impl CatalogRequestProcessor {
             .list_models_from_snapshot(
                 config,
                 models_manager,
-                codex_models_manager::manager::RefreshStrategy::OnlineIfUncached,
+                agent_core_models_manager::manager::RefreshStrategy::OnlineIfUncached,
             )
             .await
             .map_err(|err| config_load_error(&err))?;
@@ -576,10 +576,10 @@ impl CatalogRequestProcessor {
                             let error_path = cwd.clone();
                             return (
                                 index,
-                                codex_app_server_protocol::SkillsListEntry {
+                                agent_core_app_server_protocol::SkillsListEntry {
                                     cwd,
                                     skills: Vec::new(),
-                                    errors: vec![codex_app_server_protocol::SkillErrorInfo {
+                                    errors: vec![agent_core_app_server_protocol::SkillErrorInfo {
                                         path: error_path,
                                         message: error.message,
                                     }],
@@ -591,7 +591,7 @@ impl CatalogRequestProcessor {
                     let plugins = plugins_manager.plugins_for_config(&plugins_input).await;
                     let plugin_skill_snapshots =
                         plugins_manager.plugin_skill_snapshots_for_config(&plugins_input);
-                    let skills_input = codex_skills_extension::HostSkillsLoadInput::new(
+                    let skills_input = agent_core_skills_extension::HostSkillsLoadInput::new(
                         config.cwd.clone(),
                         plugins.effective_plugin_skill_roots(),
                         config.config_layer_stack,
@@ -613,7 +613,7 @@ impl CatalogRequestProcessor {
                     let skills = skills_to_info(&outcome.skills, &outcome.disabled_paths);
                     (
                         index,
-                        codex_app_server_protocol::SkillsListEntry {
+                        agent_core_app_server_protocol::SkillsListEntry {
                             cwd,
                             skills,
                             errors,
@@ -641,7 +641,7 @@ impl CatalogRequestProcessor {
             .set_extra_roots(extra_roots);
         self.outgoing
             .send_server_notification(ServerNotification::SkillsChanged(
-                codex_app_server_protocol::SkillsChangedNotification {},
+                agent_core_app_server_protocol::SkillsChangedNotification {},
             ))
             .await;
         Ok(SkillsExtraRootsSetResponse {})
@@ -667,7 +667,7 @@ impl CatalogRequestProcessor {
             let cwd = thread.config_snapshot().await.cwd().to_path_buf();
             let hooks = thread.list_hooks();
             return Ok(HooksListResponse {
-                data: vec![codex_app_server_protocol::HooksListEntry {
+                data: vec![agent_core_app_server_protocol::HooksListEntry {
                     cwd,
                     hooks: hooks_to_info(&hooks.hooks),
                     warnings: hooks.warnings,
@@ -697,11 +697,11 @@ impl CatalogRequestProcessor {
                 Ok(config) => config,
                 Err(err) => {
                     let error_path = cwd.clone();
-                    data.push(codex_app_server_protocol::HooksListEntry {
+                    data.push(agent_core_app_server_protocol::HooksListEntry {
                         cwd,
                         hooks: Vec::new(),
                         warnings: Vec::new(),
-                        errors: vec![codex_app_server_protocol::HookErrorInfo {
+                        errors: vec![agent_core_app_server_protocol::HookErrorInfo {
                             path: error_path,
                             message: err.to_string(),
                         }],
@@ -713,14 +713,14 @@ impl CatalogRequestProcessor {
             let plugin_hooks = if hooks_enabled && config.features.enabled(Feature::Plugins) {
                 let plugins_input = config.plugins_config_input();
                 let plugin_outcome = plugins_manager.plugins_for_config(&plugins_input).await;
-                codex_core_plugins::PluginHookLoadOutcome {
+                agent_core_core_plugins::PluginHookLoadOutcome {
                     hook_sources: plugin_outcome.effective_plugin_hook_sources(),
                     hook_load_warnings: plugin_outcome.effective_plugin_hook_warnings(),
                 }
             } else {
-                codex_core_plugins::PluginHookLoadOutcome::default()
+                agent_core_core_plugins::PluginHookLoadOutcome::default()
             };
-            let hooks_config = codex_hooks::HooksConfig {
+            let hooks_config = agent_core_hooks::HooksConfig {
                 feature_enabled: hooks_enabled,
                 bypass_hook_trust: config.bypass_hook_trust,
                 config_layer_stack: Some(config.config_layer_stack),
@@ -728,10 +728,10 @@ impl CatalogRequestProcessor {
                 plugin_hook_load_warnings: plugin_hooks.hook_load_warnings,
                 ..Default::default()
             };
-            let hooks = tokio::task::spawn_blocking(move || codex_hooks::list_hooks(hooks_config))
+            let hooks = tokio::task::spawn_blocking(move || agent_core_hooks::list_hooks(hooks_config))
                 .await
                 .map_err(|err| internal_error(format!("hook discovery task failed: {err}")))?;
-            data.push(codex_app_server_protocol::HooksListEntry {
+            data.push(agent_core_app_server_protocol::HooksListEntry {
                 cwd,
                 hooks: hooks_to_info(&hooks.hooks),
                 warnings: hooks.warnings,
@@ -765,7 +765,7 @@ impl CatalogRequestProcessor {
             }
         };
         let edits = vec![edit];
-        ConfigEditsBuilder::new(&self.config.codex_home)
+        ConfigEditsBuilder::new(&self.config.agent_core_home)
             .with_edits(edits)
             .apply()
             .await

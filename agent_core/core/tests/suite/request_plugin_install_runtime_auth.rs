@@ -2,10 +2,10 @@
 
 use super::*;
 use base64::Engine;
-use codex_features::RuntimeAuthMode;
-use codex_history::InitialHistory;
-use codex_history::ResumedHistory;
-use codex_protocol::mcp::ClientMcpExtensions;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_history::InitialHistory;
+use agent_core_history::ResumedHistory;
+use agent_core_protocol::mcp::ClientMcpExtensions;
 use core_test_support::runtime_auth::PROBE_SERVER;
 use core_test_support::runtime_auth::run_harness_through_proxy;
 use pretty_assertions::assert_eq;
@@ -94,12 +94,12 @@ async fn resumed_plugin_install_uses_the_threads_account(mode: RuntimeAuthMode) 
             .await;
         let history = test
             .thread_store
-            .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+            .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
                 thread_id: test.session_configured.thread_id,
                 include_archived: false,
             })
             .await?;
-        let replacement = codex_core::test_support::auth_manager_from_auth_with_home(
+        let replacement = agent_core_core::test_support::auth_manager_from_auth_with_home(
             CodexAuth::from_external_chatgpt_tokens(&actor_token("b"), "account-b", Some("plus"))?,
             test.codex_home_path().to_path_buf(),
         );

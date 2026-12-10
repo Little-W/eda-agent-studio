@@ -3,11 +3,11 @@ use std::sync::Weak;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::WarningNotification;
-use codex_core::config::Config;
-use codex_feedback::CodexFeedback;
-use codex_state::LogWriteFailureReporter;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::WarningNotification;
+use agent_core_core::config::Config;
+use agent_core_feedback::CodexFeedback;
+use agent_core_state::LogWriteFailureReporter;
 
 use crate::outgoing_message::NotificationTarget;
 use crate::outgoing_message::OutgoingMessageSender;

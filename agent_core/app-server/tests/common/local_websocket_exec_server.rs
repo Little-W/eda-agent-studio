@@ -21,13 +21,13 @@ pub struct LocalWebsocketExecServer {
 }
 
 impl LocalWebsocketExecServer {
-    pub async fn start(codex_home: &Path, exec_server_program: &Path) -> Result<Self> {
+    pub async fn start(agent_core_home: &Path, exec_server_program: &Path) -> Result<Self> {
         let mut command = Command::new(exec_server_program);
         command.stdin(Stdio::null());
         command.stdout(Stdio::piped());
         command.stderr(Stdio::inherit());
-        command.current_dir(codex_home);
-        command.env("CODEX_HOME", codex_home);
+        command.current_dir(agent_core_home);
+        command.env("CODEX_HOME", agent_core_home);
         #[cfg(target_os = "linux")]
         command.env(
             CODEX_LINUX_SANDBOX_EXE_ENV_VAR,

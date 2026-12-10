@@ -19,9 +19,9 @@ async fn consumer_roots_include_paginated_archived_descendants_and_keep_missing_
         (false, 503, false),
         (false, 200, true),
     ] {
-        use codex_app_server_client::RemoteAppServerClient;
-        use codex_app_server_client::RemoteAppServerConnectArgs;
-        use codex_app_server_client::RemoteAppServerEndpoint;
+        use agent_core_app_server_client::RemoteAppServerClient;
+        use agent_core_app_server_client::RemoteAppServerConnectArgs;
+        use agent_core_app_server_client::RemoteAppServerEndpoint;
         use futures::SinkExt;
         use tokio_tungstenite::tungstenite::Message;
 
@@ -151,7 +151,7 @@ async fn consumer_roots_include_paginated_archived_descendants_and_keep_missing_
                 if unsupported || status != 200 {
                     vec![]
                 } else {
-                    vec![codex_backend_client::TaskUsageStatus::Partial]
+                    vec![agent_core_backend_client::TaskUsageStatus::Partial]
                 }
             )
         );

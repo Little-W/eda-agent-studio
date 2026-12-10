@@ -7,14 +7,14 @@ use std::time::Duration;
 
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_config::McpHttpHeadersHelper;
-use codex_exec_server::ExecServerError;
-use codex_exec_server::HttpClient;
-use codex_exec_server::HttpHeader;
-use codex_exec_server::HttpRedirectPolicy;
-use codex_exec_server::HttpRequestParams;
-use codex_exec_server::HttpRequestResponse;
-use codex_exec_server::HttpResponseBodyStream;
+use agent_core_config::McpHttpHeadersHelper;
+use agent_core_exec_server::ExecServerError;
+use agent_core_exec_server::HttpClient;
+use agent_core_exec_server::HttpHeader;
+use agent_core_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRequestParams;
+use agent_core_exec_server::HttpRequestResponse;
+use agent_core_exec_server::HttpResponseBodyStream;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::future::Shared;
@@ -372,9 +372,9 @@ fn is_absolute_helper_executable(command: &str) -> bool {
 async fn run_helper(helper: &McpHttpHeadersHelper, cwd: &Path) -> Result<HeaderMap> {
     let command = helper.command.as_str();
     let mut process = if helper.env_vars.is_some() {
-        codex_http_headers_helper::executable_command(command)
+        agent_core_http_headers_helper::executable_command(command)
     } else {
-        codex_http_headers_helper::shell_command(command)
+        agent_core_http_headers_helper::shell_command(command)
     };
     process
         .current_dir(cwd)
@@ -383,7 +383,7 @@ async fn run_helper(helper: &McpHttpHeadersHelper, cwd: &Path) -> Result<HeaderM
             /*extra_env*/ None,
             helper.env_vars.as_deref().unwrap_or_default(),
         )?);
-    let headers = codex_http_headers_helper::run(process)
+    let headers = agent_core_http_headers_helper::run(process)
         .await
         .map_err(|err| anyhow!("MCP HTTP {err}"))?;
     for name in headers.keys() {

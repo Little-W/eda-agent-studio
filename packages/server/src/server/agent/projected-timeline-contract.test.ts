@@ -7,14 +7,14 @@ import { CLIENT_CAPS } from "@getpaseo/protocol/client-capabilities";
 import { createDaemonTestContext } from "../test-utils/daemon-test-context.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createMessageCollector } from "../test-utils/message-collector.js";
-import { CodexAppServerAgentSession } from "./providers/codex-app-server-agent.js";
-import { createFakeCodexAppServer } from "./providers/codex/test-utils/fake-app-server.js";
+import { AgentCoreAgentSession } from "./providers/agent-core-app-server-agent.js";
+import { createFakeAgentCoreAppServer } from "./providers/agent-core/test-utils/fake-app-server.js";
 import type { AgentClient } from "./agent-sdk-types.js";
 
 test("projects Codex child history and confines old-client degradation to the child transcript", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "paseo-projected-contract-"));
-  const app = createFakeCodexAppServer();
-  const session = new CodexAppServerAgentSession(
+  const app = createFakeAgentCoreAppServer();
+  const session = new AgentCoreAgentSession(
     { provider: "codex", cwd },
     null,
     pino({ level: "silent" }),
@@ -120,7 +120,7 @@ test("projects Codex child history and confines old-client degradation to the ch
 }, 30_000);
 
 test("resuming Codex restores child descriptors and complete messages without historical deltas", async () => {
-  const app = createFakeCodexAppServer({
+  const app = createFakeAgentCoreAppServer({
     "thread/read": (params) => {
       const { threadId } = params as { threadId: string };
       return {
@@ -147,7 +147,7 @@ test("resuming Codex restores child descriptors and complete messages without hi
       };
     },
   });
-  const session = new CodexAppServerAgentSession(
+  const session = new AgentCoreAgentSession(
     { provider: "codex", cwd: tmpdir() },
     { sessionId: "root" },
     pino({ level: "silent" }),

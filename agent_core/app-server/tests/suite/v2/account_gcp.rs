@@ -4,8 +4,8 @@ use anyhow::Result;
 use app_test_support::ChatGptAuthFixture;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::GetAccountParams;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::GetAccountParams;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -27,13 +27,13 @@ command = "codex-test-gcp-command-that-does-not-exist"
 )]
 #[tokio::test]
 async fn gcp_account_is_reported_without_resolving_credentials(overrides: &str) -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!("model_provider = \"gcp\"\n{overrides}"),
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized()
         .await?;
@@ -53,11 +53,11 @@ async fn gcp_account_is_reported_without_resolving_credentials(overrides: &str) 
 
 #[tokio::test]
 async fn gcp_account_tracks_provider_changes_with_saved_chatgpt_credentials() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let config_path = codex_home.path().join("config.toml");
+    let agent_core_home = TempDir::new()?;
+    let config_path = agent_core_home.path().join("config.toml");
     std::fs::write(&config_path, "model_provider = \"gcp\"\n")?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt")
             .email("user@example.com")
             .chatgpt_user_id("user-saved")
@@ -65,7 +65,7 @@ async fn gcp_account_tracks_provider_changes_with_saved_chatgpt_credentials() ->
         AuthCredentialsStoreMode::File,
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized()
         .await?;

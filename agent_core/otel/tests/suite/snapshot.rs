@@ -1,12 +1,12 @@
 use crate::harness::attributes_to_map;
 use crate::harness::find_metric;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::Result;
-use codex_otel::SessionTelemetry;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::SessionSource;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::Result;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::SessionSource;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -18,11 +18,11 @@ fn snapshot_collects_metrics_without_shutdown() -> Result<()> {
     let exporter = InMemoryMetricExporter::default();
     let config = MetricsConfig::in_memory(
         "test",
-        "codex-cli",
+        "agent-core-cli",
         env!("CARGO_PKG_VERSION"),
         exporter.clone(),
     )
-    .with_tag("service", "codex-cli")?
+    .with_tag("service", "agent-core-cli")?
     .with_runtime_reader();
     let metrics = MetricsClient::new(config)?;
 
@@ -48,7 +48,7 @@ fn snapshot_collects_metrics_without_shutdown() -> Result<()> {
     };
 
     let expected = BTreeMap::from([
-        ("service".to_string(), "codex-cli".to_string()),
+        ("service".to_string(), "agent-core-cli".to_string()),
         ("success".to_string(), "true".to_string()),
         ("tool".to_string(), "shell".to_string()),
     ]);
@@ -65,7 +65,7 @@ fn snapshot_collects_metrics_without_shutdown() -> Result<()> {
 #[test]
 fn observable_gauge_is_collected_on_every_delta_snapshot() -> Result<()> {
     let exporter = InMemoryMetricExporter::default();
-    let config = MetricsConfig::in_memory("test", "codex-cli", env!("CARGO_PKG_VERSION"), exporter)
+    let config = MetricsConfig::in_memory("test", "agent-core-cli", env!("CARGO_PKG_VERSION"), exporter)
         .with_runtime_reader();
     let metrics = MetricsClient::new(config)?;
     metrics.register_observable_gauge_with_description(
@@ -97,8 +97,8 @@ fn observable_gauge_is_collected_on_every_delta_snapshot() -> Result<()> {
 #[test]
 fn manager_snapshot_metrics_collects_without_shutdown() -> Result<()> {
     let exporter = InMemoryMetricExporter::default();
-    let config = MetricsConfig::in_memory("test", "codex-cli", env!("CARGO_PKG_VERSION"), exporter)
-        .with_tag("service", "codex-cli")?
+    let config = MetricsConfig::in_memory("test", "agent-core-cli", env!("CARGO_PKG_VERSION"), exporter)
+        .with_tag("service", "agent-core-cli")?
         .with_runtime_reader();
     let metrics = MetricsClient::new(config)?;
     let manager = SessionTelemetry::new(
@@ -146,7 +146,7 @@ fn manager_snapshot_metrics_collects_without_shutdown() -> Result<()> {
         ),
         ("model".to_string(), "gpt-5.1".to_string()),
         ("originator".to_string(), "test_originator".to_string()),
-        ("service".to_string(), "codex-cli".to_string()),
+        ("service".to_string(), "agent-core-cli".to_string()),
         ("session_source".to_string(), "cli".to_string()),
         ("success".to_string(), "true".to_string()),
         ("tool".to_string(), "shell".to_string()),
@@ -159,7 +159,7 @@ fn manager_snapshot_metrics_collects_without_shutdown() -> Result<()> {
 #[test]
 fn manager_turn_cost_records_microusd_metric() -> Result<()> {
     let exporter = InMemoryMetricExporter::default();
-    let config = MetricsConfig::in_memory("test", "codex-cli", env!("CARGO_PKG_VERSION"), exporter)
+    let config = MetricsConfig::in_memory("test", "agent-core-cli", env!("CARGO_PKG_VERSION"), exporter)
         .with_runtime_reader();
     let metrics = MetricsClient::new(config)?;
     let thread_id = ThreadId::new();

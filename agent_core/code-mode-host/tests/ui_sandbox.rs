@@ -1,11 +1,11 @@
 #[test]
 fn plugin_arguments_are_parsed_before_startup() -> Result<(), Box<dyn std::error::Error>> {
-    let program = codex_utils_cargo_bin::cargo_bin("codex-code-mode-host")?;
+    let program = agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host")?;
     for arguments in [
         ["--help", "--codex-ui-plugin-process"],
         ["--codex-ui-plugin-process", "--help"],
     ] {
-        let output = codex_utils_process::background_command(&program)
+        let output = agent_core_utils_process::background_command(&program)
             .args(arguments)
             .output()?;
         assert!(output.status.success());
@@ -17,7 +17,7 @@ fn plugin_arguments_are_parsed_before_startup() -> Result<(), Box<dyn std::error
         ["--listen=stdio", "--codex-ui-plugin-process"],
         ["--codex-ui-plugin-process", "--listen=stdio"],
     ] {
-        let output = codex_utils_process::background_command(&program)
+        let output = agent_core_utils_process::background_command(&program)
             .args(arguments)
             .output()?;
         assert!(!output.status.success());

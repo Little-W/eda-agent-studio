@@ -1,18 +1,18 @@
 //! Active settings keep environment selection and model changes scoped to the running turn.
 
 use super::*;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_extension_api::ExtensionDataInit;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::EnvironmentCapabilityRoots;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::EnvironmentCapabilityRoots;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use core_test_support::submit_thread_settings;
 use core_test_support::test_codex::environment_config_for_selection;
 use pretty_assertions::assert_eq;

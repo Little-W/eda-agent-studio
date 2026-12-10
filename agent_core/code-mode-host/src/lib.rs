@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codex_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS;
-use codex_code_mode_runtime::ToolPreload;
+use agent_core_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS;
+use agent_core_code_mode_runtime::ToolPreload;
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::Semaphore;
 use tokio::sync::TryAcquireError;
@@ -12,7 +12,7 @@ use tokio::sync::TryAcquireError;
 pub use self::grpc::GrpcCodeModeHost;
 pub use self::process_metrics::CodeModeProcessMetricsCollector;
 pub use self::transport::DEFAULT_LISTEN_URL;
-pub use codex_code_mode_protocol::CodeModeProcessMetrics;
+pub use agent_core_code_mode_protocol::CodeModeProcessMetrics;
 
 mod grpc;
 mod grpc_stdio;

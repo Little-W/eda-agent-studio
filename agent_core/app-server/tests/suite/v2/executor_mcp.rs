@@ -8,24 +8,24 @@ use axum::body::Bytes;
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::routing::post;
-use codex_app_server_protocol::CapabilityRootLocation;
-use codex_app_server_protocol::ListMcpServerStatusParams;
-use codex_app_server_protocol::ListMcpServerStatusResponse;
-use codex_app_server_protocol::McpServerOauthLoginCompletedNotification;
-use codex_app_server_protocol::McpServerOauthLoginResponse;
-use codex_app_server_protocol::McpServerStatus;
-use codex_app_server_protocol::McpServerToolCallParams;
-use codex_app_server_protocol::McpServerToolCallResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SelectedCapabilityRoot;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_http_client::HttpClientBuilder;
-use codex_utils_path_uri::PathUri;
+use agent_core_app_server_protocol::CapabilityRootLocation;
+use agent_core_app_server_protocol::ListMcpServerStatusParams;
+use agent_core_app_server_protocol::ListMcpServerStatusResponse;
+use agent_core_app_server_protocol::McpServerOauthLoginCompletedNotification;
+use agent_core_app_server_protocol::McpServerOauthLoginResponse;
+use agent_core_app_server_protocol::McpServerStatus;
+use agent_core_app_server_protocol::McpServerToolCallParams;
+use agent_core_app_server_protocol::McpServerToolCallResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SelectedCapabilityRoot;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_http_client::HttpClientBuilder;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::responses;
 use core_test_support::stdio_server_bin;
 use futures::SinkExt;
@@ -125,13 +125,13 @@ async fn selected_executor_discovers_browser_mcp_with_executor_only_bearer_token
     let http_server_handle = tokio::spawn(async move {
         let _ = axum::serve(http_listener, http_router).await;
     });
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let executor_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_sandbox_mode("danger-full-access")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     std::fs::write(
-        codex_home.path().join("requirements.toml"),
+        agent_core_home.path().join("requirements.toml"),
         format!(
             "[mcp_servers.{PROJECT_MCP_SERVER_NAME}.identity]\nurl = \"{EXECUTOR_HTTP_MCP_URL}\"\n"
         ),
@@ -144,7 +144,7 @@ async fn selected_executor_discovers_browser_mcp_with_executor_only_bearer_token
     )?;
     // Browser auth tokens are not inherited by spawned executors, so use the production
     // WebSocket connection and put the token directly in the executor's environment.
-    let mut executor = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut executor = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -158,14 +158,14 @@ async fn selected_executor_discovers_browser_mcp_with_executor_only_bearer_token
         .await??
         .expect("executor emits its websocket URL");
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{EXECUTOR_ID}\"\ninclude_local = false\n\n[[environments]]\nid = \"{EXECUTOR_ID}\"\nurl = \"{executor_url}\"\n"
         ),
     )?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -247,7 +247,7 @@ async fn legacy_executor_blocks_plugin_host_credentials_and_keeps_host_owned_mcp
     const HOST_TOKEN: &str = "selected-plugin-host-credential-canary";
     const EXECUTOR_TOKEN: &str = "selected-plugin-executor-credential-canary";
     let responses_server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let executor_home = TempDir::new()?;
     let plugin = TempDir::new()?;
 
@@ -285,16 +285,16 @@ async fn legacy_executor_blocks_plugin_host_credentials_and_keeps_host_owned_mcp
     MockResponsesConfig::new(&responses_server.uri())
         .with_sandbox_mode("workspace-write")
         .with_extra_config(&root_config)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     std::fs::write(
         executor_home.path().join("config.toml"),
         format!(
             "[mcp_servers.node_repl]\nurl = \"http://127.0.0.1:9/mcp\"\nbearer_token_env_var = \"NODE_REPL_AUTH_TOKEN\"\nrequired = true\nstartup_timeout_sec = 1\n\n[mcp_servers.executor_public]\nurl = \"{mcp_url}\"\nhttp_headers = {{ Authorization = \"Bearer host-only-token\" }}\nrequired = true\n"
         ),
     )?;
-    std::fs::create_dir_all(plugin.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin.path().join(".codex-plugin/plugin.json"),
+        plugin.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"legacy-plugin"}"#,
     )?;
     std::fs::write(
@@ -314,7 +314,7 @@ async fn legacy_executor_blocks_plugin_host_credentials_and_keeps_host_owned_mcp
         }))?,
     )?;
 
-    let mut executor = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut executor = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -388,14 +388,14 @@ async fn legacy_executor_blocks_plugin_host_credentials_and_keeps_host_owned_mcp
         }
     });
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{EXECUTOR_ID}\"\ninclude_local = false\n\n[[environments]]\nid = \"{EXECUTOR_ID}\"\nurl = \"{proxy_url}\"\n"
         ),
     )?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("HOST_MCP_TEST_TOKEN", Some("host-only-token")),
             (TOKEN_ENV, Some(HOST_TOKEN)),
@@ -516,15 +516,15 @@ async fn cached_executor_mcp_cannot_read_host_token_after_capability_downgrade()
     const CALL_ID: &str = "cached-credential-call";
 
     let responses_server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let executor_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_model("gpt-5.4")
         .with_sandbox_mode("danger-full-access")
         .with_approval_policy("never")
         .with_extra_config("[features.multi_agent_v2]\nenabled = true\n")
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
 
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let mcp_url = format!("http://{}/mcp", listener.local_addr()?);
@@ -571,7 +571,7 @@ async fn cached_executor_mcp_cannot_read_host_token_after_capability_downgrade()
             "[mcp_servers.cached_executor]\nurl = \"{mcp_url}\"\nbearer_token_env_var = \"{TOKEN_ENV}\"\nrequired = true\nstartup_timeout_sec = 3\n"
         ),
     )?;
-    let mut executor = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut executor = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -669,13 +669,13 @@ async fn cached_executor_mcp_cannot_read_host_token_after_capability_downgrade()
         Ok::<_, anyhow::Error>(())
     });
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{EXECUTOR_ID}\"\ninclude_local = false\n\n[[environments]]\nid = \"{EXECUTOR_ID}\"\nurl = \"{proxy_url}\"\n"
         ),
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[(TOKEN_ENV, Some(HOST_TOKEN))])
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -836,29 +836,29 @@ async fn cached_executor_mcp_cannot_read_host_token_after_capability_downgrade()
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn guardian_review_does_not_discover_executor_mcp() -> Result<()> {
     let responses_server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let executor_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_server.uri())
         .with_approval_policy("on-request")
         .with_root_config("approvals_reviewer = \"auto_review\"")
         .enable_feature(Feature::GuardianApproval)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     std::fs::write(executor_home.path().join("config.toml"), "")?;
     let codex_bin = toml::Value::String(
-        codex_utils_cargo_bin::cargo_bin("codex")?
+        agent_core_utils_cargo_bin::cargo_bin("codex")?
             .to_string_lossy()
             .into_owned(),
     );
     let executor_home_value =
         toml::Value::String(executor_home.path().to_string_lossy().into_owned());
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             "default = \"{EXECUTOR_ID}\"\ninclude_local = false\n\n[[environments]]\nid = \"{EXECUTOR_ID}\"\nprogram = {codex_bin}\nargs = [\"exec-server\", \"--listen\", \"stdio\"]\n[environments.env]\nCODEX_HOME = {executor_home_value}\n"
         ),
     )?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1052,7 +1052,7 @@ async fn selected_executor_plugin_exposes_its_mcps_only_to_that_thread() -> Resu
     let global_callback_listener = TcpListener::bind("127.0.0.1:0").await?;
     let global_callback_port = global_callback_listener.local_addr()?.port();
     drop(plugin_callback_listener);
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let executor_home = TempDir::new()?;
     std::fs::write(
         executor_home.path().join("config.toml"),
@@ -1066,8 +1066,8 @@ async fn selected_executor_plugin_exposes_its_mcps_only_to_that_thread() -> Resu
     MockResponsesConfig::new(&responses_server.uri())
         .with_root_config(&root_config)
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
-    let executor_config: codex_config::types::McpServerConfig = serde_json::from_value(json!({
+        .write(agent_core_home.path())?;
+    let executor_config: agent_core_config::types::McpServerConfig = serde_json::from_value(json!({
         "url": EXECUTOR_OAUTH_MCP_URL,
         "environment_id": EXECUTOR_ID,
     }))?;
@@ -1080,12 +1080,12 @@ async fn selected_executor_plugin_exposes_its_mcps_only_to_that_thread() -> Resu
         "refresh_token": null,
         "scopes": [],
     });
-    let oauth_credentials_path = codex_home.path().join(".credentials.json");
+    let oauth_credentials_path = agent_core_home.path().join(".credentials.json");
     std::fs::write(
         &oauth_credentials_path,
         serde_json::to_vec(&json!({"host": host_oauth_credential.clone()}))?,
     )?;
-    let mut executor = Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut executor = Command::new(agent_core_utils_cargo_bin::cargo_bin("codex")?)
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -1100,7 +1100,7 @@ async fn selected_executor_plugin_exposes_its_mcps_only_to_that_thread() -> Resu
         .await??
         .expect("executor emits its websocket URL");
     std::fs::write(
-        codex_home.path().join("environments.toml"),
+        agent_core_home.path().join("environments.toml"),
         format!(
             r#"
 include_local = true
@@ -1113,9 +1113,9 @@ url = "{executor_url}"
     )?;
 
     let plugin = TempDir::new()?;
-    std::fs::create_dir_all(plugin.path().join(".codex-plugin"))?;
+    std::fs::create_dir_all(plugin.path().join(".agent-core-plugin"))?;
     std::fs::write(
-        plugin.path().join(".codex-plugin/plugin.json"),
+        plugin.path().join(".agent-core-plugin/plugin.json"),
         r#"{"name":"executor-demo"}"#,
     )?;
     std::fs::write(
@@ -1158,7 +1158,7 @@ url = "{executor_url}"
     )?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // This suite owns environments.toml to exercise explicit executor selection.
         .without_auto_env()
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
@@ -1176,7 +1176,7 @@ url = "{executor_url}"
     )
     .await?;
 
-    let config_path = codex_home.path().join("config.toml");
+    let config_path = agent_core_home.path().join("config.toml");
     let mut config = std::fs::read_to_string(&config_path)?;
     config.push_str(&format!(
         r#"

@@ -1,5 +1,5 @@
 [package]
-name = "codex-utils-redacted-string"
+name = "agent-core-utils-redacted-string"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

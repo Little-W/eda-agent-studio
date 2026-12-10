@@ -1,7 +1,7 @@
 //! Goal API edits reach model history and existing workers' Guardian authorization.
 
 use super::*;
-use codex_app_server_protocol::ThreadGoalSetResponse;
+use agent_core_app_server_protocol::ThreadGoalSetResponse;
 use pretty_assertions::assert_eq;
 use test_case::test_case;
 
@@ -23,7 +23,7 @@ async fn worker_guardian_sees_goal_set_after_spawn(origin: &str) -> Result<()> {
         .with_state(Arc::clone(&state));
     let responses_server = tokio::spawn(async move { axum::serve(listener, router).await });
     let (mcp_url, mcp_server) = start_mcp_server(/*sensitive_action*/ None).await?;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&responses_url)
         .with_provider_config("supports_websockets = false")
         .with_approval_policy("on-request")
@@ -37,9 +37,9 @@ async fn worker_guardian_sees_goal_set_after_spawn(origin: &str) -> Result<()> {
         .enable_feature(Feature::Goals)
         .disable_feature(Feature::GuardianV2)
         .disable_feature(Feature::EnableRequestCompression)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let root = app.start_thread(ThreadStartParams::default()).await?.thread;
@@ -131,20 +131,20 @@ async fn user_goal_updates_survive_resume_and_clear(unloaded: bool) -> Result<()
         responses::sse(vec![responses::ev_completed("done")]),
     )
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_provider_config("supports_websockets = false")
         .enable_feature(Feature::Goals)
         .disable_feature(Feature::EnableRequestCompression)
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_managed_config()
         .build_initialized_with_timeout(TIMEOUT)
         .await?;
     let thread_id = if unloaded {
         create_fake_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "",
@@ -174,8 +174,8 @@ async fn user_goal_updates_survive_resume_and_clear(unloaded: bool) -> Result<()
         "Draft the report, but do not send it.",
     ] {
         if unloaded && objective.starts_with("Draft") {
-            let path = codex_rollout::find_thread_path_by_id_str(
-                codex_home.path(),
+            let path = agent_core_rollout::find_thread_path_by_id_str(
+                agent_core_home.path(),
                 &thread_id,
                 /*state_db_ctx*/ None,
             )
@@ -209,7 +209,7 @@ async fn user_goal_updates_survive_resume_and_clear(unloaded: bool) -> Result<()
             Some(json!({"threadId": thread_id, "origin": "user"})),
         )
         .await?;
-    let _: codex_app_server_protocol::ThreadGoalClearResponse = app.read_response(id).await?;
+    let _: agent_core_app_server_protocol::ThreadGoalClearResponse = app.read_response(id).await?;
     let id = app
         .send_turn_start_request(TurnStartParams {
             thread_id,

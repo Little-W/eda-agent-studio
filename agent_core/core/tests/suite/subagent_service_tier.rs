@@ -2,18 +2,18 @@
 
 use super::agent_control::HostRuntime;
 use anyhow::Result;
-use codex_core::AgentRuntimeOwnership;
-use codex_core::ThreadEvictionOutcome;
-use codex_core::TurnInputRequest;
-use codex_core::config::AgentRoleConfig;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::AgentRuntimeOwnership;
+use agent_core_core::ThreadEvictionOutcome;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::AgentRoleConfig;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses::ResponseMock;
 use core_test_support::responses::ev_assistant_message;
@@ -77,7 +77,7 @@ fn configure_priority_role(config: &mut Config) {
     }
     config.model_provider.request_max_retries = Some(0);
     config.model_provider.stream_max_retries = Some(0);
-    let role_path = config.codex_home.join("priority-worker.toml");
+    let role_path = config.agent_core_home.join("priority-worker.toml");
     std::fs::write(&role_path, "service_tier = \"priority\"\n")
         .expect("priority role should be written");
     config.agent_roles.insert(
@@ -90,7 +90,7 @@ fn configure_priority_role(config: &mut Config) {
     );
 }
 
-async fn wait_for_turn_complete(thread: &codex_core::CodexThread) {
+async fn wait_for_turn_complete(thread: &agent_core_core::CodexThread) {
     wait_for_event(thread, |event| matches!(event, EventMsg::TurnComplete(_))).await;
 }
 

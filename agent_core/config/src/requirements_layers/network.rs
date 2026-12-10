@@ -251,8 +251,8 @@ fn compose_domains(
             let mut updates: BTreeMap<String, BTreeMap<String, _>> = BTreeMap::new();
             for (pattern, rule) in rules.entries {
                 let selector = match rule {
-                    Allow => codex_network_proxy::canonical_review_pattern(&pattern),
-                    Deny => codex_network_proxy::canonical_deny_pattern(&pattern),
+                    Allow => agent_core_network_proxy::canonical_review_pattern(&pattern),
+                    Deny => agent_core_network_proxy::canonical_deny_pattern(&pattern),
                 }
                 .map_err(|err| RequirementsCompositionError::Parse {
                     layer_source: source.clone(),
@@ -299,11 +299,11 @@ fn compose_domains(
                 {
                     // The proxy matches IPv6 grants as text. Apply a higher wildcard
                     // port to inherited spellings to revoke their local-binding exception.
-                    let wildcard_port = codex_network_proxy::is_non_public_ip(ip.into())
+                    let wildcard_port = agent_core_network_proxy::is_non_public_ip(ip.into())
                         && entries.keys().any(|pattern| pattern.contains(['*', '?']));
                     for mut pattern in inherited.into_keys() {
                         if wildcard_port {
-                            let host = codex_network_proxy::normalize_host(&pattern);
+                            let host = agent_core_network_proxy::normalize_host(&pattern);
                             pattern = format!("[{host}]:*");
                         }
                         entries.insert(pattern, Allow);

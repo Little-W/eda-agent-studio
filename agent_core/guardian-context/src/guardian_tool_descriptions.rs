@@ -1,10 +1,10 @@
 //! Bounded, untrusted descriptions for the exact MCP action under review.
 //! Sync preparation applies per-source limits before rendering.
 
-use codex_context_fragments::ContextualUserFragment;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 /// Descriptions may be shortened or omitted without changing the required action.
 #[derive(Clone, PartialEq)]

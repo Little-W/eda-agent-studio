@@ -1,10 +1,10 @@
 #![cfg(unix)]
-use codex_core::spawn::StdioPolicy;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::spawn::StdioPolicy;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_path_uri::PathUri;
 use std::collections::HashMap;
 use std::future::Future;
 use std::io;
@@ -20,11 +20,11 @@ pub(super) async fn spawn_command_under_sandbox(
     stdio_policy: StdioPolicy,
     env: HashMap<String, String>,
 ) -> std::io::Result<Child> {
-    use codex_core::exec::ExecCapturePolicy;
-    use codex_core::exec::ExecParams;
-    use codex_core::exec::build_exec_request;
-    use codex_core::sandboxing::SandboxPermissions;
-    use codex_protocol::config_types::WindowsSandboxLevel;
+    use agent_core_core::exec::ExecCapturePolicy;
+    use agent_core_core::exec::ExecParams;
+    use agent_core_core::exec::build_exec_request;
+    use agent_core_core::sandboxing::SandboxPermissions;
+    use agent_core_protocol::config_types::WindowsSandboxLevel;
     use std::process::Stdio;
 
     #[cfg(target_os = "linux")]
@@ -53,7 +53,7 @@ pub(super) async fn spawn_command_under_sandbox(
         &[PathUri::from_abs_path(sandbox_cwd)],
         &codex_linux_sandbox_exe,
         /*codex_self_exe*/ &None,
-        codex_protocol::sandbox::SandboxType::None,
+        agent_core_protocol::sandbox::SandboxType::None,
         /*use_legacy_landlock*/ false,
     )
     .await

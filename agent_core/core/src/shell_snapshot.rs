@@ -14,28 +14,28 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_exec_server::Environment;
-use codex_network_proxy::CHILD_ONLY_CA_ENV_KEYS;
-use codex_network_proxy::CREDENTIAL_BROKER_ACTIVE_ENV_KEY;
-use codex_network_proxy::CredentialBrokerContext;
-use codex_network_proxy::NetworkProxy;
-use codex_network_proxy::brokered_credential_marker_env_keys;
-use codex_network_proxy::brokered_credential_value_env_keys;
-use codex_network_proxy::is_managed_mitm_ca_trust_bundle_path;
-use codex_otel::SessionTelemetry;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ShellEnvironmentPolicy;
-use codex_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
-use codex_protocol::shell_environment::create_env_from_vars;
-use codex_shell_command::shell_snapshot::CapturedSnapshot;
-use codex_shell_command::shell_snapshot::PreparedSnapshot;
-use codex_shell_command::shell_snapshot::SnapshotCaptureOptions;
-use codex_shell_command::shell_snapshot::SnapshotCredentialEnvironment;
-use codex_shell_command::shell_snapshot::SnapshotStartup;
-use codex_shell_command::shell_snapshot::prepare_snapshot_credentials;
-use codex_shell_command::shell_snapshot::snapshot_capture_script;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::Environment;
+use agent_core_network_proxy::CHILD_ONLY_CA_ENV_KEYS;
+use agent_core_network_proxy::CREDENTIAL_BROKER_ACTIVE_ENV_KEY;
+use agent_core_network_proxy::CredentialBrokerContext;
+use agent_core_network_proxy::NetworkProxy;
+use agent_core_network_proxy::brokered_credential_marker_env_keys;
+use agent_core_network_proxy::brokered_credential_value_env_keys;
+use agent_core_network_proxy::is_managed_mitm_ca_trust_bundle_path;
+use agent_core_otel::SessionTelemetry;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ShellEnvironmentPolicy;
+use agent_core_protocol::shell_environment::CODEX_TOOL_CALL_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::create_env_from_vars;
+use agent_core_shell_command::shell_snapshot::CapturedSnapshot;
+use agent_core_shell_command::shell_snapshot::PreparedSnapshot;
+use agent_core_shell_command::shell_snapshot::SnapshotCaptureOptions;
+use agent_core_shell_command::shell_snapshot::SnapshotCredentialEnvironment;
+use agent_core_shell_command::shell_snapshot::SnapshotStartup;
+use agent_core_shell_command::shell_snapshot::prepare_snapshot_credentials;
+use agent_core_shell_command::shell_snapshot::snapshot_capture_script;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use tokio::fs;
 use tokio::process::Command;
 use tokio::sync::watch;
@@ -56,7 +56,7 @@ pub(crate) struct ShellSnapshot {
 }
 
 struct ShellSnapshotConfig {
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     session_id: ThreadId,
     session_telemetry: SessionTelemetry,
     state_db: Option<StateDbHandle>,
@@ -111,7 +111,7 @@ const SNAPSHOT_DIR: &str = "shell_snapshots";
 
 impl ShellSnapshot {
     pub(crate) fn new(
-        codex_home: AbsolutePathBuf,
+        agent_core_home: AbsolutePathBuf,
         session_id: ThreadId,
         session_telemetry: SessionTelemetry,
         state_db: Option<StateDbHandle>,
@@ -120,7 +120,7 @@ impl ShellSnapshot {
     ) -> Self {
         Self {
             config: Some(Arc::new(ShellSnapshotConfig {
-                codex_home,
+                agent_core_home,
                 session_id,
                 session_telemetry,
                 state_db,
@@ -222,7 +222,7 @@ impl ShellSnapshot {
                 .session_telemetry
                 .start_timer("codex.shell_snapshot.duration_ms", &[("version", "v1")]);
             let snapshot = ShellSnapshot::try_create(
-                &config.codex_home,
+                &config.agent_core_home,
                 config.session_id,
                 &cwd,
                 &shell_environment_policy,
@@ -249,7 +249,7 @@ impl ShellSnapshot {
 
     #[allow(clippy::too_many_arguments)]
     async fn try_create(
-        codex_home: &AbsolutePathBuf,
+        agent_core_home: &AbsolutePathBuf,
         session_id: ThreadId,
         session_cwd: &AbsolutePathBuf,
         shell_environment_policy: &ShellEnvironmentPolicy,
@@ -267,19 +267,19 @@ impl ShellSnapshot {
             .duration_since(SystemTime::UNIX_EPOCH)
             .map(|duration| duration.as_nanos())
             .unwrap_or(0);
-        let path = codex_home
+        let path = agent_core_home
             .join(SNAPSHOT_DIR)
             .join(format!("{session_id}.{nonce}.{extension}"));
-        let temp_path = codex_home
+        let temp_path = agent_core_home
             .join(SNAPSHOT_DIR)
             .join(format!("{session_id}.tmp-{nonce}"));
 
         // Clean the (unlikely) leaked snapshot files.
-        let codex_home = codex_home.clone();
+        let agent_core_home = agent_core_home.clone();
         let cleanup_session_id = session_id;
         tokio::spawn(async move {
             if let Err(err) =
-                cleanup_stale_snapshots(&codex_home, cleanup_session_id, state_db).await
+                cleanup_stale_snapshots(&agent_core_home, cleanup_session_id, state_db).await
             {
                 tracing::warn!("Failed to clean up shell snapshots: {err:?}");
             }
@@ -1081,7 +1081,7 @@ async fn run_script_with_timeout(
 
     // Handler is kept as guard to control the drop. The `mut` pattern is required because .args()
     // returns a ref of handler.
-    let mut handler = Command::from(codex_utils_process::background_command(&args[0]));
+    let mut handler = Command::from(agent_core_utils_process::background_command(&args[0]));
     handler.args(&args[1..]);
     handler.stdin(Stdio::null());
     handler.current_dir(cwd);
@@ -1096,12 +1096,12 @@ async fn run_script_with_timeout(
         handler.envs(env);
     }
     handler.env_remove(CODEX_TOOL_CALL_ID_ENV_VAR);
-    codex_protocol::shell_environment::scrub_non_inheritable_env_vars(handler.as_std_mut());
+    agent_core_protocol::shell_environment::scrub_non_inheritable_env_vars(handler.as_std_mut());
     #[cfg(unix)]
     let output = {
         let settings = handler.as_std();
         // Preserve original inputs: std replaces strings containing NUL bytes.
-        let mut command = codex_utils_pty::Command::new(&args[0]);
+        let mut command = agent_core_utils_pty::Command::new(&args[0]);
         command
             .args(&args[1..])
             .envs(
@@ -1110,10 +1110,10 @@ async fn run_script_with_timeout(
                     .filter_map(|(key, value)| value.map(|value| (key, value))),
             )
             .current_dir(cwd)
-            .stdin(codex_utils_pty::ChildStdin::File(
+            .stdin(agent_core_utils_pty::ChildStdin::File(
                 std::fs::File::open("/dev/null")?.into(),
             ))
-            .process_mode(codex_utils_pty::ProcessMode::NewSession);
+            .process_mode(agent_core_utils_pty::ProcessMode::NewSession);
         async move { command.spawn()?.wait_with_output().await }
     };
     #[cfg(not(unix))]
@@ -1136,11 +1136,11 @@ async fn run_script_with_timeout(
 /// whose rollouts have not been updated within the retention window.
 /// The active session id is exempt from cleanup.
 pub async fn cleanup_stale_snapshots(
-    codex_home: &AbsolutePathBuf,
+    agent_core_home: &AbsolutePathBuf,
     active_session_id: ThreadId,
     state_db: Option<StateDbHandle>,
 ) -> Result<()> {
-    let snapshot_dir = codex_home.join(SNAPSHOT_DIR);
+    let snapshot_dir = agent_core_home.join(SNAPSHOT_DIR);
 
     let mut entries = match fs::read_dir(&snapshot_dir).await {
         Ok(entries) => entries,
@@ -1169,7 +1169,7 @@ pub async fn cleanup_stale_snapshots(
         }
 
         let rollout_path =
-            find_thread_path_by_id_str(codex_home, session_id, state_db.as_deref()).await?;
+            find_thread_path_by_id_str(agent_core_home, session_id, state_db.as_deref()).await?;
         let Some(rollout_path) = rollout_path else {
             remove_snapshot_file(&path).await;
             continue;

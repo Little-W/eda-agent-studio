@@ -10,28 +10,28 @@ use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_sequence;
 use app_test_support::encode_id_token;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::ConfigValueWriteParams;
-use codex_app_server_protocol::ConfigWriteResponse;
-use codex_app_server_protocol::InitializeCapabilities;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::LoginAccountResponse;
-use codex_app_server_protocol::MergeStrategy;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::ThreadApproveGuardianDeniedActionParams;
-use codex_app_server_protocol::ThreadApproveGuardianDeniedActionResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
-use codex_features::Feature;
-use codex_state::LogQuery;
-use codex_state::StateRuntime;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::ConfigValueWriteParams;
+use agent_core_app_server_protocol::ConfigWriteResponse;
+use agent_core_app_server_protocol::InitializeCapabilities;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::LoginAccountResponse;
+use agent_core_app_server_protocol::MergeStrategy;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::ThreadApproveGuardianDeniedActionParams;
+use agent_core_app_server_protocol::ThreadApproveGuardianDeniedActionResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_features::Feature;
+use agent_core_state::LogQuery;
+use agent_core_state::StateRuntime;
 use core_test_support::load_default_config_for_test;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -76,13 +76,13 @@ async fn submission_metadata_reaches_persisted_and_feedback_logs() -> Result<()>
         create_final_assistant_message_sse_response("done")?,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // SQLite and feedback diagnostics must remain safe independently of stderr.
         .with_env_overrides(&[("RUST_LOG", Some("off"))])
         .build()
@@ -148,7 +148,7 @@ async fn submission_metadata_reaches_persisted_and_feedback_logs() -> Result<()>
     .await??;
 
     let state = StateRuntime::init(
-        load_default_config_for_test(&codex_home).await.sqlite,
+        load_default_config_for_test(&agent_core_home).await.sqlite,
         "mock_provider".into(),
     )
     .await?;
@@ -242,7 +242,7 @@ async fn credentials_stay_out_of_persisted_and_feedback_logs() -> Result<()> {
         .mount(&server)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server_uri = server.uri();
     MockResponsesConfig::new(&server_uri)
         .with_root_config(&format!("chatgpt_base_url = \"{server_uri}/backend-api\""))
@@ -257,10 +257,10 @@ http_headers = {{ X-Credential = "{header}" }}
 supports_websockets = false
 "#
         ))
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build()
         .await?;
@@ -381,7 +381,7 @@ supports_websockets = false
         .send_response(RequestId::String(barrier.into()), json!({}))
         .await?;
     let state = StateRuntime::init(
-        load_default_config_for_test(&codex_home).await.sqlite,
+        load_default_config_for_test(&agent_core_home).await.sqlite,
         "mock_provider".into(),
     )
     .await?;
@@ -421,8 +421,8 @@ supports_websockets = false
 
 #[test]
 fn standalone_app_server_emits_json_info_events() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let event = app_server_json_shutdown_event("codex-app-server", &[], codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let event = app_server_json_shutdown_event("agent-core-app-server", &[], agent_core_home.path())?;
 
     assert_eq!(
         event,
@@ -434,7 +434,7 @@ fn standalone_app_server_emits_json_info_events() -> Result<()> {
                 "remaining_connection_count": 0,
                 "shutdown_forced": false,
             },
-            "target": "codex_app_server",
+            "target": "agent_core_app_server",
         })
     );
 
@@ -470,7 +470,7 @@ headers = {{ "x-collector-auth" = "static" }}
 fn install_otel_test_helper(dir: &std::path::Path) -> Result<&'static str> {
     #[cfg(unix)]
     let name = {
-        codex_utils_cargo_bin::write_executable(
+        agent_core_utils_cargo_bin::write_executable(
             &dir.join("otel-auth"),
             "#!/bin/sh\ncat headers.json\n",
         )?;
@@ -523,7 +523,7 @@ async fn managed_otel_helper_runs_from_its_install_directory() -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
-        codex_utils_cargo_bin::write_executable(&decoy, "#!/bin/sh\ntouch decoy-ran\n")?;
+        agent_core_utils_cargo_bin::write_executable(&decoy, "#!/bin/sh\ntouch decoy-ran\n")?;
         std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o644))?;
     }
     #[cfg(windows)]
@@ -568,7 +568,7 @@ async fn managed_otel_helper_runs_from_its_install_directory() -> Result<()> {
 
 #[tokio::test]
 async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
-    let quiet_period = codex_state::log_db::LogSinkQueueConfig::default().flush_interval
+    let quiet_period = agent_core_state::log_db::LogSinkQueueConfig::default().flush_interval
         + Duration::from_millis(600);
     let export_timeout = quiet_period * 3;
 
@@ -580,21 +580,21 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
             .mount(&collector)
             .await;
 
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let endpoint = format!("{}/v1/metrics", collector.uri());
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             format!(
                 "[analytics]\nenabled = true\n\n[otel.metrics_exporter.otlp-http]\nendpoint = {endpoint:?}\nprotocol = \"json\"\n"
             ),
         )?;
 
         let _app_server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .with_env_overrides(&[
                 ("OTEL_METRIC_EXPORT_INTERVAL", Some("200")),
                 (
-                    codex_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR,
+                    agent_core_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR,
                     Some("1"),
                 ),
             ])
@@ -605,7 +605,7 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
             loop {
                 let requests = collector.received_requests().await.unwrap_or_default();
                 if requests.iter().any(|request| {
-                    String::from_utf8_lossy(&request.body).contains(codex_state::LOG_WRITE_METRIC)
+                    String::from_utf8_lossy(&request.body).contains(agent_core_state::LOG_WRITE_METRIC)
                 }) {
                     break requests.len();
                 }
@@ -631,11 +631,11 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
         })?;
 
         let expected_metrics = [
-            (codex_state::LOG_WRITE_METRIC, "sum"),
-            (codex_state::LOG_WRITE_DURATION_METRIC, "histogram"),
-            (codex_state::LOG_WRITE_BYTES_METRIC, "histogram"),
-            (codex_state::LOG_WRITE_ENTRIES_METRIC, "histogram"),
-            (codex_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC, "histogram"),
+            (agent_core_state::LOG_WRITE_METRIC, "sum"),
+            (agent_core_state::LOG_WRITE_DURATION_METRIC, "histogram"),
+            (agent_core_state::LOG_WRITE_BYTES_METRIC, "histogram"),
+            (agent_core_state::LOG_WRITE_ENTRIES_METRIC, "histogram"),
+            (agent_core_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC, "histogram"),
         ];
         let payloads = requests
             .iter()
@@ -672,7 +672,7 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
                     attributes,
                     BTreeMap::from([
                         ("error", "none"),
-                        ("originator", "codex-app-server"),
+                        ("originator", "agent-core-app-server"),
                         ("status", "success"),
                     ]),
                     "metric {name} must preserve its production dimensions"
@@ -696,8 +696,8 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
 
                 if matches!(
                     name,
-                    codex_state::LOG_WRITE_BYTES_METRIC
-                        | codex_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC
+                    agent_core_state::LOG_WRITE_BYTES_METRIC
+                        | agent_core_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC
                 ) {
                     let bounds = point["explicitBounds"]
                         .as_array()
@@ -708,7 +708,7 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
             }
         }
 
-        let write_count = observed_metrics[codex_state::LOG_WRITE_METRIC].0;
+        let write_count = observed_metrics[agent_core_state::LOG_WRITE_METRIC].0;
         assert!(write_count > 0, "at least one SQLite batch must be written");
         for (name, _) in expected_metrics {
             assert_eq!(
@@ -717,20 +717,20 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
             );
         }
 
-        let state = codex_state::StateRuntime::init(
-            load_default_config_for_test(&codex_home).await.sqlite,
+        let state = agent_core_state::StateRuntime::init(
+            load_default_config_for_test(&agent_core_home).await.sqlite,
             "test-provider".to_string(),
         )
         .await?;
-        let persisted_logs = state.query_logs(&codex_state::LogQuery::default()).await?;
+        let persisted_logs = state.query_logs(&agent_core_state::LogQuery::default()).await?;
         assert_eq!(
-            observed_metrics[codex_state::LOG_WRITE_ENTRIES_METRIC].1,
+            observed_metrics[agent_core_state::LOG_WRITE_ENTRIES_METRIC].1,
             persisted_logs.len() as f64,
             "exported batch sizes must equal the number of persisted SQLite log rows"
         );
         assert!(
-            observed_metrics[codex_state::LOG_WRITE_BYTES_METRIC].1
-                >= observed_metrics[codex_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC].1,
+            observed_metrics[agent_core_state::LOG_WRITE_BYTES_METRIC].1
+                >= observed_metrics[agent_core_state::LOG_WRITE_MAX_ENTRY_BYTES_METRIC].1,
             "each batch's largest entry cannot exceed the total batch size"
         );
     }
@@ -744,7 +744,7 @@ async fn sqlite_log_metrics_exports_do_not_create_log_cycles() -> Result<()> {
 #[test_case("14"; "unavailable")]
 #[tokio::test]
 async fn sqlite_log_metrics_grpc_exports_do_not_create_log_cycles(grpc_status: &str) -> Result<()> {
-    let quiet_period = codex_state::log_db::LogSinkQueueConfig::default().flush_interval
+    let quiet_period = agent_core_state::log_db::LogSinkQueueConfig::default().flush_interval
         + Duration::from_millis(600);
     let export_timeout = quiet_period * 3;
     let (export_count, mut exports) = watch::channel(/*init*/ 0_usize);
@@ -763,7 +763,7 @@ async fn sqlite_log_metrics_grpc_exports_do_not_create_log_cycles(grpc_status: &
             "/opentelemetry.proto.collector.metrics.v1.MetricsService/Export",
         ))
         .respond_with(move |request: &wiremock::Request| {
-            let metric_name = codex_state::LOG_WRITE_METRIC.as_bytes();
+            let metric_name = agent_core_state::LOG_WRITE_METRIC.as_bytes();
             if request
                 .body
                 .windows(metric_name.len())
@@ -816,19 +816,19 @@ async fn sqlite_log_metrics_grpc_exports_do_not_create_log_cycles(grpc_status: &
         Ok::<(), std::io::Error>(())
     });
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             "[analytics]\nenabled = true\n\n[otel.metrics_exporter.otlp-grpc]\nendpoint = {endpoint:?}\n"
         ),
     )?;
     let _app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[
             ("OTEL_METRIC_EXPORT_INTERVAL", Some("200")),
             (
-                codex_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR,
+                agent_core_app_server_transport::REMOTE_CONTROL_DISABLED_ENV_VAR,
                 Some("1"),
             ),
         ])
@@ -877,16 +877,16 @@ async fn app_server_emits_structured_tool_call_timing_event() -> Result<()> {
         create_final_assistant_message_sse_response("done")?,
     ])
     .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     MockResponsesConfig::new(&server.uri())
         .enable_feature(Feature::UnifiedExec)
         .with_root_config("compact_prompt = \"compact\"\nmodel_auto_compact_token_limit = 100000")
         .with_provider_config("supports_websockets = false")
-        .write(codex_home.path())?;
+        .write(agent_core_home.path())?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
-        .with_json_logging("warn,codex_core::tools::parallel=info")
+        .with_codex_home(agent_core_home.path())
+        .with_json_logging("warn,agent_core_core::tools::parallel=info")
         .build_initialized()
         .await?;
 
@@ -971,7 +971,7 @@ async fn app_server_emits_structured_tool_call_timing_event() -> Result<()> {
                 "tool_source": "direct",
                 "execution_started": true,
             },
-            "target": "codex_core::tools::parallel",
+            "target": "agent_core_core::tools::parallel",
         })
     );
 

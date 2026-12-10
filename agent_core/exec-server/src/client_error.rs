@@ -15,7 +15,7 @@ impl ExecServerError {
     ///
     /// Includes transient handshake responses and connection EOFs, including wrapped
     /// failures. Authentication, TLS, and malformed protocol errors are excluded.
-    /// This is public because callers in `codex-core` also classify capability discovery.
+    /// This is public because callers in `agent-core-core` also classify capability discovery.
     pub fn is_retryable_preparation_error(&self) -> bool {
         let mut error = self;
         while let Self::ConnectionAttempt(source) = error {

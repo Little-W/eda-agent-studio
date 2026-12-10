@@ -1,9 +1,9 @@
 use anyhow::Result;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsWithSources;
-use codex_config::RequirementSource;
-use codex_windows_sandbox::WindowsSandboxProvisioningSettings;
-use codex_windows_sandbox::WindowsSandboxProxyListeners;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsWithSources;
+use agent_core_config::RequirementSource;
+use agent_core_windows_sandbox::WindowsSandboxProvisioningSettings;
+use agent_core_windows_sandbox::WindowsSandboxProxyListeners;
 use pretty_assertions::assert_eq;
 
 use crate::ipc::ProvisioningRequest;
@@ -32,7 +32,7 @@ fn only_registered_refresh_skips_configuration_loading() {
         [(true, true), (true, false), (false, false), (false, true)]
     {
         let request = ProvisioningRequest {
-            codex_home: std::env::temp_dir(),
+            agent_core_home: std::env::temp_dir(),
             registered_core,
             refresh_only,
             settings: WindowsSandboxProvisioningSettings::default(),
@@ -41,7 +41,7 @@ fn only_registered_refresh_skips_configuration_loading() {
         // An invalid worker token makes any attempt to load config fail closed.
         // Refresh must succeed without starting that runtime; setup must not.
         let result = super::validate_provisioning_request(
-            &request.codex_home,
+            &request.agent_core_home,
             &request,
             std::ptr::null_mut(),
         );

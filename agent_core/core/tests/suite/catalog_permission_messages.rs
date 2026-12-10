@@ -1,18 +1,18 @@
 use anyhow::Result;
-use codex_core::TurnInputRequest;
-use codex_core::config::Constrained;
-use codex_login::CodexAuth;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ApprovalMessages;
-use codex_protocol::openai_models::ModelMessages;
-use codex_protocol::openai_models::ModelsResponse;
-use codex_protocol::openai_models::PermissionMessages;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::config::Constrained;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ApprovalMessages;
+use agent_core_protocol::openai_models::ModelMessages;
+use agent_core_protocol::openai_models::ModelsResponse;
+use agent_core_protocol::openai_models::PermissionMessages;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
 use core_test_support::responses::mount_models_once;
@@ -84,7 +84,7 @@ async fn catalog_permission_message_loaded_from_remote_models_is_sent(
         .with_auth(CodexAuth::create_dummy_chatgpt_auth_for_testing())
         .with_config(|config| {
             config.permissions.approval_policy = Constrained::allow_any(AskForApproval::OnRequest);
-            let rules_dir = config.codex_home.join("rules");
+            let rules_dir = config.agent_core_home.join("rules");
             fs::create_dir_all(&rules_dir).expect("create rules directory");
             fs::write(
                 rules_dir.join("approved.rules"),
@@ -101,7 +101,7 @@ async fn catalog_permission_message_loaded_from_remote_models_is_sent(
         .get_models_manager()
         .list_models(
             RefreshStrategy::OnlineIfUncached,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
 

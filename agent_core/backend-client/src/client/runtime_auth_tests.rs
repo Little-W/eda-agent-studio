@@ -1,21 +1,21 @@
 //! Verify the backend client resolves a fresh runtime proof for each HTTP request.
 
 use super::*;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::DestinationPolicy;
-use codex_http_client::NetworkPolicyController;
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::OutboundProxyPolicy;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
-use codex_login::AuthManager;
-use codex_login::AuthRouteConfig;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_runtime_agent_instance::AgentHostAuthorization;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::RuntimeRegistrationMetadata;
-use codex_runtime_agent_instance::RuntimeRole;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::DestinationPolicy;
+use agent_core_http_client::NetworkPolicyController;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthRouteConfig;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_runtime_agent_instance::AgentHostAuthorization;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::RuntimeRegistrationMetadata;
+use agent_core_runtime_agent_instance::RuntimeRole;
 use pretty_assertions::assert_eq;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -442,7 +442,7 @@ async fn reusable_runtime_client_keeps_the_selected_accounts_transport_policy() 
     let controller = NetworkPolicyController::default();
     let policy = controller.policy();
     let home = tempfile::tempdir().unwrap();
-    codex_login::login_with_api_key(
+    agent_core_login::login_with_api_key(
         home.path(),
         "key-a",
         AuthCredentialsStoreMode::Ephemeral,
@@ -537,15 +537,15 @@ async fn reusable_runtime_client_keeps_the_selected_accounts_transport_policy() 
 
 struct RotatingAuth(std::sync::RwLock<CodexAuth>);
 
-impl codex_login::ExternalAuth for RotatingAuth {
-    fn resolve(&self) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+impl agent_core_login::ExternalAuth for RotatingAuth {
+    fn resolve(&self) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         Box::pin(async { Ok(self.0.read().unwrap().clone()) })
     }
 
     fn refresh(
         &self,
-        _: codex_login::ExternalAuthRefreshContext,
-    ) -> codex_login::ExternalAuthFuture<'_, CodexAuth> {
+        _: agent_core_login::ExternalAuthRefreshContext,
+    ) -> agent_core_login::ExternalAuthFuture<'_, CodexAuth> {
         self.resolve()
     }
 }
@@ -618,7 +618,7 @@ async fn reusable_runtime_client_refreshes_credentials_without_accepting_a_new_s
         assert!(
             client
                 .clone()
-                .with_auth_provider(Arc::new(codex_model_provider::BearerAuthProvider::new(
+                .with_auth_provider(Arc::new(agent_core_model_provider::BearerAuthProvider::new(
                     "replacement-provider".to_string(),
                 )))
                 .is_err()

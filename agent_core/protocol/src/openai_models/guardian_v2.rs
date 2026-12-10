@@ -4,7 +4,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::ReasoningEffort;
-use codex_utils_cached_str::CodexCachedStr;
+use agent_core_utils_cached_str::CodexCachedStr;
 
 /// Legacy classifier modes retained for configuration and model-catalog compatibility.
 #[derive(Debug, Default, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS, JsonSchema)]

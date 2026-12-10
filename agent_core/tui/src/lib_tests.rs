@@ -6,13 +6,13 @@ use super::*;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::ConfigOverrides;
 use clap::Parser;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::Turn;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -33,7 +33,7 @@ fn tui_startup_future_stays_bounded() {
 async fn build_config(temp_dir: &TempDir) -> std::io::Result<Config> {
     ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .build()
         .await
 }
@@ -43,7 +43,7 @@ async fn cloud_startup_resume_by_id_selects_the_unattached_thread() -> color_eyr
     let home = TempDir::new()?;
     let config = build_config(&home).await?;
     let (client, commands, _events) =
-        codex_app_server_client::CloudClient::channel(/*capacity*/ 1);
+        agent_core_app_server_client::CloudClient::channel(/*capacity*/ 1);
     // An unattached Cloud client cannot serve metadata for this ID.
     drop(commands);
     let backend = backend_id::BackendId::new();
@@ -225,9 +225,9 @@ gateway_setup_wizard = true
             [false, false, false],
         ),
     ] {
-        let codex_home = TempDir::new()?;
-        std::fs::write(codex_home.path().join("config.toml"), config_toml)?;
-        let config = build_config(&codex_home).await?;
+        let agent_core_home = TempDir::new()?;
+        std::fs::write(agent_core_home.path().join("config.toml"), config_toml)?;
+        let config = build_config(&agent_core_home).await?;
         for (feature, expected) in wizards.into_iter().zip(expected) {
             assert_eq!(
                 should_show_provider_setup_wizard(
@@ -255,7 +255,7 @@ gateway_setup_wizard = true
     let requirements = home.path().join("requirements.toml");
     std::fs::write(&requirements, "model_provider = 'openai'")?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides {
             system_requirements_path: Some(requirements),
             ..LoaderOverrides::without_managed_config_for_tests()
@@ -274,7 +274,7 @@ gateway_setup_wizard = true
 }
 
 pub(crate) fn write_session_rollout(
-    codex_home: &Path,
+    agent_core_home: &Path,
     filename_ts: &str,
     meta_rfc3339: &str,
     preview: &str,
@@ -287,7 +287,7 @@ pub(crate) fn write_session_rollout(
     let year = &filename_ts[0..4];
     let month = &filename_ts[5..7];
     let day = &filename_ts[8..10];
-    let rollout_path = codex_home
+    let rollout_path = agent_core_home
         .join("sessions")
         .join(year)
         .join(month)
@@ -298,18 +298,18 @@ pub(crate) fn write_session_rollout(
         .ok_or_else(|| color_eyre::eyre::eyre!("rollout path is missing a parent directory"))?;
     std::fs::create_dir_all(parent)?;
 
-    let session_meta = codex_protocol::protocol::SessionMeta {
+    let session_meta = agent_core_protocol::protocol::SessionMeta {
         session_id: thread_id.into(),
         id: thread_id,
         timestamp: meta_rfc3339.to_string(),
         cwd: cwd.to_path_buf(),
         originator: "codex".to_string(),
         cli_version: "0.0.0".to_string(),
-        source: codex_protocol::protocol::SessionSource::Cli,
+        source: agent_core_protocol::protocol::SessionSource::Cli,
         model_provider: Some(model_provider.to_string()),
         ..Default::default()
     };
-    let session_meta = serde_json::to_value(codex_protocol::protocol::SessionMetaLine {
+    let session_meta = serde_json::to_value(agent_core_protocol::protocol::SessionMetaLine {
         meta: session_meta,
         git: None,
     })?;
@@ -372,19 +372,19 @@ async fn startup_services_use_final_cloud_managed_http_policy() -> color_eyre::R
     for (configured_respect_system_proxy, managed_respect_system_proxy) in
         [(true, false), (false, true)]
     {
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         std::fs::write(
-            codex_home.path().join("config.toml"),
+            agent_core_home.path().join("config.toml"),
             format!("[features]\nrespect_system_proxy = {configured_respect_system_proxy}\n"),
         )?;
         let prepared_environment_manager =
-            EnvironmentManager::prepare_from_codex_home(codex_home.path()).await?;
+            EnvironmentManager::prepare_from_codex_home(agent_core_home.path()).await?;
         let loader_overrides = LoaderOverrides::without_managed_config_for_tests();
         let bootstrap_config = load_config_toml_with_layer_stack(
-            codex_home.path(),
+            agent_core_home.path(),
             /*cwd*/ None,
             Vec::new(),
-            codex_config::ConfigLoadOptions {
+            agent_core_config::ConfigLoadOptions {
                 loader_overrides: loader_overrides.clone(),
                 ..Default::default()
             },
@@ -399,11 +399,11 @@ async fn startup_services_use_final_cloud_managed_http_policy() -> color_eyre::R
                 .as_ref(),
         )?;
         let cloud_config_bundle =
-                codex_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_requirement(
+                agent_core_config::test_support::CloudConfigBundleFixture::loader_with_enterprise_requirement(
                     format!("[features]\nrespect_system_proxy = {managed_respect_system_proxy}\n"),
                 );
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.path().to_path_buf())
+            .agent_core_home(agent_core_home.path().to_path_buf())
             .loader_overrides(loader_overrides)
             .cloud_config_bundle(cloud_config_bundle)
             .build()
@@ -449,7 +449,7 @@ pub(crate) async fn start_test_embedded_app_server(
         LoaderOverrides::default(),
         /*strict_config*/ false,
         CloudConfigBundleLoader::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         state_db,
         Arc::new(EnvironmentManager::default_for_tests()),
@@ -515,21 +515,21 @@ async fn startup_resume_and_fork_use_configured_or_explicit_cwd() -> color_eyre:
         (CwdPromptAction::Fork, "session", true, "explicit"),
     ] {
         let temp_dir = TempDir::new()?;
-        let codex_home = temp_dir.path().join("codex-home");
+        let agent_core_home = temp_dir.path().join("agent-core-home");
         let launch_cwd = temp_dir.path().join("launch");
         let session_cwd = temp_dir.path().join("session");
         let explicit_cwd = temp_dir.path().join("explicit");
-        std::fs::create_dir_all(&codex_home)?;
+        std::fs::create_dir_all(&agent_core_home)?;
         std::fs::create_dir_all(&launch_cwd)?;
         std::fs::create_dir_all(&session_cwd)?;
         std::fs::create_dir_all(&explicit_cwd)?;
         std::fs::write(
-            codex_home.join("config.toml"),
+            agent_core_home.join("config.toml"),
             format!("[tui]\nresume_cwd = \"{configured_mode}\"\n"),
         )?;
         let cwd_override = has_explicit_cwd.then_some(explicit_cwd.as_path());
         let config = ConfigBuilder::default()
-            .codex_home(codex_home.clone())
+            .agent_core_home(agent_core_home.clone())
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: Some(cwd_override.unwrap_or(launch_cwd.as_path()).to_path_buf()),
@@ -539,14 +539,14 @@ async fn startup_resume_and_fork_use_configured_or_explicit_cwd() -> color_eyre:
             .await?;
         let filename_timestamp = "2025-01-05T12-00-00";
         let thread_id = write_session_rollout(
-            &codex_home,
+            &agent_core_home,
             filename_timestamp,
             "2025-01-05T12:00:00Z",
             "Saved user message",
             &config.model_provider_id,
             &session_cwd,
         )?;
-        let rollout_path = codex_home
+        let rollout_path = agent_core_home
             .join("sessions/2025/01/05")
             .join(format!("rollout-{filename_timestamp}-{thread_id}.jsonl"));
         let state_db =
@@ -584,7 +584,7 @@ async fn startup_resume_and_fork_use_configured_or_explicit_cwd() -> color_eyre:
             ResolveCwdOutcome::Exit => panic!("configured cwd should not exit startup"),
         };
         let final_config = ConfigBuilder::default()
-            .codex_home(codex_home)
+            .agent_core_home(agent_core_home)
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .harness_overrides(ConfigOverrides {
                 cwd: cwd_override.map(Path::to_path_buf),
@@ -646,7 +646,7 @@ async fn startup_remote_current_cwd_without_override_is_rejected() -> color_eyre
         "[tui]\nresume_cwd = \"current\"\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
@@ -709,7 +709,7 @@ async fn startup_session_cwd_without_metadata_is_rejected() -> color_eyre::Resul
         "[tui]\nresume_cwd = \"session\"\n",
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
@@ -779,9 +779,9 @@ fn session_target_display_label_falls_back_to_thread_id() {
 
 #[tokio::test]
 async fn default_daemon_auto_connect_skips_missing_socket() -> color_eyre::Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     assert!(
-        maybe_probe_default_daemon_socket(codex_home.path())
+        maybe_probe_default_daemon_socket(agent_core_home.path())
             .await
             .is_none()
     );
@@ -790,26 +790,26 @@ async fn default_daemon_auto_connect_skips_missing_socket() -> color_eyre::Resul
 
 #[tokio::test]
 async fn default_daemon_auto_connect_probes_socket_only() -> color_eyre::Result<()> {
-    let codex_home = TempDir::new()?;
-    let socket_path = codex_app_server_client::app_server_control_socket_path(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let socket_path = agent_core_app_server_client::app_server_control_socket_path(agent_core_home.path())?;
     #[cfg(windows)]
     {
         let parent = socket_path.as_path().parent().expect("socket parent");
         std::fs::create_dir_all(parent)?;
-        let listener = codex_uds::UnixListener::bind(socket_path.as_path()).await?;
+        let listener = agent_core_uds::UnixListener::bind(socket_path.as_path()).await?;
         assert!(
-            maybe_probe_default_daemon_socket(codex_home.path())
+            maybe_probe_default_daemon_socket(agent_core_home.path())
                 .await
                 .is_none()
         );
         drop(listener);
         std::fs::remove_dir_all(parent)?;
     }
-    codex_uds::prepare_private_socket_directory(
+    agent_core_uds::prepare_private_socket_directory(
         socket_path.as_path().parent().expect("socket parent"),
     )
     .await?;
-    let _listener = codex_uds::UnixListener::bind(socket_path.as_path()).await?;
+    let _listener = agent_core_uds::UnixListener::bind(socket_path.as_path()).await?;
 
     let expected = Some(socket_path);
     #[cfg(windows)]
@@ -827,7 +827,7 @@ async fn default_daemon_auto_connect_probes_socket_only() -> color_eyre::Result<
         }
     };
     assert_eq!(
-        maybe_probe_default_daemon_socket(codex_home.path()).await,
+        maybe_probe_default_daemon_socket(agent_core_home.path()).await,
         expected
     );
     Ok(())
@@ -1144,7 +1144,7 @@ async fn fork_last_filters_latest_session_by_cwd_unless_show_all() -> color_eyre
     )?;
 
     let mut config = ConfigBuilder::default()
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(project_cwd.clone()),
             ..Default::default()
@@ -1153,7 +1153,7 @@ async fn fork_last_filters_latest_session_by_cwd_unless_show_all() -> color_eyre
         .await?;
     config
         .features
-        .enable(codex_features::Feature::LocalThreadStoreCompression)?;
+        .enable(agent_core_features::Feature::LocalThreadStoreCompression)?;
     let model_provider = config.model_provider_id.as_str();
     let project_thread_id = write_session_rollout(
         temp_dir.path(),
@@ -1190,7 +1190,7 @@ async fn fork_last_filters_latest_session_by_cwd_unless_show_all() -> color_eyre
 
     let mut app_server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::InProcess(
+        agent_core_app_server_client::AppServerClient::InProcess(
             start_test_embedded_app_server(config.clone()).await?,
         ),
         ThreadParamsMode::Embedded,
@@ -1245,7 +1245,7 @@ async fn latest_session_lookup_falls_back_for_rollout_missing_from_state_db()
     let project_cwd = temp_dir.path().join("project");
     std::fs::create_dir_all(&project_cwd)?;
     let config = ConfigBuilder::default()
-        .codex_home(temp_dir.path().to_path_buf())
+        .agent_core_home(temp_dir.path().to_path_buf())
         .harness_overrides(ConfigOverrides {
             cwd: Some(project_cwd.clone()),
             ..Default::default()
@@ -1254,7 +1254,7 @@ async fn latest_session_lookup_falls_back_for_rollout_missing_from_state_db()
         .await?;
     let mut app_server = AppServerSession::new(
         crate::backend_id::BackendId::new(),
-        codex_app_server_client::AppServerClient::InProcess(
+        agent_core_app_server_client::AppServerClient::InProcess(
             start_test_embedded_app_server(config.clone()).await?,
         ),
         ThreadParamsMode::Embedded,
@@ -1561,7 +1561,7 @@ async fn resume_picker_loads_complete_paginated_and_legacy_transcripts() -> colo
                     .any(|item| {
                         matches!(
                             item,
-                            codex_app_server_protocol::ThreadItemPayload::UserMessage { .. }
+                            agent_core_app_server_protocol::ThreadItemPayload::UserMessage { .. }
                         )
                     })
             );
@@ -1597,7 +1597,7 @@ async fn embedded_app_server_start_failure_is_returned() -> color_eyre::Result<(
         LoaderOverrides::default(),
         /*strict_config*/ false,
         CloudConfigBundleLoader::default(),
-        codex_feedback::CodexFeedback::new(),
+        agent_core_feedback::CodexFeedback::new(),
         /*log_db*/ None,
         /*state_db*/ None,
         Arc::new(EnvironmentManager::default_for_tests()),
@@ -1624,7 +1624,7 @@ async fn embedded_state_db_failure_is_typed_for_cli_recovery() -> color_eyre::Re
     let mut config = build_config(&temp_dir).await?;
     let occupied_sqlite_home = temp_dir.path().join("sqlite-home");
     std::fs::write(&occupied_sqlite_home, "occupied")?;
-    let sqlite = codex_state::SqliteConfig::new_for_testing(occupied_sqlite_home.as_path().abs());
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(occupied_sqlite_home.as_path().abs());
     config.sqlite = sqlite.clone();
 
     let err = match init_state_db_for_app_server_target(&config, &AppServerTarget::Embedded).await {
@@ -1656,7 +1656,7 @@ async fn embedded_state_db_corruption_preserves_failed_database_for_cli_recovery
     let mut config = build_config(&temp_dir).await?;
     let sqlite_home = temp_dir.path().join("sqlite-home");
     std::fs::create_dir_all(&sqlite_home)?;
-    let sqlite = codex_state::SqliteConfig::new_for_testing(sqlite_home.as_path().abs());
+    let sqlite = agent_core_state::SqliteConfig::new_for_testing(sqlite_home.as_path().abs());
     let logs_db_path = sqlite.logs_db_path();
     std::fs::write(&logs_db_path, "not a sqlite database")?;
     config.sqlite = sqlite;
@@ -1682,7 +1682,7 @@ async fn embedded_state_db_corruption_preserves_failed_database_for_cli_recovery
 #[tokio::test]
 async fn config_rebuild_changes_trust_defaults_with_cwd() -> std::io::Result<()> {
     let temp_dir = TempDir::new()?;
-    let codex_home = temp_dir.path().to_path_buf();
+    let agent_core_home = temp_dir.path().to_path_buf();
     let trusted = temp_dir.path().join("trusted");
     let untrusted = temp_dir.path().join("untrusted");
     std::fs::create_dir_all(&trusted)?;
@@ -1707,7 +1707,7 @@ trust_level = "untrusted"
     };
     let trusted_config = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home.clone())
+        .agent_core_home(agent_core_home.clone())
         .harness_overrides(trusted_overrides.clone())
         .build()
         .await?;
@@ -1722,7 +1722,7 @@ trust_level = "untrusted"
     };
     let untrusted_config = ConfigBuilder::default()
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
-        .codex_home(codex_home)
+        .agent_core_home(agent_core_home)
         .harness_overrides(untrusted_overrides)
         .build()
         .await?;

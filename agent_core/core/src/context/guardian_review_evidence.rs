@@ -2,12 +2,12 @@
 //! Runtime evidence storage and selection belong to the reviewer extension.
 
 use super::ContextualUserFragment;
-pub use codex_guardian_reviewer::GuardianReviewEvidence;
-pub use codex_guardian_reviewer::GuardianReviewEvidenceRecord;
-pub use codex_guardian_reviewer::GuardianUserInputSnapshot;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+pub use agent_core_guardian_reviewer::GuardianReviewEvidence;
+pub use agent_core_guardian_reviewer::GuardianReviewEvidenceRecord;
+pub use agent_core_guardian_reviewer::GuardianUserInputSnapshot;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 /// A bounded, host-supplied sync-review record for async classifier input only.
 #[derive(Clone, Debug)]

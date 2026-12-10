@@ -3,17 +3,17 @@
 
 use crate::Client;
 use crate::RequestError;
-use codex_features::RuntimeAuthMode;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthManager;
-use codex_login::AuthManagerConfig;
-use codex_login::CodexAuth;
-use codex_protocol::account::PlanType;
-use codex_runtime_agent_instance::RegistrationError;
-use codex_runtime_agent_instance::RuntimeAuthError;
-use codex_runtime_agent_instance::RuntimeAuthManager;
-use codex_runtime_agent_instance::resolve_installation_id;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_features::RuntimeAuthMode;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthManagerConfig;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::account::PlanType;
+use agent_core_runtime_agent_instance::RegistrationError;
+use agent_core_runtime_agent_instance::RuntimeAuthError;
+use agent_core_runtime_agent_instance::RuntimeAuthManager;
+use agent_core_runtime_agent_instance::resolve_installation_id;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::sync::Arc;
 
 /// Non-secret account metadata associated with an analytics session.
@@ -60,10 +60,10 @@ impl AnalyticsSession {
         };
         let base_url = config.chatgpt_base_url();
         let runtime_auth_mode = runtime_auth_mode
-            .filter(|_| codex_runtime_agent_instance::is_openai_api_url(&base_url));
+            .filter(|_| agent_core_runtime_agent_instance::is_openai_api_url(&base_url));
         let client = match runtime_auth_mode {
             Some(mode) => {
-                let home = AbsolutePathBuf::from_absolute_path(config.codex_home())
+                let home = AbsolutePathBuf::from_absolute_path(config.agent_core_home())
                     .map_err(|_| "Couldn't initialize local Analytics authentication.")?;
                 let installation_id = resolve_installation_id(&home)
                     .await
@@ -99,7 +99,7 @@ impl AnalyticsSession {
                 })?
             }
             None => Client::new_without_redirects(base_url, http_client_factory)
-                .with_auth_provider(codex_model_provider::auth_provider_from_auth_manager(
+                .with_auth_provider(agent_core_model_provider::auth_provider_from_auth_manager(
                     Arc::clone(&auth_manager),
                     &auth,
                 ))

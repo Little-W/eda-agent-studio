@@ -5,16 +5,16 @@ use crate::AppServerEvent;
 use crate::RequestResult;
 use crate::TypedRequestError;
 use crate::cloud_backend::CloudTitleClient;
-use codex_app_server_protocol::ClientNotification;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::ModelListParams;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::Result as JsonRpcResult;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadSetNameParams;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::ClientNotification;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::ModelListParams;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::Result as JsonRpcResult;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadSetNameParams;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStartParams;
 use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
@@ -40,7 +40,7 @@ pub enum CloudOperation {
     /// Opens a provisional attachment and serves its initial history on a scoped channel.
     PrepareThreadResume {
         request_id: RequestId,
-        params: Box<codex_app_server_protocol::ThreadResumeParams>,
+        params: Box<agent_core_app_server_protocol::ThreadResumeParams>,
         history: mpsc::Receiver<CloudCommand>,
     },
     /// Sent on the scoped channel after the caller has prepared the replacement view.
@@ -48,8 +48,8 @@ pub enum CloudOperation {
     /// Environment selection stays on the private transport, outside the app-server wire.
     StartThreadWithEnvironment {
         request_id: RequestId,
-        params: Box<codex_app_server_protocol::ThreadStartParams>,
-        environment: codex_cloud_client::EnvironmentSelection,
+        params: Box<agent_core_app_server_protocol::ThreadStartParams>,
+        environment: agent_core_cloud_client::EnvironmentSelection,
     },
     SubmitUserMessage(Box<TurnStartParams>),
     /// Apply the result of a name write that already succeeded outside the command queue.
@@ -137,8 +137,8 @@ pub struct CloudRequestHandle {
     pub(super) reconnect: tokio::sync::watch::Sender<IdleReconnect>,
     pub(super) attached: Arc<AtomicBool>,
     commands: mpsc::Sender<CloudCommand>,
-    native: Option<Arc<codex_cloud_client::Client>>,
-    prepared_turns: Option<(Arc<str>, Arc<codex_cloud_client::Client>)>,
+    native: Option<Arc<agent_core_cloud_client::Client>>,
+    prepared_turns: Option<(Arc<str>, Arc<agent_core_cloud_client::Client>)>,
     title_client: Option<Arc<CloudTitleClient>>,
 }
 
@@ -210,7 +210,7 @@ impl CloudClient {
 
     pub(super) fn channel_with_native(
         capacity: usize,
-        native: Option<codex_cloud_client::Client>,
+        native: Option<agent_core_cloud_client::Client>,
         title_client: Option<CloudTitleClient>,
     ) -> (
         Self,
@@ -308,7 +308,7 @@ impl CloudRequestHandle {
     pub async fn generate_thread_title(
         &self,
         model: &str,
-        effort: Option<codex_protocol::openai_models::ReasoningEffort>,
+        effort: Option<agent_core_protocol::openai_models::ReasoningEffort>,
         prompt: String,
         schema: serde_json::Value,
     ) -> color_eyre::Result<String> {
@@ -323,7 +323,7 @@ impl CloudRequestHandle {
     pub async fn read_native_thread_name(
         &self,
         thread_id: &str,
-    ) -> Option<Result<Option<String>, codex_cloud_client::Error>> {
+    ) -> Option<Result<Option<String>, agent_core_cloud_client::Error>> {
         Some(self.native.as_ref()?.read_thread_name(thread_id).await)
     }
 
@@ -398,7 +398,7 @@ impl CloudRequestHandle {
     }
 
     async fn model_list(
-        catalog: &codex_cloud_client::Client,
+        catalog: &agent_core_cloud_client::Client,
         params: &ModelListParams,
     ) -> RequestResult {
         if params.model_provider.is_some() {
@@ -434,14 +434,14 @@ impl CloudRequestHandle {
     /// Discover saved environments using this Cloud connection's authenticated account.
     pub async fn list_saved_environments(
         &self,
-    ) -> Result<Vec<codex_cloud_client::SavedEnvironment>, codex_cloud_client::Error> {
+    ) -> Result<Vec<agent_core_cloud_client::SavedEnvironment>, agent_core_cloud_client::Error> {
         let catalog = self
             .native
             .as_ref()
-            .ok_or(codex_cloud_client::Error::InvalidCredentials)?;
+            .ok_or(agent_core_cloud_client::Error::InvalidCredentials)?;
         let environments = catalog.list_saved_environments().await?;
         if !catalog.model_catalog_is_current() {
-            return Err(codex_cloud_client::Error::InvalidCredentials);
+            return Err(agent_core_cloud_client::Error::InvalidCredentials);
         }
         Ok(environments)
     }
@@ -449,8 +449,8 @@ impl CloudRequestHandle {
     pub(crate) async fn start_thread_with_environment(
         &self,
         request_id: RequestId,
-        params: codex_app_server_protocol::ThreadStartParams,
-        environment: codex_cloud_client::EnvironmentSelection,
+        params: agent_core_app_server_protocol::ThreadStartParams,
+        environment: agent_core_cloud_client::EnvironmentSelection,
     ) -> io::Result<RequestResult> {
         self.send(CloudOperation::StartThreadWithEnvironment {
             request_id,
@@ -477,8 +477,8 @@ impl CloudRequestHandle {
     pub async fn prepare_thread_resume(
         &self,
         request_id: RequestId,
-        params: codex_app_server_protocol::ThreadResumeParams,
-    ) -> Result<(codex_app_server_protocol::ThreadResumeResponse, Self), TypedRequestError> {
+        params: agent_core_app_server_protocol::ThreadResumeParams,
+    ) -> Result<(agent_core_app_server_protocol::ThreadResumeResponse, Self), TypedRequestError> {
         let prepared_turns = self
             .native
             .as_ref()

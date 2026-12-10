@@ -1,8 +1,8 @@
 //! Derives ordered facts from one projected item. Unsupported items leave the turn unavailable.
 
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadTurnMetadataRecord;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadTurnMetadataRecord;
+use agent_core_app_server_protocol::UserInput;
 
 mod web_search;
 

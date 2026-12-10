@@ -1,37 +1,37 @@
 use anyhow::Context;
 use anyhow::Result;
-use codex_config::McpServerConfig;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::EnvironmentConfig;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::shell::ShellType;
-use codex_core::shell::get_shell;
-use codex_core::windows_sandbox::WindowsSandboxLevelExt;
-use codex_exec_server::CreateDirectoryOptions;
-use codex_exec_server::EnvironmentConfigReadParams;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_features::Feature;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TurnEnvironmentRequest;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_protocol::protocol::TurnEnvironmentSelection;
-use codex_protocol::request_user_input::RequestUserInputAnswer;
-use codex_protocol::request_user_input::RequestUserInputResponse;
-use codex_protocol::user_input::UserInput;
-use codex_utils_path_uri::LegacyAppPathString;
-use codex_utils_path_uri::PathUri;
+use agent_core_config::McpServerConfig;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::EnvironmentConfig;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::shell::ShellType;
+use agent_core_core::shell::get_shell;
+use agent_core_core::windows_sandbox::WindowsSandboxLevelExt;
+use agent_core_exec_server::CreateDirectoryOptions;
+use agent_core_exec_server::EnvironmentConfigReadParams;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_features::Feature;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TurnEnvironmentRequest;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_protocol::request_user_input::RequestUserInputAnswer;
+use agent_core_protocol::request_user_input::RequestUserInputResponse;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_utils_path_uri::LegacyAppPathString;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::TestTargetOs;
 use core_test_support::apps_test_server::AppsTestServer;
 use core_test_support::apps_test_server::apps_enabled_builder;
@@ -286,8 +286,8 @@ async fn mcp_hooks_preserve_ownership_with_same_named_servers() -> Result<()> {
                 endpoint.uri(),
             ),
         )?;
-        let mut executor = Command::from(codex_utils_process::background_command(
-            codex_utils_cargo_bin::cargo_bin("codex")?,
+        let mut executor = Command::from(agent_core_utils_process::background_command(
+            agent_core_utils_cargo_bin::cargo_bin("codex")?,
         ))
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .env("CODEX_HOME", home.path())
@@ -662,8 +662,8 @@ async fn pre_tool_use_hook_runs_only_on_the_executor_that_owns_the_command(
     expected_status: HookRunStatus,
     exit_code: i32,
 ) -> Result<()> {
-    use codex_exec_server::HttpRequestParams;
-    use codex_protocol::models::PermissionProfile;
+    use agent_core_exec_server::HttpRequestParams;
+    use agent_core_protocol::models::PermissionProfile;
     use tokio::io::AsyncWriteExt;
 
     let hook_ready = TcpListener::bind("127.0.0.1:0").await?;
@@ -893,17 +893,17 @@ async fn session_hooks_survive_turn_skill_discovery_failure() -> Result<()> {
             "id": "computer-use@openai-bundled", "displayName": "computer-use",
             "remotePluginId": null, "version": "1", "root": "file:///computer-use",
             "files": {
-                "manifest": {"path": "file:///computer-use/.codex-plugin/plugin.json",
+                "manifest": {"path": "file:///computer-use/.agent-core-plugin/plugin.json",
                     "contents": computer_use_hook_manifest().to_string()},
                 "mcpConfig": null, "appsConfig": null,
             }, "skills": [],
         }],
         "skills": [], "warnings": [],
     }));
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
-    codex_mcp_extension::install_plugins(
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
+    agent_core_mcp_extension::install_plugins(
         &mut extensions,
-        Arc::new(codex_exec_server::EnvironmentManager::default_for_tests()),
+        Arc::new(agent_core_exec_server::EnvironmentManager::default_for_tests()),
     );
     let fixture = executor_plugin_hook_fixture(
         test_codex()
@@ -920,22 +920,22 @@ async fn session_hooks_survive_turn_skill_discovery_failure() -> Result<()> {
                 config.config_layer_stack = config
                     .config_layer_stack
                     .with_user_config(
-                        &config.codex_home.join("config.toml"),
+                        &config.agent_core_home.join("config.toml"),
                         toml::from_str("[plugins.\"computer-use@openai-bundled\"]\nenabled = true")
                             .unwrap(),
                     )
                     .unwrap();
-                config.permissions.approval_policy = codex_core::config::Constrained::allow_any(
-                    codex_protocol::protocol::AskForApproval::OnRequest,
+                config.permissions.approval_policy = agent_core_core::config::Constrained::allow_any(
+                    agent_core_protocol::protocol::AskForApproval::OnRequest,
                 );
                 config
                     .permissions
                     .set_permission_profile(
-                        codex_protocol::models::PermissionProfile::from_runtime_permissions(
-                            &codex_protocol::permissions::FileSystemSandboxPolicy::restricted(
+                        agent_core_protocol::models::PermissionProfile::from_runtime_permissions(
+                            &agent_core_protocol::permissions::FileSystemSandboxPolicy::restricted(
                                 Vec::new(),
                             ),
-                            codex_protocol::permissions::NetworkSandboxPolicy::Restricted,
+                            agent_core_protocol::permissions::NetworkSandboxPolicy::Restricted,
                         ),
                     )
                     .unwrap();
@@ -974,9 +974,9 @@ async fn session_hooks_survive_turn_skill_discovery_failure() -> Result<()> {
         .codex
         .submit(Op::RequestPermissionsResponse {
             id: request.call_id,
-            response: codex_protocol::request_permissions::RequestPermissionsResponse {
+            response: agent_core_protocol::request_permissions::RequestPermissionsResponse {
                 permissions: request.permissions,
-                scope: codex_protocol::request_permissions::PermissionGrantScope::Turn,
+                scope: agent_core_protocol::request_permissions::PermissionGrantScope::Turn,
                 strict_auto_review: false,
             },
         })
@@ -1054,7 +1054,7 @@ async fn executor_stop_hook_uses_plugin_policy_refreshed_during_turn() -> Result
     let current_config = fixture.test.codex.config().await;
     let mut config = (*current_config).clone();
     config.config_layer_stack = config.config_layer_stack.with_user_config(
-        &config.codex_home.join("config.toml"),
+        &config.agent_core_home.join("config.toml"),
         toml::from_str("[plugins._default]\nenabled = false")?,
     )?;
     let _ = fixture
@@ -1290,7 +1290,7 @@ async fn executor_stop_hook_rejects_mismatched_environment() -> Result<()> {
             let http_client_factory = fixture.test.config.http_client_factory();
             let executor_url_for_server = executor_url.clone();
             let executor = tokio::spawn(async move {
-                codex_exec_server::run_main(
+                agent_core_exec_server::run_main(
                     &executor_url_for_server,
                     runtime_paths,
                     http_client_factory,
@@ -1758,7 +1758,7 @@ async fn executor_plugin_hook_fixture(
         let node_repl: McpServerConfig = serde_json::from_value(json!({
             "url": node_repl_url,
             "environment_id": if config.features.enabled(Feature::ExecutorCapabilityDiscoveryV2) {
-                codex_exec_server::REMOTE_ENVIRONMENT_ID.to_string()
+                agent_core_exec_server::REMOTE_ENVIRONMENT_ID.to_string()
             } else {
                 remote_aware_environment_id()
             },
@@ -1781,7 +1781,7 @@ async fn executor_plugin_hook_fixture(
     for (plugin_id, manifest) in plugins {
         let plugin_root =
             test.workspace_path_uri(manifest["name"].as_str().context("plugin name")?)?;
-        let plugin_directory = plugin_root.join(".codex-plugin")?;
+        let plugin_directory = plugin_root.join(".agent-core-plugin")?;
         let manifest_path = plugin_directory.join("plugin.json")?;
         filesystem
             .create_directory(

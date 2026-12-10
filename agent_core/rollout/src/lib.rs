@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use codex_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SessionSource;
 use serde::de::Error as _;
 use serde_json::Value;
 
@@ -26,20 +26,20 @@ mod sqlite_metrics;
 pub mod state_db;
 mod writer_lock;
 
-pub use codex_history::CompactedItem;
-pub use codex_history::CompactionResumeMetadata;
-pub use codex_history::InitialHistory;
-pub use codex_history::ResponseItemEnvelope;
-pub use codex_history::ResumedHistory;
-pub use codex_history::RetainedContextEntry;
-pub use codex_history::RetainedContextEvent;
-pub use codex_history::RetainedInputSource;
-pub use codex_history::RolloutItem;
-pub use codex_history::RolloutLine;
-pub use codex_history::next_model_id_ordinals;
-pub use codex_history::resume_multi_agent_version;
-pub use codex_history::stamp_item_ordinals;
-pub(crate) use codex_protocol::protocol;
+pub use agent_core_history::CompactedItem;
+pub use agent_core_history::CompactionResumeMetadata;
+pub use agent_core_history::InitialHistory;
+pub use agent_core_history::ResponseItemEnvelope;
+pub use agent_core_history::ResumedHistory;
+pub use agent_core_history::RetainedContextEntry;
+pub use agent_core_history::RetainedContextEvent;
+pub use agent_core_history::RetainedInputSource;
+pub use agent_core_history::RolloutItem;
+pub use agent_core_history::RolloutLine;
+pub use agent_core_history::next_model_id_ordinals;
+pub use agent_core_history::resume_multi_agent_version;
+pub use agent_core_history::stamp_item_ordinals;
+pub(crate) use agent_core_protocol::protocol;
 
 /// Decodes a persisted rollout record without Serde's flattened-envelope buffering.
 ///
@@ -96,7 +96,7 @@ pub static INTERACTIVE_SESSION_SOURCES: LazyLock<Vec<SessionSource>> = LazyLock:
     ]
 });
 
-pub use codex_protocol::protocol::SessionMeta;
+pub use agent_core_protocol::protocol::SessionMeta;
 pub use compression::RolloutCompressionTrigger;
 pub use compression::RolloutLineReader;
 pub use compression::existing_rollout_path;

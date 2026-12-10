@@ -4,7 +4,7 @@
 //! that block on user decisions.
 
 use super::*;
-use codex_app_server_protocol::CommandExecutionApprovalKind;
+use agent_core_app_server_protocol::CommandExecutionApprovalKind;
 
 impl ChatWidget {
     pub(super) fn on_exec_approval_request(&mut self, _id: String, ev: ExecApprovalRequestEvent) {
@@ -174,7 +174,7 @@ impl ChatWidget {
                     GuardianAssessmentAction::ApplyPatch { files, .. } => {
                         let files = files
                             .iter()
-                            .map(codex_utils_path_uri::LegacyAppPathString::render_for_ui)
+                            .map(agent_core_utils_path_uri::LegacyAppPathString::render_for_ui)
                             .collect::<Vec<_>>();
                         history_cell::new_guardian_timed_out_patch_request(files)
                     }
@@ -224,7 +224,7 @@ impl ChatWidget {
                 GuardianAssessmentAction::ApplyPatch { files, .. } => {
                     let files = files
                         .iter()
-                        .map(codex_utils_path_uri::LegacyAppPathString::render_for_ui)
+                        .map(agent_core_utils_path_uri::LegacyAppPathString::render_for_ui)
                         .collect::<Vec<_>>();
                     history_cell::new_guardian_denied_patch_request(files)
                 }
@@ -403,7 +403,7 @@ impl ChatWidget {
                         thread_id,
                         params.server_name,
                         request_id,
-                        codex_app_server_protocol::McpServerElicitationAction::Decline,
+                        agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                         /*content*/ None,
                         /*meta*/ None,
                     );

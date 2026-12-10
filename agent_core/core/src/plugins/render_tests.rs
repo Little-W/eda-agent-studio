@@ -14,7 +14,7 @@ fn explicit_plugin_instructions_use_manifest_namespace_for_skills() {
         &[],
         &[],
         &Features::default(),
-        &codex_prompts::ResolvedModelMessages::bundled().selected_plugin(),
+        &agent_core_prompts::ResolvedModelMessages::bundled().selected_plugin(),
     )
     .expect("skill capability should render");
 
@@ -34,7 +34,7 @@ fn explicit_plugin_instructions_search_available_apps_before_fallback() {
         &[],
         &["Adobe".to_string()],
         &Features::default(),
-        &codex_prompts::ResolvedModelMessages::bundled().selected_plugin(),
+        &agent_core_prompts::ResolvedModelMessages::bundled().selected_plugin(),
     )
     .expect("app capability should render");
 
@@ -68,7 +68,7 @@ fn explicit_plugin_instructions_are_bounded() {
         &servers,
         &apps,
         &Features::default(),
-        &codex_prompts::ResolvedModelMessages::bundled().selected_plugin(),
+        &agent_core_prompts::ResolvedModelMessages::bundled().selected_plugin(),
     )
     .expect("MCP capability should render");
 
@@ -79,7 +79,7 @@ fn explicit_plugin_instructions_are_bounded() {
     assert!(rendered.contains("`app-0`"));
     assert!(
         rendered.ends_with(
-            &codex_prompts::ResolvedModelMessages::bundled()
+            &agent_core_prompts::ResolvedModelMessages::bundled()
                 .selected_plugin()
                 .omitted
         )
@@ -88,7 +88,7 @@ fn explicit_plugin_instructions_are_bounded() {
 
 #[test]
 fn selected_plugin_templates_insert_runtime_facts_once() {
-    let mut messages = codex_prompts::ResolvedModelMessages::bundled().selected_plugin();
+    let mut messages = agent_core_prompts::ResolvedModelMessages::bundled().selected_plugin();
     messages.intro = "Selected {{ plugin_name }}.".into();
     messages.search_tools = "Search wording {{literal}}.\r\n".into();
     messages.skill_namespace = "Skills {{ skill_namespace }}.".into();
@@ -116,7 +116,7 @@ fn selected_plugin_templates_insert_runtime_facts_once() {
 
 #[test]
 fn selected_plugin_omission_keeps_utf8_and_the_final_item_bound() {
-    let mut messages = codex_prompts::ResolvedModelMessages::bundled().selected_plugin();
+    let mut messages = agent_core_prompts::ResolvedModelMessages::bundled().selected_plugin();
     messages.omitted = "é".repeat(250);
     let rendered = render_explicit_plugin_instructions(
         &PluginCapabilitySummary {

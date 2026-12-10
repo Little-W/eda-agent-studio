@@ -1,7 +1,7 @@
 //! Thread-owned cloud catalog retry cooldowns scoped to auth and resource generations.
 
-use codex_mcp::McpResourceClientAuthKey;
-use codex_mcp::McpResourceServerCacheKey;
+use agent_core_mcp::McpResourceClientAuthKey;
+use agent_core_mcp::McpResourceServerCacheKey;
 use std::time::Duration;
 use tokio::time::Instant;
 

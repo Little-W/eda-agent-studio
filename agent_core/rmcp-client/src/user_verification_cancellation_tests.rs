@@ -11,7 +11,7 @@ use crate::McpProtocolMode;
 use crate::oauth::OAuthPersistor;
 use crate::oauth::OAuthRuntime;
 use crate::oauth::ResolvedOAuthCredentialStore;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
 use futures::FutureExt;
 use futures::TryFutureExt;
 use futures::future::BoxFuture;

@@ -4,20 +4,20 @@ use crate::EvidenceCursor;
 use anyhow::Context;
 use board_host::PausedClockHost;
 use board_host::board_host;
-use codex_core::guardian_review::PreserveReviewWrites;
-use codex_history::CodexHarnessMetadata;
-use codex_history::HistoryInitialization;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RetainedContextEvent;
-use codex_history::RetainedUserMessage;
-use codex_history::RolloutItem;
-use codex_history::UserInputOrigin;
-use codex_message_board::SubscriptionChange;
-use codex_message_board::UpsertChannelRequest;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::PersistContext;
+use agent_core_core::guardian_review::PreserveReviewWrites;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::HistoryInitialization;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RetainedContextEvent;
+use agent_core_history::RetainedUserMessage;
+use agent_core_history::RolloutItem;
+use agent_core_history::UserInputOrigin;
+use agent_core_message_board::SubscriptionChange;
+use agent_core_message_board::UpsertChannelRequest;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::PersistContext;
 use core_test_support::responses::ev_assistant_message;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::mount_sse_once;
@@ -103,13 +103,13 @@ async fn skips_partial_deliveries_and_advances_past_their_ordinals() -> anyhow::
 #[test_case::test_case(true; "in_memory")]
 #[tokio::test]
 async fn activity_routes_committed_posts_in_source_order(in_memory: bool) -> anyhow::Result<()> {
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::ExtensionRegistryBuilder;
-    use codex_extension_api::ThreadReadyInput;
-    use codex_extension_api::ThreadStopInput;
-    use codex_message_board::ReadPostRequest;
-    use codex_protocol::error::CodexErrorDetails;
-    use codex_protocol::protocol::SessionSource;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::ExtensionRegistryBuilder;
+    use agent_core_extension_api::ThreadReadyInput;
+    use agent_core_extension_api::ThreadStopInput;
+    use agent_core_message_board::ReadPostRequest;
+    use agent_core_protocol::error::CodexErrorDetails;
+    use agent_core_protocol::protocol::SessionSource;
     use std::num::NonZeroU32;
 
     core_test_support::skip_if_no_network!(Ok(()));
@@ -167,7 +167,7 @@ async fn activity_routes_committed_posts_in_source_order(in_memory: bool) -> any
         assert!(thread.get::<crate::host::RootWorker>().is_none());
         assert!(
             thread
-                .get::<Arc<dyn codex_core::guardian_review::AttachedReviewer>>()
+                .get::<Arc<dyn agent_core_core::guardian_review::AttachedReviewer>>()
                 .is_some()
         );
         lifecycle
@@ -334,13 +334,13 @@ async fn committed_posts_reach_current_subscribers_once_across_channel_retries()
     use crate::EvidenceId;
     use crate::inbox::ActorInbox;
     use crate::inbox::LiveDelivery;
-    use codex_guardian_reviewer::ReviewDeadline;
-    use codex_message_board::AppendRequest;
-    use codex_message_board::LocalAgentMessageBoard;
-    use codex_message_board::PostDestination;
-    use codex_protocol::AgentPath;
-    use codex_protocol::ThreadId;
-    use codex_protocol::protocol::TruncationPolicy;
+    use agent_core_guardian_reviewer::ReviewDeadline;
+    use agent_core_message_board::AppendRequest;
+    use agent_core_message_board::LocalAgentMessageBoard;
+    use agent_core_message_board::PostDestination;
+    use agent_core_protocol::AgentPath;
+    use agent_core_protocol::ThreadId;
+    use agent_core_protocol::protocol::TruncationPolicy;
     use serde_json::json;
     use std::future::ready;
     use std::sync::atomic::Ordering;
@@ -461,7 +461,7 @@ async fn committed_posts_reach_current_subscribers_once_across_channel_retries()
     );
     assert_eq!(delivered, 0);
 
-    let mut received: Vec<codex_protocol::models::ResponseItem> = Vec::new();
+    let mut received: Vec<agent_core_protocol::models::ResponseItem> = Vec::new();
     let mut accept = |items| {
         received.extend(items);
         ready(Ok(()))
@@ -511,7 +511,7 @@ async fn committed_posts_reach_current_subscribers_once_across_channel_retries()
 
 #[test]
 fn inbox_trims_only_the_largest_serialized_text_in_tool_calls_and_results() -> anyhow::Result<()> {
-    use codex_protocol::protocol::TruncationPolicy;
+    use agent_core_protocol::protocol::TruncationPolicy;
     use serde_json::json;
 
     let log = "building…\n".repeat(100);
@@ -554,22 +554,22 @@ fn inbox_trims_only_the_largest_serialized_text_in_tool_calls_and_results() -> a
 async fn shadow_intake_enrolls_only_new_opted_in_roots(
     overflow: Option<(usize, usize)>,
 ) -> anyhow::Result<()> {
-    use codex_core::ConfigRefreshOutcome;
-    use codex_core::InheritedSessionId;
-    use codex_core::config::Config;
-    use codex_core::config::LoaderOverrides;
-    use codex_core::guardian_review::AttachedReviewer;
-    use codex_core::guardian_review::ShadowIntake;
-    use codex_core::guardian_review::ShadowReviewer;
-    use codex_extension_api::ExtensionData;
-    use codex_extension_api::ExtensionRegistryBuilder;
-    use codex_extension_api::ThreadReadyInput;
-    use codex_extension_api::ThreadStopInput;
-    use codex_features::Feature;
-    use codex_protocol::AgentPath;
-    use codex_protocol::protocol::AskForApproval;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::SubAgentSource;
+    use agent_core_core::ConfigRefreshOutcome;
+    use agent_core_core::InheritedSessionId;
+    use agent_core_core::config::Config;
+    use agent_core_core::config::LoaderOverrides;
+    use agent_core_core::guardian_review::AttachedReviewer;
+    use agent_core_core::guardian_review::ShadowIntake;
+    use agent_core_core::guardian_review::ShadowReviewer;
+    use agent_core_extension_api::ExtensionData;
+    use agent_core_extension_api::ExtensionRegistryBuilder;
+    use agent_core_extension_api::ThreadReadyInput;
+    use agent_core_extension_api::ThreadStopInput;
+    use agent_core_features::Feature;
+    use agent_core_protocol::AgentPath;
+    use agent_core_protocol::protocol::AskForApproval;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::SubAgentSource;
     use core_test_support::CloudConfigBundleFixture;
     use core_test_support::LOCAL_FS;
     use core_test_support::load_guardian_policy_snapshot;
@@ -580,7 +580,7 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
     type ReviewerChange = (ApprovalsReviewer, ApprovalsReviewer);
     struct RecordReviewerChange;
 
-    impl codex_extension_api::ConfigContributor<Config> for RecordReviewerChange {
+    impl agent_core_extension_api::ConfigContributor<Config> for RecordReviewerChange {
         fn on_config_changed(
             &self,
             _session: &ExtensionData,
@@ -608,12 +608,12 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
         .with_config(|config| {
             config.features.enable(Feature::GuardianV2).unwrap();
             config.features.enable(Feature::GuardianV3Shadow).unwrap();
-            config.guardian_v3 = Some(Arc::new(codex_features::GuardianV3ConfigToml {
-                housekeeper: Some(codex_features::GuardianV3HousekeeperConfigToml {
+            config.guardian_v3 = Some(Arc::new(agent_core_features::GuardianV3ConfigToml {
+                housekeeper: Some(agent_core_features::GuardianV3HousekeeperConfigToml {
                     routing_instructions: Some(ROUTING.to_owned()),
                     ..Default::default()
                 }),
-                reviewer: Some(codex_features::GuardianV3ReviewerConfigToml {
+                reviewer: Some(agent_core_features::GuardianV3ReviewerConfigToml {
                     retrieval_instructions: Some(ROOT_GUIDANCE.to_owned()),
                 }),
                 ..Default::default()
@@ -653,7 +653,7 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
         .await
         .collaboration_mode;
     let turn = ExtensionData::new("retry");
-    let start = || codex_extension_api::TurnStartInput {
+    let start = || agent_core_extension_api::TurnStartInput {
         turn_id: "retry",
         collaboration_mode: &mode,
         token_usage_at_turn_start: None,
@@ -676,7 +676,7 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
             config.features.enable(Feature::GuardianV3Shadow)?;
         }
         lifecycle
-            .on_thread_start(codex_extension_api::ThreadStartInput {
+            .on_thread_start(agent_core_extension_api::ThreadStartInput {
                 config: &config,
                 session_source: &SessionSource::Exec,
                 persistent_thread_state_available: true,
@@ -749,7 +749,7 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
     for reviewer in [&old_reviewer, &child_reviewer] {
         assert!(matches!(
             reviewer.reviewer.retrieval(),
-            codex_core::guardian_review::ReviewRetrieval::Extension(prompt) if prompt.contains(ROOT_GUIDANCE)
+            agent_core_core::guardian_review::ReviewRetrieval::Extension(prompt) if prompt.contains(ROOT_GUIDANCE)
         ));
     }
     if let Some((message_kib, expected_calls)) = overflow {
@@ -797,9 +797,9 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
                 .instructions_text()
                 .contains(ROUTING)
         );
-        let query = codex_message_board::ChannelQuery {
+        let query = agent_core_message_board::ChannelQuery {
             query: None,
-            direction: codex_message_board::SortDirection::OldestFirst,
+            direction: agent_core_message_board::SortDirection::OldestFirst,
             page: Default::default(),
         };
         let worker = thread.get::<super::RootWorker>().context("shadow board")?;
@@ -912,7 +912,7 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
 
     // The same child rejoins the fresh board on its next turn.
     turns
-        .on_turn_start(codex_extension_api::TurnStartInput {
+        .on_turn_start(agent_core_extension_api::TurnStartInput {
             thread_store: child_store,
             ..start()
         })
@@ -956,12 +956,12 @@ async fn shadow_intake_enrolls_only_new_opted_in_roots(
 
     // Both a surviving actor and one that never had a reviewer report the root's failure.
     turns
-        .on_turn_start(codex_extension_api::TurnStartInput {
+        .on_turn_start(agent_core_extension_api::TurnStartInput {
             thread_store: child_store,
             ..start()
         })
         .await;
-    let late_child = ExtensionData::new(codex_protocol::ThreadId::new().to_string());
+    let late_child = ExtensionData::new(agent_core_protocol::ThreadId::new().to_string());
     lifecycle
         .on_thread_ready(ThreadReadyInput {
             config: &config,

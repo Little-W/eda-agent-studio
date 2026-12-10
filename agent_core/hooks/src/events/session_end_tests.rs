@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use codex_protocol::protocol::HookEventName;
-use codex_protocol::protocol::HookRunStatus;
-use codex_protocol::protocol::HookSource;
-use codex_utils_absolute_path::test_support::PathBufExt;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_protocol::protocol::HookEventName;
+use agent_core_protocol::protocol::HookRunStatus;
+use agent_core_protocol::protocol::HookSource;
+use agent_core_utils_absolute_path::test_support::PathBufExt;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 
 use super::parse_completed;
@@ -45,7 +45,7 @@ fn session_end_ignores_successful_output() {
         HandlerRunResult {
             encrypted_context: Vec::new(),
             structured_content: None,
-            context_metadata: codex_protocol::models::ContentItemMetadata::harness(),
+            context_metadata: agent_core_protocol::models::ContentItemMetadata::harness(),
             started_at: 1,
             completed_at: 2,
             duration_ms: 1,

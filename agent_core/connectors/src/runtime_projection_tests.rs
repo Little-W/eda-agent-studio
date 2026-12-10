@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use codex_config::AppRequirementToml;
-use codex_config::AppsRequirementsToml;
-use codex_config::ConfigLayerStack;
-use codex_config::ConfigRequirements;
-use codex_config::ConfigRequirementsToml;
+use agent_core_config::AppRequirementToml;
+use agent_core_config::AppsRequirementsToml;
+use agent_core_config::ConfigLayerStack;
+use agent_core_config::ConfigRequirements;
+use agent_core_config::ConfigRequirementsToml;
 use pretty_assertions::assert_eq;
 
 use super::*;

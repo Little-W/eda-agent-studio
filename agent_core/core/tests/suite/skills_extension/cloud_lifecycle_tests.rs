@@ -1,9 +1,9 @@
 //! Cloud catalog reuse, refresh retries, and auth-scoped retention through real Core turns.
 
 use super::*;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_mcp::McpResourceClient;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_mcp::McpResourceClient;
 use pretty_assertions::assert_eq;
 use std::sync::atomic::AtomicUsize;
 
@@ -12,7 +12,7 @@ struct CloudTurnProvider {
     lists: AtomicUsize,
     partial: AtomicBool,
     reads: AtomicUsize,
-    resource_key: Mutex<Option<codex_mcp::McpResourceServerCacheKey>>,
+    resource_key: Mutex<Option<agent_core_mcp::McpResourceServerCacheKey>>,
 }
 
 impl SkillProvider for CloudTurnProvider {
@@ -123,10 +123,10 @@ async fn explicit_cloud_refresh_publishes_before_admission_and_reuses_catalogs()
         resume: tokio::sync::Notify,
     }
 
-    impl codex_extension_api::TurnLifecycleContributor for CatalogGate {
+    impl agent_core_extension_api::TurnLifecycleContributor for CatalogGate {
         fn refresh_catalog_for_step<'a>(
             &'a self,
-            _: codex_extension_api::CatalogRefreshInput<'a>,
+            _: agent_core_extension_api::CatalogRefreshInput<'a>,
         ) -> ExtensionFuture<'a, bool> {
             Box::pin(async move {
                 if self.pause.swap(false, Ordering::SeqCst) {
@@ -191,7 +191,7 @@ async fn explicit_cloud_refresh_publishes_before_admission_and_reuses_catalogs()
             .with_session_plugins(toml::toml! { _default = { enabled = false } }.into())?;
         assert_eq!(
             test.codex.refresh_mcp_config(current, next).await,
-            codex_core::ConfigRefreshOutcome::Published,
+            agent_core_core::ConfigRefreshOutcome::Published,
         );
         let list_id = format!("list-{index}");
         let response = mount_cloud_skill_list(&server, &list_id).await;
@@ -452,7 +452,7 @@ async fn cloud_skills_reuse_cache_and_invalidate_on_connection_or_auth_change() 
                 .clone()
                 .expect("thread MCP resource client");
             let previous_auth = client.auth_cache_key_for_server(CODEX_APPS_MCP_SERVER_NAME);
-            codex_login::auth::login_with_chatgpt_auth_tokens(
+            agent_core_login::auth::login_with_chatgpt_auth_tokens(
                 test.codex_home_path(),
                 "header.e30.changed",
                 account,

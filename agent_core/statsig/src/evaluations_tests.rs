@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_model_provider::ProviderAuthContext;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider::ProviderAuthContext;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
 use opentelemetry_sdk::metrics::data::ScopeMetrics;
@@ -22,10 +22,10 @@ use super::StatsigIdentity;
 
 #[test]
 fn wrapped_policy_denials_keep_their_category() {
-    let denied = codex_http_client::NetworkPolicyDenied::Destination;
+    let denied = agent_core_http_client::NetworkPolicyDenied::Destination;
     for error in [
-        anyhow::Error::new(codex_api::AuthError::Policy(denied)).context("auth"),
-        anyhow::Error::new(codex_backend_client::RequestError::Policy(denied)).context("http"),
+        anyhow::Error::new(agent_core_api::AuthError::Policy(denied)).context("auth"),
+        anyhow::Error::new(agent_core_backend_client::RequestError::Policy(denied)).context("http"),
     ] {
         assert_eq!(super::telemetry::failure_category(&error), "policy");
     }
@@ -74,8 +74,8 @@ async fn bootstraps_once_and_refreshes_directly_through_the_sdk() -> anyhow::Res
         .expect(1)
         .mount_as_scoped(&server)
         .await;
-    let metrics = codex_otel::install_global_metrics(codex_otel::MetricsClient::new(
-        codex_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
+    let metrics = agent_core_otel::install_global_metrics(agent_core_otel::MetricsClient::new(
+        agent_core_otel::MetricsConfig::in_memory("test", "test", "1", Default::default())
             .with_runtime_reader(),
     )?);
     let runtime = super::StatsigRuntime::start_process(
@@ -95,7 +95,7 @@ async fn bootstraps_once_and_refreshes_directly_through_the_sdk() -> anyhow::Res
         .mount_as_scoped(&server)
         .await;
     let token = "e30.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsidXNlcl9pZCI6InRlc3QtdXNlciJ9fQ";
-    codex_login::auth::login_with_chatgpt_auth_tokens(
+    agent_core_login::auth::login_with_chatgpt_auth_tokens(
         &home,
         &format!("{token}.a"),
         "account_id",
@@ -111,7 +111,7 @@ async fn bootstraps_once_and_refreshes_directly_through_the_sdk() -> anyhow::Res
         .mount(&server)
         .await;
     let owner = auth_manager.auth_owner();
-    codex_login::auth::login_with_chatgpt_auth_tokens(
+    agent_core_login::auth::login_with_chatgpt_auth_tokens(
         &home,
         &format!("{token}.b"),
         "account_id",

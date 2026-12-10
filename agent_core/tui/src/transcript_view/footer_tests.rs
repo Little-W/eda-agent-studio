@@ -466,7 +466,7 @@ fn patch_disclosure_preserves_manual_scrolling() {
                 modifiers: KeyModifiers::NONE,
             },
             &cells,
-            Some((codex_protocol::ThreadId::new(), "patch")),
+            Some((agent_core_protocol::ThreadId::new(), "patch")),
         );
         assert!(view.is_activity_focused());
         if !scroll_before_click {

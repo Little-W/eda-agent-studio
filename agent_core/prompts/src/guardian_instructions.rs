@@ -1,13 +1,13 @@
 //! Composes Guardian prompts and rejection feedback from selected text and runtime inputs.
 //! Callers select policy overrides, output contracts, calibration, and truncation limits.
 
-use codex_context_fragments::ContextualUserFragment;
-use codex_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS;
-use codex_guardian_context::TranscriptFormat;
-use codex_guardian_context::truncate_text;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_guardian_context::TRANSCRIPT_JSON_INSTRUCTIONS;
+use agent_core_guardian_context::TranscriptFormat;
+use agent_core_guardian_context::truncate_text;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
 
 const TENANT_POLICY_CONFIG_PLACEHOLDER: &str = "{{ tenant_policy_config }}";
 const EXTRA_POLICY_PLACEHOLDER: &str = "{{ extra_policy }}";

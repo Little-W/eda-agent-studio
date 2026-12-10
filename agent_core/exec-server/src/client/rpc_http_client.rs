@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::protocol::W3cTraceContext;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use tokio::sync::mpsc;
@@ -96,8 +96,8 @@ fn trace_from_http_headers(headers: &[HttpHeader]) -> Option<W3cTraceContext> {
         traceparent: Some(header("traceparent")?),
         tracestate: header("tracestate"),
     };
-    codex_otel::context_from_w3c_trace_context(&trace)
-        .and_then(|context| codex_otel::w3c_trace_context_from_context(&context))
+    agent_core_otel::context_from_w3c_trace_context(&trace)
+        .and_then(|context| agent_core_otel::w3c_trace_context_from_context(&context))
 }
 
 impl HttpClient for ExecServerClient {

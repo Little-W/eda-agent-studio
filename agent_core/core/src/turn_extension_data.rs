@@ -1,6 +1,6 @@
 //! Carries host-owned data through settings acceptance and into each new turn.
 
-use codex_extension_api::ExtensionDataInit;
+use agent_core_extension_api::ExtensionDataInit;
 
 /// A request that also replaces the host data inherited by future turns.
 ///

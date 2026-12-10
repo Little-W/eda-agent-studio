@@ -7,27 +7,27 @@ use std::time::Duration;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
-use codex_code_mode::CellId;
-use codex_code_mode::CodeModeNestedToolCall;
-use codex_code_mode::CodeModeOutputTruncation;
-use codex_code_mode::CodeModeSession;
-use codex_code_mode::CodeModeSessionCellExecutionLimits;
-use codex_code_mode::CodeModeSessionDelegate;
-use codex_code_mode::CodeModeSessionOptions;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::CodeModeToolKind;
-use codex_code_mode::CodeModeToolResult;
-use codex_code_mode::ExecuteRequest;
-use codex_code_mode::FunctionCallOutputContentItem;
-use codex_code_mode::NotificationFuture;
-use codex_code_mode::RuntimeResponse;
-use codex_code_mode::ToolDefinition;
-use codex_code_mode::ToolInvocationFuture;
-use codex_code_mode::WaitOutcome;
-use codex_code_mode::WaitRequest;
-use codex_code_mode::host::MAX_FRAME_BYTES;
-use codex_core::ProcessOwnedGrpcCodeModeSessionProvider;
-use codex_protocol::ToolName;
+use agent_core_code_mode::CellId;
+use agent_core_code_mode::CodeModeNestedToolCall;
+use agent_core_code_mode::CodeModeOutputTruncation;
+use agent_core_code_mode::CodeModeSession;
+use agent_core_code_mode::CodeModeSessionCellExecutionLimits;
+use agent_core_code_mode::CodeModeSessionDelegate;
+use agent_core_code_mode::CodeModeSessionOptions;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::CodeModeToolKind;
+use agent_core_code_mode::CodeModeToolResult;
+use agent_core_code_mode::ExecuteRequest;
+use agent_core_code_mode::FunctionCallOutputContentItem;
+use agent_core_code_mode::NotificationFuture;
+use agent_core_code_mode::RuntimeResponse;
+use agent_core_code_mode::ToolDefinition;
+use agent_core_code_mode::ToolInvocationFuture;
+use agent_core_code_mode::WaitOutcome;
+use agent_core_code_mode::WaitRequest;
+use agent_core_code_mode::host::MAX_FRAME_BYTES;
+use agent_core_core::ProcessOwnedGrpcCodeModeSessionProvider;
+use agent_core_protocol::ToolName;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tokio::sync::Semaphore;
@@ -228,7 +228,7 @@ async fn next_callback_event(
 #[tokio::test]
 async fn interrupt_yields_observations_without_stopping_the_cell() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let session = provider.create_session().await.expect("create session");
     let (delegate, mut events) = CancellationDelegate::new();
@@ -306,7 +306,7 @@ async fn interrupt_yields_observations_without_stopping_the_cell() {
 async fn session_execution_limits_are_isolated_on_a_shared_process_host() {
     let provider: Arc<dyn CodeModeSessionProvider> =
         Arc::new(ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-            codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+            agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
         ));
     let limited = provider
         .create_session_with_limits(CodeModeSessionCellExecutionLimits {
@@ -378,7 +378,7 @@ async fn session_execution_limits_are_isolated_on_a_shared_process_host() {
 #[tokio::test]
 async fn remote_session_persists_values_forwards_delegates_and_controls_cells() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let delegate = Arc::new(RecordingDelegate::default());
     let first_delegate = Arc::new(RecordingDelegate::default());
@@ -541,7 +541,7 @@ text(result.value);
 #[tokio::test]
 async fn dropping_long_wait_releases_observer_before_next_wait() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let session = provider
         .create_session()
@@ -618,7 +618,7 @@ async fn dropping_long_wait_releases_observer_before_next_wait() {
 #[tokio::test]
 async fn unawaited_slow_tool_is_cancelled_after_parallel_tools_complete() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let (delegate, mut events_rx) = CancellationDelegate::new();
     let session = provider
@@ -737,7 +737,7 @@ return;
 #[tokio::test]
 async fn oversized_execute_request_does_not_close_the_shared_host() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let session = provider
         .create_session()
@@ -781,7 +781,7 @@ async fn oversized_execute_request_does_not_close_the_shared_host() {
 #[tokio::test]
 async fn oversized_delegate_payloads_fail_only_the_tool_call() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let session = provider
         .create_session()
@@ -882,7 +882,7 @@ try {
 #[tokio::test]
 async fn oversized_initial_response_does_not_close_the_shared_host() {
     let provider = ProcessOwnedGrpcCodeModeSessionProvider::with_host_program(
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary"),
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary"),
     );
     let session = provider
         .create_session()
@@ -962,11 +962,11 @@ async fn oversized_initial_response_does_not_close_the_shared_host() {
 #[tokio::test]
 async fn child_process_loss_cleans_up_and_rebuilds_the_shared_host() {
     let host_program =
-        codex_utils_cargo_bin::cargo_bin("codex-code-mode-host").expect("host binary");
+        agent_core_utils_cargo_bin::cargo_bin("agent-core-code-mode-host").expect("host binary");
     let proxy_dir = tempfile::tempdir().expect("create host proxy directory");
     let proxy_program = proxy_dir.path().join("host-proxy.sh");
     let pid_path = proxy_dir.path().join("host.pid");
-    codex_utils_cargo_bin::write_executable(
+    agent_core_utils_cargo_bin::write_executable(
         &proxy_program,
         &format!(
             "#!/bin/sh\nprintf '%s\\n' \"$$\" > '{}'\nexec '{}'\n",

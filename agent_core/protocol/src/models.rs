@@ -4,8 +4,8 @@ use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::Arc;
 
-use codex_utils_image::PromptImageMode;
-use codex_utils_image::load_for_prompt_bytes;
+use agent_core_utils_image::PromptImageMode;
+use agent_core_utils_image::load_for_prompt_bytes;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
@@ -24,14 +24,14 @@ use crate::permissions::NetworkSandboxPolicy;
 use crate::permissions::RawFileSystemSandboxEntry;
 use crate::permissions::has_workspace_root_rules;
 use crate::protocol::SandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_image::ImageProcessingError;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_image::ImageProcessingError;
 use schemars::JsonSchema;
 
 use crate::ResponseItemId;
 use crate::mcp::CallToolResult;
 use crate::response_item_id::OptionalWireItemId;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 
 mod configuration_update;
 mod executed_tool_calls;
@@ -2543,13 +2543,13 @@ impl std::fmt::Display for FunctionCallOutputPayload {
     }
 }
 
-// (Moved event mapping logic into codex-core to avoid coupling protocol to UI-facing events.)
+// (Moved event mapping logic into agent-core-core to avoid coupling protocol to UI-facing events.)
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use anyhow::Result;
-    use codex_execpolicy_rules::Policy;
+    use agent_core_execpolicy_rules::Policy;
     use pretty_assertions::assert_eq;
     use std::path::PathBuf;
     use tempfile::tempdir;
@@ -3436,7 +3436,7 @@ mod tests {
             exec_policy
                 .add_prefix_rule(
                     &[format!("tool-{i:03}"), "x".repeat(500)],
-                    codex_execpolicy_rules::Decision::Allow,
+                    agent_core_execpolicy_rules::Decision::Allow,
                 )
                 .expect("add rule");
         }

@@ -1,16 +1,16 @@
 # Message-board MCP adapter
 
 `MessageBoardMcpServer` implements `rmcp::ServerHandler` over the existing
-`codex-message-board` tool factory. It reuses the selected tools' descriptions,
+`agent-core-message-board` tool factory. It reuses the selected tools' descriptions,
 input schemas, validation, permission checks, output budgets and storage behavior.
-It has no dependency on `codex-core`.
+It has no dependency on `agent-core-core`.
 
 A host supplies an authorized board connection, caller ID and caller path, then
 serves one adapter instance per MCP session using its chosen `rmcp` transport:
 
 ```rust,ignore
-use codex_message_board::MessageBoardTool;
-use codex_message_board_mcp::MessageBoardMcpServer;
+use agent_core_message_board::MessageBoardTool;
+use agent_core_message_board_mcp::MessageBoardMcpServer;
 use rmcp::ServiceExt;
 
 let server = MessageBoardMcpServer::new(
@@ -42,17 +42,17 @@ changing the native board integration.
 
 ## HTTP server
 
-Build with `cargo build -p codex-message-board-mcp` from `codex-rs`. Set
+Build with `cargo build -p agent-core-message-board-mcp` from `codex-rs`. Set
 `CODEX_MESSAGE_BOARD_TOKEN`, then run:
 
 ```sh
-target/debug/codex-message-board-mcp --sqlite-home /absolute/path/to/codex/sqlite-directory --listen 127.0.0.1:7777
+target/debug/agent-core-message-board-mcp --sqlite-home /absolute/path/to/codex/sqlite-directory --listen 127.0.0.1:7777
 ```
 
 Connect with ordinary MCP config; keep the native `agent_message_board` feature disabled:
 
 ```toml
-[mcp_servers.codex_message_board]
+[mcp_servers.agent_core_message_board]
 url = "http://127.0.0.1:7777/mcp"
 bearer_token_env_var = "CODEX_MESSAGE_BOARD_TOKEN"
 required = true
@@ -75,8 +75,8 @@ Package-scoped Cargo tests do not build another package's executable; Bazel supp
 it through the test's `extra_binaries`. Run these commands from `codex-rs`:
 
 ```sh
-cargo build -p codex-message-board-mcp --bin codex-message-board-mcp
-just test -p codex-app-server --test all board_tools_share_multi_agent_namespace
+cargo build -p agent-core-message-board-mcp --bin agent-core-message-board-mcp
+just test -p agent-core-app-server --test all board_tools_share_multi_agent_namespace
 ```
 
 The library's `serve_http(listener, token, config, bind)` exposes the shared
@@ -97,7 +97,7 @@ stateless clients.
 Install `plugin/` through the normal plugin flow. Its MCP declaration defaults to
 `http://127.0.0.1:7777/mcp` and `CODEX_MESSAGE_BOARD_TOKEN`. The package contains
 connection metadata only and can be distributed independently of the server.
-Override `mcp_servers.codex_message_board` in ordinary config to point the same
+Override `mcp_servers.agent_core_message_board` in ordinary config to point the same
 plugin at a local or deployed implementation of the contract.
 
 Installing the plugin does not start the HTTP process. Generic app-server default

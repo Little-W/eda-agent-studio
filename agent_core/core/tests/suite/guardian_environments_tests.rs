@@ -4,13 +4,13 @@ use super::*;
 use crate::suite::scenarios::guardian_direct_mcp::recorded_mcp_items;
 use crate::suite::scenarios::guardian_direct_review::assess_with_transcript_reviewer;
 use crate::suite::scenarios::guardian_direct_review::model_input;
-use codex_core::context::UserGoalUpdate;
-use codex_history::RolloutItem;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::protocol::GuardianAssessmentStatus;
-use codex_protocol::protocol::TurnEnvironmentRequests;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_path_uri::PathUri;
+use agent_core_core::context::UserGoalUpdate;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::protocol::GuardianAssessmentStatus;
+use agent_core_protocol::protocol::TurnEnvironmentRequests;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_path_uri::PathUri;
 use core_test_support::exec_server::ExecServerProcess;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -521,12 +521,12 @@ async fn guardian_reviews_with_offline_selected_executor() -> Result<()> {
     .await;
 
     let mut extensions = ExtensionRegistryBuilder::<Config>::new();
-    codex_skills_extension::install(&mut extensions, |config: &Config| {
-        codex_skills_extension::SkillsExtensionConfig {
+    agent_core_skills_extension::install(&mut extensions, |config: &Config| {
+        agent_core_skills_extension::SkillsExtensionConfig {
             include_instructions: config.include_skill_instructions,
             catalog_deltas_enabled: config
                 .features
-                .enabled(codex_features::Feature::SkillCatalogDeltas),
+                .enabled(agent_core_features::Feature::SkillCatalogDeltas),
             omit_descriptions: false,
             max_context_tokens: config.skill_max_context_tokens,
             bundled_skills_enabled: false,

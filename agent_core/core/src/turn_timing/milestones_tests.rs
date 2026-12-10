@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::turn_timing::TurnProfilePhase;
-use codex_analytics::IncompleteReason;
-use codex_utils_critical_path::WorkKind;
+use agent_core_analytics::IncompleteReason;
+use agent_core_utils_critical_path::WorkKind;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
 

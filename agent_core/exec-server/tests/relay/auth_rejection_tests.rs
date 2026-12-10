@@ -2,7 +2,7 @@
 //! Exercise authorization failures in the real session-recovery loop.
 
 use super::*;
-use codex_exec_server::EnvironmentObservedStatus;
+use agent_core_exec_server::EnvironmentObservedStatus;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;

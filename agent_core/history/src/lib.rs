@@ -6,7 +6,7 @@ pub use heartbeat::Heartbeat;
 pub use heartbeat::UserInputOrigin;
 
 mod compaction_resume_metadata;
-pub use codex_protocol::turn_input::TurnAttribution;
+pub use agent_core_protocol::turn_input::TurnAttribution;
 pub use compaction_resume_metadata::CompactionResumeMetadata;
 pub use compaction_resume_metadata::DynamicToolsSnapshot;
 pub use compaction_resume_metadata::PreviousTurnSettings;
@@ -25,32 +25,32 @@ use std::ops::DerefMut;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codex_protocol::ThreadId;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::dynamic_tools::DynamicToolSpec;
-use codex_protocol::mcp::McpResourceOriginCheckpoint;
-use codex_protocol::models::BaseInstructions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::SessionMeta;
-use codex_protocol::protocol::SessionMetaLine;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::protocol::TokenUsageRecord;
-use codex_protocol::protocol::TurnContextItem;
-use codex_protocol::protocol::WorldStateItem;
-use codex_protocol::realtime::RealtimeHandoffMode;
-use codex_protocol::realtime::RealtimeItem;
-use codex_protocol::realtime::RealtimeItemContent;
-use codex_protocol::realtime::SessionInputReason;
-use codex_protocol::security_risk::SecurityRiskScore;
-use codex_protocol::turn_input::InjectedResponseItem;
-use codex_protocol::turn_input::ItemRetention;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::dynamic_tools::DynamicToolSpec;
+use agent_core_protocol::mcp::McpResourceOriginCheckpoint;
+use agent_core_protocol::models::BaseInstructions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::SessionMeta;
+use agent_core_protocol::protocol::SessionMetaLine;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::protocol::TokenUsageRecord;
+use agent_core_protocol::protocol::TurnContextItem;
+use agent_core_protocol::protocol::WorldStateItem;
+use agent_core_protocol::realtime::RealtimeHandoffMode;
+use agent_core_protocol::realtime::RealtimeItem;
+use agent_core_protocol::realtime::RealtimeItemContent;
+use agent_core_protocol::realtime::SessionInputReason;
+use agent_core_protocol::security_risk::SecurityRiskScore;
+use agent_core_protocol::turn_input::InjectedResponseItem;
+use agent_core_protocol::turn_input::ItemRetention;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Deserializer;
@@ -71,7 +71,7 @@ pub struct ResponseItemEnvelope {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema)]
 pub struct GuardianMcpHandoff {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub recipient: Option<codex_protocol::AgentPath>,
+    pub recipient: Option<agent_core_protocol::AgentPath>,
 }
 
 /// Metadata owned by the Codex harness and persisted with a response item.
@@ -108,7 +108,7 @@ pub struct CodexHarnessMetadata {
 
     /// Completed sync reviews delivered by this complete Guardian message. Host-only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub guardian_review_ids: Vec<codex_protocol::ResponseItemId>,
+    pub guardian_review_ids: Vec<agent_core_protocol::ResponseItemId>,
 
     /// Direct MCP handoff classification, persisted with the call and never model-visible.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -228,7 +228,7 @@ pub struct RealtimeSessionInputMetadata {
 #[derive(Serialize, Deserialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct ImageReplaySource {
     pub prepared_url_digest: Vec<u8>,
-    pub detail: Option<codex_protocol::models::ImageDetail>,
+    pub detail: Option<agent_core_protocol::models::ImageDetail>,
     pub original_data_url: Arc<String>,
 }
 
@@ -608,9 +608,9 @@ pub struct CompactedItem {
     pub retained_context: Option<RetainedContext>,
     pub mcp_resource_origins: Option<McpResourceOriginCheckpoint>,
     pub window_number: Option<u64>,
-    pub first_window_id: Option<codex_protocol::ContextWindowId>,
-    pub previous_window_id: Option<codex_protocol::ContextWindowId>,
-    pub window_id: Option<codex_protocol::ContextWindowId>,
+    pub first_window_id: Option<agent_core_protocol::ContextWindowId>,
+    pub previous_window_id: Option<agent_core_protocol::ContextWindowId>,
+    pub window_id: Option<agent_core_protocol::ContextWindowId>,
     /// Responses API ID for the model-backed compaction request, when one exists.
     pub compaction_response_id: Option<String>,
     /// Snapshot of the latest reachable token usage record when this compaction was written.
@@ -678,7 +678,7 @@ impl From<CompactedItem> for ResponseItem {
 /// One persisted rollout JSONL record.
 ///
 /// This intentionally does not implement Deserialize: JSONL readers must use
-/// codex_rollout's canonical parser so nested decimal values survive the flattened envelope.
+/// agent_core_rollout's canonical parser so nested decimal values survive the flattened envelope.
 #[derive(Serialize, Clone, JsonSchema)]
 pub struct RolloutLine {
     pub timestamp: String,

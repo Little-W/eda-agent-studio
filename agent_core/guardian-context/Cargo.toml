@@ -1,27 +1,27 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-guardian-context"
+name = "agent-core-guardian-context"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_guardian_context"
+name = "agent_core_guardian_context"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-context-fragments = { workspace = true }
-codex-history = { workspace = true }
-codex-protocol = { workspace = true }
-codex-thread-context-ids = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
+agent-core-context-fragments = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-thread-context-ids = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-codex-thread-context-ids-test-support = { workspace = true }
-codex-protocol-test-support = { workspace = true }
+agent-core-thread-context-ids-test-support = { workspace = true }
+agent-core-protocol-test-support = { workspace = true }
 pretty_assertions = { workspace = true }

@@ -1,13 +1,13 @@
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_otel::Result;
-use codex_otel::RuntimeMetricTotals;
-use codex_otel::RuntimeMetricsSummary;
-use codex_otel::SessionTelemetry;
-use codex_otel::TelemetryAuthMode;
-use codex_protocol::ThreadId;
-use codex_protocol::ToolName;
-use codex_protocol::protocol::SessionSource;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_otel::Result;
+use agent_core_otel::RuntimeMetricTotals;
+use agent_core_otel::RuntimeMetricsSummary;
+use agent_core_otel::SessionTelemetry;
+use agent_core_otel::TelemetryAuthMode;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::ToolName;
+use agent_core_protocol::protocol::SessionSource;
 use eventsource_stream::Event as StreamEvent;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use pretty_assertions::assert_eq;
@@ -17,7 +17,7 @@ use std::time::Duration;
 fn runtime_metrics_summary_collects_tool_api_and_streaming_metrics() -> Result<()> {
     let exporter = InMemoryMetricExporter::default();
     let metrics = MetricsClient::new(
-        MetricsConfig::in_memory("test", "codex-cli", env!("CARGO_PKG_VERSION"), exporter)
+        MetricsConfig::in_memory("test", "agent-core-cli", env!("CARGO_PKG_VERSION"), exporter)
             .with_runtime_reader(),
     )?;
     let manager = SessionTelemetry::new(

@@ -1,26 +1,26 @@
 use crate::cloud_plugin::MAX_CONNECTOR_IDS_PER_PLUGIN;
 use crate::cloud_plugin::MAX_PLUGIN_DISPLAY_NAME_CHARS;
 use crate::plugin_contributor_state::SelectedPluginMetadata;
-use codex_config::types::PluginsConfigToml;
-use codex_connectors::parse_plugin_app_config;
-use codex_core_plugins::PluginCatalogEntry;
-use codex_core_plugins::PluginSourceLocation;
-use codex_core_plugins::manifest::UriPluginManifest;
-use codex_core_plugins::manifest::parse_plugin_manifest_uri;
-use codex_exec_server::CapabilityRootDiscovery;
-use codex_exec_server::DiscoveredPluginFiles;
-use codex_extension_api::PluginEnablement;
-use codex_extension_api::SelectedPluginContribution;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_mcp::PluginMcpConfigParseOutcome;
-use codex_mcp::normalize_executor_plugin_mcp_declarations;
-use codex_mcp::parse_executor_plugin_mcp_config;
-use codex_plugin::manifest::PluginManifestMcpServers;
-use codex_protocol::capabilities::CapabilityRootLocation;
-use codex_protocol::capabilities::SelectedCapabilityRoot;
-use codex_protocol::protocol::EnvironmentConfigState;
-use codex_protocol::protocol::TurnEnvironmentSelection;
+use agent_core_config::types::PluginsConfigToml;
+use agent_core_connectors::parse_plugin_app_config;
+use agent_core_core_plugins::PluginCatalogEntry;
+use agent_core_core_plugins::PluginSourceLocation;
+use agent_core_core_plugins::manifest::UriPluginManifest;
+use agent_core_core_plugins::manifest::parse_plugin_manifest_uri;
+use agent_core_exec_server::CapabilityRootDiscovery;
+use agent_core_exec_server::DiscoveredPluginFiles;
+use agent_core_extension_api::PluginEnablement;
+use agent_core_extension_api::SelectedPluginContribution;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_mcp::PluginMcpConfigParseOutcome;
+use agent_core_mcp::normalize_executor_plugin_mcp_declarations;
+use agent_core_mcp::parse_executor_plugin_mcp_config;
+use agent_core_plugin::manifest::PluginManifestMcpServers;
+use agent_core_protocol::capabilities::CapabilityRootLocation;
+use agent_core_protocol::capabilities::SelectedCapabilityRoot;
+use agent_core_protocol::protocol::EnvironmentConfigState;
+use agent_core_protocol::protocol::TurnEnvironmentSelection;
 use std::collections::HashSet;
 
 /// Record every installation for Core, retaining only enabled locations for deferred MCP setup.
@@ -297,10 +297,10 @@ pub(super) fn v2_metadata_from_catalog(
 
 fn parse_mcp_servers(
     selected_root: &SelectedCapabilityRoot,
-    plugin_root: &codex_utils_path_uri::PathUri,
+    plugin_root: &agent_core_utils_path_uri::PathUri,
     contents: &str,
     environment_id: &str,
-) -> Vec<(String, codex_config::McpServerConfig)> {
+) -> Vec<(String, agent_core_config::McpServerConfig)> {
     let parsed = match parse_executor_plugin_mcp_config(plugin_root, contents, environment_id) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -318,7 +318,7 @@ fn parse_mcp_servers(
 fn servers_from_outcome(
     selected_root_id: &str,
     parsed: PluginMcpConfigParseOutcome,
-) -> Vec<(String, codex_config::McpServerConfig)> {
+) -> Vec<(String, agent_core_config::McpServerConfig)> {
     for error in parsed.errors {
         tracing::warn!(
             selected_root = selected_root_id,

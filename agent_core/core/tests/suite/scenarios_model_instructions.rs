@@ -1,13 +1,13 @@
 //! Model-visible instructions and tools from catalog routing, refresh, and compaction.
 
 use super::*;
-use codex_models_manager::manager::RefreshStrategy;
-use codex_models_manager::model_info::model_info_from_slug;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::openai_models::ApplyPatchToolType;
-use codex_protocol::openai_models::CollaborationModeMessages;
-use codex_protocol::openai_models::ModelVisibility;
-use codex_protocol::openai_models::ModelsResponse;
+use agent_core_models_manager::manager::RefreshStrategy;
+use agent_core_models_manager::model_info::model_info_from_slug;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::openai_models::ApplyPatchToolType;
+use agent_core_protocol::openai_models::CollaborationModeMessages;
+use agent_core_protocol::openai_models::ModelVisibility;
+use agent_core_protocol::openai_models::ModelsResponse;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 
@@ -252,7 +252,7 @@ async fn catalog_refresh_replaces_instructions_and_compaction_installs_latest_ba
         .get_models_manager()
         .list_models(
             RefreshStrategy::Online,
-            codex_core::test_support::default_http_client_factory(),
+            agent_core_core::test_support::default_http_client_factory(),
         )
         .await;
     test.submit_turn("Continue with refreshed instructions.")

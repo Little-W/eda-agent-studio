@@ -13,7 +13,7 @@ import {
 import type * as React from "react";
 import finderIconUrl from "../../../../app/assets/images/editor-apps/finder.png";
 import { TABBAR_H, TITLEBAR_H } from "./geometry";
-import { ClaudeIcon, CodexIcon, GithubGlyph } from "./icons";
+import { ClaudeIcon, EdaAgentMark, GithubGlyph } from "./icons";
 import { hasRightPanel, type MockupStateId } from "./states";
 
 const TITLEBAR_STYLE = { height: TITLEBAR_H };
@@ -90,7 +90,7 @@ interface Tab {
 }
 
 const WORKSPACE_TABS: Tab[] = [
-  { id: "codex", label: "Codex", icon: <CodexIcon size={11} /> },
+  { id: "agent_core", label: "Agent Core", icon: <EdaAgentMark size={11} /> },
   { id: "claude", label: "Claude Code", icon: <ClaudeIcon size={11} /> },
   {
     id: "terminal",
@@ -111,7 +111,7 @@ function activeTabId(state: MockupStateId): string {
   if (state === "review") return DIFF_TAB.id;
   if (state === "orchestrate") return "claude";
   if (state === "remote") return "terminal";
-  return "codex";
+  return "agent_core";
 }
 
 export function TabStrip({ state }: { state: MockupStateId }) {

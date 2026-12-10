@@ -2,9 +2,9 @@
 //! Only threads successfully persisted through the existing thread store become candidates.
 
 use super::ThreadRequestProcessor;
-use codex_app_server_transport::daemon_recovery::InterruptedTurn;
-use codex_app_server_transport::daemon_recovery::RecoverySnapshot;
-use codex_thread_store::PersistContext;
+use agent_core_app_server_transport::daemon_recovery::InterruptedTurn;
+use agent_core_app_server_transport::daemon_recovery::RecoverySnapshot;
+use agent_core_thread_store::PersistContext;
 use tracing::warn;
 
 impl ThreadRequestProcessor {

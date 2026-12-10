@@ -1,12 +1,12 @@
 use crate::manifest::ManifestCache;
 use crate::manifest::PluginManifestInterface;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_git_utils::get_git_repo_root;
-use codex_plugin::PluginId;
-use codex_plugin::PluginIdError;
-use codex_protocol::protocol::Product;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_git_utils::get_git_repo_root;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::PluginIdError;
+use agent_core_protocol::protocol::Product;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde_json::Map as JsonMap;
 use serde_json::Value as JsonValue;
@@ -545,7 +545,7 @@ impl MarketplacePluginEntry {
 
         let manifest = match &source {
             MarketplacePluginSource::Local { path } => {
-                if codex_utils_plugins::find_plugin_manifest_path(path.as_path()).is_some() {
+                if agent_core_utils_plugins::find_plugin_manifest_path(path.as_path()).is_some() {
                     manifest_cache
                         .load(path.as_path())
                         .map(|loaded| loaded.manifest)
@@ -1137,7 +1137,7 @@ fn resolve_marketplace_interface(
 }
 
 fn fallback_plugin_manifest_path(plugin_root: &Path) -> PathBuf {
-    plugin_root.join(".codex-plugin/plugin.json")
+    plugin_root.join(".agent-core-plugin/plugin.json")
 }
 
 fn marketplace_plugin_manifest_fallback(

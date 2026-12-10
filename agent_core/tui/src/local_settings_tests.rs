@@ -1,20 +1,20 @@
 use super::*;
 use crate::legacy_core::config::ConfigBuilder;
 use crate::legacy_core::config::edit::ConfigEditsBuilder;
-use codex_config::LoaderOverrides;
-use codex_config::types::BuiltinStatusLine;
-use codex_config::types::RightClickPaste;
-use codex_config::types::SessionPickerViewMode;
-use codex_config::types::StatusLineSelection;
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalInfo;
-use codex_terminal_detection::TerminalName;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::types::BuiltinStatusLine;
+use agent_core_config::types::RightClickPaste;
+use agent_core_config::types::SessionPickerViewMode;
+use agent_core_config::types::StatusLineSelection;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalInfo;
+use agent_core_terminal_detection::TerminalName;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
 async fn launch_screen_mode_survives_configuration_reload() -> anyhow::Result<()> {
     use crate::transcript_mode::TranscriptMode;
-    use codex_config::types::AltScreenMode;
+    use agent_core_config::types::AltScreenMode;
 
     let home = AbsolutePathBuf::current_dir()?;
     let layers = ConfigLayerStack::default();
@@ -90,14 +90,14 @@ async fn system_motion_suppresses_animations_without_changing_saved_preferences(
         let config_text = format!("[tui]\nanimations = {configured}\n");
         std::fs::write(home.path().join("config.toml"), &config_text)?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides {
                 ignore_project_config: true,
                 ..LoaderOverrides::without_managed_config_for_tests()
             })
             .build()
             .await?;
-        let animated = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+        let animated = LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
         let mut reduced = animated.clone();
         reduced.apply_host_preferences(
             &config.config_layer_stack,
@@ -170,7 +170,7 @@ fast_default_opt_out = true
         crate::legacy_core::config::set_project_trust_level(
             home.path(),
             project.path(),
-            codex_protocol::config_types::TrustLevel::Trusted,
+            agent_core_protocol::config_types::TrustLevel::Trusted,
         )?;
         let cli_overrides = vec![
             ("tui.disable_paste_burst".into(), true.into()),
@@ -193,7 +193,7 @@ fast_default_opt_out = true
             )?;
         }
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(project.path().to_path_buf()))
             .strict_config(true)
             .loader_overrides(LoaderOverrides::with_managed_config_path_for_tests(managed))
@@ -208,30 +208,30 @@ fast_default_opt_out = true
             home.path(),
             Some(&project_cwd),
             cli_overrides,
-            codex_config::ConfigLoadOptions {
+            agent_core_config::ConfigLoadOptions {
                 loader_overrides: LoaderOverrides::without_managed_config_for_tests(),
                 strict_config: true,
                 ..Default::default()
             },
         )
         .await?;
-        let early = LocalSettings::from_bootstrap(&bootstrap, config.codex_home.clone())?;
+        let early = LocalSettings::from_bootstrap(&bootstrap, config.agent_core_home.clone())?;
         assert_eq!(early.tui.disable_paste_burst, Some(true));
         let mut expected = early;
         expected.history = if config_text.is_empty() {
             History::default()
         } else {
             History {
-                persistence: codex_config::types::HistoryPersistence::None,
+                persistence: agent_core_config::types::HistoryPersistence::None,
                 max_bytes: Some(4096),
             }
         };
         if managed_override {
             expected.tui.disable_paste_burst = Some(false);
-            expected.tui.alternate_screen = codex_config::types::AltScreenMode::Never;
+            expected.tui.alternate_screen = agent_core_config::types::AltScreenMode::Never;
             expected.transcript_mode = TranscriptMode::Terminal;
         }
-        let settings = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+        let settings = LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
         assert_eq!(settings, expected);
         assert_eq!(settings.transcript_mode.is_owned(), !managed_override);
         assert_eq!(config.features.legacy_feature_usages().count(), 1);
@@ -267,7 +267,7 @@ fast_default_opt_out = true
 #[tokio::test]
 async fn malformed_status_line_provider_uses_project_and_user_validation_rules()
 -> anyhow::Result<()> {
-    use codex_config::ConfigLayerSource;
+    use agent_core_config::ConfigLayerSource;
 
     let home = tempfile::tempdir()?;
     let project = tempfile::tempdir()?;
@@ -293,11 +293,11 @@ async fn malformed_status_line_provider_uses_project_and_user_validation_rules()
     crate::legacy_core::config::set_project_trust_level(
         home.path(),
         project.path(),
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )?;
     let build = |strict| {
         ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .fallback_cwd(Some(project.path().to_path_buf()))
             .loader_overrides(LoaderOverrides {
                 system_config_path: Some(system_config.clone()),
@@ -314,7 +314,7 @@ async fn malformed_status_line_provider_uses_project_and_user_validation_rules()
         .expect("trusted project layer");
     assert_eq!(
         project_layer.version,
-        codex_config::version_for_toml(&project_layer.config)
+        agent_core_config::version_for_toml(&project_layer.config)
     );
     assert_eq!(
         project_layer.config["tui"]["status_line_provider"].as_integer(),
@@ -344,7 +344,7 @@ async fn malformed_status_line_provider_uses_project_and_user_validation_rules()
     let assert_error_at = |error: std::io::Error, path: &std::path::Path, line| {
         let diagnostic = error
             .get_ref()
-            .and_then(|error| error.downcast_ref::<codex_config::ConfigLoadError>())
+            .and_then(|error| error.downcast_ref::<agent_core_config::ConfigLoadError>())
             .expect("config diagnostic")
             .config_error();
         assert_eq!(
@@ -397,7 +397,7 @@ async fn status_line_provider_requires_a_complete_identity_in_the_selected_profi
             format!("[tui]\nstatus_line_provider = {{ {partial} }}\n"),
         )?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides {
                 user_config_path: Some(profile.clone()),
                 user_config_profile: Some("work".parse()?),
@@ -432,7 +432,7 @@ async fn copy_on_select_respects_terminal_defaults_and_config_overrides() -> any
             .unwrap_or_default();
         std::fs::write(&config_path, &config_text)?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .strict_config(true)
             .loader_overrides(LoaderOverrides {
                 ignore_project_config: true,
@@ -446,7 +446,7 @@ async fn copy_on_select_respects_terminal_defaults_and_config_overrides() -> any
             )
             .build()
             .await?;
-        let local = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+        let local = LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
         assert_eq!(
             (config.tui_copy_on_select, local.tui.copy_on_select),
             (expected, expected),
@@ -536,28 +536,28 @@ async fn local_writes_preserve_selected_user_file_and_home_destinations() -> any
         ..LoaderOverrides::without_managed_config_for_tests()
     };
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(overrides.clone())
         .build()
         .await?;
-    let local = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+    let local = LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
     assert_eq!(local.user_config_path, selected);
     assert!(local.custom_notification_filters);
     ConfigEditsBuilder::for_config_path(local.user_config_path.as_path())
         .with_edits([crate::legacy_core::config::edit::syntax_theme_edit("nord")])
         .apply()
         .await?;
-    ConfigEditsBuilder::new(local.codex_home.as_path())
+    ConfigEditsBuilder::new(local.agent_core_home.as_path())
         .set_session_picker_view(SessionPickerViewMode::Comfortable)
         .apply()
         .await?;
     let reloaded = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(overrides)
         .build()
         .await?;
     assert_eq!(
-        LocalSettings::from_layers(&reloaded.codex_home, &reloaded.config_layer_stack)?
+        LocalSettings::from_layers(&reloaded.agent_core_home, &reloaded.config_layer_stack)?
             .tui
             .theme
             .as_deref(),
@@ -585,14 +585,14 @@ async fn screen_reader_default_yields_to_preferences_on_reload() -> anyhow::Resu
     ] {
         std::fs::write(home.path().join("config.toml"), config_text)?;
         let config = ConfigBuilder::default()
-            .codex_home(home.path().to_path_buf())
+            .agent_core_home(home.path().to_path_buf())
             .loader_overrides(LoaderOverrides {
                 ignore_project_config: true,
                 ..LoaderOverrides::without_managed_config_for_tests()
             })
             .build()
             .await?;
-        let mut local = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
+        let mut local = LocalSettings::from_layers(&config.agent_core_home, &config.config_layer_stack)?;
         local.apply_host_preferences(
             &config.config_layer_stack,
             MotionMode::Animated,

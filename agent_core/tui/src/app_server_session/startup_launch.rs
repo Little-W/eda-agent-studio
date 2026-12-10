@@ -4,11 +4,11 @@
 
 use crate::legacy_core::config::Config;
 use crate::legacy_core::config::ConfigOverrides;
-use codex_app_server_protocol::ApprovalsReviewer;
-use codex_app_server_protocol::AskForApproval;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_config::LoaderOverrides;
-use codex_protocol::protocol::AskForApproval as CoreAskForApproval;
+use agent_core_app_server_protocol::ApprovalsReviewer;
+use agent_core_app_server_protocol::AskForApproval;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_config::LoaderOverrides;
+use agent_core_protocol::protocol::AskForApproval as CoreAskForApproval;
 use std::collections::HashMap;
 
 #[derive(Clone, Default)]
@@ -18,7 +18,7 @@ pub(crate) struct StartupLaunchChoices {
     pub(crate) service_tier: Option<Option<String>>,
     pub(crate) model: Option<String>,
     pub(crate) effort: Option<serde_json::Value>,
-    pub(crate) cloud_environment: Option<codex_app_server_client::EnvironmentSelection>,
+    pub(crate) cloud_environment: Option<agent_core_app_server_client::EnvironmentSelection>,
     pub(crate) accepted_model_migration: bool,
     pub(super) additional_dirs: Vec<std::path::PathBuf>,
     provider: Option<String>,
@@ -47,7 +47,7 @@ impl StartupLaunchChoices {
         cli_overrides: &[(String, toml::Value)],
         harness_overrides: &ConfigOverrides,
         loader_overrides: &LoaderOverrides,
-        layers: &codex_config::ConfigLayerStack,
+        layers: &agent_core_config::ConfigLayerStack,
     ) -> Self {
         let service_tier = harness_overrides
             .service_tier
@@ -84,7 +84,7 @@ impl StartupLaunchChoices {
         let approval_policy = if let Some(policy) = harness_overrides.approval_policy {
             StartupApprovalPolicy::Invocation(Some(policy.into()))
         } else if let Some(value) =
-            codex_config::build_cli_overrides_layer(cli_overrides).get("approval_policy")
+            agent_core_config::build_cli_overrides_layer(cli_overrides).get("approval_policy")
         {
             if value.is_str()
                 && let Ok(policy) = value.clone().try_into::<CoreAskForApproval>()
@@ -143,8 +143,8 @@ impl StartupLaunchChoices {
     /// destination choose its own reviewer unless one was explicitly selected.
     pub(crate) fn apply_configured_reviewer(
         &mut self,
-        layers: &codex_config::ConfigLayerStack,
-        reviewer_override: Option<codex_protocol::config_types::ApprovalsReviewer>,
+        layers: &agent_core_config::ConfigLayerStack,
+        reviewer_override: Option<agent_core_protocol::config_types::ApprovalsReviewer>,
     ) {
         self.approvals_reviewer = if reviewer_override.is_some()
             || layers
@@ -159,7 +159,7 @@ impl StartupLaunchChoices {
 
     pub(crate) fn apply_model_defaults(
         &mut self,
-        defaults: Option<&codex_app_server_protocol::NewThreadModelDefaults>,
+        defaults: Option<&agent_core_app_server_protocol::NewThreadModelDefaults>,
     ) {
         if self.model.is_none()
             && self.effort.is_none()
@@ -175,8 +175,8 @@ impl StartupLaunchChoices {
 
     pub(crate) fn apply_tier_defaults(
         &mut self,
-        managed: Option<&codex_app_server_protocol::NewThreadModelDefaults>,
-        defaults: Option<&codex_app_server_protocol::Config>,
+        managed: Option<&agent_core_app_server_protocol::NewThreadModelDefaults>,
+        defaults: Option<&agent_core_app_server_protocol::Config>,
     ) {
         self.server_model_cleared = defaults.is_some_and(|defaults| defaults.model.is_none());
         if self.service_tier.is_none() {

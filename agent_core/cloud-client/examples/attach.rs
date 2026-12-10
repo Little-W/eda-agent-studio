@@ -1,13 +1,13 @@
 //! Standalone consumer; prints event kinds without logging payloads.
-use codex_cloud_client::AddUserMessageRequest;
-use codex_cloud_client::AdmissionOutcome;
-use codex_cloud_client::Client;
-use codex_cloud_client::Credentials;
-use codex_cloud_client::ResumeRequest;
-use codex_cloud_client::SubmissionMode;
-use codex_cloud_client::UserMessageInput;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_cloud_client::AddUserMessageRequest;
+use agent_core_cloud_client::AdmissionOutcome;
+use agent_core_cloud_client::Client;
+use agent_core_cloud_client::Credentials;
+use agent_core_cloud_client::ResumeRequest;
+use agent_core_cloud_client::SubmissionMode;
+use agent_core_cloud_client::UserMessageInput;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
 use futures::StreamExt;
 
 #[tokio::main]

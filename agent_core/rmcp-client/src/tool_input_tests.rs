@@ -3,7 +3,7 @@
 use super::ElicitationClientService;
 use crate::request_input::call_tool;
 use crate::rmcp_client::ElicitationPauseState;
-use codex_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
+use agent_core_protocol::mcp::OPENAI_ELICITATION_EXTENSION_ID;
 use rmcp::RoleServer;
 use rmcp::model::CallToolRequestParams;
 use rmcp::model::ClientConfig;

@@ -8,9 +8,9 @@ pub mod shared_sandbox_launcher;
 
 use clap::Args;
 use clap::Parser;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
-use codex_utils_cli::ProfileV2Name;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
+use agent_core_utils_cli::ProfileV2Name;
 use std::path::PathBuf;
 
 pub use debug_sandbox::run_command_under_linux_sandbox;
@@ -30,7 +30,7 @@ pub use login::run_logout;
 
 #[derive(Debug, Default, Args)]
 pub struct SandboxStateArgs {
-    /// Opaque JSON value from `codex/sandbox-state` to apply directly.
+    /// Opaque JSON value containing an Agent Core sandbox state to apply directly.
     #[arg(
         long = "sandbox-state-json",
         value_name = "JSON",
@@ -67,7 +67,7 @@ pub struct SeatbeltCommand {
     )]
     pub permissions_profile: Option<String>,
 
-    /// Layer $CODEX_HOME/<name>.config.toml on top of the base user config.
+    /// Layer $EDA_AGENT_CORE_HOME/<name>.config.toml on top of the base user config.
     #[arg(long = "profile", short = 'p')]
     pub config_profile: Option<ProfileV2Name>,
 
@@ -127,7 +127,7 @@ pub struct LinuxSandboxCommand {
     )]
     pub permissions_profile: Option<String>,
 
-    /// Layer $CODEX_HOME/<name>.config.toml on top of the base user config.
+    /// Layer $EDA_AGENT_CORE_HOME/<name>.config.toml on top of the base user config.
     #[arg(long = "profile", short = 'p')]
     pub config_profile: Option<ProfileV2Name>,
 
@@ -170,7 +170,7 @@ pub struct WindowsCommand {
     )]
     pub permissions_profile: Option<String>,
 
-    /// Layer $CODEX_HOME/<name>.config.toml on top of the base user config.
+    /// Layer $EDA_AGENT_CORE_HOME/<name>.config.toml on top of the base user config.
     #[arg(long = "profile", short = 'p')]
     pub config_profile: Option<ProfileV2Name>,
 

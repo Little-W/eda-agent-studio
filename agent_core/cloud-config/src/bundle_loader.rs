@@ -4,16 +4,16 @@ use crate::chatgpt::plan_requires_managed_config;
 use crate::config_source::BundleSource;
 use crate::service::CLOUD_CONFIG_BUNDLE_TIMEOUT;
 use crate::service::CloudConfigBundleService;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::ConfigRequirementsToml;
-use codex_config::ConfigServerResolution;
-use codex_http_client::HttpClientFactory;
-use codex_login::AuthConfig;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::OAuthDeviceCodePrompt;
-use codex_login::OAuthSessionManager;
-use codex_protocol::account::PlanType;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::ConfigRequirementsToml;
+use agent_core_config::ConfigServerResolution;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_login::AuthConfig;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::OAuthDeviceCodePrompt;
+use agent_core_login::OAuthSessionManager;
+use agent_core_protocol::account::PlanType;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::task::AbortHandle;
@@ -31,7 +31,7 @@ pub async fn managed_config_auth_manager(
     };
     crate::config_server_auth_manager(
         service_config,
-        auth.codex_home,
+        auth.agent_core_home,
         &auth.auth_route_config,
         /*previous*/ None,
     )
@@ -72,7 +72,7 @@ pub(crate) async fn ensure_config_server_login_with_manager(
 
 pub(crate) async fn sign_in(
     manager: &OAuthSessionManager,
-    attempt: codex_login::OAuthLoginAttempt<'_>,
+    attempt: agent_core_login::OAuthLoginAttempt<'_>,
     method: ConfigServerLoginMethod,
 ) -> std::io::Result<()> {
     match method {
@@ -97,7 +97,7 @@ pub(crate) async fn sign_in(
 pub async fn managed_config_bundle_loader(
     auth_manager: Arc<AuthManager>,
     chatgpt_base_url: String,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     factory: HttpClientFactory,
     requirements: &ConfigRequirementsToml,
     previous: Option<&ConfigServerResolution>,
@@ -105,13 +105,13 @@ pub async fn managed_config_bundle_loader(
     if let Some(service_config) = requirements.config_server.as_ref() {
         return crate::config_server_bundle_loader(
             service_config.clone(),
-            codex_home,
-            &codex_login::AuthRouteConfig::from_http_client_factory(factory),
+            agent_core_home,
+            &agent_core_login::AuthRouteConfig::from_http_client_factory(factory),
             previous,
         )
         .await;
     }
-    let endpoint = codex_backend_client::Client::new(chatgpt_base_url.clone(), factory.clone())
+    let endpoint = agent_core_backend_client::Client::new(chatgpt_base_url.clone(), factory.clone())
         .config_bundle_url();
     let policy = factory
         .network_policy()
@@ -120,7 +120,7 @@ pub async fn managed_config_bundle_loader(
     chatgpt_config_bundle_loader(
         auth_manager,
         chatgpt_base_url,
-        codex_home,
+        agent_core_home,
         factory.with_network_policy(policy),
     )
 }
@@ -134,7 +134,7 @@ pub async fn managed_config_bundle_loader_for_storage(
     if let Some(service_config) = requirements.config_server.as_ref() {
         return Ok(crate::config_server_bundle_loader(
             service_config.clone(),
-            auth_config.codex_home,
+            auth_config.agent_core_home,
             &auth_config.auth_route_config,
             resolution,
         )
@@ -159,7 +159,7 @@ impl<C: BundleSource> Drop for CloudConfigBundleLoaderLifetime<C> {
 pub fn chatgpt_config_bundle_loader(
     auth_manager: Arc<AuthManager>,
     chatgpt_base_url: String,
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     http_client_factory: HttpClientFactory,
 ) -> CloudConfigBundleLoader {
     let service = CloudConfigBundleService::new(
@@ -168,7 +168,7 @@ pub fn chatgpt_config_bundle_loader(
             chatgpt_base_url,
             http_client_factory,
         )),
-        codex_home,
+        agent_core_home,
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     );
     let (loader, _) = managed_config_bundle_loader_for_service(service);
@@ -243,13 +243,13 @@ pub async fn managed_config_bundle_loader_for_auth(
         .chatgpt_base_url
         .as_deref()
         .unwrap_or("https://chatgpt.com/backend-api/");
-    codex_http_client::validate_https_endpoint_url(base_url, "ChatGPT policy endpoint")
+    agent_core_http_client::validate_https_endpoint_url(base_url, "ChatGPT policy endpoint")
         .map_err(std::io::Error::other)?;
-    let mut client = codex_backend_client::Client::new_without_redirects(
+    let mut client = agent_core_backend_client::Client::new_without_redirects(
         base_url,
         config.auth_route_config.http_client_factory().clone(),
     )
-    .with_user_agent(codex_login::default_client::get_codex_user_agent())
+    .with_user_agent(agent_core_login::default_client::get_codex_user_agent())
     .with_bearer_token(auth.get_token()?)
     .map_err(std::io::Error::other)?
     .with_chatgpt_account_id(
@@ -305,7 +305,7 @@ async fn chatgpt_config_bundle_service_for_storage(
                 .unwrap_or_else(|| "https://chatgpt.com/backend-api/".to_string()),
             auth_config.auth_route_config.http_client_factory().clone(),
         )),
-        auth_config.codex_home,
+        auth_config.agent_core_home,
         CLOUD_CONFIG_BUNDLE_TIMEOUT,
     ))
 }

@@ -5,14 +5,14 @@ use super::create_env_from_core_vars;
 use super::run_cmd_result_with_cwd_and_writable_roots;
 use super::run_cmd_result_with_permission_profile_for_cwd;
 use super::should_skip_bwrap_tests;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 
 enum RootLayout {
@@ -42,10 +42,10 @@ async fn sandbox_starts_with_nested_writable_metadata(layout: RootLayout, relati
             std::os::unix::fs::symlink(target, &home).expect("create home alias");
         }
     }
-    let codex_home = home.join(".codex");
-    let visualization = codex_home.join("visualizations/thread");
+    let agent_core_home = home.join(".codex");
+    let visualization = agent_core_home.join("visualizations/thread");
     std::fs::create_dir_all(&visualization).expect("create visualization directory");
-    let protected_file = codex_home.join("config.toml");
+    let protected_file = agent_core_home.join("config.toml");
     std::fs::write(&protected_file, "unchanged").expect("write protected config");
 
     let mut entries = vec![
@@ -56,7 +56,7 @@ async fn sandbox_starts_with_nested_writable_metadata(layout: RootLayout, relati
             FileSystemAccessMode::Read,
         ),
         FileSystemSandboxEntry::new(home.clone().into(), FileSystemAccessMode::Write),
-        FileSystemSandboxEntry::new(codex_home.clone().into(), FileSystemAccessMode::Read),
+        FileSystemSandboxEntry::new(agent_core_home.clone().into(), FileSystemAccessMode::Read),
         FileSystemSandboxEntry::new(visualization.clone().into(), FileSystemAccessMode::Write),
     ];
     // Remote clients expand generated workspace metadata rules to concrete

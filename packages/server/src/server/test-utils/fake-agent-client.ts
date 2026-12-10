@@ -49,7 +49,7 @@ const TEST_MODELS: Record<string, Array<{ id: string; label: string }>> = {
     { id: "haiku", label: "Haiku" },
     { id: "sonnet", label: "Sonnet" },
   ],
-  codex: [
+  agent_core: [
     { id: "gpt-5.4-mini", label: "gpt-5.4-mini" },
     { id: "gpt-5.4", label: "gpt-5.4" },
   ],
@@ -185,7 +185,7 @@ function buildPersistence(
   sessionId: string,
   metadata?: Record<string, unknown>,
 ): AgentPersistenceHandle {
-  if (provider === "codex") {
+  if (provider === "agent_core") {
     return { provider, sessionId, metadata: { conversationId: sessionId, ...metadata } };
   }
   return { provider, sessionId, ...(metadata ? { metadata } : {}) };
@@ -210,7 +210,7 @@ function buildClaudeToolCall(text: string) {
   return null;
 }
 
-function buildCodexToolCall(text: string) {
+function buildAgentCoreToolCall(text: string) {
   if (text.includes("echo hello")) {
     return { name: "shell", input: { command: "echo hello" }, output: { stdout: "hello\n" } };
   }
@@ -261,7 +261,7 @@ function buildToolCallForPrompt(provider: string, prompt: string) {
   if (createFileMatch) {
     const fileName = createFileMatch[1] ?? "test.txt";
     const content = createFileMatch[2] ?? "";
-    if (provider === "codex") {
+    if (provider === "agent_core") {
       return {
         name: "shell",
         input: { command: `printf "%s" "${content}" > ${fileName}` },
@@ -277,8 +277,8 @@ function buildToolCallForPrompt(provider: string, prompt: string) {
   if (provider === "claude") {
     return buildClaudeToolCall(text);
   }
-  if (provider === "codex") {
-    return buildCodexToolCall(text);
+  if (provider === "agent_core") {
+    return buildAgentCoreToolCall(text);
   }
   if (provider === "opencode") {
     return buildOpenCodeToolCall(text);
@@ -475,7 +475,7 @@ class FakeAgentSession implements AgentSession {
     prompt: AgentPromptInput,
   ): Promise<{ commandName: string; args?: string } | null> {
     if (
-      (this.providerName !== "codex" && this.providerName !== "opencode") ||
+      (this.providerName !== "agent_core" && this.providerName !== "opencode") ||
       typeof prompt !== "string"
     ) {
       return null;
@@ -1018,12 +1018,14 @@ class FakeAgentSession implements AgentSession {
   }
 
   async listCommands(): Promise<AgentSlashCommand[]> {
-    if (this.providerName === "codex") {
-      const codexHome = process.env.CODEX_HOME ?? path.join(process.env.HOME ?? "/tmp", ".codex");
+    if (this.providerName === "agent_core") {
+      const agentCoreHome =
+        process.env.EDA_AGENT_CORE_HOME ??
+        path.join(process.env.HOME ?? "/tmp", ".eda-agent-studio", "agent_core");
 
       const commands: AgentSlashCommand[] = [];
 
-      const promptsDir = path.join(codexHome, "prompts");
+      const promptsDir = path.join(agentCoreHome, "prompts");
       try {
         for (const entry of readdirSync(promptsDir, { withFileTypes: true })) {
           if (!entry.isFile()) continue;
@@ -1039,7 +1041,7 @@ class FakeAgentSession implements AgentSession {
         // ignore missing dirs
       }
 
-      const skillsDir = path.join(codexHome, "skills");
+      const skillsDir = path.join(agentCoreHome, "skills");
       try {
         for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
           if (!entry.isDirectory()) continue;
@@ -1056,7 +1058,7 @@ class FakeAgentSession implements AgentSession {
       return commands;
     }
 
-    // Keep deterministic defaults for non-codex providers.
+    // Keep deterministic defaults for other providers.
     if (this.providerName === "claude") {
       return [
         { name: "help", description: "Help", argumentHint: "" },
@@ -1084,7 +1086,7 @@ class FakeAgentSession implements AgentSession {
     usage: AgentUsage;
   }> {
     const fullName = commandName.trim();
-    if (this.providerName === "codex" && fullName.startsWith("prompts:")) {
+    if (this.providerName === "agent_core" && fullName.startsWith("prompts:")) {
       const promptId = fullName.slice("prompts:".length);
       return {
         text: `PASEO_OK ${args ?? ""}`.trim(),
@@ -1415,7 +1417,7 @@ export function createTestAgentClients(
 ): Record<string, AgentClient> {
   return {
     claude: new FakeAgentClient("claude", options),
-    codex: new FakeAgentClient("codex", options),
+    agent_core: new FakeAgentClient("agent_core", options),
     opencode: new FakeAgentClient("opencode", options),
   };
 }

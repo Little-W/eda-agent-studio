@@ -9,7 +9,7 @@ use crate::Retention;
 use crate::allocation::allocation_section;
 use crate::budget::section_content_tokens;
 use crate::composition::SectionContent;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_protocol::protocol::TruncationPolicy;
 use std::collections::BTreeMap;
 
 const BINARY_SEARCH_DIVISOR: usize = 2;
@@ -86,7 +86,7 @@ mod tests;
 #[derive(Clone)]
 pub struct TruncationObservation {
     /// Owning source revision, so deduplicated copies do not report evidence loss.
-    pub source: Option<codex_history::RetainedSource>,
+    pub source: Option<agent_core_history::RetainedSource>,
     pub component: &'static str,
     pub original_bytes: usize,
     pub retained_bytes: usize,

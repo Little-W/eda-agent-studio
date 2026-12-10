@@ -1,11 +1,11 @@
 //! External setup migration uses the connected server's filesystem and tracks this client's import.
 
 use super::*;
-use codex_app_server_protocol::ExternalAgentConfigDetectParams;
-use codex_app_server_protocol::ExternalAgentConfigDetectResponse;
-use codex_app_server_protocol::ExternalAgentConfigImportParams;
-use codex_app_server_protocol::ExternalAgentConfigImportResponse;
-use codex_app_server_protocol::ExternalAgentConfigMigrationItem;
+use agent_core_app_server_protocol::ExternalAgentConfigDetectParams;
+use agent_core_app_server_protocol::ExternalAgentConfigDetectResponse;
+use agent_core_app_server_protocol::ExternalAgentConfigImportParams;
+use agent_core_app_server_protocol::ExternalAgentConfigImportResponse;
+use agent_core_app_server_protocol::ExternalAgentConfigMigrationItem;
 
 impl AppServerSession {
     pub(crate) async fn external_agent_config_detect(

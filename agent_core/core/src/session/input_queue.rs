@@ -3,13 +3,13 @@ use crate::agent_communication::PENDING_MAILBOX_MESSAGES;
 use crate::state::ActiveTurn;
 use crate::state::MailboxDeliveryPhase;
 use crate::state::TurnState;
-use codex_diagnostics::GaugeGuard;
-use codex_history::ResponseItemEnvelope;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AdditionalContextEntry;
-use codex_protocol::turn_input::TurnStartOptions;
-use codex_user_input::ResolvedUserInput;
+use agent_core_diagnostics::GaugeGuard;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AdditionalContextEntry;
+use agent_core_protocol::turn_input::TurnStartOptions;
+use agent_core_user_input::ResolvedUserInput;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -26,7 +26,7 @@ use tokio_util::task::AbortOnDropHandle;
 pub struct UserInputMetadata {
     /// Never restore a trusted live attachment from a persisted queue or caller metadata.
     #[serde(skip)]
-    pub native_realtime_origin: codex_extension_api::NativeRealtimeOrigin,
+    pub native_realtime_origin: agent_core_extension_api::NativeRealtimeOrigin,
     /// Private extension data carried with this queued input through completion.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extension_data: BTreeMap<String, serde_json::Value>,
@@ -42,9 +42,9 @@ pub struct UserInputMetadata {
     pub used_dictation: Option<bool>,
     #[serde(
         default,
-        skip_serializing_if = "codex_history::UserInputOrigin::is_user"
+        skip_serializing_if = "agent_core_history::UserInputOrigin::is_user"
     )]
-    pub origin: codex_history::UserInputOrigin,
+    pub origin: agent_core_history::UserInputOrigin,
 }
 
 /// Input consumed by a regular turn.
@@ -646,10 +646,10 @@ impl TurnInputQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codex_history::CodexHarnessMetadata;
-    use codex_protocol::AgentPath;
-    use codex_protocol::protocol::InterAgentCommunication;
-    use codex_user_input::ResolvedUserInput;
+    use agent_core_history::CodexHarnessMetadata;
+    use agent_core_protocol::AgentPath;
+    use agent_core_protocol::protocol::InterAgentCommunication;
+    use agent_core_user_input::ResolvedUserInput;
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -961,7 +961,7 @@ mod tests {
 
     #[tokio::test]
     async fn input_queue_uses_latest_followup_choice_and_ignores_queue_only_mail() {
-        use codex_protocol::turn_input::CyberAccessProgram;
+        use agent_core_protocol::turn_input::CyberAccessProgram;
 
         for latest in [Some(CyberAccessProgram::Standard), None] {
             let input_queue = InputQueue::new();

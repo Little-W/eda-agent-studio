@@ -6,7 +6,7 @@ use super::FileSystemSandboxKind;
 use super::FileSystemSandboxPolicy;
 use super::FileSystemSandboxPolicyContext;
 use super::ProtectedMetadata;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_path_uri::PathUri;
 use std::borrow::Cow;
 use std::sync::OnceLock;
 

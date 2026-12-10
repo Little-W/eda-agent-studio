@@ -2,20 +2,20 @@
 
 use super::*;
 use crate::ResolvedModelMessages;
-use codex_context_fragments::AnnotatedContent;
-use codex_context_fragments::RenderedFragment;
-use codex_protocol::models::ContentItemMetadata;
-use codex_protocol::openai_models::ApprovalMessages;
-use codex_protocol::openai_models::PermissionMessages;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol_test_support::ContentItemTestExt;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_absolute_path::test_support::test_path_buf;
+use agent_core_context_fragments::AnnotatedContent;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_protocol::models::ContentItemMetadata;
+use agent_core_protocol::openai_models::ApprovalMessages;
+use agent_core_protocol::openai_models::PermissionMessages;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol_test_support::ContentItemTestExt;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::test_support::test_path_buf;
 use pretty_assertions::assert_eq;
 
 const WORKSPACE_CONTEXT: PermissionsRenderContext<'static> = PermissionsRenderContext {

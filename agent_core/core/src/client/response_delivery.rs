@@ -4,11 +4,11 @@ use crate::client_common::ChargePosting;
 use crate::client_common::ResponseEvent;
 use crate::client_common::SamplingEvent;
 use crate::hook_runtime::sampling::SamplingAttempt;
-use codex_api::ApiError;
-use codex_hooks::ModelRequestHookEvent;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::CodexErrorDetails;
-use codex_protocol::error::Result;
+use agent_core_api::ApiError;
+use agent_core_hooks::ModelRequestHookEvent;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::CodexErrorDetails;
+use agent_core_protocol::error::Result;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
@@ -56,7 +56,7 @@ impl ResponseDelivery {
             ResponseEvent::Completed { .. } | ResponseEvent::SafetyBuffering(_)
         ) && self.settlement.as_ref().is_some_and(|(_, turn)| {
             turn.config.response_process_mode
-                == codex_config::config_toml::ResponseProcessMode::AfterCompleteResponse
+                == agent_core_config::config_toml::ResponseProcessMode::AfterCompleteResponse
         })
     }
 

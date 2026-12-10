@@ -1,10 +1,10 @@
-use codex_exec_server::FileSystemEnvironmentAccessor;
-use codex_exec_server::LOCAL_FS;
+use agent_core_exec_server::FileSystemEnvironmentAccessor;
+use agent_core_exec_server::LOCAL_FS;
 #[cfg(unix)]
-use codex_protocol::protocol::SkillScope;
+use agent_core_protocol::protocol::SkillScope;
 #[cfg(unix)]
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use std::collections::HashSet;
 use std::fs;
@@ -32,7 +32,7 @@ fn write_skill(root: &Path, directory: &str) -> PathUri {
 }
 
 fn write_manifest(root: &Path, contents: &str) -> PathUri {
-    let path = root.join(".codex-plugin/plugin.json");
+    let path = root.join(".agent-core-plugin/plugin.json");
     fs::create_dir_all(path.parent().expect("manifest parent"))
         .expect("create plugin manifest directory");
     fs::write(path, contents).expect("write plugin manifest");
@@ -64,7 +64,7 @@ async fn namespaces_for(
 
 #[tokio::test]
 async fn uses_manifest_name_from_each_discoverable_path() {
-    for directory in [".codex-plugin", ".claude-plugin", ".cursor-plugin"] {
+    for directory in [".agent-core-plugin", ".claude-plugin", ".cursor-plugin"] {
         let root = TempDir::new().expect("root temp dir");
         let manifest_dir = root.path().join(directory);
         fs::create_dir(&manifest_dir).expect("create manifest directory");

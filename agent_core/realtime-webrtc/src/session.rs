@@ -87,7 +87,7 @@ impl RealtimeWebrtcSession {
             target_os = "macos",
             target_os = "linux",
             all(windows, target_env = "msvc")
-        )) && codex_install_context::InstallContext::current()
+        )) && agent_core_install_context::InstallContext::current()
             .package_layout
             .as_ref()
             .is_some_and(|package| package_has_runtime(package.package_dir.as_path()))
@@ -98,11 +98,11 @@ impl RealtimeWebrtcSession {
         abort: AbortRegistration,
         selection: AudioDeviceSelection,
     ) -> Result<StartedRealtimeWebrtcSession> {
-        let package = codex_install_context::InstallContext::current()
+        let package = agent_core_install_context::InstallContext::current()
             .package_layout
             .clone()
             .ok_or_else(|| anyhow::anyhow!("voice package unavailable"))?;
-        let build_commit = codex_build_info::BuildInfo::get().build_commit().to_owned();
+        let build_commit = agent_core_build_info::BuildInfo::get().build_commit().to_owned();
         let (sender, receiver) = mpsc::channel(/*buffer*/ 8);
         let (offer, result) = blocking::sync_channel(/*bound*/ 1);
         let (stop, stopped) = AbortHandle::new_pair();
@@ -179,11 +179,11 @@ impl RealtimeWebrtcSession {
 fn package_has_runtime(package: &std::path::Path) -> bool {
     let voice = package.join("codex-resources/voice");
     let (helper, runtime) = if cfg!(target_os = "macos") {
-        ("bin/codex-voice-host", "lib/libgstreamer-1.0.0.dylib")
+        ("bin/agent-core-voice-host", "lib/libgstreamer-1.0.0.dylib")
     } else if cfg!(windows) {
-        ("bin/codex-voice-host.exe", "bin/gstreamer-1.0-0.dll")
+        ("bin/agent-core-voice-host.exe", "bin/gstreamer-1.0-0.dll")
     } else {
-        ("bin/codex-voice-host", "lib/libgstreamer-1.0.so.0")
+        ("bin/agent-core-voice-host", "lib/libgstreamer-1.0.so.0")
     };
     voice.join(helper).is_file() && voice.join(runtime).is_file()
 }

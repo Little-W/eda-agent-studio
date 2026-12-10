@@ -2,36 +2,36 @@ use anyhow::Result;
 use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_models_cache;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::JSONRPCNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SandboxMode;
-use codex_app_server_protocol::SandboxPolicy;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadLoadedListParams;
-use codex_app_server_protocol::ThreadLoadedListResponse;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadTokenUsageUpdatedNotification;
-use codex_app_server_protocol::ThreadUnsubscribeParams;
-use codex_app_server_protocol::ThreadUnsubscribeResponse;
-use codex_app_server_protocol::ThreadUnsubscribeStatus;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::SubAgentSource;
-use codex_state::StateRuntime;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::JSONRPCNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SandboxMode;
+use agent_core_app_server_protocol::SandboxPolicy;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadLoadedListParams;
+use agent_core_app_server_protocol::ThreadLoadedListResponse;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadTokenUsageUpdatedNotification;
+use agent_core_app_server_protocol::ThreadUnsubscribeParams;
+use agent_core_app_server_protocol::ThreadUnsubscribeResponse;
+use agent_core_app_server_protocol::ThreadUnsubscribeStatus;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::SubAgentSource;
+use agent_core_state::StateRuntime;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -178,7 +178,7 @@ async fn spawned_subagents_apply_configured_developer_instruction_precedence(
                 "\n\n[agents.custom]\ndescription = \"configured role\"\nconfig_file = \"./config.toml\"\n\n[agents.default]\ndescription = \"configured default role\"\nconfig_file = \"./config.toml\"",
             );
     }
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let configured_model = if case == "full history configured role" {
         "gpt-5.5"
     } else {
@@ -191,10 +191,10 @@ async fn spawned_subagents_apply_configured_developer_instruction_precedence(
     }
     config
         .with_extra_config(&feature_config)
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = app_server
@@ -377,7 +377,7 @@ async fn compacted_full_history_fork_applies_child_developer_instructions(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut feature_config = format!(
         "[features.multi_agent_v2]\nenabled = true\nsubagent_developer_instructions = {CHILD_INSTRUCTIONS:?}"
     );
@@ -390,11 +390,11 @@ async fn compacted_full_history_fork_applies_child_developer_instructions(
             "developer_instructions = {PARENT_INSTRUCTIONS:?}\nmodel_context_window = 100000\nmodel_auto_compact_token_limit = 90000\ncompact_prompt = {COMPACT_PROMPT:?}"
         ))
         .with_extra_config(&feature_config)
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let ThreadStartResponse { thread, .. } = app_server
@@ -632,8 +632,8 @@ async fn cold_resume_preserves_effective_developer_instructions_for_worker(
         ),
         None => "[features.multi_agent_v2]\nenabled = true".to_string(),
     };
-    let codex_home = TempDir::new()?;
-    let role_path = codex_home.path().join("worker.toml");
+    let agent_core_home = TempDir::new()?;
+    let role_path = agent_core_home.path().join("worker.toml");
     if let Some(agent_type) = agent_type {
         std::fs::write(
             &role_path,
@@ -651,12 +651,12 @@ async fn cold_resume_preserves_effective_developer_instructions_for_worker(
             "developer_instructions = {PARENT_INSTRUCTIONS:?}\nmodel_reasoning_effort = \"high\""
         ))
         .with_extra_config(&feature_config)
-        .write(codex_home.path())?;
-    write_models_cache(codex_home.path()).await?;
+        .write(agent_core_home.path())?;
+    write_models_cache(agent_core_home.path()).await?;
 
     let (thread_id, child_resume_params, baseline) = {
         let mut app_server = TestAppServer::builder()
-            .with_codex_home(codex_home.path())
+            .with_codex_home(agent_core_home.path())
             .build_initialized()
             .await?;
         let ThreadStartResponse { thread, .. } = app_server
@@ -820,7 +820,7 @@ features.shell_tool = false
     .await;
 
     let mut app_server = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let child_thread_id = child_resume_params.thread_id.clone();
@@ -877,7 +877,7 @@ features.shell_tool = false
     let expected = baseline;
     if history_mode == ThreadHistoryMode::Paginated {
         let state_db = StateRuntime::init(
-            codex_state::SqliteConfig::new_for_testing(codex_home.path().abs()),
+            agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs()),
             "mock_provider".into(),
         )
         .await?;

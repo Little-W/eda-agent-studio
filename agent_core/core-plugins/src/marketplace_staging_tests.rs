@@ -26,7 +26,7 @@ fn cleanup_preserves_live_process_and_reclaims_its_abandoned_checkout() -> Resul
     }
 
     let home = tempfile::tempdir()?;
-    let mut child = codex_utils_process::background_command(std::env::current_exe()?)
+    let mut child = agent_core_utils_process::background_command(std::env::current_exe()?)
         .args([
             "--exact",
             "marketplace_staging::tests::cleanup_preserves_live_process_and_reclaims_its_abandoned_checkout",

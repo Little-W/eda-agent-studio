@@ -2,7 +2,7 @@
 #![cfg(test)]
 
 use super::*;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]

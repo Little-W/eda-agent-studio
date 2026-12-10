@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use codex_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigBuilder;
 use pretty_assertions::assert_eq;
 
 use super::HumanOutputOptions;
@@ -13,7 +13,7 @@ use super::report_from_checks;
 async fn auth_check_reports_authenticated_workload_identity_without_stored_credentials() {
     let home = tempfile::tempdir().expect("create Codex home");
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await
         .expect("load doctor config");
@@ -28,7 +28,7 @@ async fn auth_check_reports_authenticated_workload_identity_without_stored_crede
         .iter_mut()
         .find(|detail| detail.starts_with("auth file: "))
     {
-        *auth_file = "auth file: /codex-home/auth.json".to_string();
+        *auth_file = "auth file: /agent-core-home/auth.json".to_string();
     }
 
     let mut report = report_from_checks(vec![check]);
@@ -48,7 +48,7 @@ async fn auth_check_reports_authenticated_workload_identity_without_stored_crede
     Configuration
       ✓ auth         authenticated using workload identity
           auth storage mode        File
-          auth.json path (file backend/fallback) /codex-home/auth.json
+          auth.json path (file backend/fallback) /agent-core-home/auth.json
         · Run codex login status to check the current login.
 
     ─────────────────────────────────────────────────────────────

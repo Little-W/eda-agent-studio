@@ -39,22 +39,41 @@ const providerPreferencesSchema: z.ZodType<ProviderPreferences> = z.preprocess(
   }),
 );
 
-// COMPAT(featureValues): added in v0.15.0, remove after 2027-05-01. Codex took `fast_mode`
+// COMPAT(featureValues): added in v0.15.0, remove after 2027-05-01. Earlier Agent Core versions used `fast_mode`
 // before `service_tier`; the daemon converts the option on every agent and profile it touches,
 // and this is the one place the app reads a remembered value without the daemon in between. Keyed
-// on the built-in provider id: a custom provider extending Codex keeps the old key and the daemon
+// on the built-in provider id: a custom provider extending that provider keeps the old key and the daemon
 // still converts it on create.
-function convertLegacyCodexOptions(
+function convertLegacyAgentCoreOptions(
   preferences: Record<string, ProviderPreferences>,
 ): Record<string, ProviderPreferences> {
-  const codex = preferences.codex;
-  if (!codex?.options || !("fast_mode" in codex.options)) return preferences;
-  const { fast_mode: legacy, ...rest } = codex.options;
-  const options =
-    "service_tier" in rest || typeof legacy !== "boolean"
-      ? rest
-      : { ...rest, service_tier: legacy ? "fast" : "default" };
-  return { ...preferences, codex: { ...codex, options } };
+  const { codex: legacy, agent_core: current, ...currentPreferences } = preferences;
+  if (!legacy && !current) return preferences;
+
+  const options = { ...legacy?.options, ...current?.options };
+  if ("fast_mode" in options) {
+    const { fast_mode: oldSpeed, ...rest } = options;
+    Object.assign(
+      options,
+      "service_tier" in rest || typeof oldSpeed !== "boolean"
+        ? rest
+        : { ...rest, service_tier: oldSpeed ? "fast" : "default" },
+    );
+    delete options.fast_mode;
+  }
+
+  return {
+    ...currentPreferences,
+    agent_core: {
+      ...legacy,
+      ...current,
+      ...(Object.keys(options).length > 0 ? { options } : {}),
+    },
+  };
+}
+
+function migrateLegacyAgentCoreProvider(provider: string | undefined): string | undefined {
+  return provider === "codex" ? "agent_core" : provider;
 }
 
 const launchTargetSchema: z.ZodType<LaunchTarget> = z.discriminatedUnion("kind", [
@@ -62,28 +81,37 @@ const launchTargetSchema: z.ZodType<LaunchTarget> = z.discriminatedUnion("kind",
   z.strictObject({ kind: z.literal("terminal"), profileId: z.string() }),
 ]);
 
-export const FormPreferencesSchema = z.strictObject({
-  provider: z.string().optional(),
-  providerPreferences: z
-    .record(z.string(), providerPreferencesSchema)
-    .transform(convertLegacyCodexOptions)
-    .optional(),
-  // COMPAT(agentProfileFavoriteMigration): favourites were removed in v0.3.2.
-  // Keep the legacy payload alive until every capable host has had a chance to
-  // import it; ordinary preference writes must not erase it first.
-  favoriteModels: z
-    .array(
-      z.strictObject({
-        provider: z.string(),
-        modelId: z.string(),
-      }),
-    )
-    .optional(),
-  isolation: z.enum(["local", "worktree"]).optional(),
-  // What the New workspace composer submits to: the chat agent (default) or a
-  // terminal profile. See `@/new-workspace-launch` for resolution/fallback.
-  launchTarget: launchTargetSchema.optional(),
-}) satisfies z.ZodType<FormPreferences>;
+export const FormPreferencesSchema = z
+  .strictObject({
+    provider: z.string().optional(),
+    providerPreferences: z
+      .record(z.string(), providerPreferencesSchema)
+      .transform(convertLegacyAgentCoreOptions)
+      .optional(),
+    // COMPAT(agentProfileFavoriteMigration): favourites were removed in v0.3.2.
+    // Keep the legacy payload alive until every capable host has had a chance to
+    // import it; ordinary preference writes must not erase it first.
+    favoriteModels: z
+      .array(
+        z.strictObject({
+          provider: z.string(),
+          modelId: z.string(),
+        }),
+      )
+      .optional(),
+    isolation: z.enum(["local", "worktree"]).optional(),
+    // What the New workspace composer submits to: the chat agent (default) or a
+    // terminal profile. See `@/new-workspace-launch` for resolution/fallback.
+    launchTarget: launchTargetSchema.optional(),
+  })
+  .transform(
+    (preferences): FormPreferences => ({
+      ...preferences,
+      ...(preferences.provider !== undefined
+        ? { provider: migrateLegacyAgentCoreProvider(preferences.provider) }
+        : {}),
+    }),
+  ) satisfies z.ZodType<FormPreferences>;
 
 const LegacyProviderPreferencesSchema = z.strictObject({
   model: z.string().optional(),
@@ -102,7 +130,7 @@ const LegacyFormPreferencesSchema = z
     const migratedProviderPreferences: Record<string, ProviderPreferences> = {};
     for (const [providerId, legacy] of Object.entries(providerPreferences ?? {})) {
       const model = legacy.model;
-      migratedProviderPreferences[providerId] = {
+      migratedProviderPreferences[migrateLegacyAgentCoreProvider(providerId) ?? providerId] = {
         ...(model !== undefined ? { model } : {}),
         ...(legacy.mode !== undefined ? { mode: legacy.mode } : {}),
         ...(model !== undefined && legacy.thinkingOptionId !== undefined
@@ -111,7 +139,7 @@ const LegacyFormPreferencesSchema = z
       };
     }
     return {
-      ...(provider !== undefined ? { provider } : {}),
+      ...(provider !== undefined ? { provider: migrateLegacyAgentCoreProvider(provider) } : {}),
       ...(providerPreferences !== undefined
         ? { providerPreferences: migratedProviderPreferences }
         : {}),

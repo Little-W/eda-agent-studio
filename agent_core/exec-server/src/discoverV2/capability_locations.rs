@@ -8,25 +8,25 @@ use std::io;
 
 use crate::LocalFileSystem;
 use crate::protocol::FsOpenMode;
-use codex_file_system::ExecutorFileSystem;
-use codex_file_system::WalkEntryKind;
-use codex_file_system::WalkOptions;
-use codex_file_watcher::WatchPath;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::ExecutorFileSystem;
+use agent_core_file_system::WalkEntryKind;
+use agent_core_file_system::WalkOptions;
+use agent_core_file_watcher::WatchPath;
+use agent_core_utils_path_uri::PathUri;
 use serde::Deserialize;
 use serde::Serialize;
 
-use codex_core_plugin_common::installed::PLUGINS_CACHE_DIR;
-use codex_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_FILE;
-use codex_core_plugin_common::installed::active_plugin_version;
-use codex_core_plugin_common::installed::parse_remote_plugin_id;
-use codex_core_plugin_common::plugin_id::PluginId;
+use agent_core_core_plugin_common::installed::PLUGINS_CACHE_DIR;
+use agent_core_core_plugin_common::installed::REMOTE_PLUGIN_INSTALL_METADATA_FILE;
+use agent_core_core_plugin_common::installed::active_plugin_version;
+use agent_core_core_plugin_common::installed::parse_remote_plugin_id;
+use agent_core_core_plugin_common::plugin_id::PluginId;
 use tokio::io::AsyncReadExt;
 
 /// Fixed paths are supplied by the executor, not read from the sandbox helper's sanitized env.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct CapabilityLocationRequest {
-    pub codex_home: PathUri,
+    pub agent_core_home: PathUri,
     pub user_home: Option<PathUri>,
     pub system_skills_root: Option<PathUri>,
 }
@@ -63,14 +63,14 @@ pub(crate) async fn prewarm_locations(
     fs: &LocalFileSystem,
     request: &CapabilityLocationRequest,
 ) -> io::Result<CapabilityLocations> {
-    let codex_home = request.codex_home.to_abs_path()?;
+    let agent_core_home = request.agent_core_home.to_abs_path()?;
     let user_home = request
         .user_home
         .as_ref()
         .map(PathUri::to_abs_path)
         .transpose()?;
     // Fixed standalone roots extend Flora's V1 root; project skill discovery is deferred.
-    let mut skill_roots = vec![("codex-home-skills", codex_home.join("skills"))];
+    let mut skill_roots = vec![("codex-home-skills", agent_core_home.join("skills"))];
     if let Some(home) = user_home {
         skill_roots.push(("user-agent-skills", home.join(AGENTS_SKILLS_SUFFIX)));
     }
@@ -79,7 +79,7 @@ pub(crate) async fn prewarm_locations(
     }
     CandidateCapabilityLocations::resolve(
         fs,
-        Some(PathUri::from_abs_path(&codex_home.join(PLUGINS_CACHE_DIR))),
+        Some(PathUri::from_abs_path(&agent_core_home.join(PLUGINS_CACHE_DIR))),
         skill_roots
             .into_iter()
             .map(|(id, root)| crate::SkillDiscoveryRoot {

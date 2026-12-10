@@ -5,30 +5,30 @@
 use std::io;
 use std::sync::Arc;
 
-use codex_core::config::ConfigBuilder;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ConversationHistory;
-use codex_extension_api::ExtensionData;
-use codex_extension_api::FunctionCallError;
-use codex_extension_api::NoopTurnItemEmitter;
-use codex_extension_api::ThreadLifecycleContributor;
-use codex_extension_api::ThreadStartInput;
-use codex_extension_api::ToolCall;
-use codex_extension_api::ToolCallSource;
-use codex_extension_api::ToolContributor;
-use codex_extension_api::ToolName;
-use codex_extension_api::ToolPayload;
-use codex_login::AuthManager;
-use codex_login::CodexAuth;
-use codex_login::WorkspaceRouting;
-use codex_login::WorkspaceRoutingRequest;
-use codex_login::WorkspaceRoutingResolver;
-use codex_model_provider::ModelProviderFuture;
-use codex_model_provider::WorkspaceRoutingContext;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::config_types::WebSearchMode;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::TruncationPolicy;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ConversationHistory;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::FunctionCallError;
+use agent_core_extension_api::NoopTurnItemEmitter;
+use agent_core_extension_api::ThreadLifecycleContributor;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_extension_api::ToolCall;
+use agent_core_extension_api::ToolCallSource;
+use agent_core_extension_api::ToolContributor;
+use agent_core_extension_api::ToolName;
+use agent_core_extension_api::ToolPayload;
+use agent_core_login::AuthManager;
+use agent_core_login::CodexAuth;
+use agent_core_login::WorkspaceRouting;
+use agent_core_login::WorkspaceRoutingRequest;
+use agent_core_login::WorkspaceRoutingResolver;
+use agent_core_model_provider::ModelProviderFuture;
+use agent_core_model_provider::WorkspaceRoutingContext;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::config_types::WebSearchMode;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::TruncationPolicy;
 use serde_json::json;
 
 use super::WebSearchExtension;
@@ -48,7 +48,7 @@ async fn config_changes_preserve_the_threads_established_routing() {
 
     let home = tempfile::tempdir().unwrap();
     let mut config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .build()
         .await
@@ -95,7 +95,7 @@ async fn config_changes_preserve_the_threads_established_routing() {
         source: ToolCallSource::Direct,
         conversation_history: ConversationHistory::default(),
         turn_item_emitter: Arc::new(NoopTurnItemEmitter),
-        attachment_store: codex_core::passthrough_image_store(),
+        attachment_store: agent_core_core::passthrough_image_store(),
         ephemeral: false,
         environments: Vec::new(),
         payload: ToolPayload::Function {

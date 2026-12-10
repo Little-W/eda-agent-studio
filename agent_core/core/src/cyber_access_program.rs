@@ -1,11 +1,11 @@
 //! Forward explicit programs while leaving entitlement and model policy to the server.
 
-use codex_api::AccessPrograms;
-use codex_features::Feature;
-use codex_login::CodexAuth;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_api::AccessPrograms;
+use agent_core_features::Feature;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use std::sync::Arc;
 
 pub use crate::session::turn_context::ContinuationCyberAccessProgram;
@@ -24,7 +24,7 @@ pub(crate) struct RequiredCyberAccessProgramsSnapshot(pub Arc<RequiredCyberAcces
 
 impl RequiredCyberAccessPrograms {
     /// Read Core's startup snapshot, independent of later edits to the public attachment.
-    pub fn for_thread(data: &codex_extension_api::ExtensionData) -> Option<Arc<Self>> {
+    pub fn for_thread(data: &agent_core_extension_api::ExtensionData) -> Option<Arc<Self>> {
         data.get::<RequiredCyberAccessProgramsSnapshot>()
             .map(|snapshot| Arc::clone(&snapshot.0))
     }
@@ -50,9 +50,9 @@ impl ApiKeyCyberAccessPrograms {
 
     /// Resolves API-key policy for the provider that will receive the request.
     pub fn for_provider(
-        provider: &codex_model_provider_info::ModelProviderInfo,
+        provider: &agent_core_model_provider_info::ModelProviderInfo,
         provider_id: &str,
-        features: &codex_features::Features,
+        features: &agent_core_features::Features,
     ) -> Self {
         if !provider.supports_cyber_access_programs(provider_id) {
             Self::UnsupportedProvider

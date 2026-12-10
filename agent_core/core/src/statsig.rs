@@ -2,16 +2,16 @@
 
 use std::sync::Arc;
 
-use codex_features::Feature;
-use codex_login::AuthManager;
-use codex_login::is_workload_identity_selected;
-use codex_model_provider::ProviderAuthContext;
-use codex_protocol::auth::AuthMode;
-pub use codex_statsig::DynamicConfig;
-pub use codex_statsig::Gate;
-use codex_statsig::StatsigBootstrapContext;
-use codex_statsig::StatsigIdentity;
-pub use codex_statsig::StatsigRuntime;
+use agent_core_features::Feature;
+use agent_core_login::AuthManager;
+use agent_core_login::is_workload_identity_selected;
+use agent_core_model_provider::ProviderAuthContext;
+use agent_core_protocol::auth::AuthMode;
+pub use agent_core_statsig::DynamicConfig;
+pub use agent_core_statsig::Gate;
+use agent_core_statsig::StatsigBootstrapContext;
+use agent_core_statsig::StatsigIdentity;
+pub use agent_core_statsig::StatsigRuntime;
 
 use crate::config::Config;
 use crate::runtime_auth::RuntimeAuthSlot;
@@ -63,7 +63,7 @@ impl Config {
         if let Some(runtime) = StatsigRuntime::current() {
             return Some(runtime);
         }
-        let stable_id = crate::resolve_installation_id(&self.codex_home)
+        let stable_id = crate::resolve_installation_id(&self.agent_core_home)
             .await
             .ok()?;
         let account_identity = |auth: Arc<AuthManager>, slot: &RuntimeAuthSlot| {

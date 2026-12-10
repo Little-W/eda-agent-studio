@@ -1,19 +1,19 @@
 //! Exercise the shipped executor through its public stdio interface, including child re-exec.
 
 use anyhow::Context;
-use codex_exec_server::FileSystemSandboxContext;
+use agent_core_exec_server::FileSystemSandboxContext;
 #[cfg(unix)]
-use codex_protocol::models::PermissionProfile;
+use agent_core_protocol::models::PermissionProfile;
 #[cfg(unix)]
-use codex_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemAccessMode;
 #[cfg(unix)]
-use codex_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
 #[cfg(unix)]
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 #[cfg(unix)]
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cargo_bin::cargo_bin;
-use codex_utils_process::background_command;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cargo_bin::cargo_bin;
+use agent_core_utils_process::background_command;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use serde_json::json;
@@ -30,7 +30,7 @@ use wiremock::matchers::path;
 
 #[tokio::test]
 async fn registration_bearer_rejects_plaintext_remote_registry() -> anyhow::Result<()> {
-    let binary = cargo_bin("codex-exec-server")?;
+    let binary = cargo_bin("agent-core-exec-server")?;
     let home = tempfile::tempdir()?;
     let mut child = tokio::process::Command::from(background_command(&binary))
         .args([
@@ -61,7 +61,7 @@ async fn registration_bearer_rejects_plaintext_remote_registry() -> anyhow::Resu
 
 #[tokio::test]
 async fn registration_uses_its_bearer_before_and_after_desktop_sign_in() -> anyhow::Result<()> {
-    let binary = cargo_bin("codex-exec-server")?;
+    let binary = cargo_bin("agent-core-exec-server")?;
     let home = tempfile::tempdir()?;
     for (desktop_token, account_id) in [
         ("access_token_initial", None),
@@ -128,7 +128,7 @@ async fn registration_uses_its_bearer_before_and_after_desktop_sign_in() -> anyh
 
 #[tokio::test]
 async fn standalone_initializes_reports_version_and_runs_helpers() -> anyhow::Result<()> {
-    let binary = cargo_bin("codex-exec-server")?;
+    let binary = cargo_bin("agent-core-exec-server")?;
     let directory = tempfile::tempdir()?;
     let cwd = url::Url::from_directory_path(directory.path())
         .map_err(|()| anyhow::anyhow!("file URI"))?;
@@ -140,7 +140,7 @@ async fn standalone_initializes_reports_version_and_runs_helpers() -> anyhow::Re
     assert!(version.status.success(), "{version:?}");
     assert_eq!(
         String::from_utf8(version.stdout)?,
-        format!("codex-exec-server {}\n", env!("CARGO_PKG_VERSION"))
+        format!("agent-core-exec-server {}\n", env!("CARGO_PKG_VERSION"))
     );
 
     // The unsandboxed case also runs on Windows. Unix additionally verifies that
@@ -150,7 +150,7 @@ async fn standalone_initializes_reports_version_and_runs_helpers() -> anyhow::Re
     #[cfg(unix)]
     let sandboxes = {
         let mut sandboxes = vec![None];
-        if codex_sandboxing::system_bwrap_warning(&PermissionProfile::read_only(), directory.path())
+        if agent_core_sandboxing::system_bwrap_warning(&PermissionProfile::read_only(), directory.path())
             .is_none()
         {
             // Restrict reads as well, so fs/readFile must dispatch the filesystem helper.

@@ -5,39 +5,39 @@ use app_test_support::create_escalated_command_execution_sse_response;
 use app_test_support::create_final_assistant_message_sse_response;
 use app_test_support::create_mock_responses_server_sequence;
 use app_test_support::format_with_current_shell_display;
-use codex_app_server::INVALID_PARAMS_ERROR_CODE;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionOutputDeltaNotification;
-use codex_app_server_protocol::CommandExecutionRequestApprovalResponse;
-use codex_app_server_protocol::CommandExecutionSource;
-use codex_app_server_protocol::CommandExecutionStatus;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerRequest;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadForkParams;
-use codex_app_server_protocol::ThreadForkResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadShellCommandParams;
-use codex_app_server_protocol::ThreadShellCommandResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::ThreadStatus;
-use codex_app_server_protocol::ThreadTurnsListParams;
-use codex_app_server_protocol::ThreadTurnsListResponse;
-use codex_app_server_protocol::TurnCompletedNotification;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_app_server_protocol::TurnStatus;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_core::shell::default_user_shell;
-use codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
+use agent_core_app_server::INVALID_PARAMS_ERROR_CODE;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionOutputDeltaNotification;
+use agent_core_app_server_protocol::CommandExecutionRequestApprovalResponse;
+use agent_core_app_server_protocol::CommandExecutionSource;
+use agent_core_app_server_protocol::CommandExecutionStatus;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadForkParams;
+use agent_core_app_server_protocol::ThreadForkResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadShellCommandParams;
+use agent_core_app_server_protocol::ThreadShellCommandResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::ThreadStatus;
+use agent_core_app_server_protocol::ThreadTurnsListParams;
+use agent_core_app_server_protocol::ThreadTurnsListResponse;
+use agent_core_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_app_server_protocol::TurnStatus;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_core::shell::default_user_shell;
+use agent_core_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use tempfile::TempDir;
@@ -49,16 +49,16 @@ const DEFAULT_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 async fn thread_shell_command_history_responses_exclude_persisted_command_executions() -> Result<()>
 {
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let workspace = tmp.path().join("workspace");
     std::fs::create_dir(&workspace)?;
 
     let server = create_mock_responses_server_sequence(vec![]).await;
-    MockResponsesConfig::new(&server.uri()).write(&codex_home)?;
+    MockResponsesConfig::new(&server.uri()).write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.as_path())
+        .with_codex_home(agent_core_home.as_path())
         // thread/shellCommand intentionally executes on the app-server host.
         .without_auto_env()
         .build_initialized()
@@ -171,13 +171,13 @@ async fn thread_shell_command_history_responses_exclude_persisted_command_execut
 #[tokio::test]
 async fn thread_shell_command_returns_error_when_local_environment_is_disabled() -> Result<()> {
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let server = create_mock_responses_server_sequence(vec![]).await;
-    MockResponsesConfig::new(&server.uri()).write(&codex_home)?;
+    MockResponsesConfig::new(&server.uri()).write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.as_path())
+        .with_codex_home(agent_core_home.as_path())
         // This test intentionally exercises thread/shellCommand without a local host environment.
         .without_auto_env()
         .with_env_overrides(&[(CODEX_EXEC_SERVER_URL_ENV_VAR, Some("none"))])
@@ -216,8 +216,8 @@ async fn thread_shell_command_timeout_preserves_active_turn() -> Result<()> {
 
 async fn check_thread_shell_command_in_active_turn(timeout_ms: Option<i64>) -> Result<()> {
     let tmp = TempDir::new()?;
-    let codex_home = tmp.path().join("codex_home");
-    std::fs::create_dir(&codex_home)?;
+    let agent_core_home = tmp.path().join("agent_core_home");
+    std::fs::create_dir(&agent_core_home)?;
     let workspace = tmp.path().join("workspace");
     std::fs::create_dir(&workspace)?;
 
@@ -237,10 +237,10 @@ async fn check_thread_shell_command_in_active_turn(timeout_ms: Option<i64>) -> R
     let server = create_mock_responses_server_sequence(responses).await;
     MockResponsesConfig::new(&server.uri())
         .with_approval_policy("on-request")
-        .write(&codex_home)?;
+        .write(&agent_core_home)?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.as_path())
+        .with_codex_home(agent_core_home.as_path())
         // thread/shellCommand intentionally joins the app-server's host-local active turn.
         .without_auto_env()
         .build_initialized()
@@ -401,11 +401,11 @@ async fn check_thread_shell_command_in_active_turn(timeout_ms: Option<i64>) -> R
 
 #[tokio::test]
 async fn thread_shell_command_honors_optional_timeout() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = create_mock_responses_server_sequence(vec![]).await;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         // thread/shellCommand always executes on the app-server host.
         .without_auto_env()
         .build_initialized()
@@ -478,11 +478,11 @@ async fn thread_shell_command_honors_optional_timeout() -> Result<()> {
 
 #[tokio::test]
 async fn thread_shell_command_rejects_invalid_timeouts_before_execution() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let server = create_mock_responses_server_sequence(vec![]).await;
-    MockResponsesConfig::new(&server.uri()).write(codex_home.path())?;
+    MockResponsesConfig::new(&server.uri()).write(agent_core_home.path())?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .without_auto_env()
         .build_initialized()
         .await?;
@@ -544,7 +544,7 @@ fn current_shell_slow_command() -> Result<(String, String)> {
     Ok((format!("{command}{suffix}"), expected_output))
 }
 
-fn assert_no_command_executions(items: &[codex_app_server_protocol::ThreadItem], context: &str) {
+fn assert_no_command_executions(items: &[agent_core_app_server_protocol::ThreadItem], context: &str) {
     assert!(
         items
             .iter()

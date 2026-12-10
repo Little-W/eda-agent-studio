@@ -1,12 +1,12 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-model-provider"
+name = "agent-core-model-provider"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_model_provider"
+name = "agent_core_model_provider"
 path = "src/lib.rs"
 
 [lints]
@@ -14,23 +14,23 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-codex-utils-process = { workspace = true }
+agent-core-utils-process = { workspace = true }
 chrono = { workspace = true }
-codex-api = { workspace = true }
-codex-agent-identity = { workspace = true }
-codex-aws-auth = { workspace = true }
-codex-http-client = { workspace = true }
-codex-feedback = { workspace = true }
-codex-features = { workspace = true }
-codex-login = { workspace = true }
-codex-runtime-agent-instance = { workspace = true }
-codex-keyring-store = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-models-manager = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-response-debug-context = { workspace = true }
-codex-secrets = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-agent-identity = { workspace = true }
+agent-core-aws-auth = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-feedback = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-runtime-agent-instance = { workspace = true }
+agent-core-keyring-store = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-models-manager = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-response-debug-context = { workspace = true }
+agent-core-secrets = { workspace = true }
 http = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -41,9 +41,9 @@ url = { workspace = true }
 
 [dev-dependencies]
 base64 = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
-codex-utils-redacted-string = { workspace = true }
-codex-utils-rustls-provider = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
+agent-core-utils-redacted-string = { workspace = true }
+agent-core-utils-rustls-provider = { workspace = true }
 pretty_assertions = { workspace = true }
 rcgen = { workspace = true }
 rustls = { workspace = true }

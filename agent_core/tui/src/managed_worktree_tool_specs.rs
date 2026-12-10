@@ -1,7 +1,7 @@
 //! Bounded model-facing contracts for the local managed-worktree service.
 
-use codex_app_server_protocol::DynamicToolFunctionSpec;
-use codex_app_server_protocol::DynamicToolSpec;
+use agent_core_app_server_protocol::DynamicToolFunctionSpec;
+use agent_core_app_server_protocol::DynamicToolSpec;
 use serde_json::json;
 
 pub(crate) fn specs() -> Vec<DynamicToolSpec> {

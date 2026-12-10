@@ -4,19 +4,19 @@
 use crate::CodexThread;
 use crate::GuardianAuthorizationVersion;
 use crate::context::GuardianReviewEvidence;
-use codex_protocol::error::Result;
+use agent_core_protocol::error::Result;
 
 /// Authorization and policy captured for a score; consumers must revalidate before approval.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScoreAuthorization {
-    pub permissions: codex_guardian_context::PermissionContext,
-    pub settings: codex_protocol::protocol::ThreadSettingsSnapshot,
-    pub environments: Vec<codex_protocol::protocol::TurnEnvironmentSelection>,
+    pub permissions: agent_core_guardian_context::PermissionContext,
+    pub settings: agent_core_protocol::protocol::ThreadSettingsSnapshot,
+    pub environments: Vec<agent_core_protocol::protocol::TurnEnvironmentSelection>,
     pub local: GuardianAuthorizationVersion,
     pub review_context_revision: u64,
     pub root: Option<GuardianAuthorizationVersion>,
     pub root_review_context_revision: Option<u64>,
-    pub model: Option<std::sync::Arc<codex_protocol::openai_models::ModelInfo>>,
+    pub model: Option<std::sync::Arc<agent_core_protocol::openai_models::ModelInfo>>,
 }
 
 impl ScoreAuthorization {
@@ -30,14 +30,14 @@ impl ScoreAuthorization {
     /// Captures the thread authorization and policy for the supplied permission evidence.
     pub async fn current(
         thread: &CodexThread,
-        permissions: &codex_guardian_context::PermissionContext,
+        permissions: &agent_core_guardian_context::PermissionContext,
     ) -> Result<Self> {
         Self::for_session(&thread.session, permissions).await
     }
 
     pub(crate) async fn for_session(
         session: &crate::session::session::Session,
-        permissions: &codex_guardian_context::PermissionContext,
+        permissions: &agent_core_guardian_context::PermissionContext,
     ) -> Result<Self> {
         let root = session.guardian_root_snapshot().await?;
         let history = session.conversation_history_snapshot().await;
@@ -61,7 +61,7 @@ impl ScoreAuthorization {
             model: session
                 .services
                 .thread_extension_data
-                .get::<codex_protocol::openai_models::ModelInfo>(),
+                .get::<agent_core_protocol::openai_models::ModelInfo>(),
         })
     }
 }

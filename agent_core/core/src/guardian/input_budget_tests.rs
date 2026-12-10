@@ -1,16 +1,16 @@
 //! Exercises reviewer history safety at cancellation and budget boundaries.
 
 use super::*;
-use codex_guardian_context::ContextBudgeting;
-use codex_guardian_context::ContextPresentation;
-use codex_guardian_context::ContextProfile;
-use codex_guardian_context::PlannedAction;
-use codex_guardian_context::PlannedActionKind;
-use codex_guardian_context::TruncationObservation;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::TurnAbortReason;
+use agent_core_guardian_context::ContextBudgeting;
+use agent_core_guardian_context::ContextPresentation;
+use agent_core_guardian_context::ContextProfile;
+use agent_core_guardian_context::PlannedAction;
+use agent_core_guardian_context::PlannedActionKind;
+use agent_core_guardian_context::TruncationObservation;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::TurnAbortReason;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -25,7 +25,7 @@ async fn finalization_exports_loss_totals_only_for_accepted_input(window: i64) {
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -93,7 +93,7 @@ async fn finalization_exports_loss_totals_only_for_accepted_input(window: i64) {
         .flat_map(opentelemetry_sdk::metrics::data::ScopeMetrics::metrics)
     {
         match metric.name() {
-            codex_otel::GUARDIAN_REVIEW_TRUNCATION_METRIC => {
+            agent_core_otel::GUARDIAN_REVIEW_TRUNCATION_METRIC => {
                 let AggregatedMetrics::U64(MetricData::Sum(sum)) = metric.data() else {
                     panic!("expected loss counter");
                 };
@@ -106,7 +106,7 @@ async fn finalization_exports_loss_totals_only_for_accepted_input(window: i64) {
                     counts.insert(tags, point.value());
                 }
             }
-            codex_otel::GUARDIAN_REVIEW_TRUNCATION_BYTES_METRIC => {
+            agent_core_otel::GUARDIAN_REVIEW_TRUNCATION_BYTES_METRIC => {
                 let AggregatedMetrics::F64(MetricData::Histogram(histogram)) = metric.data() else {
                     panic!("expected loss histogram");
                 };
@@ -161,7 +161,7 @@ fn required_context(text: String) -> ComposedContext {
     };
     let profile = ContextProfile::synchronous();
     let context =
-        super::super::prompt::collect_guardian_context(codex_guardian_context::SectionInput {
+        super::super::prompt::collect_guardian_context(agent_core_guardian_context::SectionInput {
             target: profile.target,
             history: &[],
             transcript: &profile.transcript,
@@ -178,14 +178,14 @@ fn required_context(text: String) -> ComposedContext {
             node_repl: None,
         })
         .expect("collect required context");
-    codex_guardian_context::prepare_context(
+    agent_core_guardian_context::prepare_context(
         std::borrow::Cow::Owned(context),
         &profile,
         /*entry_number_offset*/ 0,
         ContextPresentation::SyncFull {
             session_id: "test-parent",
         },
-        codex_guardian_context::ContextBudgeting::Fixed,
+        agent_core_guardian_context::ContextBudgeting::Fixed,
         &[],
     )
     .expect("prepare required context")
@@ -258,7 +258,7 @@ async fn feasibility_rejects_required_evidence_inside_the_reserved_margin() {
     let (session, mut turn) = crate::session::tests::make_session_and_context().await;
     let context = required_context("required action".to_owned());
     let base = session.get_prompt_base_instructions().await;
-    let prefix = codex_protocol::protocol::TruncationPolicy::Bytes(base.text.len()).token_budget();
+    let prefix = agent_core_protocol::protocol::TruncationPolicy::Bytes(base.text.len()).token_budget();
     let model = Arc::make_mut(&mut Arc::make_mut(&mut turn.initial_settings).model_info);
     model.effective_context_window_percent = 100;
     Arc::make_mut(&mut turn.config).model_context_window =
@@ -344,7 +344,7 @@ async fn compacted_review_restores_originals_once_and_persists_the_request_prefi
                 acceptance_order: Some(0),
                 ..Default::default()
             },
-            codex_thread_store::PersistContext::Standard,
+            agent_core_thread_store::PersistContext::Standard,
         )
         .await
         .expect("record review input");
@@ -370,7 +370,7 @@ async fn compacted_review_restores_originals_once_and_persists_the_request_prefi
     )
     .await
     .unwrap();
-    let context = codex_guardian_context::prepare_context(
+    let context = agent_core_guardian_context::prepare_context(
         std::borrow::Cow::Owned(collected.sections),
         &collected.profile,
         /*entry_number_offset*/ 0,

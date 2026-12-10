@@ -5,12 +5,12 @@ use super::BoardClock;
 use super::configure;
 use super::done;
 use anyhow::Context;
-use codex_core::TurnInputRequest;
-use codex_features::Feature;
-use codex_features::RemoteMessageBoardConfigToml;
-use codex_protocol::openai_models::ToolMode;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::Op;
+use agent_core_core::TurnInputRequest;
+use agent_core_features::Feature;
+use agent_core_features::RemoteMessageBoardConfigToml;
+use agent_core_protocol::openai_models::ToolMode;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::Op;
 use core_test_support::context_snapshot;
 use core_test_support::context_snapshot::ContextSnapshotOptions;
 use core_test_support::context_snapshot::SnapshotEntry;
@@ -43,8 +43,8 @@ async fn remote_board_uses_the_existing_tools_and_session_identity() -> anyhow::
         .with_config(move |config| {
             configure(config);
             config.ephemeral = true;
-            config.current_time_reminder = Some(codex_core::config::CurrentTimeReminderConfig {
-                clock_source: codex_features::CurrentTimeSource::External,
+            config.current_time_reminder = Some(agent_core_core::config::CurrentTimeReminderConfig {
+                clock_source: agent_core_features::CurrentTimeSource::External,
                 ..Default::default()
             });
             config.multi_agent_v2.message_board_remote = Some(RemoteMessageBoardConfigToml {
@@ -54,7 +54,7 @@ async fn remote_board_uses_the_existing_tools_and_session_identity() -> anyhow::
             });
         })
         .with_model_info_override("gpt-5.5", |model| {
-            model.multi_agent_version = Some(codex_protocol::protocol::MultiAgentVersion::V2);
+            model.multi_agent_version = Some(agent_core_protocol::protocol::MultiAgentVersion::V2);
         })
         .with_external_time_provider(Arc::new(BoardClock::Available))
         .build_with_auto_env(&server)

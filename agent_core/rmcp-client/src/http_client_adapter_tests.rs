@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use codex_exec_server::HttpRedirectPolicy;
+use agent_core_exec_server::HttpRedirectPolicy;
 use http::HeaderMap;
 use http::HeaderValue;
 use http::header::AUTHORIZATION;
@@ -330,22 +330,22 @@ impl crate::AuthProviderResolver for AsyncRequestAuth {
     fn resolve<'a>(
         &'a self,
         _headers: &'a HeaderMap,
-    ) -> futures::future::BoxFuture<'a, Result<codex_api::SharedAuthProvider, codex_api::AuthError>>
+    ) -> futures::future::BoxFuture<'a, Result<agent_core_api::SharedAuthProvider, agent_core_api::AuthError>>
     {
         Box::pin(async move {
             tokio::task::yield_now().await;
             let id = self
                 .requests
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Ok(std::sync::Arc::new(SelectedRequestAuth(id)) as codex_api::SharedAuthProvider)
+            Ok(std::sync::Arc::new(SelectedRequestAuth(id)) as agent_core_api::SharedAuthProvider)
         })
     }
 }
 
 struct SelectedRequestAuth(usize);
 
-impl codex_api::AuthProvider for SelectedRequestAuth {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+impl agent_core_api::AuthProvider for SelectedRequestAuth {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         headers.remove("x-openai-agent-assertion");
         headers.insert(
             AUTHORIZATION,
@@ -354,7 +354,7 @@ impl codex_api::AuthProvider for SelectedRequestAuth {
         Ok(())
     }
 
-    fn apply_auth_headers(&self, mut headers: HeaderMap) -> codex_api::AuthHeadersFuture<'_> {
+    fn apply_auth_headers(&self, mut headers: HeaderMap) -> agent_core_api::AuthHeadersFuture<'_> {
         Box::pin(async move {
             self.add_auth_headers(&mut headers)?;
             Ok(headers)
@@ -364,9 +364,9 @@ impl codex_api::AuthProvider for SelectedRequestAuth {
 
 #[tokio::test]
 async fn requests_await_auth_and_stop_assertion_redirects() -> anyhow::Result<()> {
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use futures::StreamExt;
     use rmcp::transport::streamable_http_client::StreamableHttpClient;
     use std::collections::HashMap;
@@ -486,9 +486,9 @@ async fn requests_await_auth_and_stop_assertion_redirects() -> anyhow::Result<()
 
 #[tokio::test]
 async fn automatic_event_stream_reconnect_refreshes_request_auth() -> anyhow::Result<()> {
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use rmcp::model::ClientCapabilities;
     use rmcp::model::Implementation;
     use rmcp::model::InitializeRequestParams;
@@ -629,9 +629,9 @@ async fn automatic_event_stream_reconnect_refreshes_request_auth() -> anyhow::Re
 async fn rejection_of_a_reply_cannot_answer_a_request_with_the_same_id() -> anyhow::Result<()> {
     use std::sync::Arc;
 
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use rmcp::model::JsonRpcMessage;
     use rmcp::transport::streamable_http_client::StreamableHttpClient;
     use rmcp::transport::streamable_http_client::StreamableHttpPostResponse;
@@ -746,7 +746,7 @@ struct Reply404FixtureConfig {
 }
 
 struct FloodGateHttpClient {
-    inner: codex_exec_server::RouteAwareHttpClient,
+    inner: agent_core_exec_server::RouteAwareHttpClient,
     started: tokio::sync::Notify,
     release: tokio_util::sync::CancellationToken,
     expiry_started: tokio::sync::Notify,
@@ -757,13 +757,13 @@ struct FloodGateHttpClient {
     delete_release: tokio_util::sync::CancellationToken,
 }
 
-impl codex_exec_server::HttpClient for FloodGateHttpClient {
+impl agent_core_exec_server::HttpClient for FloodGateHttpClient {
     fn http_request(
         &self,
-        params: codex_exec_server::HttpRequestParams,
+        params: agent_core_exec_server::HttpRequestParams,
     ) -> futures::future::BoxFuture<
         '_,
-        Result<codex_exec_server::HttpRequestResponse, codex_exec_server::ExecServerError>,
+        Result<agent_core_exec_server::HttpRequestResponse, agent_core_exec_server::ExecServerError>,
     > {
         if self.gate_recovery_delete
             && params.method == "DELETE"
@@ -774,24 +774,24 @@ impl codex_exec_server::HttpClient for FloodGateHttpClient {
             Box::pin(async move {
                 self.delete_started.notify_one();
                 self.delete_release.cancelled().await;
-                codex_exec_server::HttpClient::http_request(&self.inner, params).await
+                agent_core_exec_server::HttpClient::http_request(&self.inner, params).await
             })
         } else {
-            codex_exec_server::HttpClient::http_request(&self.inner, params)
+            agent_core_exec_server::HttpClient::http_request(&self.inner, params)
         }
     }
 
     fn http_request_stream(
         &self,
-        params: codex_exec_server::HttpRequestParams,
+        params: agent_core_exec_server::HttpRequestParams,
     ) -> futures::future::BoxFuture<
         '_,
         Result<
             (
-                codex_exec_server::HttpRequestResponse,
-                codex_exec_server::HttpResponseBodyStream,
+                agent_core_exec_server::HttpRequestResponse,
+                agent_core_exec_server::HttpResponseBodyStream,
             ),
-            codex_exec_server::ExecServerError,
+            agent_core_exec_server::ExecServerError,
         >,
     > {
         let body = params
@@ -813,7 +813,7 @@ impl codex_exec_server::HttpClient for FloodGateHttpClient {
         Box::pin(async move {
             let pending_params = (self.stall_initialize_body && initialize).then(|| params.clone());
             let mut response =
-                codex_exec_server::HttpClient::http_request_stream(&self.inner, params).await?;
+                agent_core_exec_server::HttpClient::http_request_stream(&self.inner, params).await?;
             if let Some(mut pending_params) = pending_params
                 && response.0.headers.iter().any(|header| {
                     header.name.eq_ignore_ascii_case("mcp-session-id")
@@ -834,7 +834,7 @@ impl codex_exec_server::HttpClient for FloodGateHttpClient {
                     let _ = tokio::io::copy(&mut socket, &mut tokio::io::sink()).await;
                 });
                 response.1 =
-                    codex_exec_server::HttpClient::http_request_stream(&self.inner, pending_params)
+                    agent_core_exec_server::HttpClient::http_request_stream(&self.inner, pending_params)
                         .await?
                         .1;
             }
@@ -872,9 +872,9 @@ struct Reply404Fixture {
 }
 
 async fn start_reply_404_fixture(config: Reply404FixtureConfig) -> anyhow::Result<Reply404Fixture> {
-    use codex_exec_server::RouteAwareHttpClient;
-    use codex_http_client::HttpClientFactory;
-    use codex_http_client::OutboundProxyPolicy;
+    use agent_core_exec_server::RouteAwareHttpClient;
+    use agent_core_http_client::HttpClientFactory;
+    use agent_core_http_client::OutboundProxyPolicy;
     use rmcp::model::ClientCapabilities;
     use rmcp::model::Implementation;
     use rmcp::model::InitializeRequestParams;

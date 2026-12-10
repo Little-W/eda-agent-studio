@@ -10,15 +10,15 @@ use app_test_support::TestAppServerBuilder;
 use app_test_support::mount_backend_analytics_events;
 use app_test_support::wait_for_plugin_analytics_payload;
 use app_test_support::write_chatgpt_auth;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginInstallParams;
-use codex_app_server_protocol::PluginInstallResponse;
-use codex_app_server_protocol::PluginInstalledResponse;
-use codex_app_server_protocol::PluginReconcileChangedPlugin;
-use codex_app_server_protocol::PluginReconcileResponse;
-use codex_app_server_protocol::PluginShareCheckoutResponse;
-use codex_app_server_protocol::RequestId;
-use codex_config::types::AuthCredentialsStoreMode;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginInstallParams;
+use agent_core_app_server_protocol::PluginInstallResponse;
+use agent_core_app_server_protocol::PluginInstalledResponse;
+use agent_core_app_server_protocol::PluginReconcileChangedPlugin;
+use agent_core_app_server_protocol::PluginReconcileResponse;
+use agent_core_app_server_protocol::PluginShareCheckoutResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_config::types::AuthCredentialsStoreMode;
 use common::ALLOW_HTTP_BUNDLE_DOWNLOADS;
 use common::PluginArchiveSigningFixture;
 use pretty_assertions::assert_eq;
@@ -43,12 +43,12 @@ use wiremock::matchers::query_param;
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 const REMOTE_PLUGIN_ID: &str = "plugins~Plugin_00000000000000000000000000000000";
 const CACHE_DIR: &str = "plugins/cache/openai-curated-remote/linear";
-const MANIFEST: &str = ".codex-plugin/plugin.json";
+const MANIFEST: &str = ".agent-core-plugin/plugin.json";
 
-fn app_server(server: &MockServer, codex_home: &Path) -> Result<TestAppServerBuilder> {
+fn app_server(server: &MockServer, agent_core_home: &Path) -> Result<TestAppServerBuilder> {
     let base_url = format!("{}/backend-api/", server.uri());
     std::fs::write(
-        codex_home.join("config.toml"),
+        agent_core_home.join("config.toml"),
         format!(
             r#"
 chatgpt_base_url = "{base_url}"
@@ -59,7 +59,7 @@ plugins = true
         ),
     )?;
     write_chatgpt_auth(
-        codex_home,
+        agent_core_home,
         ChatGptAuthFixture::new("chatgpt-token")
             .account_id("account-123")
             .chatgpt_user_id("user-123")
@@ -67,7 +67,7 @@ plugins = true
         AuthCredentialsStoreMode::File,
     )?;
     Ok(TestAppServer::builder()
-        .with_codex_home(codex_home)
+        .with_codex_home(agent_core_home)
         .without_managed_config()
         // The mock backend uses the auth fixture even on a workload-identity devbox.
         .with_env_overrides(&[
@@ -173,7 +173,7 @@ async fn reconcile(app: &mut TestAppServer) -> Result<PluginReconcileResponse> {
 async fn unsigned_install_skips_signing_keys() -> Result<()> {
     let fixture = PluginArchiveSigningFixture::load()?;
     let server = MockServer::start().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut plugin = catalog_plugin(&server, "1.2.3");
     plugin["status"] = json!("ENABLED");
     catalog_detail(REMOTE_PLUGIN_ID, plugin)
@@ -195,7 +195,7 @@ async fn unsigned_install_skips_signing_keys() -> Result<()> {
         .mount(&server)
         .await;
 
-    let mut app = app_server(&server, codex_home.path())?
+    let mut app = app_server(&server, agent_core_home.path())?
         .build_initialized()
         .await?;
     let id = app
@@ -215,7 +215,7 @@ async fn unsigned_install_skips_signing_keys() -> Result<()> {
         }
     );
     assert!(
-        codex_home
+        agent_core_home
             .path()
             .join(CACHE_DIR)
             .join("1.2.3")
@@ -230,8 +230,8 @@ async fn unsigned_install_skips_signing_keys() -> Result<()> {
 async fn reconcile_materializes_remote_releases_and_preserves_the_cache() -> Result<()> {
     let fixture = PluginArchiveSigningFixture::load()?;
     let server = MockServer::start().await;
-    let codex_home = TempDir::new()?;
-    let mut app = app_server(&server, codex_home.path())?
+    let agent_core_home = TempDir::new()?;
+    let mut app = app_server(&server, agent_core_home.path())?
         .with_args(&[
             "-c",
             "features.remote_plugin=false",
@@ -241,7 +241,7 @@ async fn reconcile_materializes_remote_releases_and_preserves_the_cache() -> Res
         .build_initialized()
         .await?;
     app.start_thread(Default::default()).await?;
-    let cache = codex_home.path().join(CACHE_DIR);
+    let cache = agent_core_home.path().join(CACHE_DIR);
     let snapshot = |plugin: &Value| {
         installed_snapshot(
             query_param("includeDownloadUrls", "true"),
@@ -370,7 +370,7 @@ async fn share_checkout_verifies_before_writing_local_files() -> Result<()> {
     let fixture = PluginArchiveSigningFixture::load()?;
     for tampered in [true, false] {
         let server = MockServer::start().await;
-        let codex_home = TempDir::new()?;
+        let agent_core_home = TempDir::new()?;
         let home = TempDir::new()?;
         let mut plugin = catalog_plugin(&server, "1.2.3");
         plugin["release"]["signing"] = fixture.signing.clone();
@@ -400,7 +400,7 @@ async fn share_checkout_verifies_before_writing_local_files() -> Result<()> {
             .mount(&server)
             .await;
         let home_env = home.path().to_string_lossy();
-        let mut app = app_server(&server, codex_home.path())?
+        let mut app = app_server(&server, agent_core_home.path())?
             .without_auto_env()
             .with_env_overrides(&[("HOME", Some(&home_env)), ("USERPROFILE", Some(&home_env))])
             .build_initialized()
@@ -413,7 +413,7 @@ async fn share_checkout_verifies_before_writing_local_files() -> Result<()> {
             .await?;
         let checkout = home.path().join("plugins").join("linear");
         let marketplace = home.path().join(".agents/plugins/marketplace.json");
-        let mapping = codex_home
+        let mapping = agent_core_home
             .path()
             .join(".tmp/plugin-share-local-paths-v1.json");
         if tampered {
@@ -455,8 +455,8 @@ async fn install_verifies_eval_archives_before_cloud_mutation() -> Result<()> {
     ] {
         let materialized = expected_outcome.is_some() || backend_rejects;
         let server = MockServer::start().await;
-        let codex_home = TempDir::new()?;
-        let installed = codex_home.path().join(CACHE_DIR).join("1.2.3");
+        let agent_core_home = TempDir::new()?;
+        let installed = agent_core_home.path().join(CACHE_DIR).join("1.2.3");
         let requested_id = "linear-alias";
         let mut plugin = catalog_plugin(&server, "1.2.3");
         plugin["release"]["id"] = json!(release_id);
@@ -482,7 +482,7 @@ async fn install_verifies_eval_archives_before_cloud_mutation() -> Result<()> {
             .mount(&server)
             .await;
         mount_backend_analytics_events(&server).await;
-        let mut app = app_server(&server, codex_home.path())?
+        let mut app = app_server(&server, agent_core_home.path())?
             .build_initialized()
             .await?;
         app.start_thread(Default::default()).await?;

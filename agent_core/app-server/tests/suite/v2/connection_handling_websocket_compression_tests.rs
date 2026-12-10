@@ -7,12 +7,12 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
 use app_test_support::create_mock_responses_server_sequence_unchecked;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_transport::WEBSOCKET_COMPRESSION_HEADER;
-use codex_app_server_transport::ZSTD_STREAM_PROTOCOL;
-use codex_app_server_transport::ZstdDecoder;
-use codex_app_server_transport::ZstdEncoder;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_transport::WEBSOCKET_COMPRESSION_HEADER;
+use agent_core_app_server_transport::ZSTD_STREAM_PROTOCOL;
+use agent_core_app_server_transport::ZstdDecoder;
+use agent_core_app_server_transport::ZstdEncoder;
 use futures::SinkExt;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
@@ -28,8 +28,8 @@ use tokio_tungstenite::tungstenite::http::HeaderValue;
 async fn websocket_compression_requires_server_feature() -> Result<()> {
     for enabled in [false, true] {
         let server = create_mock_responses_server_sequence_unchecked(Vec::new()).await;
-        let codex_home = TempDir::new()?;
-        create_config_toml(codex_home.path(), &server.uri(), "never")?;
+        let agent_core_home = TempDir::new()?;
+        create_config_toml(agent_core_home.path(), &server.uri(), "never")?;
         let args = if enabled {
             vec![
                 "-c".to_string(),
@@ -39,7 +39,7 @@ async fn websocket_compression_requires_server_feature() -> Result<()> {
             Vec::new()
         };
         let (mut process, address) =
-            spawn_websocket_server_with_args(codex_home.path(), "ws://127.0.0.1:0", &args).await?;
+            spawn_websocket_server_with_args(agent_core_home.path(), "ws://127.0.0.1:0", &args).await?;
         let mut request = format!("ws://{address}").into_client_request()?;
         request.headers_mut().insert(
             WEBSOCKET_COMPRESSION_HEADER,

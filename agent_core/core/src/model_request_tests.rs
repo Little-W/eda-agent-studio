@@ -1,7 +1,7 @@
 //! Interceptors can transform incremental events and retain upstream cancellation.
 use super::*;
 use crate::client_common::SamplingStream;
-use codex_extension_api::ResponseEvent;
+use agent_core_extension_api::ResponseEvent;
 use futures::StreamExt;
 use pretty_assertions::assert_eq;
 use std::time::Duration;
@@ -39,7 +39,7 @@ async fn interceptors_forward_before_completion_in_order_and_cancel_upstream() {
             }
             .map(|event| {
                 event.event.map_err(|error| {
-                    codex_extension_api::ModelResponseError::Stream(error.to_string())
+                    agent_core_extension_api::ModelResponseError::Stream(error.to_string())
                 })
             }),
         ),

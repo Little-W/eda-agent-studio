@@ -4,6 +4,13 @@
 import type { FuzzyFileSearchMatchType } from "./FuzzyFileSearchMatchType";
 
 /**
- * Superset of [`codex_file_search::FileMatch`]
+ * Superset of [`agent_core_file_search::FileMatch`]
  */
-export type FuzzyFileSearchResult = { root: string, path: string, match_type: FuzzyFileSearchMatchType, file_name: string, score: number, indices: Array<number> | null, };
+export type FuzzyFileSearchResult = {
+  root: string;
+  path: string;
+  match_type: FuzzyFileSearchMatchType;
+  file_name: string;
+  score: number;
+  indices: Array<number> | null;
+};

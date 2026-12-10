@@ -11,14 +11,13 @@ import { KNOWN_PROVIDER_ICON_NAMES } from "./provider-icon-names.js";
  */
 export const PROMPT_SENTINEL = "{{{prompt}}}";
 
-// Prompt forms are taken from each CLI's own `--help`. claude, codex, and pi
+// Prompt forms are taken from each CLI's own `--help`. claude and pi
 // take the prompt as a trailing positional. opencode's positional is the
 // project directory, so its prompt goes through `--prompt`, written in the
 // `--flag=value` form to keep it one argv entry that can be dropped whole when
 // no prompt is typed.
 export const DEFAULT_TERMINAL_PROFILES: readonly TerminalProfile[] = [
   { id: "claude", name: "Claude Code", command: "claude", args: [PROMPT_SENTINEL], icon: "claude" },
-  { id: "codex", name: "Codex", command: "codex", args: [PROMPT_SENTINEL], icon: "codex" },
   {
     id: "opencode",
     name: "OpenCode",
@@ -181,7 +180,7 @@ const GLOBAL_OPTIONS_WITH_VALUES_BY_COMMAND = new Map<string, ReadonlySet<string
     ]),
   ],
   [
-    "codex",
+    "agent_core",
     new Set([
       "--add-dir",
       "--ask-for-approval",
@@ -262,10 +261,10 @@ const GLOBAL_OPTIONS_WITH_VALUES_BY_COMMAND = new Map<string, ReadonlySet<string
 //
 // Keyed on the command's base name, not the profile id: profiles created
 // through the settings UI get generated ids (`profile_<timestamp>_<random>`),
-// so a real user's Codex profile is never id `codex`. The base name also
-// normalizes `/usr/local/bin/codex` and `codex.cmd` onto the same agent.
+// so a real user's Agent Core profile is never id `agent_core`. The base name also
+// normalizes `/usr/local/bin/agent_core` and `agent_core.cmd` onto the same agent.
 //
-// User args are preserved: `codex --yolo` becomes `codex --yolo {{{prompt}}}`.
+// User args are preserved: `agent_core --yolo` becomes `agent_core --yolo {{{prompt}}}`.
 // The appended form comes from the shipped default for that command, so
 // opencode gets `--prompt=` rather than a trailing positional, which it would
 // read as a project directory. A profile that already carries the sentinel
@@ -273,7 +272,7 @@ const GLOBAL_OPTIONS_WITH_VALUES_BY_COMMAND = new Map<string, ReadonlySet<string
 // is written back, so this stays a read-time adoption with no version stamp and
 // no daemon-start hook.
 // Any positional means this is not the bare interactive form we can safely
-// adopt. It may be a subcommand (`codex --profile work login`) or an existing
+// adopt. It may be a subcommand (`agent_core --profile work login`) or an existing
 // prompt/project argument. Option assignments carry their value inline; known
 // split options consume the next argv entry before positional detection.
 function hasPositionalArg(command: string, args: readonly string[]): boolean {

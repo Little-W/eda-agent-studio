@@ -3,7 +3,7 @@
 //! with an error so exports cannot silently fall back to stale or static credentials.
 
 use crate::config::OtelHeadersHelper;
-use codex_http_client::NetworkPolicy;
+use agent_core_http_client::NetworkPolicy;
 use http::HeaderMap;
 use std::fmt;
 use std::io;
@@ -131,35 +131,35 @@ async fn refresh_headers(
 
 async fn run_configured_helper(config: &OtelHeadersHelper) -> HeaderResult {
     if !config.managed {
-        return run_helper(&config.command, &config.codex_home).await;
+        return run_helper(&config.command, &config.agent_core_home).await;
     }
     let executable = Path::new(&config.command);
     let parent = executable
         .parent()
         .filter(|_| executable.is_absolute())
         .ok_or("managed OTel helper requires an absolute executable path")?;
-    let mut process = codex_utils_process::background_command(executable);
+    let mut process = agent_core_utils_process::background_command(executable);
     process.current_dir(parent);
-    codex_http_headers_helper::run(process)
+    agent_core_http_headers_helper::run(process)
         .await
         .map_err(|error| format!("managed OTel helper {}: {error}", executable.display()))
 }
 
 async fn run_helper(command: &str, cwd: &Path) -> HeaderResult {
     #[cfg(windows)]
-    let mut process = codex_http_headers_helper::shell_command(command);
+    let mut process = agent_core_http_headers_helper::shell_command(command);
     #[cfg(not(windows))]
     let mut process = {
         // Executable paths containing spaces need no shell quoting.
         let executable = cwd.join(command);
         if executable.is_file() {
-            codex_utils_process::background_command(executable)
+            agent_core_utils_process::background_command(executable)
         } else {
-            codex_http_headers_helper::shell_command(command)
+            agent_core_http_headers_helper::shell_command(command)
         }
     };
     process.current_dir(cwd);
-    codex_http_headers_helper::run(process)
+    agent_core_http_headers_helper::run(process)
         .await
         .map_err(|err| err.to_string())
 }

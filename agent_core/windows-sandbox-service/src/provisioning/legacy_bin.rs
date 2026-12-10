@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::ensure;
-use codex_windows_sandbox::DirectoryOpenDisposition;
+use agent_core_windows_sandbox::DirectoryOpenDisposition;
 use windows::Win32::Foundation::BOOL;
 use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
 use windows_sys::Win32::Security as security;
@@ -17,7 +17,7 @@ use windows_sys::Win32::Storage::FileSystem as fs;
 pub(crate) fn prepare(home: &Path, owner: BorrowedHandle<'_>) -> Result<()> {
     let bin = home.join(".sandbox-bin");
     let open = || {
-        codex_windows_sandbox::open_directory_no_reparse(
+        agent_core_windows_sandbox::open_directory_no_reparse(
             &bin,
             fs::READ_CONTROL | fs::WRITE_DAC,
             fs::FILE_SHARE_READ | fs::FILE_SHARE_WRITE | fs::FILE_SHARE_DELETE,
@@ -50,7 +50,7 @@ fn upgrade_legacy_system_entry(acl: &mut [u32], control: u16) -> Result<()> {
         control & security::SE_DACL_PROTECTED != 0,
         "expected a protected legacy sandbox bin ACL"
     );
-    let system = codex_windows_sandbox::resolve_sid("SYSTEM")?;
+    let system = agent_core_windows_sandbox::resolve_sid("SYSTEM")?;
     let mut matched = false;
     let dacl = acl.as_mut_ptr().cast::<security::ACL>();
     for index in 0..u32::from(unsafe { (*dacl).AceCount }) {

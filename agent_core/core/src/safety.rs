@@ -1,13 +1,13 @@
-use codex_apply_patch::ApplyPatchAction;
-use codex_apply_patch::ApplyPatchFileChange;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSandboxPolicyContext;
-use codex_protocol::permissions::LocalFileSystemPolicyMatcher;
-use codex_protocol::protocol::AskForApproval;
-use codex_sandboxing::get_platform_sandbox;
-use codex_utils_path_uri::PathUri;
+use agent_core_apply_patch::ApplyPatchAction;
+use agent_core_apply_patch::ApplyPatchFileChange;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSandboxPolicyContext;
+use agent_core_protocol::permissions::LocalFileSystemPolicyMatcher;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_sandboxing::get_platform_sandbox;
+use agent_core_utils_path_uri::PathUri;
 use std::io;
 
 const PATCH_REJECTED_OUTSIDE_PROJECT_REASON: &str =

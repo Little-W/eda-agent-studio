@@ -1,8 +1,8 @@
 //! Watches one missing-path observation per physical executor connection. Changes,
 //! supersession and transport loss invalidate the observation without a clock deadline.
 
-use codex_exec_server_protocol::JSONRPCErrorError;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_exec_server_protocol::JSONRPCErrorError;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::io;

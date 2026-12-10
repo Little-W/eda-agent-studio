@@ -30,15 +30,15 @@ fn package(root: &Path, version: &str) -> PathBuf {
         std::fs::create_dir_all(root.join(dir)).expect("package directory");
     }
     let bin = root.join("bin/codex");
-    codex_utils_cargo_bin::write_executable(&bin, &format!("#!/bin/sh\necho 'codex {version}'\n"))
+    agent_core_utils_cargo_bin::write_executable(&bin, &format!("#!/bin/sh\necho 'codex {version}'\n"))
         .expect("codex executable");
-    for file in ["bin/codex-code-mode-host", "codex-path/rg"] {
-        codex_utils_cargo_bin::write_executable(&root.join(file), "runtime")
+    for file in ["bin/agent-core-code-mode-host", "codex-path/rg"] {
+        agent_core_utils_cargo_bin::write_executable(&root.join(file), "runtime")
             .expect("executable helper");
     }
     std::fs::write(root.join("codex-resources/nested/runtime"), b"runtime").expect("package file");
     if cfg!(target_os = "linux") {
-        codex_utils_cargo_bin::write_executable(&root.join("codex-resources/bwrap"), "runtime")
+        agent_core_utils_cargo_bin::write_executable(&root.join("codex-resources/bwrap"), "runtime")
             .expect("executable bwrap");
     }
     std::fs::write(
@@ -159,7 +159,7 @@ async fn incomplete_source_fails_without_selecting_it() {
     let temp = tempfile::TempDir::new().expect("temp");
     let source = temp.path().join("package");
     let bin = package(&source, "0.152.0");
-    std::fs::remove_file(source.join("bin/codex-code-mode-host")).expect("remove helper");
+    std::fs::remove_file(source.join("bin/agent-core-code-mode-host")).expect("remove helper");
     let home = temp.path().join("home");
     let error = prepare_from_package(
         &daemon(&home),
@@ -171,7 +171,7 @@ async fn incomplete_source_fails_without_selecting_it() {
     )
     .await
     .expect_err("incomplete package");
-    assert!(error.to_string().contains("bin/codex-code-mode-host"));
+    assert!(error.to_string().contains("bin/agent-core-code-mode-host"));
     assert!(!home.join("packages/app-server-daemon/current").exists());
 }
 
@@ -181,7 +181,7 @@ async fn provisioned_macos_bundle_seeds_from_its_running_executable() {
     let temp = tempfile::TempDir::new().expect("temp");
     let source = temp.path().join("package");
     let launcher = package(&source, "0.1.0-internal-test.202609091200.1");
-    codex_utils_cargo_bin::write_executable(&launcher, "#!/bin/sh\necho codex 0.0.0\n")
+    agent_core_utils_cargo_bin::write_executable(&launcher, "#!/bin/sh\necho codex 0.0.0\n")
         .expect("launcher");
     let bundle = source.join("CodexCLI.app/Contents/MacOS/codex");
     std::fs::create_dir_all(bundle.parent().expect("bundle parent")).expect("bundle dir");

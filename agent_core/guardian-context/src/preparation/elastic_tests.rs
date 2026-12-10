@@ -10,7 +10,7 @@ use crate::Retention;
 use crate::TranscriptFormat;
 use crate::TranscriptRecord;
 use crate::composition::SectionOutput;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -28,13 +28,13 @@ fn entry_caps_bound_required_and_optional_text_preserving_metadata_and_opaque_pa
         "\n",
     );
     let mut expected_record = serde_json::to_value(&record).unwrap();
-    let mut expected_source = codex_history::RetainedSource {
-        id: codex_history::RetainedSourceId {
+    let mut expected_source = agent_core_history::RetainedSource {
+        id: agent_core_history::RetainedSourceId {
             message_id: "assistant".to_owned(),
             turn_id: "turn".to_owned(),
-            role: codex_history::RetainedSourceRole::Assistant,
+            role: agent_core_history::RetainedSourceRole::Assistant,
         },
-        revision: codex_protocol::ResponseItemId::from_server("revision".to_owned()),
+        revision: agent_core_protocol::ResponseItemId::from_server("revision".to_owned()),
         complete: true,
     };
     let mut required = required;
@@ -43,7 +43,7 @@ fn entry_caps_bound_required_and_optional_text_preserving_metadata_and_opaque_pa
     optional.source = Some(expected_source.clone());
     let image = Budgeted::optional(
         SectionContent::Other(ContentItem::InputImage {
-            image: codex_protocol::models::ImageReference::Inline {
+            image: agent_core_protocol::models::ImageReference::Inline {
                 image_url: "data:image/png;base64,original".to_owned(),
             },
             detail: None,
@@ -187,7 +187,7 @@ fn exact_actions_and_permissions_stay_whole_while_supporting_context_is_capped()
     let supporting = "supporting context ".repeat(REPEATS);
     let permissions = "denied path ".repeat(REPEATS);
     let (permission_start, permission_end) =
-        <crate::PermissionContext as codex_context_fragments::ContextualUserFragment>::type_markers(
+        <crate::PermissionContext as agent_core_context_fragments::ContextualUserFragment>::type_markers(
         );
     for kind in [
         crate::PlannedActionKind::Command { json: json.clone() },

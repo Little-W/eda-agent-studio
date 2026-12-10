@@ -11,13 +11,13 @@ use crate::unified_exec::UnifiedExecContext;
 use crate::unified_exec::UnifiedExecProcessManager;
 use crate::unified_exec::process::OutputBuffers;
 use crate::unified_exec::process::UnifiedExecProcess;
-use codex_protocol::items::CommandExecutionStatus;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::Event;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ExecCommandOutputDeltaEvent;
-use codex_protocol::protocol::ExecOutputStream;
-use codex_sandboxing::SandboxType;
+use agent_core_protocol::items::CommandExecutionStatus;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::Event;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ExecCommandOutputDeltaEvent;
+use agent_core_protocol::protocol::ExecOutputStream;
+use agent_core_sandboxing::SandboxType;
 
 use pretty_assertions::assert_eq;
 use tokio::time::Duration;
@@ -36,7 +36,7 @@ async fn streaming_output_harness() -> anyhow::Result<StreamingOutputHarness> {
     let (writer_tx, _writer_rx) = tokio::sync::mpsc::channel::<Vec<u8>>(1);
     let (stdout_tx, stdout_rx) = tokio::sync::broadcast::channel::<Vec<u8>>(8);
     let (exit_tx, exit_rx) = tokio::sync::oneshot::channel::<i32>();
-    let spawned = codex_utils_pty::spawn_from_driver(codex_utils_pty::ProcessDriver {
+    let spawned = agent_core_utils_pty::spawn_from_driver(agent_core_utils_pty::ProcessDriver {
         writer_tx,
         stdout_rx,
         stderr_rx: None,
@@ -312,8 +312,8 @@ async fn exit_watcher_waits_for_late_network_denial_before_classifying_end() -> 
     let cwd = context.step_context.turn.cwd.clone().into();
     let step = Arc::get_mut(&mut context.step_context).expect("unshared test step");
     let model_info = Arc::make_mut(&mut Arc::make_mut(&mut step.settings).model_info);
-    model_info.truncation_policy = codex_protocol::openai_models::TruncationPolicyConfig {
-        mode: codex_protocol::openai_models::TruncationMode::Bytes,
+    model_info.truncation_policy = agent_core_protocol::openai_models::TruncationPolicyConfig {
+        mode: agent_core_protocol::openai_models::TruncationMode::Bytes,
         limit: 4,
     };
     tokio::spawn(exit_watcher(

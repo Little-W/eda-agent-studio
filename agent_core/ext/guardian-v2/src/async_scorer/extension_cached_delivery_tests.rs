@@ -3,8 +3,8 @@
 use crate::async_scorer::conversation::ConversationBackend;
 
 use super::*;
-use codex_core::TurnInputRequest;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::TurnInputRequest;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::responses::ev_custom_tool_call;
 use core_test_support::responses::ev_function_call_with_namespace;
 use core_test_support::responses::mount_sse_once_match;
@@ -325,7 +325,7 @@ async fn confirmed_root_delivery_invalidates_root_and_worker_cached_approvals() 
     assert!(
         snapshot
             .messages
-            .contains(&codex_core::GuardianRootMessage::IncompleteRootInstructions)
+            .contains(&agent_core_core::GuardianRootMessage::IncompleteRootInstructions)
     );
     let store = worker.thread_extension_data();
     let turn_store = ExtensionData::new("approval-turn");

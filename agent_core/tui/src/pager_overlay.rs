@@ -555,9 +555,9 @@ mod tests {
 
     #[test]
     fn footer_hints_display_chords_without_internal_dispatch_keys() {
-        use codex_config::types::KeybindingSpec;
-        use codex_config::types::KeybindingsSpec;
-        use codex_config::types::TuiKeymap;
+        use agent_core_config::types::KeybindingSpec;
+        use agent_core_config::types::KeybindingsSpec;
+        use agent_core_config::types::TuiKeymap;
 
         let mut config = TuiKeymap::default();
         config.pager.page_up = Some(KeybindingsSpec::One(KeybindingSpec(

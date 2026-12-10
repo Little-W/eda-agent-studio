@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::models::ResponseItem;
 use pretty_assertions::assert_eq;
 
 use super::ContextSection;
@@ -207,7 +207,7 @@ fn reused_registry_preserves_section_identity_and_source_roles() {
     ];
     let answers = ["assistant: Publish?\nuser: No.\n".to_string()];
     let reviews = super::PreviousReviews::try_from_fragments(vec![super::PreviousReview {
-        id: codex_thread_context_ids_test_support::thread_context_ids().next_item("review"),
+        id: agent_core_thread_context_ids_test_support::thread_context_ids().next_item("review"),
         fragment: "<guardian_sync_review>debug-secret review</guardian_sync_review>".to_string(),
     }])
     .unwrap();
@@ -230,7 +230,7 @@ fn reused_registry_preserves_section_identity_and_source_roles() {
         connector_id: None,
         source: super::TrustedToolSource::UserConfiguration("debug-secret/config.toml".into()),
     };
-    let repl_items = [codex_protocol::user_input::UserInput::Text {
+    let repl_items = [agent_core_protocol::user_input::UserInput::Text {
         text: "debug-secret result".into(),
         text_elements: Vec::new(),
     }];
@@ -250,7 +250,7 @@ fn reused_registry_preserves_section_identity_and_source_roles() {
         encrypted_content: None,
         id: None,
         role: "user".into(),
-        content: vec![codex_protocol::models::ContentItem::InputText {
+        content: vec![agent_core_protocol::models::ContentItem::InputText {
             text: "Inspect the workspace.".into(),
         }],
         phase: None,
@@ -288,7 +288,7 @@ fn reused_registry_preserves_section_identity_and_source_roles() {
                 ">>> ROOT CONVERSATION END\n".into(),
             ].into_iter().enumerate().map(|(index, text): (usize, String)| {
                 const EVIDENCE_INDICES: [usize; 3] = [3, 4, 5];
-                let content = codex_protocol::models::ContentItem::InputText { text };
+                let content = agent_core_protocol::models::ContentItem::InputText { text };
                 if EVIDENCE_INDICES.contains(&index) { crate::Budgeted::required(content) }
                 else { crate::Budgeted::protected(content) }
             }).collect())}, ContextSection::TrustedUserAnswers { items: vec![
@@ -342,7 +342,7 @@ fn reused_registry_preserves_section_identity_and_source_roles() {
             .into_user_inputs()
             .unwrap();
             let actual_repl = prepared.into_iter().filter(|item| matches!(item,
-                codex_protocol::user_input::UserInput::Text { text, .. } if text.starts_with("<node_repl_review_evidence>")))
+                agent_core_protocol::user_input::UserInput::Text { text, .. } if text.starts_with("<node_repl_review_evidence>")))
                 .collect::<Vec<_>>();
             assert_eq!(
                 actual_repl,

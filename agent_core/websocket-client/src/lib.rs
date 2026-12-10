@@ -10,12 +10,12 @@ use std::sync::Arc;
 use std::task::Context;
 use std::task::Poll;
 
-use codex_http_client::BuildCustomCaTransportError;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::NetworkPermit;
-use codex_http_client::NetworkPolicyDenied;
-use codex_http_client::OutboundProxyRoute;
-use codex_http_client::build_rustls_client_config_with_custom_ca;
+use agent_core_http_client::BuildCustomCaTransportError;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::NetworkPermit;
+use agent_core_http_client::NetworkPolicyDenied;
+use agent_core_http_client::OutboundProxyRoute;
+use agent_core_http_client::build_rustls_client_config_with_custom_ca;
 use futures::FutureExt;
 use futures::Sink;
 use futures::Stream;
@@ -114,7 +114,7 @@ impl WebSocketConnector {
     }
 
     /// Reuse the TLS/proxy configuration with a captured credential's account policy.
-    pub fn with_account_binding(&self, policy: &codex_http_client::NetworkPolicy) -> Option<Self> {
+    pub fn with_account_binding(&self, policy: &agent_core_http_client::NetworkPolicy) -> Option<Self> {
         let policy = self
             .http_client_factory
             .network_policy()
@@ -224,7 +224,7 @@ impl WebSocketConnector {
                 Err(_) => {}
             }
             result.map(|(inner, response)| {
-                let routing_affinity = codex_http_client::ChatGptRoutingAffinity::from_response(
+                let routing_affinity = agent_core_http_client::ChatGptRoutingAffinity::from_response(
                     &uri,
                     response.headers(),
                 );
@@ -259,7 +259,7 @@ fn is_loopback_destination(uri: &Uri) -> bool {
 /// without knowing which concrete network stream route selection produced. Independent revocation
 /// waits preserve both task wakers when the stream and sink are split.
 pub struct WebSocketConnection {
-    routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
+    routing_affinity: Option<agent_core_http_client::ChatGptRoutingAffinity>,
     inner: Option<ConnectionInner>,
     permit: NetworkPermit,
     read_revoked: BoxFuture<'static, ()>,
@@ -294,7 +294,7 @@ impl WebSocketConnection {
     }
 
     /// The scoped routing cookie from this connection's handshake, never account cookies.
-    pub fn routing_affinity(&self) -> Option<&codex_http_client::ChatGptRoutingAffinity> {
+    pub fn routing_affinity(&self) -> Option<&agent_core_http_client::ChatGptRoutingAffinity> {
         self.routing_affinity.as_ref()
     }
 

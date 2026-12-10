@@ -3,16 +3,16 @@
 
 use std::sync::Arc;
 
-use codex_core::GuardianInferenceContext;
-use codex_core::SharedModelsManager;
-use codex_core::config::Config;
-use codex_core::cyber_access_program::ApiKeyCyberAccessPrograms;
-use codex_extension_api::ThreadOriginator;
-use codex_extension_api::ThreadStartInput;
-use codex_features::Feature;
-use codex_login::AgentIdentityAuthPolicy;
-use codex_login::AuthManager;
-use codex_model_provider::ProviderAuthContext;
+use agent_core_core::GuardianInferenceContext;
+use agent_core_core::SharedModelsManager;
+use agent_core_core::config::Config;
+use agent_core_core::cyber_access_program::ApiKeyCyberAccessPrograms;
+use agent_core_extension_api::ThreadOriginator;
+use agent_core_extension_api::ThreadStartInput;
+use agent_core_features::Feature;
+use agent_core_login::AgentIdentityAuthPolicy;
+use agent_core_login::AuthManager;
+use agent_core_model_provider::ProviderAuthContext;
 
 use super::decisions::DecisionsCredential;
 use super::decisions::DecisionsError;
@@ -26,7 +26,7 @@ pub(super) fn decisions_sampler(
     input: &ThreadStartInput<'_, Config>,
     auth_manager: &Arc<AuthManager>,
 ) -> Option<DecisionsSampler> {
-    use codex_agent_identity::ChatGptEnvironment;
+    use agent_core_agent_identity::ChatGptEnvironment;
     let auth_context = input.thread_store.get::<ProviderAuthContext>();
     let result = decisions_api_key(
         &input.config.model_provider_id,
@@ -92,7 +92,7 @@ pub(super) fn decisions_api_key(
                 }
                 return Ok(DecisionsCredential::SavedLogin(Arc::clone(manager)));
             }
-            codex_login::read_openai_api_key_from_env()
+            agent_core_login::read_openai_api_key_from_env()
                 .filter(|key| valid_implicit_decisions_key(key))
                 .map(DecisionsCredential::ApiKey)
                 .ok_or(DecisionsError::Credentials)
@@ -105,14 +105,14 @@ pub(super) fn decisions_api_key(
 
 // Decisions uses a commercial endpoint. Reject padded keys without rewriting credentials.
 pub(super) fn valid_implicit_decisions_key(key: &str) -> bool {
-    !key.is_empty() && key.trim() == key && !codex_login::auth::is_fedramp_api_key(key)
+    !key.is_empty() && key.trim() == key && !agent_core_login::auth::is_fedramp_api_key(key)
 }
 
 pub(super) async fn sampler_config(
     input: &ThreadStartInput<'_, Config>,
 ) -> anyhow::Result<LunaSamplerConfig> {
     let inherit_parent_cyber_access_program =
-        codex_core::RequiredCyberAccessPrograms::for_thread(input.thread_store).is_none();
+        agent_core_core::RequiredCyberAccessPrograms::for_thread(input.thread_store).is_none();
     let inference = GuardianInferenceContext::for_config(input.config, input.thread_store)?;
     let (provider_id, provider, http_client_factory, service_tier, guardian_catalog) =
         if let Some(inference) = inference {
@@ -149,8 +149,8 @@ pub(super) async fn sampler_config(
     let max_input_tokens =
         luna_model
             .as_ref()
-            .map_or(codex_guardian_context::DEFAULT_MAX_INPUT_TOKENS, |model| {
-                codex_guardian_context::effective_input_token_limit(
+            .map_or(agent_core_guardian_context::DEFAULT_MAX_INPUT_TOKENS, |model| {
+                agent_core_guardian_context::effective_input_token_limit(
                     model, /*configured_window*/ None,
                 )
             });

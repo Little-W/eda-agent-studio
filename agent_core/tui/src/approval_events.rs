@@ -9,14 +9,14 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::diff_model::FileChange;
-use codex_app_server_protocol::AdditionalPermissionProfile;
-use codex_app_server_protocol::CommandExecutionApprovalDecision;
-use codex_app_server_protocol::CommandExecutionApprovalKind;
-use codex_app_server_protocol::ExecPolicyAmendment;
-use codex_app_server_protocol::NetworkApprovalContext;
-use codex_app_server_protocol::NetworkPolicyAmendment;
-use codex_app_server_protocol::NetworkPolicyRuleAction;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::AdditionalPermissionProfile;
+use agent_core_app_server_protocol::CommandExecutionApprovalDecision;
+use agent_core_app_server_protocol::CommandExecutionApprovalKind;
+use agent_core_app_server_protocol::ExecPolicyAmendment;
+use agent_core_app_server_protocol::NetworkApprovalContext;
+use agent_core_app_server_protocol::NetworkPolicyAmendment;
+use agent_core_app_server_protocol::NetworkPolicyRuleAction;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde::Deserialize;
 use serde::Serialize;
 

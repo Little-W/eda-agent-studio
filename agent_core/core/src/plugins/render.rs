@@ -1,8 +1,8 @@
 use crate::plugins::PluginCapabilitySummary;
-use codex_features::Feature;
-use codex_features::Features;
-use codex_prompts::ResolvedSelectedPluginMessages;
-use codex_utils_string::take_bytes_at_char_boundary;
+use agent_core_features::Feature;
+use agent_core_features::Features;
+use agent_core_prompts::ResolvedSelectedPluginMessages;
+use agent_core_utils_string::take_bytes_at_char_boundary;
 
 const MAX_EXPLICIT_PLUGIN_INSTRUCTIONS_BYTES: usize = 4 * 1024;
 

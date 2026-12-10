@@ -1,9 +1,9 @@
 //! Verifies MCP argument handling and managed networking in standalone commands.
 
 use clap::Parser;
-use codex_http_client::ClientRouteClass;
-use codex_http_client::HttpError;
-use codex_http_client::NetworkPolicyDenied;
+use agent_core_http_client::ClientRouteClass;
+use agent_core_http_client::HttpError;
+use agent_core_http_client::NetworkPolicyDenied;
 use pretty_assertions::assert_eq;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -72,7 +72,9 @@ async fn isolated_test_home(test_name: &str) -> anyhow::Result<Option<PathBuf>> 
     const CHILD: &str = "CODEX_MCP_NETWORK_TEST_CHILD";
     let test_name = format!("mcp_cmd::tests::{test_name}");
     if std::env::var(CHILD).as_deref() == Ok(test_name.as_str()) {
-        return Ok(Some(codex_core::config::find_codex_home()?.to_path_buf()));
+        return Ok(Some(
+            agent_core_core::config::find_agent_core_home()?.to_path_buf(),
+        ));
     }
 
     // Only the child receives the temporary home; the production loader resolves
@@ -119,9 +121,9 @@ async fn unrelated_edits_leave_admin_helper_grants_in_system_config() -> anyhow:
         http_headers_helper_env_vars = ["HTTPS_PROXY"]
     };
     std::fs::write(&system_config, toml::to_string(&admin)?)?;
-    let overrides = codex_core::config::LoaderOverrides {
+    let overrides = agent_core_core::config::LoaderOverrides {
         system_config_path: Some(system_config),
-        ..codex_core::config::LoaderOverrides::without_managed_config_for_tests()
+        ..agent_core_core::config::LoaderOverrides::without_managed_config_for_tests()
     };
     let user_config = home.join("config.toml");
     // The user owns just the enabled flag. The URL, helper and grant come from the system layer.
@@ -147,7 +149,7 @@ async fn config_with_application_network(
     home: &std::path::Path,
     requirements: &str,
     extra_config: &str,
-) -> anyhow::Result<codex_core::config::Config> {
+) -> anyhow::Result<agent_core_core::config::Config> {
     std::fs::write(
         home.join("config.toml"),
         format!(
@@ -161,12 +163,12 @@ async fn config_with_application_network(
     let requirements_path = home.join("requirements.toml");
     std::fs::write(&requirements_path, requirements)?;
     crate::cloud_config::load_config(
-        &codex_utils_cli::CliConfigOverrides::default(),
-        codex_core::config::LoaderOverrides {
+        &agent_core_utils_cli::CliConfigOverrides::default(),
+        agent_core_core::config::LoaderOverrides {
             system_config_path: Some(home.join("absent-system-config.toml")),
             system_requirements_path: Some(requirements_path),
             ignore_project_config: true,
-            ..codex_core::config::LoaderOverrides::without_managed_config_for_tests()
+            ..agent_core_core::config::LoaderOverrides::without_managed_config_for_tests()
         },
     )
     .await

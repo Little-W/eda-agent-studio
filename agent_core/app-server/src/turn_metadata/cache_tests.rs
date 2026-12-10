@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use super::*;
-use codex_thread_store::TurnItem;
-use codex_utils_absolute_path::test_support::PathExt;
+use agent_core_thread_store::TurnItem;
+use agent_core_utils_absolute_path::test_support::PathExt;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 

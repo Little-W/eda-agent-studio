@@ -1,9 +1,9 @@
 //! Detects image protocols and placement support, including fullscreen-only virtual placements.
 use crate::tui::fullscreen_virtual_image_base;
-use codex_terminal_detection::Multiplexer;
-use codex_terminal_detection::TerminalInfo;
-use codex_terminal_detection::TerminalName;
-use codex_terminal_detection::terminal_info;
+use agent_core_terminal_detection::Multiplexer;
+use agent_core_terminal_detection::TerminalInfo;
+use agent_core_terminal_detection::TerminalName;
+use agent_core_terminal_detection::terminal_info;
 use std::env;
 
 /// Some implementations discard pixel data when the placement is removed.

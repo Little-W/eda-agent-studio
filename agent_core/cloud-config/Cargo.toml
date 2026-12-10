@@ -1,5 +1,5 @@
 [package]
-name = "codex-cloud-config"
+name = "agent-core-cloud-config"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,16 +10,16 @@ workspace = true
 [dependencies]
 base64 = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
-codex-async-utils = { workspace = true }
-codex-backend-client = { workspace = true }
-codex-config = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-http-client = { workspace = true }
-codex-keyring-store = { workspace = true }
-codex-login = { workspace = true }
-codex-otel = { workspace = true }
-codex-protocol = { workspace = true }
-codex-rmcp-client = { workspace = true }
+agent-core-async-utils = { workspace = true }
+agent-core-backend-client = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-keyring-store = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-rmcp-client = { workspace = true }
 hmac = "0.12.1"
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -31,8 +31,8 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 wiremock = { workspace = true }
-codex-agent-identity = { workspace = true }
-codex-core = { workspace = true }
+agent-core-agent-identity = { workspace = true }
+agent-core-core = { workspace = true }
 pretty_assertions = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "test-util", "time"] }
 

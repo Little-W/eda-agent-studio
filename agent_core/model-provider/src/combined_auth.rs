@@ -4,16 +4,16 @@ use std::sync::Arc;
 
 use crate::GatewayAuthManager;
 use crate::auth::ResolvedProviderAuth;
-use codex_api::AuthError;
-use codex_api::AuthHeaderTelemetry;
-use codex_api::AuthHeadersFuture;
-use codex_api::AuthProvider;
-use codex_api::AuthProviderFuture;
-use codex_api::SharedAuthProvider;
-use codex_model_provider_info::GatewayOAuthDelivery;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::CodexErr;
-use codex_protocol::error::Result;
+use agent_core_api::AuthError;
+use agent_core_api::AuthHeaderTelemetry;
+use agent_core_api::AuthHeadersFuture;
+use agent_core_api::AuthProvider;
+use agent_core_api::AuthProviderFuture;
+use agent_core_api::SharedAuthProvider;
+use agent_core_model_provider_info::GatewayOAuthDelivery;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::CodexErr;
+use agent_core_protocol::error::Result;
 use http::HeaderMap;
 use http::HeaderName;
 use http::HeaderValue;
@@ -103,7 +103,7 @@ impl AuthProvider for CombinedAuth {
         })
     }
 
-    fn apply_auth(&self, request: codex_http_client::Request) -> AuthProviderFuture<'_> {
+    fn apply_auth(&self, request: agent_core_http_client::Request) -> AuthProviderFuture<'_> {
         Box::pin(async move {
             let mut request = self.primary.apply_auth(request).await?;
             self.insert_gateway_header(&mut request.headers)?;

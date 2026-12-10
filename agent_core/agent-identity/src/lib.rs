@@ -10,10 +10,10 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::SecondsFormat;
 use chrono::Utc;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpError;
-use codex_protocol::auth::PlanType as AuthPlanType;
-use codex_protocol::protocol::SessionSource;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpError;
+use agent_core_protocol::auth::PlanType as AuthPlanType;
+use agent_core_protocol::protocol::SessionSource;
 use crypto_box::SecretKey as Curve25519SecretKey;
 use ed25519_dalek::Signer as _;
 use ed25519_dalek::SigningKey;
@@ -37,7 +37,7 @@ use sha2::Sha512;
 
 const AGENT_TASK_REGISTRATION_TIMEOUT: Duration = Duration::from_secs(30);
 const AGENT_IDENTITY_JWKS_TIMEOUT: Duration = Duration::from_secs(10);
-const AGENT_IDENTITY_JWT_AUDIENCE: &str = "codex-app-server";
+const AGENT_IDENTITY_JWT_AUDIENCE: &str = "agent-core-app-server";
 const AGENT_IDENTITY_JWT_ISSUER: &str = "https://chatgpt.com/codex-backend/agent-identity";
 const AGENT_REGISTRATION_TIMEOUT: Duration = Duration::from_secs(15);
 const PROD_AGENT_IDENTITY_AUTHAPI_BASE_URL: &str = "https://auth.openai.com/api/accounts";
@@ -54,11 +54,11 @@ pub enum ChatGptEnvironment {
 
 impl ChatGptEnvironment {
     pub fn from_chatgpt_base_url(chatgpt_base_url: &str) -> Result<Self> {
-        let url = codex_http_client::validate_endpoint_url(chatgpt_base_url, "chatgpt_base_url")
+        let url = agent_core_http_client::validate_endpoint_url(chatgpt_base_url, "chatgpt_base_url")
             .map_err(anyhow::Error::msg)?;
         let host = url.host_str().unwrap_or_default();
         anyhow::ensure!(
-            codex_http_client::is_allowed_chatgpt_host(host)
+            agent_core_http_client::is_allowed_chatgpt_host(host)
                 && url.port_or_known_default() == Some(443)
                 && url.query().is_none()
                 && matches!(
@@ -571,7 +571,7 @@ mod tests {
     use jsonwebtoken::Header;
     use pretty_assertions::assert_eq;
 
-    use codex_protocol::auth::KnownPlan;
+    use agent_core_protocol::auth::KnownPlan;
 
     use super::*;
 

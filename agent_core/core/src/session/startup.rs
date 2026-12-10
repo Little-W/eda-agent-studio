@@ -11,10 +11,10 @@ use std::sync::PoisonError;
 use crate::agent::control::AgentTreeMembership;
 use crate::agent::control::AgentTreeTeardownGuard;
 use crate::thread_manager::thread_store_error_kind;
-use codex_protocol::ThreadId;
-use codex_protocol::error::CodexErrKind;
-use codex_protocol::protocol::Op;
-use codex_thread_store::LiveThreadInitGuard;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::error::CodexErrKind;
+use agent_core_protocol::protocol::Op;
+use agent_core_thread_store::LiveThreadInitGuard;
 use futures::future::BoxFuture;
 use tokio::sync::Mutex;
 
@@ -94,7 +94,7 @@ impl SessionStartup {
                 session
                     .services
                     .rollout_thread_trace
-                    .record_ended(codex_rollout_trace::RolloutStatus::Aborted);
+                    .record_ended(agent_core_rollout_trace::RolloutStatus::Aborted);
             }
             let mut persistence = std::mem::take(&mut *self.persistence.lock().await);
             if let Err(error) = persistence.discard().await {

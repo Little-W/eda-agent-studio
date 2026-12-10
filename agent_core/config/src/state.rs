@@ -17,7 +17,7 @@ use crate::guardian_policy::GuardianFallbackLayer;
 use crate::guardian_policy::copy_guardian_requirements;
 use crate::shell_environment_policy::validate_shell_environment_policy_filter_config;
 use crate::types::AppsConfigToml;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use std::path::Path;
@@ -109,12 +109,12 @@ impl LoaderOverrides {
         }
     }
 
-    pub fn user_config_path(&self, codex_home: &Path) -> std::io::Result<AbsolutePathBuf> {
+    pub fn user_config_path(&self, agent_core_home: &Path) -> std::io::Result<AbsolutePathBuf> {
         match self.user_config_path.as_ref() {
             Some(path) => Ok(path.clone()),
             None => Ok(AbsolutePathBuf::resolve_path_against_base(
                 crate::CONFIG_TOML_FILE,
-                codex_home,
+                agent_core_home,
             )),
         }
     }

@@ -27,7 +27,7 @@ fn split_progressive_preview_requires_intact_scans_and_enough_memory() {
     // A 33×49 fixture with Cr, Y, Cb DC scans, AC scans, then a DC refinement.
     // Restarts every two MCUs. Its four solid regions align with 16×16 MCUs.
     let path =
-        codex_utils_cargo_bin::find_resource!("tests/fixtures/progressive-squares.jpg").unwrap();
+        agent_core_utils_cargo_bin::find_resource!("tests/fixtures/progressive-squares.jpg").unwrap();
     let mut bytes = std::fs::read(path).unwrap();
     let decode = |input: &[u8], budget| {
         let mut limits = image::Limits::default();

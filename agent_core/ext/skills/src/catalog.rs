@@ -1,9 +1,9 @@
 //! Skill catalog data and reconciliation, retaining source-local policy and read routes.
 
-use codex_extension_api::SelectedPluginSnapshot;
-use codex_protocol::protocol::SkillScope;
-use codex_skills::SkillDependencies;
-use codex_utils_path_uri::PathUri;
+use agent_core_extension_api::SelectedPluginSnapshot;
+use agent_core_protocol::protocol::SkillScope;
+use agent_core_skills::SkillDependencies;
+use agent_core_utils_path_uri::PathUri;
 use std::sync::Arc;
 
 /// Source authority that owns a skill package and must be used to read it.

@@ -5,7 +5,7 @@ use super::MAX_PERMISSION_PATH_BYTES;
 use super::PermissionsInstructions;
 use crate::model_messages::permissions::DENIED_READS_TEMPLATE;
 use crate::model_messages::permissions::ResolvedPermissionMessages;
-use codex_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::ContextualUserFragment;
 
 pub(super) const OMITTED_PERMISSION_PATHS: &str = "Additional permission paths/globs are omitted. All restrictions still apply; do not use escalation or additional permissions to bypass omitted read denials.";
 const DENIED_READS_POLICY: &str = "The active permission profile denies reading these paths/globs. Do not request escalation or additional permissions to read them; these denials are policy restrictions.";

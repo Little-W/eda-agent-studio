@@ -1,28 +1,28 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-hooks"
+name = "agent-core-hooks"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_hooks"
+name = "agent_core_hooks"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-utils-process = { workspace = true }
+agent-core-utils-process = { workspace = true }
 anyhow = { workspace = true }
 async-channel = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
-codex-config = { workspace = true }
-codex-plugin = { workspace = true }
-codex-protocol = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-output-truncation = { workspace = true }
-codex-utils-path-uri = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-plugin = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-output-truncation = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
 futures = { workspace = true, features = ["alloc"] }
 regex = { workspace = true }
 schemars = { workspace = true }
@@ -41,4 +41,4 @@ pretty_assertions = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 
 [target.'cfg(any(unix, windows))'.dependencies]
-codex-utils-pty = { workspace = true }
+agent-core-utils-pty = { workspace = true }

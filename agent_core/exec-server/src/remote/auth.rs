@@ -2,8 +2,8 @@
 //! Transport failures and other HTTP errors are never replayed here.
 //! A deadline before the first transport send remains a retryable unsent request.
 
-use codex_http_client::HttpResponse;
-use codex_http_client::Request;
+use agent_core_http_client::HttpResponse;
+use agent_core_http_client::Request;
 use http::HeaderValue;
 use http::StatusCode;
 use tokio::time::Instant;
@@ -14,9 +14,9 @@ use super::RegistryAuthMode;
 use super::current_trace_context_headers;
 use crate::ExecServerError;
 
-pub(super) fn registry_auth_error(error: codex_api::AuthError) -> ExecServerError {
+pub(super) fn registry_auth_error(error: agent_core_api::AuthError) -> ExecServerError {
     match error {
-        codex_api::AuthError::Transient(_) => ExecServerError::RequestNotSent(
+        agent_core_api::AuthError::Transient(_) => ExecServerError::RequestNotSent(
             "environment registry credential resolution is temporarily unavailable".to_string(),
         ),
         error => super::direct::direct_auth_error(error),
@@ -85,7 +85,7 @@ impl EnvironmentRegistryClient {
                     "environment registry credential resolution timed out".to_string(),
                 )),
                 Err(_) => Err(ExecServerError::EnvironmentRegistryRequest(
-                    codex_http_client::RouteAwareRequestError::Timeout,
+                    agent_core_http_client::RouteAwareRequestError::Timeout,
                 )),
             }
         } else {

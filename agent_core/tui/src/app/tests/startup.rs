@@ -7,9 +7,9 @@ use crate::bottom_pane::BottomPane;
 use crate::bottom_pane::BottomPaneParams;
 use crate::tui::FrameRequester;
 use app_test_support::create_fake_parented_rollout_with_source;
-use codex_app_server_protocol::ToolRequestUserInputOption;
-use codex_app_server_protocol::ToolRequestUserInputQuestion;
-use codex_utils_approval_presets::builtin_approval_presets;
+use agent_core_app_server_protocol::ToolRequestUserInputOption;
+use agent_core_app_server_protocol::ToolRequestUserInputQuestion;
+use agent_core_utils_approval_presets::builtin_approval_presets;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyModifiers;
@@ -46,20 +46,20 @@ async fn windows_sandbox_setup_uses_observed_thread_host() {
         (None, WindowsSandboxHost::Unknown),
         (Some(vec![]), WindowsSandboxHost::Unknown),
         (
-            Some(vec![codex_exec_server::LOCAL_ENVIRONMENT_ID]),
+            Some(vec![agent_core_exec_server::LOCAL_ENVIRONMENT_ID]),
             WindowsSandboxHost::Local,
         ),
         (Some(vec!["remote"]), WindowsSandboxHost::Remote),
         (
-            Some(vec!["remote", codex_exec_server::LOCAL_ENVIRONMENT_ID]),
+            Some(vec!["remote", agent_core_exec_server::LOCAL_ENVIRONMENT_ID]),
             WindowsSandboxHost::Mixed,
         ),
     ] {
         let environments = ids.map(|ids| {
             ids.into_iter()
-                .map(|id| codex_app_server_protocol::ThreadEnvironment {
+                .map(|id| agent_core_app_server_protocol::ThreadEnvironment {
                     environment_id: id.to_string(),
-                    cwd: codex_utils_absolute_path::AbsolutePathBuf::try_from(std::env::temp_dir())
+                    cwd: agent_core_utils_absolute_path::AbsolutePathBuf::try_from(std::env::temp_dir())
                         .unwrap()
                         .into(),
                     runtime_workspace_roots: Vec::new(),
@@ -85,7 +85,7 @@ async fn windows_sandbox_setup_uses_observed_thread_host() {
 #[tokio::test]
 async fn uncertain_windows_sandbox_setup_keeps_intent_and_input_locked() {
     use crate::app_event::WindowsSandboxEnableMode;
-    use codex_app_server_protocol::WindowsSandboxSetupStartResponse;
+    use agent_core_app_server_protocol::WindowsSandboxSetupStartResponse;
     let preset = builtin_approval_presets()
         .into_iter()
         .find(|preset| preset.id == "auto")
@@ -134,8 +134,8 @@ async fn uncertain_windows_sandbox_setup_keeps_intent_and_input_locked() {
 #[tokio::test]
 async fn windows_sandbox_setup_completion_requires_matching_pending_mode() -> Result<()> {
     use crate::app_event::WindowsSandboxEnableMode;
-    use codex_app_server_protocol::WindowsSandboxSetupCompletedNotification;
-    use codex_app_server_protocol::WindowsSandboxSetupMode;
+    use agent_core_app_server_protocol::WindowsSandboxSetupCompletedNotification;
+    use agent_core_app_server_protocol::WindowsSandboxSetupMode;
 
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     app.chat_widget.windows_sandbox_local_server = true;
@@ -167,7 +167,7 @@ async fn windows_sandbox_setup_completion_requires_matching_pending_mode() -> Re
     ] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::WindowsSandboxSetupCompleted(
                     WindowsSandboxSetupCompletedNotification {
                         mode,
@@ -719,9 +719,9 @@ async fn remotely_resolved_startup_approvals_release_the_draft_after_the_last_re
     for (request_id, still_pending) in [(1, true), (2, false)] {
         app.handle_app_server_event(
             &app_server,
-            codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+            agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
                 ServerNotification::ServerRequestResolved(
-                    codex_app_server_protocol::ServerRequestResolvedNotification {
+                    agent_core_app_server_protocol::ServerRequestResolvedNotification {
                         thread_id: thread_id.to_string(),
                         request_id: AppServerRequestId::Integer(request_id),
                     },
@@ -900,7 +900,7 @@ async fn unattended_modals_survive_unfinished_terminal_input() -> Result<()> {
         unreachable!("exec approval helper returns an exec approval");
     };
     *request_id = AppServerRequestId::Integer(2);
-    let resolved = codex_app_server_protocol::ServerRequestResolvedNotification {
+    let resolved = agent_core_app_server_protocol::ServerRequestResolvedNotification {
         thread_id: params.thread_id.clone(),
         request_id: request_id.clone(),
     };
@@ -910,7 +910,7 @@ async fn unattended_modals_survive_unfinished_terminal_input() -> Result<()> {
         .note_server_request(&other);
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ServerRequestResolved(resolved),
         )),
     )
@@ -1104,7 +1104,7 @@ async fn auto_declined_mcp_elicitations_do_not_leave_startup_quarantine_armed() 
                     op: Op::ResolveElicitation {
                         server_name,
                         request_id: AppServerRequestId::Integer(10),
-                        decision: codex_app_server_protocol::McpServerElicitationAction::Decline,
+                        decision: agent_core_app_server_protocol::McpServerElicitationAction::Decline,
                         content: None,
                         meta: None,
                     },
@@ -1360,11 +1360,11 @@ async fn known_thread_started_preserves_session_without_reading_unmaterialized_r
             created_at: 1,
             updated_at: 2,
             recency_at: Some(2),
-            status: codex_app_server_protocol::ThreadStatus::Idle,
+            status: agent_core_app_server_protocol::ThreadStatus::Idle,
             path: Some(temp_dir.path().join("not-yet-materialized.jsonl")),
             cwd: session.cwd.clone().into(),
             cli_version: "0.0.0".to_string(),
-            source: codex_app_server_protocol::SessionSource::Unknown,
+            source: agent_core_app_server_protocol::SessionSource::Unknown,
             can_accept_direct_input: None,
             thread_source: None,
             agent_nickname: Some("Robie".to_string()),
@@ -1677,14 +1677,14 @@ async fn startup_thread_started_does_not_replay_resolved_approval() -> Result<()
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
     )
     .await;
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::ServerRequestResolved(
-                codex_app_server_protocol::ServerRequestResolvedNotification {
+                agent_core_app_server_protocol::ServerRequestResolvedNotification {
                     thread_id: thread_id.to_string(),
                     request_id,
                 },
@@ -1729,9 +1729,9 @@ enum ApprovalRouting {
 async fn check_subagent_approval_routing(routing: ApprovalRouting) -> Result<()> {
     let owned_parent = !matches!(&routing, ApprovalRouting::ForeignAfterMcp);
     let (mut app, _app_event_rx, _op_rx) = make_test_app_with_channels().await;
-    let codex_home = tempdir()?;
-    app.config.codex_home = codex_home.path().to_path_buf().abs();
-    app.config.sqlite = codex_state::SqliteConfig::new_for_testing(codex_home.path().abs());
+    let agent_core_home = tempdir()?;
+    app.config.agent_core_home = agent_core_home.path().to_path_buf().abs();
+    app.config.sqlite = agent_core_state::SqliteConfig::new_for_testing(agent_core_home.path().abs());
     let mut app_server = Box::pin(crate::start_embedded_app_server_for_picker(&app.config)).await?;
     let parent = app_server.start_thread(&app.config).await?;
     let parent_thread_id = if owned_parent {
@@ -1747,7 +1747,7 @@ async fn check_subagent_approval_routing(routing: ApprovalRouting) -> Result<()>
         .await?;
     let child_thread_id = ThreadId::from_string(
         &create_fake_parented_rollout_with_source(
-            codex_home.path(),
+            agent_core_home.path(),
             "2026-01-01T00-00-01",
             "2026-01-01T00:00:01Z",
             "child task",
@@ -1794,7 +1794,7 @@ async fn check_subagent_approval_routing(routing: ApprovalRouting) -> Result<()>
 
     app.handle_app_server_event(
         &app_server,
-        codex_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
+        agent_core_app_server_client::AppServerEvent::ServerRequest(Box::new(request.clone())),
     )
     .await;
 
@@ -1818,7 +1818,7 @@ async fn send_failed_mcp_startup(
 ) {
     app.handle_app_server_event(
         app_server,
-        codex_app_server_client::AppServerEvent::ServerNotification(Box::new(
+        agent_core_app_server_client::AppServerEvent::ServerNotification(Box::new(
             ServerNotification::McpServerStatusUpdated(McpServerStatusUpdatedNotification {
                 environment_id: None,
                 thread_id: Some(thread_id.to_string()),
@@ -2036,7 +2036,7 @@ async fn read_only_startup_keeps_initial_prompt_as_draft() -> Result<()> {
         set_test_initial_prompt(&mut app, prompt.to_string());
         if provider_unavailable {
             app.chat_widget.show_provider_error(
-                codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+                agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
                     model_provider: "missing".into(),
                 },
                 /*rejected_message_id*/ None,
@@ -2069,15 +2069,15 @@ async fn windows_sandbox_config_refresh_uses_connected_server() -> Result<()> {
     let (mut app, mut events, _ops) = make_test_app_with_channels().await;
     let (server, requests, proxy) = start_recording_remote_app_server(&app.config).await?;
     std::fs::write(
-        app.config.codex_home.join("config.toml"),
+        app.config.agent_core_home.join("config.toml"),
         "[windows]\nsandbox = \"unelevated\"\n",
     )?;
     app.chat_widget.windows_sandbox_config.mode =
-        Some(codex_app_server_protocol::WindowsSandboxSetupMode::Elevated);
+        Some(agent_core_app_server_protocol::WindowsSandboxSetupMode::Elevated);
     assert!(app.refresh_windows_sandbox_config(&server).await);
     let loaded_config = crate::windows_sandbox::WindowsSandboxConfig {
         mxc_selected: false,
-        mode: Some(codex_app_server_protocol::WindowsSandboxSetupMode::Unelevated),
+        mode: Some(agent_core_app_server_protocol::WindowsSandboxSetupMode::Unelevated),
         requirements: Some(None),
     };
     assert_eq!(app.chat_widget.windows_sandbox_config, loaded_config);
@@ -2115,7 +2115,7 @@ async fn windows_sandbox_config_refresh_uses_connected_server() -> Result<()> {
         &mut tui,
         &mut recovered,
         AppEvent::ResolvePermissionProfile {
-            profile_id: codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY.to_string(),
+            profile_id: agent_core_protocol::models::BUILT_IN_PERMISSION_PROFILE_READ_ONLY.to_string(),
         },
     ))
     .await?;
@@ -2155,14 +2155,14 @@ async fn provider_resume_retries_via_picker_preserve_fresh_errors_and_drafts() -
 
 async fn check_provider_resume_retries(reopen_via: ProviderResumeRoute) -> Result<()> {
     let mut app = Box::pin(make_test_app()).await;
-    let home = app.config.codex_home.clone();
+    let home = app.config.agent_core_home.clone();
     let definition = "[model_providers.missing_provider]\nname = 'Saved provider'\nbase_url = 'http://127.0.0.1:12345/v1'\nwire_api = 'responses'\n";
     let config = "[tui]\nresume_cwd = 'current'\n";
     std::fs::write(home.join("config.toml"), config)?;
     crate::legacy_core::config::set_project_trust_level(
         home.as_path(),
         app.config.cwd.as_path(),
-        codex_protocol::config_types::TrustLevel::Trusted,
+        agent_core_protocol::config_types::TrustLevel::Trusted,
     )
     .map_err(std::io::Error::other)?;
     let thread_id = ThreadId::from_string(
@@ -2243,7 +2243,7 @@ async fn check_provider_resume_retries(reopen_via: ProviderResumeRoute) -> Resul
         }
         let input = app.chat_widget.capture_thread_input_state().unwrap();
         let expected_error = (!provider_configured).then(|| {
-            codex_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
+            agent_core_app_server_protocol::ModelProviderError::ModelProviderNotConfigured {
                 model_provider: "missing_provider".into(),
             }
         });

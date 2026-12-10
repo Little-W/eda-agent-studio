@@ -3,9 +3,9 @@
 //! rotation does not discard a catalog for the same account, user, and plan.
 //! Header auth with an account ID uses that identity instead of opaque auth headers.
 
-use codex_login::CodexAuth;
-use codex_model_provider_info::ModelProviderInfo;
-use codex_protocol::error::Result as CoreResult;
+use agent_core_login::CodexAuth;
+use agent_core_model_provider_info::ModelProviderInfo;
+use agent_core_protocol::error::Result as CoreResult;
 use sha2::Digest;
 use sha2::Sha256;
 
@@ -86,7 +86,7 @@ pub(crate) fn identity(
     if !has_stable_account || explicit_bearer {
         let headers = resolve_provider_auth(auth, provider_info)?
             .to_auth_headers()
-            .map_err(|error| codex_api::map_api_error(error.into()))?;
+            .map_err(|error| agent_core_api::map_api_error(error.into()))?;
         api_provider.headers.extend(headers);
     }
     let mut headers: Vec<_> = api_provider.headers.iter().collect();

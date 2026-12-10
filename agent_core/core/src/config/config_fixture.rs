@@ -10,16 +10,16 @@ use super::ConfigBuilder;
 use super::ConfigOverrides;
 use super::McpServerConfig;
 use super::McpServerTransportConfig;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::LoaderOverrides;
-use codex_config::config_toml::ConfigToml;
-use codex_config::permissions_toml::FilesystemPermissionToml;
-use codex_config::permissions_toml::FilesystemPermissionsToml;
-use codex_config::permissions_toml::NetworkToml;
-use codex_config::permissions_toml::PermissionProfileToml;
-use codex_config::permissions_toml::PermissionsToml;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::permissions_toml::FilesystemPermissionToml;
+use agent_core_config::permissions_toml::FilesystemPermissionsToml;
+use agent_core_config::permissions_toml::NetworkToml;
+use agent_core_config::permissions_toml::PermissionProfileToml;
+use agent_core_config::permissions_toml::PermissionsToml;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
@@ -27,14 +27,14 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 pub(super) fn load_base_config(
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     config: ConfigToml,
 ) -> impl Future<Output = io::Result<Config>> {
-    Config::load_from_base_config_with_overrides(config, ConfigOverrides::default(), codex_home)
+    Config::load_from_base_config_with_overrides(config, ConfigOverrides::default(), agent_core_home)
 }
 
 pub(super) fn load_base_config_in_cwd(
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     cwd: impl Into<PathBuf>,
     config: ConfigToml,
 ) -> impl Future<Output = io::Result<Config>> {
@@ -44,18 +44,18 @@ pub(super) fn load_base_config_in_cwd(
             cwd: Some(cwd.into()),
             ..Default::default()
         },
-        codex_home,
+        agent_core_home,
     )
 }
 
 /// The input must parse so tests expecting a load error cannot pass on a TOML error.
 #[track_caller]
 pub(super) fn load_base_toml(
-    codex_home: AbsolutePathBuf,
+    agent_core_home: AbsolutePathBuf,
     toml: &str,
 ) -> impl Future<Output = io::Result<Config>> {
     let config = toml::from_str(toml).expect("test config should deserialize");
-    load_base_config(codex_home, config)
+    load_base_config(agent_core_home, config)
 }
 
 pub(super) fn config_with_default_profile(
@@ -91,25 +91,25 @@ pub(super) fn config_with_profile_network(network: NetworkToml) -> ConfigToml {
 
 pub(super) struct ConfigFixture {
     pub(super) cwd: TempDir,
-    pub(super) codex_home: PathBuf,
+    pub(super) agent_core_home: PathBuf,
     requirements_path: PathBuf,
 }
 
 impl ConfigFixture {
     pub(super) fn new() -> io::Result<Self> {
         let cwd = tempfile::tempdir()?;
-        let codex_home = cwd.path().join("home");
-        fs::create_dir(&codex_home)?;
+        let agent_core_home = cwd.path().join("home");
+        fs::create_dir(&agent_core_home)?;
         let requirements_path = cwd.path().join("requirements.toml");
         Ok(Self {
             cwd,
-            codex_home,
+            agent_core_home,
             requirements_path,
         })
     }
 
     pub(super) fn write_user_config(&self, contents: &str) -> io::Result<()> {
-        fs::write(self.codex_home.join(CONFIG_TOML_FILE), contents)
+        fs::write(self.agent_core_home.join(CONFIG_TOML_FILE), contents)
     }
 
     pub(super) fn write_requirements(&self, contents: &str) -> io::Result<()> {
@@ -123,7 +123,7 @@ impl ConfigFixture {
     pub(super) fn builder(&self) -> ConfigBuilder {
         let cwd = self.cwd.path();
         ConfigBuilder::default()
-            .codex_home(self.codex_home.clone())
+            .agent_core_home(self.agent_core_home.clone())
             .fallback_cwd(Some(cwd.to_path_buf()))
             .loader_overrides(LoaderOverrides {
                 system_config_path: Some(cwd.join("system.toml")),
@@ -138,7 +138,7 @@ pub(super) fn mcp_server(transport: McpServerTransportConfig) -> McpServerConfig
     McpServerConfig {
         auth: Default::default(),
         transport,
-        environment_id: codex_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
+        environment_id: agent_core_config::DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(),
         enabled: true,
         required: false,
         startup_readiness: Default::default(),

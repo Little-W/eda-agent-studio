@@ -1,8 +1,8 @@
 use crate::error_subtype::http_status_sub_error_type;
 use crate::remote::RemotePluginServiceConfig;
-use codex_http_client::RouteAwareRequestError;
-use codex_login::CodexAuth;
-use codex_protocol::protocol::Product;
+use agent_core_http_client::RouteAwareRequestError;
+use agent_core_login::CodexAuth;
+use agent_core_protocol::protocol::Product;
 use http::Method;
 use http::StatusCode;
 use serde::Deserialize;

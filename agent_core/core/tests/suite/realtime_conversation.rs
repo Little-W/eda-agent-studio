@@ -1,50 +1,50 @@
 use anyhow::Context;
 use anyhow::Result;
 use chrono::Utc;
-use codex_app_server_protocol::ThreadRealtimeItemContent;
-use codex_app_server_protocol::ThreadRealtimeSessionOutcome;
-use codex_app_server_protocol::ThreadRealtimeTranscriptRole;
-use codex_app_server_protocol::ThreadTimelineEntry;
-use codex_config::config_toml::RealtimeWsMode;
-use codex_config::config_toml::RealtimeWsVersion;
-use codex_core::StartThreadOptions;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::test_support::auth_manager_from_auth;
-use codex_features::Feature;
-use codex_history::CodexHarnessMetadata;
-use codex_history::InitialHistory;
-use codex_history::RealtimeHandoffMetadata;
-use codex_history::ResponseItemEnvelope;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_login::OPENAI_API_KEY_ENV_VAR;
-use codex_protocol::ThreadId;
-use codex_protocol::mcp::ClientMcpExtensions;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::CodexErrorInfo;
-use codex_protocol::protocol::ConversationAudioParams;
-use codex_protocol::protocol::ConversationStartParams;
-use codex_protocol::protocol::ConversationStartTransport;
-use codex_protocol::protocol::ConversationTextParams;
-use codex_protocol::protocol::ConversationTextRole;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InternalSessionSource;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::RealtimeAudioFrame;
-use codex_protocol::protocol::RealtimeConversationRealtimeEvent;
-use codex_protocol::protocol::RealtimeConversationVersion;
-use codex_protocol::protocol::RealtimeEvent;
-use codex_protocol::protocol::RealtimeHandoffRequested;
-use codex_protocol::protocol::RealtimeNoopRequested;
-use codex_protocol::protocol::RealtimeOutputModality;
-use codex_protocol::protocol::RealtimeTranscriptEntry;
-use codex_protocol::protocol::SessionSource;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::ListTimelineParams;
+use agent_core_app_server_protocol::ThreadRealtimeItemContent;
+use agent_core_app_server_protocol::ThreadRealtimeSessionOutcome;
+use agent_core_app_server_protocol::ThreadRealtimeTranscriptRole;
+use agent_core_app_server_protocol::ThreadTimelineEntry;
+use agent_core_config::config_toml::RealtimeWsMode;
+use agent_core_config::config_toml::RealtimeWsVersion;
+use agent_core_core::StartThreadOptions;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::test_support::auth_manager_from_auth;
+use agent_core_features::Feature;
+use agent_core_history::CodexHarnessMetadata;
+use agent_core_history::InitialHistory;
+use agent_core_history::RealtimeHandoffMetadata;
+use agent_core_history::ResponseItemEnvelope;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_login::OPENAI_API_KEY_ENV_VAR;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::mcp::ClientMcpExtensions;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::CodexErrorInfo;
+use agent_core_protocol::protocol::ConversationAudioParams;
+use agent_core_protocol::protocol::ConversationStartParams;
+use agent_core_protocol::protocol::ConversationStartTransport;
+use agent_core_protocol::protocol::ConversationTextParams;
+use agent_core_protocol::protocol::ConversationTextRole;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InternalSessionSource;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::RealtimeAudioFrame;
+use agent_core_protocol::protocol::RealtimeConversationRealtimeEvent;
+use agent_core_protocol::protocol::RealtimeConversationVersion;
+use agent_core_protocol::protocol::RealtimeEvent;
+use agent_core_protocol::protocol::RealtimeHandoffRequested;
+use agent_core_protocol::protocol::RealtimeNoopRequested;
+use agent_core_protocol::protocol::RealtimeOutputModality;
+use agent_core_protocol::protocol::RealtimeTranscriptEntry;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::ListTimelineParams;
 use core_test_support::responses;
 use core_test_support::responses::WebSocketConnectionConfig;
 use core_test_support::responses::start_mock_server;
@@ -95,7 +95,7 @@ pub(super) mod realtime_history_store;
 const STARTUP_CONTEXT_HEADER: &str = "Startup context from Codex.";
 const STARTUP_CONTEXT_OPEN_TAG: &str = "<startup_context>";
 const STARTUP_CONTEXT_CLOSE_TAG: &str = "</startup_context>";
-const REALTIME_BACKEND_PROMPT: &str = codex_prompts::BACKEND_PROMPT;
+const REALTIME_BACKEND_PROMPT: &str = agent_core_prompts::BACKEND_PROMPT;
 const USER_FIRST_NAME_PLACEHOLDER: &str = "{{ user_first_name }}";
 const MEMORY_PROMPT_PHRASE: &str =
     "You have access to a memory folder with guidance from prior runs.";
@@ -223,7 +223,7 @@ fn run_realtime_conversation_test_in_subprocess(
         .env(REALTIME_CONVERSATION_TEST_SUBPROCESS_ENV_VAR, "1");
     // The child talks to a loopback websocket server; parent proxy settings can
     // route that connection away from the test server in Bazel environments.
-    for &key in codex_network_proxy::PROXY_ENV_KEYS {
+    for &key in agent_core_network_proxy::PROXY_ENV_KEYS {
         command.env_remove(key);
     }
     match openai_api_key {
@@ -259,7 +259,7 @@ async fn seed_recent_thread(
     // rollout path no longer exists, so create the placeholder path that the test metadata points
     // at without exercising rollout writing in this realtime-context test.
     std::fs::write(&rollout_path, "")?;
-    let metadata_builder = codex_state::ThreadMetadataBuilder::new(
+    let metadata_builder = agent_core_state::ThreadMetadataBuilder::new(
         thread_id,
         rollout_path,
         updated_at,
@@ -328,7 +328,7 @@ async fn conversation_start_audio_text_close_round_trip() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -522,7 +522,7 @@ async fn conversation_records_history_without_an_event_observer(
                 codex_responses_as_items: false,
                 codex_response_item_prefix: None,
                 codex_response_handoff_mode:
-                    codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                    agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
                 backend_reasoning_status: false,
                 codex_response_handoff_channel_prefixes: None,
                 model: None,
@@ -640,7 +640,7 @@ async fn conversation_start_defaults_to_v2_and_gpt_realtime_1_5() -> Result<()> 
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -735,7 +735,7 @@ async fn conversation_websocket_transports_send_codex_headers_without_creating_a
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -904,7 +904,7 @@ async fn conversation_webrtc_frameless_chatgpt_sends_codex_headers_to_backend(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: model.map(str::to_string),
@@ -1072,7 +1072,7 @@ async fn conversation_webrtc_start_posts_generated_session() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: Some("session-override-model".to_string()),
@@ -1437,7 +1437,7 @@ async fn conversation_webrtc_live_reconnects_sideband_after_unclean_disconnect(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -1593,7 +1593,7 @@ async fn conversation_webrtc_start_uses_avas_query() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -1698,7 +1698,7 @@ async fn conversation_webrtc_default_v1_uses_cove() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -1795,7 +1795,7 @@ async fn conversation_webrtc_start_uses_configured_call_base_url_for_avas() -> R
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -1887,7 +1887,7 @@ async fn conversation_existing_call_stop_closes_only_observer_transport(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -1983,7 +1983,7 @@ async fn conversation_webrtc_close_while_sideband_connecting_drops_pending_join(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2091,7 +2091,7 @@ async fn conversation_webrtc_sideband_connect_failure_closes_with_error() -> Res
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2199,7 +2199,7 @@ async fn conversation_start_uses_openai_env_key_fallback_with_chatgpt_auth() -> 
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2297,7 +2297,7 @@ async fn two_existing_calls_on_one_thread_keep_distinct_openings_and_saved_tails
                 codex_responses_as_items: false,
                 codex_response_item_prefix: None,
                 codex_response_handoff_mode:
-                    codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                    agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
                 backend_reasoning_status: false,
                 codex_response_handoff_channel_prefixes: None,
                 model: None,
@@ -2347,10 +2347,10 @@ async fn two_existing_calls_on_one_thread_keep_distinct_openings_and_saved_tails
     for (call_id, tail) in calls {
         let page = test
             .thread_store
-            .list_realtime(codex_thread_store::ListRealtimeParams {
+            .list_realtime(agent_core_thread_store::ListRealtimeParams {
                 thread_id: test.session_configured.thread_id,
                 session_id: Some(call_id.into()),
-                order: codex_app_server_protocol::ThreadRealtimeOrder::Position,
+                order: agent_core_app_server_protocol::ThreadRealtimeOrder::Position,
                 page_size: 20,
                 from_observed_at_ms: None,
                 to_observed_at_ms: None,
@@ -2377,7 +2377,7 @@ async fn two_existing_calls_on_one_thread_keep_distinct_openings_and_saved_tails
             .iter()
             .filter_map(|entry| match &entry.item.content {
                 ThreadRealtimeItemContent::SessionInputSaved {
-                    reason: codex_app_server_protocol::ThreadRealtimeSessionInputReason::SessionEnd,
+                    reason: agent_core_app_server_protocol::ThreadRealtimeSessionInputReason::SessionEnd,
                     input,
                     ..
                 } => Some(input),
@@ -2444,7 +2444,7 @@ async fn assert_transport_close_tail_flush(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2493,7 +2493,7 @@ async fn assert_transport_close_tail_flush(
     .await;
     assert_eq!(closed.reason.as_deref(), Some("transport_closed"));
     // Closed must be a history barrier, including when there is no active turn.
-    let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+    let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
         &test.codex.rollout_path().expect("local rollout path"),
     )
     .await?;
@@ -2505,8 +2505,8 @@ async fn assert_transport_close_tail_flush(
                     && text.contains("user: transport tail"))))
     }).count();
     let saved_tails = history.iter().filter(|item| {
-        matches!(item, RolloutItem::RealtimeItem(codex_protocol::realtime::RealtimeItem {
-                content: codex_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: codex_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
+        matches!(item, RolloutItem::RealtimeItem(agent_core_protocol::realtime::RealtimeItem {
+                content: agent_core_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
             }) if input.contains("user: transport tail"))
     }).count();
     let expected = usize::from(flush_transcript_tail_on_session_end);
@@ -2599,7 +2599,7 @@ async fn conversation_start_preflight_failure_emits_realtime_error_only() -> Res
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2658,7 +2658,7 @@ async fn conversation_start_connect_failure_emits_realtime_error_only() -> Resul
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2771,7 +2771,7 @@ async fn conversation_second_start_replaces_runtime() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2809,7 +2809,7 @@ async fn conversation_second_start_replaces_runtime() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2919,7 +2919,7 @@ async fn conversation_uses_experimental_realtime_ws_base_url_override() -> Resul
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -2999,7 +2999,7 @@ async fn conversation_uses_default_realtime_backend_prompt() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3090,7 +3090,7 @@ async fn conversation_uses_empty_instructions_for_null_or_empty_prompt() -> Resu
                 codex_responses_as_items: false,
                 codex_response_item_prefix: None,
                 codex_response_handoff_mode:
-                    codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                    agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
                 backend_reasoning_status: false,
                 codex_response_handoff_channel_prefixes: None,
                 model: None,
@@ -3174,7 +3174,7 @@ async fn conversation_uses_default_realtime_voice() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3251,7 +3251,7 @@ async fn conversation_uses_experimental_realtime_ws_backend_prompt_override() ->
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3337,7 +3337,7 @@ async fn conversation_uses_experimental_realtime_ws_startup_context_override() -
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3416,7 +3416,7 @@ async fn conversation_disables_realtime_startup_context_with_empty_override() ->
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3488,7 +3488,7 @@ async fn conversation_start_injects_startup_context_from_thread_history() -> Res
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3622,7 +3622,7 @@ async fn conversation_startup_context_current_thread_selects_many_turns_by_budge
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3742,7 +3742,7 @@ async fn conversation_startup_context_falls_back_to_workspace_map() -> Result<()
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3814,7 +3814,7 @@ async fn conversation_startup_context_is_truncated_and_sent_once_per_start() -> 
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3923,7 +3923,7 @@ async fn conversation_user_text_turn_is_not_sent_to_realtime(ephemeral: bool) ->
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -3962,7 +3962,7 @@ async fn conversation_user_text_turn_is_not_sent_to_realtime(ephemeral: bool) ->
                     assert!(!ephemeral);
                     if matches!(
                         item.content,
-                        codex_protocol::realtime::RealtimeItemContent::Frame { .. }
+                        agent_core_protocol::realtime::RealtimeItemContent::Frame { .. }
                     ) {
                         transcript_started = Some(item.clone());
                     }
@@ -3997,7 +3997,7 @@ async fn conversation_user_text_turn_is_not_sent_to_realtime(ephemeral: bool) ->
         assert_eq!(sealed.observed_at_ms, started.observed_at_ms);
         assert!(matches!(
             &sealed.content,
-            codex_protocol::realtime::RealtimeItemContent::Frame { channels }
+            agent_core_protocol::realtime::RealtimeItemContent::Frame { channels }
                 if channels.voice_transcript.text == "spoken before typed input"
         ));
         // Completion is the persistence barrier; no additional flush is needed to read it.
@@ -4019,7 +4019,7 @@ async fn conversation_user_text_turn_is_not_sent_to_realtime(ephemeral: bool) ->
             .expect("completed realtime item is already readable");
         assert_eq!(
             persisted,
-            &codex_app_server_protocol::ThreadRealtimeItem::from(sealed)
+            &agent_core_app_server_protocol::ThreadRealtimeItem::from(sealed)
         );
     }
 
@@ -4047,7 +4047,7 @@ async fn conversation_user_text_turn_is_not_sent_to_realtime(ephemeral: bool) ->
                 ThreadTimelineEntry::Realtime { item, .. }
                     if matches!(&item.content, ThreadRealtimeItemContent::TranscriptSegment { text, .. } if text == "spoken before typed input") => Some("speech"),
                 ThreadTimelineEntry::Item { item, .. }
-                    if matches!(&item.payload, codex_app_server_protocol::ThreadItemPayload::UserMessage { .. }) => Some("typed input"),
+                    if matches!(&item.payload, agent_core_app_server_protocol::ThreadItemPayload::UserMessage { .. }) => Some("typed input"),
                 _ => None,
             }).collect::<Vec<_>>(),
             vec!["speech", "typed input"]
@@ -4109,7 +4109,7 @@ async fn realtime_v2_noop_tool_call_returns_empty_function_output_without_respon
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -4227,7 +4227,7 @@ async fn conversation_mirrors_assistant_message_text_to_realtime_handoff(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -4348,7 +4348,7 @@ async fn conversation_relays_only_public_reasoning_as_quiet_status(enabled: bool
             config.experimental_realtime_ws_base_url = Some(realtime_base_url);
             config.realtime.version = RealtimeWsVersion::V3;
             config.model_reasoning_summary =
-                Some(codex_protocol::config_types::ReasoningSummary::None);
+                Some(agent_core_protocol::config_types::ReasoningSummary::None);
             config
                 .features
                 .disable(Feature::ConcurrentReasoningSummaries)
@@ -4365,7 +4365,7 @@ async fn conversation_relays_only_public_reasoning_as_quiet_status(enabled: bool
             codex_response_item_prefix: None,
             // The generic default omits its wire channel; quiet status must override it.
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: enabled,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -4404,7 +4404,7 @@ async fn conversation_relays_only_public_reasoning_as_quiet_status(enabled: bool
     assert_eq!(model_request["reasoning"].get("summary"), None);
     let _ = item_tx.send(());
     wait_for_event(&test.codex, |event| matches!(event,
-        EventMsg::ItemCompleted(item) if matches!(&item.item, codex_protocol::items::TurnItem::Reasoning(reasoning) if reasoning.id == "reasoning")
+        EventMsg::ItemCompleted(item) if matches!(&item.item, agent_core_protocol::items::TurnItem::Reasoning(reasoning) if reasoning.id == "reasoning")
     )).await;
     if enabled {
         assert_eq!(
@@ -4551,7 +4551,7 @@ async fn conversation_routes_assistant_messages_for_v3_handoff(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::BemTags,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::BemTags,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: Some(BTreeMap::from([
                 (
@@ -4751,7 +4751,7 @@ async fn conversation_handoff_persists_across_item_done_until_turn_complete(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::BemTags,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::BemTags,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -4975,7 +4975,7 @@ async fn realtime_handoff_history_scenario_inner(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -5065,7 +5065,7 @@ async fn realtime_handoff_history_scenario_inner(
         test.thread_store
             .flush_thread(test.session_configured.thread_id)
             .await?;
-        let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+        let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
             &test.codex.rollout_path().expect("local rollout path"),
         )
         .await?;
@@ -5076,13 +5076,13 @@ async fn realtime_handoff_history_scenario_inner(
                 .filter_map(RolloutItem::realtime_item)
                 .any(|item| matches!(
                     item.content,
-                    codex_protocol::realtime::RealtimeItemContent::TurnInputAccepted { .. }
+                    agent_core_protocol::realtime::RealtimeItemContent::TurnInputAccepted { .. }
                 )),
             "a hook-blocked prompt must not become recoverable accepted input"
         );
         assert!(history.iter().any(|item| matches!(item,
-            RolloutItem::RealtimeItem(codex_protocol::realtime::RealtimeItem {
-                content: codex_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: codex_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
+            RolloutItem::RealtimeItem(agent_core_protocol::realtime::RealtimeItem {
+                content: agent_core_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
             }) if input.contains("user: text from realtime")
         )), "rejected handoff speech remains available for closure carryover");
         return Ok(Vec::new());
@@ -5119,11 +5119,11 @@ async fn realtime_handoff_history_scenario_inner(
             turn_id,
             item_id: "msg-1".to_string(),
             presentation:
-                codex_app_server_protocol::ThreadRealtimeBemItemPresentation::InlineMarkdown,
+                agent_core_app_server_protocol::ThreadRealtimeBemItemPresentation::InlineMarkdown,
         }]
     );
 
-    let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+    let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
         &test.codex.rollout_path().expect("local rollout path"),
     )
     .await?;
@@ -5133,7 +5133,7 @@ async fn realtime_handoff_history_scenario_inner(
         .filter_map(RolloutItem::realtime_item)
         .map(std::borrow::Cow::into_owned)
         .find_map(|item| match item.content {
-            codex_protocol::realtime::RealtimeItemContent::TurnInputAccepted {
+            agent_core_protocol::realtime::RealtimeItemContent::TurnInputAccepted {
                 source_event_ids,
                 input,
                 input_item_id,
@@ -5145,7 +5145,7 @@ async fn realtime_handoff_history_scenario_inner(
     assert_eq!(receipt.0.len(), 1);
     assert!(history.iter().any(|item| matches!(item,
         RolloutItem::RealtimeItem(item) if item.id == receipt.0[0]
-            && matches!(&item.content, codex_protocol::realtime::RealtimeItemContent::Frame { channels } if channels.voice_transcript.text == "text from realtime")
+            && matches!(&item.content, agent_core_protocol::realtime::RealtimeItemContent::Frame { channels } if channels.voice_transcript.text == "text from realtime")
     )));
     assert!(history.iter().any(|item| matches!(item,
         RolloutItem::ResponseItem(item) if item.id().is_some_and(|id| id.as_str() == receipt.2)
@@ -5154,8 +5154,8 @@ async fn realtime_handoff_history_scenario_inner(
     assert!(
         !history.iter().any(|item| matches!(
             item,
-            RolloutItem::RealtimeItem(codex_protocol::realtime::RealtimeItem {
-                content: codex_protocol::realtime::RealtimeItemContent::TurnInputAccepted { .. },
+            RolloutItem::RealtimeItem(agent_core_protocol::realtime::RealtimeItem {
+                content: agent_core_protocol::realtime::RealtimeItemContent::TurnInputAccepted { .. },
                 ..
             })
         )),
@@ -5212,17 +5212,17 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
     let receipt_id = uuid::Uuid::now_v7();
     let mut input: ResponseItem = serde_json::from_value(json!({
         "type": "message",
-        "id": codex_protocol::ResponseItemId::for_admitted_user_input(receipt_id),
+        "id": agent_core_protocol::ResponseItemId::for_admitted_user_input(receipt_id),
         "role": "user",
         "content": [{"type": "input_text", "text": accepted}],
     }))?;
     input.set_turn_id_if_missing(turn_id);
     test.thread_store
-        .append_items(codex_thread_store::AppendThreadItemsParams {
+        .append_items(agent_core_thread_store::AppendThreadItemsParams {
             thread_id,
             items: vec![
                 RolloutItem::EventMsg(EventMsg::TurnStarted(
-                    codex_protocol::protocol::TurnStartedEvent {
+                    agent_core_protocol::protocol::TurnStartedEvent {
                         turn_attribution: None,
                         turn_id: turn_id.to_string(),
                         root_turn_id: Some(turn_id.to_string()),
@@ -5240,7 +5240,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
                             realtime_session_id: "voice".to_string(),
                             observed_at_ms: 1_000,
                             handoff_id: "handoff".to_string(),
-                            mode: codex_protocol::realtime::RealtimeHandoffMode::Start,
+                            mode: agent_core_protocol::realtime::RealtimeHandoffMode::Start,
                             source_event_ids: Vec::new(),
                         })),
                         ..Default::default()
@@ -5255,7 +5255,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
     test.thread_manager.remove_thread(&thread_id).await;
     let context = test
         .thread_store
-        .load_latest_model_context(codex_thread_store::LoadThreadHistoryParams {
+        .load_latest_model_context(agent_core_thread_store::LoadThreadHistoryParams {
             thread_id,
             include_archived: false,
         })
@@ -5264,7 +5264,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
         .thread_manager
         .resume_thread_with_history(
             test.config.clone(),
-            InitialHistory::Resumed(codex_history::ResumedHistory {
+            InitialHistory::Resumed(agent_core_history::ResumedHistory {
                 conversation_id: thread_id,
                 history: Arc::new(context.items),
                 history_revision: context.revision,
@@ -5279,7 +5279,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
     assert!(model.requests().is_empty());
 
     let recovery = resumed
-        .recover_turn_if_idle(codex_core::RecoverTurnRequest {
+        .recover_turn_if_idle(agent_core_core::RecoverTurnRequest {
             turn_id: turn_id.into(),
             thread_settings: Default::default(),
             trace: None,
@@ -5289,7 +5289,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
         .await?;
     assert_eq!(
         recovery,
-        codex_core::StartIfIdleSubmission::Started {
+        agent_core_core::StartIfIdleSubmission::Started {
             turn_id: turn_id.into(),
             root_turn_id: turn_id.into(),
         }
@@ -5318,7 +5318,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
                     codex_responses_as_items: false,
                     codex_response_item_prefix: None,
                     codex_response_handoff_mode:
-                        codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                        agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
                     backend_reasoning_status: false,
                     codex_response_handoff_channel_prefixes: None,
                     model: None,
@@ -5340,7 +5340,7 @@ async fn explicit_recovery_dispatches_the_committed_handoff_on_its_receiving_tur
                 }) if item.realtime_session_id == call_id
                     && matches!(
                         item.content,
-                        codex_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted
+                        agent_core_protocol::realtime::RealtimeItemContent::RealtimeSessionStarted
                     ) =>
                 {
                     Some(item.observed_at_ms)
@@ -5418,7 +5418,7 @@ async fn inbound_handoff_request_uses_active_transcript() -> Result<()> {
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -5533,7 +5533,7 @@ async fn inbound_handoff_request_sends_transcript_delta_after_each_handoff() -> 
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -5678,7 +5678,7 @@ async fn conversation_close_routes_only_remaining_transcript_tail_once() -> Resu
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -5711,7 +5711,7 @@ async fn conversation_close_routes_only_remaining_transcript_tail_once() -> Resu
     .await;
     assert_eq!(closed.reason.as_deref(), Some("requested"));
 
-    let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+    let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
         &test.codex.rollout_path().expect("local rollout path"),
     )
     .await?;
@@ -5786,7 +5786,7 @@ async fn inbound_conversation_item_does_not_start_turn_and_still_forwards_audio(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -5921,7 +5921,7 @@ async fn delegated_turn_user_role_echo_does_not_redelegate_and_still_forwards_au
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -6086,7 +6086,7 @@ async fn inbound_handoff_request_does_not_block_realtime_event_forwarding() -> R
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -6281,7 +6281,7 @@ async fn inbound_handoff_request_updates_realtime_state_during_active_turn(
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,
@@ -6346,15 +6346,15 @@ async fn inbound_handoff_request_updates_realtime_state_during_active_turn(
     .context("steered request did not start")?;
 
     if history_mode == ThreadHistoryMode::Paginated {
-        let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+        let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
             &test.codex.rollout_path().expect("local rollout path"),
         )
         .await?;
         assert_eq!(parse_errors, 0);
         assert!(history.iter().filter_map(RolloutItem::realtime_item).any(|item| matches!(
             &item.content,
-            codex_protocol::realtime::RealtimeItemContent::TurnInputAccepted {
-                    turn_id: receiving_turn, mode: codex_protocol::realtime::RealtimeHandoffMode::Steer,
+            agent_core_protocol::realtime::RealtimeItemContent::TurnInputAccepted {
+                    turn_id: receiving_turn, mode: agent_core_protocol::realtime::RealtimeHandoffMode::Steer,
                     source_event_ids, input, ..
                 } if receiving_turn == &turn_id && source_event_ids.len() == 1 && input.contains("steer via realtime")
         )), "the steering receipt must be durable before the second model request");
@@ -6369,7 +6369,7 @@ async fn inbound_handoff_request_updates_realtime_state_during_active_turn(
     .await;
     assert_eq!(closed.reason.as_deref(), Some("requested"));
     if flush_transcript_tail_on_session_end {
-        let (history, _, parse_errors) = codex_rollout::RolloutRecorder::load_rollout_items(
+        let (history, _, parse_errors) = agent_core_rollout::RolloutRecorder::load_rollout_items(
             &test.codex.rollout_path().expect("local rollout path"),
         )
         .await?;
@@ -6384,8 +6384,8 @@ async fn inbound_handoff_request_updates_realtime_state_during_active_turn(
             })
             .count();
         let saved_tails = history.iter().filter(|item| {
-            matches!(item, RolloutItem::RealtimeItem(codex_protocol::realtime::RealtimeItem {
-                    content: codex_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: codex_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
+            matches!(item, RolloutItem::RealtimeItem(agent_core_protocol::realtime::RealtimeItem {
+                    content: agent_core_protocol::realtime::RealtimeItemContent::SessionInputSaved { reason: agent_core_protocol::realtime::SessionInputReason::SessionEnd, input, .. }, ..
                 }) if input.contains("user: final transcript tail"))
         }).count();
         assert_eq!((ordinary_tails, saved_tails), (1, 0));
@@ -6550,7 +6550,7 @@ async fn inbound_handoff_request_starts_turn_and_does_not_block_realtime_audio()
             codex_responses_as_items: false,
             codex_response_item_prefix: None,
             codex_response_handoff_mode:
-                codex_protocol::protocol::CodexResponseHandoffMode::Thinking,
+                agent_core_protocol::protocol::CodexResponseHandoffMode::Thinking,
             backend_reasoning_status: false,
             codex_response_handoff_channel_prefixes: None,
             model: None,

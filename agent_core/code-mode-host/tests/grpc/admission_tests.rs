@@ -3,7 +3,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
 use axum::http::StatusCode;
-use codex_code_mode::GrpcSessionOpenError;
+use agent_core_code_mode::GrpcSessionOpenError;
 use pretty_assertions::assert_eq;
 
 use super::*;
@@ -60,7 +60,7 @@ async fn session_admission_retries_only_transient_failures_and_is_bounded() -> R
         let count = Arc::clone(&attempts);
         let app = axum::Router::new()
             .fallback_service(grpc::code_mode_host_server::CodeModeHostServer::new(
-                codex_code_mode_host::GrpcCodeModeHost::new(),
+                agent_core_code_mode_host::GrpcCodeModeHost::new(),
             ))
             .layer(axum::middleware::from_fn(
                 move |request: axum::extract::Request, next: axum::middleware::Next| {
@@ -124,7 +124,7 @@ async fn session_admission_recovers_after_connection_reset() -> Result<()> {
         drop(stream);
         let app = axum::Router::new().fallback_service(
             grpc::code_mode_host_server::CodeModeHostServer::new(
-                codex_code_mode_host::GrpcCodeModeHost::new(),
+                agent_core_code_mode_host::GrpcCodeModeHost::new(),
             ),
         );
         axum::serve(listener, app).await
@@ -157,7 +157,7 @@ async fn routing_metadata_is_scoped_to_each_session_on_a_shared_provider() -> Re
 
     let backends = Arc::new(["a", "b"].map(|_| {
         axum::Router::new().fallback_service(grpc::code_mode_host_server::CodeModeHostServer::new(
-            codex_code_mode_host::GrpcCodeModeHost::new(),
+            agent_core_code_mode_host::GrpcCodeModeHost::new(),
         ))
     }));
     let admissions = Arc::new(AtomicUsize::new(0));

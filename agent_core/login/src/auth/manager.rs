@@ -37,11 +37,11 @@ use tokio::sync::Semaphore;
 use tokio::sync::watch;
 use tracing::instrument;
 
-use codex_agent_identity::ChatGptEnvironment;
-use codex_protocol::auth::AuthMode;
-use codex_protocol::config_types::ForcedLoginMethod;
-use codex_protocol::config_types::ModelProviderAuthInfo;
-use codex_workload_identity::ApiTokenMetadata;
+use agent_core_agent_identity::ChatGptEnvironment;
+use agent_core_protocol::auth::AuthMode;
+use agent_core_protocol::config_types::ForcedLoginMethod;
+use agent_core_protocol::config_types::ModelProviderAuthInfo;
+use agent_core_workload_identity::ApiTokenMetadata;
 
 use super::access_token::CodexAccessToken;
 use super::access_token::classify_codex_access_token;
@@ -90,17 +90,17 @@ use crate::token_data::TokenData;
 use crate::token_data::parse_chatgpt_account_user_id;
 use crate::token_data::parse_chatgpt_jwt_claims;
 use crate::token_data::parse_jwt_expiration;
-use codex_config::ManagedAuthPolicy;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
-use codex_http_client::HttpClient;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_protocol::account::PlanType as AccountPlanType;
-use codex_protocol::auth::PlanType as InternalPlanType;
-use codex_protocol::auth::RefreshTokenFailedError;
-use codex_protocol::auth::RefreshTokenFailedReason;
-use codex_protocol::protocol::SessionSource;
+use agent_core_config::ManagedAuthPolicy;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_http_client::HttpClient;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_protocol::account::PlanType as AccountPlanType;
+use agent_core_protocol::auth::PlanType as InternalPlanType;
+use agent_core_protocol::auth::RefreshTokenFailedError;
+use agent_core_protocol::auth::RefreshTokenFailedReason;
+use agent_core_protocol::protocol::SessionSource;
 use thiserror::Error;
 pub use workspace_routing::WorkspaceRouting;
 pub use workspace_routing::WorkspaceRoutingRequest;
@@ -266,7 +266,7 @@ pub enum RefreshTokenError {
     Transient(#[from] std::io::Error),
     /// Denied by application policy; neither retry nor cache as a credential failure.
     #[error(transparent)]
-    Policy(#[from] codex_http_client::NetworkPolicyDenied),
+    Policy(#[from] agent_core_http_client::NetworkPolicyDenied),
 }
 
 /// Error returned when constructing an [`AuthManager`] from resolved configuration.
@@ -357,10 +357,10 @@ impl RefreshTokenError {
     }
 }
 
-impl From<codex_http_client::HttpError> for RefreshTokenError {
-    fn from(error: codex_http_client::HttpError) -> Self {
+impl From<agent_core_http_client::HttpError> for RefreshTokenError {
+    fn from(error: agent_core_http_client::HttpError) -> Self {
         match error {
-            codex_http_client::HttpError::Policy(denied) => Self::Policy(denied),
+            agent_core_http_client::HttpError::Policy(denied) => Self::Policy(denied),
             error => Self::Transient(std::io::Error::other(error)),
         }
     }
@@ -381,7 +381,7 @@ impl From<RefreshTokenError> for std::io::Error {
 impl CodexAuth {
     #[allow(clippy::too_many_arguments)]
     async fn from_auth_dot_json(
-        codex_home: &Path,
+        agent_core_home: &Path,
         auth_dot_json: AuthDotJson,
         auth_credentials_store_mode: AuthCredentialsStoreMode,
         chatgpt_base_url: Option<&str>,
@@ -496,7 +496,7 @@ impl CodexAuth {
         match auth_mode {
             AuthMode::Chatgpt => {
                 let storage = create_auth_storage(
-                    codex_home.to_path_buf(),
+                    agent_core_home.to_path_buf(),
                     storage_mode,
                     keyring_backend_kind,
                 );
@@ -519,7 +519,7 @@ impl CodexAuth {
     }
 
     pub async fn from_auth_storage(
-        codex_home: &Path,
+        agent_core_home: &Path,
         auth_credentials_store_mode: AuthCredentialsStoreMode,
         chatgpt_base_url: Option<&str>,
         keyring_backend_kind: AuthKeyringBackendKind,
@@ -528,7 +528,7 @@ impl CodexAuth {
         let agent_identity_authapi_base_url =
             agent_identity_authapi_base_url(chatgpt_base_url).ok();
         load_auth(
-            codex_home,
+            agent_core_home,
             /*enable_codex_api_key_env*/ false,
             auth_credentials_store_mode,
             /*allowed_login_methods*/ None,
@@ -1085,18 +1085,18 @@ fn read_non_empty_env_var(key: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// Delete credentials for `codex_home` through the selected storage backend.
+/// Delete credentials for `agent_core_home` through the selected storage backend.
 /// Returns `Ok(true)` if credentials were removed, `Ok(false)` if none were present.
 pub fn logout(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
 ) -> std::io::Result<bool> {
-    if auth_credentials_store_mode == AuthCredentialsStoreMode::File && !codex_home.try_exists()? {
+    if auth_credentials_store_mode == AuthCredentialsStoreMode::File && !agent_core_home.try_exists()? {
         return Ok(false);
     }
     let storage = create_auth_storage(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
     );
@@ -1105,13 +1105,13 @@ pub fn logout(
 }
 
 pub async fn logout_with_revoke(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
     auth_route_config: &AuthRouteConfig,
 ) -> std::io::Result<bool> {
     let auth_dot_json = match load_auth_dot_json(
-        codex_home,
+        agent_core_home,
         auth_credentials_store_mode,
         keyring_backend_kind,
     ) {
@@ -1125,7 +1125,7 @@ pub async fn logout_with_revoke(
         tracing::warn!("failed to revoke auth tokens during logout: {err}");
     }
     logout_all_stores(
-        codex_home,
+        agent_core_home,
         auth_credentials_store_mode,
         keyring_backend_kind,
     )
@@ -1133,7 +1133,7 @@ pub async fn logout_with_revoke(
 
 /// Store API-key credentials through the selected storage backend.
 pub fn login_with_api_key(
-    codex_home: &Path,
+    agent_core_home: &Path,
     api_key: &str,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
@@ -1149,7 +1149,7 @@ pub fn login_with_api_key(
         bedrock_access_keys: None,
     };
     save_auth(
-        codex_home,
+        agent_core_home,
         &auth_dot_json,
         auth_credentials_store_mode,
         keyring_backend_kind,
@@ -1159,7 +1159,7 @@ pub fn login_with_api_key(
 /// Validate and store personal-access-token or Agent Identity credentials through
 /// the selected storage backend.
 pub async fn login_with_access_token(
-    codex_home: &Path,
+    agent_core_home: &Path,
     access_token: &str,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     forced_chatgpt_workspace_id: Option<&[String]>,
@@ -1205,7 +1205,7 @@ pub async fn login_with_access_token(
         }
     };
     save_auth(
-        codex_home,
+        agent_core_home,
         &auth_dot_json,
         auth_credentials_store_mode,
         keyring_backend_kind,
@@ -1241,7 +1241,7 @@ fn ensure_agent_identity_workspace_allowed(
 
 /// Writes an in-memory auth payload for externally managed ChatGPT tokens.
 pub fn login_with_chatgpt_auth_tokens(
-    codex_home: &Path,
+    agent_core_home: &Path,
     access_token: &str,
     chatgpt_account_id: &str,
     chatgpt_plan_type: Option<&str>,
@@ -1252,7 +1252,7 @@ pub fn login_with_chatgpt_auth_tokens(
         chatgpt_plan_type,
     )?;
     save_auth(
-        codex_home,
+        agent_core_home,
         &auth_dot_json,
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
@@ -1261,13 +1261,13 @@ pub fn login_with_chatgpt_auth_tokens(
 
 /// Persist the provided auth payload using the specified backend.
 pub fn save_auth(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth: &AuthDotJson,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
 ) -> std::io::Result<()> {
     let storage = create_auth_storage(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
     );
@@ -1281,13 +1281,13 @@ pub fn save_auth(
 /// ordinary production reads; this helper is for tests and write-side
 /// maintenance that must inspect the exact payload in storage.
 pub fn load_auth_dot_json(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
 ) -> std::io::Result<Option<AuthDotJson>> {
     let _commit = auth_storage_commit_guard()?;
     let storage = create_auth_storage(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
     );
@@ -1296,7 +1296,7 @@ pub fn load_auth_dot_json(
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthConfig {
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub auth_credentials_store_mode: AuthCredentialsStoreMode,
     pub keyring_backend_kind: AuthKeyringBackendKind,
     pub forced_login_method: Option<ForcedLoginMethod>,
@@ -1360,7 +1360,7 @@ impl AuthConfig {
         let agent_identity_authapi_base_url =
             agent_identity_authapi_base_url(self.chatgpt_base_url.as_deref()).ok();
         let auth = load_auth(
-            &self.codex_home,
+            &self.agent_core_home,
             enable_codex_api_key_env,
             self.auth_credentials_store_mode,
             Some(&allowed_login_methods),
@@ -1461,7 +1461,7 @@ async fn enforce_login_restrictions_with_agent_identity_authapi_base_url(
     }
 
     let Some(auth) = load_auth(
-        &config.codex_home,
+        &config.agent_core_home,
         /*enable_codex_api_key_env*/ true,
         config.auth_credentials_store_mode,
         /*allowed_login_methods*/ None,
@@ -1506,7 +1506,7 @@ async fn enforce_login_restrictions_with_agent_identity_authapi_base_url(
 
         if let Some(message) = method_violation {
             return logout_with_message(
-                &config.codex_home,
+                &config.agent_core_home,
                 message,
                 config.auth_credentials_store_mode,
                 config.keyring_backend_kind,
@@ -1529,7 +1529,7 @@ async fn enforce_login_restrictions_with_agent_identity_authapi_base_url(
                     Ok(data) => data,
                     Err(err) => {
                         return logout_with_message(
-                            &config.codex_home,
+                            &config.agent_core_home,
                             format!(
                                 "Failed to load ChatGPT credentials while enforcing workspace restrictions: {err}. Logging out."
                             ),
@@ -1559,7 +1559,7 @@ async fn enforce_login_restrictions_with_agent_identity_authapi_base_url(
                 ),
             };
             return logout_with_message(
-                &config.codex_home,
+                &config.agent_core_home,
                 message,
                 config.auth_credentials_store_mode,
                 config.keyring_backend_kind,
@@ -1571,7 +1571,7 @@ async fn enforce_login_restrictions_with_agent_identity_authapi_base_url(
 }
 
 fn logout_with_message(
-    codex_home: &Path,
+    agent_core_home: &Path,
     message: String,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
@@ -1579,7 +1579,7 @@ fn logout_with_message(
     // External auth tokens live in the ephemeral store, but persistent auth may still exist
     // from earlier logins. Clear both so a forced logout truly removes all active auth.
     let removal_result = logout_all_stores(
-        codex_home,
+        agent_core_home,
         auth_credentials_store_mode,
         keyring_backend_kind,
     );
@@ -1591,24 +1591,24 @@ fn logout_with_message(
 }
 
 fn logout_all_stores(
-    codex_home: &Path,
+    agent_core_home: &Path,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
 ) -> std::io::Result<bool> {
     if auth_credentials_store_mode == AuthCredentialsStoreMode::Ephemeral {
         return logout(
-            codex_home,
+            agent_core_home,
             AuthCredentialsStoreMode::Ephemeral,
             AuthKeyringBackendKind::default(),
         );
     }
     let removed_ephemeral = logout(
-        codex_home,
+        agent_core_home,
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
     )?;
     let removed_managed = logout(
-        codex_home,
+        agent_core_home,
         auth_credentials_store_mode,
         keyring_backend_kind,
     )?;
@@ -1617,7 +1617,7 @@ fn logout_all_stores(
 
 #[allow(clippy::too_many_arguments)]
 async fn load_auth(
-    codex_home: &Path,
+    agent_core_home: &Path,
     enable_codex_api_key_env: bool,
     auth_credentials_store_mode: AuthCredentialsStoreMode,
     allowed_login_methods: Option<&[ForcedLoginMethod]>,
@@ -1642,7 +1642,7 @@ async fn load_auth(
     // External ChatGPT auth tokens live in the in-memory (ephemeral) store. Always check this
     // first so external auth takes precedence over any persisted credentials.
     let ephemeral_storage = create_auth_storage(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
     );
@@ -1656,7 +1656,7 @@ async fn load_auth(
             ensure_agent_identity_workspace_allowed(forced_chatgpt_workspace_id, agent_identity)?;
         }
         let auth = CodexAuth::from_auth_dot_json(
-            codex_home,
+            agent_core_home,
             auth_dot_json,
             AuthCredentialsStoreMode::Ephemeral,
             chatgpt_base_url,
@@ -1714,7 +1714,7 @@ async fn load_auth(
 
     // Fall back to the configured persistent store (file/keyring/auto) for managed auth.
     let storage = create_auth_storage(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
     );
@@ -1732,7 +1732,7 @@ async fn load_auth(
     }
 
     let auth = CodexAuth::from_auth_dot_json(
-        codex_home,
+        agent_core_home,
         auth_dot_json,
         auth_credentials_store_mode,
         chatgpt_base_url,
@@ -1752,7 +1752,7 @@ async fn load_auth(
 async fn load_stored_auth(
     storage: Arc<dyn AuthStorageBackend>,
 ) -> std::io::Result<Option<AuthDotJson>> {
-    let originator = codex_otel::auth_storage::AuthStorageOriginator::current();
+    let originator = agent_core_otel::auth_storage::AuthStorageOriginator::current();
     tokio::task::spawn_blocking(move || originator.sync_scope(|| storage.load()))
         .await
         .map_err(|_| std::io::Error::other("credential storage read failed"))?
@@ -1845,7 +1845,7 @@ async fn request_chatgpt_token_refresh(
     {
         Ok(response) => Ok(response),
         Err(OAuthError::Rejected(rejection)) => {
-            if let Some(codex_http_client::HttpError::Policy(denied)) = rejection.body_read_error {
+            if let Some(agent_core_http_client::HttpError::Policy(denied)) = rejection.body_read_error {
                 return Err(denied.into());
             }
             let status = rejection.status;
@@ -2247,7 +2247,7 @@ impl UnauthorizedRecovery {
 /// `reload()` is called explicitly. This matches the design goal of avoiding
 /// different parts of the program seeing inconsistent auth data mid‑run.
 pub struct AuthManager {
-    codex_home: PathBuf,
+    agent_core_home: PathBuf,
     inner: RwLock<CachedAuth>,
     auth_change_tx: watch::Sender<u64>,
     auth_change_state_tx: watch::Sender<AuthChangeState>,
@@ -2277,11 +2277,11 @@ pub struct AuthManager {
 ///
 /// Implementations should return the auth-related config values for the
 /// already-resolved runtime configuration. The primary implementation is
-/// `codex_core::config::Config`, but this trait keeps `codex-login` independent
-/// from `codex-core`.
+/// `agent_core_core::config::Config`, but this trait keeps `agent-core-login` independent
+/// from `agent-core-core`.
 pub trait AuthManagerConfig {
     /// Returns the Codex home directory used for auth storage.
-    fn codex_home(&self) -> PathBuf;
+    fn agent_core_home(&self) -> PathBuf;
 
     /// Returns the CLI auth credential storage mode for auth loading.
     fn cli_auth_credentials_store_mode(&self) -> AuthCredentialsStoreMode;
@@ -2308,7 +2308,7 @@ pub trait AuthManagerConfig {
 /// Runtime storage and network policy shared by independent credential managers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AuthRuntimeConfig {
-    pub codex_home: PathBuf,
+    pub agent_core_home: PathBuf,
     pub auth_route_config: AuthRouteConfig,
 }
 
@@ -2320,7 +2320,7 @@ enum NetworkPolicyOwnership {
 impl Debug for AuthManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AuthManager")
-            .field("codex_home", &self.codex_home)
+            .field("agent_core_home", &self.agent_core_home)
             .field("inner", &self.inner)
             .field("enable_codex_api_key_env", &self.enable_codex_api_key_env)
             .field(
@@ -2351,7 +2351,7 @@ fn default_agent_identity_authapi_base_url() -> Option<String> {
 
 impl AuthManager {
     /// Returns the application policy associated with this account owner.
-    pub fn application_network_policy(&self) -> codex_http_client::NetworkPolicy {
+    pub fn application_network_policy(&self) -> agent_core_http_client::NetworkPolicy {
         self.auth_route_config.application_network_policy().clone()
     }
 
@@ -2367,7 +2367,7 @@ impl AuthManager {
     /// simply return `None` in that case so callers can treat it as an
     /// unauthenticated state.
     pub async fn new(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         enable_codex_api_key_env: bool,
         auth_credentials_store_mode: AuthCredentialsStoreMode,
         forced_chatgpt_workspace_id: Option<Vec<String>>,
@@ -2377,7 +2377,7 @@ impl AuthManager {
     ) -> Self {
         Self::new_from_auth_config(
             AuthConfig {
-                codex_home,
+                agent_core_home,
                 auth_credentials_store_mode,
                 keyring_backend_kind,
                 forced_login_method: None,
@@ -2403,7 +2403,7 @@ impl AuthManager {
             .ok()
             .flatten();
         let AuthConfig {
-            codex_home,
+            agent_core_home,
             auth_credentials_store_mode,
             keyring_backend_kind,
             forced_login_method,
@@ -2416,7 +2416,7 @@ impl AuthManager {
             agent_identity_authapi_base_url(chatgpt_base_url.as_deref()).ok();
         let (auth_change_tx, _auth_change_rx) = watch::channel(0);
         Self {
-            codex_home,
+            agent_core_home,
             inner: RwLock::new(CachedAuth {
                 auth: managed_auth,
                 permanent_refresh_failure: None,
@@ -2455,7 +2455,7 @@ impl AuthManager {
             auth,
             /*external_auth*/ None,
             AuthRuntimeConfig {
-                codex_home: PathBuf::from("non-existent"),
+                agent_core_home: PathBuf::from("non-existent"),
                 auth_route_config: crate::test_support::transport_default_auth_route_config(),
             },
             /*owns_network_policy*/ true,
@@ -2499,7 +2499,7 @@ impl AuthManager {
         let (auth_change_tx, _auth_change_rx) = watch::channel(0);
 
         Arc::new(Self {
-            codex_home: runtime.codex_home,
+            agent_core_home: runtime.agent_core_home,
             inner: RwLock::new(cached),
             auth_change_tx,
             auth_change_state_tx: watch::channel(AuthChangeState::default()).0,
@@ -2529,14 +2529,14 @@ impl AuthManager {
     }
 
     /// Create an AuthManager with a specific CodexAuth and codex home, for testing only.
-    pub fn from_auth_for_testing_with_home(auth: CodexAuth, codex_home: PathBuf) -> Arc<Self> {
+    pub fn from_auth_for_testing_with_home(auth: CodexAuth, agent_core_home: PathBuf) -> Arc<Self> {
         let cached = CachedAuth {
             auth: Some(auth),
             permanent_refresh_failure: None,
         };
         let (auth_change_tx, _auth_change_rx) = watch::channel(0);
         Arc::new(Self {
-            codex_home,
+            agent_core_home,
             inner: RwLock::new(cached),
             auth_change_tx,
             auth_change_state_tx: watch::channel(AuthChangeState::default()).0,
@@ -2573,7 +2573,7 @@ impl AuthManager {
         };
         let (auth_change_tx, _auth_change_rx) = watch::channel(0);
         Arc::new(Self {
-            codex_home: PathBuf::from("non-existent"),
+            agent_core_home: PathBuf::from("non-existent"),
             inner: RwLock::new(cached),
             auth_change_tx,
             auth_change_state_tx: watch::channel(AuthChangeState::default()).0,
@@ -2614,7 +2614,7 @@ impl AuthManager {
     ) -> Arc<Self> {
         let (auth_change_tx, _auth_change_rx) = watch::channel(0);
         Arc::new(Self {
-            codex_home: PathBuf::from("non-existent"),
+            agent_core_home: PathBuf::from("non-existent"),
             inner: RwLock::new(CachedAuth {
                 auth: None,
                 permanent_refresh_failure: None,
@@ -2883,10 +2883,10 @@ impl AuthManager {
     }
 
     async fn read_persisted_account_tokens(&self) -> std::io::Result<Option<TokenData>> {
-        let home = self.codex_home.clone();
+        let home = self.agent_core_home.clone();
         let mode = self.auth_credentials_store_mode;
         let backend = self.keyring_backend_kind;
-        let originator = codex_otel::auth_storage::AuthStorageOriginator::current();
+        let originator = agent_core_otel::auth_storage::AuthStorageOriginator::current();
         let stored = tokio::task::spawn_blocking(move || {
             originator.sync_scope(|| {
                 let _commit = auth_storage_commit_guard()?;
@@ -3162,7 +3162,7 @@ impl AuthManager {
         let allowed_login_methods = self.allowed_login_methods();
         let effective_chatgpt_workspaces = self.effective_chatgpt_workspaces();
         let auth = load_auth(
-            &self.codex_home,
+            &self.agent_core_home,
             self.enable_codex_api_key_env,
             self.auth_credentials_store_mode,
             Some(&allowed_login_methods),
@@ -3392,14 +3392,14 @@ impl AuthManager {
     /// Returns policy only; independent credential managers own their own state and lifecycle.
     pub fn runtime_config(&self) -> AuthRuntimeConfig {
         AuthRuntimeConfig {
-            codex_home: self.codex_home.clone(),
+            agent_core_home: self.agent_core_home.clone(),
             auth_route_config: self.auth_route_config.clone(),
         }
     }
 
     /// Convenience constructor returning an `Arc` wrapper.
     pub async fn shared(
-        codex_home: PathBuf,
+        agent_core_home: PathBuf,
         enable_codex_api_key_env: bool,
         auth_credentials_store_mode: AuthCredentialsStoreMode,
         forced_chatgpt_workspace_id: Option<Vec<String>>,
@@ -3409,7 +3409,7 @@ impl AuthManager {
     ) -> Arc<Self> {
         Arc::new(
             Self::new(
-                codex_home,
+                agent_core_home,
                 enable_codex_api_key_env,
                 auth_credentials_store_mode,
                 forced_chatgpt_workspace_id,
@@ -3680,7 +3680,7 @@ impl AuthManager {
     pub async fn logout(&self) -> std::io::Result<bool> {
         self.ensure_logout_allowed()?;
         let removed = logout_all_stores(
-            &self.codex_home,
+            &self.agent_core_home,
             self.auth_credentials_store_mode,
             self.keyring_backend_kind,
         )?;
@@ -3701,7 +3701,7 @@ impl AuthManager {
             tracing::warn!("failed to revoke auth tokens during logout: {err}");
         }
         let result = logout_all_stores(
-            &self.codex_home,
+            &self.agent_core_home,
             self.auth_credentials_store_mode,
             self.keyring_backend_kind,
         )?;
@@ -3793,7 +3793,7 @@ impl AuthManager {
             })?;
             // Independent AuthManagers share external ChatGPT auth through the process-local store.
             save_auth(
-                &self.codex_home,
+                &self.agent_core_home,
                 &auth_dot_json,
                 AuthCredentialsStoreMode::Ephemeral,
                 AuthKeyringBackendKind::default(),
@@ -3865,7 +3865,7 @@ impl AuthManager {
             });
 
             let storage = Arc::clone(auth.storage());
-            let originator = codex_otel::auth_storage::AuthStorageOriginator::current();
+            let originator = agent_core_otel::auth_storage::AuthStorageOriginator::current();
             tokio::task::spawn_blocking(move || {
                 originator.sync_scope(|| {
                     persist_tokens(
@@ -3909,7 +3909,7 @@ impl AuthManager {
 
 fn auth_config_from(config: &impl AuthManagerConfig) -> AuthConfig {
     AuthConfig {
-        codex_home: config.codex_home(),
+        agent_core_home: config.agent_core_home(),
         auth_credentials_store_mode: config.cli_auth_credentials_store_mode(),
         keyring_backend_kind: config.auth_keyring_backend_kind(),
         forced_login_method: config.forced_login_method(),

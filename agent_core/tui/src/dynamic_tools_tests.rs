@@ -5,9 +5,9 @@ use crate::legacy_core::config::ConfigBuilder;
 use app_test_support::create_fake_paginated_rollout;
 use app_test_support::create_fake_rollout;
 use app_test_support::rollout_path;
-use codex_app_server_client::AppServerEvent;
-use codex_app_server_protocol::ServerNotification;
-use codex_protocol::ThreadId;
+use agent_core_app_server_client::AppServerEvent;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_protocol::ThreadId;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
@@ -16,13 +16,13 @@ async fn test_server(
     tool_arguments: Value,
     older_messages: usize,
 ) -> color_eyre::Result<(TempDir, AppServerSession, String, String)> {
-    let codex_home = tempfile::tempdir()?;
+    let agent_core_home = tempfile::tempdir()?;
     let config = ConfigBuilder::default()
-        .codex_home(codex_home.path().to_path_buf())
+        .agent_core_home(agent_core_home.path().to_path_buf())
         .build()
         .await?;
     let target = create_fake_paginated_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-02T00-00-00",
         "2026-01-02T00:00:00Z",
         "Persisted test task",
@@ -30,7 +30,7 @@ async fn test_server(
         /*git_info*/ None,
     )
     .map_err(|error| color_eyre::eyre::eyre!("failed to create test rollout: {error}"))?;
-    let path = rollout_path(codex_home.path(), "2026-01-02T00-00-00", &target);
+    let path = rollout_path(agent_core_home.path(), "2026-01-02T00-00-00", &target);
     let mut records = std::fs::read_to_string(&path)?
         .lines()
         .map(serde_json::from_str::<Value>)
@@ -74,7 +74,7 @@ async fn test_server(
             "item": {
                 "type": "DynamicToolCall",
                 "id": "persisted-tool",
-                "namespace": "codex_tui",
+                "namespace": "agent_core_tui",
                 "tool": "list_threads",
                 "arguments": tool_arguments,
                 "status": "completed",
@@ -88,7 +88,7 @@ async fn test_server(
             "last_agent_message": "Persisted assistant output"
         }),
     ]) {
-        serde_json::from_value::<codex_protocol::protocol::EventMsg>(payload.clone())?;
+        serde_json::from_value::<agent_core_protocol::protocol::EventMsg>(payload.clone())?;
         records.push(json!({
             "timestamp": "2026-01-02T00:00:00Z",
             "ordinal": records.len(),
@@ -117,7 +117,7 @@ async fn test_server(
             ResumeModelSettings::RestoreFromThread,
         )
         .await?;
-    Ok((codex_home, server, source, target))
+    Ok((agent_core_home, server, source, target))
 }
 
 async fn call_tool(
@@ -238,11 +238,11 @@ stream_max_retries = 0
         ),
     )?;
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .build()
         .await?;
     let mut model_server = crate::start_embedded_app_server_for_picker(&config).await?;
-    let started: codex_app_server_protocol::ThreadStartResponse =
+    let started: agent_core_app_server_protocol::ThreadStartResponse =
         request(&model_server.request_handle(), |request_id| {
             ClientRequest::ThreadStart {
                 request_id,
@@ -289,8 +289,8 @@ stream_max_retries = 0
     tokio::time::timeout(Duration::from_secs(/*secs*/ 30), async {
         while let Some(event) = model_server.next_event().await {
             match event.event {
-                codex_app_server_client::AppServerEvent::ServerRequest(request) => {
-                    if let codex_app_server_protocol::ServerRequest::DynamicToolCall {
+                agent_core_app_server_client::AppServerEvent::ServerRequest(request) => {
+                    if let agent_core_app_server_protocol::ServerRequest::DynamicToolCall {
                         request_id,
                         params,
                     } = *request
@@ -301,18 +301,18 @@ stream_max_retries = 0
                             .await?;
                     }
                 }
-                codex_app_server_client::AppServerEvent::ServerNotification(notification) => {
-                    if let codex_app_server_protocol::ServerNotification::TurnCompleted(_) =
+                agent_core_app_server_client::AppServerEvent::ServerNotification(notification) => {
+                    if let agent_core_app_server_protocol::ServerNotification::TurnCompleted(_) =
                         *notification
                     {
                         return Ok::<_, color_eyre::eyre::Report>(());
                     }
                 }
-                codex_app_server_client::AppServerEvent::CloudInventoryChanged(_)
-                | codex_app_server_client::AppServerEvent::ThreadStreamReconnected(_)
-                | codex_app_server_client::AppServerEvent::ThreadStreamDisconnected(_) => {}
-                codex_app_server_client::AppServerEvent::Lagged { .. }
-                | codex_app_server_client::AppServerEvent::Disconnected { .. } => {
+                agent_core_app_server_client::AppServerEvent::CloudInventoryChanged(_)
+                | agent_core_app_server_client::AppServerEvent::ThreadStreamReconnected(_)
+                | agent_core_app_server_client::AppServerEvent::ThreadStreamDisconnected(_) => {}
+                agent_core_app_server_client::AppServerEvent::Lagged { .. }
+                | agent_core_app_server_client::AppServerEvent::Disconnected { .. } => {
                     panic!("lost app-server events during the tool round trip");
                 }
             }
@@ -334,7 +334,7 @@ stream_max_retries = 0
 #[test]
 fn delegated_prompts_match_desktop_xml_contract() {
     let output = FunctionCallOutputBody::Text(delegated_prompt("thread-1", "Check status"));
-    for namespace in ["codex_tui", "codex_app"] {
+    for namespace in ["agent_core_tui", "codex_app"] {
         assert_eq!(
             parse_delegated_tool_output("send_message_to_thread", Some(namespace), &output),
             Some(("thread-1".to_string(), "Check status".to_string()))
@@ -383,7 +383,7 @@ fn activity_metadata_is_retained_without_including_outputs() -> color_eyre::Resu
                 "revisedPrompt": "a cat", "result": "image bytes"},
             {"type": "enteredReviewMode", "id": "review-1", "review": "review changes"},
             {"type": "functionCallOutput", "id": "delegation-1", "name": "send_message_to_thread",
-                "namespace": "codex_tui", "output": delegated_prompt("source-2", "Follow <up> & report")}
+                "namespace": "agent_core_tui", "output": delegated_prompt("source-2", "Follow <up> & report")}
         ]
     }))?;
 
@@ -416,7 +416,7 @@ fn activity_metadata_is_retained_without_including_outputs() -> color_eyre::Resu
                 "revisedPrompt": "a cat", "savedPath": null},
             {"type": "enteredReviewMode", "id": "review-1", "review": "review changes"},
             {"type": "functionCallOutput", "id": "delegation-1", "name": "send_message_to_thread",
-                "namespace": "codex_tui", "codexDelegation": {
+                "namespace": "agent_core_tui", "codexDelegation": {
                     "sourceThreadId": "source-2", "input": "Follow <up> & report"
                 }}
         ])
@@ -496,7 +496,7 @@ fn file_backed_image_generation_is_retained_as_a_reference() -> color_eyre::Resu
 
 #[tokio::test]
 async fn task_management_tools_use_existing_app_server_operations() -> color_eyre::Result<()> {
-    let (codex_home, server, source, target) = test_server(json!({}), /*older_messages*/ 0).await?;
+    let (agent_core_home, server, source, target) = test_server(json!({}), /*older_messages*/ 0).await?;
 
     let listed = response_json(call_tool(&server, &source, "list_threads", json!({})).await);
     assert_eq!(listed["schemaVersion"], 5);
@@ -511,7 +511,7 @@ async fn task_management_tools_use_existing_app_server_operations() -> color_eyr
     );
 
     let legacy = create_fake_rollout(
-        codex_home.path(),
+        agent_core_home.path(),
         "2026-01-03T00-00-00",
         "2026-01-03T00:00:00Z",
         "Legacy test task",
@@ -599,7 +599,7 @@ async fn task_management_tools_use_existing_app_server_operations() -> color_eyr
     let mut expected_archived = vec![target.clone()];
     for day in 4..12 {
         let archived_id = create_fake_paginated_rollout(
-            codex_home.path(),
+            agent_core_home.path(),
             &format!("2026-01-{day:02}T00-00-00"),
             &format!("2026-01-{day:02}T00:00:00Z"),
             "Archived task with a deliberately descriptive pagination title",
@@ -768,7 +768,7 @@ async fn wait_threads_preserves_snapshots_and_rejects_self_wait() -> color_eyre:
 
 #[tokio::test]
 async fn task_creation_and_followup_start_background_turns() -> color_eyre::Result<()> {
-    let (codex_home, mut server, source, target) =
+    let (agent_core_home, mut server, source, target) =
         test_server(json!({}), /*older_messages*/ 0).await?;
 
     for (tool, arguments) in [
@@ -794,7 +794,7 @@ async fn task_creation_and_followup_start_background_turns() -> color_eyre::Resu
         .success
     );
 
-    let ephemeral: codex_app_server_protocol::ThreadStartResponse =
+    let ephemeral: agent_core_app_server_protocol::ThreadStartResponse =
         request(&server.request_handle(), |request_id| {
             ClientRequest::ThreadStart {
                 request_id,
@@ -815,20 +815,20 @@ async fn task_creation_and_followup_start_background_turns() -> color_eyre::Resu
     .await;
     assert!(!rejected.success);
 
-    let inherited_sandbox = codex_app_server_protocol::SandboxPolicy::WorkspaceWrite {
+    let inherited_sandbox = agent_core_app_server_protocol::SandboxPolicy::WorkspaceWrite {
         writable_roots: vec![
-            codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(codex_home.path())?
+            agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(agent_core_home.path())?
                 .into(),
         ],
         network_access: true,
         exclude_tmpdir_env_var: true,
         exclude_slash_tmp: true,
     };
-    request::<codex_app_server_protocol::ThreadSettingsUpdateResponse>(
+    request::<agent_core_app_server_protocol::ThreadSettingsUpdateResponse>(
         &server.request_handle(),
         |request_id| ClientRequest::ThreadSettingsUpdate {
             request_id,
-            params: codex_app_server_protocol::ThreadSettingsUpdateParams {
+            params: agent_core_app_server_protocol::ThreadSettingsUpdateParams {
                 thread_id: target.clone(),
                 sandbox_policy: Some(inherited_sandbox.clone()),
                 ..Default::default()

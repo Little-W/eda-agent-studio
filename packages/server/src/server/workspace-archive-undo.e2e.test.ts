@@ -76,7 +76,7 @@ async function createWorktreeWorkspaceWithAgent(repoDir: string, slug: string) {
     throw new Error(result.error ?? "Failed to create worktree workspace");
   }
   const agent = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd: workspace.workspaceDirectory,
     workspaceId: workspace.id,
     title: "Undo agent",
@@ -400,7 +400,7 @@ test.each(["restore", "undo", "reopen", "refresh", "legacy"] as const)(
     for (const title of ["A", "B", "C"]) {
       agents.push(
         await ctx.client.createAgent({
-          ...getFullAccessConfig("codex"),
+          ...getFullAccessConfig("agent_core"),
           cwd: repoDir,
           workspaceId,
           title,
@@ -497,19 +497,19 @@ test("restoring an archived workspace and project delivers all agent upserts bef
   });
   const workspaceId = created.workspace!.id;
   const a = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd: repoDir,
     workspaceId,
     title: "Agent A",
   });
   const b = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd: repoDir,
     workspaceId,
     title: "Agent B",
   });
   const c = await ctx.client.createAgent({
-    ...getFullAccessConfig("codex"),
+    ...getFullAccessConfig("agent_core"),
     cwd: repoDir,
     workspaceId,
     title: "Agent C (pre-archived)",
@@ -576,13 +576,13 @@ test.skipIf(process.platform === "win32")(
       "undo-restoring-stamp",
     );
     const secondActive = await ctx.client.createAgent({
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: directory,
       workspaceId,
       title: "Second active",
     });
     const preArchived = await ctx.client.createAgent({
-      ...getFullAccessConfig("codex"),
+      ...getFullAccessConfig("agent_core"),
       cwd: directory,
       workspaceId,
       title: "Pre-archived",

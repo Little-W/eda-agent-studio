@@ -1,8 +1,8 @@
 //! Admitted complete inputs count once per sampling step, including retry preparation.
 
 use super::*;
-use codex_otel::MetricsClient;
-use codex_otel::MetricsConfig;
+use agent_core_otel::MetricsClient;
+use agent_core_otel::MetricsConfig;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -17,7 +17,7 @@ async fn request_histogram_counts_admitted_steps_without_counting_retry_preparat
     let metrics = MetricsClient::new(
         MetricsConfig::in_memory(
             "test",
-            "codex-core",
+            "agent-core-core",
             env!("CARGO_PKG_VERSION"),
             InMemoryMetricExporter::default(),
         )
@@ -71,7 +71,7 @@ async fn request_histogram_counts_admitted_steps_without_counting_retry_preparat
                 &prompt,
                 &step.settings.model_info,
                 /*effort*/ None,
-                codex_protocol::config_types::ReasoningSummary::None,
+                agent_core_protocol::config_types::ReasoningSummary::None,
                 /*service_tier*/ None,
                 &metadata,
                 /*include_internal*/ true,
@@ -86,7 +86,7 @@ async fn request_histogram_counts_admitted_steps_without_counting_retry_preparat
             } else {
                 assert!(matches!(
                     result.unwrap_err().details(),
-                    codex_protocol::error::CodexErrorDetails::ContextWindowExceeded
+                    agent_core_protocol::error::CodexErrorDetails::ContextWindowExceeded
                 ));
             }
         }

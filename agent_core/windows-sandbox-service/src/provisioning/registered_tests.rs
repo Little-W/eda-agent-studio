@@ -7,16 +7,16 @@ use super::credentials_need_repair;
 use crate::registered_runtime::registered_packages;
 use anyhow::Result;
 use anyhow::anyhow;
-use codex_windows_sandbox::InstallationRecord;
-use codex_windows_sandbox::RuntimeAccountRegistration;
-use codex_windows_sandbox::RuntimeRegistration;
-use codex_windows_sandbox::SandboxAccountCredentialMismatch;
-use codex_windows_sandbox::SandboxRuntimeAccount;
-use codex_windows_sandbox::SandboxRuntimeAccount::Offline;
-use codex_windows_sandbox::SandboxRuntimeAccount::Online;
-use codex_windows_sandbox::resolve_sid;
-use codex_windows_sandbox::string_from_sid_bytes;
-use codex_windows_sandbox::to_wide;
+use agent_core_windows_sandbox::InstallationRecord;
+use agent_core_windows_sandbox::RuntimeAccountRegistration;
+use agent_core_windows_sandbox::RuntimeRegistration;
+use agent_core_windows_sandbox::SandboxAccountCredentialMismatch;
+use agent_core_windows_sandbox::SandboxRuntimeAccount;
+use agent_core_windows_sandbox::SandboxRuntimeAccount::Offline;
+use agent_core_windows_sandbox::SandboxRuntimeAccount::Online;
+use agent_core_windows_sandbox::resolve_sid;
+use agent_core_windows_sandbox::string_from_sid_bytes;
+use agent_core_windows_sandbox::to_wide;
 use pretty_assertions::assert_eq;
 use windows_sys::Win32::Security::LOGON32_LOGON_INTERACTIVE;
 use windows_sys::Win32::Security::LOGON32_PROVIDER_DEFAULT;
@@ -25,7 +25,7 @@ use windows_sys::Win32::Security::LogonUserW;
 fn recorded_installation(accounts: &[SandboxRuntimeAccount]) -> InstallationRecord {
     InstallationRecord {
         user_sid: "S-1-5-21-0-0-0-1000".into(),
-        codex_home: std::path::PathBuf::from(r"C:\codex-registered-test"),
+        agent_core_home: std::path::PathBuf::from(r"C:\codex-registered-test"),
         session_id: 0,
         desktop_installation: None,
         runtime: Some(RuntimeRegistration {

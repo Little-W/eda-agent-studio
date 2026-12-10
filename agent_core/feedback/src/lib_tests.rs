@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use super::*;
 use crate::FeedbackDiagnostic;
-use codex_http_client::OutboundProxyPolicy;
+use agent_core_http_client::OutboundProxyPolicy;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
@@ -49,17 +49,17 @@ fn logger_layer_filters_noisy_trace_payloads() {
         .with(fb.logger_layer())
         .set_default();
 
-    tracing::trace!(target: "codex_api::responses_websocket_timing", payload = "secret");
+    tracing::trace!(target: "agent_core_api::responses_websocket_timing", payload = "secret");
     tracing::event!(
-        target: "codex_otel.log_only", tracing::Level::INFO,
+        target: "agent_core_otel.log_only", tracing::Level::INFO,
         event.name = "codex.agent_response", response = "private-agent-response"
     );
-    tracing::info!(target: "codex_otel.log_only", rationale = "private-guardian-rationale");
-    tracing::trace!(target: "codex_http_client::transport", "transport-trace");
-    tracing::trace!(target: "codex_api::sse", "sse-trace");
-    tracing::trace!(target: "codex_api::sse::responses", "nested-sse-trace");
-    tracing::debug!(target: "codex_http_client::transport", "transport-debug");
-    tracing::debug!(target: "codex_api::sse::responses", "sse-debug");
+    tracing::info!(target: "agent_core_otel.log_only", rationale = "private-guardian-rationale");
+    tracing::trace!(target: "agent_core_http_client::transport", "transport-trace");
+    tracing::trace!(target: "agent_core_api::sse", "sse-trace");
+    tracing::trace!(target: "agent_core_api::sse::responses", "nested-sse-trace");
+    tracing::debug!(target: "agent_core_http_client::transport", "transport-debug");
+    tracing::debug!(target: "agent_core_api::sse::responses", "sse-debug");
     tracing::trace!(target: "codex_feedback_test", "unrelated-trace");
     log::trace!(target: "codex_feedback_test", "unrelated-log-trace");
     log::trace!(
@@ -586,8 +586,8 @@ async fn feedback_upload_reports_transport_failures() {
 
     assert!(
         error
-            .downcast_ref::<codex_http_client::RouteAwareRequestError>()
-            .is_some_and(codex_http_client::RouteAwareRequestError::is_connect)
+            .downcast_ref::<agent_core_http_client::RouteAwareRequestError>()
+            .is_some_and(agent_core_http_client::RouteAwareRequestError::is_connect)
     );
 }
 

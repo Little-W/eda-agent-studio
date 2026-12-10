@@ -2,20 +2,20 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-utils-plugins"
+name = "agent-core-utils-plugins"
 version.workspace = true
 
 [lib]
 doctest = false
-name = "codex_utils_plugins"
+name = "agent_core_utils_plugins"
 path = "src/lib.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-codex-exec-server-protocol = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
+agent-core-exec-server-protocol = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]

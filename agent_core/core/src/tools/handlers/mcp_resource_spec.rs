@@ -1,8 +1,8 @@
-use codex_protocol::openai_models::ToolMessage;
-use codex_tools::JsonSchema;
-use codex_tools::ResponsesApiTool;
-use codex_tools::ToolSpec;
-use codex_tools::with_catalog_tool_message;
+use agent_core_protocol::openai_models::ToolMessage;
+use agent_core_tools::JsonSchema;
+use agent_core_tools::ResponsesApiTool;
+use agent_core_tools::ToolSpec;
+use agent_core_tools::with_catalog_tool_message;
 use std::collections::BTreeMap;
 
 pub fn create_list_mcp_resources_tool(

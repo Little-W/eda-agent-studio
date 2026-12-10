@@ -8,26 +8,26 @@ use app_test_support::MockResponsesConfig;
 use app_test_support::TestAppServer;
 use app_test_support::write_chatgpt_auth;
 use base64::Engine;
-use codex_app_server_protocol::GeneratedImageRef;
-use codex_app_server_protocol::ImageGenerationFailure;
-use codex_app_server_protocol::ImageGenerationInputImage;
-use codex_app_server_protocol::ImageGenerationItem;
-use codex_app_server_protocol::ImageReference as V2ImageReference;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::ThreadReadParams;
-use codex_app_server_protocol::ThreadReadResponse;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput as V2UserInput;
-use codex_config::types::AuthCredentialsStoreMode;
-use codex_features::Feature;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::GeneratedImageRef;
+use agent_core_app_server_protocol::ImageGenerationFailure;
+use agent_core_app_server_protocol::ImageGenerationInputImage;
+use agent_core_app_server_protocol::ImageGenerationItem;
+use agent_core_app_server_protocol::ImageReference as V2ImageReference;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::ThreadReadParams;
+use agent_core_app_server_protocol::ThreadReadResponse;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput as V2UserInput;
+use agent_core_config::types::AuthCredentialsStoreMode;
+use agent_core_features::Feature;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use core_test_support::responses;
 use core_test_support::skip_if_remote;
 use pretty_assertions::assert_eq;
@@ -138,12 +138,12 @@ async fn standalone_image_generation_returns_saved_path_hint_to_model(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
-    mount_analytics_capture(&server, codex_home.path()).await?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    mount_analytics_capture(&server, agent_core_home.path()).await?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -332,7 +332,7 @@ async fn transparent_image_preserves_output_metadata_and_persisted_history(
 ) -> Result<()> {
     let call_id = "transparent-image-run-1";
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut arguments = json!({
         "prompt": "a blue whale on a transparent background",
         "transparent_background": true,
@@ -348,7 +348,7 @@ async fn transparent_image_preserves_output_metadata_and_persisted_history(
                 "remote executors use different imagegen storage approaches, so host-local image paths are unavailable"
             );
             let path =
-                AbsolutePathBuf::from_absolute_path(codex_home.path().join("reference.png"))?;
+                AbsolutePathBuf::from_absolute_path(agent_core_home.path().join("reference.png"))?;
             std::fs::write(path.as_path(), TINY_PNG_BYTES)?;
             arguments["referenced_image_paths"] = json!([path]);
             mount_image_edit_response(&server).await;
@@ -379,14 +379,14 @@ async fn transparent_image_preserves_output_metadata_and_persisted_history(
     )
     .await;
 
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -430,7 +430,7 @@ async fn transparent_image_preserves_output_metadata_and_persisted_history(
 
     drop(mcp);
     let mut resumed = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -513,15 +513,15 @@ async fn automatic_image_background_preserves_unknown_transparency() -> Result<(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -583,15 +583,15 @@ async fn invalid_transparent_background_does_not_dispatch(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -630,7 +630,7 @@ async fn standalone_image_generation_failure_emits_terminal_item(
 ) -> Result<()> {
     let call_id = "image-run-failed";
     let server = responses::start_mock_server().await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let mut arguments = json!({"prompt": "paint a blue whale"});
     let image_endpoint = match input {
         ImagegenInput::PromptOnly => "/api/codex/images/generations",
@@ -639,7 +639,7 @@ async fn standalone_image_generation_failure_emits_terminal_item(
                 Ok(()),
                 "remote executors use different imagegen storage approaches, so host-local image paths are unavailable"
             );
-            let input_path = codex_home.path().join("reference.png");
+            let input_path = agent_core_home.path().join("reference.png");
             std::fs::write(&input_path, TINY_PNG_BYTES)?;
             arguments["referenced_image_paths"] = json!([input_path]);
             "/api/codex/images/edits"
@@ -676,14 +676,14 @@ async fn standalone_image_generation_failure_emits_terminal_item(
     )
     .await;
 
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -803,15 +803,15 @@ async fn image_generation_usage_limit_preserves_correlated_failure_metadata(
     )
     .await;
 
-    let codex_home = TempDir::new()?;
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    let agent_core_home = TempDir::new()?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -888,8 +888,8 @@ async fn standalone_image_edit_uses_attached_model_visible_image(
     );
 
     let mut expected_input_path = None;
-    let (edit_request, completed_image) = run_image_edit_test(|codex_home| {
-        let image_path = codex_home.join("attached.png");
+    let (edit_request, completed_image) = run_image_edit_test(|agent_core_home| {
+        let image_path = agent_core_home.join("attached.png");
         std::fs::write(&image_path, TINY_PNG_BYTES)?;
         expected_input_path = Some(AbsolutePathBuf::from_absolute_path(&image_path)?);
         let mut arguments = imagegen_arguments("add a red hat", requested_transparent_background);
@@ -989,20 +989,20 @@ async fn standalone_image_generation_is_exposed_in_code_mode_only() -> Result<()
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         ImagegenTestMode::CodeModeOnly,
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1065,20 +1065,20 @@ generatedImage(result);
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         ImagegenTestMode::CodeModeOnly,
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1173,19 +1173,19 @@ text(imagegen.description);
     )
     .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     create_config_toml(
-        codex_home.path(),
+        agent_core_home.path(),
         &server.uri(),
         ImagegenTestMode::CodeModeOnly,
     )?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1336,8 +1336,8 @@ async fn run_image_edit_test(
     let server = responses::start_mock_server().await;
     mount_image_edit_response(&server).await;
 
-    let codex_home = TempDir::new()?;
-    let (arguments, input) = input(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let (arguments, input) = input(agent_core_home.path())?;
     let response_mock = responses::mount_sse_sequence(
         &server,
         vec![
@@ -1359,15 +1359,15 @@ async fn run_image_edit_test(
     )
     .await;
 
-    create_config_toml(codex_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
+    create_config_toml(agent_core_home.path(), &server.uri(), ImagegenTestMode::Direct)?;
     write_chatgpt_auth(
-        codex_home.path(),
+        agent_core_home.path(),
         ChatGptAuthFixture::new("access-chatgpt"),
         AuthCredentialsStoreMode::File,
     )?;
 
     let mut mcp = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .with_env_overrides(&[("OPENAI_API_KEY", None)])
         .build_initialized_with_timeout(DEFAULT_READ_TIMEOUT)
         .await?;
@@ -1529,7 +1529,7 @@ async fn mount_image_edit_response(server: &MockServer) {
 }
 
 fn create_config_toml(
-    codex_home: &Path,
+    agent_core_home: &Path,
     server_uri: &str,
     mode: ImagegenTestMode,
 ) -> std::io::Result<()> {
@@ -1542,5 +1542,5 @@ fn create_config_toml(
     if matches!(mode, ImagegenTestMode::CodeModeOnly) {
         config = config.enable_feature(Feature::CodeModeOnly);
     }
-    config.write(codex_home)
+    config.write(agent_core_home)
 }

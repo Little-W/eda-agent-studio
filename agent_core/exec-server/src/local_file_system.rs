@@ -1,12 +1,12 @@
 use bytes::Bytes;
-use codex_file_system::FILE_WRITE_CHUNK_SIZE;
-use codex_file_system::MAX_WALK_DEPTH;
-use codex_file_system::MAX_WALK_DIRECTORIES;
-use codex_file_system::MAX_WALK_ENTRIES;
-use codex_file_system::MAX_WALK_RESPONSE_BYTES;
-use codex_file_system::WALK_RESPONSE_ITEM_OVERHEAD_BYTES;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_path_uri::PathUri;
+use agent_core_file_system::FILE_WRITE_CHUNK_SIZE;
+use agent_core_file_system::MAX_WALK_DEPTH;
+use agent_core_file_system::MAX_WALK_DIRECTORIES;
+use agent_core_file_system::MAX_WALK_ENTRIES;
+use agent_core_file_system::MAX_WALK_RESPONSE_BYTES;
+use agent_core_file_system::WALK_RESPONSE_ITEM_OVERHEAD_BYTES;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_path_uri::PathUri;
 use futures::StreamExt;
 use futures::stream::BoxStream;
 use std::collections::HashSet;
@@ -1370,9 +1370,9 @@ mod tests {
 #[cfg(test)]
 mod walk_tests {
     use super::*;
-    use codex_protocol::models::PermissionProfile;
-    use codex_protocol::permissions::FileSystemSandboxPolicy;
-    use codex_protocol::permissions::NetworkSandboxPolicy;
+    use agent_core_protocol::models::PermissionProfile;
+    use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+    use agent_core_protocol::permissions::NetworkSandboxPolicy;
     use pretty_assertions::assert_eq;
 
     #[tokio::test]

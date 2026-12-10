@@ -5,10 +5,10 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_exec_server::EnvironmentAccessKey;
-use codex_extension_api::CatalogRefreshBackoff;
-use codex_extension_api::ExtensionMetrics;
-use codex_mcp::McpResourceClient;
+use agent_core_exec_server::EnvironmentAccessKey;
+use agent_core_extension_api::CatalogRefreshBackoff;
+use agent_core_extension_api::ExtensionMetrics;
+use agent_core_mcp::McpResourceClient;
 
 use crate::SkillsExtensionConfig;
 use crate::aliases::SkillAliasState;

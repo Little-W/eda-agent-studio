@@ -1,37 +1,37 @@
 //! Checks Guardian persistence boundaries without blocking unrelated turn progress.
 
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_core::config::Constrained;
-use codex_history::RolloutItem;
-use codex_protocol::ThreadId;
-use codex_protocol::config_types::ApprovalsReviewer;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::AskForApproval;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadHistoryMode;
-use codex_protocol::protocol::ThreadSource;
-use codex_protocol::turn_input::TurnInput;
-use codex_protocol::user_input::UserInput;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::ArchiveThreadParams;
-use codex_thread_store::CreateThreadParams;
-use codex_thread_store::DeleteThreadParams;
-use codex_thread_store::InMemoryThreadStore;
-use codex_thread_store::ListThreadsParams;
-use codex_thread_store::LoadThreadHistoryParams;
-use codex_thread_store::PersistContext;
-use codex_thread_store::ReadThreadByRolloutPathParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::StoredModelContext;
-use codex_thread_store::StoredThread;
-use codex_thread_store::StoredThreadHistory;
-use codex_thread_store::ThreadPage;
-use codex_thread_store::ThreadStore;
-use codex_thread_store::ThreadStoreFuture;
-use codex_thread_store::ThreadStoreResult;
-use codex_thread_store::UpdateThreadMetadataParams;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_core::config::Constrained;
+use agent_core_history::RolloutItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::config_types::ApprovalsReviewer;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadHistoryMode;
+use agent_core_protocol::protocol::ThreadSource;
+use agent_core_protocol::turn_input::TurnInput;
+use agent_core_protocol::user_input::UserInput;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::ArchiveThreadParams;
+use agent_core_thread_store::CreateThreadParams;
+use agent_core_thread_store::DeleteThreadParams;
+use agent_core_thread_store::InMemoryThreadStore;
+use agent_core_thread_store::ListThreadsParams;
+use agent_core_thread_store::LoadThreadHistoryParams;
+use agent_core_thread_store::PersistContext;
+use agent_core_thread_store::ReadThreadByRolloutPathParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::StoredModelContext;
+use agent_core_thread_store::StoredThread;
+use agent_core_thread_store::StoredThreadHistory;
+use agent_core_thread_store::ThreadPage;
+use agent_core_thread_store::ThreadStore;
+use agent_core_thread_store::ThreadStoreFuture;
+use agent_core_thread_store::ThreadStoreResult;
+use agent_core_thread_store::UpdateThreadMetadataParams;
 use core_test_support::responses;
 use core_test_support::streaming_sse::StreamingSseChunk;
 use core_test_support::streaming_sse::start_streaming_sse_server;
@@ -74,7 +74,7 @@ macro_rules! delegate_store_methods {
 }
 
 impl ThreadStore for GatedReviewerStore {
-    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn codex_state::SessionModelIdStore>> {
+    fn model_ids(&self) -> ThreadStoreResult<Arc<dyn agent_core_state::SessionModelIdStore>> {
         self.inner.model_ids()
     }
 

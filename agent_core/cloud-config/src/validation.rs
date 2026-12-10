@@ -1,10 +1,10 @@
-use codex_config::AbsolutePathBuf;
-use codex_config::CloudConfigBundle;
-use codex_config::CloudConfigBundleLayers;
-use codex_config::CloudConfigBundleLoadError;
-use codex_config::CloudConfigBundleLoadErrorCode;
-use codex_config::compose_requirements;
-use codex_config::config_toml::validate_model_providers;
+use agent_core_config::AbsolutePathBuf;
+use agent_core_config::CloudConfigBundle;
+use agent_core_config::CloudConfigBundleLayers;
+use agent_core_config::CloudConfigBundleLoadError;
+use agent_core_config::CloudConfigBundleLoadErrorCode;
+use agent_core_config::compose_requirements;
+use agent_core_config::config_toml::validate_model_providers;
 
 pub(crate) fn validate_bundle(
     bundle: &CloudConfigBundle,

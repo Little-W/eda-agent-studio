@@ -1,7 +1,7 @@
 //! Model-visible context for standalone web search.
 
 use super::*;
-use codex_protocol::config_types::WebSearchMode;
+use agent_core_protocol::config_types::WebSearchMode;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::ResponseTemplate;
@@ -50,9 +50,9 @@ async fn literature_search_and_open() -> Result<()> {
     )
     .await;
 
-    let auth = codex_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy"));
+    let auth = agent_core_core::test_support::auth_manager_from_auth(CodexAuth::from_api_key("dummy"));
     let mut extensions = ExtensionRegistryBuilder::new();
-    codex_web_search_extension::install(&mut extensions, Arc::clone(&auth));
+    agent_core_web_search_extension::install(&mut extensions, Arc::clone(&auth));
     let test = test_codex()
         .with_auth_manager(auth)
         .with_extensions(Arc::new(extensions.build()))

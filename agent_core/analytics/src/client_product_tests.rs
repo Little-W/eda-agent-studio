@@ -13,19 +13,19 @@ use crate::events::AppServerRpcTransport;
 use crate::facts::PluginMeasurementRow;
 use crate::facts::PluginMeasurementsInput;
 use crate::product_attribution::ThreadProducts;
-use codex_app_server_protocol::ClientInfo;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::CollabAgentTool;
-use codex_app_server_protocol::CollabAgentToolCallStatus;
-use codex_app_server_protocol::InitializeParams;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ItemStartedNotification;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::TurnStartedNotification;
-use codex_login::AuthManager;
-use codex_protocol::ThreadId;
+use agent_core_app_server_protocol::ClientInfo;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::CollabAgentTool;
+use agent_core_app_server_protocol::CollabAgentToolCallStatus;
+use agent_core_app_server_protocol::InitializeParams;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ItemStartedNotification;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::TurnStartedNotification;
+use agent_core_login::AuthManager;
+use agent_core_protocol::ThreadId;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use tokio::io::AsyncReadExt;
@@ -153,7 +153,7 @@ async fn product_streams_send_concurrently_and_preserve_event_order() {
     // Withhold every response until all 16 requests arrive: serial delivery would time out.
     let (destination, server, _, _) = capture_requests(/*count*/ 16, Responses::Together).await;
     let manager = AuthManager::from_auth_for_testing(
-        codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+        agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
     );
     let mut products = ThreadProducts::default();
     for index in 0..16 {
@@ -212,7 +212,7 @@ async fn buffered_tool_events_preserve_attribution_or_drop_it_on_queue_overflow(
         )
         .await;
         let manager = AuthManager::from_auth_for_testing(
-            codex_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
+            agent_core_login::CodexAuth::create_dummy_chatgpt_auth_for_testing(),
         );
         let client = AnalyticsEventsClient {
             queue: Some(AnalyticsEventsQueue::new(

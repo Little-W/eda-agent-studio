@@ -3,7 +3,7 @@ use crate::RetainedContextEvent;
 use crate::RetainedInputSource;
 use crate::VerifiedAnswer;
 use crate::VerifiedQuestionAnswer;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 
 fn instruction(text: &str) -> RetainedUserMessage {

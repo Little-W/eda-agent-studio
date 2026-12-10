@@ -5,15 +5,15 @@ use super::codex_linux_sandbox_exe;
 use super::create_env_from_core_vars;
 use super::run_cmd_result_with_permission_profile_for_cwd;
 use super::should_skip_bwrap_tests;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cargo_bin::write_executable;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cargo_bin::write_executable;
 use pretty_assertions::assert_eq;
 
 enum DeniedFileRules {
@@ -113,7 +113,7 @@ printf '%s\000' "$CODEX_TEST_DENIED_PATH_0" "$CODEX_TEST_DENIED_PATH_1" "$CODEX_
             .expect("write protected rg fixture");
         }
         // Keep bubblewrap available without adding an unrelated rg to the test PATH.
-        if let Some(bwrap) = codex_sandboxing::find_system_bwrap_in_path(
+        if let Some(bwrap) = agent_core_sandboxing::find_system_bwrap_in_path(
             &PermissionProfile::read_only().file_system_sandbox_policy(),
             &std::env::current_dir().expect("current directory"),
         ) {

@@ -2,9 +2,9 @@
 //! preserving the reported thread and prioritizing children with retained failed reviews.
 //! Filenames identify selected archive entries or fallback attachments. Delivery is best effort.
 
-use codex_feedback::FeedbackAttachment;
-use codex_feedback::GuardianReviewFailures;
-use codex_protocol::ThreadId;
+use agent_core_feedback::FeedbackAttachment;
+use agent_core_feedback::GuardianReviewFailures;
+use agent_core_protocol::ThreadId;
 use serde::Serialize;
 use std::cmp::Reverse;
 use std::collections::HashSet;

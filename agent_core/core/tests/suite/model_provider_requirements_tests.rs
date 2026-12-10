@@ -1,14 +1,14 @@
 //! Exercises managed provider routing and conflict diagnostics through real turns.
 
 use anyhow::Result;
-use codex_config::LoaderOverrides;
-use codex_config::config_toml::ConfigToml;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core::config::Config;
-use codex_core::config::ConfigBuilder;
-use codex_core::config::ConfigOverrides;
-use codex_login::CodexAuth;
-use codex_models_manager::bundled_models_response;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::config_toml::ConfigToml;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core::config::Config;
+use agent_core_core::config::ConfigBuilder;
+use agent_core_core::config::ConfigOverrides;
+use agent_core_login::CodexAuth;
+use agent_core_models_manager::bundled_models_response;
 use core_test_support::responses::ev_completed;
 use core_test_support::responses::ev_response_created;
 use core_test_support::responses::mount_models_once;
@@ -46,7 +46,7 @@ refresh_interval_ms = 12345
     )
     .into_loader();
     let config = ConfigBuilder::default()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .cloud_config_bundle(managed)
         .build()
@@ -153,7 +153,7 @@ X-Managed = "required"
     if !required_selection.is_empty() {
         for cli_provider in ["openai", "gateway"] {
             let overridden = ConfigBuilder::default()
-                .codex_home(test.config.codex_home.to_path_buf())
+                .agent_core_home(test.config.agent_core_home.to_path_buf())
                 .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
                 .cloud_config_bundle(managed.clone())
                 .cli_overrides(vec![(
@@ -182,7 +182,7 @@ X-Managed = "required"
                 &overridden.config_layer_stack,
                 overridden.cwd.to_path_buf(),
                 &overridden.config_layer_stack,
-                overridden.codex_home.clone(),
+                overridden.agent_core_home.clone(),
             )
             .await?;
             assert_eq!(rebuilt.model_provider, test.config.model_provider);

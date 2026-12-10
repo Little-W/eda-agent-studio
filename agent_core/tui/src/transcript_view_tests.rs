@@ -125,7 +125,7 @@ fn document_scroll_indicators_use_visible_rows_without_laying_out_the_tail() {
 fn consecutive_user_prompts_share_one_background_block() {
     use crate::history_cell::AgentMessageCell;
     use crate::history_cell::new_spoken_user_prompt;
-    use codex_protocol::user_input::TextElement;
+    use agent_core_protocol::user_input::TextElement;
 
     let cells: Vec<Arc<dyn HistoryCell>> = vec![
         prompt("First steering message"),
@@ -306,7 +306,7 @@ fn terminal_output_disclosure_follows_live_history_and_keymap() {
     use crate::exec_cell::CommandOutput;
     use crate::exec_cell::new_active_exec_command;
     use crate::keymap::RuntimeKeymap;
-    use codex_app_server_protocol::CommandExecutionSource;
+    use agent_core_app_server_protocol::CommandExecutionSource;
 
     let mut cell = new_active_exec_command(
         "output-test".into(),
@@ -384,7 +384,7 @@ fn terminal_output_disclosure_follows_live_history_and_keymap() {
 fn terminal_output_disclosure_counts_only_revealable_lines() {
     use crate::exec_cell::CommandOutput;
     use crate::exec_cell::new_active_exec_command;
-    use codex_app_server_protocol::CommandExecutionSource;
+    use agent_core_app_server_protocol::CommandExecutionSource;
 
     let mut frames = Vec::new();
     for (name, command, output, width, streamed) in [
@@ -1370,7 +1370,7 @@ fn history_prefetch_counts_rows_in_preceding_entries() {
 #[test]
 fn user_prompt_has_a_background_without_a_terminal_palette() {
     use crate::history_cell::new_user_prompt;
-    use codex_protocol::user_input::TextElement;
+    use agent_core_protocol::user_input::TextElement;
     use std::path::PathBuf;
 
     let message = "First steering message";
@@ -1492,7 +1492,7 @@ fn tool_disclosure_hides_output() {
 
 fn assistant_message(
     text: &str,
-    phase: Option<codex_protocol::models::MessagePhase>,
+    phase: Option<agent_core_protocol::models::MessagePhase>,
 ) -> Arc<dyn HistoryCell> {
     Arc::new(
         crate::history_cell::AgentMarkdownCell::new(
@@ -1513,7 +1513,7 @@ fn collapsing_tool_group_refills_viewport() {
         cells.push(Arc::new(crate::history_cell::new_web_search_call(
             format!("lookup-{id}"),
             format!("field note {id}"),
-            codex_app_server_protocol::WebSearchAction::Other,
+            agent_core_app_server_protocol::WebSearchAction::Other,
         )));
     }
     cells.push(cell("Checking the last source"));
@@ -1546,7 +1546,7 @@ fn hidden_reasoning_keeps_the_next_command_in_the_same_tool_group() {
             id.into(),
             vec!["just".into(), id.into()],
             Vec::new(),
-            codex_app_server_protocol::CommandExecutionSource::Agent,
+            agent_core_app_server_protocol::CommandExecutionSource::Agent,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )
@@ -1567,8 +1567,8 @@ fn hidden_reasoning_keeps_the_next_command_in_the_same_tool_group() {
 
 #[test]
 fn late_command_completion_keeps_tool_groups_independent() {
-    use codex_app_server_protocol::CommandExecutionSource;
-    use codex_protocol::models::MessagePhase::Commentary;
+    use agent_core_app_server_protocol::CommandExecutionSource;
+    use agent_core_protocol::models::MessagePhase::Commentary;
 
     let command = || {
         crate::exec_cell::new_active_exec_command(
@@ -1673,9 +1673,9 @@ fn late_tool_result_stays_independent_across_turns() {
 fn tool_groups_expand_independently_inside_a_completed_turn() {
     use crate::exec_cell::CommandOutput;
     use crate::exec_cell::new_active_exec_command;
-    use codex_app_server_protocol::CommandExecutionSource;
-    use codex_protocol::models::MessagePhase::Commentary;
-    use codex_protocol::models::MessagePhase::FinalAnswer;
+    use agent_core_app_server_protocol::CommandExecutionSource;
+    use agent_core_protocol::models::MessagePhase::Commentary;
+    use agent_core_protocol::models::MessagePhase::FinalAnswer;
     let mut cells = vec![
         prompt("Check why the service writes a diagnostic to stderr each time it starts."),
         assistant_message("Checking stderr.", Some(Commentary)),
@@ -1698,7 +1698,7 @@ fn tool_groups_expand_independently_inside_a_completed_turn() {
     }
     cells.push(assistant_message(
         "The path is valid.",
-        Some(codex_protocol::models::MessagePhase::PartialAnswer),
+        Some(agent_core_protocol::models::MessagePhase::PartialAnswer),
     ));
     cells.push(assistant_message(
         "The fixture is missing.",
@@ -1779,12 +1779,12 @@ fn tool_groups_expand_independently_inside_a_completed_turn() {
 
 #[test]
 fn legacy_progress_stays_visible_until_a_final_answer() {
-    use codex_protocol::models::MessagePhase::FinalAnswer;
+    use agent_core_protocol::models::MessagePhase::FinalAnswer;
     let completed = |id: &str, query: &str| {
         Arc::new(crate::history_cell::new_web_search_call(
             id.into(),
             query.into(),
-            codex_app_server_protocol::WebSearchAction::Other,
+            agent_core_app_server_protocol::WebSearchAction::Other,
         ))
     };
     let mut cells = vec![
@@ -1872,8 +1872,8 @@ fn legacy_progress_stays_visible_until_a_final_answer() {
 
 #[test]
 fn live_search_group_keeps_its_summary_in_the_parked_pane() {
-    use codex_app_server_protocol::CommandExecutionSource;
-    use codex_shell_command::parse_command::parse_command;
+    use agent_core_app_server_protocol::CommandExecutionSource;
+    use agent_core_shell_command::parse_command::parse_command;
     let search = |query: &str| ["rg", "-l", query, "src"].map(str::to_owned).to_vec();
     let first_call = search("TODO");
     let second_call = search("FIXME");

@@ -3,7 +3,7 @@
 
 use std::future::Future;
 
-use codex_protocol::protocol::W3cTraceContext;
+use agent_core_protocol::protocol::W3cTraceContext;
 use http::HeaderMap;
 use http::HeaderValue;
 use rmcp::model::CustomRequest;
@@ -29,8 +29,8 @@ impl McpRequestTrace {
         Self {
             trace: trace
                 .as_ref()
-                .and_then(codex_otel::context_from_w3c_trace_context)
-                .and_then(|context| codex_otel::w3c_trace_context_from_context(&context)),
+                .and_then(agent_core_otel::context_from_w3c_trace_context)
+                .and_then(|context| agent_core_otel::w3c_trace_context_from_context(&context)),
             parent: Span::current(),
         }
     }
@@ -52,7 +52,7 @@ impl McpRequestTrace {
 }
 
 pub(crate) fn current_w3c_trace_context() -> Option<W3cTraceContext> {
-    codex_otel::current_span_w3c_trace_context().or_else(|| McpRequestTrace::current().trace)
+    agent_core_otel::current_span_w3c_trace_context().or_else(|| McpRequestTrace::current().trace)
 }
 
 /// Reads metadata from an SDK-serialized message, where envelope extensions have
@@ -123,8 +123,8 @@ pub(crate) fn request_span_and_trace_headers(
     });
     let Some(context) = trace
         .as_ref()
-        .and_then(codex_otel::context_from_w3c_trace_context)
-        .or_else(|| handshake_trace.and_then(codex_otel::context_from_w3c_trace_context))
+        .and_then(agent_core_otel::context_from_w3c_trace_context)
+        .or_else(|| handshake_trace.and_then(agent_core_otel::context_from_w3c_trace_context))
     else {
         return Span::none();
     };
@@ -134,9 +134,9 @@ pub(crate) fn request_span_and_trace_headers(
         .unwrap_or("unknown");
     let span = tracing::info_span!("mcp.http.request", mcp.method = method);
     // Set the parent before the span is entered; never reparent the shared worker.
-    codex_otel::set_parent_from_context(&span, context.clone());
-    if codex_otel::span_w3c_trace_context(&span).is_none()
-        && let Some(trace) = codex_otel::w3c_trace_context_from_context(&context)
+    agent_core_otel::set_parent_from_context(&span, context.clone());
+    if agent_core_otel::span_w3c_trace_context(&span).is_none()
+        && let Some(trace) = agent_core_otel::w3c_trace_context_from_context(&context)
     {
         // Without a tracing layer, the HTTP client cannot derive headers from the bridge span.
         for (name, value) in [

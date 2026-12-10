@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
 
-use codex_file_system::FILE_READ_CHUNK_SIZE;
-use codex_file_system::FILE_WRITE_CHUNK_SIZE;
+use agent_core_file_system::FILE_READ_CHUNK_SIZE;
+use agent_core_file_system::FILE_WRITE_CHUNK_SIZE;
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::Semaphore;
 

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::bottom_pane::QueuedInputAction;
-use codex_protocol::items::AsyncUserInputQuestion;
+use agent_core_protocol::items::AsyncUserInputQuestion;
 use pretty_assertions::assert_eq;
 
 fn questions(chat: &mut ChatWidget, message_id: &str, title: &str) {

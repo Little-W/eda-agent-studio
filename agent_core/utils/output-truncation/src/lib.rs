@@ -2,21 +2,21 @@
 
 use std::borrow::Cow;
 
-use codex_protocol::mcp::CallToolResult;
-use codex_protocol::mcp::plain_output_text;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::FunctionCallOutputContentItem;
-use codex_protocol::models::FunctionCallOutputPayload;
-use codex_utils_string::TextTruncation;
-pub use codex_utils_string::approx_bytes_for_tokens;
-pub use codex_utils_string::approx_token_count;
-pub use codex_utils_string::approx_tokens_from_byte_count;
-use codex_utils_string::plan_token_truncation;
-use codex_utils_string::take_bytes_at_char_boundary;
-use codex_utils_string::truncate_middle_chars;
+use agent_core_protocol::mcp::CallToolResult;
+use agent_core_protocol::mcp::plain_output_text;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::FunctionCallOutputContentItem;
+use agent_core_protocol::models::FunctionCallOutputPayload;
+use agent_core_utils_string::TextTruncation;
+pub use agent_core_utils_string::approx_bytes_for_tokens;
+pub use agent_core_utils_string::approx_token_count;
+pub use agent_core_utils_string::approx_tokens_from_byte_count;
+use agent_core_utils_string::plan_token_truncation;
+use agent_core_utils_string::take_bytes_at_char_boundary;
+use agent_core_utils_string::truncate_middle_chars;
 
-pub use codex_protocol::protocol::TruncationPolicy;
+pub use agent_core_protocol::protocol::TruncationPolicy;
 
 /// Bounds error details in a single context fragment or tool result.
 /// Limits apply to the raw UTF-8 text before escaping or adding markup.

@@ -3,15 +3,15 @@
 use super::client::Live;
 use super::client::Session;
 use super::data;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_client::TypedRequestError;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::SortDirection;
-use codex_app_server_protocol::ThreadListParams;
-use codex_app_server_protocol::ThreadListResponse;
-use codex_app_server_protocol::ThreadSortKey;
-use codex_backend_client::ThreadUsage;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_client::TypedRequestError;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::SortDirection;
+use agent_core_app_server_protocol::ThreadListParams;
+use agent_core_app_server_protocol::ThreadListResponse;
+use agent_core_app_server_protocol::ThreadSortKey;
+use agent_core_backend_client::ThreadUsage;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -109,7 +109,7 @@ pub(super) async fn read(
 /// Recent local roots are shared by consumer task and business credit reporting.
 pub(super) async fn roots(
     handle: &AppServerRequestHandle,
-) -> Result<Vec<codex_app_server_protocol::Thread>, String> {
+) -> Result<Vec<agent_core_app_server_protocol::Thread>, String> {
     let cutoff = chrono::Utc::now().timestamp() - 30 * 24 * 60 * 60;
     let mut threads = Vec::new();
     let mut cursor = None;

@@ -14,14 +14,14 @@ use crate::temporary_structured_request::TemporaryThreadKind;
 use crate::temporary_structured_request::run_temporary_structured_turn;
 use crate::temporary_structured_request::start_temporary_thread;
 use crate::temporary_structured_request::unsubscribe_temporary_thread;
-use codex_app_server_client::AppServerRequestHandle;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ThreadItemPayload;
-use codex_app_server_protocol::Turn;
-use codex_app_server_protocol::UserInput;
-use codex_protocol::ThreadId;
-use codex_protocol::models::MessagePhase;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_app_server_client::AppServerRequestHandle;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ThreadItemPayload;
+use agent_core_app_server_protocol::Turn;
+use agent_core_app_server_protocol::UserInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::MessagePhase;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use pulldown_cmark::Event;
 use pulldown_cmark::Parser;
 use pulldown_cmark::TagEnd;
@@ -190,7 +190,7 @@ impl App {
     pub(super) fn on_thread_title_started(
         &mut self,
         app_server: &mut AppServerSession,
-        request_handle: codex_app_server_client::AppServerRequestHandle,
+        request_handle: agent_core_app_server_client::AppServerRequestHandle,
         thread_id: ThreadId,
         destination: ThreadTitleDestination,
         prompt: String,

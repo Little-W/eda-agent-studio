@@ -1,18 +1,18 @@
 #![recursion_limit = "256"]
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
-use codex_arg0::Arg0DispatchPaths;
-use codex_code_mode::CodeModeSessionProvider;
-use codex_code_mode::GrpcCodeModeSessionProvider;
-use codex_config::LoaderOverrides;
-use codex_config::NoopThreadConfigLoader;
-use codex_core::config::Config;
-use codex_core::config::UnsupportedUntrustedApprovalPolicyError;
-use codex_core::resolve_installation_id;
-use codex_login::AuthManager;
+use agent_core_arg0::Arg0DispatchPaths;
+use agent_core_code_mode::CodeModeSessionProvider;
+use agent_core_code_mode::GrpcCodeModeSessionProvider;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::NoopThreadConfigLoader;
+use agent_core_core::config::Config;
+use agent_core_core::config::UnsupportedUntrustedApprovalPolicyError;
+use agent_core_core::resolve_installation_id;
+use agent_core_login::AuthManager;
 #[cfg(debug_assertions)]
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_cli::CliConfigOverrides;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_cli::CliConfigOverrides;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::io::ErrorKind;
@@ -48,30 +48,30 @@ use crate::transport::start_control_socket_acceptor;
 use crate::transport::start_remote_control;
 use crate::transport::start_stdio_connection;
 use crate::transport::start_websocket_acceptor;
-use codex_analytics::AppServerRpcTransport;
-use codex_app_server_protocol::ConfigWarningNotification;
-use codex_app_server_protocol::JSONRPCMessage;
-use codex_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::TextPosition as AppTextPosition;
-use codex_app_server_protocol::TextRange as AppTextRange;
-use codex_app_server_transport::WebSocketCompression;
-use codex_app_server_transport::daemon_recovery_file_path;
-use codex_config::ConfigLayerSource;
-use codex_config::ConfigLoadError;
-use codex_config::TextRange as CoreTextRange;
-use codex_core::ExecPolicyError;
-use codex_core::check_execpolicy_for_warnings;
-use codex_core::config::find_codex_home;
-use codex_exec_server::EnvironmentManager;
-use codex_exec_server::ExecServerRuntimeOptions;
-use codex_features::Feature;
-use codex_feedback::CodexFeedback;
-use codex_protocol::protocol::SessionSource;
-use codex_rollout::state_db as rollout_state_db;
-use codex_state::log_db;
-use codex_websocket_auth::WebsocketAuthSettings;
-use codex_websocket_auth::policy_from_settings;
+use agent_core_analytics::AppServerRpcTransport;
+use agent_core_app_server_protocol::ConfigWarningNotification;
+use agent_core_app_server_protocol::JSONRPCMessage;
+use agent_core_app_server_protocol::MESSAGE_BOARD_CLIENT_NAME;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::TextPosition as AppTextPosition;
+use agent_core_app_server_protocol::TextRange as AppTextRange;
+use agent_core_app_server_transport::WebSocketCompression;
+use agent_core_app_server_transport::daemon_recovery_file_path;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::ConfigLoadError;
+use agent_core_config::TextRange as CoreTextRange;
+use agent_core_core::ExecPolicyError;
+use agent_core_core::check_execpolicy_for_warnings;
+use agent_core_core::config::find_agent_core_home;
+use agent_core_exec_server::EnvironmentManager;
+use agent_core_exec_server::ExecServerRuntimeOptions;
+use agent_core_features::Feature;
+use agent_core_feedback::CodexFeedback;
+use agent_core_protocol::protocol::SessionSource;
+use agent_core_rollout::state_db as rollout_state_db;
+use agent_core_state::log_db;
+use agent_core_websocket_auth::WebsocketAuthSettings;
+use agent_core_websocket_auth::policy_from_settings;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
@@ -96,8 +96,8 @@ fn is_unsupported_untrusted_approval_policy_error(err: &std::io::Error) -> bool 
     )
 }
 
-pub use codex_agent_message_board_host::delete_agent_message_boards;
-pub use codex_agent_message_board_host::install_agent_message_board;
+pub use agent_core_agent_message_board_host::delete_agent_message_boards;
+pub use agent_core_agent_message_board_host::install_agent_message_board;
 
 mod analytics_utils;
 mod app_info;
@@ -174,7 +174,7 @@ pub use crate::transport::take_remote_control_disabled_env;
 pub use crate::transport::verified_local_daemon_socket;
 
 const LOG_FORMAT_ENV_VAR: &str = "LOG_FORMAT";
-const OTEL_SERVICE_NAME: &str = "codex-app-server";
+const OTEL_SERVICE_NAME: &str = "eda-agent-core-app-server";
 #[cfg(debug_assertions)]
 const TEST_USER_CONFIG_FILE_ENV_VAR: &str = "CODEX_APP_SERVER_TEST_USER_CONFIG_FILE";
 
@@ -531,17 +531,17 @@ pub async fn run_main_with_transport_options(
     let cloud_skill_provider = match runtime_options.cloud_skills_snapshot {
         Some(path) => {
             let provider = tokio::task::spawn_blocking(move || {
-                codex_skills_extension::FrozenCloudSkillProvider::from_file(&path)
+                agent_core_skills_extension::FrozenCloudSkillProvider::from_file(&path)
             })
             .await
             .map_err(std::io::Error::other)?
             .map_err(|err| std::io::Error::new(ErrorKind::InvalidInput, err))?;
-            Some(Arc::new(provider) as Arc<dyn codex_skills_extension::SkillProvider>)
+            Some(Arc::new(provider) as Arc<dyn agent_core_skills_extension::SkillProvider>)
         }
         None => None,
     };
     #[cfg(target_os = "windows")]
-    let _registered_core = codex_windows_sandbox::registered_core_requested();
+    let _registered_core = agent_core_windows_sandbox::registered_core_requested();
     let managed_daemon = matches!(&transport, AppServerTransport::UnixSocket { .. })
         && runtime_options.managed_daemon;
     #[cfg(unix)]
@@ -564,7 +564,7 @@ pub async fn run_main_with_transport_options(
             format!("error parsing -c overrides: {e}"),
         )
     })?;
-    let codex_home = find_codex_home()?;
+    let agent_core_home = find_agent_core_home()?;
     let startup_cwd = std::env::current_dir().ok();
     let local_runtime_paths = ExecServerRuntimeOptions::from_optional_paths(
         arg0_paths.codex_self_exe.clone(),
@@ -572,7 +572,7 @@ pub async fn run_main_with_transport_options(
     )?;
     let ignore_user_config = loader_overrides.ignore_user_config;
     let config_manager = ConfigManager::new(
-        codex_home.to_path_buf(),
+        agent_core_home.to_path_buf(),
         cli_kv_overrides.clone(),
         loader_overrides,
         strict_config,
@@ -622,7 +622,7 @@ pub async fn run_main_with_transport_options(
 
     #[cfg(target_os = "macos")]
     let local_runtime_paths = local_runtime_paths.with_allowed_symlinked_codex_home(
-        codex_config::allowed_symlinked_codex_home(&config.config_layer_stack, &config.codex_home),
+        agent_core_config::allowed_symlinked_codex_home(&config.config_layer_stack, &config.agent_core_home),
     );
     let code_mode_session_provider: Option<Arc<dyn CodeModeSessionProvider>> =
         match &runtime_options.code_mode_host_transport {
@@ -652,7 +652,7 @@ pub async fn run_main_with_transport_options(
             .await
     } else {
         EnvironmentManager::from_codex_home(
-            codex_home.clone(),
+            agent_core_home.clone(),
             Some(local_runtime_paths),
             environment_http_client_factory,
         )
@@ -661,7 +661,7 @@ pub async fn run_main_with_transport_options(
     .map(Arc::new)
     .map_err(std::io::Error::other)?;
 
-    let otel = codex_core::otel_init::build_provider(
+    let otel = agent_core_core::otel_init::build_provider(
         &config,
         env!("CARGO_PKG_VERSION"),
         Some(OTEL_SERVICE_NAME),
@@ -673,11 +673,11 @@ pub async fn run_main_with_transport_options(
             format!("error loading otel config: {e}"),
         )
     })?;
-    codex_core::otel_init::record_process_start(otel.as_ref(), OTEL_SERVICE_NAME);
-    codex_core::otel_init::install_sqlite_telemetry(otel.as_ref(), OTEL_SERVICE_NAME);
+    agent_core_core::otel_init::record_process_start(otel.as_ref(), OTEL_SERVICE_NAME);
+    agent_core_core::otel_init::install_sqlite_telemetry(otel.as_ref(), OTEL_SERVICE_NAME);
     let unix_socket_startup_lock = match &transport {
         AppServerTransport::UnixSocket { .. } => {
-            let startup_lock_path = app_server_startup_lock_path(&codex_home)?;
+            let startup_lock_path = app_server_startup_lock_path(&agent_core_home)?;
             let startup_lock = acquire_app_server_startup_lock(startup_lock_path).await?;
             Some(startup_lock)
         }
@@ -717,7 +717,7 @@ pub async fn run_main_with_transport_options(
             range: None,
         });
     }
-    if let Some(warning) = codex_core::config::system_bwrap_warning(
+    if let Some(warning) = agent_core_core::config::system_bwrap_warning(
         &config.permissions.effective_permission_profile(),
         &config.cwd,
     ) {
@@ -732,7 +732,7 @@ pub async fn run_main_with_transport_options(
     let runtime_auth_slot = config
         .features
         .enabled(Feature::RuntimeAgentInstances)
-        .then(codex_runtime_agent_instance::RuntimeAuthSlot::default);
+        .then(agent_core_runtime_agent_instance::RuntimeAuthSlot::default);
     let analytics_events_client = analytics_events_client_from_config(
         Arc::clone(&auth_manager),
         &config,
@@ -753,12 +753,12 @@ pub async fn run_main_with_transport_options(
     let stderr_fmt: StderrLogLayer = match log_format_from_env() {
         LogFormat::Json => tracing_subscriber::fmt::layer()
             .json()
-            .with_writer(codex_app_server_daemon::stderr_writer)
+            .with_writer(agent_core_app_server_daemon::stderr_writer)
             .with_span_events(stderr_span_events())
             .with_filter(EnvFilter::from_default_env())
             .boxed(),
         LogFormat::Default => tracing_subscriber::fmt::layer()
-            .with_writer(codex_app_server_daemon::stderr_writer)
+            .with_writer(agent_core_app_server_daemon::stderr_writer)
             .with_span_events(stderr_span_events())
             .with_filter(EnvFilter::from_default_env())
             .boxed(),
@@ -825,11 +825,11 @@ pub async fn run_main_with_transport_options(
             "remote control is disabled by managed requirements",
         ));
     }
-    let installation_id = resolve_installation_id(&config.codex_home).await?;
+    let installation_id = resolve_installation_id(&config.agent_core_home).await?;
     let statsig = config
         .start_statsig(
-            codex_core::statsig::StatsigSurface::AppServer,
-            codex_core::statsig::HostIdentity::ServingAccount {
+            agent_core_core::statsig::StatsigSurface::AppServer,
+            agent_core_core::statsig::HostIdentity::ServingAccount {
                 auth: Arc::clone(&auth_manager),
                 runtime_auth_slot: runtime_auth_slot.clone(),
                 default_analytics_enabled,
@@ -872,7 +872,7 @@ pub async fn run_main_with_transport_options(
                 transport_event_tx.clone(),
                 transport_shutdown_token.clone(),
                 if cfg!(windows)
-                    && std::env::var_os(codex_app_server_transport::DAEMON_SHUTDOWN_SOCKET_ENV)
+                    && std::env::var_os(agent_core_app_server_transport::DAEMON_SHUTDOWN_SOCKET_ENV)
                         .is_some()
                 {
                     DaemonShutdownAccess::Managed
@@ -968,7 +968,7 @@ pub async fn run_main_with_transport_options(
     transport_accept_handles.push(remote_control_accept_handle);
 
     // Only the standalone server measures its local home, not embedded/cloud runtimes.
-    if let Some(metrics) = otel.as_ref().and_then(codex_otel::OtelProvider::metrics) {
+    if let Some(metrics) = otel.as_ref().and_then(agent_core_otel::OtelProvider::metrics) {
         codex_home_metrics::spawn(&config, metrics.clone(), transport_shutdown_token.clone());
     }
 
@@ -1036,10 +1036,10 @@ pub async fn run_main_with_transport_options(
         info!("outbound router task exited (channel closed)");
     });
 
-    let recovery_file = daemon_recovery_file_path(&config.codex_home);
+    let recovery_file = daemon_recovery_file_path(&config.agent_core_home);
     let daemon_settings_file = managed_daemon.then(|| {
         config
-            .codex_home
+            .agent_core_home
             .as_path()
             .join("app-server-daemon/settings.json")
     });
@@ -1449,7 +1449,7 @@ pub async fn run_main_with_transport_options(
         let _ = handle.await;
     }
 
-    codex_core::statsig::StatsigRuntime::finish(statsig).await;
+    agent_core_core::statsig::StatsigRuntime::finish(statsig).await;
     Ok(AppServerExit::Graceful)
 }
 
@@ -1470,16 +1470,16 @@ struct StateDbInitResult {
 async fn init_sqlite_state_db_with_fresh_start_on_corruption(
     config: &Config,
 ) -> anyhow::Result<StateDbInitResult> {
-    let (result, backups) = codex_state::collect_runtime_db_backups(async {
+    let (result, backups) = agent_core_state::collect_runtime_db_backups(async {
         let mut attempted_backups = HashSet::new();
         loop {
             let err = match rollout_state_db::try_init(config).await {
                 Ok(state_db) => return Ok(state_db),
                 Err(err) => err,
             };
-            let database_path = codex_state::runtime_db_path_for_corruption_error(&err)
+            let database_path = agent_core_state::runtime_db_path_for_corruption_error(&err)
                 .unwrap_or_else(|| config.sqlite_config().state_db_path());
-            if !codex_state::is_sqlite_corruption_error(&err)
+            if !agent_core_state::is_sqlite_corruption_error(&err)
                 && !sqlite_home_is_blocking_file(database_path.as_path())
             {
                 return Err(err);
@@ -1496,7 +1496,7 @@ async fn init_sqlite_state_db_with_fresh_start_on_corruption(
                 "Codex local database at {} appears damaged. Moving it into a backup folder so the app server can rebuild it from saved data.",
                 database_path.display()
             ));
-            let backups = codex_state::backup_runtime_db_for_fresh_start(database_path.as_path())
+            let backups = agent_core_state::backup_runtime_db_for_fresh_start(database_path.as_path())
                 .await
                 .map_err(|backup_err| {
                     anyhow::anyhow!(
@@ -1572,7 +1572,7 @@ fn emit_state_db_backup_warning(message: &str) {
     warn!("{message}");
     if !tracing::dispatcher::has_been_set() {
         let _ =
-            codex_app_server_daemon::stderr_writer().write_all(format!("{message}\n").as_bytes());
+            agent_core_app_server_daemon::stderr_writer().write_all(format!("{message}\n").as_bytes());
     }
 }
 

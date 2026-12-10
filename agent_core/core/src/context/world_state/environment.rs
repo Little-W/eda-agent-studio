@@ -15,18 +15,18 @@ use crate::environment_selection::TurnEnvironmentState;
 use crate::session::turn_context::TurnContext;
 use crate::session::turn_context::TurnEnvironment;
 use crate::shell::ShellType;
-use codex_environment_id::ModelEnvironmentId;
-use codex_environment_id::RegisteredEnvironmentId;
-use codex_features::Feature;
-use codex_protocol::AgentPath;
-use codex_protocol::error::Result as CodexResult;
-use codex_protocol::models::ContentItem;
-use codex_protocol::models::ContentItemKind;
-use codex_protocol::models::input_text;
-use codex_protocol::protocol::NetworkAccess;
-use codex_state::SessionModelIdMapping;
-use codex_utils_output_truncation::ErrorContextBudget;
-use codex_utils_path_uri::PathUri;
+use agent_core_environment_id::ModelEnvironmentId;
+use agent_core_environment_id::RegisteredEnvironmentId;
+use agent_core_features::Feature;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::error::Result as CodexResult;
+use agent_core_protocol::models::ContentItem;
+use agent_core_protocol::models::ContentItemKind;
+use agent_core_protocol::models::input_text;
+use agent_core_protocol::protocol::NetworkAccess;
+use agent_core_state::SessionModelIdMapping;
+use agent_core_utils_output_truncation::ErrorContextBudget;
+use agent_core_utils_path_uri::PathUri;
 use entries::Environments;
 use serde::Deserialize;
 use serde::Serialize;
@@ -726,8 +726,8 @@ fn is_legacy_single(environments: &Environments) -> bool {
 
 fn environment_context_markers() -> (&'static str, &'static str) {
     (
-        codex_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG,
-        codex_protocol::protocol::ENVIRONMENT_CONTEXT_CLOSE_TAG,
+        agent_core_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG,
+        agent_core_protocol::protocol::ENVIRONMENT_CONTEXT_CLOSE_TAG,
     )
 }
 
@@ -743,12 +743,12 @@ fn network_from_turn_context(turn_context: &TurnContext) -> Option<NetworkContex
         network
             .domains
             .as_ref()
-            .and_then(codex_config::NetworkDomainPermissionsToml::allowed_domains)
+            .and_then(agent_core_config::NetworkDomainPermissionsToml::allowed_domains)
             .unwrap_or_default(),
         network
             .domains
             .as_ref()
-            .and_then(codex_config::NetworkDomainPermissionsToml::denied_domains)
+            .and_then(agent_core_config::NetworkDomainPermissionsToml::denied_domains)
             .unwrap_or_default(),
     ))
 }

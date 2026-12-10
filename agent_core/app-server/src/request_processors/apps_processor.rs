@@ -1,6 +1,6 @@
 use super::*;
 use crate::app_info::app_info_to_api;
-use codex_connectors::AppToolPolicyEvaluator;
+use agent_core_connectors::AppToolPolicyEvaluator;
 
 mod installed;
 mod read;
@@ -201,7 +201,7 @@ impl AppsRequestProcessor {
             .plugins_for_config(&config.plugins_config_input())
             .await;
         let connector_snapshot =
-            codex_connectors::ConnectorSnapshot::from_plugin_capability_summaries(
+            agent_core_connectors::ConnectorSnapshot::from_plugin_capability_summaries(
                 loaded_plugins.capability_summaries(),
             );
         let plugin_apps = connector_snapshot.connector_ids().to_vec();
@@ -425,7 +425,7 @@ const APPS_INSTALLED_DURATION_METRIC: &str = "codex.apps.installed.duration_ms";
 
 fn record_legacy_apps_installed_duration(started_at: Instant, reload: bool) {
     let reload = if reload { "true" } else { "false" };
-    if let Some(metrics) = codex_otel::global() {
+    if let Some(metrics) = agent_core_otel::global() {
         let _ = metrics.record_duration(
             APPS_INSTALLED_DURATION_METRIC,
             started_at.elapsed(),

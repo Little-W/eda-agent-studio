@@ -6,8 +6,8 @@ use std::io;
 use std::os::windows::fs::OpenOptionsExt;
 use std::ptr;
 
-use codex_utils_pty::ChildStdin;
-use codex_utils_pty::Command;
+use agent_core_utils_pty::ChildStdin;
+use agent_core_utils_pty::Command;
 use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::net::windows::named_pipe::PipeMode;
 use tokio::net::windows::named_pipe::ServerOptions;

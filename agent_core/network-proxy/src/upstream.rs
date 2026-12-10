@@ -3,7 +3,7 @@ use crate::connect_policy::is_non_public_target;
 use crate::mitm::PendingJwt;
 use crate::policy::is_private_network_ip;
 use crate::state::NetworkProxyState;
-use codex_utils_rustls_provider::ensure_rustls_crypto_provider;
+use agent_core_utils_rustls_provider::ensure_rustls_crypto_provider;
 use rama_core::Layer;
 use rama_core::Service;
 use rama_core::error::BoxError;

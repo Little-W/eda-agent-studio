@@ -13,7 +13,7 @@ import {
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestAgentClients } from "../test-utils/fake-agent-client.js";
-import { CodexAppServerAgentClient } from "./providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "./providers/agent-core-app-server-agent.js";
 import { ClaudeAgentClient } from "./providers/claude/agent.js";
 
 // Opt in to the same workflow with the installed providers instead of test clients.
@@ -31,7 +31,7 @@ test.each(["codex", "claude"] as const)(
         ? {
             [provider]:
               provider === "codex"
-                ? new CodexAppServerAgentClient(logger)
+                ? new AgentCoreAgentClient(logger)
                 : new ClaudeAgentClient({ logger }),
           }
         : createTestAgentClients(),

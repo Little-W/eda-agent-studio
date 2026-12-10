@@ -1,13 +1,13 @@
 use super::agent;
-use codex_config::Constrained;
-use codex_core::config::Permissions;
-use codex_model_provider::create_model_provider;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::permissions::FileSystemPolicyProjection;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::AskForApproval;
+use agent_core_config::Constrained;
+use agent_core_core::config::Permissions;
+use agent_core_model_provider::create_model_provider;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::permissions::FileSystemPolicyProjection;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::AskForApproval;
 use core_test_support::responses::start_mock_server;
 use core_test_support::test_codex::test_codex;
 use pretty_assertions::assert_eq;
@@ -27,7 +27,7 @@ async fn consolidation_uses_canonical_parent_enforcement() -> anyhow::Result<()>
         Some(test.thread_manager.auth_manager()),
     );
 
-    let root = crate::memory_root(&test.config.codex_home);
+    let root = crate::memory_root(&test.config.agent_core_home);
     let managed_worker_profile = PermissionProfile::from_runtime_permissions(
         &FileSystemSandboxPolicy::workspace_write(
             std::slice::from_ref(&root),

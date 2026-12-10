@@ -3,10 +3,10 @@
 //! Keeps omission accounting inside this module until rendered. No actor or
 //! transport state belongs here.
 
-use codex_code_mode_protocol::CodeModeOutputTruncation;
-use codex_code_mode_protocol::FunctionCallOutputContentItem as OutputItem;
-use codex_utils_output_truncation::OutputBoundary;
-use codex_utils_string::truncate_middle_with_marker;
+use agent_core_code_mode_protocol::CodeModeOutputTruncation;
+use agent_core_code_mode_protocol::FunctionCallOutputContentItem as OutputItem;
+use agent_core_utils_output_truncation::OutputBoundary;
+use agent_core_utils_string::truncate_middle_with_marker;
 
 mod output_collection;
 mod output_render;

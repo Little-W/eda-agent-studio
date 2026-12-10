@@ -1,12 +1,12 @@
 [package]
-name = "codex-tui"
+name = "agent-core-tui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 autobins = false
 
 [[bin]]
-name = "codex-tui"
+name = "agent-core-tui"
 path = "src/main.rs"
 
 [[bin]]
@@ -14,7 +14,7 @@ name = "md-events"
 path = "src/bin/md-events.rs"
 
 [lib]
-name = "codex_tui"
+name = "agent_core_tui"
 path = "src/lib.rs"
 doctest = false
 
@@ -22,7 +22,7 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-build-info = { workspace = true }
+agent-core-build-info = { workspace = true }
 anyhow = { workspace = true }
 axum = { workspace = true, default-features = false, features = ["http1", "tokio"] }
 base64 = { workspace = true }
@@ -30,61 +30,61 @@ cap-fs-ext = "3.4.6"
 cap-std = "3.4.6"
 chrono = { workspace = true, features = ["serde"] }
 clap = { workspace = true, features = ["derive"] }
-codex-ansi-escape = { workspace = true }
-codex-api = { workspace = true }
-codex-prompts = { workspace = true }
-codex-app-server-client = { workspace = true }
-codex-app-server-daemon = { workspace = true }
-codex-app-server-protocol = { workspace = true }
-codex-arg0 = { workspace = true }
-codex-backend-client = { workspace = true }
-codex-install-context = { workspace = true }
-codex-cloud-config = { workspace = true }
-codex-config = { workspace = true }
-codex-context-fragments = { workspace = true }
-codex-connectors = { workspace = true }
-codex-core-plugins = { workspace = true }
-codex-history = { workspace = true }
-codex-exec-server = { workspace = true }
-codex-features = { workspace = true }
-codex-feedback = { workspace = true }
-codex-file-search = { workspace = true }
-codex-git-utils = { workspace = true }
-codex-http-client = { workspace = true }
-codex-login = { workspace = true }
-codex-statsig = { workspace = true }
-codex-mermaid = { workspace = true }
-codex-message-history = { workspace = true }
-codex-model-provider = { workspace = true }
-codex-model-provider-info = { workspace = true }
-codex-models-manager = { workspace = true }
-codex-otel = { workspace = true }
-codex-plugin = { workspace = true }
-codex-protocol = { workspace = true }
-codex-realtime-webrtc = { workspace = true }
+agent-core-ansi-escape = { workspace = true }
+agent-core-api = { workspace = true }
+agent-core-prompts = { workspace = true }
+agent-core-app-server-client = { workspace = true }
+agent-core-app-server-daemon = { workspace = true }
+agent-core-app-server-protocol = { workspace = true }
+agent-core-arg0 = { workspace = true }
+agent-core-backend-client = { workspace = true }
+agent-core-install-context = { workspace = true }
+agent-core-cloud-config = { workspace = true }
+agent-core-config = { workspace = true }
+agent-core-context-fragments = { workspace = true }
+agent-core-connectors = { workspace = true }
+agent-core-core-plugins = { workspace = true }
+agent-core-history = { workspace = true }
+agent-core-exec-server = { workspace = true }
+agent-core-features = { workspace = true }
+agent-core-feedback = { workspace = true }
+agent-core-file-search = { workspace = true }
+agent-core-git-utils = { workspace = true }
+agent-core-http-client = { workspace = true }
+agent-core-login = { workspace = true }
+agent-core-statsig = { workspace = true }
+agent-core-mermaid = { workspace = true }
+agent-core-message-history = { workspace = true }
+agent-core-model-provider = { workspace = true }
+agent-core-model-provider-info = { workspace = true }
+agent-core-models-manager = { workspace = true }
+agent-core-otel = { workspace = true }
+agent-core-plugin = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-realtime-webrtc = { workspace = true }
 futures = { workspace = true }
-codex-rollout = { workspace = true }
-codex-sandboxing = { workspace = true }
-codex-shell-command = { workspace = true }
-codex-state = { workspace = true }
-codex-terminal-detection = { workspace = true }
-codex-worktree = { workspace = true }
-codex-utils-approval-presets = { workspace = true }
-codex-uds = { workspace = true }
-codex-user-input = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
-codex-utils-cli = { workspace = true }
-codex-utils-elapsed = { workspace = true }
-codex-utils-fuzzy-match = { workspace = true }
-codex-utils-home-dir = { workspace = true }
-codex-utils-oss = { workspace = true }
-codex-utils-path = { workspace = true }
-codex-utils-path-uri = { workspace = true }
-codex-utils-process = { workspace = true }
-codex-utils-plugins = { workspace = true }
-codex-utils-sandbox-summary = { workspace = true }
-codex-utils-sleep-inhibitor = { workspace = true }
-codex-utils-string = { workspace = true }
+agent-core-rollout = { workspace = true }
+agent-core-sandboxing = { workspace = true }
+agent-core-shell-command = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-terminal-detection = { workspace = true }
+agent-core-worktree = { workspace = true }
+agent-core-utils-approval-presets = { workspace = true }
+agent-core-uds = { workspace = true }
+agent-core-user-input = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
+agent-core-utils-cli = { workspace = true }
+agent-core-utils-elapsed = { workspace = true }
+agent-core-utils-fuzzy-match = { workspace = true }
+agent-core-utils-home-dir = { workspace = true }
+agent-core-utils-oss = { workspace = true }
+agent-core-utils-path = { workspace = true }
+agent-core-utils-path-uri = { workspace = true }
+agent-core-utils-process = { workspace = true }
+agent-core-utils-plugins = { workspace = true }
+agent-core-utils-sandbox-summary = { workspace = true }
+agent-core-utils-sleep-inhibitor = { workspace = true }
+agent-core-utils-string = { workspace = true }
 color-eyre = { workspace = true }
 crossterm = { workspace = true, features = ["base-layout-key", "bracketed-paste", "event-stream"] }
 derive_more = { workspace = true, features = ["debug", "is_variant"] }
@@ -100,10 +100,10 @@ pathdiff = { workspace = true }
 pulldown-cmark = { workspace = true, features = ["html"] }
 rand = { workspace = true }
 ratatui = { workspace = true, features = [
-    "scrolling-regions",
-    "unstable-backend-writer",
-    "unstable-rendered-line-info",
-    "unstable-widget-ref",
+  "scrolling-regions",
+  "unstable-backend-writer",
+  "unstable-rendered-line-info",
+  "unstable-widget-ref",
 ] }
 ratatui-macros = { workspace = true }
 regex-lite = { workspace = true }
@@ -119,13 +119,13 @@ tempfile = { workspace = true }
 textwrap = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = [
-    "io-std",
-    "macros",
-    "process",
-    "rt-multi-thread",
-    "signal",
-    "test-util",
-    "time",
+  "io-std",
+  "macros",
+  "process",
+  "rt-multi-thread",
+  "signal",
+  "test-util",
+  "time",
 ] }
 tokio-stream = { workspace = true, features = ["sync"] }
 toml = { workspace = true }
@@ -133,7 +133,11 @@ toml_edit = { workspace = true }
 tracing = { workspace = true, features = ["log"] }
 tracing-appender = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-syntect = { version = "5", default-features = false, features = ["parsing", "plist-load", "regex-onig"] }
+syntect = { version = "5", default-features = false, features = [
+  "parsing",
+  "plist-load",
+  "regex-onig",
+] }
 two-face = { version = "0.5", default-features = false, features = ["syntect-onig"] }
 unicode-bidi = { workspace = true }
 unicode-linebreak = { workspace = true }
@@ -145,7 +149,7 @@ urlencoding = { workspace = true }
 webbrowser = { workspace = true }
 uuid = { workspace = true }
 
-codex-windows-sandbox = { workspace = true }
+agent-core-windows-sandbox = { workspace = true }
 tokio-util = { workspace = true, features = ["time"] }
 
 [target.'cfg(unix)'.dependencies]
@@ -154,8 +158,23 @@ libc = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"
 objc2 = "0.6.3"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSPasteboard", "NSPasteboardItem", "NSWorkspace"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSAccessibility",
+  "NSPasteboard",
+  "NSPasteboardItem",
+  "NSWorkspace",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSData",
+  "NSDateFormatter",
+  "NSEnumerator",
+  "NSFormatter",
+  "NSLocale",
+  "NSString",
+] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 nix = { version = "0.31.3", features = ["socket"] }
@@ -168,18 +187,18 @@ clipboard-win = "5.4.3"
 image = { workspace = true, features = ["bmp"] }
 which = { workspace = true }
 windows-sys = { workspace = true, features = [
-    "Win32_Foundation",
-    "Win32_Globalization",
-    "Win32_Security",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Console",
-    "Win32_System_Diagnostics_ToolHelp",
-    "Win32_System_RemoteDesktop",
-    "Win32_System_IO",
-    "Win32_System_Pipes",
-    "Win32_System_Threading",
-    "Win32_UI_Shell",
-    "Win32_UI_WindowsAndMessaging",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 winsplit = "0.1"
 
@@ -191,10 +210,10 @@ arboard = { workspace = true }
 
 [dev-dependencies]
 app_test_support = { workspace = true }
-codex-protocol-test-support = { workspace = true }
-codex-skills = { workspace = true }
+agent-core-protocol-test-support = { workspace = true }
+agent-core-skills = { workspace = true }
 core_test_support = { workspace = true }
-codex-utils-cargo-bin = { workspace = true }
+agent-core-utils-cargo-bin = { workspace = true }
 assert_matches = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
 futures = { workspace = true }

@@ -1,8 +1,8 @@
 use super::PluginManifest;
 use super::PluginManifestMcpServers;
 use super::load_plugin_manifest;
-use codex_utils_absolute_path::AbsolutePathBuf;
-use codex_utils_plugins::AGENT_PLUGIN_SCHEMA_URI;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
+use agent_core_utils_plugins::AGENT_PLUGIN_SCHEMA_URI;
 use pretty_assertions::assert_eq;
 use std::fs;
 use std::path::Path;
@@ -200,9 +200,9 @@ fn legacy_codex_overlay_keeps_portable_components_fixed() {
   "version": "portable-version",
   "description": "Portable description""#,
     );
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create overlay dir");
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create overlay dir");
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{
   "name": "different-name",
   "version": "9.9.9",
@@ -257,9 +257,9 @@ fn inline_openai_extension_precedes_legacy_overlay() {
     }
   }"#,
     );
-    fs::create_dir_all(plugin_root.join(".codex-plugin")).expect("create overlay dir");
+    fs::create_dir_all(plugin_root.join(".agent-core-plugin")).expect("create overlay dir");
     fs::write(
-        plugin_root.join(".codex-plugin/plugin.json"),
+        plugin_root.join(".agent-core-plugin/plugin.json"),
         r#"{"interface":{"displayName":"Legacy Codex"}}"#,
     )
     .expect("write overlay");

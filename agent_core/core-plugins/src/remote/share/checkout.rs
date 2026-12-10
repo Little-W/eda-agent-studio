@@ -4,12 +4,12 @@ use super::super::REMOTE_WORKSPACE_SHARED_WITH_ME_UNLISTED_MARKETPLACE_NAME;
 use super::super::RemotePluginCatalogError;
 use super::super::RemotePluginServiceConfig;
 use super::local_paths;
-use codex_app_server_protocol::PluginAuthPolicy;
-use codex_app_server_protocol::PluginInstallPolicy;
-use codex_login::CodexAuth;
-use codex_plugin::PluginId;
-use codex_plugin::validate_plugin_segment;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_app_server_protocol::PluginAuthPolicy;
+use agent_core_app_server_protocol::PluginInstallPolicy;
+use agent_core_login::CodexAuth;
+use agent_core_plugin::PluginId;
+use agent_core_plugin::validate_plugin_segment;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Value as JsonValue;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -37,7 +37,7 @@ pub struct RemotePluginShareCheckoutResult {
 pub async fn checkout_remote_plugin_share(
     config: &RemotePluginServiceConfig,
     auth: Option<&CodexAuth>,
-    codex_home: &Path,
+    agent_core_home: &Path,
     remote_plugin_id: &str,
 ) -> Result<RemotePluginShareCheckoutResult, RemotePluginCatalogError> {
     let config = &config.for_current_account();
@@ -74,7 +74,7 @@ pub async fn checkout_remote_plugin_share(
         ))
     })?;
 
-    let local_paths = load_share_local_paths_for_checkout(codex_home)?;
+    let local_paths = load_share_local_paths_for_checkout(agent_core_home)?;
     let (local_plugin_path, already_checked_out) =
         editable_plugin_path_for_checkout(&home, &plugin_name, remote_plugin_id, &local_paths)?;
 
@@ -131,7 +131,7 @@ pub async fn checkout_remote_plugin_share(
     };
 
     if let Err(err) = local_paths::record_plugin_share_local_path(
-        codex_home,
+        agent_core_home,
         remote_plugin_id,
         local_plugin_path.clone(),
     ) {
@@ -174,9 +174,9 @@ fn is_checkout_supported_share_marketplace(marketplace_name: &str) -> bool {
 }
 
 fn load_share_local_paths_for_checkout(
-    codex_home: &Path,
+    agent_core_home: &Path,
 ) -> Result<BTreeMap<String, AbsolutePathBuf>, RemotePluginCatalogError> {
-    match local_paths::load_plugin_share_local_paths(codex_home) {
+    match local_paths::load_plugin_share_local_paths(agent_core_home) {
         Ok(paths) => Ok(paths),
         Err(err) if err.kind() == io::ErrorKind::InvalidData => Ok(BTreeMap::new()),
         Err(err) => Err(RemotePluginCatalogError::UnexpectedResponse(format!(

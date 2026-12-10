@@ -3,9 +3,9 @@
 use std::future::Future;
 use std::io;
 
-use codex_login::AuthChangeState;
-use codex_login::RequestAuthChange;
-use codex_protocol::error::Result;
+use agent_core_login::AuthChangeState;
+use agent_core_login::RequestAuthChange;
+use agent_core_protocol::error::Result;
 
 use crate::ModelProvider;
 

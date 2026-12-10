@@ -2,11 +2,11 @@ use super::LocalThreadStore;
 use crate::CreateThreadParams;
 use crate::ThreadStoreError;
 use crate::ThreadStoreResult;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_rollout::RolloutConfig;
-use codex_rollout::RolloutRecorder;
-use codex_rollout::RolloutRecorderParams;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_rollout::RolloutConfig;
+use agent_core_rollout::RolloutRecorder;
+use agent_core_rollout::RolloutRecorderParams;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 
 pub(super) async fn create_thread(
     store: &LocalThreadStore,
@@ -21,7 +21,7 @@ pub(super) async fn create_thread(
             message: "local thread store requires a cwd".to_string(),
         })?;
     let config = RolloutConfig {
-        codex_home: store.config.codex_home.clone(),
+        agent_core_home: store.config.agent_core_home.clone(),
         sqlite: store.config.sqlite.clone(),
         cwd,
         model_provider_id: params.metadata.model_provider.clone(),

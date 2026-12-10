@@ -11,8 +11,8 @@ use crate::ConfigRequirementsWithSources;
 use crate::OtelHeadersHelperTargets;
 use crate::RequirementSource;
 use crate::Sourced;
-use codex_protocol::protocol::AskForApproval;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::protocol::AskForApproval;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
 use tempfile::TempDir;
@@ -1259,7 +1259,7 @@ name = "X-Gateway-Authorization"
         assert_eq!(provider.requires_openai_auth, requires_openai_auth);
         assert_eq!(
             provider.gateway_oauth.as_ref().unwrap().delivery(),
-            &codex_model_provider_info::GatewayOAuthDelivery::Header {
+            &agent_core_model_provider_info::GatewayOAuthDelivery::Header {
                 name: "X-Gateway-Authorization".into(),
                 scheme: "Bearer".into(),
             }

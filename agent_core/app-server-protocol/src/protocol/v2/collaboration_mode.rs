@@ -1,8 +1,8 @@
 use crate::JsonSchema;
 use crate::TS;
-use codex_protocol::config_types::CollaborationModeMask as CoreCollaborationModeMask;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::config_types::CollaborationModeMask as CoreCollaborationModeMask;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::openai_models::ReasoningEffort;
 use serde::Deserialize;
 use serde::Serialize;
 

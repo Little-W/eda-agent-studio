@@ -4,15 +4,15 @@ use std::sync::Weak;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-use codex_core::CodexThread;
-use codex_core::GoalDaybreakSnapshot;
-use codex_core::StartIfIdleSubmission;
-use codex_core::ThreadManager;
-use codex_core::TurnStartOptions;
-use codex_core::cyber_access_program::ContinuationCyberAccessProgram;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::ThreadGoal;
+use agent_core_core::CodexThread;
+use agent_core_core::GoalDaybreakSnapshot;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::ThreadManager;
+use agent_core_core::TurnStartOptions;
+use agent_core_core::cyber_access_program::ContinuationCyberAccessProgram;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::ThreadGoal;
 
 use crate::accounting::BudgetLimitedGoalDisposition;
 use crate::accounting::GoalAccountingState;
@@ -48,7 +48,7 @@ pub(crate) enum ActiveGoalStopReason {
 
 struct GoalRuntimeInner {
     thread_id: ThreadId,
-    state_dbs: Arc<codex_state::StateRuntime>,
+    state_dbs: Arc<agent_core_state::StateRuntime>,
     analytics: GoalAnalytics,
     event_emitter: GoalEventEmitter,
     metrics: GoalMetrics,
@@ -82,12 +82,12 @@ pub(crate) struct AccountedGoalProgress {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PreviousGoalSnapshot {
     pub goal_id: String,
-    pub status: codex_state::ThreadGoalStatus,
+    pub status: agent_core_state::ThreadGoalStatus,
     pub objective: String,
 }
 
-impl From<&codex_state::ThreadGoal> for PreviousGoalSnapshot {
-    fn from(goal: &codex_state::ThreadGoal) -> Self {
+impl From<&agent_core_state::ThreadGoal> for PreviousGoalSnapshot {
+    fn from(goal: &agent_core_state::ThreadGoal) -> Self {
         Self {
             goal_id: goal.goal_id.clone(),
             status: goal.status,
@@ -105,7 +105,7 @@ impl std::fmt::Debug for GoalRuntimeHandle {
 impl GoalRuntimeHandle {
     pub(crate) fn new(
         thread_id: ThreadId,
-        state_dbs: Arc<codex_state::StateRuntime>,
+        state_dbs: Arc<agent_core_state::StateRuntime>,
         event_emitter: GoalEventEmitter,
         metrics: GoalMetrics,
         thread_manager: Weak<ThreadManager>,
@@ -249,7 +249,7 @@ impl GoalRuntimeHandle {
             self.account_active_goal_progress(
                 turn_id.as_str(),
                 &format!("{turn_id}:external-goal-mutation"),
-                codex_state::GoalAccountingMode::ActiveOnly,
+                agent_core_state::GoalAccountingMode::ActiveOnly,
                 BudgetLimitedGoalDisposition::ClearActive,
             )
             .await?;
@@ -258,7 +258,7 @@ impl GoalRuntimeHandle {
 
         self.account_idle_goal_progress(
             &format!("{}:external-goal-mutation", self.inner.thread_id),
-            codex_state::GoalAccountingMode::ActiveOnly,
+            agent_core_state::GoalAccountingMode::ActiveOnly,
             BudgetLimitedGoalDisposition::ClearActive,
         )
         .await?;
@@ -267,7 +267,7 @@ impl GoalRuntimeHandle {
 
     pub async fn apply_external_goal_set(
         &self,
-        goal: codex_state::ThreadGoal,
+        goal: agent_core_state::ThreadGoal,
         previous_goal: Option<PreviousGoalSnapshot>,
     ) -> Result<(), String> {
         if !self.is_enabled() {
@@ -303,7 +303,7 @@ impl GoalRuntimeHandle {
             !replaced_existing_goal && previous_goal.objective != goal.objective
         });
         match goal.status {
-            codex_state::ThreadGoalStatus::Active => {
+            agent_core_state::ThreadGoalStatus::Active => {
                 if self.inner.accounting_state.current_turn_id().is_some() {
                     let _ = self
                         .inner
@@ -320,15 +320,15 @@ impl GoalRuntimeHandle {
                 }
                 self.continue_if_idle().await?;
             }
-            codex_state::ThreadGoalStatus::BudgetLimited => {
+            agent_core_state::ThreadGoalStatus::BudgetLimited => {
                 if self.inner.accounting_state.current_turn_id().is_none() {
                     self.inner.accounting_state.clear_active_goal();
                 }
             }
-            codex_state::ThreadGoalStatus::Paused
-            | codex_state::ThreadGoalStatus::Blocked
-            | codex_state::ThreadGoalStatus::UsageLimited
-            | codex_state::ThreadGoalStatus::Complete => {
+            agent_core_state::ThreadGoalStatus::Paused
+            | agent_core_state::ThreadGoalStatus::Blocked
+            | agent_core_state::ThreadGoalStatus::UsageLimited
+            | agent_core_state::ThreadGoalStatus::Complete => {
                 self.inner.accounting_state.clear_active_goal();
             }
         }
@@ -337,7 +337,7 @@ impl GoalRuntimeHandle {
 
     pub async fn apply_external_goal_clear(
         &self,
-        goal: codex_state::ThreadGoal,
+        goal: agent_core_state::ThreadGoal,
     ) -> Result<(), String> {
         if !self.is_enabled() {
             return Ok(());
@@ -394,11 +394,11 @@ impl GoalRuntimeHandle {
 
         let (event_name, status, expected_goal_id) = match reason {
             ActiveGoalStopReason::TurnError => {
-                ("turn-error", codex_state::ThreadGoalStatus::Blocked, None)
+                ("turn-error", agent_core_state::ThreadGoalStatus::Blocked, None)
             }
             ActiveGoalStopReason::UsageLimit => (
                 "usage-limit",
-                codex_state::ThreadGoalStatus::UsageLimited,
+                agent_core_state::ThreadGoalStatus::UsageLimited,
                 None,
             ),
             ActiveGoalStopReason::EmptyResponse => {
@@ -410,20 +410,20 @@ impl GoalRuntimeHandle {
                 }
                 (
                     "empty-response",
-                    codex_state::ThreadGoalStatus::Blocked,
+                    agent_core_state::ThreadGoalStatus::Blocked,
                     Some(expected_goal_id),
                 )
             }
             ActiveGoalStopReason::ExecutionUnavailable { expected_goal_id } => (
                 "execution-unavailable",
-                codex_state::ThreadGoalStatus::Blocked,
+                agent_core_state::ThreadGoalStatus::Blocked,
                 Some(expected_goal_id),
             ),
         };
         self.account_active_goal_progress(
             turn_id,
             &format!("{turn_id}:{event_name}-progress"),
-            codex_state::GoalAccountingMode::ActiveOnly,
+            agent_core_state::GoalAccountingMode::ActiveOnly,
             BudgetLimitedGoalDisposition::ClearActive,
         )
         .await?;
@@ -445,9 +445,9 @@ impl GoalRuntimeHandle {
         {
             return Ok(());
         }
-        let can_stop = active_goal.status == codex_state::ThreadGoalStatus::Active
-            || (active_goal.status == codex_state::ThreadGoalStatus::BudgetLimited
-                && status == codex_state::ThreadGoalStatus::UsageLimited);
+        let can_stop = active_goal.status == agent_core_state::ThreadGoalStatus::Active
+            || (active_goal.status == agent_core_state::ThreadGoalStatus::BudgetLimited
+                && status == agent_core_state::ThreadGoalStatus::UsageLimited);
         if !can_stop {
             self.inner.accounting_state.clear_active_goal();
             return Ok(());
@@ -459,7 +459,7 @@ impl GoalRuntimeHandle {
             .thread_goals()
             .update_thread_goal(
                 self.thread_id(),
-                codex_state::GoalUpdate {
+                agent_core_state::GoalUpdate {
                     objective: None,
                     status: Some(status),
                     token_budget: None,
@@ -502,7 +502,7 @@ impl GoalRuntimeHandle {
             .await
             .map_err(|err| err.to_string())?;
         match goal {
-            Some(goal) if goal.status == codex_state::ThreadGoalStatus::Active => {
+            Some(goal) if goal.status == agent_core_state::ThreadGoalStatus::Active => {
                 self.inner
                     .accounting_state
                     .mark_idle_goal_active(goal.goal_id);
@@ -553,7 +553,7 @@ impl GoalRuntimeHandle {
             self.inner.accounting_state.clear_active_goal();
             return Ok(());
         };
-        if goal.status != codex_state::ThreadGoalStatus::Active {
+        if goal.status != agent_core_state::ThreadGoalStatus::Active {
             self.inner.accounting_state.clear_active_goal();
             return Ok(());
         }
@@ -643,7 +643,7 @@ impl GoalRuntimeHandle {
         &self,
         turn_id: &str,
         event_id: &str,
-        mode: codex_state::GoalAccountingMode,
+        mode: agent_core_state::GoalAccountingMode,
         budget_limited_goal_disposition: BudgetLimitedGoalDisposition,
     ) -> Result<Option<AccountedGoalProgress>, String> {
         let accounting = self.accounting_state();
@@ -671,7 +671,7 @@ impl GoalRuntimeHandle {
             .await
             .map_err(|err| err.to_string())?;
         Ok(match outcome {
-            codex_state::GoalAccountingOutcome::Updated(goal) => {
+            agent_core_state::GoalAccountingOutcome::Updated(goal) => {
                 let goal_id = goal.goal_id.clone();
                 self.inner
                     .metrics
@@ -698,14 +698,14 @@ impl GoalRuntimeHandle {
                 );
                 Some(AccountedGoalProgress { goal, goal_id })
             }
-            codex_state::GoalAccountingOutcome::Unchanged(_) => None,
+            agent_core_state::GoalAccountingOutcome::Unchanged(_) => None,
         })
     }
 
     async fn account_idle_goal_progress(
         &self,
         event_id: &str,
-        mode: codex_state::GoalAccountingMode,
+        mode: agent_core_state::GoalAccountingMode,
         budget_limited_goal_disposition: BudgetLimitedGoalDisposition,
     ) -> Result<Option<AccountedGoalProgress>, String> {
         let accounting = self.accounting_state();
@@ -733,7 +733,7 @@ impl GoalRuntimeHandle {
             .await
             .map_err(|err| err.to_string())?;
         Ok(match outcome {
-            codex_state::GoalAccountingOutcome::Updated(goal) => {
+            agent_core_state::GoalAccountingOutcome::Updated(goal) => {
                 let goal_id = goal.goal_id.clone();
                 self.inner
                     .metrics
@@ -759,7 +759,7 @@ impl GoalRuntimeHandle {
                 );
                 Some(AccountedGoalProgress { goal, goal_id })
             }
-            codex_state::GoalAccountingOutcome::Unchanged(_) => {
+            agent_core_state::GoalAccountingOutcome::Unchanged(_) => {
                 accounting.reset_idle_progress_baseline_and_clear_active_goal();
                 None
             }
@@ -769,7 +769,7 @@ impl GoalRuntimeHandle {
     async fn current_goal_status_for_metrics(
         &self,
         expected_goal_id: Option<&str>,
-    ) -> Result<Option<codex_state::ThreadGoalStatus>, String> {
+    ) -> Result<Option<agent_core_state::ThreadGoalStatus>, String> {
         let goal = self
             .inner
             .state_dbs

@@ -7,7 +7,7 @@ use std::sync::Weak;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codex_utils_cache::BlockingLruCache;
+use agent_core_utils_cache::BlockingLruCache;
 use image::ColorType;
 use image::DynamicImage;
 use image::GenericImageView;

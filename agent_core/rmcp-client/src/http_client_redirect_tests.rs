@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use codex_exec_server::Environment;
-use codex_exec_server::HttpHeader;
+use agent_core_exec_server::Environment;
+use agent_core_exec_server::HttpHeader;
 use pretty_assertions::assert_eq;
 use wiremock::Mock;
 use wiremock::MockServer;
@@ -257,7 +257,7 @@ async fn https_redirects_preserve_configured_and_helper_proxy_authorization() ->
             with_http_headers_helper(
                 inner,
                 url,
-                &codex_config::McpHttpHeadersHelper::new(PROXY_HEADERS_HELPER),
+                &agent_core_config::McpHttpHeadersHelper::new(PROXY_HEADERS_HELPER),
                 directory.path().to_path_buf(),
             )?
         } else {
@@ -317,7 +317,7 @@ async fn plaintext_helper_redirects_block_mcp_but_preserve_oauth_stop() -> anyho
         let helper = with_http_headers_helper(
             Environment::default_for_tests().get_http_client(),
             &url,
-            &codex_config::McpHttpHeadersHelper::new(PROXY_HEADERS_HELPER),
+            &agent_core_config::McpHttpHeadersHelper::new(PROXY_HEADERS_HELPER),
             directory.path().to_path_buf(),
         )?;
         let client = SameOriginRedirectHttpClient::new(helper);

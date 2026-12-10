@@ -1,10 +1,10 @@
 #![cfg(test)]
 
 use super::*;
-use codex_app_server_protocol::ItemCompletedNotification;
-use codex_app_server_protocol::ThreadClosedNotification;
-use codex_app_server_protocol::ThreadStatusChangedNotification;
-use codex_app_server_protocol::TurnCompletedNotification;
+use agent_core_app_server_protocol::ItemCompletedNotification;
+use agent_core_app_server_protocol::ThreadClosedNotification;
+use agent_core_app_server_protocol::ThreadStatusChangedNotification;
+use agent_core_app_server_protocol::TurnCompletedNotification;
 use crossterm::event::MouseEventKind;
 use pretty_assertions::assert_eq;
 use std::collections::HashMap;
@@ -58,7 +58,7 @@ fn idle_preserves_explicit_outcome_until_new_work() {
         completed_item(ThreadItemPayload::CollabAgentToolCall {
             id: "spawn".into(),
             tool: CollabAgentTool::SpawnAgent,
-            status: codex_app_server_protocol::CollabAgentToolCallStatus::Completed,
+            status: agent_core_app_server_protocol::CollabAgentToolCallStatus::Completed,
             sender_thread_id: ThreadId::new().to_string(),
             receiver_thread_ids: vec![id.to_string()],
             prompt: None,
@@ -66,7 +66,7 @@ fn idle_preserves_explicit_outcome_until_new_work() {
             reasoning_effort: None,
             agents_states: HashMap::from([(
                 id.to_string(),
-                codex_app_server_protocol::CollabAgentState {
+                agent_core_app_server_protocol::CollabAgentState {
                     status,
                     message: None,
                 },
@@ -200,7 +200,7 @@ async fn discovery_updates_provisional_status_without_overwriting_newer_outcomes
     let root = ThreadId::new();
     let child = ThreadId::from_string(
         &app_test_support::create_fake_paginated_rollout(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Child conversation",
@@ -440,8 +440,8 @@ async fn opens_agent_transcript_beside_parent_and_returns_to_chooser() -> color_
     use crate::sidebar_tab_strip::SidebarTab;
     use crate::sidebar_tab_strip::TabTarget;
     use crate::tui::TuiEvent;
-    use codex_protocol::protocol::SessionSource;
-    use codex_protocol::protocol::SubAgentSource;
+    use agent_core_protocol::protocol::SessionSource;
+    use agent_core_protocol::protocol::SubAgentSource;
     use crossterm::event::KeyCode;
     use crossterm::event::KeyModifiers;
     use crossterm::event::MouseButton;
@@ -454,7 +454,7 @@ async fn opens_agent_transcript_beside_parent_and_returns_to_chooser() -> color_
     let config = app.chat_widget.config_ref().clone();
     let root = ThreadId::from_string(
         &app_test_support::create_fake_paginated_rollout(
-            config.codex_home.as_path(),
+            config.agent_core_home.as_path(),
             "2025-01-05T12-00-00",
             "2025-01-05T12:00:00Z",
             "Parent conversation",
@@ -467,7 +467,7 @@ async fn opens_agent_transcript_beside_parent_and_returns_to_chooser() -> color_
         |parent, second: u8, path: &str, reply: &str| -> color_eyre::Result<ThreadId> {
             let timestamp = format!("2025-01-05T12-00-{second:02}");
             let id = app_test_support::create_fake_parented_rollout_with_source(
-                config.codex_home.as_path(),
+                config.agent_core_home.as_path(),
                 &timestamp,
                 &format!("2025-01-05T12:00:{second:02}Z"),
                 reply,
@@ -485,12 +485,12 @@ async fn opens_agent_transcript_beside_parent_and_returns_to_chooser() -> color_
             )
             .expect("seed agent rollout");
             let rollout_path =
-                app_test_support::rollout_path(config.codex_home.as_path(), &timestamp, &id);
+                app_test_support::rollout_path(config.agent_core_home.as_path(), &timestamp, &id);
             let rollout = std::fs::read_to_string(&rollout_path)?;
             let (metadata, messages) = rollout.split_once('\n').expect("seeded child history");
             let mut metadata: serde_json::Value = serde_json::from_str(metadata)?;
             metadata["payload"]["multi_agent_version"] =
-                serde_json::to_value(codex_protocol::protocol::MultiAgentVersion::V2)?;
+                serde_json::to_value(agent_core_protocol::protocol::MultiAgentVersion::V2)?;
             std::fs::write(rollout_path, format!("{metadata}\n{messages}"))?;
             Ok(ThreadId::from_string(&id)?)
         };

@@ -5,21 +5,21 @@ use super::mcp_resource::start_resource_apps_mcp_server;
 use super::mcp_resource::start_resource_test_app_server;
 use anyhow::Result;
 use app_test_support::TestAppServer;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::McpResourceContent;
-use codex_app_server_protocol::McpResourceReadParams;
-use codex_app_server_protocol::McpResourceReadResponse;
-use codex_app_server_protocol::RequestId;
-use codex_app_server_protocol::ThreadCompactStartParams;
-use codex_app_server_protocol::ThreadCompactStartResponse;
-use codex_app_server_protocol::ThreadHistoryMode;
-use codex_app_server_protocol::ThreadResumeParams;
-use codex_app_server_protocol::ThreadResumeResponse;
-use codex_app_server_protocol::ThreadStartParams;
-use codex_app_server_protocol::ThreadStartResponse;
-use codex_app_server_protocol::TurnStartParams;
-use codex_app_server_protocol::TurnStartResponse;
-use codex_app_server_protocol::UserInput;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::McpResourceContent;
+use agent_core_app_server_protocol::McpResourceReadParams;
+use agent_core_app_server_protocol::McpResourceReadResponse;
+use agent_core_app_server_protocol::RequestId;
+use agent_core_app_server_protocol::ThreadCompactStartParams;
+use agent_core_app_server_protocol::ThreadCompactStartResponse;
+use agent_core_app_server_protocol::ThreadHistoryMode;
+use agent_core_app_server_protocol::ThreadResumeParams;
+use agent_core_app_server_protocol::ThreadResumeResponse;
+use agent_core_app_server_protocol::ThreadStartParams;
+use agent_core_app_server_protocol::ThreadStartResponse;
+use agent_core_app_server_protocol::TurnStartParams;
+use agent_core_app_server_protocol::TurnStartResponse;
+use agent_core_app_server_protocol::UserInput;
 use core_test_support::responses;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -32,7 +32,7 @@ async fn widget_reads_survive_history_modes_compaction_restarts_and_app_only_vis
     let responses_server = responses::start_mock_server().await;
     let (apps_server_url, calls, apps_server_handle) = start_resource_apps_mcp_server().await?;
     calls.tools_enabled.store(true, Ordering::Relaxed);
-    let (codex_home, mut app_server) = start_resource_test_app_server(
+    let (agent_core_home, mut app_server) = start_resource_test_app_server(
         &apps_server_url,
         &responses_server.uri(),
         ResourceTestEnvironment::Auto,
@@ -236,7 +236,7 @@ async fn widget_reads_survive_history_modes_compaction_restarts_and_app_only_vis
     timeout(DEFAULT_READ_TIMEOUT, app_server.shutdown_gracefully()).await??;
     calls.best_buy_app_only.store(true, Ordering::Relaxed);
     let mut restarted = TestAppServer::builder()
-        .with_codex_home(codex_home.path())
+        .with_codex_home(agent_core_home.path())
         .build_initialized()
         .await?;
     let model_visibility_thread_id = persistent_thread_ids[0].clone();

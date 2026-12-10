@@ -22,7 +22,7 @@ Paseo runs on your machines. It does not send us analytics, telemetry, advertisi
 
 Packaged desktop apps check GitHub Releases for updates. GitHub receives the ordinary network information needed to answer that request under its own privacy policy.
 
-Agents such as Claude Code, Codex, and OpenCode communicate with their providers using credentials on your machine. Paseo does not manage or intercept those provider API calls.
+Agents such as Agent Core, Claude Code, and OpenCode communicate with their providers using credentials on your machine. Paseo does not manage or intercept those provider API calls.
 
 ## The official relay
 

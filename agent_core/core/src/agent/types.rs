@@ -3,10 +3,10 @@
 
 use crate::context::MultiAgentRoleInstructions;
 use crate::environment_selection::TurnEnvironmentSnapshot;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::turn_input::CyberAccessProgram;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::turn_input::CyberAccessProgram;
 use std::collections::HashMap;
 
 /// Registry identity shared by loaded and unloaded agents.
@@ -35,7 +35,7 @@ pub enum SpawnProgramSource {
 #[derive(Clone, Debug, Default)]
 pub struct SpawnAgentOptions {
     pub service_tier: Option<String>,
-    pub request_country: codex_protocol::RequestCountry,
+    pub request_country: agent_core_protocol::RequestCountry,
     pub fork_parent_spawn_call_id: Option<String>,
     pub fork_mode: Option<SpawnAgentForkMode>,
     pub parent_thread_id: Option<ThreadId>,

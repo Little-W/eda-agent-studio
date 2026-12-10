@@ -5,26 +5,26 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::Result;
-use codex_core::NotSubmittedReason;
-use codex_core::StartIfIdleSubmission;
-use codex_core::TurnInputRequest;
-use codex_core::TurnInputSubmission;
-use codex_extension_api::ExtensionRegistryBuilder;
-use codex_features::Feature;
-use codex_history::RolloutItem;
-use codex_login::CodexAuth;
-use codex_login::ExternalAuth;
-use codex_login::ExternalAuthFuture;
-use codex_login::ExternalAuthRefreshContext;
-use codex_protocol::AgentPath;
-use codex_protocol::config_types::ModeKind;
-use codex_protocol::protocol::AgentStatus;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_protocol::protocol::MultiAgentVersion;
-use codex_protocol::protocol::Op;
-use codex_protocol::protocol::ThreadSettingsOverrides;
-use codex_protocol::user_input::UserInput;
+use agent_core_core::NotSubmittedReason;
+use agent_core_core::StartIfIdleSubmission;
+use agent_core_core::TurnInputRequest;
+use agent_core_core::TurnInputSubmission;
+use agent_core_extension_api::ExtensionRegistryBuilder;
+use agent_core_features::Feature;
+use agent_core_history::RolloutItem;
+use agent_core_login::CodexAuth;
+use agent_core_login::ExternalAuth;
+use agent_core_login::ExternalAuthFuture;
+use agent_core_login::ExternalAuthRefreshContext;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::config_types::ModeKind;
+use agent_core_protocol::protocol::AgentStatus;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_protocol::protocol::MultiAgentVersion;
+use agent_core_protocol::protocol::Op;
+use agent_core_protocol::protocol::ThreadSettingsOverrides;
+use agent_core_protocol::user_input::UserInput;
 use core_test_support::ThreadIdle;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
@@ -71,11 +71,11 @@ struct WakeBarriers {
     discovery: PauseOnce,
 }
 
-impl codex_extension_api::TurnLifecycleContributor for WakeBarriers {
+impl agent_core_extension_api::TurnLifecycleContributor for WakeBarriers {
     fn on_turn_stop<'a>(
         &'a self,
-        _input: codex_extension_api::TurnStopInput<'a>,
-    ) -> codex_extension_api::ExtensionFuture<'a, ()> {
+        _input: agent_core_extension_api::TurnStopInput<'a>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, ()> {
         Box::pin(self.completion.pause())
     }
 }
@@ -453,7 +453,7 @@ async fn interrupt_during_completion_preserves_running_status(
     assert_eq!(status_while_finishing, AgentStatus::Running);
     let terminal_events = std::fs::read_to_string(rollout_path)?
         .lines()
-        .map(codex_rollout::parse_rollout_line)
+        .map(agent_core_rollout::parse_rollout_line)
         .collect::<std::result::Result<Vec<_>, _>>()?
         .into_iter()
         .filter_map(|line| match line.item {

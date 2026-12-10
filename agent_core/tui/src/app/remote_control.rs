@@ -8,11 +8,11 @@ use crate::app_server_session::AppServerSession;
 use crate::backend_id::BackendId;
 use crate::bottom_pane::SelectionItem;
 use crate::bottom_pane::SelectionViewParams;
-use codex_app_server_protocol::ClientRequest;
-use codex_app_server_protocol::RemoteControlConnectionStatus;
-use codex_app_server_protocol::RemoteControlPairingStartParams;
-use codex_app_server_protocol::RemoteControlPairingStartResponse;
-use codex_features::Feature;
+use agent_core_app_server_protocol::ClientRequest;
+use agent_core_app_server_protocol::RemoteControlConnectionStatus;
+use agent_core_app_server_protocol::RemoteControlPairingStartParams;
+use agent_core_app_server_protocol::RemoteControlPairingStartResponse;
+use agent_core_features::Feature;
 use std::time::Duration;
 
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(/*secs*/ 30);
@@ -250,13 +250,13 @@ async fn verified_daemon_session(
     backend_id: BackendId,
     updates_allowed: bool,
 ) -> Result<(AppServerSession, std::path::PathBuf), String> {
-    let status = codex_app_server_daemon::run(codex_app_server_daemon::LifecycleCommand::Version)
+    let status = agent_core_app_server_daemon::run(agent_core_app_server_daemon::LifecycleCommand::Version)
         .await
         .map_err(|_| {
             "Codex could not verify that it manages the local background server.".to_string()
         })?;
     let Some(protected) =
-        codex_app_server_client::verified_local_daemon_socket(&status.socket_path)
+        agent_core_app_server_client::verified_local_daemon_socket(&status.socket_path)
             .ok()
             .flatten()
     else {
@@ -348,7 +348,7 @@ async fn run(mut session: AppServerSession, action: Action) -> Outcome {
         (Action::Disable, Ok(_)) => Outcome::Info(
             "Remote control is disabled for local sessions. Cloud sessions are unaffected.".into(),
         ),
-        (Action::Menu, Err(codex_app_server_client::TypedRequestError::Server { source, .. }))
+        (Action::Menu, Err(agent_core_app_server_client::TypedRequestError::Server { source, .. }))
             if source.message == "remote control is disabled by managed requirements" =>
         {
             Outcome::Unavailable("Remote control is disabled by managed requirements.".into())
@@ -360,8 +360,8 @@ async fn run(mut session: AppServerSession, action: Action) -> Outcome {
     }
 }
 
-fn mutation_error(operation: &str, err: codex_app_server_client::TypedRequestError) -> String {
-    if let codex_app_server_client::TypedRequestError::Server { source, .. } = err {
+fn mutation_error(operation: &str, err: agent_core_app_server_client::TypedRequestError) -> String {
+    if let agent_core_app_server_client::TypedRequestError::Server { source, .. } = err {
         match source.message.as_str() {
             "remote control requires ChatGPT authentication"
             | "remote control requires ChatGPT authentication; API key auth is not supported" => {

@@ -18,10 +18,10 @@ pub use websocket_compression::ZstdDecoder;
 pub use websocket_compression::ZstdEncoder;
 pub use websocket_compression::zstd_codec_pair;
 
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_app_server_protocol::Result as JsonRpcResult;
-use codex_app_server_protocol::ServerNotification;
-use codex_app_server_protocol::ServerRequest;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_app_server_protocol::Result as JsonRpcResult;
+use agent_core_app_server_protocol::ServerNotification;
+use agent_core_app_server_protocol::ServerRequest;
 use serde::de::DeserializeOwned;
 use std::error::Error;
 use std::fmt;
@@ -72,7 +72,7 @@ pub enum AppServerEvent {
     /// The signed-in Cloud account may have changed its discoverable thread inventory.
     CloudInventoryChanged(Option<Box<ServerNotification>>),
     /// A native Cloud reply stream ended. The underlying thread can still be running.
-    ThreadStreamDisconnected(Box<codex_app_server_protocol::ErrorNotification>),
+    ThreadStreamDisconnected(Box<agent_core_app_server_protocol::ErrorNotification>),
     /// The Cloud worker is listening again on the same conversation.
     ThreadStreamReconnected(String),
     Disconnected {

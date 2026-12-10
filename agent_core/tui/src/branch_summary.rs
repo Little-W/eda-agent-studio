@@ -491,7 +491,7 @@ async fn run_git_command(
     let mut argv = Vec::with_capacity(args.len() + 3);
     argv.push("git".to_string());
     argv.push("-c".to_string());
-    argv.push(codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string());
+    argv.push(agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string());
     argv.extend(args.iter().map(|arg| (*arg).to_string()));
     runner
         .run(WorkspaceCommand::new(argv, cwd.to_path_buf()).env("GIT_OPTIONAL_LOCKS", "0"))
@@ -610,10 +610,10 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn stalled_policy_read_skips_gh_and_commit_fallback() {
         use crate::workspace_command::AppServerWorkspaceCommandRunner;
-        use codex_app_server_client::AppServerClient;
-        use codex_app_server_client::CloudClient;
-        use codex_app_server_client::CloudOperation;
-        use codex_app_server_protocol::ClientRequest;
+        use agent_core_app_server_client::AppServerClient;
+        use agent_core_app_server_client::CloudClient;
+        use agent_core_app_server_client::CloudOperation;
+        use agent_core_app_server_protocol::ClientRequest;
 
         let (client, mut commands, _events) = CloudClient::channel(/*capacity*/ 2);
         let runner =
@@ -730,7 +730,7 @@ mod tests {
                 1..1,
                 [
                     "-c".to_string(),
-                    codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string(),
+                    agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string(),
                 ],
             );
         }
@@ -769,7 +769,7 @@ mod tests {
                     1..1,
                     [
                         "-c".to_string(),
-                        codex_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string(),
+                        agent_core_git_utils::SAFE_BARE_REPOSITORY_CONFIG.to_string(),
                     ],
                 );
             }

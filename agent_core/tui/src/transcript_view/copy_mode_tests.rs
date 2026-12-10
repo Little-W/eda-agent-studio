@@ -521,7 +521,7 @@ fn user_code_blocks_preserve_original_line_endings() {
 #[test]
 fn copying_a_disabled_fenced_table_uses_the_original_body() {
     use crate::markdown_render::preferences;
-    use codex_config::types::TuiRendering;
+    use agent_core_config::types::TuiRendering;
 
     let original = preferences::current();
     preferences::init(TuiRendering {

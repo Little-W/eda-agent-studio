@@ -5,7 +5,7 @@ use crate::DiscoverV2CapabilitiesRequest;
 use crate::DiscoverV2CapabilitiesResponse;
 use crate::EnvironmentInfo;
 use crate::ExecServerError;
-use codex_build_info::BuildInfo;
+use agent_core_build_info::BuildInfo;
 
 /// The final DiscoveryV2 contract starts at stable 0.164.0.
 pub fn supports_capability_discovery_v2(info: &EnvironmentInfo) -> bool {

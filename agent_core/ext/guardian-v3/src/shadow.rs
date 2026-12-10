@@ -7,15 +7,15 @@ use std::sync::PoisonError;
 use std::sync::Weak;
 
 use anyhow::Context;
-use codex_core::CodexThread;
-use codex_core::config::Config;
-use codex_core::guardian_review::ShadowIntake;
-use codex_core::guardian_review::ShadowReviewer;
-use codex_extension_api::ConfigContributor;
-use codex_extension_api::ExtensionData;
-use codex_guardian_reviewer::routes_approval_policy_to_guardian;
-use codex_protocol::AgentPath;
-use codex_protocol::ThreadId;
+use agent_core_core::CodexThread;
+use agent_core_core::config::Config;
+use agent_core_core::guardian_review::ShadowIntake;
+use agent_core_core::guardian_review::ShadowReviewer;
+use agent_core_extension_api::ConfigContributor;
+use agent_core_extension_api::ExtensionData;
+use agent_core_guardian_reviewer::routes_approval_policy_to_guardian;
+use agent_core_protocol::AgentPath;
+use agent_core_protocol::ThreadId;
 use tokio_util::task::TaskTracker;
 
 use super::ActorReviewer;
@@ -52,8 +52,8 @@ impl Default for Enrollment {
     fn default() -> Self {
         Self {
             state: Mutex::new(State::PendingStart(IntakeStart::Initial(
-                codex_protocol::protocol::ThreadHistoryMode::Paginated,
-                codex_history::HistoryInitialization::New,
+                agent_core_protocol::protocol::ThreadHistoryMode::Paginated,
+                agent_core_history::HistoryInitialization::New,
             ))),
             intake: Arc::default(),
             tasks: TaskTracker::new(),

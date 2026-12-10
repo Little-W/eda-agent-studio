@@ -2,17 +2,17 @@ use std::path::Path;
 
 use super::export::EXTERNAL_SESSION_IMPORTED_MARKER;
 use super::ledger::checkpoint_existing_session_import;
-use codex_core::ThreadManager;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ThreadMemoryMode;
-use codex_rollout::RolloutItem;
-use codex_thread_store::AppendThreadItemsParams;
-use codex_thread_store::ReadThreadParams;
-use codex_thread_store::ResumeThreadParams;
-use codex_thread_store::ThreadPersistenceMetadata;
-use codex_thread_store::ThreadStore;
+use agent_core_core::ThreadManager;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ThreadMemoryMode;
+use agent_core_rollout::RolloutItem;
+use agent_core_thread_store::AppendThreadItemsParams;
+use agent_core_thread_store::ReadThreadParams;
+use agent_core_thread_store::ResumeThreadParams;
+use agent_core_thread_store::ThreadPersistenceMetadata;
+use agent_core_thread_store::ThreadStore;
 use tokio::sync::Semaphore;
 
 /// A changed external session and the existing native thread it may extend.
@@ -28,7 +28,7 @@ pub struct ExistingSessionAppend<'a> {
 ///
 /// Any unavailable, active, archived, malformed, or diverged destination fails closed.
 pub async fn append_existing_session(
-    codex_home: &Path,
+    agent_core_home: &Path,
     checkpoint_permits: &Semaphore,
     thread_manager: &ThreadManager,
     thread_store: &dyn ThreadStore,
@@ -140,14 +140,14 @@ pub async fn append_existing_session(
         return false;
     }
 
-    let codex_home = codex_home.to_path_buf();
+    let agent_core_home = agent_core_home.to_path_buf();
     let source_path = source_path.to_path_buf();
     let expected_source_content_sha256 = expected_source_content_sha256.to_string();
     let source_content_sha256 = source_content_sha256.to_string();
     matches!(
         tokio::task::spawn_blocking(move || {
             checkpoint_existing_session_import(
-                &codex_home,
+                &agent_core_home,
                 &source_path,
                 thread_id,
                 &expected_source_content_sha256,

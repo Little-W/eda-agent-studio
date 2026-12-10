@@ -1,2 +1,2 @@
-pub use codex_protocol::auth::RefreshTokenFailedError;
-pub use codex_protocol::auth::RefreshTokenFailedReason;
+pub use agent_core_protocol::auth::RefreshTokenFailedError;
+pub use agent_core_protocol::auth::RefreshTokenFailedReason;

@@ -2,7 +2,7 @@
 //! Collect the full label set so identifying attributes fail the same assertions as wrong counts.
 
 use super::*;
-use codex_otel::MetricsConfig;
+use agent_core_otel::MetricsConfig;
 use opentelemetry_sdk::metrics::InMemoryMetricExporter;
 use opentelemetry_sdk::metrics::data::AggregatedMetrics;
 use opentelemetry_sdk::metrics::data::MetricData;
@@ -17,7 +17,7 @@ impl Collector {
     pub(crate) fn new() -> Self {
         let config = MetricsConfig::in_memory(
             "test",
-            "codex-tui",
+            "agent-core-tui",
             "test",
             InMemoryMetricExporter::default(),
         )
@@ -33,7 +33,7 @@ impl Collector {
             headers: Default::default(),
             tls: None,
         };
-        StatuslineMetrics::new(config, Some(self.client.clone()), "codex-tui")
+        StatuslineMetrics::new(config, Some(self.client.clone()), "agent-core-tui")
     }
 
     pub(crate) fn snapshot(&self) -> Vec<String> {
@@ -73,7 +73,7 @@ async fn custom_resources_and_otlp_headers_suppress_builtin_reporting() {
         let metrics = StatuslineMetrics::with_env(
             &app.config,
             Some(collector.client.clone()),
-            "codex-tui",
+            "agent-core-tui",
             |name| (key == Some(name)).then(|| "private=value".into()),
         );
         metrics.record(&app.config, "codex.statusline.picker_opened", &[]);
@@ -95,7 +95,7 @@ async fn metrics_skip_changed_destinations_and_custom_builtin_resources() {
     app.config.otel.metrics_exporter = OtelExporterKind::Statsig;
     metrics.record(&app.config, "codex.statusline.picker_opened", &[]);
     app.config.otel.environment = "custom".into();
-    let metrics = StatuslineMetrics::new(&app.config, Some(collector.client.clone()), "codex-tui");
+    let metrics = StatuslineMetrics::new(&app.config, Some(collector.client.clone()), "agent-core-tui");
     metrics.record(&app.config, "codex.statusline.picker_opened", &[]);
     assert_eq!(collector.snapshot(), ["picker_opened 1"]);
 }

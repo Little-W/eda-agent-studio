@@ -3,9 +3,9 @@
 use std::path::Path;
 use std::time::Duration;
 
-use codex_aws_auth::AwsAccessKeys;
-use codex_login::AuthCredentialsStoreMode;
-use codex_login::AuthKeyringBackendKind;
+use agent_core_aws_auth::AwsAccessKeys;
+use agent_core_login::AuthCredentialsStoreMode;
+use agent_core_login::AuthKeyringBackendKind;
 use http::HeaderValue;
 use http::Method;
 use pretty_assertions::assert_eq;
@@ -19,9 +19,9 @@ use wiremock::matchers::path;
 
 use super::*;
 
-fn write_chatgpt_auth(codex_home: &Path, token: &str, account: &str) {
+fn write_chatgpt_auth(agent_core_home: &Path, token: &str, account: &str) {
     write_chatgpt_auth_with_claims(
-        codex_home,
+        agent_core_home,
         token,
         Some(account),
         serde_json::json!({"chatgpt_user_id": "user", "chatgpt_plan_type": "pro"}),
@@ -29,7 +29,7 @@ fn write_chatgpt_auth(codex_home: &Path, token: &str, account: &str) {
 }
 
 fn write_chatgpt_auth_with_claims(
-    codex_home: &Path,
+    agent_core_home: &Path,
     token: &str,
     account: Option<&str>,
     claims: serde_json::Value,
@@ -41,7 +41,7 @@ fn write_chatgpt_auth_with_claims(
     )
     .unwrap();
     std::fs::write(
-        codex_home.join("auth.json"),
+        agent_core_home.join("auth.json"),
         serde_json::to_vec(&serde_json::json!({
             "auth_mode": "chatgpt",
             "tokens": {
@@ -57,16 +57,16 @@ fn write_chatgpt_auth_with_claims(
     .unwrap();
 }
 
-async fn stored_chatgpt_provider(codex_home: &Path) -> SharedAuthProvider {
+async fn stored_chatgpt_provider(agent_core_home: &Path) -> SharedAuthProvider {
     let auth_manager = Arc::new(
         AuthManager::new(
-            codex_home.to_path_buf(),
+            agent_core_home.to_path_buf(),
             /*enable_codex_api_key_env*/ false,
             AuthCredentialsStoreMode::File,
             /*forced_chatgpt_workspace_id*/ None,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            codex_login::test_support::transport_default_auth_route_config(),
+            agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await,
     );
@@ -194,7 +194,7 @@ async fn chatgpt_executor_rejects_same_owner_agent_identity() {
         serde_json::json!({"chatgpt_user_id": "test-user-id", "chatgpt_plan_type": "pro"}),
     );
     let provider = stored_chatgpt_provider(home.path()).await;
-    let agent_manager = codex_login::test_support::auth_manager_with_agent_identity()
+    let agent_manager = agent_core_login::test_support::auth_manager_with_agent_identity()
         .await
         .unwrap();
     let Some(CodexAuth::AgentIdentity(agent)) = agent_manager.auth_cached() else {
@@ -203,7 +203,7 @@ async fn chatgpt_executor_rejects_same_owner_agent_identity() {
     std::fs::write(
         home.path().join("auth.json"),
         serde_json::to_vec(&serde_json::json!({
-            "auth_mode": codex_protocol::auth::AuthMode::AgentIdentity,
+            "auth_mode": agent_core_protocol::auth::AuthMode::AgentIdentity,
             "agent_identity": agent.record(),
         }))
         .unwrap(),
@@ -216,7 +216,7 @@ async fn chatgpt_executor_rejects_same_owner_agent_identity() {
             AuthCredentialsStoreMode::File,
             /*chatgpt_base_url*/ None,
             AuthKeyringBackendKind::default(),
-            &codex_login::test_support::transport_default_auth_route_config(),
+            &agent_core_login::test_support::transport_default_auth_route_config(),
         )
         .await
         .unwrap(),
@@ -337,7 +337,7 @@ async fn executor_concurrent_rotation_checks_identity_before_refresh() {
     }
     if mode == "agent" || mode == "kind-switch" {
         if mode == "agent" {
-            let manager = codex_login::test_support::auth_manager_with_agent_identity()
+            let manager = agent_core_login::test_support::auth_manager_with_agent_identity()
                 .await
                 .unwrap();
             let Some(CodexAuth::AgentIdentity(agent)) = manager.auth_cached() else {
@@ -345,7 +345,7 @@ async fn executor_concurrent_rotation_checks_identity_before_refresh() {
             };
             let mut record = agent.record().clone();
             record.task_id = None;
-            std::fs::write(&auth_path, serde_json::to_vec(&serde_json::json!({"auth_mode":codex_protocol::auth::AuthMode::AgentIdentity, "agent_identity":record})).unwrap()).unwrap();
+            std::fs::write(&auth_path, serde_json::to_vec(&serde_json::json!({"auth_mode":agent_core_protocol::auth::AuthMode::AgentIdentity, "agent_identity":record})).unwrap()).unwrap();
         } else {
             std::fs::write(&auth_path, r#"{"personal_access_token":"at-initial"}"#).unwrap();
         }
@@ -572,8 +572,8 @@ async fn test_provider() -> AwsSigV4AuthProvider {
             secret_access_key: "test-secret-key".to_string(),
             session_token: Some("test-session-token".to_string()),
         },
-        codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
     )
     .await
@@ -647,8 +647,8 @@ async fn invalid_signing_configuration_is_rejected() {
     };
     let error = aws_sigv4_auth_provider(
         config,
-        codex_http_client::HttpClientFactory::new(
-            codex_http_client::OutboundProxyPolicy::ReqwestDefault,
+        agent_core_http_client::HttpClientFactory::new(
+            agent_core_http_client::OutboundProxyPolicy::ReqwestDefault,
         ),
     )
     .await

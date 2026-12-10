@@ -11,8 +11,8 @@
 //! and the bottom pane's runtime keymap bindings. Updating only one of those would make the UI
 //! appear to accept a remap while some handlers still respond to the old keys.
 
-use codex_config::types::TuiKeymap;
-use codex_features::Feature;
+use agent_core_config::types::TuiKeymap;
+use agent_core_features::Feature;
 
 use super::ChatWidget;
 use crate::app_event::KeymapCaptureMode;

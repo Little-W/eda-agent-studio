@@ -1,9 +1,9 @@
 //! Allocates thread context IDs shared by history and inference.
 
-use codex_protocol::ContextWindowId;
-use codex_protocol::ResponseItemId;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::ResponseItemId;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
 use uuid::Uuid;
 
 /// Allocates IDs for one thread's context.
@@ -17,7 +17,7 @@ enum Allocator {
 
 impl ThreadContextIds {
     /// Creates a thread allocator. Live sessions should use `InitialHistory::initialize_context_ids`
-    /// to initialize the active window. For fixtures use `codex_thread_context_ids_test_support::thread_context_ids()`.
+    /// to initialize the active window. For fixtures use `agent_core_thread_context_ids_test_support::thread_context_ids()`.
     pub fn for_thread() -> Self {
         Self(Allocator::Uuid)
     }

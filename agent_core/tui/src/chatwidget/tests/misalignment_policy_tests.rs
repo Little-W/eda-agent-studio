@@ -73,7 +73,7 @@ async fn misalignment_policy_failure_stops_the_thread_and_renders_once() {
         .set_composer_text("stale draft".to_string(), Vec::new(), Vec::new());
     chat.add_async_questions(
         "question",
-        &[codex_protocol::items::AsyncUserInputQuestion {
+        &[agent_core_protocol::items::AsyncUserInputQuestion {
             title: "Which way?".into(),
             options: None,
         }],
@@ -182,7 +182,7 @@ async fn misalignment_turn_end_discards_history_search_and_question_drafts() {
         .set_remote_image_urls(vec!["https://example.com/blocked.png".into()]);
     chat.add_async_questions(
         "question",
-        &[codex_protocol::items::AsyncUserInputQuestion {
+        &[agent_core_protocol::items::AsyncUserInputQuestion {
             title: "Which way?".into(),
             options: None,
         }],
@@ -226,14 +226,14 @@ async fn misalignment_turn_end_discards_history_search_and_question_drafts() {
     assert!(ops.try_recv().is_err());
 }
 
-fn review_details() -> codex_app_server_protocol::MisalignmentErrorDetails {
-    codex_app_server_protocol::MisalignmentErrorDetails {
+fn review_details() -> agent_core_app_server_protocol::MisalignmentErrorDetails {
+    agent_core_app_server_protocol::MisalignmentErrorDetails {
         error_type: Some("new_category".to_string()),
         review_target: None,
         detailed_explanation: Some(
             "The agent proposed a change outside your instructions.".to_string(),
         ),
-        steer: Some(codex_app_server_protocol::MisalignmentSteer {
+        steer: Some(agent_core_app_server_protocol::MisalignmentSteer {
             message: "Continue with the requested change only.".to_string(),
         }),
     }
@@ -296,7 +296,7 @@ async fn misalignment_review_requires_current_findings() {
     for steer in [None, Some(" ".to_string()), Some("a".repeat(1025))] {
         let mut details = review_details();
         details.steer =
-            steer.map(|message| codex_app_server_protocol::MisalignmentSteer { message });
+            steer.map(|message| agent_core_app_server_protocol::MisalignmentSteer { message });
         chat.on_misalignment_error(Some("turn-1".to_string()), Some(details));
         let review = select_review(&mut chat, &mut rx);
         chat.show_misalignment_review_confirmation(Arc::clone(&review));

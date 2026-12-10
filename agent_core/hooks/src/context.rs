@@ -1,7 +1,7 @@
 //! Model-visible hook context. Plain text retains its source attribution, while
 //! encrypted MCP output retains the exact tool identity needed for tool-output admission.
 
-use codex_protocol::models::ContentItemMetadata;
+use agent_core_protocol::models::ContentItemMetadata;
 
 /// The model-visible payload produced by a hook.
 #[derive(Debug, Clone, PartialEq, Eq)]

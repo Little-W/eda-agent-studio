@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::McpRefreshReason;
-use codex_extension_api::CloudCatalogRefreshOutcome;
-use codex_mcp::McpResourceClient;
-use codex_mcp::McpResourceClientCacheKey;
-use codex_protocol::models::ResponseInputItem;
+use agent_core_extension_api::CloudCatalogRefreshOutcome;
+use agent_core_mcp::McpResourceClient;
+use agent_core_mcp::McpResourceClientCacheKey;
+use agent_core_protocol::models::ResponseInputItem;
 use pretty_assertions::assert_eq;
 
 struct Recorder {
@@ -16,11 +16,11 @@ struct Recorder {
     discovered: tokio::sync::Notify,
 }
 
-impl codex_extension_api::TurnLifecycleContributor for Recorder {
+impl agent_core_extension_api::TurnLifecycleContributor for Recorder {
     fn refresh_catalog_for_step<'a>(
         &'a self,
-        _input: codex_extension_api::CatalogRefreshInput<'a>,
-    ) -> codex_extension_api::ExtensionFuture<'a, bool> {
+        _input: agent_core_extension_api::CatalogRefreshInput<'a>,
+    ) -> agent_core_extension_api::ExtensionFuture<'a, bool> {
         Box::pin(async move {
             self.keys
                 .lock()
@@ -48,7 +48,7 @@ async fn step_discovery_reconciles_mcp_skips_prewarm_and_releases_lock_on_cancel
         keys: Default::default(),
         discovered: Default::default(),
     });
-    let mut builder = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut builder = agent_core_extension_api::ExtensionRegistryBuilder::new();
     builder.turn_lifecycle_contributor(recorder.clone());
     builder.turn_lifecycle_contributor(Arc::new(Recorder {
         client: recorder.client.clone(),
@@ -150,11 +150,11 @@ async fn explicit_cloud_refresh_runs_concurrently_and_awaits_all_results() {
         outcome: CloudCatalogRefreshOutcome,
     }
 
-    impl codex_extension_api::TurnLifecycleContributor for CatalogGate {
+    impl agent_core_extension_api::TurnLifecycleContributor for CatalogGate {
         fn refresh_cloud_catalog<'a>(
             &'a self,
-            _input: codex_extension_api::CloudCatalogRefreshInput<'a>,
-        ) -> codex_extension_api::ExtensionFuture<'a, CloudCatalogRefreshOutcome> {
+            _input: agent_core_extension_api::CloudCatalogRefreshInput<'a>,
+        ) -> agent_core_extension_api::ExtensionFuture<'a, CloudCatalogRefreshOutcome> {
             Box::pin(async move {
                 self.entered.wait().await;
                 self.finish.notified().await;
@@ -181,7 +181,7 @@ async fn explicit_cloud_refresh_runs_concurrently_and_awaits_all_results() {
             needs_mcp_refresh: true,
         },
     });
-    let mut builder = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut builder = agent_core_extension_api::ExtensionRegistryBuilder::new();
     builder.turn_lifecycle_contributor(failing.clone());
     builder.turn_lifecycle_contributor(succeeding.clone());
     session.services.extensions = Arc::new(builder.build());
@@ -236,14 +236,14 @@ struct PauseMcpCall {
     phase: McpPause,
     entered: Notify,
     release: Notify,
-    outcome: std::sync::OnceLock<codex_extension_api::ToolCallOutcome>,
+    outcome: std::sync::OnceLock<agent_core_extension_api::ToolCallOutcome>,
 }
 
-impl codex_extension_api::ToolLifecycleContributor for PauseMcpCall {
+impl agent_core_extension_api::ToolLifecycleContributor for PauseMcpCall {
     fn on_tool_start<'a>(
         &'a self,
-        input: codex_extension_api::ToolStartInput<'a>,
-    ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+        input: agent_core_extension_api::ToolStartInput<'a>,
+    ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
         Box::pin(async move {
             assert_eq!(input.mcp_tool.unwrap().tool_info().tool.name, "probe");
             if matches!(self.phase, McpPause::Start) {
@@ -255,8 +255,8 @@ impl codex_extension_api::ToolLifecycleContributor for PauseMcpCall {
 
     fn on_mcp_tool_result<'a>(
         &'a self,
-        _input: codex_extension_api::McpToolResultInput<'a>,
-    ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+        _input: agent_core_extension_api::McpToolResultInput<'a>,
+    ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
         Box::pin(async move {
             if matches!(self.phase, McpPause::Result) {
                 self.entered.notify_one();
@@ -267,8 +267,8 @@ impl codex_extension_api::ToolLifecycleContributor for PauseMcpCall {
 
     fn on_tool_finish<'a>(
         &'a self,
-        input: codex_extension_api::ToolFinishInput<'a>,
-    ) -> codex_extension_api::ToolLifecycleFuture<'a> {
+        input: agent_core_extension_api::ToolFinishInput<'a>,
+    ) -> agent_core_extension_api::ToolLifecycleFuture<'a> {
         Box::pin(async move { self.outcome.set(input.outcome).expect("one finish") })
     }
 }
@@ -279,7 +279,7 @@ impl codex_extension_api::ToolLifecycleContributor for PauseMcpCall {
 async fn mcp_budget_stop_at_handoff(phase: McpPause) -> anyhow::Result<()> {
     use crate::tools::parallel::ToolCallRuntime;
     use crate::tools::router::ToolCall;
-    use codex_extension_api::ToolCallOutcome;
+    use agent_core_extension_api::ToolCallOutcome;
     use core_test_support::hooks::mount_hook_mcp;
     use std::sync::atomic::AtomicUsize;
     use std::sync::atomic::Ordering;
@@ -300,7 +300,7 @@ async fn mcp_budget_stop_at_handoff(phase: McpPause) -> anyhow::Result<()> {
         outcome: Default::default(),
     });
     let (mut session, _) = make_session_and_context().await;
-    let mut extensions = codex_extension_api::ExtensionRegistryBuilder::new();
+    let mut extensions = agent_core_extension_api::ExtensionRegistryBuilder::new();
     extensions.tool_lifecycle_contributor(observer.clone());
     session.services.extensions = Arc::new(extensions.build());
     session
@@ -326,7 +326,7 @@ async fn mcp_budget_stop_at_handoff(phase: McpPause) -> anyhow::Result<()> {
     let session = Arc::new(session);
     session.mark_mcp_runtime_dirty(McpRefreshReason::ExplicitInvalidation);
     session
-        .wait_for_mcp_server(&codex_mcp::McpServerKey::unscoped("handoff"))
+        .wait_for_mcp_server(&agent_core_mcp::McpServerKey::unscoped("handoff"))
         .await;
     let turn = session.new_default_turn().await;
     let cancel = CancellationToken::new();
@@ -364,7 +364,7 @@ async fn mcp_budget_stop_at_handoff(phase: McpPause) -> anyhow::Result<()> {
         () = observer.entered.notified() => {}
         reply = &mut response => anyhow::bail!("MCP call finished before the observer paused: {reply:?}"),
     }
-    let usage = codex_protocol::protocol::TokenUsage {
+    let usage = agent_core_protocol::protocol::TokenUsage {
         output_tokens: 2,
         ..Default::default()
     };

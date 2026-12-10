@@ -4,13 +4,13 @@
 
 use super::AccountRequestProcessor;
 use crate::error_code::internal_error;
-use codex_app_server_protocol::BedrockCheckGovCloudRequirementsResponse;
-use codex_app_server_protocol::ClientResponsePayload;
-use codex_app_server_protocol::JSONRPCErrorError;
-use codex_config::NetworkDomainPermissionToml;
-use codex_model_provider::is_amazon_bedrock_gov_cloud_region;
-use codex_model_provider::resolve_amazon_bedrock_region;
-use codex_protocol::config_types::ForcedLoginMethod;
+use agent_core_app_server_protocol::BedrockCheckGovCloudRequirementsResponse;
+use agent_core_app_server_protocol::ClientResponsePayload;
+use agent_core_app_server_protocol::JSONRPCErrorError;
+use agent_core_config::NetworkDomainPermissionToml;
+use agent_core_model_provider::is_amazon_bedrock_gov_cloud_region;
+use agent_core_model_provider::resolve_amazon_bedrock_region;
+use agent_core_protocol::config_types::ForcedLoginMethod;
 
 impl AccountRequestProcessor {
     pub(crate) async fn bedrock_check_gov_cloud_requirements(

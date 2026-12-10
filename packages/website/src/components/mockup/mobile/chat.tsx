@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type * as React from "react";
 import { useTranslation } from "react-i18next";
-import { CodexIcon } from "../icons";
+import { EdaAgentMark } from "../icons";
 
 const TOOL_ROWS = [
   "sed -n '321,680p' docs/release.md",
@@ -55,7 +55,7 @@ function Header() {
 function SlashRow() {
   return (
     <div className="flex shrink-0 items-center gap-[11px] border-y border-mock-border px-[18px] py-[13px]">
-      <CodexIcon size={19} className="shrink-0 text-mock-fg" />
+      <EdaAgentMark size={19} className="shrink-0 text-mock-fg" />
       <span className="flex-1 text-[17px] text-mock-fg">/release-beta</span>
       <ChevronDown size={19} className="shrink-0 text-mock-fg-muted" />
     </div>
@@ -133,7 +133,7 @@ function Composer() {
         <div className="flex items-center gap-[13px] pt-[26px]">
           <Plus size={20} className="shrink-0 text-mock-fg-muted" strokeWidth={1.9} />
           <span className="flex shrink-0 items-center gap-[5px]">
-            <CodexIcon size={19} className="shrink-0 text-mock-fg" />
+            <EdaAgentMark size={19} className="shrink-0 text-mock-fg" />
             <span className="whitespace-nowrap text-[16px] text-mock-fg">GPT-5.6-Sol</span>
             <span className="whitespace-nowrap text-[16px] text-mock-fg-muted">Medium</span>
           </span>

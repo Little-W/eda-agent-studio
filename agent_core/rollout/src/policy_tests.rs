@@ -1,12 +1,12 @@
-use codex_extension_items::ExtensionItem;
-use codex_extension_items::image_generation::GeneratedImageRef;
-use codex_extension_items::image_generation::ImageGenerationItem;
-use codex_protocol::ThreadId;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EventMsg;
-use codex_protocol::protocol::ImageGenerationEndEvent;
-use codex_protocol::protocol::ItemCompletedEvent;
-use codex_protocol::protocol::ThreadHistoryMode;
+use agent_core_extension_items::ExtensionItem;
+use agent_core_extension_items::image_generation::GeneratedImageRef;
+use agent_core_extension_items::image_generation::ImageGenerationItem;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_protocol::protocol::ImageGenerationEndEvent;
+use agent_core_protocol::protocol::ItemCompletedEvent;
+use agent_core_protocol::protocol::ThreadHistoryMode;
 
 use super::persisted_event_msg;
 

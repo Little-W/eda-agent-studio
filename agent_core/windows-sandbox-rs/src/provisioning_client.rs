@@ -17,9 +17,9 @@ use std::time::Instant;
 use anyhow::Context;
 use anyhow::anyhow;
 use anyhow::bail;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
-use codex_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::shell_environment::OPENAI_FEDERATION_RULE_ID_ENV_VAR;
+use agent_core_protocol::shell_environment::OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR;
 use windows_sys::Win32::Foundation::ERROR_BROKEN_PIPE;
 use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 use windows_sys::Win32::Foundation::ERROR_NO_DATA;
@@ -121,7 +121,7 @@ enum ProvisioningIntent {
 /// Refreshes only an already-provisioned gated runtime; no helper or setup fallback.
 #[doc(hidden)]
 pub fn refresh_registered_core_via_service(
-    codex_home: &Path,
+    agent_core_home: &Path,
     settings: WindowsSandboxProvisioningSettings,
     listeners: WindowsSandboxProxyListeners,
 ) -> anyhow::Result<WindowsSandboxProvisioningOutcome> {
@@ -130,7 +130,7 @@ pub fn refresh_registered_core_via_service(
         "registered Core is not enabled"
     );
     provision(
-        codex_home,
+        agent_core_home,
         settings,
         listeners,
         ProvisioningIntent::RefreshRegistration,
@@ -139,7 +139,7 @@ pub fn refresh_registered_core_via_service(
 
 /// Provisions the elevated Windows sandbox through the authenticated packaged service.
 pub fn provision_windows_sandbox_via_service(
-    codex_home: &Path,
+    agent_core_home: &Path,
     settings: WindowsSandboxProvisioningSettings,
     listeners: WindowsSandboxProxyListeners,
 ) -> anyhow::Result<WindowsSandboxProvisioningOutcome> {
@@ -151,11 +151,11 @@ pub fn provision_windows_sandbox_via_service(
     {
         return service_unavailable();
     }
-    provision(codex_home, settings, listeners, ProvisioningIntent::Setup)
+    provision(agent_core_home, settings, listeners, ProvisioningIntent::Setup)
 }
 
 fn provision(
-    codex_home: &Path,
+    agent_core_home: &Path,
     settings: WindowsSandboxProvisioningSettings,
     listeners: WindowsSandboxProxyListeners,
     intent: ProvisioningIntent,
@@ -164,7 +164,7 @@ fn provision(
         version: crate::PROVISIONING_PROTOCOL_VERSION,
         message: crate::ProvisioningMessage::ProvisionSandboxRequest {
             payload: crate::SandboxProvisioningRequest {
-                codex_home: crate::path_normalization::canonicalize_path(codex_home)
+                agent_core_home: crate::path_normalization::canonicalize_path(agent_core_home)
                     .to_str()
                     .context("sandbox provisioning home is not valid UTF-8")?
                     .to_owned(),
@@ -224,11 +224,11 @@ pub fn start_windows_sandbox_service_for_setup() -> anyhow::Result<()> {
 }
 
 /// Records desktop uninstall ownership without creating or enabling a sandbox.
-pub fn register_desktop_installation(codex_home: &Path) -> anyhow::Result<()> {
+pub fn register_desktop_installation(agent_core_home: &Path) -> anyhow::Result<()> {
     let request = crate::FramedProvisioningMessage {
         version: crate::PROVISIONING_PROTOCOL_VERSION,
         message: crate::ProvisioningMessage::RegisterInstallationRequest {
-            codex_home: crate::path_normalization::canonicalize_path(codex_home)
+            agent_core_home: crate::path_normalization::canonicalize_path(agent_core_home)
                 .to_str()
                 .context("desktop home is not valid UTF-8")?
                 .to_owned(),

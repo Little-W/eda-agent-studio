@@ -2,17 +2,17 @@
 
 use super::*;
 use crate::session::tests::make_session_and_context;
-use codex_network_proxy::NetworkMode;
-use codex_network_proxy::NetworkProxyConfig;
-use codex_network_proxy::environment_policy_from_config;
-use codex_protocol::config_types::WindowsSandboxLevel;
-use codex_protocol::models::PermissionProfileSnapshot;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_sandboxing::SandboxType;
-use codex_utils_path_uri::PathUri;
+use agent_core_network_proxy::NetworkMode;
+use agent_core_network_proxy::NetworkProxyConfig;
+use agent_core_network_proxy::environment_policy_from_config;
+use agent_core_protocol::config_types::WindowsSandboxLevel;
+use agent_core_protocol::models::PermissionProfileSnapshot;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_sandboxing::SandboxType;
+use agent_core_utils_path_uri::PathUri;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 use std::sync::Arc;
@@ -277,9 +277,9 @@ async fn enabling_windows_sandbox_respects_the_launch_backend(
     assert_eq!(
         environment.windows_sandbox_selection_for_turn_metadata(),
         if sandbox_type == SandboxType::WindowsMxc {
-            codex_file_system::WindowsSandboxSelection::Mxc
+            agent_core_file_system::WindowsSandboxSelection::Mxc
         } else {
-            codex_file_system::WindowsSandboxSelection::Disabled
+            agent_core_file_system::WindowsSandboxSelection::Disabled
         }
     );
     let permissions = TerminalPermissions::for_launch(

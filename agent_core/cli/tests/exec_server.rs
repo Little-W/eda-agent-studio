@@ -26,18 +26,18 @@ use std::time::Instant;
 
 use anyhow::Context;
 use anyhow::Result;
-use codex_exec_server::EnvironmentInfo;
-use codex_exec_server::ExecParams;
-use codex_exec_server::ExecServerClient;
-use codex_exec_server::NoiseChannelIdentity;
-use codex_exec_server::NoiseChannelPublicKey;
-use codex_exec_server::NoiseRendezvousConnectArgs;
-use codex_exec_server::NoiseRendezvousConnectBundle;
-use codex_exec_server::ProcessId;
-use codex_http_client::HttpClientFactory;
-use codex_http_client::OutboundProxyPolicy;
-use codex_utils_cargo_bin::copy_executable;
-use codex_utils_path_uri::PathUri;
+use agent_core_exec_server::EnvironmentInfo;
+use agent_core_exec_server::ExecParams;
+use agent_core_exec_server::ExecServerClient;
+use agent_core_exec_server::NoiseChannelIdentity;
+use agent_core_exec_server::NoiseChannelPublicKey;
+use agent_core_exec_server::NoiseRendezvousConnectArgs;
+use agent_core_exec_server::NoiseRendezvousConnectBundle;
+use agent_core_exec_server::ProcessId;
+use agent_core_http_client::HttpClientFactory;
+use agent_core_http_client::OutboundProxyPolicy;
+use agent_core_utils_cargo_bin::copy_executable;
+use agent_core_utils_path_uri::PathUri;
 use futures::SinkExt;
 use futures::StreamExt;
 use predicates::prelude::PredicateBooleanExt;
@@ -61,23 +61,23 @@ use wiremock::matchers::header;
 use wiremock::matchers::method;
 use wiremock::matchers::path;
 
-fn codex_command(codex_home: &Path) -> Result<assert_cmd::Command> {
-    let mut cmd = assert_cmd::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
-    cmd.env("CODEX_HOME", codex_home);
+fn codex_command(agent_core_home: &Path) -> Result<assert_cmd::Command> {
+    let mut cmd = assert_cmd::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
+    cmd.env("CODEX_HOME", agent_core_home);
     Ok(cmd)
 }
 
 #[test]
 fn strict_config_rejects_unknown_config_fields_for_exec_server() -> Result<()> {
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         r#"
 foo = "bar"
 "#,
     )?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args([
         "exec-server",
         "--strict-config",
@@ -93,10 +93,10 @@ foo = "bar"
 
 #[test]
 fn local_exec_server_ignores_invalid_config_without_strict_config() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    std::fs::write(codex_home.path().join("config.toml"), "not valid toml = [")?;
+    let agent_core_home = TempDir::new()?;
+    std::fs::write(agent_core_home.path().join("config.toml"), "not valid toml = [")?;
 
-    let mut cmd = codex_command(codex_home.path())?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args(["exec-server", "--listen", "stdio"])
         .assert()
         .success()
@@ -111,7 +111,7 @@ async fn local_exec_server_projects_global_mxc_preference() -> Result<()> {
     let home = TempDir::new()?;
     let cwd = url::Url::from_directory_path(home.path())
         .map_err(|()| anyhow::anyhow!("could not convert home to file URL"))?;
-    let mut child = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
+    let mut child = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
         .env("CODEX_HOME", home.path())
         .args([
             "-c",
@@ -177,8 +177,8 @@ async fn local_exec_server_projects_global_mxc_preference() -> Result<()> {
 /// The standalone exec-server accepts an explicit per-connection concurrency limit.
 #[test]
 fn local_exec_server_accepts_concurrent_requests_flag() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut cmd = codex_command(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.args([
         "exec-server",
         "--listen",
@@ -194,10 +194,10 @@ fn local_exec_server_accepts_concurrent_requests_flag() -> Result<()> {
 
 #[test]
 fn local_exec_server_allows_disabled_parent_lifetime_environment_variable() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut cmd = codex_command(codex_home.path())?;
+    let agent_core_home = TempDir::new()?;
+    let mut cmd = codex_command(agent_core_home.path())?;
     cmd.env(
-        codex_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR,
+        agent_core_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR,
         "false",
     )
     .args(["exec-server", "--listen", "stdio"])
@@ -368,7 +368,7 @@ async fn assert_pat_registry_reload(change: PatCredentialChange) -> Result<()> {
         .mount(&registry)
         .await;
 
-    let mut command = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+    let mut command = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
     command
         .current_dir(home.path())
         .env("CODEX_HOME", home.path())
@@ -488,10 +488,10 @@ async fn remote_exec_server_gracefully_stops_when_parent_stdin_closes() -> Resul
         .mount(&registry)
         .await;
 
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let collector_url = collector.uri();
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 cli_auth_credentials_store = "file"
@@ -509,27 +509,27 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{collector_url}/v1/metrics", pr
     let bin_dir = package.path().join("bin");
     std::fs::create_dir(&bin_dir)?;
     let executable = bin_dir.join(format!("codex{}", std::env::consts::EXE_SUFFIX));
-    copy_executable(&codex_utils_cargo_bin::cargo_bin("codex")?, &executable)?;
+    copy_executable(&agent_core_utils_cargo_bin::cargo_bin("agent_core")?, &executable)?;
     let codex_path_dir = package.path().join("codex-path");
     std::fs::create_dir(&codex_path_dir)?;
     let manifest = package.path().join("codex-package.json");
     std::fs::write(&manifest, r#"{"version":"1.2.3-alpha.4"}"#)?;
 
-    let stderr_path = codex_home.path().join("executor-stderr.log");
+    let stderr_path = agent_core_home.path().join("executor-stderr.log");
     let stderr = std::fs::File::create(&stderr_path)?;
     let mut command = tokio::process::Command::new(executable);
     command
-        .current_dir(codex_home.path())
-        .env("CODEX_HOME", codex_home.path())
+        .current_dir(agent_core_home.path())
+        .env("CODEX_HOME", agent_core_home.path())
         .env("CODEX_API_KEY", "test-api-key")
         .env_remove("CODEX_ACCESS_TOKEN")
         .env(
-            codex_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR,
+            agent_core_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR,
             "true",
         )
         .env("NO_PROXY", "127.0.0.1,localhost")
         .env("no_proxy", "127.0.0.1,localhost")
-        .env("RUST_LOG", "error,codex_exec_server::remote=info")
+        .env("RUST_LOG", "error,agent_core_exec_server::remote=info")
         .args([
             "exec-server",
             "--remote",
@@ -619,7 +619,7 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{collector_url}/v1/metrics", pr
     let expected_info = EnvironmentInfo {
         executor_version: "1.2.3-alpha.4".to_string(),
         cwd: Some(PathUri::from_host_native_path(
-            codex_home.path().canonicalize()?,
+            agent_core_home.path().canonicalize()?,
         )?),
         // The build identity belongs to the spawned CLI, not this test process.
         provider_id: environment_info.provider_id.clone(),
@@ -654,8 +654,8 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{collector_url}/v1/metrics", pr
             argv: argv.into_iter().map(str::to_string).collect(),
             cwd: cwd.as_str().parse()?,
             shell_snapshot: None,
-            env_policy: Some(codex_exec_server::ExecEnvPolicy {
-                inherit: codex_protocol::config_types::ShellEnvironmentPolicyInherit::All,
+            env_policy: Some(agent_core_exec_server::ExecEnvPolicy {
+                inherit: agent_core_protocol::config_types::ShellEnvironmentPolicyInherit::All,
                 ignore_default_excludes: false,
                 exclude: Vec::new(),
                 r#set: HashMap::new(),
@@ -714,7 +714,7 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{collector_url}/v1/metrics", pr
 
 #[tokio::test]
 async fn forward_rejects_stdin_credentials_on_opposite_sides_of_subcommand() -> Result<()> {
-    let codex = codex_utils_cargo_bin::cargo_bin("codex")?;
+    let codex = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
     let home = TempDir::new()?;
     let remote = [
         "--remote",
@@ -817,10 +817,10 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{}/v1/metrics", protocol = "jso
         home.path().join("auth.json"),
         r#"{"OPENAI_API_KEY":"general-file-token"}"#,
     )?;
-    let mut command = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+    let mut command = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
     command
         .env("CODEX_HOME", home.path())
-        .env_remove(codex_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR)
+        .env_remove(agent_core_exec_server::CODEX_EXEC_SERVER_EXIT_ON_STDIN_CLOSE_ENV_VAR)
         .env("CODEX_API_KEY", "general-api-key")
         .env("OPENAI_API_KEY", "general-openai-key")
         .env("CODEX_ACCESS_TOKEN", "general-agent-identity")
@@ -993,7 +993,7 @@ async fn remote_exec_server_scoped_credentials_never_fall_back_for_another_envir
         home.path().join("auth.json"),
         r#"{"OPENAI_API_KEY":"general-file-token"}"#,
     )?;
-    let mut command = tokio::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?);
+    let mut command = tokio::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?);
     let mut child = command
         .env("CODEX_HOME", home.path())
         .env("CODEX_API_KEY", "general-api-key")
@@ -1097,10 +1097,10 @@ async fn local_exec_server_flushes_telemetry_on_stdio_disconnect() -> Result<()>
         .respond_with(ResponseTemplate::new(202))
         .mount(&collector)
         .await;
-    let codex_home = TempDir::new()?;
+    let agent_core_home = TempDir::new()?;
     let base_url = collector.uri();
     std::fs::write(
-        codex_home.path().join("config.toml"),
+        agent_core_home.path().join("config.toml"),
         format!(
             r#"
 [analytics]
@@ -1119,12 +1119,12 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{base_url}/v1/metrics", protoco
     let argv = vec!["ping.exe", "-n", "61", "127.0.0.1"];
     #[cfg(not(windows))]
     let argv = vec!["/bin/sleep", "60"];
-    let codex_bin = codex_utils_cargo_bin::cargo_bin("codex")?;
-    let codex_home = codex_home.path().to_path_buf();
+    let codex_bin = agent_core_utils_cargo_bin::cargo_bin("agent_core")?;
+    let agent_core_home = agent_core_home.path().to_path_buf();
     let subprocess = async move {
         let mut command = tokio::process::Command::new(codex_bin);
         command
-            .env("CODEX_HOME", codex_home)
+            .env("CODEX_HOME", agent_core_home)
             .env("NO_PROXY", "127.0.0.1,localhost")
             .env("no_proxy", "127.0.0.1,localhost")
             .args(["exec-server", "--listen", "stdio"])
@@ -1252,9 +1252,9 @@ async fn send_json_line(
 #[cfg(unix)]
 #[test]
 fn local_exec_server_exits_successfully_on_sigterm() -> Result<()> {
-    let codex_home = TempDir::new()?;
-    let mut child = std::process::Command::new(codex_utils_cargo_bin::cargo_bin("codex")?)
-        .env("CODEX_HOME", codex_home.path())
+    let agent_core_home = TempDir::new()?;
+    let mut child = std::process::Command::new(agent_core_utils_cargo_bin::cargo_bin("agent_core")?)
+        .env("CODEX_HOME", agent_core_home.path())
         .args(["exec-server", "--listen", "ws://127.0.0.1:0"])
         .stdout(Stdio::piped())
         .spawn()?;

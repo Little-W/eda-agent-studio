@@ -1,15 +1,15 @@
 use super::helpers::drain_insert_history_transcript;
 use super::*;
 use crate::app_event::HistoryLookupResponse;
-use codex_app_server_protocol::ImageReference;
-use codex_app_server_protocol::ThreadItem;
-use codex_protocol::models::FunctionCallOutputBody;
-use codex_protocol::models::ManagedFileSystemPermissions;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSpecialPath;
-use codex_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_app_server_protocol::ImageReference;
+use agent_core_app_server_protocol::ThreadItem;
+use agent_core_protocol::models::FunctionCallOutputBody;
+use agent_core_protocol::models::ManagedFileSystemPermissions;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSpecialPath;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
@@ -50,9 +50,9 @@ async fn resumed_initial_messages_render_history() {
     // The first attachment can change project credentials even with an in-process server.
     chat.status_account_display = Some(StatusAccountDisplay::ApiKey);
     let mut model = crate::test_support::TEST_MODEL_PRESETS[0].clone();
-    model.available_access_programs = Some(codex_protocol::openai_models::ModelAccessPrograms {
+    model.available_access_programs = Some(agent_core_protocol::openai_models::ModelAccessPrograms {
         daybreak_availability: Default::default(),
-        cyber: vec![codex_protocol::turn_input::CyberAccessProgram::Standard],
+        cyber: vec![agent_core_protocol::turn_input::CyberAccessProgram::Standard],
     });
     set_test_model_catalog(&mut chat, vec![model]);
     chat.handle_thread_session(configured.clone());
@@ -343,7 +343,7 @@ async fn replayed_delegated_tool_output_is_attributed_without_seeding_composer_h
     let item = AppServerThreadItemPayload::FunctionCallOutput {
         id: "delegation-1".to_string(),
         name: "send_message_to_thread".to_string(),
-        namespace: Some("codex_tui".to_string()),
+        namespace: Some("agent_core_tui".to_string()),
         output: FunctionCallOutputBody::Text(
             concat!(
                 "<codex_delegation>\n  <source_thread_id>source-task</source_thread_id>\n  <input>",
@@ -1031,8 +1031,8 @@ async fn forked_thread_history_line_without_name_shows_id_once_snapshot() {
     let (chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     let mut chat = chat;
     let temp = tempdir().expect("tempdir");
-    chat.config.codex_home =
-        codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
+    chat.config.agent_core_home =
+        agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
             .expect("temp dir is absolute");
 
     let forked_from_id =
@@ -1141,8 +1141,8 @@ async fn app_server_forked_thread_history_line_uses_app_server_title_snapshot() 
     let (chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     let mut chat = chat;
     let temp = tempdir().expect("tempdir");
-    chat.config.codex_home =
-        codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
+    chat.config.agent_core_home =
+        agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
             .expect("temp dir is absolute");
 
     let forked_from_id =
@@ -1181,8 +1181,8 @@ async fn app_server_forked_thread_history_line_without_app_server_name_ignores_l
     let (chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     let mut chat = chat;
     let temp = tempdir().expect("tempdir");
-    chat.config.codex_home =
-        codex_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
+    chat.config.agent_core_home =
+        agent_core_utils_absolute_path::AbsolutePathBuf::from_absolute_path(temp.path())
             .expect("temp dir is absolute");
 
     let forked_from_id =
@@ -1247,7 +1247,7 @@ async fn replayed_retryable_app_server_error_keeps_turn_running() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1417,7 +1417,7 @@ async fn replayed_mcp_tool_call_stays_active_until_completion() {
         id: "mcp-1".to_string(),
         server: "copilot-bridge".to_string(),
         tool: "copilot".to_string(),
-        status: codex_app_server_protocol::McpToolCallStatus::InProgress,
+        status: agent_core_app_server_protocol::McpToolCallStatus::InProgress,
         arguments: json!({"action": "wait"}),
         app_context: None,
         mcp_app_resource_uri: None,
@@ -1440,7 +1440,7 @@ async fn replayed_mcp_tool_call_stays_active_until_completion() {
     assert!(!active.contains("MCP tool call completed without a result"));
 
     if let AppServerThreadItemPayload::McpToolCall { status, .. } = &mut item {
-        *status = codex_app_server_protocol::McpToolCallStatus::Completed;
+        *status = agent_core_app_server_protocol::McpToolCallStatus::Completed;
     }
     chat.on_mcp_tool_call_completed(item);
     assert!(chat.transcript.active_cell.is_none());
@@ -1463,14 +1463,14 @@ async fn failed_repl_mcp_tool_call_preserves_status_and_result() {
                     id: "mcp-failed".to_string(),
                     server: server.to_string(),
                     tool: "js".to_string(),
-                    status: codex_app_server_protocol::McpToolCallStatus::Failed,
+                    status: agent_core_app_server_protocol::McpToolCallStatus::Failed,
                     arguments: json!({"title": "Inspect workspace"}),
                     app_context: None,
                     mcp_app_resource_uri: None,
                     mcp_app_ui: None,
                     plugin_id: None,
                     read_only_hint: None,
-                    result: Some(Box::new(codex_app_server_protocol::McpToolCallResult {
+                    result: Some(Box::new(agent_core_app_server_protocol::McpToolCallResult {
                         content: vec![
                             json!({"type": "text", "text": "Script failed"}),
                             json!({"type": "text", "text": r#"{"exit_code":0,"output":"ready","chunk_id":"chunk-1"}"#}),
@@ -1530,7 +1530,7 @@ async fn deferred_mcp_lifecycle_events_keep_fifo_after_stream_finishes() {
         id: "mcp-deferred".to_string(),
         server: "copilot-bridge".to_string(),
         tool: "copilot".to_string(),
-        status: codex_app_server_protocol::McpToolCallStatus::InProgress,
+        status: agent_core_app_server_protocol::McpToolCallStatus::InProgress,
         arguments: json!({"action": "wait"}),
         app_context: None,
         mcp_app_resource_uri: None,
@@ -1549,14 +1549,14 @@ async fn deferred_mcp_lifecycle_events_keep_fifo_after_stream_finishes() {
         id: "mcp-deferred".to_string(),
         server: "copilot-bridge".to_string(),
         tool: "copilot".to_string(),
-        status: codex_app_server_protocol::McpToolCallStatus::Completed,
+        status: agent_core_app_server_protocol::McpToolCallStatus::Completed,
         arguments: json!({"action": "wait"}),
         app_context: None,
         mcp_app_resource_uri: None,
         mcp_app_ui: None,
         plugin_id: None,
         read_only_hint: None,
-        result: Some(Box::new(codex_app_server_protocol::McpToolCallResult {
+        result: Some(Box::new(agent_core_app_server_protocol::McpToolCallResult {
             content: vec![json!({"type": "text", "text": "deferred result"})],
             structured_content: None,
             meta: None,
@@ -1590,7 +1590,7 @@ async fn live_reasoning_summary_is_not_rendered_twice_when_item_completes() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1651,7 +1651,7 @@ async fn live_reasoning_summary_drops_empty_parts_without_losing_content() {
             turn: AppServerTurn {
                 id: "turn-1".to_string(),
                 root_turn_id: None,
-                items_view: codex_app_server_protocol::TurnItemsView::Full,
+                items_view: agent_core_app_server_protocol::TurnItemsView::Full,
                 items: Vec::new(),
                 status: AppServerTurnStatus::InProgress,
                 error: None,
@@ -1672,7 +1672,7 @@ async fn live_reasoning_summary_drops_empty_parts_without_losing_content() {
     ] {
         chat.handle_server_notification(
             ServerNotification::ReasoningSummaryPartAdded(
-                codex_app_server_protocol::ReasoningSummaryPartAddedNotification {
+                agent_core_app_server_protocol::ReasoningSummaryPartAddedNotification {
                     thread_id: "thread-1".to_string(),
                     turn_id: "turn-1".to_string(),
                     item_id: "reasoning-1".to_string(),
@@ -1765,8 +1765,8 @@ async fn replayed_in_progress_turn_marks_task_running() {
         ReplayKind::ThreadSnapshot,
     ] {
         for items_view in [
-            codex_app_server_protocol::TurnItemsView::Full,
-            codex_app_server_protocol::TurnItemsView::NotLoaded,
+            agent_core_app_server_protocol::TurnItemsView::Full,
+            agent_core_app_server_protocol::TurnItemsView::NotLoaded,
         ] {
             let (mut chat, mut rx, mut op_rx) =
                 make_chatwidget_manual(/*model_override*/ None).await;
@@ -1821,9 +1821,9 @@ async fn replayed_in_progress_turn_marks_task_running() {
             chat.restore_reconnected_input(input, &[]);
             replay_entered_review_mode(&mut chat, "current changes");
             let idle = ServerNotification::ThreadStatusChanged(
-                codex_app_server_protocol::ThreadStatusChangedNotification {
+                agent_core_app_server_protocol::ThreadStatusChangedNotification {
                     thread_id: chat.thread_id.unwrap().to_string(),
-                    status: codex_app_server_protocol::ThreadStatus::Idle,
+                    status: agent_core_app_server_protocol::ThreadStatus::Idle,
                 },
             );
             chat.bottom_pane

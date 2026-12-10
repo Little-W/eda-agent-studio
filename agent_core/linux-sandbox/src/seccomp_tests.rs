@@ -8,7 +8,7 @@ use super::install_network_seccomp_filter_on_current_thread;
 use super::network_seccomp_mode;
 use super::set_no_new_privs;
 use super::should_install_network_seccomp;
-use codex_protocol::protocol::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::NetworkSandboxPolicy;
 use pretty_assertions::assert_eq;
 use seccompiler::BpfProgram;
 use seccompiler::SeccompAction;

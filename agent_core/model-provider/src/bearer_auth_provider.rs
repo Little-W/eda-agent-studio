@@ -1,6 +1,6 @@
-use codex_api::AuthProvider;
-use codex_http_client::CHATGPT_ACCOUNT_ID_HEADER;
-use codex_login::auth::is_fedramp_api_key;
+use agent_core_api::AuthProvider;
+use agent_core_http_client::CHATGPT_ACCOUNT_ID_HEADER;
+use agent_core_login::auth::is_fedramp_api_key;
 use http::HeaderMap;
 use http::HeaderValue;
 
@@ -32,7 +32,7 @@ impl BearerAuthProvider {
 }
 
 impl AuthProvider for BearerAuthProvider {
-    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), codex_api::AuthError> {
+    fn add_auth_headers(&self, headers: &mut HeaderMap) -> Result<(), agent_core_api::AuthError> {
         if let Some(token) = self.token.as_ref()
             && let Ok(header) = HeaderValue::from_str(&format!("Bearer {token}"))
         {

@@ -34,11 +34,11 @@ async fn background_routing_skips_config_until_chatgpt_sign_in(
 ) -> anyhow::Result<()> {
     use app_test_support::ChatGptAuthFixture;
     use app_test_support::write_chatgpt_auth;
-    use codex_config::CloudConfigBundleLoader;
-    use codex_config::LoaderOverrides;
-    use codex_config::types::AuthCredentialsStoreMode;
-    use codex_exec_server::EnvironmentManager;
-    use codex_login::AuthKeyringBackendKind;
+    use agent_core_config::CloudConfigBundleLoader;
+    use agent_core_config::LoaderOverrides;
+    use agent_core_config::types::AuthCredentialsStoreMode;
+    use agent_core_exec_server::EnvironmentManager;
+    use agent_core_login::AuthKeyringBackendKind;
     use std::sync::atomic::AtomicUsize;
     use std::sync::atomic::Ordering;
 
@@ -66,7 +66,7 @@ async fn background_routing_skips_config_until_chatgpt_sign_in(
             .await?,
     );
     if let Some(api_key) = api_key {
-        codex_login::login_with_api_key(
+        agent_core_login::login_with_api_key(
             home.path(),
             api_key,
             AuthCredentialsStoreMode::File,
@@ -86,17 +86,17 @@ async fn background_routing_skips_config_until_chatgpt_sign_in(
         .await,
     );
     let threads = Arc::new(
-        codex_core::test_support::thread_manager_with_models_provider_and_home(
+        agent_core_core::test_support::thread_manager_with_models_provider_and_home(
             CodexAuth::from_api_key("dummy"),
             config.model_provider.clone(),
-            config.codex_home.to_path_buf(),
+            config.agent_core_home.to_path_buf(),
             Arc::new(EnvironmentManager::default_for_tests()),
         ),
     );
     let (sender, _receiver) = tokio::sync::mpsc::channel(16);
     let outgoing = Arc::new(OutgoingMessageSender::new(
         sender,
-        codex_analytics::AnalyticsEventsClient::disabled(),
+        agent_core_analytics::AnalyticsEventsClient::disabled(),
     ));
     let model_catalog = Arc::new(crate::model_catalog::ModelCatalog::new(
         manager.clone(),

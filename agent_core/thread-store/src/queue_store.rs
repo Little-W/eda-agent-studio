@@ -1,10 +1,10 @@
 use std::fmt::Display;
 use std::future::Future;
 
-use codex_protocol::ThreadId;
-use codex_rollout::StateDbHandle;
-use codex_state::QueuedUserSubmissionRecord;
-use codex_state::SqliteQueueStore;
+use agent_core_protocol::ThreadId;
+use agent_core_rollout::StateDbHandle;
+use agent_core_state::QueuedUserSubmissionRecord;
+use agent_core_state::SqliteQueueStore;
 
 use crate::MAX_QUEUE_ITEMS;
 use crate::ThreadStoreError;

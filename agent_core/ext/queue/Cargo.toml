@@ -1,11 +1,11 @@
 [package]
 edition.workspace = true
 license.workspace = true
-name = "codex-queue-extension"
+name = "agent-core-queue-extension"
 version.workspace = true
 
 [lib]
-name = "codex_queue_extension"
+name = "agent_core_queue_extension"
 path = "src/lib.rs"
 test = false
 doctest = false
@@ -14,11 +14,11 @@ doctest = false
 workspace = true
 
 [dependencies]
-codex-core = { workspace = true }
-codex-extension-api = { workspace = true }
-codex-protocol = { workspace = true }
-codex-thread-store = { workspace = true }
-codex-user-input = { workspace = true }
+agent-core-core = { workspace = true }
+agent-core-extension-api = { workspace = true }
+agent-core-protocol = { workspace = true }
+agent-core-thread-store = { workspace = true }
+agent-core-user-input = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
@@ -27,8 +27,8 @@ uuid = { workspace = true, features = ["v7"] }
 
 [dev-dependencies]
 anyhow = { workspace = true }
-codex-state = { workspace = true }
-codex-utils-absolute-path = { workspace = true }
+agent-core-state = { workspace = true }
+agent-core-utils-absolute-path = { workspace = true }
 core_test_support = { workspace = true }
 pretty_assertions = { workspace = true }
 tempfile = { workspace = true }

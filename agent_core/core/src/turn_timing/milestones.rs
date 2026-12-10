@@ -8,30 +8,30 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::time::Instant;
 
-use codex_protocol::ThreadId;
-use codex_protocol::items::AgentMessageContent;
-use codex_protocol::items::TurnItem;
-use codex_protocol::protocol::EventMsg;
-use codex_turn_milestones::Watch;
-use codex_utils_critical_path::CriticalPath;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::items::AgentMessageContent;
+use agent_core_protocol::items::TurnItem;
+use agent_core_protocol::protocol::EventMsg;
+use agent_core_turn_milestones::Watch;
+use agent_core_utils_critical_path::CriticalPath;
 use tokio_util::sync::CancellationToken;
 
 use super::TurnProfileState;
 use super::TurnTimingState;
 use super::report;
 
-pub use codex_analytics::TurnCriticalPath;
-pub use codex_analytics::TurnCriticalPathDurations;
-pub use codex_turn_milestones::AssistantText;
-pub use codex_turn_milestones::AssistantTextCandidate;
-pub use codex_turn_milestones::DirectAppsToolStart;
-pub use codex_turn_milestones::MilestoneSourceId;
-pub use codex_turn_milestones::MilestoneWatches;
+pub use agent_core_analytics::TurnCriticalPath;
+pub use agent_core_analytics::TurnCriticalPathDurations;
+pub use agent_core_turn_milestones::AssistantText;
+pub use agent_core_turn_milestones::AssistantTextCandidate;
+pub use agent_core_turn_milestones::DirectAppsToolStart;
+pub use agent_core_turn_milestones::MilestoneSourceId;
+pub use agent_core_turn_milestones::MilestoneWatches;
 
-pub type TurnMilestoneWatches = codex_turn_milestones::TurnMilestoneWatches<TurnCriticalPath>;
-pub type MilestoneObservation = codex_turn_milestones::MilestoneObservation<TurnCriticalPath>;
+pub type TurnMilestoneWatches = agent_core_turn_milestones::TurnMilestoneWatches<TurnCriticalPath>;
+pub type MilestoneObservation = agent_core_turn_milestones::MilestoneObservation<TurnCriticalPath>;
 pub(super) type ActiveMilestoneWatches =
-    codex_turn_milestones::ActiveMilestoneWatches<TurnCriticalPath>;
+    agent_core_turn_milestones::ActiveMilestoneWatches<TurnCriticalPath>;
 
 impl TurnTimingState {
     pub(crate) fn bind_milestone_watches(&self, registration: &TurnMilestoneWatches) {

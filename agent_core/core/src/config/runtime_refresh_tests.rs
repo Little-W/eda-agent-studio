@@ -2,22 +2,22 @@
 
 use super::*;
 use crate::config::ConfigBuilder;
-use codex_config::CONFIG_TOML_FILE;
-use codex_config::CloudConfigBundleLoader;
-use codex_config::CloudConfigBundlePolicy;
-use codex_config::CloudConfigBundleSnapshot;
-use codex_config::ConfigLayerSource;
-use codex_config::LoaderOverrides;
-use codex_config::loader::load_guardian_policy_snapshot;
-use codex_config::test_support::CloudConfigBundleFixture;
-use codex_core_plugins::PluginLoadOutcome;
-use codex_exec_server::LOCAL_FS;
+use agent_core_config::CONFIG_TOML_FILE;
+use agent_core_config::CloudConfigBundleLoader;
+use agent_core_config::CloudConfigBundlePolicy;
+use agent_core_config::CloudConfigBundleSnapshot;
+use agent_core_config::ConfigLayerSource;
+use agent_core_config::LoaderOverrides;
+use agent_core_config::loader::load_guardian_policy_snapshot;
+use agent_core_config::test_support::CloudConfigBundleFixture;
+use agent_core_core_plugins::PluginLoadOutcome;
+use agent_core_exec_server::LOCAL_FS;
 use pretty_assertions::assert_eq;
 
 async fn base_config() -> (tempfile::TempDir, Config) {
     let home = tempfile::tempdir().unwrap();
     let config = ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(home.path().to_path_buf())
+        .agent_core_home(home.path().to_path_buf())
         .fallback_cwd(Some(home.path().to_path_buf()))
         .build()
         .await
@@ -32,10 +32,10 @@ async fn layered_config(
     requirements: &str,
     session: &str,
 ) -> Config {
-    std::fs::write(base.codex_home.join(CONFIG_TOML_FILE), user).unwrap();
+    std::fs::write(base.agent_core_home.join(CONFIG_TOML_FILE), user).unwrap();
     let overrides: toml::Table = toml::from_str(session).unwrap();
     ConfigBuilder::without_managed_config_for_tests()
-        .codex_home(base.codex_home.to_path_buf())
+        .agent_core_home(base.agent_core_home.to_path_buf())
         .fallback_cwd(Some(base.cwd.to_path_buf()))
         .cli_overrides(overrides.into_iter().collect())
         .cloud_config_bundle(
@@ -58,7 +58,7 @@ fn enterprise_config(issuer: &str, resource: &str) -> String {
 }
 
 fn runtime_servers(config: &Config) -> HashMap<String, McpServerConfig> {
-    codex_mcp::configured_mcp_servers(
+    agent_core_mcp::configured_mcp_servers(
         &config.to_mcp_config_with_loaded_plugins(&PluginLoadOutcome::default(), []),
     )
 }
@@ -82,18 +82,18 @@ async fn plugin_refresh_resolves_only_the_final_layer_combination() {
     let (_home, base) = base_config().await;
     let snapshot = |user: &str, project: &str| {
         let mut config = base.clone();
-        config.config_layer_stack = codex_config::ConfigLayerStack::new(
+        config.config_layer_stack = agent_core_config::ConfigLayerStack::new(
             vec![
-                codex_config::ConfigLayerEntry::new(
+                agent_core_config::ConfigLayerEntry::new(
                     ConfigLayerSource::User {
-                        file: base.codex_home.join(CONFIG_TOML_FILE),
+                        file: base.agent_core_home.join(CONFIG_TOML_FILE),
                         profile: None,
                     },
                     toml::from_str(user).unwrap(),
                 ),
-                codex_config::ConfigLayerEntry::new(
+                agent_core_config::ConfigLayerEntry::new(
                     ConfigLayerSource::Project {
-                        dot_codex_folder: base.codex_home.join(".codex"),
+                        dot_codex_folder: base.agent_core_home.join(".codex"),
                     },
                     toml::from_str(project).unwrap(),
                 ),
@@ -105,7 +105,7 @@ async fn plugin_refresh_resolves_only_the_final_layer_combination() {
         config.plugins = config
             .config_layer_stack
             .effective_config()
-            .try_into::<codex_config::config_toml::ConfigToml>()
+            .try_into::<agent_core_config::config_toml::ConfigToml>()
             .unwrap()
             .plugins;
         config
@@ -197,7 +197,7 @@ async fn mcp_refresh_preserves_current_user_and_session_layers_without_reopening
     CloudConfigBundlePolicy::default().publish_snapshot(&mut cloud);
     let snapshot = load_guardian_policy_snapshot(
         LOCAL_FS.as_ref(),
-        base.codex_home.as_path(),
+        base.agent_core_home.as_path(),
         &LoaderOverrides::without_managed_config_for_tests(),
         &CloudConfigBundleLoader::from_snapshot(cloud),
         /*revision*/ 1,
@@ -243,12 +243,12 @@ async fn mcp_refresh_preserves_current_user_and_session_layers_without_reopening
     let reviewer = &layers.requirements().approvals_reviewer;
     assert!(
         reviewer
-            .can_set(&codex_config::types::ApprovalsReviewer::User)
+            .can_set(&agent_core_config::types::ApprovalsReviewer::User)
             .is_err()
     );
     assert!(
         reviewer
-            .can_set(&codex_config::types::ApprovalsReviewer::AutoReview)
+            .can_set(&agent_core_config::types::ApprovalsReviewer::AutoReview)
             .is_ok()
     );
     assert_eq!(
@@ -256,7 +256,7 @@ async fn mcp_refresh_preserves_current_user_and_session_layers_without_reopening
             .requirements_toml()
             .allowed_approvals_reviewers
             .as_deref(),
-        Some([codex_config::types::ApprovalsReviewer::AutoReview].as_slice())
+        Some([agent_core_config::types::ApprovalsReviewer::AutoReview].as_slice())
     );
     assert!(
         layers
@@ -335,7 +335,7 @@ async fn refresh_revokes_changed_enterprise_admission(change: &str) {
                 .client_id = "other-client".into()
         }
         "transport" => {
-            let codex_config::McpServerTransportConfig::StreamableHttp { url, .. } =
+            let agent_core_config::McpServerTransportConfig::StreamableHttp { url, .. } =
                 &mut servers.get_mut("enterprise").unwrap().transport
             else {
                 unreachable!()

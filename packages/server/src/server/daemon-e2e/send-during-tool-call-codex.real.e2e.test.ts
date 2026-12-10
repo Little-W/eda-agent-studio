@@ -5,7 +5,7 @@ import path from "node:path";
 import pino from "pino";
 
 import type { AgentTimelineItem } from "../agent/agent-sdk-types.js";
-import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
+import { AgentCoreAgentClient } from "../agent/providers/agent-core-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createMessageCollector } from "../test-utils/message-collector.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
@@ -91,7 +91,7 @@ function assertNoProviderLimit(timeline: Awaited<ReturnType<DaemonClient["fetchA
     .map((entry) => entry.item.text);
   const limitText = assistantTexts.find((text) => hasProviderLimitText(text));
   if (limitText) {
-    throw new Error(`Codex provider rejected the run: ${limitText}`);
+    throw new Error(`AgentCore provider rejected the run: ${limitText}`);
   }
 }
 
@@ -212,7 +212,7 @@ async function waitForRunningCodexSleep(
       .slice(-5)
       .map((entry) => entry.item.text) ?? [];
   throw new Error(
-    `Timed out waiting for Codex to report it was waiting on sleep. Recent tool_calls=${JSON.stringify(recentToolCalls)} recent assistant text=${JSON.stringify(recentAssistantTexts)}`,
+    `Timed out waiting for AgentCore to report it was waiting on sleep. Recent tool_calls=${JSON.stringify(recentToolCalls)} recent assistant text=${JSON.stringify(recentAssistantTexts)}`,
   );
 }
 
@@ -226,7 +226,7 @@ describe("daemon E2E (real codex) - send message during tool call", () => {
   }
 
   beforeAll(async () => {
-    canRun = await canRunRealProvider("codex");
+    canRun = await canRunRealProvider("agent_core");
   });
 
   beforeEach((context) => {
@@ -247,7 +247,7 @@ describe("daemon E2E (real codex) - send message during tool call", () => {
       resources.daemon = await createTestPaseoDaemon({
         // Use the installed app-server so this regression exercises the native
         // steering method rather than the broad provider smoke-test path.
-        agentClients: { codex: new CodexAppServerAgentClient(logger) },
+        agentClients: { codex: new AgentCoreAgentClient(logger) },
         logger,
       });
       resources.client = new DaemonClient({ url: `ws://127.0.0.1:${resources.daemon.port}/ws` });
@@ -391,7 +391,7 @@ describe("daemon E2E (real codex) - send message during tool call", () => {
     const logger = pino({ level: "silent" });
     const cwd = tmpCwd();
     const daemon = await createTestPaseoDaemon({
-      agentClients: { codex: new CodexAppServerAgentClient(logger) },
+      agentClients: { codex: new AgentCoreAgentClient(logger) },
       logger,
     });
     const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
@@ -470,7 +470,7 @@ describe("daemon E2E (real codex) - send message during tool call", () => {
     const logger = pino({ level: "silent" });
     const cwd = tmpCwd();
     const daemon = await createTestPaseoDaemon({
-      agentClients: { codex: new CodexAppServerAgentClient(logger) },
+      agentClients: { codex: new AgentCoreAgentClient(logger) },
       logger,
     });
     const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });

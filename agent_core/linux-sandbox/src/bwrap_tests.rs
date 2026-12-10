@@ -2,13 +2,13 @@
 
 use super::*;
 
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::protocol::FileSystemAccessMode;
-use codex_protocol::protocol::FileSystemPath;
-use codex_protocol::protocol::FileSystemSandboxEntry;
-use codex_protocol::protocol::FileSystemSandboxPolicy;
-use codex_protocol::protocol::FileSystemSpecialPath;
-use codex_utils_absolute_path::AbsolutePathBuf;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::protocol::FileSystemAccessMode;
+use agent_core_protocol::protocol::FileSystemPath;
+use agent_core_protocol::protocol::FileSystemSandboxEntry;
+use agent_core_protocol::protocol::FileSystemSandboxPolicy;
+use agent_core_protocol::protocol::FileSystemSpecialPath;
+use agent_core_utils_absolute_path::AbsolutePathBuf;
 use pretty_assertions::assert_eq;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
@@ -879,7 +879,7 @@ fn read_only_tmp_carveout_keeps_daemon_sockets_masked() {
         .windows(3)
         .position(|window| window == ["--ro-bind", "/tmp", "/tmp"])
         .expect("read-only tmp bind");
-    let daemon_directory = path_to_string(&codex_uds::shared_daemon_socket_directory().unwrap());
+    let daemon_directory = path_to_string(&agent_core_uds::shared_daemon_socket_directory().unwrap());
     assert_eq!(
         &args.args[tmp_bind + 3..tmp_bind + 9],
         [

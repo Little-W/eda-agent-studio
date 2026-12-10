@@ -1,13 +1,13 @@
 //! Direct-message diagnostics and delivery ownership across queues and eviction.
 //! Only history commitment consumes mail; dropping its last owner releases its attachments.
 
-use codex_extension_api::ExtensionData;
-use codex_extension_api::MessageLifecycleContributor;
-use codex_extension_api::MessageLifecycleInput;
-use codex_protocol::ThreadId;
-use codex_protocol::models::ResponseItem;
-use codex_protocol::protocol::InterAgentCommunication;
-use codex_tool_call_id::ToolCallId;
+use agent_core_extension_api::ExtensionData;
+use agent_core_extension_api::MessageLifecycleContributor;
+use agent_core_extension_api::MessageLifecycleInput;
+use agent_core_protocol::ThreadId;
+use agent_core_protocol::models::ResponseItem;
+use agent_core_protocol::protocol::InterAgentCommunication;
+use agent_core_tool_call_id::ToolCallId;
 use serde::Deserialize;
 use serde::Serialize;
 use std::borrow::Cow;
@@ -19,10 +19,10 @@ use std::sync::PoisonError;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
-pub(crate) static PENDING_MAILBOX_MESSAGES: codex_diagnostics::Gauge =
-    codex_diagnostics::Gauge::new("core.mailbox.pending");
+pub(crate) static PENDING_MAILBOX_MESSAGES: agent_core_diagnostics::Gauge =
+    agent_core_diagnostics::Gauge::new("core.mailbox.pending");
 
-const AGENT_COMMUNICATION_TARGET: &str = "codex_otel.agent_communication";
+const AGENT_COMMUNICATION_TARGET: &str = "agent_core_otel.agent_communication";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AgentCommunicationKind {

@@ -8,9 +8,9 @@ use crate::RuntimeAuthBinding;
 use crate::RuntimeAuthError;
 use crate::RuntimeRegistrationMetadata;
 use crate::binding::RegistrationTarget;
-use codex_login::AuthManager;
-use codex_login::AuthRuntimeConfig;
-use codex_login::CodexAuth;
+use agent_core_login::AuthManager;
+use agent_core_login::AuthRuntimeConfig;
+use agent_core_login::CodexAuth;
 use std::sync::Arc;
 use url::Url;
 

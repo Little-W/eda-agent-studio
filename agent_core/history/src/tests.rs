@@ -1,16 +1,16 @@
 use anyhow::Result;
-use codex_protocol::ContextWindowId;
-use codex_protocol::models::AudioReference;
-use codex_protocol::models::ConfigurationReasoning;
-use codex_protocol::models::PermissionProfile;
-use codex_protocol::openai_models::ReasoningEffort;
-use codex_protocol::permissions::FileSystemAccessMode;
-use codex_protocol::permissions::FileSystemPath;
-use codex_protocol::permissions::FileSystemSandboxEntry;
-use codex_protocol::permissions::FileSystemSandboxPolicy;
-use codex_protocol::permissions::NetworkSandboxPolicy;
-use codex_protocol::protocol::ThreadSettingsSnapshot;
-use codex_thread_context_ids_test_support::thread_context_ids;
+use agent_core_protocol::ContextWindowId;
+use agent_core_protocol::models::AudioReference;
+use agent_core_protocol::models::ConfigurationReasoning;
+use agent_core_protocol::models::PermissionProfile;
+use agent_core_protocol::openai_models::ReasoningEffort;
+use agent_core_protocol::permissions::FileSystemAccessMode;
+use agent_core_protocol::permissions::FileSystemPath;
+use agent_core_protocol::permissions::FileSystemSandboxEntry;
+use agent_core_protocol::permissions::FileSystemSandboxPolicy;
+use agent_core_protocol::permissions::NetworkSandboxPolicy;
+use agent_core_protocol::protocol::ThreadSettingsSnapshot;
+use agent_core_thread_context_ids_test_support::thread_context_ids;
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
@@ -148,7 +148,7 @@ fn thread_settings_snapshot(disabled_plugin_ids: Vec<String>) -> Result<ThreadSe
         "model_provider_id": "openai",
         "approval_policy": "never",
         "approvals_reviewer": "user",
-        "permission_profile": codex_protocol::models::PermissionProfile::read_only(),
+        "permission_profile": agent_core_protocol::models::PermissionProfile::read_only(),
         "cwd": std::env::current_dir()?,
         "collaboration_mode": {
             "mode": "default",
@@ -168,7 +168,7 @@ fn latest_thread_settings_preserve_owned_updates_and_clears() -> Result<()> {
     let ancestor_id = ThreadId::new();
     let mut selected = thread_settings_snapshot(vec!["example@marketplace".to_string()])?;
     const RECORD_BYTES: usize = 4_096;
-    let policy = codex_protocol::protocol::GuardianRetentionPolicy {
+    let policy = agent_core_protocol::protocol::GuardianRetentionPolicy {
         assistant_record_bytes: Some(RECORD_BYTES),
         user_record_bytes: None,
     };
@@ -176,7 +176,7 @@ fn latest_thread_settings_preserve_owned_updates_and_clears() -> Result<()> {
     let cleared = thread_settings_snapshot(Vec::new())?;
     let item = |thread_id, thread_settings| {
         RolloutItem::EventMsg(EventMsg::ThreadSettingsApplied(
-            codex_protocol::protocol::ThreadSettingsAppliedEvent {
+            agent_core_protocol::protocol::ThreadSettingsAppliedEvent {
                 thread_id,
                 thread_settings,
             },
@@ -238,7 +238,7 @@ fn latest_disabled_plugin_ids_falls_back_only_to_latest_turn_context() -> Result
     );
 
     history.push(RolloutItem::EventMsg(EventMsg::ThreadSettingsApplied(
-        codex_protocol::protocol::ThreadSettingsAppliedEvent {
+        agent_core_protocol::protocol::ThreadSettingsAppliedEvent {
             thread_id: Some(ThreadId::new()),
             thread_settings: thread_settings_snapshot(Vec::new())?,
         },
@@ -1057,7 +1057,7 @@ fn rollout_item_variants_preserve_existing_payload_shapes() -> Result<()> {
                     &foreign_file_system,
                     NetworkSandboxPolicy::Restricted,
                 ),
-                "file_system_sandbox_policy": codex_protocol::permissions::RawFileSystemSandboxPolicy::try_from(foreign_file_system).expect("serializable foreign root"),
+                "file_system_sandbox_policy": agent_core_protocol::permissions::RawFileSystemSandboxPolicy::try_from(foreign_file_system).expect("serializable foreign root"),
                 "model": "gpt-5",
                 "summary": "auto",
             },
@@ -1070,7 +1070,7 @@ fn rollout_item_variants_preserve_existing_payload_shapes() -> Result<()> {
                 "permission_profile": PermissionProfile::from_runtime_permissions(
                     &denied_file_system, NetworkSandboxPolicy::Restricted,
                 ),
-                "file_system_sandbox_policy": codex_protocol::permissions::RawFileSystemSandboxPolicy::try_from(denied_file_system).expect("serializable deny rule"),
+                "file_system_sandbox_policy": agent_core_protocol::permissions::RawFileSystemSandboxPolicy::try_from(denied_file_system).expect("serializable deny rule"),
             },
         }),
         json!({
@@ -1290,7 +1290,7 @@ fn model_id_ordinals_resume_at_the_checkpoint_and_advance_for_local_items() -> R
 #[test]
 fn structured_window_ids_round_trip_in_session_metadata_and_compaction() -> Result<()> {
     let uuid = "019020ef-10ff-7000-8000-000000000001";
-    let meta: codex_protocol::protocol::SessionContextWindow =
+    let meta: agent_core_protocol::protocol::SessionContextWindow =
         serde_json::from_value(json!({"window_id": uuid}))?;
     let id = meta.window_id.validated().expect("UUIDv7 window");
     assert_eq!((id.to_string(), id.allocation()), (uuid.to_owned(), None));
@@ -1298,7 +1298,7 @@ fn structured_window_ids_round_trip_in_session_metadata_and_compaction() -> Resu
     let previous = json!({"salt":"window","ordinal":1,"value":456});
     let current = json!({"salt":"window","ordinal":2,"value":7});
     let header = json!({"window_id": first});
-    let meta: codex_protocol::protocol::SessionContextWindow =
+    let meta: agent_core_protocol::protocol::SessionContextWindow =
         serde_json::from_value(header.clone())?;
     assert_eq!(meta.window_id.to_string(), "window042");
     assert_eq!(serde_json::to_value(meta)?, header);
@@ -1449,8 +1449,8 @@ fn multi_agent_version_uses_compaction_metadata_without_turn_context() -> Result
 
 #[test]
 fn dynamic_tools_updates_survive_replay_and_explicit_clear() -> Result<()> {
-    let tool = codex_protocol::dynamic_tools::DynamicToolSpec::Function(
-        codex_protocol::dynamic_tools::DynamicToolFunctionSpec {
+    let tool = agent_core_protocol::dynamic_tools::DynamicToolSpec::Function(
+        agent_core_protocol::dynamic_tools::DynamicToolFunctionSpec {
             name: "check_release".into(),
             description: "Check the release.".into(),
             input_schema: json!({"type": "object", "properties": {}}),
@@ -1467,7 +1467,7 @@ fn dynamic_tools_updates_survive_replay_and_explicit_clear() -> Result<()> {
         git: None,
     }))];
     let mut replacement = tool.clone();
-    if let codex_protocol::dynamic_tools::DynamicToolSpec::Function(tool) = &mut replacement {
+    if let agent_core_protocol::dynamic_tools::DynamicToolSpec::Function(tool) = &mut replacement {
         tool.name = "check_deployment".into();
     }
     let checkpoint = |thread_id: ThreadId, tools: Vec<DynamicToolSpec>| -> Result<RolloutItem> {

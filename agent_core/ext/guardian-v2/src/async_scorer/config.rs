@@ -1,22 +1,22 @@
 use std::borrow::Cow;
 
-use codex_config::GuardianPolicyLoader;
-use codex_context_fragments::ContextualUserFragment;
-use codex_context_fragments::RenderedFragment;
-use codex_core::GuardianInferenceContext;
-use codex_core::config::Config;
-use codex_extension_api::ExtensionData;
-use codex_features::Feature;
-use codex_features::FeatureToml;
-use codex_features::GuardianV2ConfigToml;
-use codex_features::GuardianV2TranscriptConfigToml;
-use codex_prompts::GuardianClassifierInstructions;
-use codex_prompts::ResolvedModelMessages;
-use codex_protocol::openai_models::CatalogModel;
-use codex_protocol::openai_models::GuardianModelPolicy;
-use codex_protocol::openai_models::GuardianV2ModelConfig;
-use codex_protocol::openai_models::ModelInfo;
-use codex_protocol::openai_models::ReasoningEffort;
+use agent_core_config::GuardianPolicyLoader;
+use agent_core_context_fragments::ContextualUserFragment;
+use agent_core_context_fragments::RenderedFragment;
+use agent_core_core::GuardianInferenceContext;
+use agent_core_core::config::Config;
+use agent_core_extension_api::ExtensionData;
+use agent_core_features::Feature;
+use agent_core_features::FeatureToml;
+use agent_core_features::GuardianV2ConfigToml;
+use agent_core_features::GuardianV2TranscriptConfigToml;
+use agent_core_prompts::GuardianClassifierInstructions;
+use agent_core_prompts::ResolvedModelMessages;
+use agent_core_protocol::openai_models::CatalogModel;
+use agent_core_protocol::openai_models::GuardianModelPolicy;
+use agent_core_protocol::openai_models::GuardianV2ModelConfig;
+use agent_core_protocol::openai_models::ModelInfo;
+use agent_core_protocol::openai_models::ReasoningEffort;
 
 use super::transcript::MAX_MESSAGE_ENTRY_TOKENS;
 use super::transcript::MAX_MESSAGE_TRANSCRIPT_TOKENS;
@@ -103,7 +103,7 @@ impl GuardianV2Config {
         resolved.transcript.elastic = config.guardian_async_elastic_budget.clone();
         // Config.features can be changed after loading, including for reviewer threads.
         let legacy = FeatureToml::Config(GuardianV2ConfigToml {
-            enabled: Some(config.features.enabled(codex_features::Feature::GuardianV2)),
+            enabled: Some(config.features.enabled(agent_core_features::Feature::GuardianV2)),
             ..configured
         });
         resolved.policy = GuardianPolicyLoader::new(Some(&legacy));
@@ -143,8 +143,8 @@ impl GuardianV2Config {
 
     pub(super) fn policy_for_model(
         &self,
-        model: Option<&codex_protocol::openai_models::ModelInfo>,
-        requirements: &codex_config::ConfigRequirements,
+        model: Option<&agent_core_protocol::openai_models::ModelInfo>,
+        requirements: &agent_core_config::ConfigRequirements,
     ) -> GuardianModelPolicy {
         self.policy.resolve(model, requirements)
     }

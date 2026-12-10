@@ -1,10 +1,10 @@
 //! Refreshes cloud skills explicitly or through step freshness checks.
 
-use codex_extension_api::CatalogRefreshInput as StepCatalogRefreshInput;
-use codex_extension_api::CloudCatalogRefreshInput;
-use codex_extension_api::CloudCatalogRefreshOutcome;
-use codex_extension_api::ExtensionFuture;
-use codex_extension_api::TurnLifecycleContributor;
+use agent_core_extension_api::CatalogRefreshInput as StepCatalogRefreshInput;
+use agent_core_extension_api::CloudCatalogRefreshInput;
+use agent_core_extension_api::CloudCatalogRefreshOutcome;
+use agent_core_extension_api::ExtensionFuture;
+use agent_core_extension_api::TurnLifecycleContributor;
 use std::sync::Arc;
 
 use super::SkillsExtension;
