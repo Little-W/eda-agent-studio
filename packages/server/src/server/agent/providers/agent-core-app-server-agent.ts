@@ -74,7 +74,10 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { renderPromptAttachmentAsText } from "../prompt-attachments.js";
 import { composeAgentSystemPrompt, composeSystemPromptParts } from "../system-prompt.js";
-import { AgentCoreInstructionSnapshot } from "./agent-core/instruction-snapshot.js";
+import {
+  AgentCoreInstructionSnapshot,
+  probeInstructionSnapshotSupport,
+} from "./agent-core/instruction-snapshot.js";
 import {
   AgentCoreAsyncQuestions,
   agentCoreAsyncQuestionToTimeline,
@@ -4165,8 +4168,10 @@ export class AgentCoreAgentSession implements AgentSession {
       this.supportsUnadvertisedFlex =
         typeof userAgent === "string" &&
         agentCoreVersionAtLeast(userAgent, AGENT_CORE_UNADVERTISED_FLEX_MIN_VERSION);
-      this.supportsInstructionSnapshots =
-        typeof userAgent === "string" && agentCoreVersionAtLeast(userAgent, [0, 121, 0]);
+      this.supportsInstructionSnapshots = await this.resolveInstructionSnapshotSupport(
+        client,
+        userAgent,
+      );
       if (
         !this.currentThreadId &&
         this.config.pluginAppendSystemPrompt?.length &&
@@ -6323,6 +6328,19 @@ export class AgentCoreAgentSession implements AgentSession {
       throw new Error("Unable to resolve Agent Core model");
     }
     return { model, thinkingOptionId };
+  }
+
+  private async resolveInstructionSnapshotSupport(
+    client: AgentCoreAppServerClientLike,
+    userAgent: unknown,
+  ): Promise<boolean> {
+    if (typeof userAgent !== "string") return false;
+    if (agentCoreVersionAtLeast(userAgent, [0, 121, 0])) return true;
+    const version = parseAgentCoreVersion(userAgent);
+    if (!version?.every((part) => part === 0)) return false;
+    // Studio workspace builds use 0.0.0 independently of their RPC support.
+    if (!this.currentThreadId && !this.config.pluginAppendSystemPrompt?.length) return false;
+    return probeInstructionSnapshotSupport((method, params) => client.request(method, params));
   }
 
   // A session without a model or effort runs on Agent Core's configured defaults, whether its

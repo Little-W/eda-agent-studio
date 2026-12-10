@@ -113,10 +113,13 @@ describe("app provider switching integration", () => {
     useStagedProviderSwitchStore.setState({ stagedByKey: new Map() });
   });
 
-  it("dispatches switchAgentProvider when staged and handles pre-commit vs post-commit failures", async () => {
+  it.each([
+    ["agent_core", "api-openai", "gpt-5.4", "api-model"],
+    ["api-openai", "agent_core", "api-model", "gpt-5.4"],
+  ])("switches %s to %s", async (fromProvider, toProvider, fromModel, toModel) => {
     const committed: Array<AgentSnapshotPayload | undefined> = [];
     const sendAgentMessage = vi.fn().mockResolvedValue(undefined);
-    const switchAgentProvider = vi.fn().mockResolvedValue({ agent: agentSnapshot("codex") });
+    const switchAgentProvider = vi.fn().mockResolvedValue({ agent: agentSnapshot(toProvider) });
     const submission = {
       begin: vi.fn(),
       accept: vi.fn(),
@@ -124,8 +127,8 @@ describe("app provider switching integration", () => {
     };
 
     const staged = {
-      provider: "codex",
-      model: "gpt-5.4",
+      provider: toProvider,
+      model: toModel,
       thinkingOptionId: "high",
       modeId: "auto",
       providerOptions: {},
@@ -140,11 +143,11 @@ describe("app provider switching integration", () => {
         getLastServerInfoMessage: () => null,
       },
       agentId: "agent-1",
-      text: "Continue with Codex",
+      text: "Continue with the selected source",
       attachments: [],
       submission,
-      currentProvider: "claude",
-      currentModel: "sonnet",
+      currentProvider: fromProvider,
+      currentModel: fromModel,
       stagedProviderSwitch: staged,
       onProviderSwitchCommitted: (agent) => {
         committed.push(agent);
@@ -153,25 +156,32 @@ describe("app provider switching integration", () => {
 
     expect(sendAgentMessage).not.toHaveBeenCalled();
     expect(switchAgentProvider).toHaveBeenCalledTimes(1);
+    expect(switchAgentProvider).toHaveBeenCalledWith(
+      "agent-1",
+      expect.objectContaining({ provider: toProvider, model: toModel }),
+    );
     expect(submission.begin).toHaveBeenCalledWith(
       "agent-1",
-      expect.objectContaining({ kind: "user_message", text: "Continue with Codex" }),
+      expect.objectContaining({
+        kind: "user_message",
+        text: "Continue with the selected source",
+      }),
       expect.objectContaining({
         providerSwitch: expect.objectContaining({
           kind: "provider_switch",
-          fromProvider: "claude",
-          toProvider: "codex",
-          fromModel: "sonnet",
-          toModel: "gpt-5.4",
+          fromProvider,
+          toProvider,
+          fromModel,
+          toModel,
         }),
       }),
     );
-    expect(committed).toEqual([expect.objectContaining({ provider: "codex" })]);
+    expect(committed).toEqual([expect.objectContaining({ provider: toProvider })]);
     expect(submission.accept).toHaveBeenCalledTimes(1);
 
     // Pre-commit failure: onProviderSwitchCommitted MUST NOT run
     committed.length = 0;
-    switchAgentProvider.mockRejectedValueOnce(new Error("Codex CLI unavailable"));
+    switchAgentProvider.mockRejectedValueOnce(new Error("Model source unavailable"));
     await expect(
       dispatchComposerAgentMessage({
         client: {
@@ -189,12 +199,12 @@ describe("app provider switching integration", () => {
           committed.push(agent);
         },
       }),
-    ).rejects.toThrow("Codex CLI unavailable");
+    ).rejects.toThrow("Model source unavailable");
     expect(committed).toEqual([]);
 
     // Post-commit start failure (AgentProviderSwitchError with .agent): MUST commit live agent snapshot
     switchAgentProvider.mockRejectedValueOnce(
-      new AgentProviderSwitchError("Rate limited", agentSnapshot("codex")),
+      new AgentProviderSwitchError("Rate limited", agentSnapshot(toProvider)),
     );
     await expect(
       dispatchComposerAgentMessage({
@@ -214,7 +224,7 @@ describe("app provider switching integration", () => {
         },
       }),
     ).rejects.toThrow("Rate limited");
-    expect(committed).toEqual([expect.objectContaining({ provider: "codex" })]);
+    expect(committed).toEqual([expect.objectContaining({ provider: toProvider })]);
   });
 
   it("advances activeSegmentStartSeq immediately on live provider_switch events and scopes rewind eligibility", () => {

@@ -1,6 +1,21 @@
 import { createHash } from "node:crypto";
 import { AgentCoreAppServerRpcError } from "./app-server-transport.js";
 
+const injectItemsMethod = "thread/inject_items";
+
+export async function probeInstructionSnapshotSupport(
+  request: (method: string, params: unknown) => Promise<unknown>,
+): Promise<boolean> {
+  try {
+    // Core validates the thread ID before processing any items.
+    await request(injectItemsMethod, { threadId: "", items: [] });
+    return false;
+  } catch (error) {
+    if (!(error instanceof AgentCoreAppServerRpcError)) throw error;
+    return error.code === -32600 && error.message.startsWith("invalid thread id:");
+  }
+}
+
 /** The receipt records only which snapshot was delivered to a particular native thread. */
 interface InstructionReceipt {
   threadId: string;
@@ -52,7 +67,7 @@ export class AgentCoreInstructionSnapshot {
       snapshot +
       "</paseo_instruction_snapshot>";
     try {
-      await request("thread/inject_items", {
+      await request(injectItemsMethod, {
         threadId,
         items: [{ type: "message", role: "developer", content: [{ type: "input_text", text }] }],
       });

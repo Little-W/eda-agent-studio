@@ -219,12 +219,12 @@ describe("ProviderIcon", () => {
 
     // Built-in provider resolves without hostId
     const builtin = renderHook(
-      () => ProviderIcon({ provider: "codex", size: 18, color: "#123456" }),
+      () => ProviderIcon({ provider: "agent_core", size: 18, color: "#123456" }),
       { wrapper },
     );
     expect(draw(builtin.result.current)).toMatchObject({
       type: Svg,
-      props: { width: 18, height: 18, fill: "#123456" },
+      props: { width: 18, height: 18, viewBox: "0 0 700 700", fill: "#123456" },
     });
 
     // Catalog provider resolves with defaults

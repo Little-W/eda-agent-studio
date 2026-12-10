@@ -55,7 +55,7 @@ describe("plugin context snapshots", () => {
     expect(snapshot).toMatchObject({
       id: "agent-1",
       workspaceId: "workspace-1",
-      provider: "codex",
+      provider: "agent_core",
       status: "running",
       createdAt: "2026-08-16T10:01:00.000Z",
       updatedAt: "2026-08-16T10:02:00.000Z",

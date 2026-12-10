@@ -292,13 +292,13 @@ export function draft(name: string): Template {
           systemPrompt: "Complete the assigned task and summarize the result.",
           retryLimit: 3,
         },
-        position: { x: 210, y: 80 },
+        position: { x: 252, y: 80 },
       },
       {
         id: "end",
         kind: "end",
         data: { label: stageLabel("end", "mode1") },
-        position: { x: 400, y: 80 },
+        position: { x: 524, y: 80 },
       },
     ],
     lines: [

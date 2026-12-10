@@ -1956,6 +1956,86 @@ describe("Agent Core app-server provider", () => {
         createConfig({ pluginAppendSystemPrompt: ["Plugin instructions"] }),
       ),
     ).rejects.toThrow("Update Agent Core to 0.121.0 or newer");
+    expect(appServer.requests().map(({ method }) => method)).not.toContain("thread/inject_items");
+  });
+
+  test("uses instruction snapshots on a 0.0.0 Core that handles the injection RPC", async () => {
+    const handlers = {
+      initialize: () => ({ userAgent: "paseo/0.0.0" }),
+      "thread/inject_items": (params: unknown) =>
+        (params as { threadId: string }).threadId === ""
+          ? { __jsonRpcError: { code: -32600, message: "invalid thread id: empty" } }
+          : {},
+    };
+    const firstServer = createFakeAgentCoreAppServer(handlers);
+    const session = await createProviderWithFakeAppServer(firstServer).createSession(
+      createConfig({ pluginAppendSystemPrompt: ["Initial workflow instructions"] }),
+    );
+    let saved: ReturnType<typeof session.describePersistence>;
+    try {
+      await session.startTurn("start");
+      await firstServer.waitForTurnStart();
+      const started = waitForNextEvent(session, "thread_started");
+      firstServer.startsTurn({ threadId: "thread-1" });
+      await started;
+      expect(firstServer.requests()).toContainEqual(
+        expect.objectContaining({
+          method: "thread/inject_items",
+          params: { threadId: "", items: [] },
+        }),
+      );
+      expect(
+        firstServer.requests().find(({ method }) => method === "thread/start")?.params,
+      ).toMatchObject({ developerInstructions: "Initial workflow instructions" });
+      saved = session.describePersistence();
+    } finally {
+      await session.close();
+    }
+
+    if (!saved) throw new Error("Expected the Core thread to be persisted.");
+    const secondServer = createFakeAgentCoreAppServer(handlers);
+    const resumed = await createProviderWithFakeAppServer(secondServer).resumeSession(saved, {
+      pluginAppendSystemPrompt: ["Updated workflow instructions"],
+    });
+    try {
+      const injection = secondServer
+        .requests()
+        .filter(({ method }) => method === "thread/inject_items");
+      expect(injection.map(({ params }) => params)).toEqual([
+        { threadId: "", items: [] },
+        expect.objectContaining({
+          threadId: saved.sessionId,
+          items: [
+            expect.objectContaining({
+              role: "developer",
+              content: [
+                expect.objectContaining({
+                  text: expect.stringContaining("Updated workflow instructions"),
+                }),
+              ],
+            }),
+          ],
+        }),
+      ]);
+    } finally {
+      await resumed.close();
+    }
+  });
+
+  test.each([
+    { code: -32601, message: "Method not found" },
+    { code: -32600, message: "experimental API capability required" },
+  ])("rejects a 0.0.0 Core without confirmed instruction support ($message)", async (rpcError) => {
+    const appServer = createFakeAgentCoreAppServer({
+      initialize: () => ({ userAgent: "paseo/0.0.0" }),
+      "thread/inject_items": () => ({ __jsonRpcError: rpcError }),
+    });
+    await expect(
+      createProviderWithFakeAppServer(appServer).createSession(
+        createConfig({ pluginAppendSystemPrompt: ["Workflow instructions"] }),
+      ),
+    ).rejects.toThrow("Update Agent Core to 0.121.0 or newer");
+    expect(appServer.requests().map(({ method }) => method)).not.toContain("thread/start");
   });
 
   test("retries an instruction snapshot when injection fails", async () => {

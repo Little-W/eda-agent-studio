@@ -55,9 +55,9 @@ test.skipIf(!executablePath)(
       ...producer,
       id: "review",
       data: { label: "Review coverage" },
-      position: { x: 440, y: 80 },
+      position: { x: 524, y: 80 },
     });
-    document.nodes.find((n) => n.id === "end")!.position.x = 680;
+    document.nodes.find((n) => n.id === "end")!.position.x = 796;
     document.lines[1]!.target = "review";
     document.lines.push({
       ...document.lines[1]!,
