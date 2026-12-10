@@ -28,7 +28,7 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       PASEO_DESKTOP_APP_PATH: "/opt/EDA Agent Studio"
       PASEO_DESKTOP_EXECUTABLE_NAME: "EDA-Agent-Studio"
@@ -62,7 +62,10 @@ jobs:
       - name: Build Agent Core
         working-directory: agent_core
         env:
+          CARGO_BUILD_JOBS: "2"
           CARGO_PROFILE_RELEASE_DEBUG: "0"
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "8"
         run: |
           cargo build --release --locked -p agent-core-cli --bin agent_core
           install -Dm755 target/release/agent_core ../packages/desktop/assets/agent-core-bin/agent_core
