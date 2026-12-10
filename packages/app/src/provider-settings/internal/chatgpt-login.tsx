@@ -39,7 +39,7 @@ export function ChatGptLogin({ serverId }: { serverId: string }) {
 
   const query = useFetchQuery({
     dataShape: "value",
-    staleTimeMs: 0,
+    staleTimeMs: 2000,
     queryKey,
     enabled: Boolean(client && connected && !busy),
     queryFn: async () => {
@@ -50,7 +50,9 @@ export function ChatGptLogin({ serverId }: { serverId: string }) {
         try {
           next = await client.chatGptLogin({ action: "status", loginId: previous.loginId });
         } catch {
-          return client.chatGptLogin({ action: "account" });
+          const account = await client.chatGptLogin({ action: "account" });
+          if (account.status === "signed_in") await refresh(["agent_core"]);
+          return account;
         }
         if (next.status === "succeeded") {
           const account = await client.chatGptLogin({ action: "account" });
@@ -59,7 +61,9 @@ export function ChatGptLogin({ serverId }: { serverId: string }) {
         }
         return next.status === "pending" ? { ...previous, ...next } : next;
       }
-      return client.chatGptLogin({ action: "account" });
+      const account = await client.chatGptLogin({ action: "account" });
+      if (previous?.status === "succeeded") await refresh(["agent_core"]);
+      return account;
     },
     gcTime: Infinity,
     retry: false,
@@ -84,6 +88,12 @@ export function ChatGptLogin({ serverId }: { serverId: string }) {
         method: local ? "browser" : "device",
       });
       queryClient.setQueryData(queryKey, next);
+      if (next.status === "succeeded") {
+        const account = await client.chatGptLogin({ action: "account" });
+        await refresh(["agent_core"]);
+        queryClient.setQueryData(queryKey, account);
+        return;
+      }
       const nextUrl = trustedAuthUrl(next.authUrl, local);
       if (nextUrl) await openExternalUrl(nextUrl);
       else if (next.authUrl) setOperationError(true);
@@ -92,7 +102,7 @@ export function ChatGptLogin({ serverId }: { serverId: string }) {
     } finally {
       setBusy(false);
     }
-  }, [client, busy, queryClient, queryKey, local]);
+  }, [client, busy, queryClient, queryKey, local, refresh]);
 
   const cancel = useCallback(async () => {
     if (!client || !loginId || busy) return;

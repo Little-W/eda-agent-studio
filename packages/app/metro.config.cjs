@@ -1,6 +1,7 @@
 const { getDefaultConfig } = require("expo/metro-config");
 const { resolve } = require("metro-resolver");
 const path = require("path");
+const { execFileSync } = require("node:child_process");
 
 const projectRoot = __dirname;
 const appNodeModulesRoot = path.resolve(projectRoot, "node_modules");
@@ -15,6 +16,16 @@ const customWebPlatform = (process.env.PASEO_WEB_PLATFORM ?? "")
   .trim()
   .replace(/^\./, "")
   .toLowerCase();
+
+const builtinBundlePath = path.join(appSrcRoot, "plugins/builtin-client-bundles.metro.js");
+execFileSync(
+  process.execPath,
+  [path.resolve(projectRoot, "../../scripts/build-builtin-client-bundles.mjs")],
+  {
+    cwd: projectRoot,
+    stdio: "inherit",
+  },
+);
 
 const config = getDefaultConfig(projectRoot);
 if (!config.resolver.assetExts.includes("woff2")) {
@@ -96,6 +107,12 @@ function resolveWithCustomWebOverlay(context, moduleName, platform) {
 }
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (
+    moduleName === "./builtin-client-bundles.generated" &&
+    path.dirname(context.originModulePath) === path.join(appSrcRoot, "plugins")
+  ) {
+    return { type: "sourceFile", filePath: builtinBundlePath };
+  }
   if (
     isWatchdogBuild &&
     platform === "android" &&

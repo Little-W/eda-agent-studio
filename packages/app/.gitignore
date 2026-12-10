@@ -45,3 +45,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+/src/plugins/builtin-client-bundles.metro.js
+/src/plugins/builtin-client-bundles.metro.js.*.tmp

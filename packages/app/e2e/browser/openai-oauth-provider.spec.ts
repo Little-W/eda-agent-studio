@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test as base, type Page } from "../support/fixtures";
 import { getE2EDaemonPort } from "../support/helpers/daemon-port";
+import { pluginApprovalSheet } from "../support/helpers/plugin-execution-approval";
 import { getServerId } from "../support/helpers/server-id";
 import { expectProviderPageLoaded, gotoProviderPage } from "../support/helpers/settings";
 
@@ -189,6 +190,7 @@ test("signs in to the OpenAI OAuth source, refreshes models, and supports cancel
           invoke: async (command: string) => {
             if (command === "desktop_daemon_status" || command === "start_desktop_daemon")
               return daemonStatus();
+            if (command === "desktop_daemon_logs") return { logPath: "", contents: "" };
             return null;
           },
           opener: {
@@ -209,6 +211,7 @@ test("signs in to the OpenAI OAuth source, refreshes models, and supports cancel
   const model = page.getByText(modelName, { exact: true });
   const status = page.getByTestId("chatgpt-login-status");
   await expect(status).toContainText("Signed out");
+  await expect(pluginApprovalSheet(page)).toHaveCount(0);
   await expect(signIn).toBeEnabled();
   await expect(model).toHaveCount(0);
 

@@ -117,6 +117,48 @@ describe("ChatGPT login", () => {
     expect(mocks.login.mock.calls.filter(([input]) => input.action === "account")).toHaveLength(2);
   });
 
+  it("reads the account and refreshes models when login completes during start", async () => {
+    mocks.login
+      .mockResolvedValueOnce({ status: "signed_out" })
+      .mockResolvedValueOnce({ status: "succeeded" })
+      .mockResolvedValue({ status: "signed_in", email: "early@example.invalid", plan: "pro" });
+    mount();
+    await waitFor(() =>
+      expect(screen.getByTestId("chatgpt-login-status").textContent).toContain("loginSignedOut"),
+    );
+    fireEvent.click(screen.getByTestId("chatgpt-login-start"));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(["agent_core"]));
+    await waitFor(() =>
+      expect(screen.getByTestId("chatgpt-login-status").textContent).toContain("pro"),
+    );
+    expect(mocks.login.mock.calls.slice(0, 3).map(([input]) => input.action)).toEqual([
+      "account",
+      "start",
+      "account",
+    ]);
+    expect(mocks.open).not.toHaveBeenCalled();
+  });
+
+  it("refreshes models when an expired login ID resolves to a signed-in account", async () => {
+    mocks.login
+      .mockResolvedValueOnce({ status: "pending", loginId: "old-login" })
+      .mockRejectedValueOnce(new Error("Unknown login ID"))
+      .mockResolvedValue({ status: "signed_in", email: "restored@example.invalid", plan: "pro" });
+    mount();
+    await waitFor(() => expect(screen.getByTestId("chatgpt-login-cancel")).toBeTruthy());
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(["agent_core"]), {
+      timeout: 6000,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("chatgpt-login-status").textContent).toContain("pro"),
+    );
+    expect(mocks.login.mock.calls.slice(0, 3).map(([input]) => input.action)).toEqual([
+      "account",
+      "status",
+      "account",
+    ]);
+  });
+
   it("restores remote device authorization, reopens it, and cancels", async () => {
     mocks.local = false;
     mocks.login.mockImplementation(async ({ action }: { action: string }) => {
