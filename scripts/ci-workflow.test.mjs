@@ -157,6 +157,8 @@ test("only Linux desktop packaging runs automatically", () => {
       assert.doesNotMatch(triggers, /^  (push|pull_request|merge_group|schedule|release):/m, file);
     }
   }
+  const dependabot = readFileSync(new URL(".github/dependabot.yml", repoRoot), "utf8");
+  assert.match(dependabot, /^updates: \[\]$/m);
   const packaging = readFileSync(desktopPackagesWorkflowPath, "utf8");
   assert.deepEqual([...jobBlocks(packaging).keys()], ["linux"]);
   assert.match(packaging, /cargo build --release --locked -p agent-core-cli --bin agent_core/);
