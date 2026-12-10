@@ -219,6 +219,7 @@ report_config_data $dftspec > [file join $output_dir DftSpecification_mbist.spec
 report_config_data $dftspec -show_default > [file join $output_dir DftSpecification_mbist_w_all_default.spec]
 # 先检查规格，不生成硬件。仅检查模式在此结束，正式阶段才继续插入。
 process_dft_specification -validate_only
+require_outputs [file join $output_dir DftSpecification_mbist.spec.2]
 if {$stage eq "mbist_plan"} {return}
 process_dft_specification
 # 从实际插入结果提取 IJTAG 仪器访问模型。下方测试向量规格依赖该结构。
@@ -227,6 +228,7 @@ extract_icl
 # 根据 signoff 或 manufacturing 生成初始测试向量结构。预览阶段只报告真实路径。
 set pat_spec [create_patterns_specification $TVAR(mbist,pattern_usage)]
 report_config_data $pat_spec > [file join $output_dir pattern_specification_mbist_org.spec]
+require_outputs [file join $output_dir pattern_specification_mbist_org.spec]
 if {$stage eq "mbist_pattern_plan"} {return}
 # PDL、过程文件及运行等待等扩展在指定 wrapper 上生效，随后按项目写入地址范围。
 project_hook mbist,commands_after_patspec
@@ -255,4 +257,6 @@ if {$TVAR(mbist,run_simulation) eq "yes" && !$TEV_ENV_GEN_ONLY} {
 }
 # 只生成第一遍 DC 脚本。本遍登记完成后，运行 3 号脚本进行实际综合或登记外部综合结果。
 run_synthesis {*}$dc_args
+input_dir $tsdb_outdir
+require_outputs [file join $output_dir pattern_specification_mbist_new.spec]
 flow_record mbist $id

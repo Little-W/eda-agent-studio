@@ -1,10 +1,15 @@
-import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { SidebarRow } from "@getpaseo/plugin/client/ui";
-import { useCallback } from "react";
+import type {
+  PluginClientContext,
+  PluginSidebarItemProps,
+  PluginWorkspacePanelProps,
+} from "@getpaseo/plugin/client";
+import { HtmlFrame, SidebarRow } from "@getpaseo/plugin/client/ui";
+import { useCallback, useMemo } from "react";
+import { workflowTarget, type WorkflowTarget } from "./shared/progress.js";
 import { message } from "./client/labels.js";
 import { registerTeamPanel } from "./client/team-registration.js";
 import { WorkflowPanel } from "./client/workflow-panel.js";
-import { WorkflowScreen } from "./client/workflow-screen.js";
+import { BrowserWorkflowScreen, WorkflowScreen } from "./client/workflow-screen.js";
 import { WorkflowSettings } from "./client/workflow-settings.js";
 
 function routedWorkspace(hostId: string) {
@@ -29,6 +34,28 @@ function WorkflowSidebarItem({ currentScreen, host, layout, openScreen }: Plugin
   );
 }
 
+function WorkspaceWorkflow(props: PluginWorkspacePanelProps<WorkflowTarget>) {
+  const params = useMemo(
+    () => ({
+      workspaceId: props.workspaceId,
+      ...(props.params.templateId ? { templateId: props.params.templateId } : {}),
+      ...(props.params.sessionId ? { sessionId: props.params.sessionId } : {}),
+    }),
+    [props.workspaceId, props.params.templateId, props.params.sessionId],
+  );
+  if (props.layout.platform !== "web" || !HtmlFrame || props.params.runId)
+    return <WorkflowPanel {...props} />;
+  return (
+    <BrowserWorkflowScreen
+      key={JSON.stringify(params)}
+      {...props}
+      params={params}
+      panel
+      setModified={props.tab.setModified}
+    />
+  );
+}
+
 export default function contribute(client: PluginClientContext) {
   const title = message("Workflows");
   const removeTeam = registerTeamPanel(client);
@@ -36,7 +63,9 @@ export default function contribute(client: PluginClientContext) {
     id: "workflow",
     title,
     icon: "Workflow",
-    Component: WorkflowPanel,
+    params: workflowTarget,
+    identity: ({ runId, templateId, sessionId }) => JSON.stringify([runId, templateId, sessionId]),
+    Component: WorkspaceWorkflow,
   });
   const removeScreen = client.addScreen({ id: "workflow", title, Component: WorkflowScreen });
   const removeSettings = client.addSettingsScreen({

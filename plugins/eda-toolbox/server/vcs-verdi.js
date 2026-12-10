@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 
@@ -7,6 +7,43 @@ import { computeSourceDigest, evaluateCheckerWitness } from "./checker-witness.j
 import { evaluateCoverageDrivenGate } from "./coverage-driver.js";
 
 const execFileAsync = promisify(execFile);
+
+async function runLoggedCommand(file, args, { cwd, env, timeout, log }) {
+  const stream = await open(log, "w");
+  try {
+    return await new Promise((resolveExit, rejectSpawn) => {
+      const child = spawn(file, args, { cwd, env, stdio: ["ignore", stream.fd, stream.fd] });
+      const timer = setTimeout(() => {
+        resolveExit({ exitCode: 124, timedOut: true, signal: null });
+        child.kill("SIGKILL");
+      }, timeout);
+      child.once("error", (error) => {
+        clearTimeout(timer);
+        rejectSpawn(error);
+      });
+      child.once("exit", (code, signal) => {
+        clearTimeout(timer);
+        resolveExit({ exitCode: code ?? 1, timedOut: false, signal });
+      });
+    });
+  } catch (error) {
+    await stream.writeFile(error.message + "\n");
+    return { exitCode: 1, timedOut: false, signal: null };
+  } finally {
+    await stream.close();
+  }
+}
+
+function classifyUrgFailure(text) {
+  if (
+    /Error-\[[^\]]*(?:LICENSE|LIC-[^\]]*)\]|(?:license|feature) checkout (?:failed|denied)|cannot (?:connect to|obtain) (?:a |the )?licen[sc]e|FLEX(?:net|lm) Licensing error/i.test(
+      text,
+    )
+  ) {
+    return "URG_LICENSE_ERROR";
+  }
+  return /Error-\[URG-LTFF\]/i.test(text) ? "URG_COVERAGE_LOAD_ERROR" : "URG_FAILED";
+}
 
 const STRIP_ENV_VARS = [
   "BASH_ENV",
@@ -71,6 +108,12 @@ export async function loadSiteToolEnvironment(setupScript = null) {
  * and cross-verified Checker Witness gate.
  * @param {{
  *   workspaceDir: string;
+ *   workspaceId?: string;
+ *   workflowRunId?: string;
+ *   projectDirectory?: string;
+ *   tbTop?: string;
+ *   sequence?: string;
+ *   enableVcd?: boolean;
  *   caseName: string;
  *   verificationMode?: "directed" | "constrained_random" | "cdv";
  *   seed?: number;
@@ -91,6 +134,12 @@ export async function loadSiteToolEnvironment(setupScript = null) {
  */
 export async function runVcsCase({
   workspaceDir,
+  workspaceId,
+  workflowRunId,
+  projectDirectory,
+  tbTop,
+  sequence,
+  enableVcd = false,
   caseName,
   verificationMode = "cdv",
   seed = 1,
@@ -115,7 +164,9 @@ export async function runVcsCase({
     throw new Error(`Invalid seed '${seed}': expected integer in [1, 2147483647]`);
   }
 
-  const { env, tools } = await loadSiteToolEnvironment(setupScript);
+  const { env, tools } = await loadSiteToolEnvironment(
+    setupScript ? resolve(workspaceDir, setupScript) : null,
+  );
   if (!tools.vcs) {
     throw new Error(
       "VCS executable not found in PATH or setupScript environment. Configure a Linux site setup script or ensure vcs is installed.",
@@ -128,14 +179,40 @@ export async function runVcsCase({
   await mkdir(runDir, { recursive: true });
 
   const effectiveCoverage = verificationMode === "cdv" ? true : enableCoverage;
-  const preDigest = await computeSourceDigest(workspaceDir);
   const startedAt = new Date().toISOString();
 
-  const rtlF = resolve(workspaceDir, rtlFilelist);
-  const verifF = resolve(workspaceDir, verifFilelist);
+  const compileDirectory = projectDirectory ?? workspaceDir;
+  const rtlF = resolve(compileDirectory, rtlFilelist);
+  const verifF = resolve(compileDirectory, verifFilelist);
+  const compileInputs = [rtlF, verifF];
+  const vipF = join(compileDirectory, "vcs_com", "vip.f");
+  if (
+    projectDirectory &&
+    (await stat(vipF).then(
+      (entry) => entry.isFile(),
+      () => false,
+    ))
+  ) {
+    compileInputs.push(vipF);
+  }
+  const sourceRoots = ["rtl", "hdl", "tb", "env", "seq_lib", "vcs_com"];
+  const relativeProject = relative(workspaceDir, compileDirectory);
+  if (relativeProject) sourceRoots.push(...sourceRoots.map((root) => join(relativeProject, root)));
+  // Include the concrete sources listed by the generated RTL filelist.
+  const rtlEntries = await readFile(rtlF, "utf8").catch(() => "");
+  const rtlSources = rtlEntries.split(/\r?\n/).flatMap((line) => {
+    const source = line.trim().replace(/^"(.*)"$/, "$1");
+    return /^[^+-].*\.(?:svh?|vh?)$/i.test(source) && !source.startsWith("//")
+      ? [resolve(compileDirectory, source)]
+      : [];
+  });
+  const digest = () =>
+    computeSourceDigest(workspaceDir, sourceRoots, [...compileInputs, ...rtlSources]);
+  const preDigest = await digest();
   const simvPath = join(runDir, "simv");
   const vdbPath = join(runDir, "simv.vdb");
   const fsdbPath = join(runDir, `${caseName}_s${seed}.fsdb`);
+  const vcdPath = join(runDir, "wave.vcd");
   const compileLogPath = join(runDir, "vcs_compile.log");
   const simLogPath = join(runDir, `${caseName}.log`);
 
@@ -152,11 +229,10 @@ export async function runVcsCase({
     compileLogPath,
     "-o",
     simvPath,
-    "-f",
-    rtlF,
-    "-f",
-    verifF,
+    `-Mdir=${join(runDir, "csrc")}`,
+    ...compileInputs.flatMap((file) => ["-f", file]),
   ];
+  if (tbTop) vcsArgs.push("-top", tbTop);
   if (enableFsdb) {
     vcsArgs.push("+define+DUMP_FSDB", `+define+FSDB_FILE=\\"${fsdbPath}\\"`);
   }
@@ -165,68 +241,75 @@ export async function runVcsCase({
   }
   vcsArgs.push(...extraVcsArgs);
 
-  let compileExit = 0;
-  let simExit = 0;
-  let simLogText = "";
-
-  try {
-    await execFileAsync(tools.vcs, vcsArgs, {
-      cwd: runDir,
-      env,
-      timeout: timeoutSeconds * 1000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
-  } catch (err) {
-    compileExit = typeof err?.code === "number" ? err.code : 1;
-  }
+  const compileConsole = join(runDir, "vcs_console.log");
+  const compile = await runLoggedCommand(tools.vcs, vcsArgs, {
+    cwd: compileDirectory,
+    env,
+    timeout: timeoutSeconds * 1000,
+    log: compileConsole,
+  });
+  const compileExit = compile.exitCode;
+  const compileLog = (await stat(compileLogPath).catch(() => null))?.size
+    ? compileLogPath
+    : compileConsole;
+  let simulation = null;
+  let resultLog = compileLog;
 
   if (compileExit === 0) {
     const simArgs = [`+ntb_random_seed=${seed}`, "-l", simLogPath];
     if (uvmTestname) simArgs.push(`+UVM_TESTNAME=${uvmTestname}`);
-    if (enableFsdb) simArgs.push(`+fsdbfile+${fsdbPath}`);
-    if (enableCoverage) simArgs.push("-cm", "line+cond+fsm+tgl+branch+assert", "-cm_dir", vdbPath);
+    if (sequence) simArgs.push(`+SEQ=${sequence}`);
+    if (enableVcd) simArgs.push(`+vcdfile=${vcdPath}`);
+    if (enableFsdb) simArgs.push(`+fsdbfile=${fsdbPath}`, `+fsdbfile+${fsdbPath}`);
+    if (effectiveCoverage)
+      simArgs.push("-cm", "line+cond+fsm+tgl+branch+assert", "-cm_dir", vdbPath);
     simArgs.push(...extraSimArgs);
 
-    try {
-      await execFileAsync(simvPath, simArgs, {
-        cwd: runDir,
-        env,
-        timeout: timeoutSeconds * 1000,
-        maxBuffer: 16 * 1024 * 1024,
-      });
-    } catch (err) {
-      simExit = typeof err?.code === "number" ? err.code : 1;
-    }
-    simLogText = await readFile(simLogPath, "utf8").catch(() => "");
-  } else {
-    simLogText = await readFile(compileLogPath, "utf8").catch(() => "");
+    const simConsole = join(runDir, "sim_console.log");
+    simulation = await runLoggedCommand(simvPath, simArgs, {
+      cwd: runDir,
+      env,
+      timeout: timeoutSeconds * 1000,
+      log: simConsole,
+    });
+    resultLog = (await stat(simLogPath).catch(() => null))?.size ? simLogPath : simConsole;
   }
+  const simLogText = await readFile(resultLog, "utf8");
+  const simExit = simulation?.exitCode ?? null;
 
-  // Optional URG coverage report generation
   let urgReportPath = null;
-  if (compileExit === 0 && enableCoverage && tools.urg) {
-    const urgOutDir = join(runDir, "urgReport");
-    try {
-      await execFileAsync(
+  let urgLogPath = null;
+  let urgExit = null;
+  let urgIssue = effectiveCoverage ? "URG_NOT_RUN" : null;
+  if (compileExit === 0 && simExit === 0 && effectiveCoverage) {
+    urgIssue = "URG_UNAVAILABLE";
+    if (tools.urg) {
+      const urgOutDir = join(runDir, "urgReport");
+      urgLogPath = join(runDir, "urg.log");
+      const urg = await runLoggedCommand(
         tools.urg,
         ["-full64", "-dir", vdbPath, "-format", "text", "-report", urgOutDir],
-        { cwd: runDir, env, timeout: 120_000 },
+        { cwd: runDir, env, timeout: 120_000, log: urgLogPath },
       );
-      const dash = join(urgOutDir, "dashboard.txt");
-      await stat(dash);
-      urgReportPath = dash;
-    } catch {
-      urgReportPath = null;
+      urgExit = urg.exitCode;
+      if (urgExit === 0) {
+        const dashboard = join(urgOutDir, "dashboard.txt");
+        const info = await stat(dashboard).catch(() => null);
+        urgIssue = info?.isFile() && info.size > 0 ? null : "URG_REPORT_MISSING";
+        if (!urgIssue) urgReportPath = dashboard;
+      } else {
+        urgIssue = urg.timedOut
+          ? "URG_TIMEOUT"
+          : classifyUrgFailure(await readFile(urgLogPath, "utf8"));
+      }
     }
   }
 
-  const postDigest = await computeSourceDigest(workspaceDir);
+  const postDigest = await digest();
 
   const witness = evaluateCheckerWitness({
     logText: simLogText,
-    file: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath)
-      .split(sep)
-      .join("/"),
+    file: relative(workspaceDir, resultLog).split(sep).join("/"),
     exitCode: compileExit !== 0 ? compileExit : simExit,
     checkerPattern,
     secondaryWitnessPattern,
@@ -237,40 +320,65 @@ export async function runVcsCase({
 
   const coverage = await evaluateCoverageDrivenGate({
     coverageText: urgReportPath ? await readFile(urgReportPath, "utf8") : simLogText,
+    reportIssue: verificationMode === "cdv" ? urgIssue : null,
     witnessResult: witness,
     targets: coverageTargets,
+    verificationMode,
     historyPath: join(runsRoot, "coverage-history.json"),
     runId,
   });
 
   // Discover FSDB waveform & simv.daidir
   const runEntries = await readdir(runDir).catch(() => []);
-  const fsdbFile = runEntries.find((f) => f.toLowerCase().endsWith(".fsdb")) || null;
+  const hasData = async (file) =>
+    stat(file).then(
+      (entry) => entry.isFile() && entry.size > 0,
+      () => false,
+    );
+  const fsdbFile = runEntries.find((f) => f.toLowerCase().endsWith(".fsdb"));
+  const fsdbReady = fsdbFile && (await hasData(join(runDir, fsdbFile)));
+  const vcdReady = await hasData(vcdPath);
   const daidirExists = await stat(join(runDir, "simv.daidir"))
     .then((s) => s.isDirectory())
     .catch(() => false);
 
   const report = {
     runId,
+    ...(workspaceId && { workspaceId }),
+    ...(workflowRunId && { workflowRunId }),
     caseName,
     seed,
+    verificationMode,
+    projectDirectory: relativeProject || ".",
+    tbTop,
+    sequence,
     uvmTestname,
     startedAt,
     endedAt: new Date().toISOString(),
     directory: relative(workspaceDir, runDir).split(sep).join("/"),
     compileExit,
+    compileTimedOut: compile.timedOut,
+    compileSignal: compile.signal,
     simExit,
+    simTimedOut: simulation?.timedOut ?? false,
+    simSignal: simulation?.signal ?? null,
     status: witness.verdict,
+    compileConsole: relative(workspaceDir, compileConsole).split(sep).join("/"),
+    compileLog: relative(workspaceDir, compileLog).split(sep).join("/"),
     preRunSourceSha256: preDigest.sha256,
     postRunSourceSha256: postDigest.sha256,
     sourceChangedDuringRun: witness.sourceTampered,
-    fsdbPath: fsdbFile ? relative(workspaceDir, join(runDir, fsdbFile)).split(sep).join("/") : null,
+    vcdPath: vcdReady ? relative(workspaceDir, vcdPath).split(sep).join("/") : null,
+    fsdbPath: fsdbReady
+      ? relative(workspaceDir, join(runDir, fsdbFile)).split(sep).join("/")
+      : null,
     dbDir: daidirExists
       ? relative(workspaceDir, join(runDir, "simv.daidir")).split(sep).join("/")
       : null,
-    simLog: relative(workspaceDir, compileExit === 0 ? simLogPath : compileLogPath)
-      .split(sep)
-      .join("/"),
+    simLog: relative(workspaceDir, resultLog).split(sep).join("/"),
+    urgExit,
+    urgIssue,
+    urgLog: urgLogPath ? relative(workspaceDir, urgLogPath).split(sep).join("/") : null,
     urgReport: urgReportPath ? relative(workspaceDir, urgReportPath).split(sep).join("/") : null,
     tools,
     witness,
@@ -284,7 +392,7 @@ export async function runVcsCase({
 /**
  * List recent VCS runs recorded under <workspace>/eda-vcs-runs.
  */
-export async function listVcsRuns(workspaceDir, limit = 30) {
+export async function listVcsRuns(workspaceDir, limit = 30, workspaceId, workflowRunId) {
   const runsRoot = join(workspaceDir, "eda-vcs-runs");
   const entries = await readdir(runsRoot, { withFileTypes: true }).catch(() => []);
   const reports = [];
@@ -293,6 +401,8 @@ export async function listVcsRuns(workspaceDir, limit = 30) {
     const reportPath = join(runsRoot, entry.name, "report.json");
     try {
       const parsed = JSON.parse(await readFile(reportPath, "utf8"));
+      if (workspaceId && parsed.workspaceId && parsed.workspaceId !== workspaceId) continue;
+      if (workflowRunId && parsed.workflowRunId !== workflowRunId) continue;
       reports.push(parsed);
     } catch {
       // ignore incomplete directories

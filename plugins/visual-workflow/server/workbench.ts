@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
@@ -25,11 +25,12 @@ import {
 } from "../shared/workflows.js";
 import { savedToolGroup, workflowToolNames } from "../shared/tool-groups.js";
 import { normalizeLegacyNodes } from "./graph-core/graph/index.js";
-import { compile, normalize, type Plan } from "./graphs.js";
+import { compile, graphPortIssues, normalize, type Plan } from "./graphs.js";
 import type { PaseoAgent, PaseoAgentConfig, PaseoApi } from "./paseo-types.js";
 import { afterSettled } from "./records.js";
 import type { Runner } from "./runner.js";
 import { readSqlite } from "./sqlite.js";
+import type { WorkflowCaller } from "./standalone-tools.js";
 import { workflowLabel, type registerTeam } from "./team.js";
 import type { TemplateRepository } from "./template-repository.js";
 import type { WorkflowStore } from "./workflow-store.js";
@@ -62,6 +63,7 @@ import { untilRunEnds, WorkflowServices, type Completion } from "./workbench-ser
 interface Runtime {
   store: WorkflowStore;
   templates: TemplateRepository;
+  ensureDefaultEdaTemplates(): Promise<void>;
   runner: Runner;
   teamGraph: ReturnType<typeof registerTeam>["graph"];
   beginGraph(
@@ -134,7 +136,10 @@ function makeDocument(raw: unknown, mode: "mode1" | "mode2"): FlowDocument {
   const data = asObject(raw);
   const nodes = normalizeLegacyNodes(z.array(z.json()).parse(data.nodes));
   const document = template.parse({ ...data, mode, nodes });
-  return { ...data, ...document, ...normalize(document) };
+  const normalized = { ...data, ...document, ...normalize(document) };
+  const problems = graphPortIssues(normalized);
+  if (problems.length) throw new WorkbenchError(400, "INVALID_PORTS", problems.join("\n"));
+  return normalized;
 }
 
 function viewRun(run: Run, runner: Pick<Runner, "has">): Run {
@@ -321,7 +326,7 @@ export function registerWorkbench(
   const init = () =>
     (ready ??= (async () => {
       await mkdir(root, { recursive: true, mode: 0o700 });
-      await runtime.templates.ready();
+      await runtime.ensureDefaultEdaTemplates();
       await assets.init();
       await assets.seedParentDuties();
     })().catch((error) => {
@@ -470,6 +475,19 @@ export function registerWorkbench(
     return { ...value, sessionId };
   }
 
+  async function workspaceDocuments(rows: FlowDocument[], workspaceId: string, paseo: PaseoApi) {
+    if (!workspaceId) return rows;
+    const sessionIds = [...new Set(rows.flatMap((row) => (row.sessionId ? [row.sessionId] : [])))];
+    const owners = await Promise.all(
+      sessionIds.map(async (sessionId) => {
+        const owner = (await paseo.agents.ref(sessionId).refresh())?.agent;
+        return owner?.workspaceId === workspaceId ? sessionId : null;
+      }),
+    );
+    const included = new Set(owners);
+    return rows.filter((row) => row.sessionId && included.has(row.sessionId));
+  }
+
   async function putInstance(args: Args, paseo: PaseoApi, mode: "mode1" | "mode2") {
     const value = makeDocument(mode === "mode1" ? args.flow : args.service, mode);
     const usable = await session(args.sessionId, paseo);
@@ -529,17 +547,21 @@ export function registerWorkbench(
   async function launch(
     document: FlowDocument & { sessionId: string },
     paseo: PaseoApi,
-    request?: { prompt?: string; parentAgentId?: string },
+    request?: { prompt?: string; parentAgentId?: string; caller?: WorkflowCaller },
   ) {
     closed.signal.throwIfAborted();
     const owner = await session(document.sessionId, paseo);
+    if (request?.caller && owner.workspaceId !== request.caller.workspaceId)
+      throw new Error("The workflow conversation is no longer in this workspace.");
+    const provider = await defaultProvider();
+    request?.caller?.signal.throwIfAborted();
     const rawPrompt =
       request?.prompt || text(document.meta?.prompt) || document.description || document.name;
     return runtime.beginGraph(
       runnable(document),
       {
         workspaceId: owner.workspaceId,
-        defaultProvider: await defaultProvider(),
+        defaultProvider: provider,
         prompt: rawPrompt.slice(0, 32768),
         sessionId: owner.id,
         flowId: document.id,
@@ -549,14 +571,40 @@ export function registerWorkbench(
     );
   }
 
-  async function run(args: Args, paseo: PaseoApi, resumeOnly = false, scheduledStart = false) {
+  async function selectedRun(
+    sessionId: string,
+    flowId: string,
+    runId?: string,
+    workspaceId?: string,
+  ) {
+    const previous = runId ? await runState(runId, sessionId) : await activeRun(sessionId, flowId);
+    if (
+      (runId && previous?.flowId !== flowId) ||
+      (workspaceId && previous && previous.workspaceId !== workspaceId)
+    ) {
+      throw new WorkbenchError(404, "RUN_NOT_FOUND", "Workflow run not found for this instance.");
+    }
+    return previous;
+  }
+
+  async function runInstance(
+    args: Args,
+    paseo: PaseoApi,
+    options: { resumeOnly?: boolean; scheduledStart?: boolean; caller?: WorkflowCaller } = {},
+  ) {
+    const { resumeOnly, scheduledStart, caller } = options;
     const sessionId = agentId.parse(args.sessionId);
     const flowId = id.parse(args.id ?? args.flowId);
     return exclusive(`run:${sessionId}:${flowId}`, async () => {
+      closed.signal.throwIfAborted();
+      caller?.signal.throwIfAborted();
       const doc = await instance({ ...args, sessionId, flowId }, "mode1");
-      const previous = args.runId
-        ? await runState(id.parse(args.runId), sessionId)
-        : await activeRun(sessionId, doc.id);
+      const previous = await selectedRun(
+        sessionId,
+        doc.id,
+        id.optional().parse(args.runId || undefined),
+        caller?.workspaceId,
+      );
       if (scheduledStart && previous) {
         throw new WorkbenchError(
           409,
@@ -564,12 +612,18 @@ export function registerWorkbench(
           "The workflow instance already has an unfinished run.",
         );
       }
-      if (args.runId && (!previous || previous.flowId !== doc.id)) {
-        throw new WorkbenchError(404, "RUN_NOT_FOUND", "Workflow run not found for this instance.");
-      }
-      if (previous?.status === "running") return snapshot(previous);
+      if (previous?.status === "running") return previous;
       if (previous && !["completed", "cancelled"].includes(previous.status)) {
-        const result = await runtime.control(
+        if (caller) {
+          if (!args.runId) {
+            throw new Error(`Run ${previous.id} is unfinished. Supply its runId to resume it.`);
+          }
+          const active = await activeRun(sessionId, flowId);
+          if (active && active.id !== previous.id)
+            throw new Error("This workflow instance already has another unfinished run.");
+          caller.signal.throwIfAborted();
+        }
+        return runtime.control(
           {
             id: previous.id,
             workspaceId: previous.workspaceId,
@@ -577,7 +631,6 @@ export function registerWorkbench(
           },
           paseo,
         );
-        return snapshot(result);
       }
       if (resumeOnly)
         throw new WorkbenchError(
@@ -585,10 +638,16 @@ export function registerWorkbench(
           "RUN_NOT_RESUMABLE",
           "There is no paused or interrupted workflow to resume.",
         );
-      return snapshot(
-        await launch(doc, paseo, { prompt: promptInput.optional().parse(args.prompt) }),
-      );
+      return launch(doc, paseo, {
+        prompt: promptInput.optional().parse(args.prompt),
+        parentAgentId: caller?.sessionId,
+        caller,
+      });
     });
+  }
+
+  async function run(args: Args, paseo: PaseoApi, resumeOnly = false, scheduledStart = false) {
+    return snapshot(await runInstance(args, paseo, { resumeOnly, scheduledStart }));
   }
 
   async function stopRun(args: Args, paseo: PaseoApi) {
@@ -865,8 +924,12 @@ export function registerWorkbench(
         throw new WorkbenchError(404, "TEMPLATE_NOT_FOUND", "Workflow template not found.");
       return { deleted };
     },
-    listWorkflows: (args) =>
-      flowStore.listWorkflows(agentId.optional().parse(args.sessionId || undefined)),
+    listWorkflows: async (args, paseo) =>
+      workspaceDocuments(
+        await flowStore.listWorkflows(agentId.optional().parse(args.sessionId || undefined)),
+        text(args.workspaceId),
+        paseo,
+      ),
     getWorkflow: (args) => instance(args, "mode1"),
     putWorkflow: (args, paseo) => putInstance(args, paseo, "mode1"),
     deleteWorkflow: async (args) => {
@@ -882,10 +945,14 @@ export function registerWorkbench(
         return { deleted: await flowStore.deleteWorkflow(sessionId, instanceId) };
       });
     },
-    listServices: async (args) =>
-      (await flowStore.listServices(agentId.optional().parse(args.sessionId || undefined))).map(
-        (doc) => services.view(doc),
-      ),
+    listServices: async (args, paseo) =>
+      (
+        await workspaceDocuments(
+          await flowStore.listServices(agentId.optional().parse(args.sessionId || undefined)),
+          text(args.workspaceId),
+          paseo,
+        )
+      ).map((doc) => services.view(doc)),
     getService: async (args) => services.view(await instance(args, "mode2")),
     putService: (args, paseo) => putInstance(args, paseo, "mode2"),
     deleteService: async (args) => {
@@ -931,33 +998,55 @@ export function registerWorkbench(
     run: (args, paseo) => run(args, paseo),
     runResume: (args, paseo) => run(args, paseo, true),
     runStop: stopRun,
-    runStatus: async (args) => {
+    runStatus: async (args, paseo) => {
       const runId = id.parse(args.runId);
       const sessionId = agentId.parse(args.sessionId);
       const state = await runState(runId, sessionId);
-      if (state) return snapshot(state);
+      if (state) {
+        if (!args.workspaceId || state.workspaceId === args.workspaceId) return snapshot(state);
+        throw new WorkbenchError(404, "RUN_NOT_FOUND", "Workflow run not found.");
+      }
       const historical = await flowStore.getRun(runId);
-      if (historical?.sessionId === sessionId) return { ...historical, historical: true };
+      if (historical?.sessionId === sessionId) {
+        const workspaceId =
+          historical.workspaceId ??
+          (args.workspaceId && (await paseo.agents.ref(sessionId).refresh())?.agent?.workspaceId);
+        if (!args.workspaceId || workspaceId === args.workspaceId)
+          return { ...historical, historical: true };
+      }
       throw new WorkbenchError(404, "RUN_NOT_FOUND", "Workflow run not found.");
     },
-    runHistory: async (args) => {
+    runHistory: async (args, paseo) => {
       const flowId = id.parse(args.flowId);
       const sessionId = agentId.parse(args.sessionId);
-      const historical = (await flowStore.listRuns(flowId, sessionId)).map((row) =>
-        Object.assign({}, row, { historical: true }),
-      );
+      const rows = await flowStore.listRuns(flowId, sessionId);
+      const ownerWorkspace =
+        args.workspaceId && rows.some((row) => !row.workspaceId)
+          ? (await paseo.agents.ref(sessionId).refresh())?.agent?.workspaceId
+          : undefined;
+      const historical = rows
+        .filter(
+          (row) => !args.workspaceId || (row.workspaceId ?? ownerWorkspace) === args.workspaceId,
+        )
+        .map((row) => Object.assign({}, row, { historical: true }));
       const recent = (await runtime.store.read()).runs
-        .filter((row) => row.flowId === flowId && row.sessionId === sessionId)
+        .filter(
+          (row) =>
+            row.flowId === flowId &&
+            row.sessionId === sessionId &&
+            (!args.workspaceId || row.workspaceId === args.workspaceId),
+        )
         .slice(-100)
         .toReversed()
         .map((row) => snapshot(viewRun(row, runtime.runner)));
       return [...recent, ...historical];
     },
-    activeRuns: async () =>
+    activeRuns: async (args) =>
       (await runtime.store.read()).runs
         .filter(
           (row) =>
             row.flowId &&
+            (!args.workspaceId || row.workspaceId === args.workspaceId) &&
             row.sessionId &&
             (row.status === "paused" ||
               row.status === "permission" ||
@@ -1152,6 +1241,33 @@ export function registerWorkbench(
   });
   return {
     defaultProvider,
+    agentInstances: {
+      async create(blueprint: Template, name: string | undefined, caller: WorkflowCaller) {
+        if (blueprint.mode !== "mode1") throw new Error("Choose a manual workflow template.");
+        const document = template.parse({
+          ...blueprint,
+          id: `flow-${randomUUID()}`,
+          name: name ?? blueprint.name,
+          revision: 0,
+          meta: { ...blueprint.meta, sourceTemplateId: blueprint.id },
+        });
+        compile(document);
+        closed.signal.throwIfAborted();
+        caller.signal.throwIfAborted();
+        return flowStore.saveWorkflow(document, caller.sessionId);
+      },
+      async run(
+        request: { flowId: string; runId?: string; prompt?: string },
+        caller: WorkflowCaller,
+        paseo: PaseoApi,
+      ) {
+        await connect(paseo);
+        return runInstance({ ...request, sessionId: caller.sessionId }, paseo, {
+          caller,
+          resumeOnly: request.runId !== undefined,
+        });
+      },
+    },
     async close() {
       closed.abort();
       scheduler.dispose();

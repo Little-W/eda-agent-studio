@@ -31,6 +31,11 @@ if {[catch {
     }
     # 在当前工具会话中执行所选阶段。早期计划分支可提前返回，成功后正常结束进程。
     source [file join $script_dir $script]
+    if {[info exists ::dft_completion_file]} {
+        set completed [open $::dft_completion_file {WRONLY CREAT EXCL}]
+        puts $completed $stage
+        close $completed
+    }
 } message options]} {
     puts stderr [dict get $options -errorinfo]
     exit 1

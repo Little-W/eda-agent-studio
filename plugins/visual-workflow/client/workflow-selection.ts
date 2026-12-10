@@ -40,6 +40,7 @@ function resolveWorkflowTarget(
 ) {
   if (!data) return {};
   const routeWorkspace = workspaceById.get(routeWorkspaceId ?? "");
+  if (routeWorkspaceId && !routeWorkspace && !projectId) return {};
   const requestedSession = data.sessions.find((entry) => entry.id === sessionId);
   const sessionWorkspace = requestedSession && workspaceById.get(requestedSession.workspaceId);
   const preferredProjectId = projectId || routeWorkspace?.projectId || sessionWorkspace?.projectId;

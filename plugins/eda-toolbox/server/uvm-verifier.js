@@ -1,6 +1,17 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -9,52 +20,62 @@ const PREFIX_RE = /^[a-z][a-z0-9_]*$/;
 const IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
 function validateUvmParams({ prefix, dutTop, tbTop, clock, reset, clockPeriodNs }) {
-  if (!PREFIX_RE.test(prefix)) {
+  if (typeof prefix !== "string" || !PREFIX_RE.test(prefix)) {
     throw new Error(`Invalid UVM prefix '${prefix}': must match /^[a-z][a-z0-9_]*$/`);
   }
-  if (!IDENT_RE.test(dutTop)) {
+  if (typeof dutTop !== "string" || !IDENT_RE.test(dutTop)) {
     throw new Error(`Invalid DUT top '${dutTop}': must be a valid Verilog identifier`);
   }
-  if (tbTop && !IDENT_RE.test(tbTop)) {
+  if (typeof tbTop !== "string" || !IDENT_RE.test(tbTop)) {
     throw new Error(`Invalid TB top '${tbTop}': must be a valid Verilog identifier`);
   }
-  if (!IDENT_RE.test(clock)) {
+  if (typeof clock !== "string" || !IDENT_RE.test(clock)) {
     throw new Error(`Invalid clock signal '${clock}': must be a valid Verilog identifier`);
   }
-  if (!IDENT_RE.test(reset)) {
+  if (typeof reset !== "string" || !IDENT_RE.test(reset)) {
     throw new Error(`Invalid reset signal '${reset}': must be a valid Verilog identifier`);
   }
-  if (!Number.isFinite(clockPeriodNs) || clockPeriodNs <= 0) {
-    throw new Error(`Invalid clockPeriodNs '${clockPeriodNs}': must be a positive number`);
+  if (clock === reset || dutTop === tbTop) {
+    throw new Error("Clock and reset must be distinct, as must DUT and testbench tops");
+  }
+  if (!Number.isFinite(clockPeriodNs) || clockPeriodNs < 0.002) {
+    throw new Error(
+      `Invalid clockPeriodNs '${clockPeriodNs}': must be at least 0.002 ns at 1 ps precision`,
+    );
   }
 }
 
-async function copyAndSubstitute(srcDir, destDir, replacements, createdFiles, rootDest) {
+async function copyAndSubstitute(srcDir, destDir, substitute) {
   await mkdir(destDir, { recursive: true });
   const entries = await readdir(srcDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (entry.name === "__pycache__" || entry.name === ".DS_Store") continue;
-    let outName = entry.name;
-    for (const [token, val] of Object.entries(replacements)) {
-      outName = outName.replaceAll(token, val);
-    }
+    if (
+      [
+        "instantiate.py",
+        "template.json",
+        "__pycache__",
+        ".DS_Store",
+        ".git",
+        "logs",
+        "csrc",
+        "simv.daidir",
+      ].includes(entry.name)
+    )
+      continue;
+    const outName = substitute(entry.name);
     const srcPath = join(srcDir, entry.name);
     const dstPath = join(destDir, outName);
     if (entry.isDirectory()) {
-      await copyAndSubstitute(srcPath, dstPath, replacements, createdFiles, rootDest);
+      await copyAndSubstitute(srcPath, dstPath, substitute);
     } else if (entry.isFile()) {
-      let text = await readFile(srcPath, "utf8");
-      for (const [token, val] of Object.entries(replacements)) {
-        text = text.replaceAll(token, val);
-      }
-      await writeFile(dstPath, text, "utf8");
-      createdFiles.push(relative(rootDest, dstPath).split(sep).join("/"));
+      const text = await readFile(srcPath, "utf8");
+      await writeFile(dstPath, substitute(text), { mode: (await stat(srcPath)).mode & 0o777 });
     }
   }
 }
 
 async function collectFiles(dir, rootDir, out = []) {
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -102,59 +123,102 @@ export async function generateUvmEnvironment({
     clockPeriodNs,
   });
 
-  const scriptPath = join(templateRoot, "scripts", "instantiate.py");
-  let engine = "js-fallback";
-  let createdFiles = [];
-
+  const rtlPaths = rtlFiles.map((file) => {
+    if (typeof file !== "string" || !file || /[\r\n\0"]/.test(file) || /^[+-]/.test(file)) {
+      throw new Error("Expected an RTL source path in rtlFiles");
+    }
+    return /\s/.test(file) ? `"${file}"` : file;
+  });
+  const root = await realpath(templateRoot);
+  destDir = resolve(destDir);
+  if (destDir === root || destDir.startsWith(root + sep)) {
+    throw new Error("Choose a destination outside the template");
+  }
+  await mkdir(dirname(destDir), { recursive: true });
+  const parent = await realpath(dirname(destDir));
+  if (parent === root || parent.startsWith(root + sep) || destDir === root) {
+    throw new Error("Choose a destination outside the template");
+  }
   try {
-    await stat(scriptPath);
-    await execFileAsync(
-      "python3",
-      [
-        scriptPath,
-        "--dest",
-        destDir,
-        "--prefix",
-        prefix,
-        "--dut-top",
-        dutTop,
-        "--tb-top",
-        effectiveTbTop,
-        "--clock",
-        clock,
-        "--reset",
-        reset,
-        "--clock-period-ns",
-        String(clockPeriodNs),
-      ],
-      { timeout: 30_000 },
-    );
-    engine = "instantiate.py";
-    createdFiles = await collectFiles(destDir, destDir);
-  } catch {
-    const replacements = {
-      __PREFIX__: prefix,
-      __DUT_TOP__: dutTop,
-      __TB_TOP__: effectiveTbTop,
-      __CLOCK__: clock,
-      __RESET__: reset,
-      __CLOCK_PERIOD_NS__: String(clockPeriodNs),
-    };
-    await copyAndSubstitute(templateRoot, destDir, replacements, createdFiles, destDir);
+    if ((await readdir(destDir)).length) throw new Error(`Destination is not empty: ${destDir}`);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
   }
 
-  if (rtlFiles.length > 0) {
-    const rtlFilelistPath = join(destDir, "vcs_com", "rtl.f");
-    const header = [
-      `// Auto-populated RTL filelist for DUT top '${dutTop}'`,
-      ...rtlFiles.map((f) => String(f).trim()).filter(Boolean),
-      "",
-    ].join("\n");
-    await mkdir(join(destDir, "vcs_com"), { recursive: true });
-    await writeFile(rtlFilelistPath, header, "utf8");
-    if (!createdFiles.includes("vcs_com/rtl.f")) createdFiles.push("vcs_com/rtl.f");
+  const staging = await mkdtemp(join(parent, ".uvm-"));
+  let engine = "instantiate.py";
+  let createdFiles;
+  try {
+    const script = join(root, "scripts", "instantiate.py");
+    await stat(script);
+    try {
+      await execFileAsync(
+        "python3",
+        [
+          script,
+          "--dest",
+          staging,
+          "--prefix",
+          prefix,
+          "--dut-top",
+          dutTop,
+          "--tb-top",
+          effectiveTbTop,
+          "--clock",
+          clock,
+          "--reset",
+          reset,
+          "--clock-period-ns",
+          String(clockPeriodNs),
+        ],
+        { timeout: 30_000 },
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      engine = "js-fallback";
+      const replacements = {
+        __PREFIX__: prefix,
+        __DUT_TOP__: dutTop,
+        __TB_TOP__: effectiveTbTop,
+        __CLOCK__: clock,
+        __RESET__: reset,
+        __CLOCK_PERIOD_NS__: String(clockPeriodNs),
+      };
+      const tokens = new RegExp(Object.keys(replacements).join("|"), "g");
+      await copyAndSubstitute(root, staging, (text) =>
+        text.replace(tokens, (token) => replacements[token]),
+      );
+      await writeFile(
+        join(staging, ".uvm_template.json"),
+        JSON.stringify(
+          {
+            template: "generic-uvm-environment",
+            source_template: root,
+            prefix,
+            dut_top: dutTop,
+            tb_top: effectiveTbTop,
+            clock,
+            reset,
+            clock_period_ns: String(clockPeriodNs),
+          },
+          null,
+          2,
+        ) + "\n",
+      );
+    }
+    if (rtlPaths.length) {
+      await writeFile(join(staging, "vcs_com", "rtl.f"), rtlPaths.join("\n") + "\n");
+    }
+    createdFiles = await collectFiles(staging, staging);
+    if (process.platform === "win32") {
+      await rmdir(destDir).catch((error) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+    }
+    await rename(staging, destDir);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
   }
-
   createdFiles.sort();
   return {
     destDir,
@@ -177,11 +241,16 @@ export async function generateUvmEnvironment({
       verifFilelist: "vcs_com/verif.f",
     },
     nextSteps: [
-      `Connect ${dutTop} ports in tb/${prefix}_if.sv and tb/${prefix}_tb.sv.`,
-      `Implement protocol drive/sample logic in env/agent/${prefix}_driver.sv and ${prefix}_monitor.sv.`,
-      `Run simulation (VCS / Verilator / iverilog) and pass the log + VCD to eda_uvm_analyze_log & eda_waveform_trace.`,
+      `Check ${dutTop} port connections in tb/${prefix}_tb.sv against the design interface.`,
+      `Adapt the driver, monitor and readback sequence if the DUT differs from the example register bus.`,
+      `Run make comp and make run with VCS and UVM 1.2. Analyze the run log with eda_uvm_analyze_log.`,
     ],
   };
+}
+
+function timeInNs(value, unit) {
+  const scale = { fs: 1e-6, ps: 1e-3, ns: 1, us: 1e3, ms: 1e6, s: 1e9 };
+  return Number.isFinite(value) && unit ? value * scale[unit.toLowerCase()] : null;
 }
 
 /**
@@ -197,9 +266,11 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
     fatal: 0,
     assertionsFailed: 0,
     mismatches: 0,
+    simulatorErrors: 0,
   };
   let summaryCounts = null;
-  let inSummary = false;
+  let rtlChecksCompleted = false;
+  let sawUvm = false;
 
   const coverage = {
     functional: null,
@@ -222,38 +293,35 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
 
   for (let i = 0; i < lines.length; i += 1) {
     const lineNo = i + 1;
-    const line = lines[i];
+    const line = lines[i].trim().replace(/^#\s*/, "");
 
     if (/---\s*UVM Report Summary\s*---/i.test(line)) {
-      inSummary = true;
-      summaryCounts = { info: null, warning: null, error: null, fatal: null };
+      sawUvm = true;
+      summaryCounts = {};
       continue;
     }
-    if (inSummary && summaryCounts) {
-      const mInfo = line.match(/UVM_INFO\s*:\s*(\d+)/);
-      const mWarn = line.match(/UVM_WARNING\s*:\s*(\d+)/);
-      const mErr = line.match(/UVM_ERROR\s*:\s*(\d+)/);
-      const mFatal = line.match(/UVM_FATAL\s*:\s*(\d+)/);
-      if (mInfo) summaryCounts.info = Number.parseInt(mInfo[1], 10);
-      if (mWarn) summaryCounts.warning = Number.parseInt(mWarn[1], 10);
-      if (mErr) summaryCounts.error = Number.parseInt(mErr[1], 10);
-      if (mFatal) summaryCounts.fatal = Number.parseInt(mFatal[1], 10);
-      if (line.trim() === "" && summaryCounts.fatal !== null) inSummary = false;
+    const total = line.match(/^UVM_(INFO|WARNING|ERROR|FATAL)\s*:\s*(\d+)\s*$/);
+    if (total) {
+      sawUvm = true;
+      const severity = total[1].toLowerCase();
+      const value = Number(total[2]);
+      if (summaryCounts) summaryCounts[severity] = value;
+      counts[severity] = Math.max(counts[severity], value);
       continue;
     }
 
     // Standard UVM message:
     // UVM_ERROR tb/dut_scb.sv(45) @ 120ns: uvm_test_top.env.scb [SCB_ERR] Data mismatch on signal=out_data
     const uvmMatch = line.match(
-      /^(UVM_INFO|UVM_WARNING|UVM_ERROR|UVM_FATAL)\s+(?:([^\s(]+)\((\d+)\)\s+)?@\s*([\d.]+)\s*(ps|ns|us|fs)?\s*:\s*([^\[]+)\[([^\]]+)\]\s*(.*)$/,
+      /^(UVM_INFO|UVM_WARNING|UVM_ERROR|UVM_FATAL)\s+(?:([^\s(]+)\((\d+)\)\s+)?@\s*([\d.]+)\s*(fs|ps|ns|us|ms|s)?\s*:\s*([^\[]+)\[([^\]]+)\]\s*(.*)$/,
     );
     if (uvmMatch) {
+      sawUvm = true;
       const level = uvmMatch[1];
       const sourceFile = uvmMatch[2] || null;
       const sourceLine = uvmMatch[3] ? Number.parseInt(uvmMatch[3], 10) : null;
       const rawTime = Number.parseFloat(uvmMatch[4]);
-      const unit = (uvmMatch[5] || "ns").toLowerCase();
-      const timeNs = unit === "ps" ? rawTime / 1000 : unit === "us" ? rawTime * 1000 : rawTime;
+      const timeNs = timeInNs(rawTime, uvmMatch[5]);
       const component = uvmMatch[6].trim();
       const msgId = uvmMatch[7].trim();
       const detail = uvmMatch[8].trim();
@@ -275,7 +343,7 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
           category: "uvm",
           severity: level === "UVM_WARNING" ? "warning" : "error",
           level,
-          title: `${level} [${msgId}] @ ${uvmMatch[4]}${uvmMatch[5] || "ns"}`,
+          title: `${level} [${msgId}] @ ${uvmMatch[4]}${uvmMatch[5] || ""}`,
           detail: `${component}: ${detail}`,
           timeNs,
           component,
@@ -289,10 +357,10 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
     }
 
     // SVA / $error / assertion failure
-    if (/(?:Assertion|SVA)\s+.*(?:failed|error)|\$error\b/i.test(line)) {
+    if (/\b(?:Assertion|SVA)\b.*\b(?:failed|failure|error)\b/i.test(line)) {
       counts.assertionsFailed += 1;
-      const tMatch = line.match(/(?:@|at\s+time)\s*([\d.]+)\s*(ps|ns|us)?/i);
-      const timeNs = tMatch ? Number.parseFloat(tMatch[1]) : null;
+      const tMatch = line.match(/(?:@|at\s+time)\s*([\d.]+)\s*(fs|ps|ns|us|ms|s)?/i);
+      const timeNs = tMatch ? timeInNs(Number(tMatch[1]), tMatch[2]) : null;
       if (timeNs !== null) recordFailureTime(timeNs);
       const locMatch = line.match(/([a-zA-Z0-9_./-]+\.(?:sv|svh|v)):(\d+)/);
       findingCounter += 1;
@@ -311,14 +379,47 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
       continue;
     }
 
+    const otherUvm = line.match(/^UVM_(ERROR|FATAL|WARNING|INFO)\b/);
+    if (otherUvm) {
+      sawUvm = true;
+      counts[otherUvm[1].toLowerCase()]++;
+    }
+    const simulatorFailure =
+      /^(?:\*\*\s+(?:Error|Fatal)\b|(?:\[\d+\]\s*)?%Error\b|(?:Error|Fatal)(?:-|:)|(?:xrun|xmelab|xmvlog|xmsim):\s*\*[EF],|.+:\d+:\s*(?:syntax error|error:))/i.test(
+        line,
+      );
+    if (simulatorFailure || (otherUvm && /ERROR|FATAL/.test(otherUvm[1]))) {
+      if (simulatorFailure) counts.simulatorErrors++;
+      findings.push({
+        id: `log-${++findingCounter}`,
+        category: otherUvm ? "uvm" : "simulator",
+        severity: "error",
+        level: otherUvm ? otherUvm[0] : "SIMULATOR_ERROR",
+        title: line,
+        detail: line,
+        file,
+        lineNumber: lineNo,
+        logLineNumber: lineNo,
+      });
+      continue;
+    }
+    const rtlSummary =
+      line.match(/^(?:Hint:\s*)?Mismatches:\s*(\d+)\s+in\s+([1-9]\d*)\s+samples\b/i) ||
+      line.match(/^Hint:\s*Total mismatched samples is (\d+) out of ([1-9]\d*) samples\b/i);
+    if (rtlSummary) {
+      rtlChecksCompleted = true;
+      counts.mismatches = Math.max(counts.mismatches, Number(rtlSummary[1]));
+    }
+
     // VerilogEval / Icarus Verilog mismatch line
     const mismatchMatch = line.match(
-      /Output\s+'([^']+)'\s+has\s+(\d+)\s+mismatches?\.?\s*(?:First mismatch occurred at time\s+(\d+))?/i,
+      /Output\s+'([^']+)'\s+has\s+(\d+)\s+mismatch(?:es)?\.?\s*(?:First mismatch occurred at time\s+(\d+(?:\.\d+)?)\s*(fs|ps|ns|us|ms|s)?)?/i,
     );
     if (mismatchMatch) {
       const sig = mismatchMatch[1];
       const count = Number.parseInt(mismatchMatch[2], 10);
-      const t = mismatchMatch[3] ? Number.parseInt(mismatchMatch[3], 10) : null;
+      if (!count) continue;
+      const t = timeInNs(Number(mismatchMatch[3]), mismatchMatch[4]);
       counts.mismatches += count;
       suggestedSignals.add(sig);
       if (t !== null) recordFailureTime(t);
@@ -351,17 +452,14 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
     if (assertCov) coverage.assertion = Number.parseFloat(assertCov[1]);
   }
 
-  // Prefer official UVM Report Summary totals if present
-  if (summaryCounts) {
-    if (summaryCounts.info !== null) counts.info = summaryCounts.info;
-    if (summaryCounts.warning !== null) counts.warning = summaryCounts.warning;
-    if (summaryCounts.error !== null) counts.error = summaryCounts.error;
-    if (summaryCounts.fatal !== null) counts.fatal = summaryCounts.fatal;
-  }
+  const completed = sawUvm
+    ? summaryCounts !== null &&
+      ["info", "warning", "error", "fatal"].every((key) => key in summaryCounts)
+    : rtlChecksCompleted;
 
   let score = 100;
   score -= counts.fatal * 40;
-  score -= counts.error * 15;
+  score -= (counts.error + counts.simulatorErrors) * 15;
   score -= counts.assertionsFailed * 15;
   score -=
     counts.mismatches > 0 ? Math.min(35, 15 + Math.ceil(Math.log2(counts.mismatches + 1)) * 5) : 0;
@@ -370,17 +468,23 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
   score = Math.max(0, Math.min(100, score));
 
   const hasHardFailure =
-    counts.fatal > 0 || counts.error > 0 || counts.assertionsFailed > 0 || counts.mismatches > 0;
+    counts.simulatorErrors > 0 ||
+    counts.fatal > 0 ||
+    counts.error > 0 ||
+    counts.assertionsFailed > 0 ||
+    counts.mismatches > 0;
   const verdict = hasHardFailure
     ? "FAIL"
-    : counts.warning > 0 || (coverage.functional !== null && coverage.functional < 90)
-      ? "WARN"
-      : "PASS";
+    : !completed
+      ? "INCOMPLETE"
+      : counts.warning > 0 || (coverage.functional !== null && coverage.functional < 90)
+        ? "WARN"
+        : "PASS";
 
   const recommendations = [];
   if (hasHardFailure) {
     recommendations.push(
-      `Simulation failed with ${counts.fatal} UVM_FATAL, ${counts.error} UVM_ERROR, ${counts.assertionsFailed} assertion failure(s), and ${counts.mismatches} output mismatch(es).`,
+      `Simulation failed with ${counts.fatal} UVM_FATAL, ${counts.error} UVM_ERROR, ${counts.assertionsFailed} assertion failure(s), ${counts.simulatorErrors} simulator error(s), and ${counts.mismatches} output mismatch(es).`,
     );
     if (firstFailureTimeNs !== null) {
       recommendations.push(
@@ -389,19 +493,23 @@ export function analyzeUvmLog(logText, { file = "simulation.log", vcdPath = null
         }${vcdPath ? ` on ${vcdPath}` : ""} to backtrace driving RTL logic.`,
       );
     }
+  } else if (!completed) {
+    recommendations.push("Supply the complete UVM report summary or RTL mismatch summary.");
   } else if (verdict === "WARN") {
     recommendations.push(
       "Simulation passed without errors, but warnings or sub-90% coverage remain. Expand constrained-random sequences or review UVM_WARNING items.",
     );
   } else {
-    recommendations.push("UVM simulation passed cleanly with zero errors/fatals.");
+    recommendations.push("The simulation summary reports no failures.");
   }
 
   return {
     file,
     vcdPath,
     verdict,
-    score,
+    completed,
+    isUvm: sawUvm,
+    score: verdict === "INCOMPLETE" ? null : score,
     counts,
     coverage,
     firstFailureTimeNs,

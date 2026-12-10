@@ -493,13 +493,13 @@ export class HubRelationshipHarness {
   private failNextModeChange = false;
   private observedEnrollments = 0;
   private observedSockets = 0;
-  private readonly codex: ControlledAgentClient;
+  private readonly agentCore: ControlledAgentClient;
 
   private constructor(
     private readonly mcpEnabled: boolean,
     private readonly agentClients?: Partial<Record<AgentProvider, AgentClient>>,
   ) {
-    this.codex = new ControlledAgentClient(
+    this.agentCore = new ControlledAgentClient(
       createTestAgentClients({
         supportsMcpServers: mcpEnabled,
         closeSession: async () => {
@@ -519,8 +519,8 @@ export class HubRelationshipHarness {
           }
           this.providerPrompts.push(prompt);
         },
-      }).codex,
-      createTestAgentClients({ supportsMcpServers: mcpEnabled }).codex,
+      }).agent_core,
+      createTestAgentClients({ supportsMcpServers: mcpEnabled }).agent_core,
     );
   }
 
@@ -794,7 +794,7 @@ export class HubRelationshipHarness {
   }
 
   holdAgentCreation(): void {
-    this.codex.holdCreation();
+    this.agentCore.holdCreation();
   }
 
   beginOwnedCreate(
@@ -814,7 +814,11 @@ export class HubRelationshipHarness {
       toolPolicy?: AgentSessionConfig["toolPolicy"];
     } = {},
   ): void {
-    const { prompt = "Create through the Hub", provider = "codex", ...requestOptions } = options;
+    const {
+      prompt = "Create through the Hub",
+      provider = "agent_core",
+      ...requestOptions
+    } = options;
     this.latestSocket().socket.receive({
       type: "hub.execution.agent.create.request",
       requestId,
@@ -827,11 +831,11 @@ export class HubRelationshipHarness {
   }
 
   async agentCreationAttempts(count: number): Promise<void> {
-    await this.codex.creationAt(count);
+    await this.agentCore.creationAt(count);
   }
 
   finishAgentCreation(): void {
-    this.codex.finishCreation();
+    this.agentCore.finishCreation();
   }
 
   async ownedCreateResult(requestId: string): Promise<SessionOutboundMessage> {
@@ -938,7 +942,7 @@ export class HubRelationshipHarness {
 
   async createForeignExecution(executionId: string): Promise<string> {
     const agent = await this.daemon!.agentManager.createAgent(
-      { provider: "codex", cwd: this.root },
+      { provider: "agent_core", cwd: this.root },
       undefined,
       {
         workspaceId: "foreign-workspace",
@@ -974,15 +978,15 @@ export class HubRelationshipHarness {
   }
 
   providerCreations(): number {
-    return this.codex.creations;
+    return this.agentCore.creations;
   }
 
   executionProviderCreations(): number {
-    return this.codex.createdConfigs.filter((config) => config.internal !== true).length;
+    return this.agentCore.createdConfigs.filter((config) => config.internal !== true).length;
   }
 
   providerResumes(): number {
-    return this.codex.resumes;
+    return this.agentCore.resumes;
   }
 
   providerPromptTexts(): string[] {
@@ -992,7 +996,7 @@ export class HubRelationshipHarness {
   }
 
   latestProviderCreateConfig(): AgentSessionConfig | null {
-    return this.codex.createdConfigs.at(-1) ?? null;
+    return this.agentCore.createdConfigs.at(-1) ?? null;
   }
 
   hubMessages(): SessionOutboundMessage[] {
@@ -1000,7 +1004,7 @@ export class HubRelationshipHarness {
   }
 
   latestCreatedCwd(): string | null {
-    return this.codex.createdConfigs.at(-1)?.cwd ?? null;
+    return this.agentCore.createdConfigs.at(-1)?.cwd ?? null;
   }
 
   repoRoot(): string {
@@ -1195,7 +1199,7 @@ export class HubRelationshipHarness {
 
   async createUnrelatedLocalAgent(): Promise<string> {
     const agent = await this.daemon!.agentManager.createAgent(
-      { provider: "codex", cwd: this.root },
+      { provider: "agent_core", cwd: this.root },
       undefined,
       { workspaceId: "local-workspace" },
     );
@@ -1445,7 +1449,7 @@ export class HubRelationshipHarness {
       mcpDebug: false,
       agentClients: this.agentClients ?? {
         ...createTestAgentClients(),
-        codex: this.codex,
+        agent_core: this.agentCore,
       },
       agentStoragePath: path.join(this.paseoHome, "agents"),
       relayEnabled: false,
@@ -1654,7 +1658,7 @@ export class HubRelationshipHarness {
   private ownedCreateInput(executionId: string) {
     return {
       executionId,
-      provider: "codex",
+      provider: "agent_core",
       cwd: this.root,
       prompt: "Create through the Hub",
     };

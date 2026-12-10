@@ -41,6 +41,7 @@ tsconfig.tsbuildinfo
 *.sublime-*
 
 # Testing
+.artifacts/
 coverage/
 
 # Playwright

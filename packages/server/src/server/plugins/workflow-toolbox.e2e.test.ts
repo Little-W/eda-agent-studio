@@ -5,7 +5,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { z } from "zod";
 import { expect, onTestFinished, test } from "vitest";
 import {
@@ -33,7 +32,7 @@ import {
   edaRun,
   edaScripts,
   object,
-} from "../../../../../local-plugins/eda-toolbox/shared/eda.js";
+} from "../../../../../plugins/eda-toolbox/shared/eda.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { BuiltinPluginLoader } from "./builtin/index.js";
@@ -108,7 +107,10 @@ test("the built-in runs a workflow with a coordinated team, then restores progre
   try {
     expect(await client.listPlugins()).toEqual([]);
     const ws = await workspace(client, work);
-    await client.refreshProvidersSnapshot({ cwd: ws.workspaceDirectory, providers: ["codex"] });
+    await client.refreshProvidersSnapshot({
+      cwd: ws.workspaceDirectory,
+      providers: ["agent_core"],
+    });
     const send = rpc(client, workflowId);
     const doc = await send(workflowNew, { name: "Team with review" });
     const patched = await send(workflowPatch, {
@@ -167,7 +169,7 @@ test("the built-in runs a workflow with a coordinated team, then restores progre
     const run = await send(workflowStart, {
       id: doc.id,
       workspaceId: ws.id,
-      provider: "codex/gpt-5.4-mini",
+      provider: "agent_core/gpt-5.4-mini",
       prompt: "Respond with exactly: reviewer-complete",
     });
     const runTarget = { id: run.id, workspaceId: ws.id };
@@ -317,7 +319,7 @@ test("native Paseo delegation automatically shares the conversation task board",
     const ws = await workspace(client, root);
     const paseo = createPaseoApi(client);
     const lead = await paseo.workspaces.ref(ws.id).agents.create({
-      config: { provider: "codex/test-model" },
+      config: { provider: "agent_core/test-model" },
       prompt: "Respond with exactly: starter",
     });
     await lead.waitForFinish();
@@ -347,7 +349,7 @@ test("native Paseo delegation automatically shares the conversation task board",
       expect(toolNames).not.toContain(tool);
     const reviewer = (await leadTools.call("create_agent", {
       title: "Reviewer",
-      provider: "codex/test-model",
+      provider: "agent_core/test-model",
       initialPrompt: "Respond with exactly: teammate-ready",
       notifyOnFinish: false,
     })) as { agentId: string };
@@ -391,7 +393,7 @@ test("native Paseo delegation automatically shares the conversation task board",
     ).toMatchObject({ id: taskDraft.id, status: "completed" });
     const nested = (await reviewerTools.call("create_agent", {
       title: "Verifier",
-      provider: "codex/test-model",
+      provider: "agent_core/test-model",
       initialPrompt: "Respond with exactly: verifier-ready",
       notifyOnFinish: false,
     })) as { agentId: string };
@@ -405,7 +407,7 @@ test("native Paseo delegation automatically shares the conversation task board",
     const other = await workspace(client, another);
     const external = (await leadTools.call("create_agent", {
       title: "Other workspace",
-      provider: "codex/test-model",
+      provider: "agent_core/test-model",
       workspaceId: other.id,
       initialPrompt: "Respond with exactly: other-ready",
       notifyOnFinish: false,
@@ -487,17 +489,17 @@ test("native Paseo delegation automatically shares the conversation task board",
 test("EDA toolbox generates DC sources and observes a locally configured job through Paseo", async () => {
   const root = await mkdtemp(join(tmpdir(), "paseo-eda-"));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const daemon = await createTestPaseoDaemon({ daemonVersion: version, pluginsEnabled: true });
+  const daemon = await createTestPaseoDaemon({
+    daemonVersion: version,
+    pluginsEnabled: false,
+    builtinPlugins: new BuiltinPluginLoader(undefined, [edaId]),
+  });
   const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws`, appVersion: version });
   onTestFinished(async () => {
     await client.close();
     await daemon.close();
   });
   await client.connect();
-  const directory = fileURLToPath(
-    new URL("../../../../../local-plugins/eda-toolbox", import.meta.url),
-  );
-  expect((await client.installDirectoryPlugin(directory)).status).toBe("running");
   const send = rpc(client, edaId);
   const prefs = settingsRpc(config.id);
   const current = await send(prefs.read, {});
@@ -562,6 +564,7 @@ test("EDA toolbox generates DC sources and observes a locally configured job thr
   await expect(send(edaRun, { workspaceId, tool: "dc", args: [] })).rejects.toThrow("disabled");
   const job = await send(edaRun, {
     workspaceId,
+    workflowRunId: "first-run",
     tool: "iverilog",
     args: ["-e", "require('node:fs').writeFileSync('result.txt', 'fixture output');"],
     expectedArtifacts: ["result.txt"],
@@ -578,9 +581,16 @@ test("EDA toolbox generates DC sources and observes a locally configured job thr
   );
   const displaced = await send(edaRun, {
     workspaceId,
+    workflowRunId: "second-run",
     tool: "iverilog",
     args: ["-e", "setInterval(() => {}, 1000)"],
   });
+  expect(
+    (await send(edaJobs, { workspaceId, workflowRunId: "first-run" })).map((entry) => entry.id),
+  ).toEqual([jobId]);
+  expect(
+    (await send(edaJobs, { workspaceId, workflowRunId: "second-run" })).map((entry) => entry.id),
+  ).toEqual([displaced.id]);
   const timerId = String(displaced.id);
   expect(await send(edaCancel, { jobId: timerId })).toMatchObject({ cancellationRequested: true });
   await expect.poll(async () => (await send(edaJob, { jobId: timerId })).status).toBe("cancelled");

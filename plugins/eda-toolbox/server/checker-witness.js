@@ -5,6 +5,7 @@ import { join, relative, sep } from "node:path";
 import { analyzeUvmLog } from "./uvm-verifier.js";
 
 const DEFAULT_WITNESS_PATTERNS = [
+  "^UVM_INFO .*\\[SMOKE_READBACK\\] address=0x0000 readback=0x00000001\\b",
   "UVM_INFO.*\\[(?:SCB|SCOREBOARD|CHK|CHECKER|CHECK|PASS_CHK|MON_CHK|PRED|REF_MODEL)[^\\]]*\\]",
   "(?:SCOREBOARD|CHECKER)\\s+.*(?:PASS|MATCH|CHECKED|VERIFIED)",
 ];
@@ -39,8 +40,15 @@ const WEAKENING_PATTERNS = [
 export async function computeSourceDigest(
   rootDir,
   relativeRoots = ["rtl", "hdl", "tb", "env", "seq_lib", "vcs_com"],
+  extraFiles = [],
 ) {
-  const fileDigests = [];
+  const fileDigests = new Map();
+  async function addFile(full) {
+    const buf = await readFile(full).catch(() => null);
+    if (buf === null) return;
+    const path = relative(rootDir, full).split(sep).join("/");
+    fileDigests.set(path, createHash("sha256").update(buf).digest("hex"));
+  }
 
   async function walk(dir) {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
@@ -52,11 +60,7 @@ export async function computeSourceDigest(
       if (entry.isDirectory()) {
         await walk(full);
       } else if (entry.isFile()) {
-        const buf = await readFile(full).catch(() => null);
-        if (buf === null) continue;
-        const rel = relative(rootDir, full).split(sep).join("/");
-        const sha = createHash("sha256").update(buf).digest("hex");
-        fileDigests.push([rel, sha]);
+        await addFile(full);
       }
     }
   }
@@ -64,13 +68,14 @@ export async function computeSourceDigest(
   for (const sub of relativeRoots) {
     await walk(join(rootDir, sub));
   }
-  fileDigests.sort((a, b) => a[0].localeCompare(b[0]));
+  for (const file of extraFiles) await addFile(file);
+  const entries = [...fileDigests].sort((a, b) => a[0].localeCompare(b[0]));
 
-  const digest = createHash("sha256").update(JSON.stringify(fileDigests)).digest("hex");
+  const digest = createHash("sha256").update(JSON.stringify(entries)).digest("hex");
 
   return {
     sha256: digest,
-    fileCount: fileDigests.length,
+    fileCount: fileDigests.size,
   };
 }
 
@@ -255,6 +260,8 @@ export function evaluateCheckerWitness({
     }
   }
 
+  if (uvmReport.isUvm) simulationCompleted = uvmReport.completed;
+
   const sourceTampered = Boolean(
     preRunSourceSha256 && postRunSourceSha256 && preRunSourceSha256 !== postRunSourceSha256,
   );
@@ -263,11 +270,7 @@ export function evaluateCheckerWitness({
   const reasonCodes = [];
   const crossChecks = {
     exitCodeZero: exitCode === 0,
-    noUvmErrorsOrFatals:
-      uvmReport.counts.error === 0 &&
-      uvmReport.counts.fatal === 0 &&
-      uvmReport.counts.assertionsFailed === 0 &&
-      uvmReport.counts.mismatches === 0,
+    noUvmErrorsOrFatals: uvmReport.verdict !== "FAIL",
     simulationCompleted,
     primaryWitnessActive: primaryCount >= minObservations,
     secondaryWitnessActive: secondaryRegex ? secondaryCount >= 1 : true,

@@ -117,6 +117,7 @@ project_hook edt,commands_after_dftspec
 report_config_data $dftspec > [file join $output_dir DftSpecification_edt.spec.2]
 # 计划阶段止于规格检查。正式插入执行下一条 process 命令并提取 ICL。
 process_dft_specification -validate_only
+require_outputs [file join $output_dir DftSpecification_edt.spec.2]
 if {$stage eq "edt_plan"} {return}
 process_dft_specification
 extract_icl

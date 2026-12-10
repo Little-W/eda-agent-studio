@@ -9,6 +9,7 @@ import {
   installAgentHooks,
   uninstallAgentHooks,
 } from "./agent-hook-installer.js";
+import { agentCoreAgentHookProvider } from "./agent-core/agent-core.js";
 import { claudeAgentHookProvider } from "./claude/claude.js";
 import { opencodeAgentHookProvider } from "./opencode/opencode.js";
 
@@ -20,6 +21,7 @@ export type {
 
 export const AGENT_HOOK_PROVIDERS = {
   [claudeAgentHookProvider.id]: claudeAgentHookProvider,
+  [agentCoreAgentHookProvider.id]: agentCoreAgentHookProvider,
   [opencodeAgentHookProvider.id]: opencodeAgentHookProvider,
 } satisfies Record<string, AgentHookProvider>;
 
@@ -67,8 +69,9 @@ export function registeredAgentHooksAreInstalled(options: AgentHookInstallOption
 export async function resolveHookActivity(
   request: AgentHookActivityRequest,
 ): Promise<AgentHookActivityState | null> {
-  const provider = AGENT_HOOK_PROVIDERS[request.provider.toLowerCase()];
-  if (!provider) return null;
+  const id = request.provider.toLowerCase();
+  if (!Object.hasOwn(AGENT_HOOK_PROVIDERS, id)) return null;
+  const provider = AGENT_HOOK_PROVIDERS[id as AgentHookProviderId];
 
   return provider.resolveActivity({ event: request.event, input: request.input });
 }

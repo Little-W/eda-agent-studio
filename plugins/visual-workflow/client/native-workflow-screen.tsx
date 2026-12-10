@@ -28,6 +28,14 @@ export function NativeWorkflowScreen({
     switchProject,
     setSessionId,
   } = useWorkflowSelection(directory.data, params);
+  const target = useMemo(
+    () => ({
+      templateId: params.templateId,
+      runId: params.runId,
+      sessionId: selectedSession || undefined,
+    }),
+    [params.templateId, params.runId, selectedSession],
+  );
   const options = useMemo(
     () =>
       projectOptions.map(({ value, label, detail }) => ({
@@ -50,7 +58,11 @@ export function NativeWorkflowScreen({
   const textStyle = useMemo(() => ({ color: theme.colors.foreground, padding: 16 }), [theme]);
   return (
     <View style={screenStyle}>
-      {project && workspace ? (
+      {project &&
+      workspace &&
+      (!params.workspaceId ||
+        !(params.templateId || params.runId) ||
+        workspace.id === params.workspaceId) ? (
         <>
           <View style={pickerStyle}>
             <SettingsSelect
@@ -67,12 +79,15 @@ export function NativeWorkflowScreen({
             />
           </View>
           <WorkflowContent
+            key={JSON.stringify([workspace.id, selectedSession])}
+            target={target}
             hostId={host.id}
             theme={theme}
             layout={layout}
             workspaceId={workspace.id}
             openAgent={navigation ? openAgent : undefined}
             openTeam={openTeam}
+            showWorkspace={navigation?.openWorkspace}
           />
         </>
       ) : (

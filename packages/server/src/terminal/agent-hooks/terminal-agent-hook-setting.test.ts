@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ function createInstallEnv(root: string) {
   return {
     env: {
       CLAUDE_CONFIG_DIR: join(root, "claude"),
-      CODEX_HOME: join(root, "codex"),
+      EDA_STUDIO_HOME: join(root, "studio"),
       OPENCODE_CONFIG_DIR: join(root, "opencode"),
     },
     homeDir: join(root, "home"),
@@ -35,7 +35,7 @@ function createInstallEnv(root: string) {
 function hookPaths(root: string) {
   return {
     claude: join(root, "claude", "settings.json"),
-    codex: join(root, "codex", "hooks.json"),
+    agentCore: join(root, "studio", "agent_core", "hooks.json"),
     opencode: join(root, "opencode", "plugins", "paseo-terminal-activity.js"),
   };
 }
@@ -64,7 +64,7 @@ describe("applyTerminalAgentHookSetting", () => {
 
     const paths = hookPaths(root);
     expect(existsSync(paths.claude)).toBe(false);
-    expect(existsSync(paths.codex)).toBe(false);
+    expect(existsSync(paths.agentCore)).toBe(false);
     expect(existsSync(paths.opencode)).toBe(false);
   });
 
@@ -76,7 +76,7 @@ describe("applyTerminalAgentHookSetting", () => {
 
     const paths = hookPaths(root);
     expect(existsSync(paths.claude)).toBe(true);
-    expect(existsSync(paths.codex)).toBe(true);
+    expect(existsSync(paths.agentCore)).toBe(true);
     expect(existsSync(paths.opencode)).toBe(true);
   });
 
@@ -84,15 +84,23 @@ describe("applyTerminalAgentHookSetting", () => {
     const root = createTempDir("paseo-hook-setting-");
     const store = createStore(createTempDir("paseo-hook-setting-home-"), false);
     const paths = hookPaths(root);
+    const userConfig = {
+      hooks: { Stop: [{ hooks: [{ type: "command", command: "echo done" }] }] },
+    };
+    const userConfigText = `${JSON.stringify(userConfig, null, 2)}\n`;
+    mkdirSync(join(root, "studio", "agent_core"), { recursive: true });
+    writeFileSync(paths.agentCore, userConfigText);
 
     applyTerminalAgentHookSetting({ store, install: createInstallEnv(root) });
+    expect(readFileSync(paths.agentCore, "utf8")).toBe(userConfigText);
     expect(existsSync(paths.opencode)).toBe(false);
 
     await store.patch({ enableTerminalAgentHooks: true });
-    expect(existsSync(paths.codex)).toBe(true);
+    expect(JSON.parse(readFileSync(paths.agentCore, "utf8")).hooks.Stop).toHaveLength(2);
     expect(existsSync(paths.opencode)).toBe(true);
 
     await store.patch({ enableTerminalAgentHooks: false });
+    expect(readFileSync(paths.agentCore, "utf8")).toBe(userConfigText);
     expect(existsSync(paths.opencode)).toBe(false);
   });
 });

@@ -3,13 +3,24 @@ import { channelIn, channelOut } from "./model.js";
 import { migrateReferenceEdges } from "./reference-migration.js";
 const FLOW_OUT = channelOut("flow");
 const FLOW_IN = channelIn("flow");
+function bridgePorts(incoming, ...outgoing) {
+  const last = outgoing.at(-1);
+  if (incoming.sourcePort === undefined || last.targetPort === undefined)
+    return { sourcePort: undefined, targetPort: undefined };
+  let port = incoming.targetPort;
+  for (const edge of outgoing) {
+    if (port !== edge.sourcePort) return null;
+    port = edge.targetPort;
+  }
+  return { sourcePort: incoming.sourcePort, targetPort: last.targetPort };
+}
 export function subgraphChildIdPrefix(subgraphId) {
   return `${subgraphId}__`;
 }
 export function flattenSubgraphs(flow) {
   if (!flow.nodes.some((node) => node.kind === "subgraph")) return flow;
   const nodes = [];
-  const lines = [];
+  let lines = [...flow.lines];
   const bridgeOwners = new Map();
   const bridgeSubgraphs = new Set(flow.meta?.subgraphDataBridges ?? []);
   for (const node of flow.nodes) {
@@ -28,6 +39,9 @@ export function flattenSubgraphs(flow) {
     const endIds = new Set(
       innerNodes.filter((inner) => inner.kind === "end").map((inner) => inner.id),
     );
+    const incoming = lines.filter((line) => line.target === node.id && isFlowLine(line));
+    const outgoing = lines.filter((line) => line.source === node.id && isFlowLine(line));
+    lines = lines.filter((line) => line.source !== node.id && line.target !== node.id);
     for (const inner of innerNodes) {
       if (inner.kind === "subgraph" || inner.kind === "start" || inner.kind === "end") continue;
       const copy = structuredClone(inner);
@@ -54,8 +68,6 @@ export function flattenSubgraphs(flow) {
       if (!source || !target || startIds.has(inner.source) || endIds.has(inner.target)) continue;
       lines.push({ ...inner, id: `${prefix}${inner.id}`, source, target });
     }
-    const incoming = flow.lines.filter((line) => line.target === node.id && isFlowLine(line));
-    const outgoing = flow.lines.filter((line) => line.source === node.id && isFlowLine(line));
     const bodyIds = new Set(
       innerNodes
         .filter(
@@ -69,25 +81,38 @@ export function flattenSubgraphs(flow) {
     const endIn = innerLines.filter(
       (line) => endIds.has(line.target) && isFlowLine(line) && bodyIds.has(line.source),
     );
+    const direct = innerLines.filter(
+      (line) => startIds.has(line.source) && endIds.has(line.target) && isFlowLine(line),
+    );
     for (const incomingLine of incoming) {
       if (startOut.length === 0) {
         for (const outgoingLine of outgoing) {
-          lines.push({
-            ...incomingLine,
-            id: `${prefix}${incomingLine.id}__direct__${outgoingLine.id}`,
-            target: outgoingLine.target,
-            sourceHandle: FLOW_OUT,
-            targetHandle: FLOW_IN,
-            condition: incomingLine.condition ?? outgoingLine.condition,
-          });
+          const via = direct.filter((line) => line.sourcePort !== undefined);
+          const directPorts = via.length
+            ? via.map((line) => bridgePorts(incomingLine, line, outgoingLine))
+            : [{ sourcePort: undefined, targetPort: undefined }];
+          for (const [index, ports] of directPorts.entries()) {
+            if (!ports) continue;
+            lines.push({
+              ...incomingLine,
+              ...ports,
+              id: `${prefix}${incomingLine.id}__direct__${outgoingLine.id}${index ? `__${index}` : ""}`,
+              target: outgoingLine.target,
+              sourceHandle: FLOW_OUT,
+              targetHandle: FLOW_IN,
+              condition: incomingLine.condition ?? outgoingLine.condition,
+            });
+          }
         }
         continue;
       }
       for (const internal of startOut) {
         const target = idMap.get(internal.target);
-        if (!target) continue;
+        const ports = bridgePorts(incomingLine, internal);
+        if (!target || !ports) continue;
         lines.push({
           ...incomingLine,
+          ...ports,
           id: `${prefix}${incomingLine.id}__${internal.id}`,
           target,
           sourceHandle: FLOW_OUT,
@@ -99,9 +124,11 @@ export function flattenSubgraphs(flow) {
     for (const outgoingLine of outgoing) {
       for (const internal of endIn) {
         const source = idMap.get(internal.source);
-        if (!source) continue;
+        const ports = bridgePorts(internal, outgoingLine);
+        if (!source || !ports) continue;
         lines.push({
           ...outgoingLine,
+          ...ports,
           id: `${prefix}${internal.id}__${outgoingLine.id}`,
           source,
           sourceHandle: FLOW_OUT,

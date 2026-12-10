@@ -173,6 +173,10 @@ export function hasWorkspaceFilePicker() {
   return desktopPicker;
 }
 
+export function publishProgressTarget(target) {
+  send("progressTarget", target);
+}
+
 export function getWorkspaceId() {
   return workspaceId;
 }
@@ -191,6 +195,23 @@ export function openAgent(agentId) {
 
 const labels = {
   zh: {
+    lineTypeContext: "上下文资料",
+    lineTypeDatabase: "数据库",
+    panelLayout: "面板布局",
+    libraryBeside: "左侧资源库",
+    libraryBelow: "底部资源库",
+    canvasOnly: "收起资源库",
+    portInputs: "输入端口",
+    portOutputs: "输出端口",
+    portType: "数据类型",
+    inputName: "输入端口名称",
+    outputName: "输出端口名称",
+    removePort: "删除端口",
+    addInput: "添加输入端口",
+    addOutput: "添加输出端口",
+    nodePorts: "输入与输出",
+    portBinding: "端口连接",
+    noBinding: "未指定端口",
     workflowView: "工作流视图",
     mode1: "流程编排",
     mode2: "API 服务",
@@ -272,6 +293,23 @@ const labels = {
       "此地址只在守护进程所在的主机上可用。客户端须通过 Bearer 身份验证，并提供用户标识。",
   },
   en: {
+    lineTypeContext: "Context",
+    lineTypeDatabase: "Database",
+    panelLayout: "Panel layout",
+    libraryBeside: "Library on left",
+    libraryBelow: "Library below",
+    canvasOnly: "Hide library",
+    portInputs: "Input ports",
+    portOutputs: "Output ports",
+    portType: "Data type",
+    inputName: "Input name",
+    outputName: "Output name",
+    removePort: "Remove port",
+    addInput: "Add input",
+    addOutput: "Add output",
+    nodePorts: "Inputs and outputs",
+    portBinding: "Port connection",
+    noBinding: "No named port",
     workflowView: "Workflow view",
     mode1: "Workflow canvas",
     mode2: "API services",
@@ -383,6 +421,14 @@ function render(message) {
     remote = {
       call: (endpoint, args, options) => {
         const payload = { ...args };
+        if (
+          workspaceId &&
+          ["listWorkflows", "listServices", "runStatus", "runHistory", "activeRuns"].includes(
+            endpoint,
+          )
+        ) {
+          payload.workspaceId = workspaceId;
+        }
         if (endpoint === "run" || endpoint === "runResume") payload.language = language;
         if (
           endpoint === "models" ||
@@ -416,6 +462,7 @@ function render(message) {
       sessionId,
       workspaceId,
       remote,
+      initialTemplateId: message.templateId,
       nativeRemote: message.openAgent ? nativeRemote : null,
       filePathResolver: (file) => file.path || file.name,
     }),

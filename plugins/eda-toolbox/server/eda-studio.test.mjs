@@ -230,3 +230,121 @@ test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrela
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("EDA jobs publish DFT progress only for observed DC stages", async (t) => {
+  const { EdaJobs, detectFlowStageFromLine } = await import("./jobs.js");
+  assert.equal(detectFlowStageFromLine("insert_dft", -1, true), null);
+  assert.equal(detectFlowStageFromLine("[DFT_STAGE:read_link]", -1, true), "read_link");
+  const jobsDir = await mkdtemp(path.join(os.tmpdir(), "eda-dft-progress-"));
+  t.after(() => rm(jobsDir, { recursive: true, force: true }));
+  async function execute(tool, commands, expectedArtifacts = []) {
+    let resolveJob;
+    const finished = new Promise((resolve) => {
+      resolveJob = resolve;
+    });
+    const events = [];
+    const jobs = new EdaJobs(
+      { jobsDir, maxConcurrent: 1, commands: { [tool]: process.execPath } },
+      resolveJob,
+      (event) => events.push(event),
+    );
+    try {
+      const started = await jobs.run({ tool, args: ["-e", commands], expectedArtifacts });
+      await finished;
+      return { job: await jobs.job(started.id), events };
+    } finally {
+      await jobs.close();
+    }
+  }
+  const generic = await execute("iverilog", 'console.log("[DFT_STAGE:atpg]")');
+  assert.equal(generic.job.status, "completed");
+  assert.equal(generic.job.progress, null);
+  assert.deepEqual(generic.events, []);
+  const short = await execute("dc", 'console.log("[DFT_STAGE:read_link]")');
+  assert.equal(short.job.status, "completed");
+  assert.deepEqual(
+    short.job.progress.stages.map((s) => [s.id, s.status]),
+    [["read_link", "completed"]],
+  );
+  assert.equal(short.job.progress.percent, 14);
+  const failed = await execute(
+    "dc",
+    'console.log("[DFT_STAGE:pre_drc]"); console.error("Error: DRC failed")',
+  );
+  assert.equal(failed.job.status, "failed");
+  assert.deepEqual(
+    failed.job.progress.stages.map((s) => [s.id, s.status]),
+    [["pre_drc", "failed"]],
+  );
+  assert.equal(failed.job.analysis.verdict, "FAIL");
+  const drcPath = "flow/reports/pre_dft_drc.rpt";
+  const drc = await execute(
+    "dc",
+    `const fs = require("fs"); fs.mkdirSync("flow/reports", {recursive:true}); fs.writeFileSync("${drcPath}", "Total DRC violations: 2");`,
+    [drcPath],
+  );
+  assert.equal(drc.job.status, "failed");
+  assert.match(drc.job.acceptance.issues.join("\n"), /2 DFT violations/);
+  const scanPath = "flow/reports/scan_path.rpt";
+  const scan = await execute(
+    "dc",
+    `const fs = require("fs"); fs.mkdirSync("flow/reports", {recursive:true}); fs.writeFileSync("${scanPath}", "Number of scan chains: 0");`,
+    [scanPath],
+  );
+  assert.equal(scan.job.status, "failed");
+  assert.match(scan.job.acceptance.issues.join("\n"), /no populated scan chain/);
+});
+
+test("DFT report analysis distinguishes absent results, fault models and a failed job", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "eda-dft-results-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.equal((await analyzeJobReports(dir)).verdict, "WARN");
+  await writeFile(path.join(dir, "post_drc.rpt"), "DFT design rule checks starting\n");
+  assert.equal((await analyzeJobReports(dir)).score, 0);
+  const ac = path.join(dir, "Must_check", "atpg_post_ac");
+  await mkdir(ac, { recursive: true });
+  await writeFile(path.join(ac, "coverage.rpt"), "test_coverage 95.75%\nfault_coverage 91.5%\n");
+  const analysis = await analyzeJobReports(dir);
+  assert.equal(analysis.metrics.atpg.transition.testCoverage, 95.75);
+  assert.equal(analysis.metrics.atpg.transition.faultCoverage, 91.5);
+  assert.equal(analysis.metrics.atpg.stuckAt.testCoverage, null);
+  await writeFile(path.join(dir, "job.json"), JSON.stringify({ status: "failed" }));
+  assert.equal((await analyzeJobReports(dir)).verdict, "FAIL");
+});
+
+test("DC reports count built scan chains and ignore the cell inventory and requested paths", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "eda-dc-scan-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const report = path.join(dir, "scan_path.rpt");
+  const header = "Scan_path    Len   ScanDataIn  ScanDataOut ScanEnable  MasterClock SlaveClock";
+  const requested = [
+    "AS SPECIFIED BY USER",
+    header,
+    "planned      8     si          so          se          clk         -",
+  ];
+  await writeFile(report, requested.join("\n"));
+  assert.equal((await analyzeJobReports(dir)).metrics.scan.totalScanCells, 0);
+  const inventory = [
+    "AS BUILT BY insert_dft",
+    header,
+    "-----------  ----- ----------- ----------- ----------- ----------- -----------",
+    "I 1          4     scan_in     scan_out    scan_enable clk         -",
+    "",
+    "Scan_path     Cell_#    Instance_name            Clocks",
+    "I 1           0         q_reg[0]                 clk",
+  ];
+  await writeFile(report, [...requested, ...inventory, ...inventory].join("\n"));
+  await writeFile(
+    path.join(dir, "stdout.log"),
+    "Total DRC violations: 0\nWorst Hold Violation: 0.00\nTotal Hold Violation: 0.00\n",
+  );
+  const { metrics } = await analyzeJobReports(dir);
+  assert.equal(metrics.drc.violations, 0);
+  assert.deepEqual(metrics.scan, {
+    chainCount: 1,
+    totalScanCells: 4,
+    minLength: 4,
+    maxLength: 4,
+    balanceRatio: 1,
+  });
+});

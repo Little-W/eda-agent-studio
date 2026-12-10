@@ -138,7 +138,14 @@ export function validateFlow(flow, options = {}) {
       });
       continue;
     }
-    const key = `${line.source}|${line.target}|${line.sourceHandle}|${line.targetHandle}`;
+    const key = JSON.stringify([
+      line.source,
+      line.target,
+      line.sourceHandle,
+      line.targetHandle,
+      line.sourcePort,
+      line.targetPort,
+    ]);
     if (lineKeys.has(key)) {
       issues.push({
         code: "dupEdge",

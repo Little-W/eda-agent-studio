@@ -40,6 +40,11 @@ export const config = defineSettings({
 export const object = z.record(z.string(), z.json());
 export const projectId = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 const workspaceId = z.string().min(1);
+const workflowRunId = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,160}$/)
+  .optional();
+export const toolboxTarget = z.object({ runId: workflowRunId });
 export const projectInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
   z.object({
@@ -166,13 +171,13 @@ export const edaEnvironment = defineRpc({
 });
 export const edaRun = defineRpc({
   name: "eda.run",
-  input: jobRun.extend({ workspaceId }),
+  input: jobRun.extend({ workspaceId, workflowRunId }),
   output: object,
 });
 export const edaJob = defineRpc({ name: "eda.job", input: z.object({ jobId }), output: object });
 export const edaJobs = defineRpc({
   name: "eda.jobs",
-  input: z.object({ workspaceId }),
+  input: z.object({ workspaceId, workflowRunId }),
   output: z.array(object),
 });
 export const edaRead = defineRpc({
@@ -287,10 +292,19 @@ export const uvmGenerateInput = z.object({
   dest: z.string().min(1).max(512).default("uvm_tb"),
   prefix: z.string().regex(/^[a-z][a-z0-9_]*$/),
   dutTop: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/),
-  tbTop: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).optional(),
-  clock: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).default("clk"),
-  reset: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).default("rst_n"),
-  clockPeriodNs: z.number().positive().default(10),
+  tbTop: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .optional(),
+  clock: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .default("clk"),
+  reset: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .default("rst_n"),
+  clockPeriodNs: z.number().min(0.002).default(10),
   rtlFiles: z.array(z.string().min(1).max(1024)).max(128).default([]),
 });
 
@@ -331,6 +345,16 @@ export type VerificationMode = z.infer<typeof verificationModeSchema>;
 export const vcsRunInput = z.object({
   caseName: z.string().regex(/^[a-zA-Z0-9_.-]{1,120}$/),
   verificationMode: verificationModeSchema.default("cdv"),
+  projectDirectory: z.string().min(1).max(1024).optional(),
+  tbTop: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .optional(),
+  sequence: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .optional(),
+  enableVcd: z.boolean().default(false),
   seed: z.number().int().min(1).max(2_147_483_647).default(1),
   rtlFilelist: z.string().min(1).max(1024).default("vcs_com/rtl.f"),
   verifFilelist: z.string().min(1).max(1024).default("vcs_com/verif.f"),
@@ -341,6 +365,15 @@ export const vcsRunInput = z.object({
   checkerPattern: z.string().max(512).optional(),
   secondaryWitnessPattern: z.string().max(512).optional(),
   minObservations: z.number().int().min(1).max(10000).default(1),
+  coverageTargets: z
+    .object({
+      functional: z.number().min(0).max(100).optional(),
+      line: z.number().min(0).max(100).optional(),
+      toggle: z.number().min(0).max(100).optional(),
+      branch: z.number().min(0).max(100).optional(),
+      assertion: z.number().min(0).max(100).optional(),
+    })
+    .default({}),
   timeoutSeconds: z.number().int().min(1).max(86400).default(600),
 });
 
@@ -421,13 +454,13 @@ export const coverageEvaluateInput = z.object({
 
 export const edaVcsRun = defineRpc({
   name: "eda.vcsRun",
-  input: vcsRunInput.extend({ workspaceId }),
+  input: vcsRunInput.extend({ workspaceId, workflowRunId }),
   output: object,
 });
 
 export const edaVcsRuns = defineRpc({
   name: "eda.vcsRuns",
-  input: z.object({ workspaceId }),
+  input: z.object({ workspaceId, workflowRunId }),
   output: z.array(object),
 });
 

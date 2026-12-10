@@ -23,7 +23,13 @@ export async function callerWorkflow(runner: Runner, { agent, paseo }: AgentTool
   const isLead = run.teamLeadId === agent.id;
   if (!isLead && !workflowRoleEntries(run).some(([, step]) => step.agentId === agent.id))
     throw new Error("This agent is not a current workflow participant.");
-  return { run, isLead };
+  return {
+    run:
+      run.status === "running" && !runner.has(run.id)
+        ? { ...run, status: "interrupted" as const }
+        : run,
+    isLead,
+  };
 }
 
 function result<T>(value: T) {

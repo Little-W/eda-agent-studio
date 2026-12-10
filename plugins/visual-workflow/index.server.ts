@@ -21,6 +21,8 @@ import {
   type Run,
   type Template,
 } from "./shared/workflows.js";
+import { describeProgress, findProgressRun } from "./server/progress.js";
+import { workflowProgress } from "./shared/progress.js";
 import { registerWorkbench } from "./server/workbench.js";
 import { resolveWorkflowAgentConfigs } from "./server/workbench-models.js";
 import {
@@ -38,10 +40,13 @@ import {
 import { normalizeLegacyNodes } from "./server/graph-core/graph/index.js";
 import { applyGraphOps } from "./server/graph-core/tools/wf-graph-patch/apply.js";
 import { resetMember, Runner, workflowLabel } from "./server/runner.js";
+import { validateDftJobResult } from "./server/dft-job-result.js";
+import { verifyUvmWorkflowResult } from "./server/uvm-workflow-results.js";
 import { registerTeam, teamLabel } from "./server/team.js";
 import { roleToolGroup, savedToolGroup, workflowToolName } from "./shared/tool-groups.js";
 import { callerWorkflow, workflowRoleEntries, workflowRunTools } from "./server/workflow-tools.js";
 import { readSqlite } from "./server/sqlite.js";
+import { standaloneWorkflowTools } from "./server/standalone-tools.js";
 import { interruptWorkflowAgent, workflowDataDirectory } from "./server/paseo-host.js";
 import type { PaseoApi } from "./server/paseo-types.js";
 import { TemplateRepository } from "./server/template-repository.js";
@@ -89,9 +94,13 @@ export default function contribute(server: PluginServerContext) {
   const store = new WorkflowStore(join(dataDirectory, "workflows.json"));
   const templates = new TemplateRepository(join(dataDirectory, "workbench"), store);
   const team = registerTeam(server, dataDirectory);
-  const runner = new Runner(store, team);
+  const runner = new Runner(store, team, async (run, node, outputs, inputs) => {
+    await validateDftJobResult(run, node, outputs, inputs);
+    await verifyUvmWorkflowResult(node.data.uvmCheck, run, inputs, outputs ?? {});
+  });
 
   async function read(id: string) {
+    await ensureDefaultEdaTemplates();
     const result = await templates.get(id);
     if (!result) throw new Error("Workflow template not found");
     return result;
@@ -136,28 +145,47 @@ export default function contribute(server: PluginServerContext) {
     return save(templateSchema.parse(doc), input.action === "validate");
   }
 
-  let seededDefaultEdaTemplates = false;
-  async function ensureDefaultEdaTemplates() {
-    if (seededDefaultEdaTemplates) return;
-    seededDefaultEdaTemplates = true;
-    const existing = await templates.list();
-    const existingIds = new Set(existing.map((doc) => doc.id));
-    const builtIns: Array<{ id: string; factory: () => Template }> = [
-      { id: DEFAULT_DFT_WORKFLOW_ID, factory: defaultDftWorkflowTemplate },
-      { id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID, factory: defaultUvmWaveformWorkflowTemplate },
-      { id: DEFAULT_CDV_VCS_WORKFLOW_ID, factory: defaultCdvVcsWorkflowTemplate },
+  let seeding: Promise<void> | undefined;
+  function ensureDefaultEdaTemplates() {
+    return (seeding ??= seedDefaultEdaTemplates().catch((error: unknown) => {
+      seeding = undefined;
+      throw error;
+    }));
+  }
+  async function seedDefaultEdaTemplates() {
+    const existing = new Map((await templates.list()).map((doc) => [doc.id, doc]));
+    const builtIns = [
+      {
+        id: DEFAULT_DFT_WORKFLOW_ID,
+        factory: defaultDftWorkflowTemplate,
+        previousName: "DFT 7-Stage EDA Flow (Default)",
+        previousDescription:
+          "Built-in chip DFT workflow: RTL Read/Link & Synthesis -> Pre-DRC & Scan Insertion -> Post-DRC & ATPG -> Automatic Report Signoff.",
+      },
+      {
+        id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+        factory: defaultUvmWaveformWorkflowTemplate,
+        previousName: "UVM Verification & Waveform Debug Flow (Default)",
+      },
+      {
+        id: DEFAULT_CDV_VCS_WORKFLOW_ID,
+        factory: defaultCdvVcsWorkflowTemplate,
+        previousName: "Coverage-Driven UVM & Checker Witness Flow (Default)",
+      },
     ];
     for (const entry of builtIns) {
-      if (existingIds.has(entry.id)) continue;
+      const saved = existing.get(entry.id);
+      if (
+        saved &&
+        (saved.revision !== 1 ||
+          saved.name !== entry.previousName ||
+          (entry.previousDescription && saved.description !== entry.previousDescription))
+      )
+        continue;
       const preset = entry.factory();
-      const graph = normalize(preset);
       await templates.save(
-        templateSchema.parse({
-          ...preset,
-          ...graph,
-          id: entry.id,
-          revision: 0,
-        }),
+        templateSchema.parse({ ...preset, ...normalize(preset), revision: saved?.revision ?? 0 }),
+        { expectedRevision: saved?.revision },
       );
     }
   }
@@ -289,6 +317,22 @@ export default function contribute(server: PluginServerContext) {
       paseo,
     ),
   );
+  server.handle(workflowProgress, async (target, { paseo }) => {
+    const run = findProgressRun((await store.read()).runs, target);
+    if (run) return describeProgress(run.template, run, runner.has(run.id));
+    if (target.runId) return null;
+    if (target.flowId && target.sessionId) {
+      const owner = await paseo.agents.ref(target.sessionId).refresh();
+      if (owner?.agent?.workspaceId !== target.workspaceId) return null;
+      await templates.ready();
+      const flow = await templates.flowStore.getWorkflow(target.sessionId, target.flowId);
+      return flow ? describeProgress(flow) : null;
+    }
+    if (!target.templateId) return null;
+    await ensureDefaultEdaTemplates();
+    const template = await templates.get(target.templateId);
+    return template ? describeProgress(template) : null;
+  });
   server.handle(workflowRun, async ({ id, workspaceId }) => {
     const run = await runner.get(id, workspaceId);
     return run.status === "running" && !runner.has(id)
@@ -382,12 +426,18 @@ export default function contribute(server: PluginServerContext) {
     store,
     templates,
     runner,
+    ensureDefaultEdaTemplates,
     teamGraph: team.graph,
     beginGraph,
     control,
   });
 
   const runTools = workflowRunTools(runner, control);
+  const standaloneTools = standaloneWorkflowTools({
+    readTemplate: read,
+    saveTemplate: put,
+    workbench: workbench.agentInstances,
+  });
   const catalog = defineAgentTool({
     name: "wf_org_catalog",
     description: "Read workflow templates or the current workflow run.",
@@ -505,8 +555,8 @@ export default function contribute(server: PluginServerContext) {
   server.addHook("agent.open.before", async ({ request }) => {
     if (request.purpose !== "interactive" || request.background || !request.workspaceId) return;
     if (!request.labels[workflowLabel]) {
-      if (request.labels["paseo.parent-agent-id"]) return;
-      return { ...request, tools: [...request.tools, catalog, graphPatch] };
+      const authoringTools = request.labels["paseo.parent-agent-id"] ? [] : [catalog, graphPatch];
+      return { ...request, tools: [...request.tools, ...authoringTools, ...standaloneTools] };
     }
     const run = await runner
       .get(request.labels[workflowLabel], request.workspaceId)

@@ -1,0 +1,279 @@
+import { createPaseoApi } from "@getpaseo/client";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import { z } from "zod";
+import { BuiltinPluginLoader } from "../../../packages/server/src/server/plugins/builtin/index.js";
+import { DaemonClient } from "../../../packages/server/src/server/test-utils/daemon-client.js";
+import { createTestAgentClients } from "../../../packages/server/src/server/test-utils/fake-agent-client.js";
+import { createTestPaseoDaemon } from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
+import { dshWorkbenchCall } from "../shared/dsh-workbench.js";
+import { run as runSchema, workflowRun, type Edge, type Node } from "../shared/workflows.js";
+
+const pluginId = "visual-workflow";
+const version = "0.20.2";
+const provider = Object.hasOwn(createTestAgentClients(), "agent_core") ? "agent_core" : "codex";
+const model = `${provider}/gpt-5.4-mini`;
+const node = (id: string, kind: Node["kind"], x: number): Node => ({
+  id,
+  kind,
+  position: { x, y: 80 },
+  data: { label: id },
+});
+const flow = (source: string, target: string): Edge => ({
+  id: `${source}-${target}`,
+  source,
+  target,
+  sourceHandle: "flow-out",
+  targetHandle: "flow-in",
+});
+
+async function openTools(port: number, sessionId: string) {
+  const mcp = new Client({ name: "standalone-workflow-test", version: "1" });
+  onTestFinished(() => mcp.close());
+  await mcp.connect(
+    new StreamableHTTPClientTransport(
+      new URL(`http://127.0.0.1:${port}/mcp/agents?callerAgentId=${sessionId}`),
+    ),
+  );
+  return {
+    close: () => mcp.close(),
+    list: async () => (await mcp.listTools()).tools.map(({ name }) => name),
+    async call(name: string, args: Record<string, unknown>) {
+      const result = await mcp.callTool({ name, arguments: args });
+      if (result.isError) throw new Error(JSON.stringify(result.content));
+      return result.structuredContent;
+    },
+  };
+}
+
+test("a nested conversation authors and resumes its own workflow over MCP", async () => {
+  const root = await mkdtemp(join(tmpdir(), "paseo-standalone-workflow-"));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const prompts: string[] = [];
+  const options = {
+    daemonVersion: version,
+    pluginsEnabled: false,
+    builtinPlugins: new BuiltinPluginLoader(undefined, [pluginId]),
+    paseoHomeRoot: join(root, "daemon"),
+    staticDir: join(root, "static"),
+    cleanup: false,
+    agentClients: createTestAgentClients({
+      onStartTurn: (prompt) =>
+        prompts.push(typeof prompt === "string" ? prompt : JSON.stringify(prompt)),
+    }),
+  };
+  async function start() {
+    const daemon = await createTestPaseoDaemon(options);
+    const client = new DaemonClient({
+      url: `ws://127.0.0.1:${daemon.port}/ws`,
+      appVersion: version,
+    });
+    onTestFinished(async () => {
+      await client.close();
+      await daemon.close();
+    });
+    await client.connect();
+    const paseo = createPaseoApi(client);
+    return {
+      client,
+      paseo,
+      tools: (sessionId: string) => openTools(daemon.port, sessionId),
+      readRun: async (runId: string, workspaceId: string) =>
+        runSchema.parse(
+          await client.invokePluginRpc(pluginId, workflowRun.name, { id: runId, workspaceId }),
+        ),
+      async stop() {
+        await client.close();
+        await daemon.close();
+      },
+    };
+  }
+  const first = await start();
+  async function createWorkspace(name: string) {
+    const path = join(root, name);
+    await mkdir(path);
+    const result = await first.client.createWorkspace({ source: { kind: "directory", path } });
+    if (!result.workspace) throw new Error(result.error ?? "Workspace creation failed.");
+    return result.workspace;
+  }
+  const [workspace, otherWorkspace] = await Promise.all([
+    createWorkspace("workspace"),
+    createWorkspace("other-workspace"),
+  ]);
+  await first.client.refreshProvidersSnapshot({
+    cwd: workspace.workspaceDirectory,
+    providers: [provider],
+  });
+  async function createSession(workspaceId: string, parent?: string) {
+    const ref = await first.paseo.workspaces.ref(workspaceId).agents.create({
+      config: { provider: model },
+      prompt: "Respond with exactly: READY",
+      parent,
+    });
+    expect((await ref.waitForFinish(5000)).status).toBe("idle");
+    return ref;
+  }
+  const outer = await createSession(workspace.id);
+  const owner = await createSession(workspace.id, outer.id);
+  const outsider = await createSession(otherWorkspace.id);
+  const tools = await first.tools(owner.id);
+  const names = ["wf_create_template", "wf_create_instance", "wf_run_instance"];
+  expect(await tools.list()).toEqual(expect.arrayContaining(names));
+  expect(await tools.list()).not.toContain("wf_run_status");
+
+  const nodes = [
+    node("start", "start", 0),
+    node("first", "agent", 120),
+    node("pause", "pause", 240),
+    node("second", "agent", 360),
+    node("end", "end", 480),
+  ];
+  const types = ["number", "boolean", "json", "string"] as const;
+  const sent = {
+    number: 7,
+    boolean: false,
+    json: { files: ["top.v"], unused: null },
+    string: "NESTED_OK",
+  };
+  nodes[1]!.data.ports = { inputs: [], outputs: types.map((type) => ({ name: type, type })) };
+  nodes[3]!.data.ports = {
+    inputs: types.map((type) => ({ name: `received_${type}`, type })),
+    outputs: [],
+  };
+  const lines = nodes.slice(1).map(({ id }, index) => flow(nodes[index]!.id, id));
+  for (const type of types) {
+    lines.push({
+      id: `data-${type}`,
+      source: "first",
+      target: "second",
+      sourceHandle: "ctx-out",
+      targetHandle: "ctx-in",
+      sourcePort: type,
+      targetPort: `received_${type}`,
+    });
+  }
+  const { templateId } = z
+    .object({ templateId: z.string() })
+    .parse(
+      await tools.call("wf_create_template", { name: "Nested workflow", graph: { nodes, lines } }),
+    );
+  const { flowId } = z
+    .object({ flowId: z.string() })
+    .parse(await tools.call("wf_create_instance", { templateId, name: "Owner instance" }));
+  const document = dshWorkbenchCall.output.parse(
+    await first.client.invokePluginRpc(pluginId, dshWorkbenchCall.name, {
+      endpoint: "getWorkflow",
+      args: { sessionId: owner.id, flowId },
+    }),
+  );
+  expect(document).toMatchObject({
+    ok: true,
+    value: { id: flowId, sessionId: owner.id, meta: { sourceTemplateId: templateId } },
+  });
+  const parentTools = await first.tools(outer.id);
+  const outsiderTools = await first.tools(outsider.id);
+  await expect(parentTools.call("wf_run_instance", { flowId })).rejects.toThrow(
+    "instance not found",
+  );
+  await expect(outsiderTools.call("wf_run_instance", { flowId })).rejects.toThrow(
+    "instance not found",
+  );
+  await expect(
+    outsiderTools.call("wf_run_instance", {
+      flowId,
+      workspaceId: workspace.id,
+      sessionId: owner.id,
+    }),
+  ).rejects.toThrow();
+  const started = z.object({ runId: z.string(), coordinatorAgentId: z.string() }).parse(
+    await tools.call("wf_run_instance", {
+      flowId,
+      prompt: `Respond with exactly: ${JSON.stringify(sent)}`,
+    }),
+  );
+  const { runId, coordinatorAgentId } = started;
+  await expect.poll(async () => (await first.readRun(runId, workspace.id)).status).toBe("paused");
+  const paused = await first.readRun(runId, workspace.id);
+  expect(paused).toMatchObject({
+    sessionId: owner.id,
+    parentAgentId: owner.id,
+    flowId,
+    teamLeadId: coordinatorAgentId,
+    template: { meta: { sourceTemplateId: templateId } },
+    steps: { first: { status: "complete", outputs: sent } },
+  });
+  async function expectParent(agentId: string, parent: string, paseo = first.paseo) {
+    expect((await paseo.agents.ref(agentId).refresh())?.agent).toMatchObject({
+      workspaceId: workspace.id,
+      labels: { "paseo.parent-agent-id": parent },
+    });
+  }
+  await expectParent(owner.id, outer.id);
+  await expectParent(coordinatorAgentId, owner.id);
+  await expectParent(paused.steps.first!.agentId!, coordinatorAgentId);
+  const roleTools = await first.tools(paused.steps.first!.agentId!);
+  const roleNames = await roleTools.list();
+  expect(roleNames).toContain("wf_run_status");
+  for (const name of names) expect(roleNames).not.toContain(name);
+  expect(await roleTools.call("wf_run_status", {})).toMatchObject({ id: runId, status: "paused" });
+  await expect(first.readRun(runId, otherWorkspace.id)).rejects.toThrow("not found");
+  const wrongFlow = z
+    .object({ flowId: z.string() })
+    .parse(await tools.call("wf_create_instance", { templateId }));
+  await expect(tools.call("wf_run_instance", { flowId: wrongFlow.flowId, runId })).rejects.toThrow(
+    "run not found",
+  );
+  await expect(parentTools.call("wf_run_instance", { flowId, runId })).rejects.toThrow(
+    "instance not found",
+  );
+  await expect(outsiderTools.call("wf_run_instance", { flowId, runId })).rejects.toThrow(
+    "instance not found",
+  );
+  await Promise.all([tools.close(), parentTools.close(), outsiderTools.close(), roleTools.close()]);
+  await first.stop();
+
+  const second = await start();
+  const reopened = second.paseo.agents.ref(owner.id);
+  await reopened.send("Respond with exactly: READY");
+  expect((await reopened.waitForFinish(5000)).status).toBe("idle");
+  const ownerTools = await second.tools(owner.id);
+  expect(await ownerTools.list()).toEqual(expect.arrayContaining(names));
+  await expect(ownerTools.call("wf_run_instance", { flowId })).rejects.toThrow("unfinished");
+  expect(await ownerTools.call("wf_run_instance", { flowId, runId })).toMatchObject({
+    runId,
+    coordinatorAgentId,
+    status: "running",
+  });
+  await expect
+    .poll(async () => (await second.readRun(runId, workspace.id)).status)
+    .toBe("completed");
+  const complete = await second.readRun(runId, workspace.id);
+  expect(complete.steps.first).toEqual(paused.steps.first);
+  const received = Object.fromEntries(
+    Object.entries(sent).map(([name, value]) => [`received_${name}`, value]),
+  );
+  expect(complete.steps.second).toMatchObject({ status: "complete", inputs: received });
+  expect(prompts).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining(`Workflow inputs (JSON)\n${JSON.stringify(received)}`),
+    ]),
+  );
+  await expectParent(coordinatorAgentId, owner.id, second.paseo);
+  await expectParent(complete.steps.second!.agentId!, coordinatorAgentId, second.paseo);
+  const rejected = z.object({ runId: z.string() }).parse(
+    await ownerTools.call("wf_run_instance", {
+      flowId,
+      prompt: `Respond with exactly: ${JSON.stringify({ ...sent, number: "7" })}`,
+    }),
+  );
+  await expect
+    .poll(async () => (await second.readRun(rejected.runId, workspace.id)).status)
+    .toBe("failed");
+  const failed = await second.readRun(rejected.runId, workspace.id);
+  expect(failed.steps.first?.error).toContain('output "number" of type number');
+  expect(failed.steps.second).toBeUndefined();
+}, 60_000);

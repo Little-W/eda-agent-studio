@@ -45,3 +45,25 @@ export const tessentStages = [
   ["atpg_post_dc", "Post-layout stuck-at ATPG", "tessent"],
   ["atpg_post_ac", "Post-layout transition ATPG", "tessent"],
 ] as const;
+
+type TessentStage = (typeof tessentStages)[number][0];
+
+export const tessentDependencies = {
+  mbist_plan: [],
+  mbist_pattern_plan: [],
+  mbist: [],
+  dc_mbist: ["mbist"],
+  accept_dc_mbist: ["mbist"],
+  edt_plan: ["dc_mbist", "accept_dc_mbist"],
+  edt: ["dc_mbist", "accept_dc_mbist"],
+  dc_edt: ["edt"],
+  accept_dc_edt: ["edt"],
+  scan_plan: ["dc_edt", "accept_dc_edt"],
+  scan: ["dc_edt", "accept_dc_edt"],
+  atpg_dc: ["scan"],
+  atpg_ac: ["scan"],
+  reta: ["scan"],
+  post_import: ["scan"],
+  atpg_post_dc: ["post_import"],
+  atpg_post_ac: ["post_import"],
+} satisfies Record<TessentStage, TessentStage[]>;

@@ -3,6 +3,7 @@ import { type PluginScreenProps, useRpc, useSubscription } from "@getpaseo/plugi
 import {
   HtmlFrame,
   type HtmlFrameHandle,
+  ScrollView,
   Loading,
   SettingsAction,
 } from "@getpaseo/plugin/client/ui";
@@ -17,13 +18,14 @@ import {
 } from "../shared/dsh-workbench.js";
 import { workbenchHtml } from "./generated/dsh-workbench.gen.js";
 import { useLabels } from "./labels.js";
+import { WorkflowSettings } from "./workflow-settings.js";
 import { NativeWorkflowScreen } from "./native-workflow-screen.js";
+import { WorkflowProgress } from "./workflow-progress.js";
 import { WorkflowAction } from "./workflow-action.js";
 import { WorkflowContextSelect, WorkflowPickerStyle } from "./workflow-context-select.js";
 import { RoutingWorkers } from "./routing-worker.js";
 import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
 
-type ThemeColors = PluginScreenProps["theme"]["colors"];
 type Language = "zh" | "en";
 type DebugInput = Parameters<
   typeof useSubscription<typeof dshWorkbenchDebug.input, typeof dshWorkbenchDebug.event>
@@ -192,30 +194,45 @@ function readFrameMessage(message: unknown) {
 
 function StudioFrame({
   hostId,
-  colors,
+  theme,
+  compact,
   language,
   workspaceId,
   workspacePath,
+  templateId,
+  setModified,
   sessionId,
   canPickFiles,
   openAgent,
+  showWorkspace,
   refreshConversations,
   conversations,
   selectConversation,
 }: {
   hostId: string;
-  colors: ThemeColors;
+  theme: PluginScreenProps["theme"];
+  compact: boolean;
   language: Language;
   workspaceId: string;
   workspacePath: string;
+  templateId?: string;
+  setModified?: (value: boolean) => void;
   sessionId: string;
   canPickFiles: boolean;
   openAgent?: (id: string) => void;
+  showWorkspace?: (target: { workspaceId: string }) => void;
   refreshConversations(): void;
   conversations: ConversationOption[];
   selectConversation(id: string): void;
 }) {
   const tr = useLabels();
+  const { colors } = theme;
+  const [target, setTarget] =
+    useState<Extract<ReturnType<typeof readFrameMessage>, { type: "progressTarget" }>>();
+  const scope =
+    target?.workspaceId === workspaceId && target.contextSessionId === sessionId
+      ? target
+      : undefined;
   const frame = useRef<HtmlFrameHandle>(null);
   const [ready, setReady] = useState(false);
   const [debug, setDebug] = useState<DebugRequest[]>([]);
@@ -239,11 +256,22 @@ function StudioFrame({
       language,
       sessionId,
       workspaceId,
+      templateId,
       desktopPicker: canPickFiles,
       openAgent: Boolean(openAgent),
       conversations,
     });
-  }, [ready, language, sessionId, workspaceId, canPickFiles, openAgent, conversations, post]);
+  }, [
+    ready,
+    language,
+    sessionId,
+    workspaceId,
+    templateId,
+    canPickFiles,
+    openAgent,
+    conversations,
+    post,
+  ]);
   useEffect(() => {
     if (ready) post("theme", { colors, fontFamily: desktopFont() });
   }, [ready, colors, post]);
@@ -270,6 +298,10 @@ function StudioFrame({
       if (data.type === "route") return routing.route(data);
       if (data.type === "stopRoute") return routing.stop(data.workerId);
       switch (data.type) {
+        case "progressTarget":
+          setTarget(data);
+          setModified?.(data.dirty);
+          break;
         case "ready":
           setReady(true);
           break;
@@ -340,6 +372,7 @@ function StudioFrame({
       remove,
       routing,
       selectConversation,
+      setModified,
       tr,
       workspacePath,
     ],
@@ -347,6 +380,18 @@ function StudioFrame({
 
   return (
     <View style={screen}>
+      {workspaceId && (
+        <WorkflowProgress
+          hostId={hostId}
+          workspaceId={workspaceId}
+          theme={theme}
+          compact={compact}
+          showWorkspace={showWorkspace}
+          templateId={scope?.templateId ?? (!scope?.flowId ? templateId : undefined)}
+          flowId={scope?.flowId}
+          sessionId={scope?.sessionId || sessionId || undefined}
+        />
+      )}
       <HtmlFrame
         ref={frame}
         fill
@@ -361,7 +406,20 @@ function StudioFrame({
   );
 }
 
-function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: PluginScreenProps) {
+const inlineSettingsStyle = { maxHeight: "45%", flexGrow: 0 } as const;
+export function BrowserWorkflowScreen({
+  host,
+  theme,
+  layout,
+  navigation,
+  params,
+  panel,
+  setModified,
+}: PluginScreenProps & {
+  panel?: boolean;
+  setModified?: (value: boolean) => void;
+}) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const tr = useLabels();
   const language: Language = tr("Workflows") === "工作流" ? "zh" : "en";
   const { data, error, isPending, isFetching, refetch } = useWorkflowDirectory(host.id);
@@ -381,15 +439,29 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
     switchProject,
     setSessionId,
   } = useWorkflowSelection(data, params);
+  const visibleConversations = useMemo(() => {
+    if (!panel) return conversations;
+    const ids = new Set(
+      data?.sessions
+        .filter((session) => session.workspaceId === params.workspaceId)
+        .map((session) => session.id),
+    );
+    return conversations.filter((option) => ids.has(option.value));
+  }, [panel, conversations, data?.sessions, params.workspaceId]);
+  const visibleOptions = useMemo(
+    () => (panel ? [sessionOptions[0]!, ...visibleConversations] : sessionOptions),
+    [panel, sessionOptions, visibleConversations],
+  );
+  const toggleSettings = useCallback(() => setSettingsOpen((open) => !open), []);
   const openAgent = useCallback(
     (agentId: string) => navigation?.openAgent({ agentId, serverId: host.id }),
     [navigation, host.id],
   );
   const selectTeamConversation = useCallback(
     (id: string) => {
-      if (conversations.some(({ value }) => value === id)) setSessionId(id);
+      if (visibleConversations.some(({ value }) => value === id)) setSessionId(id);
     },
-    [conversations, setSessionId],
+    [visibleConversations, setSessionId],
   );
   const openActive = useCallback(() => {
     openAgent(selectedSession);
@@ -414,23 +486,32 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
       {project ? (
         <View style={toolbarStyle} testID={workflowToolbarID}>
           <WorkflowPickerStyle />
-          <WorkflowContextSelect
-            kind="project"
-            label={tr("Project")}
-            value={project.id}
-            options={projectOptions}
-            onChange={switchProject}
-            colors={colors}
-            compact={layout.compact}
-          />
+          {!panel && (
+            <WorkflowContextSelect
+              kind="project"
+              label={tr("Project")}
+              value={project.id}
+              options={projectOptions}
+              onChange={switchProject}
+              colors={colors}
+              compact={layout.compact}
+            />
+          )}
           <WorkflowContextSelect
             kind="conversation"
             label={tr("Conversation")}
             value={selectedSession}
-            options={sessionOptions}
+            options={visibleOptions}
             onChange={setSessionId}
             colors={colors}
             compact={layout.compact}
+          />
+          <WorkflowAction
+            label={tr(settingsOpen ? "Close settings" : "Workflow settings")}
+            theme={theme}
+            compact={layout.compact}
+            icon="Settings"
+            onPress={toggleSettings}
           />
           {navigation && selectedSession ? (
             <View style={toolbarAction}>
@@ -445,6 +526,11 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
           ) : null}
         </View>
       ) : null}
+      {settingsOpen && (
+        <ScrollView nativeID="workflow-inline-settings" style={inlineSettingsStyle}>
+          <WorkflowSettings host={host} layout={layout} theme={theme} />
+        </ScrollView>
+      )}
       {error ? (
         <View style={pageNotice}>
           <SettingsAction
@@ -461,18 +547,23 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
           <Text style={noteStyle}>{tr("No project available")}</Text>
         </View>
       ) : null}
-      {data ? (
+      {data && workspace && (!panel || workspace.id === params.workspaceId) ? (
         <StudioFrame
+          key={workspace.id}
+          templateId={params.templateId}
+          setModified={setModified}
           hostId={host.id}
-          colors={colors}
+          theme={theme}
+          compact={layout.compact}
           language={language}
-          workspaceId={workspace?.id ?? ""}
-          workspacePath={workspace?.directory ?? ""}
+          workspaceId={workspace.id}
+          workspacePath={workspace.directory}
           canPickFiles={desktopHost.data === host.id}
           sessionId={selectedSession}
           openAgent={navigation ? openAgent : undefined}
+          showWorkspace={panel ? undefined : navigation?.openWorkspace}
           refreshConversations={refresh}
-          conversations={conversations}
+          conversations={visibleConversations}
           selectConversation={selectTeamConversation}
         />
       ) : null}
@@ -487,8 +578,10 @@ export function WorkflowScreen(props: PluginScreenProps) {
     props.params.workspaceId,
     props.params.agentId,
     props.params.sessionId,
+    props.params.templateId,
+    props.params.runId,
   ]);
-  if (props.layout.platform !== "web" || !HtmlFrame) {
+  if (props.params.runId || props.layout.platform !== "web" || !HtmlFrame) {
     return <NativeWorkflowScreen key={key} {...props} />;
   }
   return <BrowserWorkflowScreen key={key} {...props} />;

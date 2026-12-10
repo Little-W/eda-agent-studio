@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { tessentSettings, tessentStages, type TessentSettings } from "../shared/tessent.js";
+import {
+  tessentDependencies,
+  tessentSettings,
+  tessentStages,
+  type TessentSettings,
+} from "../shared/tessent.js";
 import { tessentResources } from "./tessent.gen.js";
 
 interface TessentProject {
@@ -151,6 +156,7 @@ export async function generateTessent(
         label,
         program,
         command: `bash run.sh ${id}`,
+        requiresAnyOf: tessentDependencies[id],
       })),
     };
     await writeFile(join(temporary, "manifest.json"), JSON.stringify(bundle, null, 2) + "\n", {

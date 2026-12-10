@@ -101,13 +101,13 @@ test("Hub execute can list provider controls", async () => {
     await hub.requestOrdinary({
       type: "provider.controls.list.request",
       requestId: "list-provider-controls",
-      draftConfig: { provider: "codex", cwd: hub.repoRoot() },
+      draftConfig: { provider: "agent_core", cwd: hub.repoRoot() },
     }),
   ).toMatchObject({
     type: "provider.controls.list.response",
     payload: {
       requestId: "list-provider-controls",
-      provider: "codex",
+      provider: "agent_core",
       controls: expect.any(Array),
       error: null,
     },
@@ -119,7 +119,7 @@ test("Hub execute can title the workspace created with an agent", async () => {
   const created = await hub.requestOrdinary({
     type: "create_agent_request",
     requestId: "create-for-title",
-    config: { provider: "codex", cwd: hub.repoRoot() },
+    config: { provider: "agent_core", cwd: hub.repoRoot() },
   });
   expect(created).toMatchObject({
     type: "status",
@@ -159,7 +159,7 @@ test("ordinary Hub create and message retries do not duplicate agents or prompts
   const create = {
     type: "create_agent_request",
     idempotencyKey: "ordinary-create",
-    config: { provider: "codex", cwd: hub.repoRoot() },
+    config: { provider: "agent_core", cwd: hub.repoRoot() },
   };
   const responses = await Promise.all([
     hub.requestOrdinary({ ...create, requestId: "create-first" }),
@@ -175,7 +175,7 @@ test("ordinary Hub create and message retries do not duplicate agents or prompts
       agent: expect.objectContaining({
         id: expect.any(String),
         workspaceId: expect.any(String),
-        provider: "codex",
+        provider: "agent_core",
         cwd: hub.repoRoot(),
         status: "idle",
       }),
@@ -279,7 +279,7 @@ test("ordinary Hub requests survive daemon restart and restore an archived works
   const create = {
     type: "create_agent_request",
     idempotencyKey: "restorable-agent",
-    config: { provider: "codex", cwd: hub.repoRoot() },
+    config: { provider: "agent_core", cwd: hub.repoRoot() },
     worktree: { mode: "branch-off", newBranch: "ordinary-restoration" },
   };
   const response = await hub.requestOrdinary({ ...create, requestId: "restorable-create" });

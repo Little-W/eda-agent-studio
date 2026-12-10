@@ -93,48 +93,37 @@ const EDA_AND_CODE_EXTENSIONS = new Set([
   "rs",
 ]);
 
+const IDE_LANGUAGES = new Map([
+  ["sv", "systemverilog"],
+  ["svh", "systemverilog"],
+  ["v", "systemverilog"],
+  ["vh", "systemverilog"],
+  ["tcl", "tcl"],
+  ["do", "tcl"],
+  ["sdc", "sdc"],
+  ["xdc", "sdc"],
+  ["rpt", "eda-log"],
+  ["log", "eda-log"],
+  ["summary", "eda-log"],
+  ["json", "json"],
+  ["yaml", "yaml"],
+  ["yml", "yaml"],
+  ["toml", "toml"],
+  ["py", "python"],
+  ["sh", "shell"],
+  ["ts", "typescript"],
+  ["tsx", "typescript"],
+  ["js", "javascript"],
+  ["jsx", "javascript"],
+  ["mjs", "javascript"],
+  ["md", "markdown"],
+]);
+
 export function detectIdeLanguageFromPath(filePath: string): string {
-  const lower = filePath.toLowerCase();
-  const ext = lower.includes(".") ? lower.slice(lower.lastIndexOf(".") + 1) : "";
-  switch (ext) {
-    case "sv":
-    case "svh":
-    case "v":
-    case "vh":
-      return "systemverilog";
-    case "tcl":
-    case "do":
-      return "tcl";
-    case "sdc":
-    case "xdc":
-      return "sdc";
-    case "rpt":
-    case "log":
-    case "summary":
-      return "eda-log";
-    case "json":
-      return "json";
-    case "yaml":
-    case "yml":
-      return "yaml";
-    case "toml":
-      return "toml";
-    case "py":
-      return "python";
-    case "sh":
-      return "shell";
-    case "ts":
-    case "tsx":
-      return "typescript";
-    case "js":
-    case "jsx":
-    case "mjs":
-      return "javascript";
-    case "md":
-      return "markdown";
-    default:
-      return "plaintext";
-  }
+  const extensionStart = filePath.lastIndexOf(".");
+  if (extensionStart === -1) return "plaintext";
+  const extension = filePath.slice(extensionStart + 1).toLowerCase();
+  return IDE_LANGUAGES.get(extension) ?? "plaintext";
 }
 
 /**
@@ -395,9 +384,7 @@ export function IdeWorkspaceProvider({
   const updateTabContent = useCallback((filePath: string, content: string) => {
     setTabs((prev) =>
       prev.map((tab) =>
-        tab.path === filePath
-          ? { ...tab, content, dirty: content !== tab.savedContent }
-          : tab,
+        tab.path === filePath ? { ...tab, content, dirty: content !== tab.savedContent } : tab,
       ),
     );
   }, []);

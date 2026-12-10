@@ -618,3 +618,180 @@ body {
 .wf-root .wf-group__member {
   background-color: color-mix(in srgb, light-dark(#2563a4, #79aef0) 10%, var(--paseo-surface0));
 }
+
+.wf-root .wf-tabs {
+  padding-inline: 14px;
+  gap: 10px;
+}
+.wf-tabs .wf-titlebar__title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.paseo-layout-picker .wf-choice {
+  min-height: 28px;
+}
+.wf-root .wf-toolbar {
+  background: var(--paseo-surface0);
+  gap: 5px;
+  padding-inline: 8px;
+}
+.wf-root :is(.wf-docrail, .wf-inspector, .wf-bottom-area) {
+  background: var(--paseo-surface0);
+  border-color: var(--paseo-border);
+  box-shadow: none;
+}
+.wf-root .wf-inspector__scroll {
+  padding: 14px;
+}
+.wf-root .wf-inspector__footer {
+  flex-wrap: wrap;
+}
+.wf-root .wf-btn:disabled {
+  color: var(--paseo-foregroundMuted);
+  background-color: var(--paseo-surface1);
+}
+.wf-root .wf-node {
+  background-color: color-mix(in srgb, var(--paseo-node-kind) 5%, var(--paseo-surface0));
+  border-radius: 7px;
+  border-color: var(--paseo-border);
+  box-shadow: none;
+}
+.wf-root .wf-node.is-selected {
+  outline: 2px solid var(--paseo-accent);
+}
+.paseo-inspector-tabs {
+  display: flex;
+  gap: 14px;
+  border-bottom: 1px solid var(--paseo-border);
+}
+.paseo-inspector-tabs button {
+  padding: 5px 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--paseo-foregroundMuted);
+}
+.paseo-inspector-tabs button[aria-pressed="true"] {
+  color: var(--paseo-foreground);
+  border-bottom-color: var(--paseo-accent);
+  font-weight: 600;
+}
+.paseo-port-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.paseo-port-list {
+  display: grid;
+  gap: 8px;
+  padding-block: 7px 14px;
+}
+.paseo-port-list + .paseo-port-list {
+  padding-top: 14px;
+  border-block-start: 1px solid var(--paseo-border);
+}
+.paseo-port-list > button {
+  justify-self: start;
+}
+.paseo-port-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(78px, auto) 28px;
+  align-items: center;
+  gap: 5px;
+}
+.paseo-port-row input {
+  min-width: 0;
+}
+.paseo-port-row .wf-choice {
+  min-height: 32px;
+}
+.paseo-validation {
+  color: var(--paseo-statusDanger);
+  font-size: 12px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 761px) {
+  .wf-root .wf-docrail:not(.is-collapsed) {
+    max-width: 27vw;
+  }
+  .wf-root .wf-inspector:not(.is-collapsed) {
+    max-width: 36vw;
+  }
+}
+@media (max-width: 760px) {
+  .paseo-layout-picker {
+    display: none;
+  }
+  .wf-root .wf-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "title mode mode" "import export scheduler";
+    padding: 5px 8px;
+    gap: 4px;
+    min-height: 0;
+  }
+  .wf-root .wf-tabs .wf-btn {
+    min-height: 34px;
+  }
+  .wf-root .wf-mobile-nav {
+    gap: 0;
+    padding: 0 8px;
+    align-items: stretch;
+  }
+  .wf-root .wf-mobile-nav button {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    min-height: 40px;
+  }
+  .wf-root .wf-mobile-nav button.is-active {
+    border-bottom-color: var(--paseo-accent);
+    color: var(--paseo-foreground);
+  }
+  #workbench .wf-root {
+    grid-template-rows: auto 42px minmax(0, 1fr) auto;
+  }
+}
+@keyframes paseo-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paseo-inspector-page,
+  .wf-choice-menu,
+  .wf-root .wf-bottom-area,
+  .wf-root .wf-inspector:not(.is-collapsed),
+  .wf-root .wf-docrail:not(.is-collapsed) {
+    animation: paseo-panel-enter 150ms ease-out;
+  }
+  .wf-root :is(.wf-inspector, .wf-docrail) {
+    transition:
+      opacity 140ms ease,
+      visibility 140ms,
+      width 140ms ease;
+  }
+  .wf-root :is(.wf-inspector, .wf-docrail).is-collapsed {
+    opacity: 0;
+  }
+  .wf-root .wf-mobile-nav button {
+    transition:
+      color 150ms,
+      border-color 150ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #workbench *,
+  .wf-choice-menu {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

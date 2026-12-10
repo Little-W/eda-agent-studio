@@ -20,6 +20,10 @@ paseo plugin install git@github.com:Little-W/paseo-workflow.git
 
 角色可按运行职责使用相应的工作流工具。数据库工具需通过连线授予角色访问权限，Paseo 和 MCP 工具由主机管理。
 
+具名端口可传递字符串、数值、布尔值和 JSON 值。上游角色在最终回复中按输出端口名提供 JSON 对象，下游角色会收到以输入端口名组织的 JSON。工作流会检查声明的输出类型并保存有效值，暂停后恢复时仍可读取这些值。通过、失败和文本匹配条件适用于流程连线。
+
+普通交互会话中的智能体可以用 `wf_create_template` 创建模板，再用 `wf_create_instance` 将模板复制为当前会话的实例。调用 `wf_run_instance` 会启动运行并立即返回运行 ID。协调智能体是调用者的 Paseo 子智能体，各执行角色是协调智能体的子智能体。恢复时向 `wf_run_instance` 提供实例 ID 和原运行 ID。实例和运行由创建实例的会话管理，同一工作区中的其他会话也无法通过这些工具运行或恢复该实例。
+
 定时任务随守护进程运行。API 服务需在工作台启动，监听守护进程的本机地址。控制台显示服务地址及访问密钥。调用 `/v1/chat/completions` 时发送 `Authorization: Bearer …`，并在正文中提供 `user_id` 或在请求头中提供 `X-User-Id`。
 
 ## 在对话中查看智能体团队

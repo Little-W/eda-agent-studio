@@ -137,7 +137,7 @@ describe("HubExecutionController", () => {
       type: "hub.execution.agent.create.request",
       requestId: "shutdown-create",
       executionId: "execution-shutdown",
-      provider: "codex",
+      provider: "agent_core",
       cwd: "/tmp/paseo",
       prompt: "sleep 30",
     } satisfies HubExecutionAgentCreateRequest);
@@ -188,12 +188,12 @@ describe("HubExecutionController", () => {
 
   test.each([
     {
-      error: new ProviderOptionsValidationError("codex", [
+      error: new ProviderOptionsValidationError("agent_core", [
         { path: ["sandbox_workspace_write", "writable_roots", 0], message: "Expected string" },
       ]),
       expected: {
         code: "provider_options_invalid",
-        provider: "codex",
+        provider: "agent_core",
         issues: [
           {
             path: ["sandbox_workspace_write", "writable_roots", 0],
@@ -218,7 +218,7 @@ describe("HubExecutionController", () => {
       type: "hub.execution.agent.create.request",
       requestId: "rejected-create",
       executionId: "rejected-execution",
-      provider: "codex",
+      provider: "agent_core",
       cwd: "/tmp/paseo",
       prompt: "run unattended",
     });
@@ -253,7 +253,7 @@ test("Hub observation is acquired and released explicitly without closing its RP
   await controller.validateAgent({
     type: "hub.execution.agent.validate.request",
     requestId: "plain-validation",
-    provider: "codex",
+    provider: "agent_core",
   });
   expect(messages).toHaveLength(1);
   expect(agents.observerCount).toBe(0);

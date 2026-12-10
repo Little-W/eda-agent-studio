@@ -5,6 +5,8 @@ import { message } from "./client/labels.js";
 import { Toolbox, ToolboxScreen } from "./client/toolbox.js";
 import { ToolboxSettings } from "./client/settings.js";
 
+import { toolboxTarget } from "./shared/eda.js";
+
 const screenId = "toolbox";
 
 function routedWorkspace(hostId: string) {
@@ -33,6 +35,8 @@ export default function contribute(client: PluginClientContext) {
     id: screenId,
     title,
     icon: "Cpu",
+    params: toolboxTarget,
+    identity: ({ runId }) => runId ?? "",
     Component: Toolbox,
   });
   const removeScreen = client.addScreen({ id: screenId, title, Component: ToolboxScreen });

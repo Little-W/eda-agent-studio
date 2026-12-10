@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
 import type { Edge, Node, Run, Template } from "../shared/workflows.js";
-import { compile, draft, normalize } from "./graphs.js";
+import { compile, defaultDftWorkflowTemplate, draft, normalize } from "./graphs.js";
 import { Runner, selectStep, settleNode } from "./runner.js";
 import type { registerTeam } from "./team.js";
 import { WorkflowStore } from "./workflow-store.js";
@@ -259,4 +259,36 @@ test("a run executes a parent stage on its coordinator and applies the saved rol
   expect(creations[1]).toMatchObject({ parent: lead, config: saved.agentConfigs.role });
   expect(creations[1]?.prompt).toContain("Coordinator\nparent output");
   expect(messages.get(lead)).toContain(saved.prompt);
+});
+
+test.each(["PASS", "FAIL", ""])("DFT stage results control entry into ATPG (%s)", (drcResult) => {
+  const doc = defaultDftWorkflowTemplate();
+  const plan = compile(doc);
+  const run = state(doc);
+  const finish = (id: string, output: string) => {
+    const node = selectStep(run, plan);
+    expect(node?.id).toBe(id);
+    run.steps[id] = { status: "running", attempt: 1 };
+    settleNode(run, plan, node!, !output.startsWith("FAIL"), output);
+  };
+  finish("start", "");
+  for (const id of [
+    "dft_read_link",
+    "dft_rtl_synth",
+    "dft_pre_drc",
+    "dft_scan_preview",
+    "dft_scan_insertion",
+  ]) {
+    finish(id, "PASS");
+  }
+  finish("dft_post_drc", drcResult);
+  if (drcResult === "PASS") {
+    finish("dft_post_drc_atpg", "PASS");
+    finish("dft_report_signoff", "PASS");
+    finish("end", "");
+    expect(run.steps.end?.status).toBe("complete");
+  } else {
+    expect(run.status).toBe("failed");
+    expect(run.steps.dft_post_drc_atpg).toBeUndefined();
+  }
 });

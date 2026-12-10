@@ -39,7 +39,8 @@ function stageLabelOf(kind, mode) {
 function normalizeTaskNodeData(raw, fallbackLabel) {
   return {
     label: String(raw.label ?? "").trim() || fallbackLabel,
-    content: String(raw.content ?? ""),
+    content: raw.ports === undefined ? String(raw.content ?? "") : (raw.content ?? ""),
+    ...(raw.ports === undefined ? {} : { ports: raw.ports }),
   };
 }
 export function ensureGroupConsistency(nodes, groupId, memberIds) {
@@ -272,6 +273,7 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
         if (node.kind === "task" || node.kind === "resource") {
           node.data = normalizeTaskNodeData(raw.data ?? {}, id);
         }
+        if (raw.data?.ports !== undefined) node.data = { ...node.data, ports: raw.data.ports };
         doc.nodes.push(node);
         outcome.createdNodeIds.push(id);
         break;
@@ -433,6 +435,13 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
           );
         }
         const rawCondition = opc.condition;
+        const { sourcePort, targetPort } = opc;
+        if (
+          (sourcePort !== undefined || targetPort !== undefined) &&
+          (typeof sourcePort !== "string" || typeof targetPort !== "string")
+        ) {
+          badArgs("connect: sourcePort and targetPort must both be strings.");
+        }
         let conditionType = "";
         let conditionLabel;
         if (rawCondition !== undefined && rawCondition !== null) {
@@ -449,7 +458,7 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
                 `omitting type silently degrades a condition line into a plain flow line; correct shape: ${OP_FIELD_SHAPES.connect}`,
             );
           }
-          if (conditionType === "content" && !conditionLabel) {
+          if (conditionType === "content" && !conditionLabel?.trim()) {
             badArgs(
               `connect: condition.type='content' requires a label (the condition text); correct shape: ${OP_FIELD_SHAPES.connect}`,
             );
@@ -461,7 +470,9 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
               line.source === source &&
               line.target === target &&
               line.sourceHandle === sourceHandle &&
-              line.targetHandle === targetHandle,
+              line.targetHandle === targetHandle &&
+              line.sourcePort === sourcePort &&
+              line.targetPort === targetPort,
           )
         ) {
           throw new WfError(
@@ -476,6 +487,7 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
           target,
           sourceHandle: sourceHandle,
           targetHandle: targetHandle,
+          ...(sourcePort === undefined ? {} : { sourcePort, targetPort }),
           ...(conditionType
             ? {
                 condition: {
@@ -509,7 +521,9 @@ function applyGraphOpsInPlace(doc, ops, mode, outcome, templateEditing = false) 
                 line.source === key.source &&
                 line.target === key.target &&
                 line.sourceHandle === key.sourceHandle &&
-                line.targetHandle === key.targetHandle
+                line.targetHandle === key.targetHandle &&
+                line.sourcePort === key.sourcePort &&
+                line.targetPort === key.targetPort
               ),
           );
         } else {

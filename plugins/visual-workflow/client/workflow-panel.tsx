@@ -8,6 +8,9 @@ import { copyText, Icon, ScrollView, SettingsSelect, TextInput } from "@getpaseo
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useLabels } from "./labels.js";
+import { WorkflowProgress } from "./workflow-progress.js";
+import { portIssues } from "../shared/port-model.js";
+import type { WorkflowTarget } from "../shared/progress.js";
 import { WorkflowAction, type WorkflowActionTone } from "./workflow-action.js";
 import { useWorkflowModels } from "./workflow-settings.js";
 import {
@@ -172,10 +175,13 @@ export function WorkflowPanel({
   workspaceId,
   layout,
   tab,
-}: PluginWorkspacePanelProps) {
+  params,
+}: PluginWorkspacePanelProps<WorkflowTarget>) {
   const workspaceLayout = useWorkspaceLayout(workspaceId);
   return (
     <WorkflowContent
+      key={JSON.stringify([workspaceId, params.runId, params.templateId, params.sessionId])}
+      target={params}
       theme={theme}
       hostId={host.id}
       workspaceId={workspaceId}
@@ -189,6 +195,8 @@ export function WorkflowPanel({
 
 type WorkflowContentProps = Pick<PluginWorkspacePanelProps, "theme" | "workspaceId" | "layout"> & {
   hostId: string;
+  target?: WorkflowTarget;
+  showWorkspace?: (target: { workspaceId: string }) => void;
   setModified?: (value: boolean) => void;
   openAgent?: (agentId: string) => void;
   openTeam?: (agentId: string) => void;
@@ -229,6 +237,40 @@ function ModelPicker({
   );
 }
 
+function useWorkflowDocument(hostId: string, workspaceId: string, target?: WorkflowTarget) {
+  const loadRun = useRpc(workflowRun),
+    load = useRpc(workflowRead),
+    list = useRpc(workflowList);
+  const listings = useQuery({
+    queryKey: ["workflows", hostId, workspaceId],
+    queryFn: () => list({ workspaceId }),
+    refetchInterval: 4000,
+  });
+  const routeTemplate = useQuery({
+    queryKey: ["visual-workflow", "template", hostId, target?.templateId],
+    enabled: Boolean(target?.templateId && !target.runId),
+    queryFn: () => load({ id: target!.templateId! }),
+  });
+  const [edited, setDoc] = useState<Template | null | undefined>(undefined);
+  const doc = edited === undefined ? routeTemplate.data : edited;
+  const [runTarget, setRunTarget] = useState<{ id: string; workspaceId: string } | null>(
+    target?.runId ? { id: target.runId, workspaceId } : null,
+  );
+  const runId = runTarget?.workspaceId === workspaceId ? runTarget.id : "";
+  const setRunId = (id: string) => setRunTarget(id ? { id, workspaceId } : null);
+  const [editedName, setName] = useState<string>();
+  const name = editedName ?? doc?.name ?? "";
+  const runQuery = useQuery({
+    queryKey: ["workflow-run", hostId, workspaceId, runId],
+    enabled: !!runId,
+    queryFn: () => loadRun({ workspaceId, id: runId }),
+    refetchInterval: 2200,
+  });
+  const run = runId ? runQuery.data : undefined;
+  const loadError = listings.error ?? runQuery.error ?? routeTemplate.error;
+  return { doc, setDoc, runId, setRunId, name, setName, listings, runQuery, run, loadError };
+}
+
 export function WorkflowContent({
   theme,
   hostId,
@@ -237,27 +279,19 @@ export function WorkflowContent({
   setModified,
   openAgent,
   openTeam,
+  target,
+  showWorkspace,
 }: WorkflowContentProps) {
   const tr = useLabels();
-  const list = useRpc(workflowList),
-    load = useRpc(workflowRead),
+  const load = useRpc(workflowRead),
     create = useRpc(workflowNew),
     put = useRpc(workflowSave);
   const remove = useRpc(workflowDelete),
     importTemplate = useRpc(workflowImport),
     start = useRpc(workflowStart);
-  const loadRun = useRpc(workflowRun),
-    control = useRpc(workflowControl);
-  const listings = useQuery({
-    queryKey: ["workflows", workspaceId],
-    queryFn: () => list({ workspaceId }),
-    refetchInterval: 4000,
-  });
-  const [doc, setDoc] = useState<Template | null>(null);
-  const [runTarget, setRunTarget] = useState<{ id: string; workspaceId: string } | null>(null);
-  const runId = runTarget?.workspaceId === workspaceId ? runTarget.id : "";
-  const setRunId = (id: string) => setRunTarget(id ? { id, workspaceId } : null);
-  const [name, setName] = useState("");
+  const control = useRpc(workflowControl);
+  const { doc, setDoc, runId, setRunId, name, setName, listings, runQuery, run, loadError } =
+    useWorkflowDocument(hostId, workspaceId, target);
   const [selected, setSelected] = useState("");
   const [nodeDraft, setNodeDraft] = useState("");
   const [newKind, setNewKind] = useState<(typeof kinds)[number]>("agent");
@@ -272,13 +306,6 @@ export function WorkflowContent({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
-  const runQuery = useQuery({
-    queryKey: ["workflow-run", workspaceId, runId],
-    enabled: !!runId,
-    queryFn: () => loadRun({ workspaceId, id: runId }),
-    refetchInterval: 2200,
-  });
-  const run = runId ? runQuery.data : undefined;
   const color = theme.colors.foreground,
     muted = theme.colors.foregroundMuted;
 
@@ -357,11 +384,15 @@ export function WorkflowContent({
     setNodeDraft(node ? JSON.stringify(node, null, 2) : "");
   }
   function change(value: Template) {
+    const errors = portIssues(value.nodes, value.lines);
+    if (errors.length) throw new Error(errors.join("\n"));
     setDoc(value);
     setModified?.(true);
   }
   async function save() {
     if (!doc) return;
+    const errors = portIssues(doc.nodes, doc.lines);
+    if (errors.length) throw new Error(errors.join("\n"));
     const result = await put({ template: { ...doc, name } });
     if (!result.applied) throw new Error(result.issues.join("\n"));
     open(result.template);
@@ -377,9 +408,17 @@ export function WorkflowContent({
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      {issue || listings.error || runQuery.error
-        ? text(issue || String(listings.error ?? runQuery.error))
-        : null}
+      <WorkflowProgress
+        hostId={hostId}
+        workspaceId={workspaceId}
+        theme={theme}
+        compact={layout.compact}
+        showWorkspace={showWorkspace}
+        runId={runId || undefined}
+        templateId={doc?.id ?? target?.templateId}
+        sessionId={target?.sessionId}
+      />
+      {issue || loadError ? text(issue || String(loadError)) : null}
       <View style={{ flexDirection: layout.compact ? "column" : "row", gap: 12 }}>
         <View style={{ gap: 8, flex: 1 }}>
           <Text style={{ color, fontSize: 18, fontWeight: "600" }}>{tr("Workflow templates")}</Text>

@@ -3,6 +3,7 @@ import { mkdir as mkdir2, readFile as readFile2, realpath, stat } from "node:fs/
 import path from "node:path";
 import { writeFileAtomic, withFileLock } from "./atomic.js";
 import { tessentSettings } from "../shared/tessent.js";
+import { tessentResources } from "./tessent.gen.js";
 // src/eda-project/tcl.ts
 function tclWord(value) {
   return `"${value
@@ -2218,6 +2219,7 @@ function renderDc(project, inputs, stage, repairMode = "none") {
     `set search_path [concat $search_path ${tclList([...inputs.includes, ...c.synthesis.search_paths])}]`,
     "define_design_lib WORK -path ./WORK",
     ...hooks(c, inputs, "before_analyze"),
+    "puts {[DFT_STAGE:read_link]}",
     `require_success [analyze -format ${c.language} -define ${tclList(["SYNTHESIS", ...c.defines])} ${tclList(inputs.sources)}] analyze`,
     `require_success [elaborate $DESIGN_TOP${c.synthesis.rtl_parameters.length ? ` -parameters ${tclWord(c.synthesis.rtl_parameters.map((row) => `${row.name}=${row.value}`).join(","))}` : ""}] elaborate`,
     "current_design $DESIGN_TOP",
@@ -2242,6 +2244,7 @@ function renderDc(project, inputs, stage, repairMode = "none") {
     ].join("\n");
   if (stage === "read_link") return finish();
   lines2.push(
+    "puts {[DFT_STAGE:synthesis]}",
     ...hooks(c, inputs, "pre"),
     `source ${tclWord(inputs.constraint || "input/constraints.sdc")}`,
     ...hooks(c, inputs, "constraints"),
@@ -2362,21 +2365,25 @@ function renderDc(project, inputs, stage, repairMode = "none") {
       );
     lines2.push(
       ...hooks(c, inputs, "after_test_protocol"),
-      "redirect -tee reports/pre_dft_drc.rpt {dft_drc -pre_dft}",
+      "puts {[DFT_STAGE:pre_drc]}",
+      "redirect -tee reports/pre_dft_drc.rpt {dft_drc}",
       "eda_phase pre_dft_drc",
     );
     if (stage === "drc_check") return finish();
     lines2.push(
+      "puts {[DFT_STAGE:scan_preview]}",
       ...hooks(c, inputs, "after_pre_drc"),
       `redirect -tee reports/preview_dft.rpt {${append(c, "preview_dft", "preview_dft -show scan_summary")}}`,
       "eda_phase preview_dft",
     );
     if (stage === "pre_insertion") return finish();
     lines2.push(
+      "puts {[DFT_STAGE:scan_insertion]}",
       ...hooks(c, inputs, "before_scan_insertion"),
       append(c, "insert_dft", "insert_dft"),
       ...hooks(c, inputs, "after_scan_insertion"),
       ...hooks(c, inputs, "dft_verification"),
+      "puts {[DFT_STAGE:post_drc]}",
       "redirect -tee reports/post_dft_drc.rpt {dft_drc}",
       "redirect -tee reports/scan_path.rpt {report_scan_path -view existing_dft}",
       "redirect -tee reports/dft_signal.rpt {report_dft_signal -view existing_dft}",
@@ -2431,15 +2438,24 @@ function tessentAtpg(project, inputs) {
   const rise = Number(edges2[0].toPrecision(12)),
     width = Number((edges2[1] - edges2[0]).toPrecision(12));
   return [
-    "# Actual scan chains are read from the inserted design SPF at execution time.",
+    "if {[catch {",
+    "source input/tessent/result_checks.tcl",
+    "require_outputs mapped_scan/netlist.v mapped_scan/design.spf",
+    "foreach file {reports/tessent_scan_chains.rpt reports/atpg_statistics.rpt mapped_scan/patterns.stil} {",
+    ' if {[file exists $file]} {error "Archive the previous ATPG result before running: $file"}',
+    "}",
+    "file mkdir reports",
     "set spf mapped_scan/design.spf",
-    'if {![file isfile $spf]} {error "Scan checkpoint missing; run Scan insertion first"}',
     "set f [open $spf r]; set text [read $f]; close $f",
     "set chains {}; set clocks {}; set enables {}",
+    `set configured_enable ${tclWord(project.toolbox.scan.port_mode === "existing" ? project.toolbox.scan.scan_enable : "")}`,
     'foreach {match name body} [regexp -all -inline {ScanChain\\s+"([^"]+)"\\s*\\{([^{}]*)\\}} $text] {',
     " set chain [dict create name $name]",
     " foreach key {ScanIn ScanOut ScanEnable ScanMasterClock} {",
-    '  if {![regexp [format {\\m%s\\s+"([^"]+)"\\s*;} $key] $body unused value]} {error "Scan chain $name lacks $key"}',
+    '  if {![regexp [format {\\m%s\\s+"([^"]+)"\\s*;} $key] $body unused value]} {',
+    '   if {$key ne "ScanEnable" || $configured_enable eq ""} {error "Scan chain $name lacks $key"}',
+    "   set value $configured_enable",
+    "  }",
     '  if {[regexp {[{}$;\\\\\\n\\r]} $value]} {error "Unsafe SPF field"}',
     "  dict set chain $key $value",
     " }",
@@ -2470,7 +2486,7 @@ timeplate eda_tp =
 `)}`,
         ]
       : []),
-    'foreach enable $enables {append procedure "        force $enable 1 ;\\n"}',
+    `foreach enable $enables {append procedure "        force $enable ${project.toolbox.scan.port_mode === "existing" ? project.toolbox.scan.enable_active_state : 1} ;\\n"}`,
     'append procedure "    end;\\n    apply shift 2 ;\\nend;\\n"',
     "set f [open agent_scan.testproc w]; puts -nonewline $f $procedure; close $f",
     "set_context patterns -scan",
@@ -2493,10 +2509,15 @@ timeplate eda_tp =
     "report_scan_chains > reports/tessent_scan_chains.rpt",
     "set_fault_type Stuck",
     `set_abort_limit ${project.toolbox.atpg.abort_limit}`,
+    "add_faults -all",
     "create_patterns -coverage_effort high",
     "report_statistics > reports/atpg_statistics.rpt",
     "write_patterns mapped_scan/patterns.stil -STIL1999 -Replace",
-    "exit",
+    "require_outputs reports/tessent_scan_chains.rpt",
+    "require_atpg_coverage reports/atpg_statistics.rpt",
+    "require_stil_patterns mapped_scan/patterns.stil",
+    '} message]} {puts stderr "Error: $message"; exit 1}',
+    "exit 0",
     "",
   ].join("\n");
 }
@@ -3982,6 +4003,13 @@ async function generateBundle(project, options = {}) {
         ];
         if (stage === "full" && c.modules.atpg) {
           inputs.atpgScript = await adapter(c.atpg.script, "atpg");
+          if (c.atpg.backend === "tessent" && !inputs.atpgScript) {
+            await put(
+              "input/tessent/result_checks.tcl",
+              tessentResources["block_script/result_checks.tcl"],
+              "atpg_support",
+            );
+          }
           for (const model of c.atpg.cell_models)
             inputs.atpgModels.push(
               await freeze(
@@ -4097,6 +4125,8 @@ ${row.content}`
         if (c.modules.scan && ["scan_insertion", "full"].includes(stage))
           expected.push(
             "flow/reports/post_dft_drc.rpt",
+            "flow/reports/scan_path.rpt",
+            "flow/reports/dft_signal.rpt",
             "flow/mapped_scan/netlist.v",
             "flow/mapped_scan/design.spf",
           );

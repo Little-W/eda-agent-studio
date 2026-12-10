@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { portIssues } from "../shared/port-model.js";
 import { graph, type Edge, type Graph, type Node, type Template } from "../shared/workflows.js";
 import { feedbackFlowView } from "./graph-core/graph/feedback.js";
 import {
@@ -8,6 +9,7 @@ import {
   stageLabel,
   validateFlow,
 } from "./graph-core/graph/index.js";
+import { compilePortPlan, hasNamedPorts } from "./typed-ports.js";
 
 const FLOW_OUT = "flow-out";
 const FLOW_IN = "flow-in";
@@ -15,11 +17,54 @@ const FLOW_IN = "flow-in";
 export const DEFAULT_DFT_WORKFLOW_ID = "tpl-builtin-dft-7stage-flow";
 
 export function defaultDftWorkflowTemplate(): Template {
+  const stages = [
+    {
+      id: "dft_read_link",
+      label: "1. Read and link",
+      task: "Use eda_project_get to verify the top, RTL, libraries, constraints, scan settings and ATPG backend. Generate one full flow with eda_project_generate_flow. Run its DC request with eda_run and wait with eda_job. Read check_design.rpt and the tool log. Return the completed DC job UUID from job.id as jobId, and include its project revision, generation ID, job directory and output checks.",
+    },
+    {
+      id: "dft_rtl_synth",
+      label: "2. Synthesis",
+      task: "Inspect the completed DC job from the previous stage. Verify its synthesis netlist, DDC, constraints, timing and QoR reports against the manifest and job output hashes. Forward the same job and report paths.",
+    },
+    {
+      id: "dft_pre_drc",
+      label: "3. Pre-insertion DRC",
+      task: "Inspect reports/pre_dft_drc.rpt from that DC job. Record rule counts and any project-approved exceptions. Fail for missing results or unresolved violations.",
+    },
+    {
+      id: "dft_scan_preview",
+      label: "4. Scan planning",
+      task: "Read reports/preview_dft.rpt from the validated DC job. Compare the proposed scan ports, clocks and chain count with the project configuration. Forward the planned chain inventory.",
+    },
+    {
+      id: "dft_scan_insertion",
+      label: "5. Scan insertion",
+      task: "Check mapped_scan/netlist.v, mapped_scan/design.spf and reports/scan_path.rpt from the same job. Verify that the inserted chains, endpoints and clocks match the plan. Record exact paths and SHA-256 digests for the ATPG input files.",
+    },
+    {
+      id: "dft_post_drc",
+      label: "6. Post-insertion DRC",
+      task: "Read reports/post_dft_drc.rpt and reports/dft_signal.rpt for that scan netlist. Require completed checks and resolve violations before ATPG. Forward the checked netlist, SPF and report references.",
+    },
+    {
+      id: "dft_post_drc_atpg",
+      label: "7. ATPG",
+      task: "Verify the input hashes and run the generated agent_atpg.tcl with the configured Tessent or TestMAX executable in a fresh copy of the completed DC job's flow directory. Use the project fault models and cell libraries. The default driver supports stuck-at faults; transition faults require the project adapter. Require a successful tool exit, fresh nonempty patterns and a coverage report for each requested fault model. Provide the run log, output paths, pattern counts, fault coverage and test coverage.",
+    },
+    {
+      id: "dft_report_signoff",
+      label: "Review DFT reports",
+      task: "Review all seven stages for the same project revision and design. Check coverage targets for each requested fault model, DRC results and scan inventory. Report measured values and cite report paths and line numbers. Fail if any required stage or result is missing.",
+    },
+  ];
+  const sequence = ["start", ...stages.map((stage) => stage.id), "end"];
   return {
     id: DEFAULT_DFT_WORKFLOW_ID,
     name: "DFT 7-Stage EDA Flow (Default)",
     description:
-      "Built-in chip DFT workflow: RTL Read/Link & Synthesis -> Pre-DRC & Scan Insertion -> Post-DRC & ATPG -> Automatic Report Signoff.",
+      "Verify DC synthesis, scan insertion and DRC, then run ATPG on the checked scan netlist and review its coverage.",
     revision: 1,
     mode: "mode1",
     nodes: [
@@ -29,214 +74,118 @@ export function defaultDftWorkflowTemplate(): Template {
         data: { label: stageLabel("start", "mode1") },
         position: { x: 20, y: 120 },
       },
-      {
-        id: "dft_rtl_synth",
-        kind: "agent",
-        data: {
-          label: "1. Read/Link & Synthesis",
-          systemPrompt:
-            "Stage 1-2 (read_link, synthesis): Inspect RTL, SDC, and library setup using eda-toolbox, generate DC synthesis scripts with SHA-256 manifests, run synthesis, and verify link/elaboration cleanliness.",
-          retryLimit: 2,
-        },
-        position: { x: 200, y: 120 },
-      },
-      {
-        id: "dft_scan_insertion",
-        kind: "agent",
-        data: {
-          label: "2. Pre-DRC & Scan Insertion",
-          systemPrompt:
-            "Stage 3-5 (pre_drc, scan_preview, scan_insertion): Run pre-scan DRC, preview scan chains, perform scan chain insertion, and emit scan-inserted netlist, SPF, and scan chain reports.",
-          retryLimit: 2,
-        },
-        position: { x: 440, y: 120 },
-      },
-      {
-        id: "dft_post_drc_atpg",
-        kind: "agent",
-        data: {
-          label: "3. Post-DRC & ATPG",
-          systemPrompt:
-            "Stage 6-7 (post_drc, atpg): Run post-scan DRC and TetraMAX Stuck-At & Transition ATPG pattern generation. Report exact Test Coverage and Fault Coverage separately.",
-          retryLimit: 2,
-        },
-        position: { x: 680, y: 120 },
-      },
-      {
-        id: "dft_report_signoff",
-        kind: "agent",
-        data: {
-          label: "4. Report Analysis & Signoff",
-          systemPrompt:
-            "Analyze all generated DRC, Scan, Timing (WNS/TNS), Area, and ATPG reports via eda-toolbox automatic report analyzer. Summarize PASS/WARN/FAIL status, cite exact file:line anchors for IDE navigation, and recommend fixes for any violations.",
-          retryLimit: 1,
-        },
-        position: { x: 920, y: 120 },
-      },
+      ...stages.map(
+        (stage, i): Node => ({
+          id: stage.id,
+          kind: "agent",
+          position: { x: 240 * (i + 1), y: 120 },
+          data: {
+            label: stage.label,
+            systemPrompt: stage.task,
+            requireExplicitPass: true,
+            ...(stage.id === "dft_read_link" && {
+              verifyDftJob: true,
+              ports: { inputs: [], outputs: [{ name: "jobId", type: "string" }] },
+            }),
+            ...(stage.id === "dft_rtl_synth" && {
+              ports: { inputs: [{ name: "jobId", type: "string" }], outputs: [] },
+            }),
+            outputSchema:
+              "Begin with PASS or FAIL. Include the project revision, job and flow paths, checked outputs and findings needed by the next stage. Report FAIL when a required tool, input or result is unavailable.",
+          },
+        }),
+      ),
       {
         id: "end",
         kind: "end",
         data: { label: stageLabel("end", "mode1") },
-        position: { x: 1160, y: 120 },
+        position: { x: 240 * (stages.length + 1), y: 120 },
       },
     ],
-    lines: [
-      {
-        id: "start-synth",
-        source: "start",
-        target: "dft_rtl_synth",
+    lines: sequence.slice(1).map((target, i) => {
+      const line: Edge = {
+        id: `${sequence[i]}-to-${target}`,
+        source: sequence[i]!,
+        target,
         sourceHandle: FLOW_OUT,
         targetHandle: FLOW_IN,
-      },
-      {
-        id: "synth-scan",
-        source: "dft_rtl_synth",
-        target: "dft_scan_insertion",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "scan-atpg",
-        source: "dft_scan_insertion",
-        target: "dft_post_drc_atpg",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "atpg-signoff",
-        source: "dft_post_drc_atpg",
-        target: "dft_report_signoff",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "signoff-end",
-        source: "dft_report_signoff",
-        target: "end",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-    ],
+      };
+      if (target === "dft_rtl_synth") {
+        line.sourcePort = "jobId";
+        line.targetPort = "jobId";
+      }
+      return line;
+    }),
   };
 }
 
 export const DEFAULT_UVM_WAVEFORM_WORKFLOW_ID = "tpl-builtin-uvm-waveform-debug-flow";
-
-export function defaultUvmWaveformWorkflowTemplate(): Template {
-  return {
-    id: DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
-    name: "UVM Verification & Waveform Debug Flow (Default)",
-    description:
-      "Built-in VerilogCoder-inspired verification workflow: UVM TB Setup -> Simulation & UVM Log Triage -> AST + VCD Waveform Root-Cause Trace -> RTL Fix & Coverage Signoff.",
-    revision: 1,
-    mode: "mode1",
-    nodes: [
-      {
-        id: "start",
-        kind: "start",
-        data: { label: stageLabel("start", "mode1") },
-        position: { x: 20, y: 120 },
-      },
-      {
-        id: "uvm_tb_setup",
-        kind: "agent",
-        data: {
-          label: "1. UVM TB & Test Setup",
-          systemPrompt:
-            "Inspect DUT RTL ports and spec, instantiate or adapt the UVM verification environment via eda_uvm_generate / eda_skill(uvm-environment-template), wire tb/<prefix>_if.sv and tb/<prefix>_tb.sv, and configure driver, monitor, scoreboard, and VCD dump.",
-          retryLimit: 2,
-        },
-        position: { x: 200, y: 120 },
-      },
-      {
-        id: "sim_uvm_triage",
-        kind: "agent",
-        data: {
-          label: "2. Simulation & UVM Log Triage",
-          systemPrompt:
-            "Compile and run RTL/UVM simulation via eda_run (vcs/verilator/iverilog+vvp), then analyze the simulation log using eda_uvm_analyze_log to extract UVM_ERROR, UVM_FATAL, SVA assertion failures, coverage, and first failure timestamp.",
-          retryLimit: 2,
-        },
-        position: { x: 440, y: 120 },
-      },
-      {
-        id: "ast_waveform_trace",
-        kind: "agent",
-        data: {
-          label: "3. AST + VCD Waveform Trace",
-          systemPrompt:
-            "When failures or mismatches occur, invoke eda_waveform_inspect and eda_waveform_trace (VerilogCoder-style k-hop RTL control-signal backtrace + centered VCD tabular trace + FF/latch sequential check) to pinpoint root-cause RTL lines and X/Z hazards.",
-          retryLimit: 2,
-        },
-        position: { x: 680, y: 120 },
-      },
-      {
-        id: "rtl_fix_signoff",
-        kind: "agent",
-        data: {
-          label: "4. RTL Fix & Coverage Signoff",
-          systemPrompt:
-            "Apply minimal targeted fixes to the root-cause RTL or UVM testbench, re-run simulation and eda_uvm_analyze_log until UVM_ERROR=0 and UVM_FATAL=0, and summarize final PASS/WARN/FAIL status with clickable file:line references.",
-          retryLimit: 2,
-        },
-        position: { x: 920, y: 120 },
-      },
-      {
-        id: "end",
-        kind: "end",
-        data: { label: stageLabel("end", "mode1") },
-        position: { x: 1160, y: 120 },
-      },
-    ],
-    lines: [
-      {
-        id: "start-uvm",
-        source: "start",
-        target: "uvm_tb_setup",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "uvm-sim",
-        source: "uvm_tb_setup",
-        target: "sim_uvm_triage",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "sim-wave",
-        source: "sim_uvm_triage",
-        target: "ast_waveform_trace",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "wave-fix",
-        source: "ast_waveform_trace",
-        target: "rtl_fix_signoff",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-      {
-        id: "fix-end",
-        source: "rtl_fix_signoff",
-        target: "end",
-        sourceHandle: FLOW_OUT,
-        targetHandle: FLOW_IN,
-      },
-    ],
-  };
-}
-
 export const DEFAULT_CDV_VCS_WORKFLOW_ID = "tpl-builtin-cdv-vcs-witness-flow";
 
+export function defaultUvmWaveformWorkflowTemplate(): Template {
+  return uvmWorkflow(false);
+}
+
 export function defaultCdvVcsWorkflowTemplate(): Template {
+  return uvmWorkflow(true);
+}
+
+function uvmWorkflow(cdv: boolean): Template {
+  const setup = cdv ? "uvm_vplan_setup" : "uvm_tb_setup";
+  const simulation = cdv ? "vcs_fsdb_sim" : "sim_uvm_triage";
+  const checker = "witness_cross_check";
+  const coverage = "coverage_gap_closure";
+  const waveform = cdv ? "waveform_debug_signoff" : "ast_waveform_trace";
+  const diagnosis = "uvm_failure_diagnosis";
+  const checks = {
+    [setup]: "setup",
+    [simulation]: "simulation",
+    [checker]: "checker",
+    [coverage]: "coverage",
+    [diagnosis]: "diagnosis",
+    [waveform]: cdv ? "cdv-waveform" : "waveform",
+  };
+  const jsonPort = (name: string) => ({ name, type: "json" });
+  const stage = (
+    id: string,
+    title: string,
+    systemPrompt: string,
+    x: number,
+    input?: string,
+    output?: string,
+    y = 120,
+  ): Node => ({
+    id,
+    kind: "agent",
+    position: { x, y },
+    data: {
+      label: title,
+      systemPrompt,
+      requireExplicitPass: true,
+      uvmCheck: checks[id]!,
+      ports: { inputs: input ? [jsonPort(input)] : [], outputs: output ? [jsonPort(output)] : [] },
+      outputSchema: output
+        ? `First line PASS or FAIL. Follow it with one JSON object containing "${output}". Include exact workspace-relative paths and the result from the tool. Use null for unavailable fields and report FAIL when any required step fails.`
+        : "First line PASS or FAIL. Report the observed result and include the artifact paths.",
+    },
+  });
+  const line = (source: string, target: string, when?: "pass" | "fail", port?: string): Edge => ({
+    id: `${source}-to-${target}`,
+    source,
+    target,
+    sourceHandle: FLOW_OUT,
+    targetHandle: FLOW_IN,
+    ...(when && { condition: { type: when } }),
+    ...(port && { sourcePort: port, targetPort: port }),
+  });
+
   return {
-    id: DEFAULT_CDV_VCS_WORKFLOW_ID,
-    name: "Coverage-Driven UVM & Checker Witness Flow (Default)",
-    description:
-      "Built-in Linux VCS + FSDB + Verdi Coverage-Driven Verification workflow with Cross-Verified Anti-False-Pass Checker Witness gate (G4 -> G5).",
-    revision: 1,
+    id: cdv ? DEFAULT_CDV_VCS_WORKFLOW_ID : DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+    name: cdv ? "Coverage-Driven UVM Verification" : "UVM Verification and Waveform Review",
+    description: cdv
+      ? "Generate a UVM project, run VCS and URG, and review checker observations, coverage and waveforms."
+      : "Generate a UVM project, compile and run it with VCS, verify checker observations, and inspect a VCD.",
+    revision: 2,
     mode: "mode1",
     nodes: [
       {
@@ -245,75 +194,78 @@ export function defaultCdvVcsWorkflowTemplate(): Template {
         data: { label: stageLabel("start", "mode1") },
         position: { x: 20, y: 120 },
       },
-      {
-        id: "uvm_vplan_setup",
-        kind: "agent",
-        data: {
-          label: "1. Spec VPlan & UVM Setup",
-          systemPrompt:
-            "Derive verification plan, covergroups, and independent scoreboard/checker witness tags from spec (never from RTL implementation). Instantiate or adapt UVM TB via eda_uvm_generate and ensure FSDB/VCD dump and coverage switches are wired.",
-          retryLimit: 2,
-        },
-        position: { x: 190, y: 120 },
-      },
-      {
-        id: "vcs_fsdb_sim",
-        kind: "agent",
-        data: {
-          label: "2. Linux VCS + FSDB + Cov Run",
-          systemPrompt:
-            "Execute Linux VCS simulation via eda_vcs_run with FSDB waveform capture, -cm coverage collection, explicit checkerPattern, and pre/post SHA-256 source integrity digests.",
-          retryLimit: 2,
-        },
-        position: { x: 420, y: 120 },
-      },
-      {
-        id: "witness_cross_check",
-        kind: "agent",
-        data: {
-          label: "3. Cross-Verified Checker Witness",
-          systemPrompt:
-            "Run eda_witness_verify with primary & secondary witness patterns and diff anti-weakening scan. Block any FALSE_PASS_BLOCKED run (empty checker observations, missing $finish, source modified during run, VIP edits, or weakened scoreboard/assertions).",
-          retryLimit: 2,
-        },
-        position: { x: 650, y: 120 },
-      },
-      {
-        id: "coverage_gap_closure",
-        kind: "agent",
-        data: {
-          label: "4. Coverage-Driven Gap Closure",
-          systemPrompt:
-            "Only after Checker Witness PASS (G4), run eda_coverage_evaluate in verificationMode='cdv' on URG/simulation coverage reports. Separate formal UNR unreachable bins from actionable holes, rank multi-seed runs by marginal gain, apply constraint weight tuning (dist / solve-before) or directed negative sequences for error bins, and iterate until VPlan coverpoints & G5 targets close.",
-          retryLimit: 3,
-        },
-        position: { x: 880, y: 120 },
-      },
-      {
-        id: "waveform_debug_signoff",
-        kind: "agent",
-        data: {
-          label: "5. Verdi / AST Debug & Signoff",
-          systemPrompt:
-            "For any remaining failure or corner-case anomaly, run eda_waveform_trace (VCD/AST) or offer eda_verdi_launch (FSDB + simv.daidir). Emit final signoff summary with G4 witness sightings, G5 coverage delta, and clickable file:line anchors.",
-          retryLimit: 1,
-        },
-        position: { x: 1110, y: 120 },
-      },
+      stage(
+        setup,
+        "Prepare UVM project",
+        "Inspect the DUT interface and specification. Use eda_uvm_generate with RTL paths relative to the workspace. Verify the generated filelists and adapt the testbench, driver, monitor and checker to the DUT. Configure a checker that reports a successful comparison and a separate monitor observation. Keep the template VCD dump and, for the coverage workflow, prepare covergroups and specify coverage targets. Return setup as an object with projectDirectory (normalized workspace-relative path), tbTop, uvmTestname, sequence, checkerPattern, secondaryWitnessPattern, minObservations and coverageTargets (use {} for the default targets). Include setupScript when the project uses an existing VCS site setup script.",
+        250,
+        undefined,
+        "setup",
+      ),
+      stage(
+        simulation,
+        "Compile and run with VCS",
+        `Call eda_vcs_run using the setup values, including projectDirectory, tbTop, sequence, both witness patterns, coverageTargets and setupScript when supplied. Set verificationMode to "${cdv ? "cdv" : "directed"}", enableVcd to true, and enableCoverage and enableFsdb to ${cdv}. Use the generated RTL and verification filelists relative to projectDirectory. Check compileExit and simExit. Return result as an object with setup, runId, compileLog, simLog, vcdPath, fsdbPath and urgReport. Keep the returned paths verbatim, including on failure. If VCS cannot start, report FAIL and include the tool error in result.`,
+        515,
+        "setup",
+        "result",
+      ),
+      stage(
+        checker,
+        "Check UVM results",
+        "Use eda_uvm_analyze_log on result.simLog, then eda_witness_verify using the exit code and the same checker and monitor patterns and observation count as the run. Require a completed log, zero UVM errors, fatals and assertion failures, and PASS from the independent checker review. Review the stored VCS report for equal source digests. Return the input result unchanged.",
+        785,
+        "result",
+        "result",
+      ),
+      ...(cdv
+        ? [
+            stage(
+              coverage,
+              "Evaluate measured coverage",
+              "Use the same run's URG report and simulation log with eda_coverage_evaluate, its original targets and witness patterns. Review the recorded metrics and uncovered bins. Require PASS and measured results for all required targets. Return the input result unchanged.",
+              1050,
+              "result",
+              "result",
+            ),
+          ]
+        : []),
+      stage(
+        waveform,
+        "Inspect waveform",
+        "Call eda_waveform_inspect on result.vcdPath. Require declared signals and sampled time progression. Check clock, reset and accepted transfers using the returned waveform. For the coverage workflow also confirm the recorded FSDB path. Report the run ID, waveform path and observed checks, and return the input result unchanged.",
+        cdv ? 1320 : 1050,
+        "result",
+        "result",
+      ),
+      stage(
+        diagnosis,
+        "Diagnose failed verification",
+        "Review the failed stage and its original tool results. Separate compiler diagnostics from simulation and coverage failures. If a VCD exists, call eda_waveform_inspect and eda_waveform_trace with the actual RTL files and target signals. Pass mismatchTime only after converting the log time in ns to raw VCD ticks using its timescale. Use the FSDB with eda_verdi_launch in dryRun mode if only FSDB is available. Report FAIL with the failed condition, observations and artifact paths.",
+        1060,
+        undefined,
+        undefined,
+        400,
+      ),
       {
         id: "end",
         kind: "end",
         data: { label: stageLabel("end", "mode1") },
-        position: { x: 1340, y: 120 },
+        position: { x: cdv ? 1570 : 1320, y: 120 },
       },
     ],
     lines: [
-      { id: "start-vplan", source: "start", target: "uvm_vplan_setup", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
-      { id: "vplan-vcs", source: "uvm_vplan_setup", target: "vcs_fsdb_sim", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
-      { id: "vcs-witness", source: "vcs_fsdb_sim", target: "witness_cross_check", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
-      { id: "witness-cov", source: "witness_cross_check", target: "coverage_gap_closure", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
-      { id: "cov-signoff", source: "coverage_gap_closure", target: "waveform_debug_signoff", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
-      { id: "signoff-end", source: "waveform_debug_signoff", target: "end", sourceHandle: FLOW_OUT, targetHandle: FLOW_IN },
+      line("start", setup),
+      line(setup, simulation, "pass", "setup"),
+      line(simulation, checker, "pass", "result"),
+      line(simulation, diagnosis, "fail"),
+      line(checker, cdv ? coverage : waveform, "pass", "result"),
+      line(checker, diagnosis, "fail"),
+      ...(cdv
+        ? [line(coverage, waveform, "pass", "result"), line(coverage, diagnosis, "fail")]
+        : []),
+      line(waveform, diagnosis, "fail"),
+      line(waveform, "end", "pass"),
     ],
   };
 }
@@ -385,11 +337,78 @@ export function normalize(input: Graph, depth = 0): Graph {
   return graph.parse(migrateReferenceEdges(incoming));
 }
 
+export function graphPortIssues(input: Graph, depth = 0): string[] {
+  const problems = portIssues(input.nodes, input.lines);
+  if (depth > 0) return problems;
+  for (const node of input.nodes) {
+    if (node.kind !== "subgraph") continue;
+    const nested = graph.safeParse(node.data.graph);
+    if (nested.success)
+      problems.push(
+        ...graphPortIssues(nested.data, depth + 1).map((issue) => `Subgraph ${node.id}: ${issue}`),
+      );
+  }
+  return problems;
+}
+
+function checkSubgraphPorts(input: Graph) {
+  for (const node of input.nodes) {
+    if (node.kind !== "subgraph") continue;
+    const inside = graph.parse(node.data.graph);
+    const starts = new Set(
+      inside.nodes.filter((item) => item.kind === "start").map((item) => item.id),
+    );
+    const ends = new Set(inside.nodes.filter((item) => item.kind === "end").map((item) => item.id));
+    const external = input.lines.filter(hasNamedPorts);
+    const boundary = inside.lines.filter(hasNamedPorts);
+    const inputs = external
+      .filter((edge) => edge.target === node.id)
+      .map((edge) => edge.targetPort);
+    const outputs = external
+      .filter((edge) => edge.source === node.id)
+      .map((edge) => edge.sourcePort);
+    const innerInputs = boundary
+      .filter((edge) => starts.has(edge.source))
+      .map((edge) => edge.sourcePort);
+    const innerOutputs = boundary
+      .filter((edge) => ends.has(edge.target))
+      .map((edge) => edge.targetPort);
+    for (const name of inputs)
+      if (!innerInputs.includes(name))
+        throw new Error(
+          `Subgraph ${node.id} input "${name}" needs a matching start output connection.`,
+        );
+    for (const name of outputs)
+      if (!innerOutputs.includes(name))
+        throw new Error(
+          `Subgraph ${node.id} output "${name}" needs a matching end input connection.`,
+        );
+    for (const name of innerInputs)
+      if (!inputs.includes(name))
+        throw new Error(
+          `Subgraph ${node.id} start output "${name}" needs a matching external input connection.`,
+        );
+    for (const name of innerOutputs)
+      if (!outputs.includes(name))
+        throw new Error(
+          `Subgraph ${node.id} end input "${name}" needs a matching external output connection.`,
+        );
+  }
+}
+
 export function issues(input: Graph) {
   if (new Set(input.lines.map((line) => line.id)).size !== input.lines.length)
     return ["Connection IDs must be unique"];
   const report = validateFlow(input);
-  return report.issues.map((issue: { message: string }) => issue.message);
+  return [
+    ...graphPortIssues(input),
+    ...report.issues
+      .filter(
+        (issue: { code: string }) =>
+          !["badCondition", "contentLabelRequired", "conditionOnNonFlow"].includes(issue.code),
+      )
+      .map((issue: { message: string }) => issue.message),
+  ];
 }
 
 export function compile(input: Graph) {
@@ -397,6 +416,7 @@ export function compile(input: Graph) {
   if (problems.length) throw new Error(problems.join("\n"));
   if (input.mode !== "mode1")
     throw new Error("Select orchestration mode before running a workflow");
+  checkSubgraphPorts(input);
   const expanded = graph.parse(flattenSubgraphs(input));
   const steps = new Map(
     expanded.nodes.filter((node) => node.kind !== "proxy").map((node) => [node.id, node]),
@@ -412,6 +432,8 @@ export function compile(input: Graph) {
     source: canonical(edge.source),
     target: canonical(edge.target),
   }));
+  const expandedPortIssues = portIssues([...steps.values()], edges);
+  if (expandedPortIssues.length) throw new Error(expandedPortIssues.join("\n"));
   const flow = edges.filter(
     (edge) => edge.sourceHandle === FLOW_OUT && edge.targetHandle === FLOW_IN,
   );
@@ -455,7 +477,17 @@ export function compile(input: Graph) {
   visit(starts[0]!.id);
   if (!ends.some((node) => reached.has(node.id)))
     throw new Error("Connect the start node to an end node");
-  return { steps, edges, flow, forward, feedback, start: starts[0]!.id, ends, reachable: reached };
+  return {
+    steps,
+    edges,
+    flow,
+    forward,
+    feedback,
+    start: starts[0]!.id,
+    ends,
+    reachable: reached,
+    ports: compilePortPlan(steps, edges, forward, reached),
+  };
 }
 
 export type Plan = ReturnType<typeof compile>;

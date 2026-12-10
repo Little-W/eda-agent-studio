@@ -473,9 +473,19 @@ export default function contribute(server: PluginServerContext) {
       throw new Error("This job belongs to another agent");
     return job;
   }
+  async function agentJobOrigin({ agent, paseo }: AgentToolContext) {
+    if (!agent.workspaceId) return {};
+    const snapshot = (await paseo.agents.ref(agent.id).refresh())?.agent;
+    const workflowRunId =
+      snapshot?.workspaceId === agent.workspaceId
+        ? snapshot.labels["visual-workflow/run"]
+        : undefined;
+    return { workspaceId: agent.workspaceId, workflowRunId };
+  }
   async function start(
     input: z.output<typeof jobRun>,
     cwd: string,
+    origin: { workspaceId?: string; workflowRunId?: string },
     ownerSessionId?: string,
     signal?: AbortSignal,
   ) {
@@ -483,7 +493,11 @@ export default function contribute(server: PluginServerContext) {
     const bundleDirectory = input.bundleDirectory
       ? await scopedPath(cwd, input.bundleDirectory, false)
       : undefined;
-    return jobs.run({ ...input, bundleDirectory, workingDirectory: cwd, ownerSessionId }, signal);
+    return jobs.run(
+      { ...input, bundleDirectory, workingDirectory: cwd, ownerSessionId },
+      signal,
+      origin,
+    );
   }
 
   server.handle(edaProjects, async ({ command, workspaceId }, { paseo }) => {
@@ -548,8 +562,10 @@ export default function contribute(server: PluginServerContext) {
     await settings();
     return record(await jobs.environment());
   });
-  server.handle(edaRun, async ({ workspaceId, ...input }, { paseo }) =>
-    record(await start(input, await workspacePath(paseo, workspaceId))),
+  server.handle(edaRun, async ({ workspaceId, workflowRunId, ...input }, { paseo }) =>
+    record(
+      await start(input, await workspacePath(paseo, workspaceId), { workspaceId, workflowRunId }),
+    ),
   );
   server.handle(edaJob, async ({ jobId }) => record(await jobs.job(jobId)));
   server.handle(edaRead, ({ jobId, file, offset, limit }) => jobs.read(jobId, file, offset, limit));
@@ -559,25 +575,30 @@ export default function contribute(server: PluginServerContext) {
     const analysis = await analyzeJobReports(job.directory);
     return record(analysis);
   });
-  server.handle(edaJobs, async ({ workspaceId }, { paseo }) => {
+  server.handle(edaJobs, async ({ workspaceId, workflowRunId }, { paseo }) => {
     const cwd = await workspacePath(paseo, workspaceId);
     const locations = await readdir(join(cwd, "eda-jobs")).catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return [];
       throw error;
     });
-    const results = await Promise.allSettled(
-      locations
-        .filter((entry) => jobIdSchema.safeParse(entry).success)
-        .slice(-256)
-        .map((entry) => jobs.job(entry)),
-    );
+    const jobIds = locations.filter((entry) => jobIdSchema.safeParse(entry).success);
+    const batchSize = 32;
+    const results = [];
+    for (let offset = 0; offset < jobIds.length; offset += batchSize) {
+      const batch = jobIds.slice(offset, offset + batchSize);
+      results.push(...(await Promise.allSettled(batch.map((id) => jobs.job(id)))));
+    }
     return results
       .flatMap((entry) =>
-        entry.status === "fulfilled" && inside(join(cwd, "eda-jobs"), entry.value.directory)
+        entry.status === "fulfilled" &&
+        (!entry.value.workspaceId || entry.value.workspaceId === workspaceId) &&
+        (!workflowRunId || entry.value.workflowRunId === workflowRunId) &&
+        inside(join(cwd, "eda-jobs"), entry.value.directory)
           ? [record(entry.value)]
           : [],
       )
-      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, 256);
   });
 
   // Scoped IDE File RPCs
@@ -635,13 +656,19 @@ export default function contribute(server: PluginServerContext) {
   server.handle(edaOpenAiConfigDelete, async ({ id }) => record(await deleteOpenAiProvider(id)));
 
   // Waveform Analysis (VerilogCoder-style) & UVM Verification RPCs
-  const uvmTemplateRoot = join(
-    server.sourceDirectory,
-    "skills",
-    "uvm-environment-template",
-    "framework",
-    "uvm_template",
-  );
+  async function generateUvm(cwd: string, input: z.output<typeof uvmGenerateInput>) {
+    const destDir = await scopedPath(cwd, input.dest, true);
+    const { directory } = await readSkill("uvm-environment-template");
+    const rtlFiles = await Promise.all(
+      input.rtlFiles.map(async (file) => relative(destDir, await scopedPath(cwd, file, false))),
+    );
+    return generateUvmEnvironment({
+      ...input,
+      templateRoot: join(directory, "framework", "uvm_template"),
+      destDir,
+      rtlFiles,
+    });
+  }
 
   server.handle(edaWaveformInspect, async ({ workspaceId, ...input }, { paseo }) => {
     const cwd = await workspacePath(paseo, workspaceId);
@@ -684,20 +711,7 @@ export default function contribute(server: PluginServerContext) {
 
   server.handle(edaUvmGenerate, async ({ workspaceId, ...input }, { paseo }) => {
     const cwd = await workspacePath(paseo, workspaceId);
-    const destDir = await scopedPath(cwd, input.dest, true);
-    return record(
-      await generateUvmEnvironment({
-        templateRoot: uvmTemplateRoot,
-        destDir,
-        prefix: input.prefix,
-        dutTop: input.dutTop,
-        tbTop: input.tbTop,
-        clock: input.clock,
-        reset: input.reset,
-        clockPeriodNs: input.clockPeriodNs,
-        rtlFiles: input.rtlFiles,
-      }),
-    );
+    return record(await generateUvm(cwd, input));
   });
 
   server.handle(edaUvmAnalyzeLog, async ({ workspaceId, logPath, vcdPath }, { paseo }) => {
@@ -717,6 +731,15 @@ export default function contribute(server: PluginServerContext) {
     return record(
       await runVcsCase({
         workspaceDir: cwd,
+        workspaceId,
+        workflowRunId: input.workflowRunId,
+        projectDirectory: input.projectDirectory
+          ? await scopedPath(cwd, input.projectDirectory, false)
+          : undefined,
+        tbTop: input.tbTop,
+        sequence: input.sequence,
+        enableVcd: input.enableVcd,
+        coverageTargets: input.coverageTargets,
         caseName: input.caseName,
         verificationMode: input.verificationMode,
         seed: input.seed,
@@ -734,9 +757,9 @@ export default function contribute(server: PluginServerContext) {
     );
   });
 
-  server.handle(edaVcsRuns, async ({ workspaceId }, { paseo }) => {
+  server.handle(edaVcsRuns, async ({ workspaceId, workflowRunId }, { paseo }) => {
     const cwd = await workspacePath(paseo, workspaceId);
-    const runs = await listVcsRuns(cwd);
+    const runs = await listVcsRuns(cwd, 30, workspaceId, workflowRunId);
     return runs.map((entry) => record(entry));
   });
 
@@ -842,16 +865,24 @@ export default function contribute(server: PluginServerContext) {
       "eda_run",
       "Start a configured EDA executable with an argument array in a separate job directory. For generated flows use the exact run request and flow directory.",
       jobRun,
-      (input, { agent, signal }) => start(input, agent.cwd, agent.id, signal),
+      async (input, context) =>
+        start(
+          input,
+          context.agent.cwd,
+          await agentJobOrigin(context),
+          context.agent.id,
+          context.signal,
+        ),
     ),
     agentTool(
       "eda_synthesize",
       "Submit Synopsys Design Compiler synthesis with explicit RTL, libraries and timing constraints.",
       synthesisSchema,
-      (input, { agent, signal }) =>
+      async (input, context) =>
         jobs.synthesize(
-          { ...input, workingDirectory: agent.cwd, ownerSessionId: agent.id },
-          signal,
+          { ...input, workingDirectory: context.agent.cwd, ownerSessionId: context.agent.id },
+          context.signal,
+          await agentJobOrigin(context),
         ),
     ),
     agentTool(
@@ -951,26 +982,6 @@ export default function contribute(server: PluginServerContext) {
       },
     ),
     agentTool(
-      "eda_skill",
-      "Read a bundled EDA guide and locate its supporting files.",
-      z.object({
-        name: z.enum(["uvm-environment-template", "innovus-floorplan-assist"]),
-      }),
-      async ({ name }) => {
-        const directory = join(server.sourceDirectory, "skills", name);
-        const templateRoot =
-          name === "uvm-environment-template"
-            ? join(directory, "framework", "uvm_template")
-            : undefined;
-        const guide = await readFile(join(directory, "SKILL.md"), "utf8");
-        return {
-          directory,
-          templateRoot,
-          content: templateRoot ? guide.replaceAll("{{UVM_TEMPLATE_ROOT}}", templateRoot) : guide,
-        };
-      },
-    ),
-    agentTool(
       "eda_waveform_inspect",
       "Parse a VCD waveform file in the workspace to list signal hierarchy, clock candidates, X/Z hazards, DUT/REF mismatches, and an aligned tabular waveform slice.",
       waveformInspectInput,
@@ -1025,18 +1036,7 @@ export default function contribute(server: PluginServerContext) {
       uvmGenerateInput,
       async (input, { agent }) => {
         const cwd = await realpath(agent.cwd);
-        const destDir = await scopedPath(cwd, input.dest, true);
-        return generateUvmEnvironment({
-          templateRoot: uvmTemplateRoot,
-          destDir,
-          prefix: input.prefix,
-          dutTop: input.dutTop,
-          tbTop: input.tbTop,
-          clock: input.clock,
-          reset: input.reset,
-          clockPeriodNs: input.clockPeriodNs,
-          rtlFiles: input.rtlFiles,
-        });
+        return generateUvm(cwd, input);
       },
     ),
     agentTool(
@@ -1056,11 +1056,19 @@ export default function contribute(server: PluginServerContext) {
       "eda_vcs_run",
       "Run a Linux VCS + UVM simulation with FSDB waveform dump, VCS coverage collection, pre/post SHA-256 source tamper detection, and Cross-Verified Checker Witness gate.",
       vcsRunInput,
-      async (input, { agent }) => {
-        const cwd = await realpath(agent.cwd);
+      async (input, context) => {
+        const cwd = await realpath(context.agent.cwd);
         return runVcsCase({
           workspaceDir: cwd,
+          ...(await agentJobOrigin(context)),
           caseName: input.caseName,
+          projectDirectory: input.projectDirectory
+            ? await scopedPath(cwd, input.projectDirectory, false)
+            : undefined,
+          tbTop: input.tbTop,
+          sequence: input.sequence,
+          enableVcd: input.enableVcd,
+          coverageTargets: input.coverageTargets,
           verificationMode: input.verificationMode,
           seed: input.seed,
           rtlFilelist: input.rtlFilelist,

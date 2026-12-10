@@ -34,6 +34,8 @@ export const edge = z.looseObject({
   target: id,
   sourceHandle: z.enum(handles),
   targetHandle: z.enum(handles),
+  sourcePort: z.string().optional(),
+  targetPort: z.string().optional(),
   condition: z
     .object({ type: z.enum(["pass", "fail", "content"]), label: z.string().max(4096).optional() })
     .optional(),
@@ -61,6 +63,8 @@ export const step = z.object({
   messageId: z.string().uuid().optional(),
   attempt: z.number().int().positive(),
   output: z.string().optional(),
+  inputs: z.record(z.string(), z.json()).optional(),
+  outputs: z.record(z.string(), z.json()).optional(),
   error: z.string().optional(),
 });
 export type Step = z.output<typeof step>;
@@ -102,6 +106,7 @@ export const run = z.object({
   groupAgents: z.record(id, z.record(id, step)),
   links: z.record(id, z.boolean()),
   feedbackNotes: z.record(id, z.string()).default({}),
+  feedbackPorts: z.record(id, z.json()).optional(),
   forced: z.array(id),
   retried: z.record(id, z.number().int().nonnegative()),
   error: z.string().optional(),

@@ -216,6 +216,7 @@ function buildConstraintWeightHint(gap) {
  * @param {{
  *   coverageText?: string;
  *   coverageReportPath?: string | null;
+ *   reportIssue?: string | null;
  *   verificationMode?: "directed" | "constrained_random" | "cdv";
  *   witnessResult?: { verdict?: string } | null;
  *   targets?: Partial<Record<"functional" | "line" | "toggle" | "branch" | "assertion", number>>;
@@ -230,6 +231,7 @@ function buildConstraintWeightHint(gap) {
 export async function evaluateCoverageDrivenGate({
   coverageText = "",
   coverageReportPath = null,
+  reportIssue = null,
   verificationMode = "cdv",
   witnessResult = null,
   targets = {},
@@ -249,10 +251,11 @@ export async function evaluateCoverageDrivenGate({
   const parsed = parseCoverageReport(rawText);
 
   // Check G4 prerequisite: if witnessResult is provided and not PASS, G5 is strictly BLOCKED.
-  const g4Passed = !witnessResult || witnessResult.verdict === "PASS";
+  const g4Passed =
+    witnessResult?.verdict === "PASS" || (verificationMode !== "cdv" && !witnessResult);
   const waivedSet = new Set(
     waivers
-      .filter((w) => w && w.approved !== false && w.target)
+      .filter((w) => w?.approved === true && w.target)
       .map((w) => String(w.target).toLowerCase()),
   );
 
@@ -324,9 +327,15 @@ export async function evaluateCoverageDrivenGate({
   if (!g4Passed) {
     status = "BLOCKED";
     reasonCodes.push("G4_CHECKER_WITNESS_NOT_PASSED");
+  } else if (reportIssue) {
+    status = "BLOCKED";
+    reasonCodes.push(reportIssue);
   } else if (measuredCount === 0) {
     status = "BLOCKED";
     reasonCodes.push("NO_COVERAGE_DATA_COLLECTED");
+  } else if (metricEvaluations.some((m) => m.status === "MISSING")) {
+    status = "BLOCKED";
+    reasonCodes.push("REQUIRED_COVERAGE_METRIC_MISSING");
   } else if (metricEvaluations.some((m) => m.status === "GAP")) {
     status = "FAIL";
     reasonCodes.push("COVERAGE_BELOW_TARGET");

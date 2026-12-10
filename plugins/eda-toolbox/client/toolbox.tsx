@@ -7,6 +7,7 @@ import {
   useRpc,
   useSettings,
   useWorkspace,
+  useWorkspaceLayout,
 } from "@getpaseo/plugin/client";
 import { copyText, Loading, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -18,6 +19,7 @@ import type { ToolDraft } from "./model.js";
 import { PathProvider } from "./paths.js";
 import { InputPaths } from "./project-inputs.js";
 import { Scripts } from "./scripts.js";
+import { WorkflowLinks } from "./workflow-links.js";
 import { Notice } from "./ui.js";
 import {
   config,
@@ -46,6 +48,7 @@ import {
 import type { z } from "zod";
 
 type Project = z.output<typeof object>;
+const emptyJobs: Project[] = [];
 type Tool = (typeof tools)[number];
 
 interface JobProgressStage {
@@ -412,9 +415,13 @@ function SettingsForm({
 function WaveformUvmPanel({
   theme,
   workspaceId,
+  hostId,
+  workflowRunId,
 }: {
   theme: PluginSurfaceProps["theme"];
   workspaceId: string;
+  hostId: string;
+  workflowRunId?: string;
 }) {
   const tr = useLabels();
   const inspectVcd = useRpc(edaWaveformInspect);
@@ -427,8 +434,9 @@ function WaveformUvmPanel({
   const verifyWitness = useRpc(edaWitnessVerify);
   const evalCoverage = useRpc(edaCoverageEvaluate);
   const vcsRunsQuery = useQuery({
-    queryKey: ["eda-vcs-runs", workspaceId],
-    queryFn: () => fetchVcsRuns({ workspaceId }),
+    queryKey: ["eda-vcs-runs", hostId, workspaceId, workflowRunId],
+    queryFn: () => fetchVcsRuns({ workspaceId, workflowRunId }),
+    refetchInterval: 2500,
   });
 
   const [vcdPath, setVcdPath] = useState("sim/wave.vcd");
@@ -734,6 +742,7 @@ function WaveformUvmPanel({
             void runAction(async () => {
               const res = await runVcs({
                 workspaceId,
+                workflowRunId,
                 caseName: vcsCase.trim() || "smoke",
                 verificationMode,
                 seed: Math.max(1, Number.parseInt(vcsSeed, 10) || 1),
@@ -903,7 +912,7 @@ function WaveformUvmPanel({
   );
 }
 
-export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps) {
+export function ToolboxScreen({ theme, params, host, layout, navigation }: PluginScreenProps) {
   const tr = useLabels();
   const paseo = usePaseo();
   const directory = useQuery({
@@ -968,12 +977,16 @@ export function ToolboxScreen({ theme, params, host, layout }: PluginScreenProps
   }
   return (
     <Toolbox
-      key={host.id + workspace.id}
+      key={JSON.stringify([host.id, workspace.id, params.runId])}
       theme={theme}
       workspaceId={workspace.id}
       host={host}
       layout={layout}
       chooser={chooser}
+      params={workspace.id === params.workspaceId ? params : {}}
+      onShowWorkspace={() =>
+        navigation?.openWorkspace({ workspaceId: workspace.id, serverId: host.id })
+      }
     />
   );
 }
@@ -1109,11 +1122,17 @@ export function Toolbox({
   host,
   layout,
   chooser,
+  params,
+  onShowWorkspace,
 }: Pick<PluginWorkspacePanelProps, "theme" | "workspaceId" | "host" | "layout"> & {
   chooser?: () => ReactNode;
+  params?: { readonly runId?: string };
+  onShowWorkspace?: () => void;
 }) {
   const tr = useLabels();
   const workspaceDirectory = useWorkspace(workspaceId, (item) => item.directory) ?? "";
+  const workspaceLayout = useWorkspaceLayout(workspaceId);
+  const workflowRunId = params?.runId;
   const projects = useRpc(edaProjects);
   const environment = useRpc(edaEnvironment),
     run = useRpc(edaRun),
@@ -1139,11 +1158,11 @@ export function Toolbox({
     },
   });
   const jobsQuery = useQuery({
-    queryKey: ["eda-jobs", workspaceId],
-    queryFn: () => jobs({ workspaceId }),
+    queryKey: ["eda-jobs", host.id, workspaceId, workflowRunId],
+    queryFn: () => jobs({ workspaceId, workflowRunId }),
     refetchInterval: 2000,
   });
-  const [tab, setTab] = useState("Projects");
+  const [tab, setTab] = useState("Workflows");
   const [project, setProject] = useState<Project | null>(null);
   const [section, setSection] = useState("Project");
   const [draft, setDraft] = useState("");
@@ -1273,27 +1292,56 @@ export function Toolbox({
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={row}>
-        {["Projects", "Scripts", "Generation", "Jobs", "Waveform & UVM", "API Config"].map(
-          (item) => (
-            <View key={item}>
-              {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
-                setTab(item);
-                setOutput("");
-              })}
-            </View>
-          ),
-        )}
+        {[
+          "Workflows",
+          "Projects",
+          "Scripts",
+          "Generation",
+          "Jobs",
+          "Waveform & UVM",
+          "API Config",
+        ].map((item) => (
+          <View key={item}>
+            {ui.button(tab === item ? `✓ ${tr(item)}` : tr(item), () => {
+              setTab(item);
+              setOutput("");
+            })}
+          </View>
+        ))}
       </View>
       {error || projectsQuery.error || jobsQuery.error
         ? ui.text(error || String(projectsQuery.error ?? jobsQuery.error))
         : null}
       {tab === "API Config" ? <OpenAiCustomApiPanel theme={theme} /> : null}
       {tab === "Waveform & UVM" ? (
-        <WaveformUvmPanel theme={theme} workspaceId={workspaceId} />
+        <WaveformUvmPanel
+          theme={theme}
+          workspaceId={workspaceId}
+          hostId={host.id}
+          workflowRunId={workflowRunId}
+        />
       ) : null}
       {chooser ? chooser() : null}
+      {tab === "Workflows" ? (
+        <WorkflowLinks
+          colors={theme.colors}
+          workflowRunId={workflowRunId}
+          projectTemplate={asRecord(project?.workflow)?.templateId}
+          jobs={jobsQuery.data ?? emptyJobs}
+          loading={jobsQuery.isPending}
+          tr={tr}
+          open={(target) =>
+            void act(async () => {
+              workspaceLayout.open({ panelId: "visual-workflow/workflow", params: target });
+              onShowWorkspace?.();
+            })
+          }
+          showJobs={() => setTab("Jobs")}
+          showSimulations={() => setTab("Waveform & UVM")}
+        />
+      ) : null}
       {(() => {
-        if (tab === "API Config" || tab === "Waveform & UVM") return null;
+        if (tab === "API Config" || tab === "Waveform & UVM" || tab === "Workflows") return null;
         if (project) {
           return (
             <View style={{ gap: 4 }}>
@@ -1402,6 +1450,7 @@ export function Toolbox({
               throw new Error("Arguments must be a JSON array of strings");
             const job = await run({
               workspaceId,
+              workflowRunId,
               tool: toolName,
               args: raw,
               bundleDirectory: bundle || undefined,
@@ -1436,6 +1485,14 @@ export function Toolbox({
               </View>
             );
           })}
+          {typeof activeJobRecord?.workflowRunId === "string" &&
+            button("Open workflow run", async () => {
+              workspaceLayout.open({
+                panelId: "visual-workflow/workflow",
+                params: { runId: String(activeJobRecord.workflowRunId) },
+              });
+              onShowWorkspace?.();
+            })}
           {selectedJob ? (
             <JobDetailsPanel
               theme={theme}

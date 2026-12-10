@@ -30,7 +30,7 @@ export type AgentHookInstallStrategy<TConfig> =
 
 interface AgentHookInstallStrategyBase {
   kind: "config-file" | "plugin-file";
-  configDir: string;
+  configDir: string | ((env: NodeJS.ProcessEnv, homeDir: string) => string);
   configDirBase?: "home" | "xdg-config";
   configFile: string;
   configDirEnvOverride?: string;
@@ -207,6 +207,9 @@ function resolveConfiguredDirectory<TConfig>(input: {
   env: NodeJS.ProcessEnv;
   homeDir: string;
 }): string {
+  if (typeof input.install.configDir === "function") {
+    return input.install.configDir(input.env, input.homeDir);
+  }
   const overrideName = input.install.configDirEnvOverride;
   const override = overrideName ? input.env[overrideName] : undefined;
   if (override) {

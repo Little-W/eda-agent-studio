@@ -64,6 +64,7 @@ if {$stage in {scan_plan scan}} {
     analyze_scan_chains
     report_scan_chains > [file join $report_dir chains.planned.rpt]
     # 计划模式止于分析报告，不写正式网表和 design ID 登记。
+    require_outputs [file join $report_dir chains.planned.rpt]
     if {$stage eq "scan_plan"} {return}
     # 插入扫描单元和连接，并保存实际扫描模式。再导出真实链报告和网表。
     insert_test_logic -write_in_tsdb on
@@ -73,6 +74,7 @@ if {$stage in {scan_plan scan}} {
     project_hook scan_tpi,commands_after_insert
     set export [file join $output_dir "${top}_scan.v"]
     write_design $export -verilog -replace
+    require_outputs [file join $report_dir chains.actual.rpt] [file join $report_dir scan_cells.rpt]
     flow_record scan $scan_id $export
     return
 }
@@ -163,4 +165,9 @@ write_patterns [file join $output_dir scan_serial.v] -verilog -serial -pattern_s
 write_patterns [file join $output_dir scan_parallel.v] -verilog -parallel -pattern_sets scan -replace
 # STIL 供测试机流程转换。完成记录表示测试向量已写出，仿真和生产检查仍由项目执行。
 write_patterns [file join $output_dir patterns.stil] -stil -replace
-flow_record $stage $input_id [input_file [file join $output_dir patterns.stil]]
+require_atpg_coverage [file join $report_dir coverage.rpt]
+require_outputs [file join $output_dir chain_serial.v] \
+    [file join $output_dir scan_serial.v] [file join $output_dir scan_parallel.v]
+set stil [file join $output_dir patterns.stil]
+require_stil_patterns $stil
+flow_record $stage $input_id $stil

@@ -1,14 +1,22 @@
 import { randomUUID } from "node:crypto";
+import { nodePorts } from "../shared/port-model.js";
 import type { Edge, Node, Run, Step } from "../shared/workflows.js";
 import { compile, condition, label, type Plan } from "./graphs.js";
 import type { PaseoAgentConfig, PaseoApi, PaseoAgentHandle } from "./paseo-types.js";
 import type { WorkflowStore } from "./workflow-store.js";
 import { teamLabel, workflowLabel, type registerTeam } from "./team.js";
+import {
+  agentPortOutputs,
+  hasNamedPorts,
+  inputsFor,
+  PortValueError,
+  staticPortOutputs,
+} from "./typed-ports.js";
 
 type Team = ReturnType<typeof registerTeam>;
 export { workflowLabel };
 
-export function selectStep(run: Run, plan: Plan): Node | null {
+function propagateSkippedSteps(run: Run, plan: Plan) {
   let changed = true;
   while (changed) {
     changed = false;
@@ -25,10 +33,21 @@ export function selectStep(run: Run, plan: Plan): Node | null {
       }
     }
   }
+}
+
+export function selectStep(run: Run, plan: Plan): Node | null {
+  propagateSkippedSteps(run, plan);
   for (const key of plan.reachable) {
     const step = run.steps[key];
     if (step?.status === "running" || step?.status === "dispatching") return plan.steps.get(key)!;
     if (step && step.status !== "pending" && step.status !== "skipped") continue;
+    if (
+      [...(plan.ports.waits.get(key) ?? [])].some((id) => {
+        const status = run.steps[id]?.status;
+        return status !== "complete" && status !== "failed" && status !== "skipped";
+      })
+    )
+      continue;
     if (step?.status !== "skipped" && (key === plan.start || run.forced.includes(key)))
       return plan.steps.get(key)!;
     if (step?.status === "skipped") continue;
@@ -61,51 +80,114 @@ function reachable(edges: Edge[], id: string, backward: boolean) {
   return seen;
 }
 
-export function settleNode(run: Run, plan: Plan, node: Node, passed: boolean, output: string) {
-  const step = run.steps[node.id]!;
-  step.status = passed ? "complete" : "failed";
-  step.output = output;
-  run.forced = run.forced.filter((id) => id !== node.id);
-  const outgoing = plan.flow.filter((edge) => edge.source === node.id);
-  for (const edge of outgoing) run.links[edge.id] = condition(edge, passed, output);
-  const retry = outgoing.find((edge) => plan.feedback.has(edge.id) && run.links[edge.id]);
-  if (retry) {
-    const count = run.retried[retry.id] ?? 0;
-    const configured = plan.steps.get(retry.target)?.data.retryLimit;
-    const limit = typeof configured === "number" ? Math.min(25, Math.floor(configured)) : 3;
-    if (count >= limit) {
+type PortValues = NonNullable<Step["outputs"]>;
+
+interface NodeResult {
+  passed: boolean;
+  output: string;
+  inputs?: PortValues;
+  outputs?: PortValues;
+  error?: string;
+}
+
+export type ValidateAgentOutput = (
+  run: Run,
+  node: Node,
+  outputs: PortValues | undefined,
+  inputs: PortValues,
+) => Promise<void>;
+
+function saveResult(step: Step, result: NodeResult) {
+  step.status = result.passed ? "complete" : "failed";
+  step.output = result.output.slice(0, 32000);
+  step.inputs = result.inputs && Object.keys(result.inputs).length ? result.inputs : undefined;
+  step.outputs = result.outputs;
+  step.error = result.error;
+}
+
+function resetRetryPath(run: Run, plan: Plan, retry: Edge, output: string) {
+  const predecessors = reachable(plan.forward, retry.source, true);
+  const reset = new Set(
+    [...reachable(plan.forward, retry.target, false)].filter((key) => predecessors.has(key)),
+  );
+  run.forced.push(retry.target);
+  run.feedbackNotes[retry.target] = output;
+  for (const key of reset) {
+    const old = run.steps[key];
+    if (old?.agentId)
+      run.steps[key] = {
+        status: "pending",
+        agentId: old.agentId,
+        attempt: old.attempt + 1,
+        messageId: randomUUID(),
+      };
+    else {
+      delete run.steps[key];
+      for (const member of Object.values(run.groupAgents[key] ?? {})) resetMember(member);
+    }
+  }
+  // The next attempt can select a different branch.
+  for (const [key, value] of Object.entries(run.steps))
+    if (value.status === "skipped") {
+      delete run.steps[key];
+      reset.add(key);
+    }
+  for (const edge of plan.flow) if (reset.has(edge.source)) delete run.links[edge.id];
+}
+
+function retryNode(run: Run, plan: Plan, node: Node, retry: Edge, step: Step) {
+  const count = run.retried[retry.id] ?? 0;
+  const configured = plan.steps.get(retry.target)?.data.retryLimit;
+  const limit = typeof configured === "number" ? Math.min(25, Math.floor(configured)) : 3;
+  if (count >= limit) {
+    run.status = "failed";
+    run.error = `Review retry limit reached at ${label(node)}`;
+    return;
+  }
+  if (hasNamedPorts(retry)) {
+    const value =
+      step.outputs && Object.hasOwn(step.outputs, retry.sourcePort)
+        ? step.outputs[retry.sourcePort]
+        : undefined;
+    if (value === undefined) {
       run.status = "failed";
-      run.error = `Review retry limit reached at ${label(node)}`;
+      run.error = step.error ?? `Edge ${retry.id} has no validated output "${retry.sourcePort}".`;
       return;
     }
-    run.retried[retry.id] = count + 1;
-    const predecessors = reachable(plan.forward, retry.source, true);
-    const reset = new Set(
-      [...reachable(plan.forward, retry.target, false)].filter((key) => predecessors.has(key)),
-    );
-    run.forced.push(retry.target);
-    run.feedbackNotes[retry.target] = output;
-    for (const key of reset) {
-      const old = run.steps[key];
-      if (old?.agentId)
-        run.steps[key] = {
-          status: "pending",
-          agentId: old.agentId,
-          attempt: old.attempt + 1,
-          messageId: randomUUID(),
-        };
-      else {
-        delete run.steps[key];
-        for (const member of Object.values(run.groupAgents[key] ?? {})) resetMember(member);
-      }
-    }
-    // Nodes recorded as skipped may become reachable when the review takes another branch.
-    for (const [key, value] of Object.entries(run.steps))
-      if (value.status === "skipped") {
-        delete run.steps[key];
-        reset.add(key);
-      }
-    for (const edge of plan.flow) if (reset.has(edge.source)) delete run.links[edge.id];
+    (run.feedbackPorts ??= {})[retry.id] = value;
+  }
+  run.retried[retry.id] = count + 1;
+  resetRetryPath(run, plan, retry, step.output ?? "");
+}
+
+function passedGate(node: Node, output: string) {
+  return node.data.requireExplicitPass !== true || /^\s*(?:\*\*)?PASS\b/i.test(output);
+}
+
+export function settleNode(
+  run: Run,
+  plan: Plan,
+  node: Node,
+  passed: boolean,
+  output: string,
+  data?: Pick<NodeResult, "inputs" | "outputs" | "error">,
+) {
+  const step = run.steps[node.id]!;
+  let error = data?.error;
+  if (passed && !passedGate(node, output)) {
+    passed = false;
+    error = `No PASS result was reported for ${label(node)}`;
+  }
+  saveResult(step, { passed, output, ...data, error });
+  run.forced = run.forced.filter((id) => id !== node.id);
+  for (const edge of plan.ports.incoming.get(node.id) ?? []) {
+    if (run.feedbackPorts) delete run.feedbackPorts[edge.id];
+  }
+  const outgoing = plan.flow.filter((edge) => edge.source === node.id);
+  for (const edge of outgoing) run.links[edge.id] = condition(edge, passed, step.output ?? "");
+  const retry = outgoing.find((edge) => plan.feedback.has(edge.id) && run.links[edge.id]);
+  if (retry) {
+    retryNode(run, plan, node, retry, step);
   } else if (!passed && !outgoing.some((edge) => run.links[edge.id])) {
     run.status = "failed";
     run.error = step.error ?? `Node ${label(node)} did not pass`;
@@ -118,6 +200,8 @@ export function resetMember(step: Step) {
   step.messageId = randomUUID();
   delete step.dispatched;
   delete step.output;
+  delete step.inputs;
+  delete step.outputs;
   delete step.error;
 }
 
@@ -137,14 +221,10 @@ function agentConfig(run: Run, node?: Node): PaseoAgentConfig {
   };
 }
 
-function buildPrompt(run: Run, plan: Plan, node: Node, stage: Node, failure?: string) {
-  const parts = [run.prompt];
-  if (typeof stage.data.content === "string" && stage.data.content.trim())
-    parts.push(stage.data.content);
-  if (node.id !== stage.id && typeof stage.data.collabPrompt === "string")
-    parts.push(stage.data.collabPrompt);
+function legacyContext(run: Run, plan: Plan, node: Node, stage: Node) {
+  const parts: string[] = [];
   for (const connection of plan.edges.filter(
-    (edge) => edge.target === node.id || edge.target === stage.id,
+    (edge) => !hasNamedPorts(edge) && (edge.target === node.id || edge.target === stage.id),
   )) {
     const source = plan.steps.get(connection.source);
     if (!source || (connection.sourceHandle !== "ctx-out" && run.links[connection.id] !== true))
@@ -157,11 +237,29 @@ function buildPrompt(run: Run, plan: Plan, node: Node, stage: Node, failure?: st
     if (typeof context === "string" && context.trim())
       parts.push(`${label(source)}\n${context.slice(0, 16000)}`);
   }
+  return parts;
+}
+
+function buildPrompt(
+  run: Run,
+  plan: Plan,
+  node: Node,
+  stage: Node,
+  inputs: PortValues,
+  failure?: string,
+) {
+  const parts = [run.prompt];
+  if (typeof stage.data.content === "string" && stage.data.content.trim())
+    parts.push(stage.data.content);
+  if (node.id !== stage.id && typeof stage.data.collabPrompt === "string")
+    parts.push(stage.data.collabPrompt);
+  parts.push(...legacyContext(run, plan, node, stage));
   if (failure) parts.push(`Previous review\n${failure.slice(0, 16000)}`);
   if (typeof node.data.inputSchema === "string" && node.data.inputSchema.trim())
     parts.push(`Expected input\n${node.data.inputSchema}`);
   if (typeof node.data.outputSchema === "string" && node.data.outputSchema.trim())
     parts.push(`Expected output\n${node.data.outputSchema}`);
+  if (Object.keys(inputs).length) parts.push(`Workflow inputs (JSON)\n${JSON.stringify(inputs)}`);
   const sources = plan.edges
     .filter((line) => line.sourceHandle === "db-out" && line.target === node.id)
     .map((line) => ({ id: line.source, label: plan.steps.get(line.source)?.data.label }));
@@ -169,16 +267,29 @@ function buildPrompt(run: Run, plan: Plan, node: Node, stage: Node, failure?: st
     parts.push(
       `Use wf_db_query with a connected database ID for read-only SQL: ${JSON.stringify(sources)}`,
     );
-  if (
+  const reportsOutcome =
+    stage.data.requireExplicitPass === true ||
     plan.flow.some(
       (edge) =>
         edge.source === stage.id &&
         (edge.condition?.type === "pass" || edge.condition?.type === "fail"),
-    )
-  ) {
+    );
+  const outputs = nodePorts(node, "outputs");
+  if (outputs.length) {
+    const format = reportsOutcome ? " Put PASS or FAIL on a separate line before the JSON." : "";
+    parts.push(
+      `Return a JSON object with these output names and types: ${JSON.stringify(outputs)}.${format}`,
+    );
+  } else if (reportsOutcome) {
     parts.push("Begin the final response with PASS or FAIL, then explain the outcome.");
   }
-  return parts.join("\n\n").slice(0, 100000);
+  const prompt = parts.join("\n\n");
+  if (Object.keys(inputs).length || outputs.length) {
+    if (prompt.length > 100000)
+      throw new PortValueError("The workflow prompt with typed ports exceeds 100000 characters.");
+    return prompt;
+  }
+  return prompt.slice(0, 100000);
 }
 
 export class Runner {
@@ -187,6 +298,7 @@ export class Runner {
   constructor(
     private readonly store: WorkflowStore,
     private readonly team: Team,
+    private readonly validateAgentOutput?: ValidateAgentOutput,
   ) {}
 
   async get(id: string, workspaceId?: string) {
@@ -288,6 +400,7 @@ export class Runner {
     stage: Node,
     paseo: PaseoApi,
     previous: Step,
+    inputs: PortValues,
     change: (mutate: (step: Step) => void) => Promise<Run>,
   ) {
     if (!previous.agentId || !previous.messageId)
@@ -313,6 +426,7 @@ export class Runner {
         plan,
         node,
         stage,
+        inputs,
         run.feedbackNotes[stage.id] ?? review ?? run.error,
       );
       if ((await this.get(run.id)).status !== "running" || this.closed) return null;
@@ -358,6 +472,138 @@ export class Runner {
       });
     }
     return this.observe(handle, run.id);
+  }
+
+  private async agentResult(
+    run: Run,
+    plan: Plan,
+    node: Node,
+    stage: Node,
+    paseo: PaseoApi,
+    previous: Step,
+    inputs: PortValues,
+    change: (mutate: (step: Step) => void) => Promise<Run>,
+  ): Promise<NodeResult | null> {
+    const result = await this.role(run, plan, node, stage, paseo, previous, inputs, change);
+    if (!result) return null;
+    if (result.status === "permission") {
+      await this.update(run.id, (saved) => {
+        if (saved.status === "running") saved.status = "permission";
+      });
+      return null;
+    }
+    const output = result.lastMessage ?? result.error ?? "";
+    if (result.status !== "idle")
+      return { passed: false, output, inputs, error: result.error ?? undefined };
+    const passed = outcome(output);
+    if (passed && !passedGate(node, output)) {
+      return {
+        passed: false,
+        output,
+        inputs,
+        error: `No PASS result was reported for ${label(node)}`,
+      };
+    }
+    let outputs: PortValues | undefined;
+    try {
+      outputs = agentPortOutputs(node, output);
+      if (passed) await this.validateAgentOutput?.(run, node, outputs, inputs);
+    } catch (error) {
+      return {
+        passed: false,
+        output,
+        inputs,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    return { passed, output, inputs, outputs };
+  }
+
+  private async groupResult(
+    run: Run,
+    plan: Plan,
+    node: Node,
+    paseo: PaseoApi,
+    inputs: PortValues,
+  ): Promise<NodeResult | null> {
+    const results = await Promise.allSettled(
+      Object.entries(run.groupAgents[node.id]!).map(async ([roleId, member]) => {
+        if (member.status === "complete" || member.status === "failed") return member;
+        const role = plan.steps.get(roleId);
+        if (!role) throw new Error(`Unknown group member ${roleId}`);
+        const changeMember = (change: (step: Step) => void) =>
+          this.update(run.id, (saved) => change(saved.groupAgents[node.id]![roleId]!));
+        let result: NodeResult | null;
+        try {
+          const roleInputs = inputsFor(run, plan.steps, plan.ports, role.id, inputs);
+          result = await this.agentResult(
+            run,
+            plan,
+            role,
+            node,
+            paseo,
+            member,
+            roleInputs,
+            changeMember,
+          );
+        } catch (error) {
+          if (!(error instanceof PortValueError)) throw error;
+          result = { passed: false, output: "", error: error.message };
+        }
+        if (!result) return null;
+        const saved = await changeMember((entry) => saveResult(entry, result));
+        return saved.groupAgents[node.id]![roleId]!;
+      }),
+    );
+    const rejected = results.find((result) => result.status === "rejected");
+    if (rejected?.status === "rejected") throw rejected.reason;
+    const members = results.flatMap((result) =>
+      result.status === "fulfilled" && result.value ? [result.value] : [],
+    );
+    if (members.length !== results.length) return null;
+    const output = members.map((member) => member.output ?? "").join("\n\n");
+    const failure = members.find((member) => member.status !== "complete");
+    if (failure) return { passed: false, output, inputs, error: failure.error };
+    return {
+      passed: true,
+      output,
+      inputs,
+      outputs: staticPortOutputs(
+        node,
+        inputs,
+        node.data.content,
+        members.flatMap((member) => (member.outputs ? [member.outputs] : [])),
+      ),
+    };
+  }
+
+  private async stepResult(run: Run, plan: Plan, node: Node, paseo: PaseoApi) {
+    try {
+      const inputs = inputsFor(run, plan.steps, plan.ports, node.id);
+      if (node.kind === "agent" || node.kind === "parent") {
+        return await this.agentResult(
+          run,
+          plan,
+          node,
+          node,
+          paseo,
+          run.steps[node.id]!,
+          inputs,
+          (change) => this.update(run.id, (saved) => change(saved.steps[node.id]!)),
+        );
+      }
+      if (node.kind === "group") return await this.groupResult(run, plan, node, paseo, inputs);
+      const content = node.kind === "start" ? run.prompt : node.data.content;
+      return {
+        passed: true,
+        output: typeof node.data.content === "string" ? node.data.content : "",
+        inputs,
+        outputs: staticPortOutputs(node, inputs, content),
+      };
+    } catch (error) {
+      if (!(error instanceof PortValueError)) throw error;
+      return { passed: false, output: "", error: error.message };
+    }
   }
 
   private async execute(id: string, paseo: PaseoApi) {
@@ -416,57 +662,11 @@ export class Runner {
       });
       const node = selection.active;
       if (current.status !== "running" || !node) return;
-      const step = current.steps[node.id]!;
-      let passed = true,
-        output = typeof node.data.content === "string" ? node.data.content : "";
-      if (node.kind === "agent" || node.kind === "parent") {
-        const result = await this.role(current, plan, node, node, paseo, step, (change) =>
-          this.update(id, (run) => change(run.steps[node.id]!)),
-        );
-        if (!result) return;
-        if (result.status === "permission") {
-          await this.update(id, (run) => {
-            if (run.status === "running") run.status = "permission";
-          });
-          return;
-        }
-        output = result.lastMessage ?? result.error ?? "";
-        passed = result.status === "idle" && outcome(output);
-      } else if (node.kind === "group") {
-        const results = await Promise.allSettled(
-          Object.entries(current.groupAgents[node.id]!).map(async ([idOfRole, member]) => {
-            if (member.status === "complete" || member.status === "failed") return member;
-            const role = plan.steps.get(idOfRole);
-            if (!role) throw new Error(`Unknown group member ${idOfRole}`);
-            const changeMember = (change: (step: Step) => void) =>
-              this.update(id, (run) => change(run.groupAgents[node.id]![idOfRole]!));
-            const result = await this.role(current, plan, role, node, paseo, member, changeMember);
-            if (!result) return null;
-            if (result.status === "permission") {
-              await this.update(id, (run) => {
-                if (run.status === "running") run.status = "permission";
-              });
-              return null;
-            }
-            const saved = await changeMember((entry) => {
-              entry.output = (result.lastMessage ?? result.error ?? "").slice(0, 32000);
-              entry.status =
-                result.status === "idle" && outcome(entry.output) ? "complete" : "failed";
-            });
-            return saved.groupAgents[node.id]![idOfRole]!;
-          }),
-        );
-        const failed = results.find((result) => result.status === "rejected");
-        if (failed?.status === "rejected") throw failed.reason;
-        const members = results.flatMap((result) =>
-          result.status === "fulfilled" && result.value ? [result.value] : [],
-        );
-        if (members.length !== results.length) return;
-        passed = members.every((member) => member.status === "complete");
-        output = members.map((member) => member.output ?? "").join("\n\n");
-      }
+      const result = await this.stepResult(current, plan, node, paseo);
+      if (!result) return;
       current = await this.update(id, (run) => {
-        if (run.status === "running") settleNode(run, plan, node, passed, output.slice(0, 32000));
+        if (run.status === "running")
+          settleNode(run, plan, node, result.passed, result.output, result);
       });
     }
   }

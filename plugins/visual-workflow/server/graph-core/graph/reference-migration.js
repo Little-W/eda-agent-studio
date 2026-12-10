@@ -11,7 +11,11 @@ export function migrateReferenceEdges(document, mode = document.mode ?? "mode1")
   const ids = new Set(flow.lines.map((line) => line.id));
   const pairs = new Set(
     flow.lines
-      .filter((line) => line.sourceHandle === "ctx-out" && line.targetHandle === "ctx-in")
+      .filter(
+        (line) =>
+          (line.sourceHandle === "ctx-out" && line.targetHandle === "ctx-in") ||
+          (line.sourcePort !== undefined && line.targetPort !== undefined),
+      )
       .map((line) => `${line.source}\0${line.target}`),
   );
   const add = (source, target) => {

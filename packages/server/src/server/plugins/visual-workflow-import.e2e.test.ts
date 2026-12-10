@@ -13,7 +13,12 @@ import {
   workflowRun,
   workflowStart,
 } from "../../../../../plugins/visual-workflow/shared/workflows.js";
-import { draft } from "../../../../../plugins/visual-workflow/server/graphs.js";
+import {
+  DEFAULT_DFT_WORKFLOW_ID,
+  DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+  DEFAULT_CDV_VCS_WORKFLOW_ID,
+  draft,
+} from "../../../../../plugins/visual-workflow/server/graphs.js";
 import { importLegacyResources } from "../../../../../plugins/visual-workflow/server/legacy-import.js";
 import {
   writePrivateFile,
@@ -117,16 +122,25 @@ test("the workbench reads reusable resources after the original data has been re
   expect(saved).toMatchObject({ id: legacy.id, revision: 2 });
   const read = await client.invokePluginRpc(pluginId, workflowRead.name, { id: legacy.id });
   expect(read).toMatchObject({ id: legacy.id, revision: 2, name: "Edited on canvas" });
-  const list = await client.invokePluginRpc(pluginId, workflowList.name, { workspaceId });
-  expect(list).toMatchObject({
-    templates: [expect.objectContaining({ id: legacy.id, name: "Edited on canvas" })],
-  });
-  await client.refreshProvidersSnapshot({ cwd: workspacePath, providers: ["codex"] });
+  const list = workflowList.output.parse(
+    await client.invokePluginRpc(pluginId, workflowList.name, { workspaceId }),
+  );
+  expect(list.templates.filter(({ id }) => id === legacy.id)).toEqual([
+    { id: legacy.id, name: "Edited on canvas", description: legacy.description, revision: 2 },
+  ]);
+  for (const id of [
+    DEFAULT_DFT_WORKFLOW_ID,
+    DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+    DEFAULT_CDV_VCS_WORKFLOW_ID,
+  ]) {
+    expect(list.templates.filter((entry) => entry.id === id)).toHaveLength(1);
+  }
+  await client.refreshProvidersSnapshot({ cwd: workspacePath, providers: ["agent_core"] });
   const started = workflowStart.output.parse(
     await client.invokePluginRpc(pluginId, workflowStart.name, {
       id: legacy.id,
       workspaceId,
-      provider: "codex/gpt-5.4-mini",
+      provider: "agent_core/gpt-5.4-mini",
       prompt: "Respond with exactly: Imported subgraph ran",
     }),
   );
@@ -139,6 +153,7 @@ test("the workbench reads reusable resources after the original data has been re
       { timeout: 15000 },
     )
     .toMatchObject({
+      workspaceId,
       status: "completed",
       steps: {
         role__role: {

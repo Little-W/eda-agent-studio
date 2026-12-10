@@ -3,6 +3,23 @@ import { useCallback } from "react";
 
 const translations = {
   Workflows: "工作流",
+  "Close settings": "关闭设置",
+  "Current workflow": "当前工作流",
+  "Estimated progress": "估计完成度",
+  "Completed tasks": "已完成任务",
+  "Show stages": "查看阶段任务",
+  "Hide stages": "收起阶段任务",
+  "The EDA toolbox is unavailable on this host. Install or enable eda-toolbox to open its panel.":
+    "当前主机没有可用的 EDA 工具箱。请安装或启用 eda-toolbox 以打开其面板。",
+  "This workflow requires eda-toolbox and the reports produced by its EDA tools.":
+    "此工作流需要启用 eda-toolbox，并读取 EDA 工具生成的报告。",
+  "EDA toolbox": "EDA 工具箱",
+  "No workflow run": "暂无工作流运行记录",
+  "Workflow unavailable in this workspace": "在当前工作区找不到此工作流。",
+  "Reconnecting to the workflow host…": "正在重新连接工作流主机…",
+  Attempt: "执行次数",
+  "Last update": "上次更新",
+  "Not started": "尚未运行",
   "Agent Team": "智能体团队",
   Project: "项目",
   Conversation: "会话",

@@ -141,7 +141,7 @@ module = replaceOnce(
 module = replaceOnce(
   module,
   "function Studio({ t, sessionId,",
-  "function Studio({ t, sessionId, workspaceId,",
+  "function Studio({ t, sessionId, workspaceId, initialTemplateId,",
 );
 module = replaceSection(
   module,
@@ -286,6 +286,103 @@ module = replaceOnce(
   "if (editorData?.template && editorData.templateId) {\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\tconst template = currentFlowTemplateOf(state);\n\t\t\t\t\t\t\tconst result = await remote.call(EP_EXPORT_FLOW_TEMPLATE, { id: editorData.templateId });",
   "const activeTemplate = currentFlowTemplateOf(state);\n if ((editorData?.template && editorData.templateId) || (editorData?.nodeId && activeTemplate)) {\n try {\n const template = activeTemplate;\n const result = await remote.call(EP_EXPORT_FLOW_TEMPLATE, { id: editorData.nodeId ? activeTemplate.id : editorData.templateId });",
 );
+module = replaceOnce(
+  module,
+  "const editorData = editorDataOf(state);\n\t\t\tconst running = isRunningOf(state);",
+  `react.useEffect(() => {
+    publishProgressTarget({
+      workspaceId, contextSessionId: sessionId, dirty:state.dirty,
+      flowId: state.mode === "mode1" && state.currentKind === "workflow" ? currentFlow?.id : undefined,
+      sessionId: state.currentKind === "workflow" ? currentFlow?.sessionId : undefined,
+      templateId: state.mode === "mode1" && state.currentKind === "flowTemplate" ? currentFlowTemplate?.id : undefined,
+    });
+  }, [workspaceId, sessionId, state.dirty, state.mode, state.currentKind, currentFlow?.id, currentFlow?.sessionId, currentFlowTemplate?.id]);
+  const editorData = editorDataOf(state);
+  const running = isRunningOf(state);`,
+);
+module = replaceOnce(
+  module,
+  "const saved = await workflows.saveWorkflow(draft, state.canvas.nodes, state.canvas.edges);",
+  `if (state.currentKind === "flowTemplate") draft.meta = { ...draft.meta, sourceTemplateId: template.id };
+   const saved = await workflows.saveWorkflow(draft, state.canvas.nodes, state.canvas.edges);`,
+);
+module = replaceOnce(
+  module,
+  "targetHandle: line.targetHandle,\n\t\t\t\t...line.condition",
+  "targetHandle: line.targetHandle, sourcePort: line.sourcePort, targetPort: line.targetPort,\n...line.condition",
+);
+module = replaceOnce(
+  module,
+  "targetHandle: edge.targetHandle,\n\t\t\t\t...edge.condition",
+  "targetHandle: edge.targetHandle, sourcePort: edge.sourcePort, targetPort: edge.targetPort,\n...edge.condition",
+);
+module = replaceOnce(
+  module,
+  "function serializeFlow(doc, nodes, lines) {",
+  `function serializeFlow(doc, nodes, lines) {
+    const errors = canvasPortIssues(nodes, lines);
+    if (errors.length) throw new Error(errors.join("\\n"));`,
+);
+module = replaceOnce(
+  module,
+  'className: "wf-inspector__scroll",\n\t\t\t\t\tchildren: content',
+  `className: "wf-inspector__scroll",
+   children: react.default.createElement(InspectorFields, { key: editorData?.nodeId || editorData?.data?.id || editorData?.kind,
+     editor: editorData, copy:t, nodes:props.nodes, edges:props.edges, content, onPatch, locked:props.portLocked })`,
+);
+module = replaceOnce(
+  module,
+  'open: inspectorOpen || mobilePane === "properties",',
+  'open: inspectorOpen || mobilePane === "properties", nodes:state.canvas.nodes, edges:state.canvas.edges, portLocked:lockedNodeIds.has(editorData?.nodeId) || lockedEdgeIds.has(editorData?.data?.id),',
+);
+module = replaceOnce(
+  module,
+  "width: 300,\n\t\t\t\t\t\t\t\teditorData,",
+  "width: 300, nodes, edges,\n editorData,",
+);
+module = replaceOnce(
+  module,
+  "const problem = connectionProblem(current.canvas.nodes, current.canvas.edges, connection);",
+  `const portError = canvasPortIssues(current.canvas.nodes, [...current.canvas.edges, { id: "new", ...connection }])[0];
+   if (portError) { notify("error", portError); return; }
+   const problem = connectionProblem(current.canvas.nodes, current.canvas.edges, connection);`,
+);
+module = replaceSection(
+  module,
+  '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {\n\t\t\t\t\t\t\t\tclassName: "wf-titlebar__badge",',
+  '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { className: "wf-titlebar__spacer" })',
+  `react.default.createElement("div", { className: "paseo-layout-picker" },
+     react.default.createElement(PaseoSelect, { "aria-label":t.panelLayout, value:String(state.panels.mode),
+       onChange:e=>dispatch({type:"PANELS_SET",panels:{mode:Number(e.target.value)}}) },
+       [t.libraryBeside,t.libraryBelow,t.canvasOnly].map((label,i)=>react.default.createElement("option",{key:i,value:String(i)},label)))),\n`,
+);
+module = replaceOnce(
+  module,
+  "if (previewRequest) explicitPreview.current = true;",
+  `if (previewRequest || initialTemplateId) explicitPreview.current = true;
+  const openedTemplate = react.useRef(null);
+  react.useEffect(() => {
+    if (!initialTemplateId || openedTemplate.current === initialTemplateId) return;
+    const target = state.flowTemplates.find(item => item.id === initialTemplateId);
+    if (target) {
+      openedTemplate.current = initialTemplateId;
+      flowTemplates.openFlowTemplate(target);
+    }
+  }, [initialTemplateId, state.flowTemplates, flowTemplates.openFlowTemplate]);`,
+);
+module = replaceOnce(
+  module,
+  '"data-wf-mobile-pane": mobilePane,',
+  '"data-wf-mobile-pane": mobilePane, "data-panel-layout": state.panels.mode,',
+);
+module = replaceSection(
+  module,
+  'value: channel === "flow" ? "flow" : "data",',
+  '\n\t\t\t\t\t})\n\t\t\t\t}),\n\t\t\t\tchannel === "flow"',
+  `value:channel, onChange:event=>onPatch({channel:event.target.value}),
+    children:[["flow",copy.lineTypeFlow],["ctx",copy.lineTypeContext],["db",copy.lineTypeDatabase]].map(([value,label])=>
+      react.default.createElement("option",{key:value,value,disabled:availableChannels && !availableChannels.includes(value)},label))`,
+);
 const teamCanvas = module.match(
   /children: state\.libTab === "team" \? \[.*?\(TeamManager,.*\] : \[/,
 )?.[0];
@@ -339,7 +436,7 @@ module = module
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
 const entry =
-  'import { chooseConversation, createRoutingWorker, download, frameStorage, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { PaseoTeamPage } from "./studio-team.mjs";';
+  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishProgressTarget, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
 const result = await build({
   stdin: {
     contents: entry + "\n" + module,

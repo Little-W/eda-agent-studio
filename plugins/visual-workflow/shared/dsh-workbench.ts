@@ -125,6 +125,15 @@ const routingPayload = z.object({
 });
 export const frameMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
+  z.object({
+    type: z.literal("progressTarget"),
+    workspaceId: z.string(),
+    contextSessionId: z.string(),
+    dirty: z.boolean(),
+    flowId: z.string().optional(),
+    templateId: z.string().optional(),
+    sessionId: z.string().optional(),
+  }),
   z.object({ type: z.literal("route"), workerId: requestId, payload: routingPayload }),
   z.object({ type: z.literal("stopRoute"), workerId: requestId }),
   dshRequest.extend({ type: z.literal("call"), id: requestId }),

@@ -69,10 +69,7 @@ function classifyReport(relativePath, content) {
   ) {
     categories.add("timing");
   }
-  if (
-    lower.includes("area") ||
-    /\btotal\s+cell\s+area\b|\bcombinational\s+area\b/i.test(sample)
-  ) {
+  if (lower.includes("area") || /\btotal\s+cell\s+area\b|\bcombinational\s+area\b/i.test(sample)) {
     categories.add("area");
   }
   if (
@@ -105,14 +102,20 @@ export function parseDrcReport(content, fileMeta) {
     const line = lines[i];
     const lineNumber = i + 1;
 
-    const totalMatch = /(?:total\s+(?:drc\s+)?violations?|drc\s+violations?\s+found)\s*[:=]\s*(\d+)/i.exec(
-      line,
-    );
-    if (totalMatch) {
-      const count = Number.parseInt(totalMatch[1], 10);
-      if (Number.isFinite(count)) {
-        declaredTotal = declaredTotal === null ? count : Math.max(declaredTotal, count);
-      }
+    const totalMatch =
+      /(?:total\s+(?:drc\s+)?violations?|drc\s+violations?\s+found)\s*[:=]\s*(\d+)/i.exec(line);
+    const summary =
+      /^\s*(?:Info:\s*)?(?:There (?:are|were)\s+)?(no|\d+)\s+(?:(?:test|design|dft|drc|rule)\s+)*violations?\b(?:\s+(?:(?:were|was)\s+)?(?:found|detected|reported))?\s*[.!]?\s*$/i.exec(
+        line,
+      );
+    const clean =
+      /^\s*(?:Info:\s*)?(?:DFT|Test design) rule checking (?:was successful|completed successfully)\s*[.!]?\s*$/i.test(
+        line,
+      );
+    if (totalMatch || summary || clean) {
+      const value = totalMatch?.[1] ?? summary?.[1] ?? "0";
+      const count = value.toLowerCase() === "no" ? 0 : Number(value);
+      declaredTotal = Math.max(declaredTotal ?? 0, count);
       if (count > 0 && findings.length < MAX_FINDINGS_PER_CATEGORY) {
         findings.push({
           id: `drc-total-${fileMeta.relativePath}-${lineNumber}`,
@@ -129,10 +132,10 @@ export function parseDrcReport(content, fileMeta) {
     }
 
     const ruleViolation =
-      /(?:^|\s)(?:Error:|Violation:|VIOLATION\b|(?:D|C|S|T|V|Z)\d+\s+(?:violation|error|clock|reset|set|latch))/i.test(
+      /^\s*(?:Error:|Violation\b|(?:D|C|S|T|V|Z)\d+\s+(?:violation|error|clock|reset|set|latch))/i.test(
         line,
       );
-    if (ruleViolation && !/0\s+violations?/i.test(line)) {
+    if (ruleViolation && !/\b(?:no|0)\s+violations?/i.test(line)) {
       violations += 1;
       if (findings.length < MAX_FINDINGS_PER_CATEGORY) {
         findings.push({
@@ -166,10 +169,12 @@ export function parseDrcReport(content, fileMeta) {
     }
   }
 
-  const effectiveViolations = declaredTotal !== null ? Math.max(declaredTotal, violations) : violations;
+  const effectiveViolations =
+    declaredTotal !== null ? Math.max(declaredTotal, violations) : violations;
   return {
     violations: effectiveViolations,
     warnings,
+    declaredTotal,
     findings,
   };
 }
@@ -181,22 +186,42 @@ export function parseScanChainReport(content, fileMeta) {
   let chainCount = 0;
   let totalScanCells = 0;
   let firstChainLine = null;
+  let builtSection = false;
+  let builtTable = null;
+  let largestBuiltTable = [];
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     const lineNumber = i + 1;
 
-    const countMatch = /(?:number\s+of\s+scan\s+chains?|total\s+scan\s+chains?)\s*[:=]\s*(\d+)/i.exec(
-      line,
-    );
+    if (/^\s*AS BUILT BY insert_dft\s*$/i.test(line)) builtSection = true;
+    if (/^\s*(?:AS SPECIFIED BY USER|TEST MODE:)/i.test(line)) builtSection = false;
+    if (builtSection && /^\s*Scan_path\s+Len\s+ScanDataIn\s+ScanDataOut\b/i.test(line)) {
+      builtTable = [];
+      continue;
+    }
+    if (builtTable) {
+      if (/^\s*[-\s]+$/.test(line) && line.includes("-")) continue;
+      const row = /^\s*(\S+(?:\s+\S+)*?)\s+(\d+)\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s*$/.exec(line);
+      if (row) {
+        builtTable.push({ name: row[1], length: Number(row[2]), lineNumber });
+        if (builtTable.length > largestBuiltTable.length) largestBuiltTable = builtTable;
+        continue;
+      }
+      builtTable = null;
+    }
+
+    const countMatch =
+      /(?:number\s+of\s+scan\s+chains?|total\s+scan\s+chains?)\s*[:=]\s*(\d+)/i.exec(line);
     if (countMatch) {
       chainCount = Math.max(chainCount, Number.parseInt(countMatch[1], 10));
       if (firstChainLine === null) firstChainLine = lineNumber;
     }
 
-    const cellsMatch = /(?:total\s+scan\s+cells?|total\s+chained\s+cells?|scan\s+flip[- ]?flops?)\s*[:=]\s*(\d+)/i.exec(
-      line,
-    );
+    const cellsMatch =
+      /(?:total\s+scan\s+cells?|total\s+chained\s+cells?|scan\s+flip[- ]?flops?)\s*[:=]\s*(\d+)/i.exec(
+        line,
+      );
     if (cellsMatch) {
       totalScanCells = Math.max(totalScanCells, Number.parseInt(cellsMatch[1], 10));
       if (firstChainLine === null) firstChainLine = lineNumber;
@@ -215,6 +240,10 @@ export function parseScanChainReport(content, fileMeta) {
     }
   }
 
+  if (largestBuiltTable.length) {
+    chainLengths.splice(0, chainLengths.length, ...largestBuiltTable);
+    firstChainLine = largestBuiltTable[0].lineNumber;
+  }
   if (chainLengths.length > 0) {
     chainCount = Math.max(chainCount, chainLengths.length);
     const sumCells = chainLengths.reduce((acc, item) => acc + item.length, 0);
@@ -278,9 +307,8 @@ export function parseTimingReport(content, fileMeta) {
     const line = lines[i];
     const lineNumber = i + 1;
 
-    const wnsMatch = /(?:WNS|Worst\s+Negative\s+Slack|Critical\s+Path\s+Slack)\s*[:=]\s*(-?[\d.]+)/i.exec(
-      line,
-    );
+    const wnsMatch =
+      /(?:WNS|Worst\s+Negative\s+Slack|Critical\s+Path\s+Slack)\s*[:=]\s*(-?[\d.]+)/i.exec(line);
     if (wnsMatch) {
       const val = Number(wnsMatch[1]);
       if (Number.isFinite(val)) {
@@ -382,7 +410,7 @@ export function parseAreaReport(content, fileMeta) {
     const line = lines[i];
     const lineNumber = i + 1;
 
-    const comb = /Combinational\s+area\s*[:=]\s*([\d.]+)/i.exec(line);
+    const comb = /\bCombinational\s+area\s*[:=]\s*([\d.]+)/i.exec(line);
     if (comb) {
       combinationalArea = Number(comb[1]);
       if (anchorLine === null) anchorLine = lineNumber;
@@ -459,9 +487,15 @@ export function parseAtpgReport(content, fileMeta) {
     lineNumber: null,
   };
 
-  let activeModel = fileMeta.name.includes("transition") || fileMeta.name.includes("tdf")
-    ? "transition"
-    : "stuckAt";
+  const filename = fileMeta.relativePath.toLowerCase();
+  let activeModel = null;
+  if (/(?:atpg_(?:post_)?ac(?:\/|$)|transition|\btdf\b)/.test(filename)) {
+    activeModel = "transition";
+  } else if (
+    /(?:atpg_(?:post_)?dc(?:\/|$)|stuck[-_ ]?at|atpg_(?:summary|statistics)\.rpt$)/.test(filename)
+  ) {
+    activeModel = "stuckAt";
+  }
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
@@ -473,23 +507,23 @@ export function parseAtpgReport(content, fileMeta) {
       activeModel = "stuckAt";
     }
 
+    if (!activeModel) continue;
     const bucket = activeModel === "transition" ? transition : stuckAt;
 
-    const faultCov = /fault\s+coverage\s*[:=]?\s*([\d.]+)\s*%/i.exec(line);
-    if (faultCov) {
+    const faultCov = /fault[\s_]+coverage\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%/i.exec(line);
+    if (faultCov && Number(faultCov[1]) <= 100) {
       bucket.faultCoverage = Number(faultCov[1]);
       bucket.lineNumber = lineNumber;
     }
 
-    const testCov = /test\s+coverage\s*[:=]?\s*([\d.]+)\s*%/i.exec(line);
-    if (testCov) {
+    const testCov = /test[\s_]+coverage\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%/i.exec(line);
+    if (testCov && Number(testCov[1]) <= 100) {
       bucket.testCoverage = Number(testCov[1]);
       if (bucket.lineNumber === null) bucket.lineNumber = lineNumber;
     }
 
-    const patternMatch = /(?:total\s+patterns?|patterns?\s+generated|atpg\s+patterns?)\s*[:=]\s*(\d+)/i.exec(
-      line,
-    );
+    const patternMatch =
+      /(?:total\s+patterns?|patterns?\s+generated|atpg\s+patterns?)\s*[:=]\s*(\d+)/i.exec(line);
     if (patternMatch) {
       bucket.patterns = Number.parseInt(patternMatch[1], 10);
     }
@@ -510,11 +544,7 @@ export function parseAtpgReport(content, fileMeta) {
     const anchor = data.lineNumber ?? 1;
     const primaryCov = data.testCoverage ?? data.faultCoverage;
     const severity =
-      primaryCov < targetFaultCov - 10
-        ? "error"
-        : primaryCov < targetTestCov
-          ? "warning"
-          : "info";
+      primaryCov < targetFaultCov - 10 ? "error" : primaryCov < targetTestCov ? "warning" : "info";
     findings.push({
       id: `atpg-${label.toLowerCase().replace(/\s+/g, "-")}-${fileMeta.relativePath}-${anchor}`,
       category: "atpg",
@@ -539,10 +569,16 @@ export function parseAtpgReport(content, fileMeta) {
   return { stuckAt, transition, findings };
 }
 
-export async function analyzeJobReports(jobDirectory) {
+/** @param {string} jobDirectory @param {string} [status] */
+export async function analyzeJobReports(jobDirectory, status) {
+  if (status === undefined) {
+    const saved = await readFile(path.join(jobDirectory, "job.json"), "utf8").catch(() => null);
+    if (saved) status = JSON.parse(saved).status;
+  }
   const files = await collectReportFiles(jobDirectory);
   const findings = [];
   const reportsScanned = [];
+  let hasDrcTotal = false;
 
   const metrics = {
     drc: { violations: 0, warnings: 0 },
@@ -576,6 +612,7 @@ export async function analyzeJobReports(jobDirectory) {
 
     if (categories.has("drc")) {
       const res = parseDrcReport(content, fileMeta);
+      if (res.declaredTotal !== null) hasDrcTotal = true;
       metrics.drc.violations += res.violations;
       metrics.drc.warnings += res.warnings;
       findings.push(...res.findings);
@@ -593,10 +630,12 @@ export async function analyzeJobReports(jobDirectory) {
     if (categories.has("timing")) {
       const res = parseTimingReport(content, fileMeta);
       if (res.wns !== null) {
-        metrics.timing.wns = metrics.timing.wns === null ? res.wns : Math.min(metrics.timing.wns, res.wns);
+        metrics.timing.wns =
+          metrics.timing.wns === null ? res.wns : Math.min(metrics.timing.wns, res.wns);
       }
       if (res.tns !== null) {
-        metrics.timing.tns = metrics.timing.tns === null ? res.tns : Math.min(metrics.timing.tns, res.tns);
+        metrics.timing.tns =
+          metrics.timing.tns === null ? res.tns : Math.min(metrics.timing.tns, res.tns);
       }
       metrics.timing.violatingPaths += res.violatingPaths;
       metrics.timing.checkedPaths += res.checkedPaths;
@@ -669,14 +708,29 @@ export async function analyzeJobReports(jobDirectory) {
   }
 
   score = Math.max(0, Math.min(100, Math.round(score)));
-  const hasErrors = findings.some((f) => f.severity === "error");
+  const hasErrors = metrics.drc.violations > 0 || findings.some((f) => f.severity === "error");
   const hasWarnings = findings.some((f) => f.severity === "warning");
-  const verdict = hasErrors || score < 60 ? "FAIL" : hasWarnings || score < 85 ? "WARN" : "PASS";
-
-  if (recommendations.length === 0 && reportsScanned.length > 0) {
-    recommendations.push("All scanned EDA reports met target DFT/timing quality gates.");
-  } else if (reportsScanned.length === 0) {
-    recommendations.push("No structured EDA report files (.rpt/.log) were found in this job directory.");
+  const hasResults =
+    hasDrcTotal ||
+    findings.length > 0 ||
+    metrics.timing.wns !== null ||
+    metrics.timing.tns !== null ||
+    metrics.scan.totalScanCells > 0;
+  const failedJob = ["failed", "timed_out", "cancelled"].includes(status);
+  let verdict = hasErrors || score < 60 ? "FAIL" : hasWarnings || score < 85 ? "WARN" : "PASS";
+  if (!hasResults || (status === "running" && verdict === "PASS")) verdict = "WARN";
+  if (failedJob) {
+    verdict = "FAIL";
+    score = 0;
+    recommendations.push(
+      `The EDA job ended with status ${status}. Inspect its log and output checks.`,
+    );
+  }
+  if (!hasResults) {
+    score = 0;
+    recommendations.push(
+      "No DFT or timing results could be read. Check the tool log and report paths.",
+    );
   }
 
   return {

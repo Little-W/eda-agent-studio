@@ -44,7 +44,6 @@ interface RecordingFetch {
 }
 
 const claudeProvider = AGENT_HOOK_PROVIDERS.claude;
-const codexProvider = AGENT_HOOK_PROVIDERS.codex;
 const opencodeProvider = AGENT_HOOK_PROVIDERS.opencode;
 
 function createFetch(): RecordingFetch {
@@ -110,8 +109,8 @@ describe("runHooksCommand", () => {
     ["PostToolUse", "running"],
     ["PermissionRequest", "needs-input"],
     ["Stop", "idle"],
-  ])("maps Codex %s to %s", async (event, state) => {
-    const send = await runHook(codexProvider.id, event);
+  ])("maps Agent Core %s to %s", async (event, state) => {
+    const send = await runHook("agent_core", event);
 
     expectPostedState(send, state);
   });
@@ -165,9 +164,13 @@ describe("runHooksCommand", () => {
 
   it("does nothing for unknown agents and events", async () => {
     const unknownAgent = await runHook("unknown-provider", claudeProvider.events[0].event);
+    const inheritedName = await runHook("constructor", "Stop");
+    const unknownCoreEvent = await runHook("agent_core", "constructor");
     const unknownEvent = await runHook(claudeProvider.id, "UnknownEvent");
 
     expect(unknownAgent.calls).toEqual([]);
+    expect(inheritedName.calls).toEqual([]);
+    expect(unknownCoreEvent.calls).toEqual([]);
     expect(unknownEvent.calls).toEqual([]);
   });
 

@@ -6,7 +6,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { resolveAgentCoreConfigPath } from "../plugins/eda-toolbox/server/openai-config.js";
-import { evaluateCoverageDrivenGate, rankSeedRuns } from "../plugins/eda-toolbox/server/coverage-driver.js";
+import {
+  evaluateCoverageDrivenGate,
+  rankSeedRuns,
+} from "../plugins/eda-toolbox/server/coverage-driver.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(REPO, rel), "utf8");
@@ -24,7 +27,10 @@ test("Studio home and port are completely isolated from Paseo", () => {
   assert.match(read("packages/app/src/runtime/host-runtime.ts"), /localhost:6789/);
   assert.match(read("packages/desktop/src/main.ts"), /APP_SCHEME = "eda-studio"/);
   assert.match(read("packages/desktop/src/main.ts"), /"EDA Agent Studio"/);
-  assert.match(read("packages/desktop/electron-builder.yml"), /appId: com\.edaagentstudio\.desktop/);
+  assert.match(
+    read("packages/desktop/electron-builder.yml"),
+    /appId: com\.edaagentstudio\.desktop/,
+  );
   assert.match(read("packages/desktop/electron-builder.yml"), /productName: EDA Agent Studio/);
   assert.doesNotMatch(read("packages/desktop/electron-builder.yml"), /^\s+-\s+paseo$/m);
 });
@@ -57,7 +63,9 @@ test("agent_core home and binary resolution are completely isolated from codex_c
   assert.match(rustHomeDir, /\.eda-agent-studio/);
   assert.match(rustHomeDir, /"agent_core"/);
 
-  const backendTs = read("packages/server/src/server/agent/providers/codex-app-server-agent.ts");
+  const backendTs = read(
+    "packages/server/src/server/agent/providers/agent-core-app-server-agent.ts",
+  );
   assert.match(backendTs, /delete env\.CODEX_HOME/);
   assert.match(backendTs, /env\.EDA_AGENT_CORE_HOME = resolveAgentCoreHomeDir/);
   assert.doesNotMatch(backendTs, /findExecutable\("codex"\)/);
@@ -65,12 +73,27 @@ test("agent_core home and binary resolution are completely isolated from codex_c
 
 test("Client and protocol provider manifest use EDA Agent Core branding", () => {
   const manifest = read("packages/protocol/src/provider-manifest.ts");
-  assert.match(manifest, /label: "EDA Agent Core"/);
+  assert.match(manifest, /id: "agent_core",\s*label: "OpenAI OAuth"/);
   assert.doesNotMatch(manifest, /label: "Codex"/);
 
-  const openaiUi = read("packages/app/src/components/settings/openai-api-config-section.tsx");
-  assert.match(openaiUi, /EDA Agent Core OpenAI-Compatible API Source/);
-  assert.doesNotMatch(openaiUi, /~\/\.codex\/config\.toml/);
+  const providerSettings = "packages/app/src/provider-settings/internal";
+  const addProviderSource = read(`${providerSettings}/add-provider-sheet.tsx`);
+  const providerDetail = read(`${providerSettings}/provider-detail.tsx`);
+  for (const entry of [addProviderSource, providerDetail]) {
+    assert.match(entry, /from "\.\/model-source-editor"/);
+    assert.match(entry, /<ModelSourceEditor\b/);
+  }
+
+  const modelSourceEditor = read(`${providerSettings}/model-source-editor.tsx`);
+  assert.match(modelSourceEditor, /settings\.providers\.modelSource\.apiInfo/);
+  assert.match(modelSourceEditor, /await saveModelSource\(input\)/);
+  assert.doesNotMatch(modelSourceEditor, /~\/\.codex\/config\.toml/);
+
+  const providerLabels = read("packages/app/src/i18n/resources/en.ts");
+  assert.match(
+    providerLabels,
+    /apiInfo: "This source uses agent_core with an OpenAI-compatible API\."/,
+  );
 
   const toolboxUi = read("plugins/eda-toolbox/client/toolbox.tsx");
   assert.match(toolboxUi, /EDA Agent Core OpenAI-Compatible API Source/);
@@ -102,9 +125,19 @@ test("CDV mode ranks seeds by marginal coverage, separates Formal UNR, traces VP
     coverageText: urgReport,
     verificationMode: "cdv",
     witnessResult: { verdict: "PASS" },
-    unrExclusions: [{ bin: "cp_fsm.dead_state", proofTool: "VC Formal UNR", reason: "Mutually exclusive reset decode" }],
+    unrExclusions: [
+      {
+        bin: "cp_fsm.dead_state",
+        proofTool: "VC Formal UNR",
+        reason: "Mutually exclusive reset decode",
+      },
+    ],
     vplanItems: [
-      { featureId: "VP-01", description: "Parity error handling", coverpoints: ["cp_err.parity_inject"] },
+      {
+        featureId: "VP-01",
+        description: "Parity error handling",
+        coverpoints: ["cp_err.parity_inject"],
+      },
       { featureId: "VP-02", description: "Normal burst read", coverpoints: ["cp_burst.normal"] },
     ],
     seedRuns: [

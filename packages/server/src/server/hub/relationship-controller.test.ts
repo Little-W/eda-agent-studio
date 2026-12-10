@@ -109,7 +109,7 @@ describe("Hub relationship", () => {
       type: "hub.execution.agent.create.request",
       requestId: "registered-execution",
       executionId: "execution-1",
-      provider: "codex",
+      provider: "agent_core",
       cwd: "/workspace",
       prompt: "Do not run",
     });
@@ -138,7 +138,7 @@ describe("Hub relationship", () => {
       type: "hub.execution.agent.create.request",
       requestId: "revoked-execution",
       executionId: "execution-after-revoke",
-      provider: "codex",
+      provider: "agent_core",
       cwd: "/workspace",
       prompt: "Do not run",
     });

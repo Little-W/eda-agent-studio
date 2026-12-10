@@ -54,18 +54,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          export PASEO_HOME
-          PASEO_HOME="$(mktemp -d)"
+          export EDA_STUDIO_HOME
+          EDA_STUDIO_HOME="$(mktemp -d)"
           export PASEO_LISTEN=127.0.0.1:6767
 
-          WRAPPER_LOG="$PASEO_HOME/paseo-cli.log"
+          WRAPPER_LOG="$EDA_STUDIO_HOME/paseo-cli.log"
 
           cleanup() {
             if [[ -n "${DAEMON_PID:-}" ]] && kill -0 "$DAEMON_PID" 2>/dev/null; then
               kill "$DAEMON_PID"
               wait "$DAEMON_PID" || true
             fi
-            rm -rf "$PASEO_HOME"
+            rm -rf "$EDA_STUDIO_HOME"
           }
           trap cleanup EXIT
 
@@ -77,9 +77,9 @@ jobs:
             if STATUS_JSON="$(./result/bin/paseo daemon status --json)" \
               && jq -e '.connectedDaemon == "reachable"' <<<"$STATUS_JSON" >/dev/null; then
               echo "$STATUS_JSON"
-              curl --fail --silent --show-error http://127.0.0.1:6767/ >"$PASEO_HOME/web-ui.html"
-              [[ -s "$PASEO_HOME/web-ui.html" ]]
-              if ! TERMINAL_JSON="$(./result/bin/paseo terminal create --cwd "$PASEO_HOME" --name nix-smoke --json)"; then
+              curl --fail --silent --show-error http://127.0.0.1:6767/ >"$EDA_STUDIO_HOME/web-ui.html"
+              [[ -s "$EDA_STUDIO_HOME/web-ui.html" ]]
+              if ! TERMINAL_JSON="$(./result/bin/paseo terminal create --cwd "$EDA_STUDIO_HOME" --name nix-smoke --json)"; then
                 break
               fi
               TERMINAL_ID="$(jq -er '.id' <<<"$TERMINAL_JSON")"
@@ -106,7 +106,7 @@ jobs:
           done
 
           echo "::group::daemon.log"
-          cat "$PASEO_HOME/daemon.log" 2>/dev/null || echo "<missing>"
+          cat "$EDA_STUDIO_HOME/daemon.log" 2>/dev/null || echo "<missing>"
           echo "::endgroup::"
 
           echo "::group::paseo daemon run stdout/stderr"

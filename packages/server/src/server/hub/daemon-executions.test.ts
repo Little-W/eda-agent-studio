@@ -66,7 +66,7 @@ test("Hub MCP configuration reaches the provider alongside Paseo MCP without ent
 
   expect(response).toMatchObject({
     type: "hub.execution.agent.create.response",
-    payload: { success: true, agent: { provider: "codex" }, error: null },
+    payload: { success: true, agent: { provider: "agent_core" }, error: null },
   });
   expect(hub.latestProviderCreateConfig()?.mcpServers).toMatchObject({
     paseo: { type: "http" },
@@ -99,7 +99,7 @@ test("Hub MCP configuration reaches the provider alongside Paseo MCP without ent
   const update = hub.hubMessages().find((message) => message.type === "hub.execution.agent.update");
   expect(update).toMatchObject({
     type: "hub.execution.agent.update",
-    payload: { agent: { provider: "codex" } },
+    payload: { agent: { provider: "agent_core" } },
   });
   if (!update || update.type !== "hub.execution.agent.update") {
     throw new Error("Expected a Hub execution agent update");
@@ -143,20 +143,20 @@ test("Hub can preapprove only tools on MCP servers injected in the same request"
 
 test("Hub returns path-specific feedback thrown by the provider", async () => {
   const clients = createTestAgentClients();
-  const inner = clients.codex;
+  const inner = clients.agent_core;
   const provider: AgentClient = {
     provider: inner.provider,
     capabilities: inner.capabilities,
     isAvailable: (signal, options) => inner.isAvailable(signal, options),
     fetchCatalog: (options, context) => inner.fetchCatalog(options, context),
     async createSession(config, launch, options) {
-      validateProviderOptions("codex", AgentCoreProviderOptionsSchema, config.providerOptions);
+      validateProviderOptions("agent_core", AgentCoreProviderOptionsSchema, config.providerOptions);
       return inner.createSession(config, launch, options);
     },
     resumeSession: (handle, overrides, launch, options) =>
       inner.resumeSession(handle, overrides, launch, options),
   };
-  const hub = await launchRelationship({ ...clients, codex: provider });
+  const hub = await launchRelationship({ ...clients, agent_core: provider });
   hub.beginOwnedCreate("invalid-options", "invalid-options-execution", {
     providerOptions: {
       sandbox_workspace_write: { writable_roots: ["/tmp", 42] },
@@ -171,7 +171,7 @@ test("Hub returns path-specific feedback thrown by the provider", async () => {
       success: false,
       error: {
         code: "provider_options_invalid",
-        provider: "codex",
+        provider: "agent_core",
         issues: [
           {
             path: ["sandbox_workspace_write", "writable_roots", 1],
@@ -437,7 +437,7 @@ test("Hub-dispatched root executions and MCP-spawned subagents auto-deny unexpec
 
       // 2. Delegated subagent spawned by the Hub-dispatched root via Paseo MCP -> also auto-denied immediately.
       const { agentId: childAgentId } = await hub.spawnSubagentViaLatestMcp({
-        provider: "codex/gpt-5.4",
+        provider: "agent_core/gpt-5.4",
         title: "Hub reviewer subagent",
         modeId: "default",
         notifyOnFinish: true,
@@ -469,7 +469,7 @@ test("Hub-dispatched root executions and MCP-spawned subagents auto-deny unexpec
 
       // 3. Normal interactive user agent on the exact same daemon still waits for human approval.
       const interactiveAgent = await client.createAgent({
-        provider: "codex",
+        provider: "agent_core",
         cwd: hub.repoRoot(),
         title: "Interactive User Agent",
         modeId: "default",
